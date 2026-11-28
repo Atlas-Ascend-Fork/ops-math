@@ -88,7 +88,11 @@ private:
         const uint32_t chunkBytes = ChunkBytes(k);
         AscendC::DataCopyExtParams inParams = {1, chunkBytes, 0, 0, 0};      // blockCount=1 contiguous; strides=0 (gap)
         AscendC::DataCopyPadExtParams<uint8_t> padParams = {false, 0, 0, 0}; // isPad=false: no padding
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
+        AscendC::DataCopyPad(ub, srcGm_[k * bufferSize_], inParams, padParams, true); // MTE2: GM -> UB slot
+#else
         AscendC::DataCopyPad(ub, srcGm_[k * bufferSize_], inParams, padParams); // MTE2: GM -> UB slot
+#endif
     }
 
     /**
