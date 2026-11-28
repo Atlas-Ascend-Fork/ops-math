@@ -62,6 +62,10 @@ __global__ __aicore__ void cdist_grad(GM_ADDR grad, GM_ADDR x1, GM_ADDR x2, GM_A
         OpLp opLp(&tilingData.reduceTiling);
         opLp.template SetVar<PromoteType, 0>(static_cast<PromoteType>(tilingData.powCdist));
         opLp.Init(&pipe, grad, x1, x2, cdist, y, userWS);
+        // Power(DOUBLE_FLOAT_TECH) takes its 3 float scratch planes from the TPipe stack area; the
+        // ReduceSch static pool sits at UB offset 0 without being registered with TPipe, so the
+        // stack area must be reserved explicitly (same as lp_norm_v2, ops-nn!14933).
+        opLp.ReserveStackBuffer(&pipe);
         opLp.Process(static_cast<DTYPE_GRAD>(0));
     } else if constexpr (normMode == CdistGrad::NORM_MODE_P0) {
         using OpP0 = ReduceSch<REDUCE_TPL_VALUE, CdistGrad::CdistGradP0Dag<DTYPE_GRAD, PromoteType>::OpDag>;
@@ -82,6 +86,7 @@ __global__ __aicore__ void cdist_grad(GM_ADDR grad, GM_ADDR x1, GM_ADDR x2, GM_A
         Op op(&tilingData.reduceTiling);
         op.template SetVar<PromoteType, 0>(static_cast<PromoteType>(tilingData.powCdist));
         op.Init(&pipe, grad, x1, x2, cdist, y, userWS);
+        op.ReserveStackBuffer(&pipe);
         op.Process(static_cast<DTYPE_GRAD>(0));
     }
 }

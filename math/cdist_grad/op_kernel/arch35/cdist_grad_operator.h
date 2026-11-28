@@ -247,11 +247,14 @@ struct CdistGradSelectZeroOp : public Vec::ElemwiseBinaryOP<PromoteT, PromoteT, 
 /**
  * \brief dst = base ^ expVal  (high-accuracy Power, DOUBLE_FLOAT_TECH).
  *
- * Calls the WITH-sharedTmpBuffer overload of AscendC::Power. DOUBLE_FLOAT_TECH needs 3 float
- * buffers (high/low/log); the no-tmpBuffer overload fetches them via PopStackBuffer, which
- * returns garbage inside the DAG (no stack pool). So tmpBuf is allocated by an outer DAG node
- * (Abs(base)) and passed in here, only reinterpret-cast to uint8_t.
- * Inputs: base (tensor) / tmpBuf (scratch, value unused) / expVal (scalar exponent).
+ * Calls the NO-sharedTmpBuffer overload of AscendC::Power. DOUBLE_FLOAT_TECH needs 3 float
+ * buffers (high/low/log); that overload obtains them through PopStackBuffer, i.e. from the TPipe
+ * stack area right after the ReduceSch static pool. The pool is bound at UB offset 0 and is not
+ * registered with TPipe, so the caller MUST reserve that stack area after Init():
+ * see ReduceSch::ReserveStackBuffer() (opbase, lp_norm_v2 fix ops-nn!14933) plus the host-side
+ * ub tail reservation from GetPowerTmpBufferFactorSize(). The tmpBuf input is kept only to keep
+ * the DAG node shape/node count; its value is unused.
+ * Inputs: base (tensor) / tmpBuf (unused) / expVal (scalar exponent).
  */
 template <typename PromoteT>
 struct CdistGradPowDftOp : public Vec::ElemwiseTernaryOP<PromoteT, PromoteT, PromoteT, PromoteT> {
@@ -259,9 +262,9 @@ struct CdistGradPowDftOp : public Vec::ElemwiseTernaryOP<PromoteT, PromoteT, Pro
                                         LocalTensor<PromoteT>& tmpBuf, PromoteT expVal, uint32_t count)
     {
 #ifdef __CCE_AICORE__
-        LocalTensor<uint8_t> sharedTmp = tmpBuf.template ReinterpretCast<uint8_t>();
+        (void)tmpBuf; // scratch comes from the TPipe stack area, see the class comment
         static constexpr AscendC::PowerConfig dftCfg = {AscendC::PowerAlgo::DOUBLE_FLOAT_TECH};
-        AscendC::Power<PromoteT, false, dftCfg>(dst, base, expVal, sharedTmp, count);
+        AscendC::Power<PromoteT, false, dftCfg>(dst, base, expVal, count);
 #endif
     }
 };
