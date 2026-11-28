@@ -264,6 +264,18 @@ aclnnStatus aclnnTopk(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
+> **说明**：本算子的 aclnn 接口由 ops-nn 仓提供，算子实现与本文档位于本仓。上述编译与运行样例的 `CMakeLists.txt` 默认仅链接 `libopapi_math.so`，编译本算子的调用样例时需再链接 `libopapi_nn.so`，即将 `target_link_libraries` 配置为：
+
+```cmake
+target_link_libraries(opapi_test PRIVATE
+                      ${ASCEND_PATH}/lib64/libascendcl.so
+                      ${ASCEND_PATH}/lib64/libnnopbase.so
+                      ${ASCEND_PATH}/lib64/libopapi_math.so
+                      ${ASCEND_PATH}/lib64/libopapi_nn.so)
+```
+
+否则链接阶段会报 `undefined reference to aclnnTopk`（以及 `aclnnTopkGetWorkspaceSize`）错误。
+
 ```Cpp
 #include <iostream>
 #include <vector>

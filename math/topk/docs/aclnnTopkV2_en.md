@@ -270,6 +270,18 @@ aclnnStatus aclnnTopkV2(
 
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
+> **Note**: The aclnn interface of this operator is provided by the ops-nn repository, while the operator implementation and this document are maintained in this repository. The compile and run sample above links only `libopapi_math.so` by default. To build a sample for this operator, link `libopapi_nn.so` as well, that is, configure `target_link_libraries` as follows:
+
+```cmake
+target_link_libraries(opapi_test PRIVATE
+                      ${ASCEND_PATH}/lib64/libascendcl.so
+                      ${ASCEND_PATH}/lib64/libnnopbase.so
+                      ${ASCEND_PATH}/lib64/libopapi_math.so
+                      ${ASCEND_PATH}/lib64/libopapi_nn.so)
+```
+
+Otherwise the link step fails with `undefined reference to aclnnTopkV2` (and `aclnnTopkV2GetWorkspaceSize`).
+
 ```Cpp
 #include <iostream>
 #include <vector>
