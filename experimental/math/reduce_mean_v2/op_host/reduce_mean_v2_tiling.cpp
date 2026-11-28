@@ -9,13 +9,12 @@
  * - Pei Haobo<@xiaopei-1>
  * - Su Tonghua <@sutonghua>
  *
- * This program is free software: you can redistribute it and/or modify it.
- * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
- * You may not use this file except in compliance with the License.
- * See the LICENSE file at the root of the repository for the full text of the License.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -83,6 +82,33 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
+// Match every InitBuffer allocation in reduce_mean_v2.h, including 32-byte UB alignment.
+static ge::graphStatus CheckUbCapacity(gert::TilingContext* context, uint64_t ubSize, const ReduceMeanV2ShapeInfo& info)
+{
+    constexpr uint64_t UB_ALIGN = 32;
+    constexpr uint64_t SLOT_BYTES = 64;
+    auto alignUb = [](uint64_t bytes) { return (bytes + UB_ALIGN - 1) / UB_ALIGN * UB_ALIGN; };
+    const bool singleAxis = info.axes == 0 || info.axes == 1;
+    const uint64_t outputNum = info.axes == 0 ? info.cols : (info.axes == 1 ? info.rows : 1);
+    OP_CHECK_IF(outputNum > ubSize / SLOT_BYTES, OP_LOGE(context, "Output slots exceed UB capacity"),
+                return ge::GRAPH_FAILED);
+    uint64_t requiredBytes = BUFFER_NUM * alignUb(info.tileDataNum * info.inputBytes) +
+                             alignUb(info.tileDataNum * sizeof(float)) + outputNum * SLOT_BYTES;
+    if (singleAxis) {
+        requiredBytes += alignUb(outputNum * sizeof(float));
+        if (info.dataTypeId == ge::DT_FLOAT16) {
+            requiredBytes += alignUb(outputNum * (SLOT_BYTES / sizeof(float)) * info.inputBytes);
+        }
+    } else {
+        requiredBytes += SLOT_BYTES * sizeof(float);
+    }
+    OP_CHECK_IF(requiredBytes > ubSize,
+                OP_LOGE(context, "Kernel buffers exceed UB capacity: required=%llu, available=%llu",
+                        static_cast<unsigned long long>(requiredBytes), static_cast<unsigned long long>(ubSize)),
+                return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
 static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t ubSize, ReduceMeanV2ShapeInfo& info)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
@@ -120,7 +146,7 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t 
             info.keepdims = *(attrs->GetInt(1));
         }
     }
-    return ge::GRAPH_SUCCESS;
+    return CheckUbCapacity(context, ubSize, info);
 }
 
 static ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, ReduceMeanV2ShapeInfo& info)
@@ -152,9 +178,8 @@ static ge::graphStatus ReduceMeanV2TilingFunc(gert::TilingContext* context)
     ReduceMeanV2TilingData* tiling = context->GetTilingData<ReduceMeanV2TilingData>();
     ReduceMeanV2ShapeInfo shapeInfo;
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(
-        memset_s(tiling, sizeof(ReduceMeanV2TilingData), 0, sizeof(ReduceMeanV2TilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(memset_s(tiling, sizeof(ReduceMeanV2TilingData), 0, sizeof(ReduceMeanV2TilingData)) != EOK,
+                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
     shapeInfo.blockSize = Ops::Base::GetUbBlockSize(context);
     // 获取平台运行信息
     uint64_t ubSize;
@@ -195,9 +220,8 @@ static ge::graphStatus ReduceMeanV2TilingFunc(gert::TilingContext* context)
     tiling->axes = static_cast<uint32_t>(shapeInfo.axes);
     tiling->keepdims = static_cast<uint32_t>(shapeInfo.keepdims);
     // 计算workspace大小
-    OP_CHECK_IF(
-        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
+                return ge::GRAPH_FAILED);
     context->SetBlockDim(coreNum);
     return ge::GRAPH_SUCCESS;
 }
