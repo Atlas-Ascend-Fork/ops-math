@@ -19,7 +19,9 @@ English | [简体中文](./README.md)
 
 - Computation formula:
 
-$out= diag(x)$
+$$
+out= diag(x)
+$$
 
 ## Parameter Description
 

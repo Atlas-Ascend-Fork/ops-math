@@ -68,13 +68,14 @@ aclnnStatus aclnnDigamma(
 
   aclnnStatus: 返回状态码，具体参见[aclnn返回码](./../../../docs/zh/context/aclnn_return_code.md)。
 
-```text
-第一段接口完成入参校验，出现以下场景时报错：
-返回161001 (ACLNN_ERR_PARAM_NULLPTR)：1.传入的tensor或out是空指针。
-返回161002 (ACLNN_ERR_PARAM_INVALID)：1.self和out的数据类型和数据格式不在支持的范围之内。
-                                      2.self和out的shape、数据格式或数据类型不一致。
-                                      3.self和out的维数大于8
-```
+  第一段接口完成入参校验，出现以下场景时报错：
+
+  | 返回值 | 错误码 | 描述 |
+  | --- | --- | --- |
+  | ACLNN_ERR_PARAM_NULLPTR | 161001 | 传入的tensor或out是空指针。 |
+  | ACLNN_ERR_PARAM_INVALID | 161002 | self和out的数据类型和数据格式不在支持的范围之内。 |
+  | ACLNN_ERR_PARAM_INVALID | 161002 | self和out的shape、数据格式或数据类型不一致。 |
+  | ACLNN_ERR_PARAM_INVALID | 161002 | self和out的维数大于8。 |
 
 ## aclnnDigamma
 
