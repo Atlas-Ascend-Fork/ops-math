@@ -51,12 +51,25 @@ def _normalized_size(size, values):
     return tf.cast(tf.reshape(size, []), tf_dtype)
 
 
+def _dtype_aligned_size(size, values):
+    import tensorflow as tf
+
+    if size.dtype == values.dtype:
+        return size
+    tf_dtype = (
+        tf.int64
+        if getattr(values.dtype, "as_numpy_dtype", None) == np.int64
+        else tf.int32
+    )
+    return tf.cast(size, tf_dtype)
+
+
 def _tf_sparse_bincount_compat(*args, **kwargs):
     if args:
         kwargs = {**dict(zip(_TF_PARAM_NAMES, args)), **kwargs}
     binary_output = kwargs.pop("binary_output", False)
     kwargs.pop("name", "None")
-    kwargs["size"] = _normalized_size(kwargs["size"], kwargs["values"])
+    kwargs["size"] = _dtype_aligned_size(kwargs["size"], kwargs["values"])
     return _ORIG_TF_SPARSE_BINCOUNT(binary_output=bool(binary_output), **kwargs)
 
 
@@ -72,7 +85,20 @@ def _install_tf_compat():
     )
 
 
-_install_tf_compat()
+def _on_xpu_server():
+    import sys
+
+    return "ttk.remote.server" in sys.modules or os.environ.get("TTK_XPU_SERVER") == "1"
+
+
+def _ensure_tf_compat():
+    if _on_xpu_server():
+        return
+    if _ORIG_TF_SPARSE_BINCOUNT is None:
+        _install_tf_compat()
+
+
+_ensure_tf_compat()
 
 
 def _as_torch(value):
