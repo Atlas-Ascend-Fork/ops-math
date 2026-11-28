@@ -9,13 +9,12 @@
  * - Pei Haobo<@xiaopei-1>
  * - Su Tonghua <@sutonghua>
  *
- * This program is free software: you can redistribute it and/or modify it.
- * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
- * You may not use this file except in compliance with the License.
- * See the LICENSE file at the root of the repository for the full text of the License.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -84,9 +83,8 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 
 static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t ubSize, ReduceSumV2ShapeInfo& info)
 {
-    OP_CHECK_IF(
-        context == nullptr || context->GetInputShape(0) == nullptr, OP_LOGE(context, "context is nullptr"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(context == nullptr || context->GetInputShape(0) == nullptr, OP_LOGE(context, "context is nullptr"),
+                return ge::GRAPH_FAILED);
     info.inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
     uint32_t typeLength = 0;
     info.dataTypeId = context->GetInputDesc(0)->GetDataType();
@@ -122,6 +120,34 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t 
     return ge::GRAPH_SUCCESS;
 }
 
+// Account for the allocations in ReduceSumV2::Init before launching a single-axis reduction.
+static bool FitSingleAxisTile(uint64_t ubSize, ReduceSumV2ShapeInfo& info)
+{
+    if (info.axes != 0 && info.axes != 1) {
+        return true;
+    }
+    constexpr uint64_t workspaceSlotBytes = 64;
+    constexpr uint64_t baseBytes = 64 * sizeof(float);
+    const uint64_t outputCount = info.axes == 0 ? info.cols : info.rows;
+    if (outputCount > WS_SYS_SIZE / workspaceSlotBytes) {
+        return false;
+    }
+    const uint64_t sumBytes = outputCount * sizeof(float);
+    const uint64_t alignedSumBytes = (sumBytes + info.blockSize - 1) / info.blockSize * info.blockSize;
+    const uint64_t fixedBytes = baseBytes + outputCount * workspaceSlotBytes + alignedSumBytes;
+    if (fixedBytes >= ubSize) {
+        return false;
+    }
+    // Each input block needs two queue slots and a corresponding float conversion buffer.
+    const uint64_t bytesPerBlock = BUFFER_NUM * info.blockSize + info.blockSize / info.inputBytes * sizeof(float);
+    const uint64_t availableBlocks = (ubSize - fixedBytes) / bytesPerBlock;
+    if (availableBlocks < info.tileBlockNum) {
+        info.tileBlockNum = availableBlocks;
+        info.tileDataNum = availableBlocks * info.blockSize / info.inputBytes;
+    }
+    return info.tileBlockNum != 0;
+}
+
 static ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, ReduceSumV2ShapeInfo& info)
 {
     if (0 == coreNum || 0 == info.tileBlockNum) {
@@ -151,9 +177,8 @@ static ge::graphStatus ReduceSumV2TilingFunc(gert::TilingContext* context)
     ReduceSumV2TilingData* tiling = context->GetTilingData<ReduceSumV2TilingData>();
     ReduceSumV2ShapeInfo shapeInfo;
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(
-        memset_s(tiling, sizeof(ReduceSumV2TilingData), 0, sizeof(ReduceSumV2TilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(memset_s(tiling, sizeof(ReduceSumV2TilingData), 0, sizeof(ReduceSumV2TilingData)) != EOK,
+                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
     shapeInfo.blockSize = Ops::Base::GetUbBlockSize(context);
     // 获取平台运行信息
     uint64_t ubSize;
@@ -163,6 +188,9 @@ static ge::graphStatus ReduceSumV2TilingFunc(gert::TilingContext* context)
     // 获取输入数据信息
     ret = GetShapeAttrsInfo(context, ubSize, shapeInfo);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(!FitSingleAxisTile(ubSize, shapeInfo),
+                OP_LOGE(context, "Single-axis reduction output exceeds available UB or workspace"),
+                return ge::GRAPH_FAILED);
     // 计算coreNum
     if (shapeInfo.tileDataNum >= shapeInfo.inputNum) {
         coreNum = 1;
@@ -194,9 +222,8 @@ static ge::graphStatus ReduceSumV2TilingFunc(gert::TilingContext* context)
     tiling->axes = static_cast<uint32_t>(shapeInfo.axes);
     tiling->keepdims = static_cast<uint32_t>(shapeInfo.keepdims);
     // 计算workspace大小
-    OP_CHECK_IF(
-        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
+                return ge::GRAPH_FAILED);
     context->SetBlockDim(coreNum);
     return ge::GRAPH_SUCCESS;
 }
