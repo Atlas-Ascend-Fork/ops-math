@@ -208,6 +208,7 @@ aclnnStatus aclnnLogicalAnd(
 ```Cpp
 #include <iostream>
 #include <vector>
+#include <cstdint>
 #include "acl/acl.h"
 #include "aclnn_logical_and.h"
 
@@ -283,10 +284,11 @@ int main()
     aclTensor* self = nullptr;
     aclTensor* other = nullptr;
     aclTensor* out = nullptr;
-    std::vector<bool> selfHostData = { true, true, false, false };
-    std::vector<bool> otherHostData  = { true, false, true, false };
-    std::vector<bool> outHostData = { false, false, false, false };
-    std::vector<bool> expectData = { true, false, false, false};
+    // ACL_BOOL 使用连续的单字节 0/1 缓冲区；std::vector<bool> 的位压缩存储不能调用 data()。
+    std::vector<uint8_t> selfHostData = { true, true, false, false };
+    std::vector<uint8_t> otherHostData  = { true, false, true, false };
+    std::vector<uint8_t> outHostData = { false, false, false, false };
+    std::vector<uint8_t> expectData = { true, false, false, false};
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_BOOL, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -320,7 +322,7 @@ int main()
 
     // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
     auto size = GetShapeSize(outShape);
-    std::vector<bool> resultData(size, 0);
+    std::vector<uint8_t> resultData(size, 0);
     ret = aclrtMemcpy(
         resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(resultData[0]),
         ACL_MEMCPY_DEVICE_TO_HOST);
