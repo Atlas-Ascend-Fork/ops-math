@@ -20,6 +20,7 @@
 #include <vector>
 #include <string>
 #include <map>
+#include <new>
 #include "assert.h"
 
 #include "graph.h"
@@ -66,7 +67,8 @@ uint32_t GetDataTypeSize(DataType dt)
     return fourByte;
 }
 
-int32_t GenTestData(vector<int64_t> shapes, Tensor& input_tensor, TensorDesc& input_tensor_desc, DataType data_type, int64_t value)
+int32_t GenTestData(vector<int64_t> shapes, Tensor& input_tensor, TensorDesc& input_tensor_desc, DataType data_type,
+                    int64_t value)
 {
     input_tensor_desc.SetRealDimCnt(shapes.size());
     size_t size = 1;
@@ -101,7 +103,8 @@ int32_t GenTestData(vector<int64_t> shapes, Tensor& input_tensor, TensorDesc& in
     return SUCCESS;
 }
 
-int32_t GenShapeData(vector<int64_t> shape_values, Tensor& input_tensor, TensorDesc& input_tensor_desc, DataType data_type)
+int32_t GenShapeData(vector<int64_t> shape_values, Tensor& input_tensor, TensorDesc& input_tensor_desc,
+                     DataType data_type)
 {
     input_tensor_desc.SetRealDimCnt(1);
     size_t size = shape_values.size();
@@ -141,12 +144,11 @@ int32_t WriteDataToFile(string bin_file, uint64_t data_size, uint8_t* inputData)
     return SUCCESS;
 }
 
-int CreateOppInGraph(
-    DataType inDtype, std::vector<ge::Tensor>& input, std::vector<Operator>& inputs, std::vector<Operator>& outputs,
-    Graph& graph)
+int CreateOppInGraph(DataType inDtype, std::vector<ge::Tensor>& input, std::vector<Operator>& inputs,
+                     std::vector<Operator>& outputs, Graph& graph)
 {
     Status ret = SUCCESS;
-    
+
     std::string name_x = "placeholder_x";
     auto placeholder_x = op::Data(name_x.c_str()).set_attr_index(0);
     TensorDesc placeholder_x_desc = TensorDesc(ge::Shape({1}), FORMAT_ND, inDtype);
@@ -264,16 +266,14 @@ int main(int argc, char* argv[])
     }
 
     std::map<AscendString, AscendString> build_options = {};
-    ge::Session* session = new Session(build_options);
+    ge::Session* session = new (std::nothrow) Session(build_options);
 
     if (session == nullptr) {
         printf("%s - ERROR - [XIR]: Create session failed\n", GetTime().c_str());
         return FAILED;
     }
 
-    std::map<AscendString, AscendString> graph_options = {
-        {"ge.exec.exclude_engines", "AiCore"}
-    };
+    std::map<AscendString, AscendString> graph_options = {{"ge.exec.exclude_engines", "AiCore"}};
     uint32_t graph_id = 0;
     ret = session->AddGraph(graph_id, graph, graph_options);
 

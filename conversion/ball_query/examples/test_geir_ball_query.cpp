@@ -20,6 +20,7 @@
 #include <vector>
 #include <string>
 #include <map>
+#include <new>
 #include "assert.h"
 
 #include "graph.h"
@@ -333,7 +334,7 @@ int main(int argc, char* argv[])
 
     // 单 session 复用
     std::map<AscendString, AscendString> build_options = {};
-    ge::Session* session = new Session(build_options);
+    ge::Session* session = new (std::nothrow) Session(build_options);
     if (session == nullptr) {
         printf("%s - ERROR - [XIR]: create session failed\n", GetTime().c_str());
         ge::GEFinalize();
