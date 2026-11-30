@@ -52,6 +52,12 @@ static const std::initializer_list<DataType> REGBASE_DTYPE_SUPPORT_LIST = {
     DataType::DT_INT8, DataType::DT_INT16,  DataType::DT_INT32,  DataType::DT_INT64, DataType::DT_UINT8,
     DataType::DT_BOOL, DataType::DT_UINT16, DataType::DT_UINT32, DataType::DT_UINT64};
 
+// 910B及同类芯片上，out的dtype需与Cast算子的实际支持范围对齐
+static const std::initializer_list<DataType> ASCEND910B_OUT_DTYPE_SUPPORT_LIST = {
+    DataType::DT_BOOL,  DataType::DT_INT8,   DataType::DT_INT16,  DataType::DT_INT32,     DataType::DT_INT64,
+    DataType::DT_UINT8, DataType::DT_UINT16, DataType::DT_UINT32, DataType::DT_UINT64,    DataType::DT_FLOAT16,
+    DataType::DT_FLOAT, DataType::DT_DOUBLE, DataType::DT_BF16,   DataType::DT_COMPLEX64, DataType::DT_COMPLEX128};
+
 static inline bool CheckShape(const aclTensor* self, const aclTensor* out)
 {
     // self和out的shape必须一致
@@ -113,6 +119,11 @@ static inline bool CheckDtypeValid(const aclTensor* self, const aclScalar* other
 
     // 检查推导后的数据类型能否转换为输出的数据类型
     OP_CHECK_RESULT_DTYPE_CAST_FAILED(promoteType, out->GetDataType(), return false);
+
+    // 910B及同类芯片上，out的dtype需与Cast算子的实际支持范围对齐
+    if (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201) {
+        OP_CHECK_DTYPE_NOT_SUPPORT(out, ASCEND910B_OUT_DTYPE_SUPPORT_LIST, return false);
+    }
 
     return true;
 }
