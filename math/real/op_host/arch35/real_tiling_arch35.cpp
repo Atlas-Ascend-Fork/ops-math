@@ -20,6 +20,8 @@
  */
 
 #include <algorithm>
+#include <string>
+#include <vector>
 #include "register/op_def_registry.h"
 #include "op_common/log/log.h"
 #include "op_common/op_host/util/math_util.h"
@@ -33,11 +35,23 @@ using Ops::Base::CeilDiv;
 using Ops::Base::FloorAlign;
 using Ops::Base::FloorDiv;
 using Ops::Base::GetUbBlockSize;
+using Ops::Base::ToString;
 
 constexpr uint32_t WS_SYS_SIZE = 0U;
 constexpr size_t MAX_DIM_NUM = 8;
 
 static const gert::Shape g_vec_1_shape = {1};
+
+static void ReportTilingFailure(const char* opName, const char* reason)
+{
+    const std::string opNameStr(opName == nullptr ? "nil" : opName);
+    const std::string reasonStr(reason);
+    const std::string msg = "Failed to execute operator " + opNameStr + ". Reason: " + reasonStr + ".";
+    const std::vector<const char*> msgKey = {"opName", "reason"};
+    const std::vector<const char*> msgValue = {opNameStr.c_str(), reasonStr.c_str()};
+    OP_LOGE_WITHOUT_REPORT(opNameStr.c_str(), "%s", msg.c_str());
+    REPORT_PREDEFINED_ERR_MSG("EZ1008", msgKey, msgValue);
+}
 
 static inline const gert::Shape EnsureNotScalar(const gert::Shape& inShape)
 {
@@ -50,19 +64,30 @@ static inline const gert::Shape EnsureNotScalar(const gert::Shape& inShape)
 static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
 {
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
+    OP_CHECK_IF(platformInfoPtr == nullptr,
+                ReportTilingFailure(context->GetNodeName(), "RealTiling failed because platform info is null"),
+                return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        coreNum == 0,
+        ReportTilingFailure(context->GetNodeName(),
+                            ("RealTiling failed to get AIV core number, actual=" + std::to_string(coreNum)).c_str()),
+        return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ubSize == 0,
+                ReportTilingFailure(context->GetNodeName(),
+                                    ("RealTiling failed to get UB size, actual=" + std::to_string(ubSize)).c_str()),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
+    OP_CHECK_IF(currentWorkspace == nullptr,
+                ReportTilingFailure(context->GetNodeName(), "RealTiling failed because workspace sizes buffer is null"),
+                return ge::GRAPH_FAILED);
     currentWorkspace[0] = WS_SYS_SIZE;
     return ge::GRAPH_SUCCESS;
 }
@@ -89,7 +114,8 @@ static ge::graphStatus GetDtypeInfo(gert::TilingContext* context, ge::DataType i
             info = {1, 2, ge::DT_FLOAT16};
             break;
         default:
-            OP_LOGE(context, "Unsupported dtype: %d", static_cast<int>(inputDtype));
+            OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "input", ToString(inputDtype).c_str(),
+                                                  "Real supports DT_FLOAT, DT_FLOAT16, DT_COMPLEX64 and DT_COMPLEX32");
             return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;
@@ -132,62 +158,92 @@ static ge::graphStatus RealTilingFunc(gert::TilingContext* context)
     uint64_t ubSize;
     int64_t coreNum;
     OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "RealTiling failed to get platform info"),
+                return ge::GRAPH_FAILED);
 
     // 2. Get input shape and dtype
     auto inputShapePtr = context->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputShapePtr);
+    OP_CHECK_IF(inputShapePtr == nullptr,
+                ReportTilingFailure(context->GetNodeName(), "RealTiling failed because input shape of input is null"),
+                return ge::GRAPH_FAILED);
     const auto& inputStorageShape = inputShapePtr->GetStorageShape();
     OP_CHECK_IF(inputStorageShape.GetDimNum() > MAX_DIM_NUM,
-                OP_LOGE(context, "Real: input rank must be <= 8, got %zu", inputStorageShape.GetDimNum()),
+                OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "input",
+                                             std::to_string(inputStorageShape.GetDimNum()).c_str(), "8"),
                 return ge::GRAPH_FAILED);
 
     auto inputShape = EnsureNotScalar(inputStorageShape);
 
     auto inputDesc = context->GetInputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
+    OP_CHECK_IF(inputDesc == nullptr,
+                ReportTilingFailure(context->GetNodeName(), "RealTiling failed because input desc of input is null"),
+                return ge::GRAPH_FAILED);
 
     DtypeInfo dtypeInfo;
     OP_CHECK_IF(GetDtypeInfo(context, inputDesc->GetDataType(), dtypeInfo) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetDtypeInfo error"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "RealTiling failed to get dtype info"),
+                return ge::GRAPH_FAILED);
 
     auto outputShapePtr = context->GetOutputShape(0);
     auto outputDesc = context->GetOutputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outputShapePtr);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outputDesc);
+    OP_CHECK_IF(outputShapePtr == nullptr,
+                ReportTilingFailure(context->GetNodeName(), "RealTiling failed because output shape of output is null"),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(outputDesc == nullptr,
+                ReportTilingFailure(context->GetNodeName(), "RealTiling failed because output desc of output is null"),
+                return ge::GRAPH_FAILED);
     const auto& outputStorageShape = outputShapePtr->GetStorageShape();
     OP_CHECK_IF(outputStorageShape.GetDimNum() > MAX_DIM_NUM,
-                OP_LOGE(context, "Real: output rank must be <= 8, got %zu", outputStorageShape.GetDimNum()),
+                OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "output",
+                                             std::to_string(outputStorageShape.GetDimNum()).c_str(), "8"),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(inputStorageShape != outputStorageShape,
-                OP_LOGE(context, "Real: input and output shapes must be identical"), return ge::GRAPH_FAILED);
+                OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
+                    context->GetNodeName(), "input and output",
+                    (ToString(inputStorageShape) + " and " + ToString(outputStorageShape)).c_str(),
+                    "the shapes of input and output must be identical"),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(outputDesc->GetDataType() != dtypeInfo.outputDtype,
-                OP_LOGE(context, "Real: output dtype %d does not match input dtype %d",
-                        static_cast<int>(outputDesc->GetDataType()), static_cast<int>(inputDesc->GetDataType())),
+                OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
+                    context->GetNodeName(), "output", ToString(outputDesc->GetDataType()).c_str(),
+                    ("the dtype of output must be " + ToString(dtypeInfo.outputDtype) + " when the dtype of input is " +
+                     ToString(inputDesc->GetDataType()))
+                        .c_str()),
                 return ge::GRAPH_FAILED);
 
     const auto* attrs = context->GetAttrs();
-    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
+    OP_CHECK_IF(attrs == nullptr,
+                ReportTilingFailure(context->GetNodeName(), "RealTiling failed because attrs is null"),
+                return ge::GRAPH_FAILED);
     const int64_t* tout = attrs->GetAttrPointer<int64_t>(0);
     if (tout != nullptr) {
         OP_CHECK_IF(*tout != static_cast<int64_t>(ge::DT_FLOAT16) && *tout != static_cast<int64_t>(ge::DT_FLOAT),
-                    OP_LOGE(context, "Real: unsupported Tout value %ld", *tout), return ge::GRAPH_FAILED);
+                    OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "Tout", std::to_string(*tout).c_str(),
+                                              "DT_FLOAT(0) or DT_FLOAT16(1)"),
+                    return ge::GRAPH_FAILED);
     }
 
     // 3. Get workspace size
-    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "RealTiling failed to get workspace size"),
                 return ge::GRAPH_FAILED);
 
     // 4. Compute tiling parameters
     RealTilingData* tiling = context->GetTilingData<RealTilingData>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
+    OP_CHECK_IF(tiling == nullptr,
+                ReportTilingFailure(context->GetNodeName(), "RealTiling failed because tiling data is null"),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(memset_s(tiling, sizeof(RealTilingData), 0, sizeof(RealTilingData)) != EOK,
-                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+                ReportTilingFailure(context->GetNodeName(), "RealTiling failed to set tiling data"),
+                return ge::GRAPH_FAILED);
 
     int64_t ubBlockSize = Ops::Base::GetUbBlockSize(context);
     int64_t totalOutputNum = inputShape.GetShapeSize();
-    OP_CHECK_IF(totalOutputNum < 0, OP_LOGE(context, "Real: invalid negative shape size %ld", totalOutputNum),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        totalOutputNum < 0,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "input", std::to_string(totalOutputNum).c_str(),
+                                              "shape size must be non-negative"),
+        return ge::GRAPH_FAILED);
 
     // Empty tensor: use BlockDim(1) with totalOutputNum=0 so kernel falls through with
     // loopCount = (blockLength_ + ubLength_ - 1) / ubLength_ = 0 and exits cleanly.

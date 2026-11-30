@@ -45,7 +45,9 @@ static ge::graphStatus RealInferDataTypeFunc(gert::InferDataTypeContext* context
             outputDtype = ge::DT_DOUBLE;
             break;
         default:
-            OP_LOGE(context, "Unsupported input dtype for Real: %d", static_cast<int>(inputDtype));
+            OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
+                context->GetNodeName(), "input", Ops::Base::ToString(inputDtype).c_str(),
+                "Real supports DT_FLOAT, DT_FLOAT16, DT_COMPLEX64, DT_COMPLEX32 and DT_COMPLEX128");
             return GRAPH_FAILED;
     }
     context->SetOutputDataType(OUTPUT_IDX, outputDtype);

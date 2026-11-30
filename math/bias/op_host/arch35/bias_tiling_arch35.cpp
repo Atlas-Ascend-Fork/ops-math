@@ -40,6 +40,15 @@ constexpr uint32_t SCH_MODE_FP32 = BIAS_TPL_SCH_MODE_FLOAT32;
 constexpr uint32_t SCH_MODE_FP16 = BIAS_TPL_SCH_MODE_FLOAT16;
 constexpr uint32_t SCH_MODE_BF16 = BIAS_TPL_SCH_MODE_BFLOAT16;
 
+ge::graphStatus ReportTilingExecutionFailure(const char* opName, const std::string& reason)
+{
+    const std::vector<const char*> keys = {"opName", "reason"};
+    const std::vector<const char*> values = {opName, reason.c_str()};
+    REPORT_PREDEFINED_ERR_MSG("EZ1008", keys, values);
+    OP_LOGE_WITHOUT_REPORT(opName, "%s", reason.c_str());
+    return ge::GRAPH_FAILED;
+}
+
 int64_t GetAttrInt(const gert::RuntimeAttrs* attrs, size_t index, int64_t defaultValue)
 {
     if (attrs == nullptr || attrs->GetAttrNum() <= index) {
@@ -102,9 +111,15 @@ std::map<uint64_t, Ops::Base::BroadcastComputeParams> GetComputeMap(ge::DataType
 bool InferBiasShape(gert::TilingContext* context, std::vector<gert::Shape>& inputShapes)
 {
     auto xStorageShape = context->GetInputShape(INPUT_X_INDEX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, xStorageShape);
+    if (xStorageShape == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x");
+        return false;
+    }
     auto biasStorageShape = context->GetInputShape(INPUT_BIAS_INDEX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, biasStorageShape);
+    if (biasStorageShape == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "bias");
+        return false;
+    }
 
     const gert::Shape& xShape = Ops::Base::EnsureNotScalar(xStorageShape->GetStorageShape());
     const gert::Shape& biasShape = Ops::Base::EnsureNotScalar(biasStorageShape->GetStorageShape());
@@ -211,7 +226,9 @@ ge::graphStatus GetPlatformInfo(gert::TilingContext* context, int64_t& coreNum, 
     auto platformInfo = context->GetPlatformInfo();
     if (platformInfo == nullptr) {
         auto compileInfoPtr = static_cast<const BiasCompileInfo*>(context->GetCompileInfo());
-        OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context, "compile info is null"), return ge::GRAPH_FAILED);
+        if (compileInfoPtr == nullptr) {
+            return ReportTilingExecutionFailure(context->GetNodeName(), "compile info is null");
+        }
         coreNum = compileInfoPtr->coreNum;
         ubSize = compileInfoPtr->ubSize;
     } else {
@@ -227,11 +244,20 @@ ge::graphStatus GetPlatformInfo(gert::TilingContext* context, int64_t& coreNum, 
 ge::DataType GetShapeAttrsInfo(gert::TilingContext* context, uint32_t& schMode)
 {
     auto xDesc = context->GetInputDesc(INPUT_X_INDEX);
-    OP_CHECK_IF(xDesc == nullptr, OP_LOGE(context->GetNodeName(), "x desc is null"), return ge::DT_UNDEFINED);
+    if (xDesc == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x");
+        return ge::DT_UNDEFINED;
+    }
     auto biasDesc = context->GetInputDesc(INPUT_BIAS_INDEX);
-    OP_CHECK_IF(biasDesc == nullptr, OP_LOGE(context->GetNodeName(), "bias desc is null"), return ge::DT_UNDEFINED);
+    if (biasDesc == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "bias");
+        return ge::DT_UNDEFINED;
+    }
     auto outputDesc = context->GetOutputDesc(OUTPUT_Y_INDEX);
-    OP_CHECK_IF(outputDesc == nullptr, OP_LOGE(context->GetNodeName(), "output desc is null"), return ge::DT_UNDEFINED);
+    if (outputDesc == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y");
+        return ge::DT_UNDEFINED;
+    }
 
     const ge::DataType xDType = xDesc->GetDataType();
     const ge::DataType biasDType = biasDesc->GetDataType();
@@ -274,18 +300,22 @@ ge::graphStatus TilingForBias(gert::TilingContext* context)
     OP_LOGD("TilingForBias", "Enter TilingForBias");
 
     auto* tiling = context->GetTilingData<BiasTilingData>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
+    if (tiling == nullptr) {
+        return ReportTilingExecutionFailure(context->GetNodeName(), "tiling data is null");
+    }
     OP_CHECK_IF(memset_s(tiling, sizeof(BiasTilingData), 0, sizeof(BiasTilingData)) != EOK,
-                OP_LOGE(context, "memset tiling data failed"), return ge::GRAPH_FAILED);
+                ReportTilingExecutionFailure(context->GetNodeName(), "memset tiling data failed"),
+                return ge::GRAPH_FAILED);
 
     uint32_t schMode = 0;
     ge::DataType xDType = GetShapeAttrsInfo(context, schMode);
-    OP_CHECK_IF(xDType == ge::DT_UNDEFINED, OP_LOGE(context, "GetShapeAttrsInfo failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(xDType == ge::DT_UNDEFINED, OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "GetShapeAttrsInfo failed"),
+                return ge::GRAPH_FAILED);
 
     int64_t coreNum = 0;
     int64_t ubSize = 0;
     OP_CHECK_IF(GetPlatformInfo(context, coreNum, ubSize) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetPlatformInfo failed"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "GetPlatformInfo failed"), return ge::GRAPH_FAILED);
 
     size_t* workspaces = context->GetWorkspaceSizes(1);
     workspaces[0] = WORKSPACE_SIZE;
@@ -314,11 +344,17 @@ ge::graphStatus TilingForBias(gert::TilingContext* context)
     Ops::Base::BroadcastTilingParams broadcastTilingParams;
     for (uint64_t i = 0; i < context->GetComputeNodeInputNum(); i++) {
         auto shape = context->GetInputShape(i);
-        OP_CHECK_NULL_WITH_CONTEXT(context, shape);
+        if (shape == nullptr) {
+            OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), (i == INPUT_X_INDEX) ? "x" : "bias");
+            return ge::GRAPH_FAILED;
+        }
         broadcastTilingParams.inShape.push_back(Ops::Base::EnsureNotScalar(shape->GetStorageShape()));
     }
     auto outputShape = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outputShape);
+    if (outputShape == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y");
+        return ge::GRAPH_FAILED;
+    }
     broadcastTilingParams.outShape = Ops::Base::EnsureNotScalar(outputShape->GetStorageShape());
     broadcastTilingParams.computeMap = GetComputeMap(xDType);
     broadcastTilingParams.coreNum = coreNum;
@@ -334,7 +370,10 @@ ge::graphStatus TilingForBias(gert::TilingContext* context)
     Ops::Base::BroadcastTilingData broadcastTilingData;
     ge::graphStatus status = BroadcastTiling(broadcastTilingParams, broadcastTilingData);
     if (status != ge::GRAPH_SUCCESS) {
-        OP_LOGE(context->GetNodeName(), "broadcast tiling failed.");
+        OP_LOGE_WITHOUT_REPORT(context->GetNodeName(),
+                               "BroadcastTiling failed with status %d, "
+                               "lower-layer first error is reported by BroadcastTiling.",
+                               static_cast<int32_t>(status));
         return ge::GRAPH_FAILED;
     }
 
@@ -377,9 +416,13 @@ ge::graphStatus TilingForBias(gert::TilingContext* context)
 ge::graphStatus TilingParseForBias(gert::TilingParseContext* context)
 {
     auto compileInfoPtr = context->GetCompiledInfo<BiasCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
+    if (compileInfoPtr == nullptr) {
+        return ReportTilingExecutionFailure(context->GetNodeName(), "compile info storage is null in TilingParse");
+    }
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
+    if (platformInfoPtr == nullptr) {
+        return ReportTilingExecutionFailure(context->GetNodeName(), "platform info is null in TilingParse");
+    }
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     compileInfoPtr->coreNum = ascendcPlatform.GetCoreNumAiv();
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
