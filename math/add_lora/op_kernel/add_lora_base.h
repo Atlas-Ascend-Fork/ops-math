@@ -20,13 +20,11 @@
 #include "lib/matmul_intf.h"
 
 using namespace AscendC;
-class AddLoraKernelBase
-{
+class AddLoraKernelBase {
 public:
     __aicore__ inline AddLoraKernelBase(){};
-    __aicore__ inline void Init(
-        GM_ADDR y, GM_ADDR x, GM_ADDR weightB, GM_ADDR indices, GM_ADDR weightA, GM_ADDR y_out, GM_ADDR workSpace,
-        const AddLoraTilingData& tiling, TPipe* pipe);
+    __aicore__ inline void Init(GM_ADDR y, GM_ADDR x, GM_ADDR weightB, GM_ADDR indices, GM_ADDR weightA, GM_ADDR y_out,
+                                GM_ADDR workSpace, const AddLoraTilingData& tiling, TPipe* pipe);
     __aicore__ inline void Process();
 
 protected:
@@ -123,31 +121,28 @@ protected:
     TBuf<TPosition::CO1> l0CBuf_;
     LocalTensor<float> matmull0C_;
     __aicore__ inline void DataCopyL1Nz(uint32_t rowNum, uint32_t colNum, uint32_t colSize,
-        const GlobalTensor<half> &srcGm, const LocalTensor<half> &dstTensor);
-    __aicore__ inline void CopyIn(
-        uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k, uint32_t mInCoreOffset, uint32_t kOffset,
-        uint32_t pingPongFlag);
+                                        const GlobalTensor<half>& srcGm, const LocalTensor<half>& dstTensor);
+    __aicore__ inline void CopyIn(uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k,
+                                  uint32_t mInCoreOffset, uint32_t kOffset, uint32_t pingPongFlag);
     __aicore__ inline void SplitA(uint32_t mInCore, uint32_t k, uint32_t mInCoreOffset, uint32_t pingPongFlag);
-    __aicore__ inline void SplitB(
-        uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k, uint32_t mInCoreOffset,
-        uint32_t pingPongFlag);
-    __aicore__ inline void Compute(
-        uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k, uint32_t n, uint32_t pingPongFlag);
-    __aicore__ inline void ComputeMM2(
-        uint32_t mInCoreOffset, uint32_t mInCore, uint32_t k, uint32_t n, uint32_t nIncoreOffset, uint32_t kIdx_,
-        uint32_t nidx, uint32_t pingPongFlag);
-    __aicore__ inline void CopyWbB(
-        uint32_t weightIdx, uint32_t nIdx, uint32_t nInCore, uint32_t k, uint32_t kidx, uint32_t nIncoreOffset,
-        uint32_t nSplit, uint32_t kSplit, uint32_t pingPongFlag);
-    __aicore__ inline void GlobalTensorInit(
-        GM_ADDR y, GM_ADDR x, GM_ADDR weightB, GM_ADDR indices, GM_ADDR weightA, GM_ADDR yOut, GM_ADDR workSpace);
-    __aicore__ inline void CopyL0C2GM(
-        uint32_t mInCoreOffset, uint32_t mInCore, uint32_t n, uint32_t nidx, uint32_t nSplit, uint32_t nIncoreOffset);
-    __aicore__ inline void CopyInA2(
-        uint32_t mInCoreOffset, uint32_t mInCore, uint32_t nInCore, uint32_t nId, uint32_t nSplit,
-        uint32_t pingPongFlag);
-    __aicore__ inline void CopyOutRes(
-        uint32_t mInVector, uint32_t mVectorOffset, uint32_t nInCore, uint32_t nIncoreOffset, uint32_t pingPongFlag);
+    __aicore__ inline void SplitB(uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k,
+                                  uint32_t mInCoreOffset, uint32_t pingPongFlag);
+    __aicore__ inline void Compute(uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k, uint32_t n,
+                                   uint32_t pingPongFlag);
+    __aicore__ inline void ComputeMM2(uint32_t mInCoreOffset, uint32_t mInCore, uint32_t k, uint32_t n,
+                                      uint32_t nIncoreOffset, uint32_t kIdx_, uint32_t nidx, uint32_t pingPongFlag);
+    __aicore__ inline void CopyWbB(uint32_t weightIdx, uint32_t nIdx, uint32_t nInCore, uint32_t k, uint32_t kidx,
+                                   uint32_t nIncoreOffset, uint32_t nSplit, uint32_t kSplit, uint32_t pingPongFlag);
+    __aicore__ inline void GlobalTensorInit(GM_ADDR y, GM_ADDR x, GM_ADDR weightB, GM_ADDR indices, GM_ADDR weightA,
+                                            GM_ADDR yOut, GM_ADDR workSpace);
+    __aicore__ inline void CopyL0C2GM(uint32_t mInCoreOffset, uint32_t mInCore, uint32_t n, uint32_t nidx,
+                                      uint32_t nSplit, uint32_t nIncoreOffset);
+    __aicore__ inline void CopyInA2(uint32_t mInCoreOffset, uint32_t mInCore, uint32_t nInCore, uint32_t nId,
+                                    uint32_t nSplit, uint32_t pingPongFlag);
+    __aicore__ inline void CopyOutRes(uint32_t mInVector, uint32_t mVectorOffset, uint32_t nInCore,
+                                      uint32_t nIncoreOffset, uint32_t pingPongFlag);
+    __aicore__ inline void CopyYRegionToOut(uint32_t srcOffset, uint32_t len);
+    __aicore__ inline void CopyYRowsToOut(uint32_t mToProcess, uint32_t mProcessOffset);
     __aicore__ inline void InitMatmulBuffer();
     __aicore__ inline void InitDataMoveBuffer();
     __aicore__ inline void InitVectorBuffer();
@@ -172,9 +167,9 @@ protected:
     __aicore__ inline uint32_t CeilCubeBlock(uint32_t len);
 };
 
-__aicore__ inline void AddLoraKernelBase::Init(
-    GM_ADDR y, GM_ADDR x, GM_ADDR weightB, GM_ADDR indices, GM_ADDR weightA, GM_ADDR y_out, GM_ADDR workSpace,
-    const AddLoraTilingData& tiling, TPipe* pipe)
+__aicore__ inline void AddLoraKernelBase::Init(GM_ADDR y, GM_ADDR x, GM_ADDR weightB, GM_ADDR indices, GM_ADDR weightA,
+                                               GM_ADDR y_out, GM_ADDR workSpace, const AddLoraTilingData& tiling,
+                                               TPipe* pipe)
 {
     pipe_ = pipe;
     coreId = GetBlockIdx();
@@ -196,8 +191,8 @@ __aicore__ inline void AddLoraKernelBase::Init(
     GlobalTensorInit(y, x, weightB, indices, weightA, y_out, workSpace);
 }
 
-__aicore__ inline void AddLoraKernelBase::GlobalTensorInit(
-    GM_ADDR y, GM_ADDR x, GM_ADDR weightB, GM_ADDR indices, GM_ADDR weightA, GM_ADDR y_out, GM_ADDR workSpace)
+__aicore__ inline void AddLoraKernelBase::GlobalTensorInit(GM_ADDR y, GM_ADDR x, GM_ADDR weightB, GM_ADDR indices,
+                                                           GM_ADDR weightA, GM_ADDR y_out, GM_ADDR workSpace)
 {
     yGm_.SetGlobalBuffer((__gm__ half*)y, batch * y_column);
     xGm_.SetGlobalBuffer((__gm__ half*)x, batch * H1);
@@ -250,8 +245,8 @@ __aicore__ inline void AddLoraKernelBase::InitVectorBuffer()
 { // 12 * 1024 DEFAULT_UB_SPLIT_NUM 表示缓冲区的大小
     pipe_->InitBuffer(ubBuf_, TOTAL_USED_UB_SIZE);
     mmResUb[0] = ubBuf_.GetWithOffset<half>(DEFAULT_UB_SPLIT_NUM, 0);
-    mmResUb[1] = ubBuf_.GetWithOffset<half>(
-        DEFAULT_UB_SPLIT_NUM, DEFAULT_UB_SPLIT_NUM * sizeof(half)); // 12 * 1024 * sizeof(half) 表示偏移量
+    mmResUb[1] = ubBuf_.GetWithOffset<half>(DEFAULT_UB_SPLIT_NUM,
+                                            DEFAULT_UB_SPLIT_NUM * sizeof(half)); // 12 * 1024 * sizeof(half) 表示偏移量
     yUb[0] = ubBuf_.GetWithOffset<half>(
         DEFAULT_UB_SPLIT_NUM, OFFSET_TWO * DEFAULT_UB_SPLIT_NUM * sizeof(half)); // 24 * 1024 * sizeof(half) 表示偏移量
     yUb[1] = ubBuf_.GetWithOffset<half>(
@@ -286,10 +281,7 @@ __aicore__ inline void AddLoraKernelBase::VectorNotifyCube(uint16_t aivOnlyEvent
     CrossCoreSetFlag<SYNC_MODE2, pipe>(aiv2AicEventId);
 }
 
-__aicore__ inline void AddLoraKernelBase::CubeWaitVector(uint16_t aiv2AicEventId)
-{
-    CrossCoreWaitFlag(aiv2AicEventId);
-}
+__aicore__ inline void AddLoraKernelBase::CubeWaitVector(uint16_t aiv2AicEventId) { CrossCoreWaitFlag(aiv2AicEventId); }
 
 template <pipe_t pipe = PIPE_S>
 __aicore__ inline void AddLoraKernelBase::CubeNotifyVector(uint16_t aic2AivEventId)
@@ -297,10 +289,7 @@ __aicore__ inline void AddLoraKernelBase::CubeNotifyVector(uint16_t aic2AivEvent
     CrossCoreSetFlag<SYNC_MODE2, pipe>(aic2AivEventId);
 }
 
-__aicore__ inline void AddLoraKernelBase::VectorWaitCube(uint16_t aic2AivEventId)
-{
-    CrossCoreWaitFlag(aic2AivEventId);
-}
+__aicore__ inline void AddLoraKernelBase::VectorWaitCube(uint16_t aic2AivEventId) { CrossCoreWaitFlag(aic2AivEventId); }
 
 __aicore__ inline uint32_t AddLoraKernelBase::CeilCubeBlock(uint32_t len)
 {
@@ -308,30 +297,30 @@ __aicore__ inline uint32_t AddLoraKernelBase::CeilCubeBlock(uint32_t len)
 }
 
 __aicore__ inline void AddLoraKernelBase::DataCopyL1Nz(uint32_t rowNum, uint32_t colNum, uint32_t colSize,
-    const GlobalTensor<half> &srcGm, const LocalTensor<half> &dstTensor)
+                                                       const GlobalTensor<half>& srcGm,
+                                                       const LocalTensor<half>& dstTensor)
 {
     uint32_t blockNum = CeilDiv(colNum, CUBE_BLOCK);
     for (uint32_t blockIdx = 0; blockIdx < blockNum; blockIdx++) {
         uint32_t copyLen = CUBE_BLOCK;
         uint64_t gmOffset = blockIdx * CUBE_BLOCK;
         AscendC::DataCopyParams dataCopyParams{static_cast<uint16_t>(rowNum),
-            static_cast<uint16_t>(copyLen / B32_BLOCK_ALIGN_NUM),
-            static_cast<uint16_t>((colSize - CUBE_BLOCK) / B32_BLOCK_ALIGN_NUM), 0};
+                                               static_cast<uint16_t>(copyLen / B32_BLOCK_ALIGN_NUM),
+                                               static_cast<uint16_t>((colSize - CUBE_BLOCK) / B32_BLOCK_ALIGN_NUM), 0};
         uint32_t rowNumAlign = CeilDiv(rowNum, CUBE_BLOCK) * CUBE_BLOCK;
         AscendC::DataCopy(dstTensor[CUBE_BLOCK * rowNumAlign * blockIdx], srcGm[gmOffset], dataCopyParams);
     }
 }
 
-__aicore__ inline void AddLoraKernelBase::CopyIn(
-    uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k, uint32_t mInCoreOffset, uint32_t kOffset,
-    uint32_t pingPongFlag)
+__aicore__ inline void AddLoraKernelBase::CopyIn(uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k,
+                                                 uint32_t mInCoreOffset, uint32_t kOffset, uint32_t pingPongFlag)
 {
     eventId = pingPongFlag ? EVENT_ID0 : EVENT_ID1;
     SetFlag<HardEvent::S_MTE2>(eventId);
     WaitFlag<HardEvent::S_MTE2>(eventId);
     SetFlag<HardEvent::FIX_MTE2>(eventId);
     WaitFlag<HardEvent::FIX_MTE2>(eventId);
-    uint32_t xGmOffset = (mInCoreOffset) * H1 + kIdx_ * kOffset;
+    uint32_t xGmOffset = (mInCoreOffset)*H1 + kIdx_ * kOffset;
     if (mInCore == 1) {
         DataCopy(queryL1_[pingPongFlag], xIndiceGm_[xGmOffset], k);
     } else {
@@ -370,14 +359,13 @@ __aicore__ inline void AddLoraKernelBase::CopyIn(
     WaitFlag<HardEvent::MTE2_MTE1>(eventId);
 }
 
-__aicore__ inline void AddLoraKernelBase::SplitA(
-    uint32_t mInCore, uint32_t k, uint32_t mInCoreOffset, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraKernelBase::SplitA(uint32_t mInCore, uint32_t k, uint32_t mInCoreOffset,
+                                                 uint32_t pingPongFlag)
 {
     eventId = pingPongFlag ? EVENT_ID0 : EVENT_ID1;
     if (mInCore == 1) {
-        LoadData(
-            queryL0A_[pingPongFlag], queryL1_[pingPongFlag],
-            LoadData2dParams(0, DivCeil(k, 256), 1, 0, 0, false, 0)); // 256 is the block size for loading data
+        LoadData(queryL0A_[pingPongFlag], queryL1_[pingPongFlag],
+                 LoadData2dParams(0, DivCeil(k, 256), 1, 0, 0, false, 0)); // 256 is the block size for loading data
     } else {
         uint32_t dstOffset = CeilCubeBlock(k) * CUBE_BLOCK_SIZE;
         uint32_t srcOffset = CUBE_BLOCK_SIZE;
@@ -396,8 +384,8 @@ __aicore__ inline void AddLoraKernelBase::SplitA(
     WaitFlag<HardEvent::MTE1_MTE2>(eventId);
 }
 
-__aicore__ inline void AddLoraKernelBase::SplitB(
-    uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k, uint32_t mInCoreOffset, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraKernelBase::SplitB(uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k,
+                                                 uint32_t mInCoreOffset, uint32_t pingPongFlag)
 {
     // Nz -> Zn
     AscendC::LoadData2DParams loadDataParams;
@@ -410,8 +398,8 @@ __aicore__ inline void AddLoraKernelBase::SplitB(
     AscendC::PipeBarrier<PIPE_MTE1>();
 }
 
-__aicore__ inline void AddLoraKernelBase::Compute(
-    uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k, uint32_t n, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraKernelBase::Compute(uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k,
+                                                  uint32_t n, uint32_t pingPongFlag)
 {
     AscendC::MmadParams mmadParams;
     mmadParams.m = mInCore;
@@ -430,9 +418,9 @@ __aicore__ inline void AddLoraKernelBase::Compute(
     AscendC::PipeBarrier<PIPE_M>();
 }
 
-__aicore__ inline void AddLoraKernelBase::CopyWbB(
-    uint32_t weightIdx, uint32_t nIdx, uint32_t nInCore, uint32_t k, uint32_t kidx, uint32_t nIncoreOffset,
-    uint32_t nSplit, uint32_t kSplit, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraKernelBase::CopyWbB(uint32_t weightIdx, uint32_t nIdx, uint32_t nInCore, uint32_t k,
+                                                  uint32_t kidx, uint32_t nIncoreOffset, uint32_t nSplit,
+                                                  uint32_t kSplit, uint32_t pingPongFlag)
 {
     eventId = pingPongFlag ? EVENT_ID0 : EVENT_ID1;
     SetFlag<HardEvent::S_MTE2>(eventId);
@@ -451,9 +439,8 @@ __aicore__ inline void AddLoraKernelBase::CopyWbB(
         // R 和 k 的值 16时, ND格式 和NZ格式的数据在GM上 顺序一致
         DataCopy(keyL1_[pingPongFlag], wbGm_[weightOffset + (nIncoreOffset + nIdx * nSplit) * R], nInCore * k);
     } else {
-        DataCopy(
-            keyL1_[pingPongFlag], wbGm_[weightOffset + (nIncoreOffset + nIdx * nSplit) * R + kidx * kSplit],
-            nd2nzB1Params);
+        DataCopy(keyL1_[pingPongFlag], wbGm_[weightOffset + (nIncoreOffset + nIdx * nSplit) * R + kidx * kSplit],
+                 nd2nzB1Params);
     }
     AscendC::PipeBarrier<PIPE_MTE2>();
     SetFlag<HardEvent::MTE2_MTE1>(eventId);
@@ -469,9 +456,9 @@ __aicore__ inline void AddLoraKernelBase::CopyWbB(
     AscendC::PipeBarrier<PIPE_MTE1>();
 }
 
-__aicore__ inline void AddLoraKernelBase::ComputeMM2(
-    uint32_t mInCoreOffset, uint32_t mInCore, uint32_t k, uint32_t n, uint32_t nIncoreOffset, uint32_t kIdx_,
-    uint32_t nidx, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraKernelBase::ComputeMM2(uint32_t mInCoreOffset, uint32_t mInCore, uint32_t k, uint32_t n,
+                                                     uint32_t nIncoreOffset, uint32_t kIdx_, uint32_t nidx,
+                                                     uint32_t pingPongFlag)
 {
     AscendC::MmadParams mmad2Params;
     mmad2Params.m = mInCore;
@@ -494,14 +481,14 @@ __aicore__ inline void AddLoraKernelBase::ComputeMM2(
     WaitFlag<HardEvent::M_FIX>(eventId);
 }
 
-__aicore__ inline void AddLoraKernelBase::CopyL0C2GM(
-    uint32_t mInCoreOffset, uint32_t mInCore, uint32_t n, uint32_t nidx, uint32_t nSplit, uint32_t nIncoreOffset)
+__aicore__ inline void AddLoraKernelBase::CopyL0C2GM(uint32_t mInCoreOffset, uint32_t mInCore, uint32_t n,
+                                                     uint32_t nidx, uint32_t nSplit, uint32_t nIncoreOffset)
 {
     uint32_t resOffset = (mInCoreOffset)*H2 + nIncoreOffset + nidx * nSplit;
     FixpipeParams<float> fixpipeParams;
     fixpipeParams.cburstNum = CeilCubeBlock(n); // coutBlocks = (n + 16 - 1) / 16;
-    fixpipeParams.burstLen =
-        static_cast<uint16_t>(mInCore * 16 * sizeof(float) / 32); // static_cast<uint16_t>(m * 16 * sizeof(float) / 32)
+    fixpipeParams.burstLen = static_cast<uint16_t>(mInCore * 16 * sizeof(float) /
+                                                   32); // static_cast<uint16_t>(m * 16 * sizeof(float) / 32)
     fixpipeParams.srcStride = 0;
     fixpipeParams.dstStride = H2; // 同一个ND矩阵的相邻行起始地址偏移
     fixpipeParams.quantParams = {QuantMode_t::F322F16};
@@ -513,8 +500,8 @@ __aicore__ inline void AddLoraKernelBase::CopyL0C2GM(
     Fixpipe(mm2Gm_[resOffset], matmull0C_, fixpipeParams);
 }
 
-__aicore__ inline void AddLoraKernelBase::CopyInA2(
-    uint32_t mInCoreOffset, uint32_t mInCore, uint32_t nInCore, uint32_t nId, uint32_t nSplit, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraKernelBase::CopyInA2(uint32_t mInCoreOffset, uint32_t mInCore, uint32_t nInCore,
+                                                   uint32_t nId, uint32_t nSplit, uint32_t pingPongFlag)
 {
     eventId = pingPongFlag ? EVENT_ID0 : EVENT_ID1;
     SetFlag<HardEvent::S_MTE2>(eventId);
@@ -525,9 +512,8 @@ __aicore__ inline void AddLoraKernelBase::CopyInA2(
     if (addLoraFlag) {
         if (R == CUBE_BLOCK && nInCore == CUBE_BLOCK) {
             // R 和 nInCore 的值 16时, ND格式 和NZ格式的数据在GM上 顺序一致
-            DataCopy(
-                queryL1_[pingPongFlag], tmpGm_[mInCoreOffset * nInCore],
-                CeilCubeBlock(mInCore) * CeilCubeBlock(nInCore) * CUBE_BLOCK * CUBE_BLOCK);
+            DataCopy(queryL1_[pingPongFlag], tmpGm_[mInCoreOffset * nInCore],
+                     CeilCubeBlock(mInCore) * CeilCubeBlock(nInCore) * CUBE_BLOCK * CUBE_BLOCK);
         } else {
             Nd2NzParams copyinA1Params;
             copyinA1Params.ndNum = 1;
@@ -564,8 +550,8 @@ __aicore__ inline void AddLoraKernelBase::CopyInA2(
 __aicore__ inline void AddLoraKernelBase::QueryDataMove()
 {
     uint32_t taskNum_ = (coreId < (batch % (coreNum * 2))) ? taskNumPerCore + 1 : taskNumPerCore;
-    uint32_t startTaskOffset_ =
-        (coreId < (batch % (coreNum * 2))) ? taskNum_ * coreId : batch - ((coreNum * 2 - coreId) * taskNum_);
+    uint32_t startTaskOffset_ = (coreId < (batch % (coreNum * 2))) ? taskNum_ * coreId :
+                                                                     batch - ((coreNum * 2 - coreId) * taskNum_);
     uint32_t dataMovePingPang = 0;
     for (uint64_t taskLoop = 0; taskLoop < taskNum_; taskLoop++) {
         event_t eventdataMove = dataMovePingPang ? EVENT_ID0 : EVENT_ID1;
@@ -624,38 +610,75 @@ __aicore__ inline void AddLoraKernelBase::ComputeBatchIndice()
     }
 }
 
-__aicore__ inline void AddLoraKernelBase::CopyOutRes(
-    uint32_t mInVector, uint32_t mVectorOffset, uint32_t nInCore, uint32_t nIncoreOffset, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraKernelBase::CopyYRegionToOut(uint32_t srcOffset, uint32_t len)
+{
+    uint32_t copied = 0;
+    while (copied < len) {
+        uint32_t copyLen = (len - copied) > DEFAULT_UB_SPLIT_NUM ? DEFAULT_UB_SPLIT_NUM : (len - copied);
+        eventId = EVENT_ID0;
+        SetFlag<HardEvent::MTE3_MTE2>(eventId);
+        WaitFlag<HardEvent::MTE3_MTE2>(eventId);
+        DataCopyExtParams copyParams{1, static_cast<uint32_t>(copyLen * HALF_SIZE), 0, 0, 0};
+        DataCopyPadExtParams<half> padParams{false, 0, 0, 0};
+        DataCopyPad(yUb[0], yGm_[srcOffset + copied], copyParams, padParams);
+        SetFlag<HardEvent::MTE2_MTE3>(eventId);
+        WaitFlag<HardEvent::MTE2_MTE3>(eventId);
+        DataCopyPad(youtputGm_[srcOffset + copied], yUb[0], copyParams);
+        copied += copyLen;
+    }
+    PipeBarrier<PIPE_MTE3>();
+}
+
+__aicore__ inline void AddLoraKernelBase::CopyYRowsToOut(uint32_t mToProcess, uint32_t mProcessOffset)
+{
+    for (uint32_t midx = 0; midx < mToProcess; ++midx) {
+        uint32_t rowOffset = mOffsetBatch.GetValue(mProcessOffset + midx) * y_column;
+        CopyYRegionToOut(rowOffset, y_column);
+    }
+}
+
+__aicore__ inline void AddLoraKernelBase::CopyOutRes(uint32_t mInVector, uint32_t mVectorOffset, uint32_t nInCore,
+                                                     uint32_t nIncoreOffset, uint32_t pingPongFlag)
 {
     for (uint32_t midx = 0; midx < mInVector; ++midx) {
         uint32_t mOffset = mVectorOffset + midx;
+        uint32_t rowOffset = mOffsetBatch.GetValue(mOffset) * y_column;
+        uint32_t sliceEnd = y_offset + H2;
+        // 通路段只由负责 n 起始偏移的核写一次，避免 single core 多核重复搬运与写竞争
+        if (nIncoreOffset == 0) {
+            if (y_offset > 0) {
+                CopyYRegionToOut(rowOffset, y_offset);
+            }
+            if (y_column > sliceEnd) {
+                CopyYRegionToOut(rowOffset + sliceEnd, y_column - sliceEnd);
+            }
+        }
         for (uint32_t nidx = 0; nidx < DivCeil(nInCore, DEFAULT_UB_SPLIT_NUM); ++nidx) {
             uint32_t nInner = (nidx < (nInCore / DEFAULT_UB_SPLIT_NUM)) ? DEFAULT_UB_SPLIT_NUM :
                                                                           nInCore - nidx * DEFAULT_UB_SPLIT_NUM;
             eventId = pingPongFlag ? EVENT_ID0 : EVENT_ID1;
-            uint32_t dstOffset =
-                mOffsetBatch.GetValue(mOffset) * y_column + y_offset + nidx * DEFAULT_UB_SPLIT_NUM + nIncoreOffset;
+            uint32_t dstOffset = rowOffset + y_offset + nidx * DEFAULT_UB_SPLIT_NUM + nIncoreOffset;
             uint32_t resOffset = mOffset * H2 + nidx * DEFAULT_UB_SPLIT_NUM + nIncoreOffset;
             SetFlag<HardEvent::MTE3_MTE2>(eventId);
             WaitFlag<HardEvent::MTE3_MTE2>(eventId);
             SetFlag<HardEvent::S_MTE2>(eventId);
             WaitFlag<HardEvent::S_MTE2>(eventId);
             DataCopy(mmResUb[pingPongFlag], mm2Gm_[resOffset], CeilCubeBlock(nInner) * CUBE_BLOCK);
+            DataCopyExtParams baseCopyParams{1, static_cast<uint32_t>(nInner * HALF_SIZE), 0, 0, 0};
+            DataCopyPadExtParams<half> basePadParams{false, 0, 0, 0};
+            DataCopyPad(yUb[pingPongFlag], yGm_[dstOffset], baseCopyParams, basePadParams);
             SetFlag<HardEvent::MTE2_V>(eventId);
             WaitFlag<HardEvent::MTE2_V>(eventId);
-            Muls(
-                mmResUb[pingPongFlag], mmResUb[pingPongFlag], static_cast<half>(scale),
-                CeilCubeBlock(nInner) * CUBE_BLOCK);
+            Muls(mmResUb[pingPongFlag], mmResUb[pingPongFlag], static_cast<half>(scale),
+                 CeilCubeBlock(nInner) * CUBE_BLOCK);
+            Add(mmResUb[pingPongFlag], mmResUb[pingPongFlag], yUb[pingPongFlag], nInner);
             SetFlag<HardEvent::V_MTE3>(eventId);
             WaitFlag<HardEvent::V_MTE3>(eventId);
-            SetAtomicAdd<half>();
             if (nInner % CUBE_BLOCK == 0) {
-                DataCopy(yGm_[dstOffset], mmResUb[pingPongFlag], nInner);
+                DataCopy(youtputGm_[dstOffset], mmResUb[pingPongFlag], nInner);
             } else {
-                DataCopyExtParams DataCopyParams{1, static_cast<uint32_t>(nInner * HALF_SIZE), 0, 0, 0};
-                DataCopyPad(yGm_[dstOffset], mmResUb[pingPongFlag], DataCopyParams);
+                DataCopyPad(youtputGm_[dstOffset], mmResUb[pingPongFlag], baseCopyParams);
             }
-            SetAtomicNone();
             PipeBarrier<PIPE_MTE3>();
             pingPongFlag = !pingPongFlag;
         }

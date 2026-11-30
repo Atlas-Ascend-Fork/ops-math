@@ -19,8 +19,7 @@
 #include "lib/matmul_intf.h"
 using namespace AscendC;
 
-class AddLoraSingleCoreBatchKernel : public AddLoraKernelBase
-{
+class AddLoraSingleCoreBatchKernel : public AddLoraKernelBase {
 public:
     __aicore__ inline AddLoraSingleCoreBatchKernel(){};
     __aicore__ inline void Process();
@@ -30,26 +29,25 @@ protected:
     int32_t eventIDFIX_MTE2 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::FIX_MTE2));
     __aicore__ inline void CopyL0CGM(uint32_t mInCore, uint32_t mInCoreOffset, uint32_t nInCore, uint32_t xIndiceAddr);
 
-    __aicore__ inline void CopyInA(
-        uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k, uint32_t mInCoreOffset, uint32_t kOffset,
-        uint32_t pingPongFlag);
+    __aicore__ inline void CopyInA(uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k,
+                                   uint32_t mInCoreOffset, uint32_t kOffset, uint32_t pingPongFlag);
 
-    __aicore__ inline void ComputeWeightBMM(
-        uint32_t nSplit, uint32_t nIncore, uint32_t nIncoreOffset, uint32_t pingPongFlag);
+    __aicore__ inline void ComputeWeightBMM(uint32_t nSplit, uint32_t nIncore, uint32_t nIncoreOffset,
+                                            uint32_t pingPongFlag);
 
-    __aicore__ inline void ComputeWeightAMM(
-        uint32_t mInCore, uint32_t nSplit, uint32_t mInCoreOffset, uint32_t pingPongFlag);
+    __aicore__ inline void ComputeWeightAMM(uint32_t mInCore, uint32_t nSplit, uint32_t mInCoreOffset,
+                                            uint32_t pingPongFlag);
 };
 
-__aicore__ inline void AddLoraSingleCoreBatchKernel::CopyL0CGM(
-    uint32_t mInCore, uint32_t mInCoreOffset, uint32_t nInCore, uint32_t xIndiceAddr)
+__aicore__ inline void AddLoraSingleCoreBatchKernel::CopyL0CGM(uint32_t mInCore, uint32_t mInCoreOffset,
+                                                               uint32_t nInCore, uint32_t xIndiceAddr)
 {
     SetFlag<HardEvent::M_FIX>(eventIDM_FIX);
     WaitFlag<HardEvent::M_FIX>(eventIDM_FIX);
     FixpipeParams<float> fixpipeParams;
     fixpipeParams.cburstNum = CeilCubeBlock(nInCore); // coutBlocks = (n + 16 - 1) / 16;
-    fixpipeParams.burstLen = static_cast<uint16_t>(
-        mInCore * CUBE_BLOCK * sizeof(float) / 32); // static_cast<uint16_t>(m * 16 * sizeof(float) / 32)
+    fixpipeParams.burstLen = static_cast<uint16_t>(mInCore * CUBE_BLOCK * sizeof(float) /
+                                                   32); // static_cast<uint16_t>(m * 16 * sizeof(float) / 32)
     fixpipeParams.srcStride = 0;
     fixpipeParams.dstStride = R; // 同一nd矩阵的相邻行起始地址间的偏移
     fixpipeParams.quantParams = {QuantMode_t::F322F16};
@@ -63,14 +61,14 @@ __aicore__ inline void AddLoraSingleCoreBatchKernel::CopyL0CGM(
     AscendC::WaitFlag<AscendC::HardEvent::FIX_MTE2>(eventIDFIX_MTE2);
 }
 
-__aicore__ inline void AddLoraSingleCoreBatchKernel::CopyInA(
-    uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore, uint32_t k, uint32_t mInCoreOffset, uint32_t kOffset,
-    uint32_t pingPongFlag)
+__aicore__ inline void AddLoraSingleCoreBatchKernel::CopyInA(uint32_t weightIdx, uint32_t kIdx_, uint32_t mInCore,
+                                                             uint32_t k, uint32_t mInCoreOffset, uint32_t kOffset,
+                                                             uint32_t pingPongFlag)
 {
     eventId = pingPongFlag ? EVENT_ID0 : EVENT_ID1;
     SetFlag<HardEvent::S_MTE2>(eventId);
     WaitFlag<HardEvent::S_MTE2>(eventId);
-    uint32_t xGmOffset = (mInCoreOffset) * H1 + kIdx_ * kOffset;
+    uint32_t xGmOffset = (mInCoreOffset)*H1 + kIdx_ * kOffset;
     if (mInCore == 1) {
         DataCopy(queryL1_[pingPongFlag], xGm_[xGmOffset], k);
     } else {
@@ -146,8 +144,8 @@ __aicore__ inline void AddLoraSingleCoreBatchKernel::Process()
     int32_t nBlockNum = DivCeil(DivCeil(H2, BLOCK_HALF_SIZE), coreNum);
     nBlockNum = (coreId < DivCeil(H2, BLOCK_HALF_SIZE) % coreNum) ? nBlockNum : nBlockNum - 1;
     uint32_t nIncore = nBlockNum * BLOCK_HALF_SIZE;
-    uint32_t nIncoreOffset =
-        (coreId < DivCeil(H2, BLOCK_HALF_SIZE) % coreNum) ? nIncore * nCoreId : H2 - ((coreNum - coreId) * nIncore);
+    uint32_t nIncoreOffset = (coreId < DivCeil(H2, BLOCK_HALF_SIZE) % coreNum) ? nIncore * nCoreId :
+                                                                                 H2 - ((coreNum - coreId) * nIncore);
     if (nIncoreOffset + nIncore > H2) {
         nIncore = (H2 - nIncoreOffset) > 0 ? H2 - nIncoreOffset : 0;
     }
@@ -158,8 +156,8 @@ __aicore__ inline void AddLoraSingleCoreBatchKernel::Process()
     }
 }
 
-__aicore__ inline void AddLoraSingleCoreBatchKernel::ComputeWeightAMM(
-    uint32_t mInCore, uint32_t nSplit, uint32_t mInCoreOffset, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraSingleCoreBatchKernel::ComputeWeightAMM(uint32_t mInCore, uint32_t nSplit,
+                                                                      uint32_t mInCoreOffset, uint32_t pingPongFlag)
 {
     if (mInCore == 0) {
         SyncAicOnly<PIPE_FIX>(SYNC_AIC_ONLY_ALL_FLAG);
@@ -188,14 +186,31 @@ __aicore__ inline void AddLoraSingleCoreBatchKernel::ComputeWeightAMM(
     }
 }
 
-__aicore__ inline void AddLoraSingleCoreBatchKernel::ComputeWeightBMM(
-    uint32_t nSplit, uint32_t nIncore, uint32_t nIncoreOffset, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraSingleCoreBatchKernel::ComputeWeightBMM(uint32_t nSplit, uint32_t nIncore,
+                                                                      uint32_t nIncoreOffset, uint32_t pingPongFlag)
 {
     for (int weightIndex = 0; weightIndex <= wBatch; ++weightIndex) {
         uint32_t m = batchIndiceCount[weightIndex];
         uint32_t indiceOffset_ = (weightIndex == 0) ? 0 : sumIndiceCount[weightIndex - 1];
         uint32_t mInCoreOffset = indiceOffset_;
-        if (m == 0 || weightIndex == wBatch) {
+        if (m == 0) {
+            continue;
+        }
+        if (weightIndex == wBatch) {
+            // wBatch 透传行只由 n 起始核整体拷贝一次，避免各核重复整行写
+            if (nIncoreOffset == 0) {
+                if ASCEND_IS_AIV {
+                    uint32_t mInVector = m / 2 + m % 2;
+                    uint32_t mVectorOffset = mInCoreOffset;
+                    if (subBlockIdx_ != 0) {
+                        mVectorOffset = mInCoreOffset + (m / 2 + m % 2);
+                        mInVector = m / 2;
+                    }
+                    if (mInVector > 0) {
+                        CopyYRowsToOut(mInVector, mVectorOffset);
+                    }
+                }
+            }
             continue;
         }
         if ASCEND_IS_AIC {

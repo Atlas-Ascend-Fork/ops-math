@@ -20,39 +20,39 @@
 
 using namespace AscendC;
 
-class AddLoraNormalCoreBatchKernel : public AddLoraKernelBase
-{
+class AddLoraNormalCoreBatchKernel : public AddLoraKernelBase {
 public:
     __aicore__ inline AddLoraNormalCoreBatchKernel(){};
     __aicore__ inline void Process();
 
 protected:
-    __aicore__ inline void CopyIn2(
-        uint32_t mInCore, uint32_t mInCoreOffset, uint32_t nInCore, uint32_t nId, uint32_t pingPongFlag);
+    __aicore__ inline void CopyIn2(uint32_t mInCore, uint32_t mInCoreOffset, uint32_t nInCore, uint32_t nId,
+                                   uint32_t pingPongFlag);
 
-    __aicore__ inline void CopyL0C2A1(
-        uint32_t mInCore, uint32_t mInCoreOffset, uint32_t nInCore, uint32_t pingPongFlag);
+    __aicore__ inline void CopyL0C2A1(uint32_t mInCore, uint32_t mInCoreOffset, uint32_t nInCore,
+                                      uint32_t pingPongFlag);
 
-    __aicore__ inline void ComputeWeightB(
-        uint32_t index, uint32_t nSplit, uint32_t mToProcess, uint32_t mProcessOffset, uint32_t pingPongFlag);
+    __aicore__ inline void ComputeWeightB(uint32_t index, uint32_t nSplit, uint32_t mToProcess, uint32_t mProcessOffset,
+                                          uint32_t pingPongFlag);
 
-    __aicore__ inline void ComputeWeightA(
-        uint32_t index, uint32_t nSplit, uint32_t mToProcess, uint32_t mProcessOffset, uint32_t pingPongFlag);
+    __aicore__ inline void ComputeWeightA(uint32_t index, uint32_t nSplit, uint32_t mToProcess, uint32_t mProcessOffset,
+                                          uint32_t pingPongFlag);
 
-    __aicore__ inline void MoveOutMM(
-        uint32_t mToProcess, uint32_t mProcessOffset, uint32_t nInCore, uint32_t nIncoreOffset, uint32_t pingPongFlag);
+    __aicore__ inline void MoveOutMMCopyOnly(uint32_t mToProcess, uint32_t mProcessOffset);
+    __aicore__ inline void MoveOutMM(uint32_t mToProcess, uint32_t mProcessOffset, uint32_t nInCore,
+                                     uint32_t nIncoreOffset, uint32_t pingPongFlag);
 };
 
-__aicore__ inline void AddLoraNormalCoreBatchKernel::CopyL0C2A1(
-    uint32_t mInCore, uint32_t mInCoreOffset, uint32_t nInCore, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraNormalCoreBatchKernel::CopyL0C2A1(uint32_t mInCore, uint32_t mInCoreOffset,
+                                                                uint32_t nInCore, uint32_t pingPongFlag)
 {
     eventId = pingPongFlag ? EVENT_ID0 : EVENT_ID1;
     SetFlag<HardEvent::M_FIX>(eventId);
     WaitFlag<HardEvent::M_FIX>(eventId);
     FixpipeParams<float> fixpipeParams;
     fixpipeParams.cburstNum = CeilCubeBlock(nInCore); // coutBlocks = (n + 16 - 1) / 16;
-    fixpipeParams.burstLen = static_cast<uint16_t>(
-        mInCore * CUBE_BLOCK * sizeof(float) / 32); // static_cast<uint16_t>(m * 16 * sizeof(float) / 32)
+    fixpipeParams.burstLen = static_cast<uint16_t>(mInCore * CUBE_BLOCK * sizeof(float) /
+                                                   32); // static_cast<uint16_t>(m * 16 * sizeof(float) / 32)
     fixpipeParams.srcStride = 0;
     fixpipeParams.dstStride = 0; // static_cast<uint16_t>((CeilCubeBlock(mInCore) * CUBE_BLOCK -mInCore) * CUBE_BLOCK *
                                  // sizeof(half) / 32);
@@ -63,8 +63,8 @@ __aicore__ inline void AddLoraNormalCoreBatchKernel::CopyL0C2A1(
     AscendC::WaitFlag<AscendC::HardEvent::FIX_MTE2>(eventId);
 }
 
-__aicore__ inline void AddLoraNormalCoreBatchKernel::CopyIn2(
-    uint32_t mInCore, uint32_t mInCoreOffset, uint32_t nInCore, uint32_t nId, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraNormalCoreBatchKernel::CopyIn2(uint32_t mInCore, uint32_t mInCoreOffset, uint32_t nInCore,
+                                                             uint32_t nId, uint32_t pingPongFlag)
 {
     eventId = pingPongFlag ? EVENT_ID0 : EVENT_ID1;
     AscendC::SetFlag<AscendC::HardEvent::FIX_MTE2>(eventId);
@@ -72,13 +72,11 @@ __aicore__ inline void AddLoraNormalCoreBatchKernel::CopyIn2(
     SetFlag<HardEvent::M_MTE2>(eventId);
     WaitFlag<HardEvent::M_MTE2>(eventId);
     if (R == nInCore) {
-        DataCopy(
-            queryL1_[pingPongFlag], tmpGm_[mInCoreOffset * R],
-            CeilCubeBlock(mInCore) * CeilCubeBlock(nInCore) * CUBE_BLOCK * CUBE_BLOCK);
+        DataCopy(queryL1_[pingPongFlag], tmpGm_[mInCoreOffset * R],
+                 CeilCubeBlock(mInCore) * CeilCubeBlock(nInCore) * CUBE_BLOCK * CUBE_BLOCK);
     } else {
-        DataCopy(
-            queryL1_[pingPongFlag], tmpGm_[mInCoreOffset * R + mInCore * CUBE_BLOCK * nId],
-            CeilCubeBlock(mInCore) * CeilCubeBlock(nInCore) * CUBE_BLOCK * CUBE_BLOCK);
+        DataCopy(queryL1_[pingPongFlag], tmpGm_[mInCoreOffset * R + mInCore * CUBE_BLOCK * nId],
+                 CeilCubeBlock(mInCore) * CeilCubeBlock(nInCore) * CUBE_BLOCK * CUBE_BLOCK);
     } // CUBE_BLOCK_SIZE 16 RSplit
     PipeBarrier<PIPE_MTE2>();
     SetFlag<HardEvent::MTE2_MTE1>(eventId);
@@ -146,7 +144,11 @@ __aicore__ inline void AddLoraNormalCoreBatchKernel::Process()
             uint32_t mIndiceCore = (mInCoreOffset + mInCore - mIndiceCoreOffset) < (m - mIndiceCoreOffset) ?
                                        (mInCoreOffset + mInCore - mIndiceCoreOffset) :
                                        (m - mIndiceCoreOffset);
-            if (mIndiceCore == 0 || i == wBatch) {
+            if (mIndiceCore == 0) {
+                continue;
+            }
+            if (i == wBatch) {
+                MoveOutMMCopyOnly(mIndiceCore, mIndiceCoreOffset);
                 continue;
             }
             MoveOutMM(mIndiceCore, mIndiceCoreOffset, H2, 0, pingPongFlag);
@@ -154,8 +156,9 @@ __aicore__ inline void AddLoraNormalCoreBatchKernel::Process()
     }
 }
 
-__aicore__ inline void AddLoraNormalCoreBatchKernel::ComputeWeightB(
-    uint32_t index, uint32_t nSplit, uint32_t mToProcess, uint32_t mProcessOffset, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraNormalCoreBatchKernel::ComputeWeightB(uint32_t index, uint32_t nSplit,
+                                                                    uint32_t mToProcess, uint32_t mProcessOffset,
+                                                                    uint32_t pingPongFlag)
 {
     uint32_t nIncoreOffset = 0;
     for (int nIn = 0; nIn < DivCeil(H2, nSplit); ++nIn) {
@@ -192,8 +195,9 @@ __aicore__ inline void AddLoraNormalCoreBatchKernel::ComputeWeightB(
     }
 }
 
-__aicore__ inline void AddLoraNormalCoreBatchKernel::ComputeWeightA(
-    uint32_t index, uint32_t nSplit, uint32_t mToProcess, uint32_t mProcessOffset, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraNormalCoreBatchKernel::ComputeWeightA(uint32_t index, uint32_t nSplit,
+                                                                    uint32_t mToProcess, uint32_t mProcessOffset,
+                                                                    uint32_t pingPongFlag)
 {
     uint32_t n = R;
     for (int kidx = 0; kidx < DivCeil(H1, nSplit); ++kidx) {
@@ -210,8 +214,24 @@ __aicore__ inline void AddLoraNormalCoreBatchKernel::ComputeWeightA(
     AscendC::PipeBarrier<PIPE_FIX>();
 }
 
-__aicore__ inline void AddLoraNormalCoreBatchKernel::MoveOutMM(
-    uint32_t mToProcess, uint32_t mProcessOffset, uint32_t nInCore, uint32_t nIncoreOffset, uint32_t pingPongFlag)
+__aicore__ inline void AddLoraNormalCoreBatchKernel::MoveOutMMCopyOnly(uint32_t mToProcess, uint32_t mProcessOffset)
+{
+    uint32_t mInVector = mToProcess;
+    uint32_t mVectorOffset = mProcessOffset;
+    if (subBlockIdx_ == 0) {
+        mInVector = mToProcess / AIV_AIC_RATIO + mToProcess % AIV_AIC_RATIO;
+    } else {
+        mVectorOffset = mProcessOffset + (mToProcess / AIV_AIC_RATIO + mToProcess % AIV_AIC_RATIO);
+        mInVector = mToProcess / AIV_AIC_RATIO;
+    }
+    if (mInVector > 0) {
+        CopyYRowsToOut(mInVector, mVectorOffset);
+    }
+}
+
+__aicore__ inline void AddLoraNormalCoreBatchKernel::MoveOutMM(uint32_t mToProcess, uint32_t mProcessOffset,
+                                                               uint32_t nInCore, uint32_t nIncoreOffset,
+                                                               uint32_t pingPongFlag)
 {
     uint32_t mInVector = mToProcess;
     uint32_t mVectorOffset = mProcessOffset;
