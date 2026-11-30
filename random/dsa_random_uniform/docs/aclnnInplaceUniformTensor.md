@@ -110,7 +110,7 @@ aclnnStatus aclnnInplaceUniformTensor(
       <td>输入</td>
       <td>设置随机数生成器的种子值。</td>
       <td>-</td>
-      <td>UINT64</td>
+      <td>UINT64、INT64</td>
       <td>ND</td>
       <td>1</td>
       <td>×</td>
@@ -120,7 +120,7 @@ aclnnStatus aclnnInplaceUniformTensor(
       <td>输入</td>
       <td>与标量offset的累加结果作为随机数算子的偏移量。</td>
       <td>-</td>
-      <td>UINT64</td>
+      <td>UINT64、INT64</td>
       <td>ND</td>
       <td>1</td>
       <td>×</td>

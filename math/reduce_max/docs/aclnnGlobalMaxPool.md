@@ -284,7 +284,7 @@ int main()
     aclTensor* out = nullptr;
 
     std::vector<float> selfHostData = {2, 3, 5, 8, 4, 12, 6, 7, 5, 3, 7, 6};
-    std::vector<float> outHostData = {4.5, 7.25, 5.25};
+    std::vector<float> outHostData = {8, 12, 7};
 
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);

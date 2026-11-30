@@ -98,7 +98,7 @@ aclnnStatus aclnnChannelShuffle(
       <td class="tg-0pky">out (aclTensor*)</td>
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">Output tensor.</td>
-      <td class="tg-0pky">The dimensions must be greater than 2, and 7 or more dimensions are not supported.</td>
+      <td class="tg-0pky">The dimensions must be greater than 2, and more than 7 dimensions are not supported.</td>
       <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">3-7</td>
@@ -153,12 +153,9 @@ aclnnStatus aclnnChannelShuffle(
       <td class="tg-0pky">Parameters self and out are null pointers.</td>
     </tr>
     <tr>
-      <td class="tg-0pky" rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky" rowspan="5">161002</td>
+      <td class="tg-0pky" rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td class="tg-0pky" rowspan="4">161002</td>
       <td class="tg-0pky">The data type of out is inconsistent with that of self.</td>
-    </tr>
-    <tr>
-      <td class="tg-0lax">The data type of out is inconsistent with that of self.</td>
     </tr>
     <tr>
       <td class="tg-0lax">There is a shape inconsistency between parameters self and out.</td>

@@ -112,7 +112,7 @@ aclnnStatus aclnnInplaceUniformTensor(
       <td>Input</td>
       <td>Sets the seed value of the random number generator.</td>
       <td>-</td>
-      <td>UINT64</td>
+      <td>UINT64, INT64</td>
       <td>ND</td>
       <td>1</td>
       <td>×</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnInplaceUniformTensor(
       <td>Input</td>
       <td>The accumulated result with the scalar offset is used as the offset of the random number operator.</td>
       <td>-</td>
-      <td>UINT64</td>
+      <td>UINT64, INT64</td>
       <td>ND</td>
       <td>1</td>
       <td>×</td>

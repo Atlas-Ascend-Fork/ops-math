@@ -39,7 +39,7 @@ $$
   | Computation template | Elementwise (`ElewiseBaseTiling` + `ElementwiseSch` + `DAGSch`) |
   | Computation precision | `fp16`/`bf16` are cast to `fp32` in the kernel for computation and then written back to the original dtype |
   | Branch hoisting | `culType` × `dtype` × `schMode` are encoded into `tilingKey` in three segments, and the DAG has been selected when the kernel template is instantiated |
-  | Performance optimization | `power ∈ {1,2,3}` uses multiplication expansion; `power ∉ {0,1,2,3}` uses the general path of `exp(power·log(|base|))` |
+  | Performance optimization | `power ∈ {1,2,3}` uses multiplication expansion; `power ∉ {0,1,2,3}` uses the general path of `exp(power·log(\|base\|))` |
 
 - Internal operator branches (`culTypeEnum` on the host side):
 
@@ -138,7 +138,7 @@ Each element follows the following table (`base = scale·x + shift`; an integer 
   | Scenario | Output Value | Description |
   |---|---|---|
   | `base > 0` | `exp(power · log(base))` | General main path |
-  | `base < 0` and `power` is an integer | `(-1)^power · exp(power · log(|base|))` | The host presets `negScalar = ±1`, and the kernel side merges the results using `Compare + Select` |
+  | `base < 0` and `power` is an integer | `(-1)^power · exp(power · log(\|base\|))` | The host presets `negScalar = ±1`, and the kernel side merges the results using `Compare + Select` |
   | `base < 0` and `power` is not an integer | `NaN` | Undefined in the real number domain. The host presets `negScalar = NaN`, and the multiply-add propagation yields NaN |
   | `base == 0` and `power > 0` | `0` | GENERIC_POW_POS / ALL_ZEROS |
   | `base == 0` and `power < 0` | `+inf` | GENERIC_POW_NEG / BROADCAST_SCALAR, IEEE 754 semantics |

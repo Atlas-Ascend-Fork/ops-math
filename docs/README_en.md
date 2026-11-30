@@ -72,6 +72,16 @@ The `docs` directory structure is described as follows:
 | ----------------------- | ---------------------- |
 | [Simulator Simulation Tool](en/debug/npu_sim.md) | A SoC-level simulation tool for operator development scenarios, used to analyze the precision and performance data of AI tasks running on the AI simulator at each stage. |
 
+### Sample Practice
+
+| Sample | Description |
+| ----------------------- | ---------------------- |
+| [simd_vf_story](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/simd_vf_story) | SIMD Vector Function performance optimization sample for math operators. |
+| [simt_histogram_story](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/simt_histogram_story) | SIMT histogram performance optimization sample. |
+| [vf_data_transform_story](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/vf_data_transform_story) | Data type/layout conversion (conversion) performance optimization sample. |
+
+For more high-performance samples, see the `Samples/2_Performance` directory of the [cann-samples](https://gitcode.com/cann/cann-samples) repository.
+
 ### More Documentation
 
 Welcome to the [wiki center](https://gitcode.com/cann/ops-math/wiki/Home.md) to learn more project information, including project positioning, supplementary knowledge of operator development, performance optimization methodology, FAQ, and problem locating methods.

@@ -4,7 +4,7 @@
 
 本指南旨在帮助用户快速上手CANN和`ops-math`算子仓。为方便您快速了解算子开发全流程，以**AddExample**算子为实践对象，算子源码位于`ops-math/examples/add_example`，操作流程如下：
 
-1. **[前提条件](../README.md#️环境准备)**：参考项目README完成环境准备和源码下载，此处不再赘述。快速入门场景**推荐CANNLab或Docker部署**，操作简单。
+1. **[前提条件](../README.md)**：参考项目README完成环境准备和源码下载，此处不再赘述。快速入门场景**推荐CANNLab或Docker部署**，操作简单。
 
    > **说明**：CANNLab或Docker环境默认提供最新版本CANN包；如需体验master分支最新能力，可手动搭建环境。
 

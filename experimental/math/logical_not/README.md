@@ -66,7 +66,7 @@
 
 ## 算子使用
 
-编译运行此样例前，请参考[《CANN软件安装指南》](https://hiascend.com/document/redirect/CannCommunityInstSoftware)完成开发运行环境的部署。
+编译运行此样例前，请参考《[CANN软件安装指南](https://hiascend.com/document/redirect/CannCommunityInstSoftware)》完成开发运行环境的部署。
 
 ### 编译部署
 

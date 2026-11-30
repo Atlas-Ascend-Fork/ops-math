@@ -69,8 +69,8 @@ bash build.sh --help
 | --ccache         | 可选     | 启用或禁用ccache编译加速，取值为on/off/true/false/disable，默认为on。                             |
 | --run_example    | 可选     | 编译指定算子及模式的样例并执行编译后的可执行文件。                                                    |
 | --simulator      | 可选     | 启用仿真器模式执行--run_example任务。仿真模式下，会根据soc_version链接对应的仿真库。          |
-| --genop          | 可选     | 创建AI Core自定义算子初始目录。                                                          |
-| --genop_aicpu    | 可选     | 创建AI CPU自定义算子初始目录。                                                           |
+| --genop          | 可选     | 创建AI Core自定义算子初始目录，需带值，格式为op_class/op_name（如--genop=examples/add）。                                                          |
+| --genop_aicpu    | 可选     | 创建AI CPU自定义算子初始目录，需带值，格式为op_class/op_name（如--genop_aicpu=examples/add）。                                                           |
 | --experimental   | 可选     | 编译experimental目录下的用户算子。                                                           |
 | --mssanitizer    | 可选     | 开启kernel侧mssanitizer内存检测功能，不可与--bisheng_flags同时使用。                                    |
 | --oom            | 可选     | 开启kernel侧oom内存检测功能，不可与--bisheng_flags同时使用。                                            |

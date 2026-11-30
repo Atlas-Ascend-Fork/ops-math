@@ -37,7 +37,7 @@ $$
   | 计算模板 | Elementwise（`ElewiseBaseTiling` + `ElementwiseSch` + `DAGSch`） |
   | 计算精度 | `fp16`/`bf16`在kernel内cast到`fp32`计算后回写到原dtype |
   | 分支前移 | `culType` × `dtype` × `schMode`三段编码到`tilingKey`，kernel模板实例化时已选定DAG |
-  | 性能优化 | `power ∈ {1,2,3}`走乘法展开；`power ∉ {0,1,2,3}`走`exp(power·log(|base|))`通用路径 |
+  | 性能优化 | `power ∈ {1,2,3}`走乘法展开；`power ∉ {0,1,2,3}`走`exp(power·log(\|base\|))`通用路径 |
 
 - 算子内部分支（host端`culTypeEnum`）：
 
@@ -136,7 +136,7 @@ $$
   | 场景 | 输出值 | 说明 |
   |---|---|---|
   | `base > 0` | `exp(power · log(base))` | 通用主路径 |
-  | `base < 0`且`power`为整数 | `(-1)^power · exp(power · log(|base|))` | 由host预置`negScalar = ±1`，kernel端用`Compare + Select`合并 |
+  | `base < 0`且`power`为整数 | `(-1)^power · exp(power · log(\|base\|))` | 由host预置`negScalar = ±1`，kernel端用`Compare + Select`合并 |
   | `base < 0`且`power`非整数 | `NaN` | 实数域未定义，host预置`negScalar = NaN`，乘加传递得NaN |
   | `base == 0`且`power > 0` | `0` | GENERIC_POW_POS / ALL_ZEROS |
   | `base == 0`且`power < 0` | `+inf` | GENERIC_POW_NEG / BROADCAST_SCALAR，IEEE 754 语义 |

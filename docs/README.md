@@ -71,6 +71,16 @@ Docs目录结构说明如下：
 | ----------------------- | ---------------------- |
 | [Simulator仿真工具](zh/debug/npu_sim.md) | 面向算子开发场景的SoC级仿真工具，用于分析运行在AI仿真器上AI任务在各阶段精度和性能数据。 |
 
+### 样例实践
+
+| 样例 | 说明 |
+| ----------------------- | ---------------------- |
+| [simd_vf_story](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/simd_vf_story) | SIMD Vector Function 数学算子性能优化样例。 |
+| [simt_histogram_story](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/simt_histogram_story) | SIMT 直方图算子性能优化样例。 |
+| [vf_data_transform_story](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/vf_data_transform_story) | 数据类型/布局转换（conversion）性能优化样例。 |
+
+更多高性能样例请参见[cann-samples](https://gitcode.com/cann/cann-samples)仓的 `Samples/2_Performance` 目录。
+
 ### 更多文档
 
 欢迎前往[wiki中心](https://gitcode.com/cann/ops-math/wiki/Home.md)了解更多项目信息，包括项目定位、算子开发补充知识介绍、性能优化方法论、常见问题（FAQ）及问题定位方法等。
