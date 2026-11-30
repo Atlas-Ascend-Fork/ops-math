@@ -43,8 +43,8 @@ static inline const aclTensor* AtanhAiCore(const aclTensor* input, aclTensor* ou
     L0_DFX(AtanhAiCore, input, output);
     // 使用框架宏ADD_TO_LAUNCHER_LIST_AICORE，将AiCore Atanh算子加入任务队列
     auto ret = ADD_TO_LAUNCHER_LIST_AICORE(Atanh, OP_INPUT(input), OP_OUTPUT(output));
-    OP_CHECK(ret == ACLNN_SUCCESS, OP_LOGE(ret, "Atanh ADD_TO_LAUNCHER_LIST_AICORE failed, status=%d.", ret),
-             return nullptr);
+    OP_CHECK(ret == ACLNN_SUCCESS,
+             OP_LOGE_WITHOUT_REPORT(ret, "Atanh ADD_TO_LAUNCHER_LIST_AICORE failed, status=%d.", ret), return nullptr);
     return output;
 }
 
@@ -55,7 +55,8 @@ static inline const aclTensor* AtanhAiCpu(const aclTensor* input, aclTensor* out
     // 使用框架宏ADD_TO_LAUNCHER_LIST_AICPU，将AiCpu Atanh算子加入任务队列
     static internal::AicpuTaskSpace space("Atanh", ge::DEPEND_IN_SHAPE, true);
     auto ret = ADD_TO_LAUNCHER_LIST_AICPU(Atanh, OP_ATTR_NAMES(), OP_INPUT(input), OP_OUTPUT(output));
-    OP_CHECK(ret == ACLNN_SUCCESS, OP_LOGE(ret, "AtanhAiCpu ADD_TO_LAUNCHER_LIST_AICPU failed, status=%d.", ret),
+    OP_CHECK(ret == ACLNN_SUCCESS,
+             OP_LOGE_WITHOUT_REPORT(ret, "AtanhAiCpu ADD_TO_LAUNCHER_LIST_AICPU failed, status=%d.", ret),
              return nullptr);
     return output;
 }
@@ -63,7 +64,8 @@ static inline const aclTensor* AtanhAiCpu(const aclTensor* input, aclTensor* out
 const aclTensor* Atanh(const aclTensor* input, aclOpExecutor* executor)
 {
     auto output = executor->AllocTensor(input->GetViewShape(), input->GetDataType());
-    OP_CHECK(output != nullptr, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Failed to allocate Atanh output tensor."),
+    OP_CHECK(output != nullptr,
+             OP_LOGE_WITHOUT_REPORT(ACLNN_ERR_INNER_NULLPTR, "Failed to allocate Atanh output tensor."),
              return nullptr);
 
     if (IsAiCoreSupport(input->GetDataType())) {
