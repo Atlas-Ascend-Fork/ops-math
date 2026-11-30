@@ -221,8 +221,8 @@ MAX_THREADS_PER_AIC = 2048
 GRID_CLAMP = AIC_CLUSTER_COUNT * (MAX_THREADS_PER_AIC // SIMT_THREAD_GROUP_SIZE)
 UNROLL_FACTOR = 4
 INDEX_32BIT_LIMIT = 2147483647
-# random_unified_tiling_data_arch35.h: constexpr uint32_t MAX_SPLIT_BLOCKS = 8
-MAX_SPLIT_BLOCKS = 8
+# random_unified_tiling_data_arch35.h: constexpr uint32_t MAX_SPLIT_BLOCKS = 64
+MAX_SPLIT_BLOCKS = 64
 # random_tiling_arch35.h: constexpr uint32_t MAX_PRNG_COUNTER_INCR = 4
 MAX_PRNG_COUNTER_INCR = 4
 
