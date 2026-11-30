@@ -30,14 +30,9 @@ function(gen_opbuild_target)
 
 
   if(ENABLE_ASAN)
-    execute_process(
-      COMMAND ${CMAKE_C_COMPILER} -print-file-name=libasan.so
-      OUTPUT_VARIABLE LIBASAN_PATH
-      OUTPUT_STRIP_TRAILING_WHITESPACE
-      RESULT_VARIABLE result
-    )
-    if(NOT result EQUAL 0)
-      message(FATAL_ERROR "compiler not support asan, please disable asan")
+    cann_get_asan_real_path(LIBASAN_PATH)
+    if(NOT LIBASAN_PATH)
+      message(FATAL_ERROR "libasan.so not found, please check asan support of compiler")
     endif()
   endif()
   message("LIBASAN_PATH = ${LIBASAN_PATH}")
@@ -247,6 +242,15 @@ function(gen_aicpu_ini_from_opdef)
   endif()
   if(NOT "${OPBUILD_ACCESS_PREFIX}x" STREQUAL "x")
     list(APPEND opbuild_env "OPS_DIRECT_ACCESS_PREFIX=${OPBUILD_ACCESS_PREFIX}")
+  endif()
+
+  set(LIBASAN_PATH "")
+  if(ENABLE_ASAN)
+    cann_get_asan_real_path(LIBASAN_PATH)
+    if(NOT LIBASAN_PATH)
+      message(FATAL_ERROR "libasan.so not found, please check asan support of compiler")
+    endif()
+    list(APPEND opbuild_env "LD_PRELOAD=${LIBASAN_PATH}")
   endif()
 
   set(ENV{ENABLE_SOURCE_PACKAGE} ${OPBUILD_ENABLE_SOURCE})
