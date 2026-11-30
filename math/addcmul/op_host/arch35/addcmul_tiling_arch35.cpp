@@ -62,6 +62,20 @@ bool AddcmulTiling::CheckDtype(const ge::DataType& inputDataDtype, const ge::Dat
             "The dtype of parameter value must be fp32 when the dtype of input_data is float16 or bfloat16");
         return false;
     }
+    if (isMixedDtype &&
+        (inputDataDtype != inputX1Dtype || inputDataDtype != inputX2Dtype || inputDataDtype != outputDtype)) {
+        std::string reasonMsg = "The dtype of input_data must be the same as the dtypes " +
+                                ge::TypeUtils::DataTypeToSerialString(inputX1Dtype) + ", " +
+                                ge::TypeUtils::DataTypeToSerialString(inputX2Dtype) + " and " +
+                                ge::TypeUtils::DataTypeToSerialString(outputDtype) +
+                                " of x1, x2 and y, "
+                                "when the dtypes of input_data and value are within the supported floating-point "
+                                "type combinations: value is float, and input_data is float16 or bfloat16";
+        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context_->GetNodeName(), "input_data",
+                                              ge::TypeUtils::DataTypeToSerialString(inputDataDtype).c_str(),
+                                              reasonMsg.c_str());
+        return false;
+    }
     return true;
 }
 
