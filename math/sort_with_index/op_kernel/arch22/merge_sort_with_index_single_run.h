@@ -15,7 +15,7 @@
 
 namespace SortWithIndexA2 {
 // 整行的两份排序数组均放入 UB。有限值记录直接携带 INT32 索引；
-// 含 NaN 时按规范化键排序位置，再取回原值和索引，无需将记录写入 GM。
+// 含 NaN 时使用可逆键并直接携带 INT32 索引。
 template <typename T>
 class MergeSortWithIndexSingleRun : public NativeMergeSortWithIndex<T> {
 public:
@@ -27,54 +27,112 @@ public:
 
     __aicore__ inline void Process()
     {
+        uint32_t remainingRankRows = 0;
         for (uint32_t wave = 0; wave < this->rowsPerCore_; ++wave) {
             const uint64_t row = uint64_t(GetBlockIdx()) * this->rowsPerCore_ + wave;
             if (row >= this->rows_)
                 continue;
-            this->nativeValues_ = this->UseFiniteValues(row);
-            this->carryPayload_ = this->nativeValues_;
+            constexpr bool wholeBf16Row = AscendC::IsSameType<T, bfloat16_t>::value;
+            const bool directRank = remainingRankRows != 0;
+            if (directRank)
+                --remainingRankRows;
+            if (this->fineCompact_ || directRank) {
+                this->cachedInput_ = false;
+                this->cachedScores_ = false;
+                this->nativeValues_ = false;
+            } else {
+                this->nativeValues_ = this->template UseFiniteValues<wholeBf16Row>(row);
+                // 可逆键可处理任意输入。连续处理多行时，遇到 NaN 后用同一表示处理后续三行。
+                if (!wholeBf16Row && !this->nativeValues_ && this->rowsPerCore_ >= MERGE_LIST_COUNT &&
+                    this->length_ <= STREAM_SINGLE_RUN_AXIS_LIMIT) {
+                    remainingRankRows = MERGE_LIST_COUNT - 1;
+                }
+            }
+            this->rankValues_ = !this->nativeValues_;
+            this->carryPayload_ = true;
             this->halfRecords_ = this->nativeValues_ && AscendC::IsSameType<T, half>::value;
             this->overrideOff_ = 0;
             this->overrideCount_ = this->length_;
-            auto sorted = this->halfRecords_ ? this->HalfLocalSort(row, 0) :
-                                               this->NativeLocalSort(row, 0, false, false);
+            LocalTensor<float> sorted;
+            if constexpr (wholeBf16Row) {
+                sorted = this->fineCompact_ || directRank ? this->NativeLocalSort(row, 0, false, false) :
+                                                            this->template NativeLocalSort<true>(row, 0, false, false);
+            } else {
+                sorted = this->halfRecords_ ? this->HalfLocalSort(row, 0) : this->NativeLocalSort(row, 0, false, false);
+            }
+            if (this->halfRecords_ || this->mappedBf16Scores_ ||
+                (this->rankValues_ && this->length_ <= STREAM_SINGLE_RUN_AXIS_LIMIT)) {
+                const uint32_t bankBytes = this->chunk_ * MERGE_PROPOSAL_BYTES;
+                const uint32_t scratch = sorted.GetPhyAddr() == this->template At<float>().GetPhyAddr() ? bankBytes : 0;
+                WriteCarriedRow(row, sorted, scratch);
+                continue;
+            }
+            if (this->length_ > STREAM_SINGLE_RUN_AXIS_LIMIT) {
+                WriteCarriedSlices(row, sorted);
+                continue;
+            }
             auto records = this->template At<float>(this->chunk_ * MERGE_PROPOSAL_BYTES);
             if (sorted.GetPhyAddr() != records.GetPhyAddr()) {
                 DataCopy(records, sorted, this->chunk_ * MERGE_PROPOSAL_ELEMENTS);
                 PipeBarrier<PIPE_V>();
             }
-            if (this->carryPayload_) {
-                WriteCarriedRow(row, records);
-            } else {
-                WriteRow(row, records);
-            }
+            WriteCarriedRow(row, records);
         }
     }
 
 private:
-    __aicore__ inline void WriteCarriedRow(uint64_t row, LocalTensor<float> records)
+    __aicore__ inline void WriteCarriedSlices(uint64_t row, LocalTensor<float> sorted)
+    {
+        // 解包时读取最后一次归并的结果，另一份排序数组已空闲。
+        const uint32_t bankBytes = this->chunk_ * MERGE_PROPOSAL_BYTES;
+        const uint32_t scratch = sorted.GetPhyAddr() == this->template At<float>().GetPhyAddr() ? bankBytes : 0;
+        const uint32_t emit = this->length_ > COMPACT_MERGE_LIMIT ? 6144 : NATIVE_MERGE_RUN_ELEMENTS;
+        auto scores = this->template At<float>(scratch);
+        auto tokens = this->template At<uint32_t>(scratch + emit * sizeof(float));
+        auto values = this->template At<uint16_t>(scratch + emit * (sizeof(float) + INDEX_BYTES));
+        for (uint32_t offset = 0; offset < this->length_; offset += emit) {
+            const uint32_t remaining = this->length_ - offset;
+            const uint32_t count = remaining < emit ? remaining : emit;
+            auto records = sorted[offset * MERGE_PROPOSAL_ELEMENTS];
+            if (this->rankValues_) {
+                this->UnpackCarriedRecords(values, tokens, records, count);
+            } else {
+                const uint32_t aligned = AlignUp(count, MERGE_SORT_RUN_ELEMENTS);
+                Extract(scores, tokens, records, aligned / MERGE_SORT_RUN_ELEMENTS);
+                PipeBarrier<PIPE_V>();
+                if (!this->descending_) {
+                    Adds(scores.template ReinterpretCast<int32_t>(), scores.template ReinterpretCast<int32_t>(),
+                         int32_t(-2147483647 - 1), count);
+                    PipeBarrier<PIPE_V>();
+                }
+                Cast(values.template ReinterpretCast<T>(), scores, RoundMode::CAST_RINT, count);
+            }
+            EventSync<HardEvent::V_MTE3>();
+            const uint64_t out = row * this->length_ + offset;
+            DataCopyPad(this->output_[out], values, {1, count * VALUE_BYTES, 0, 0, 0});
+            DataCopyPad(this->outputIndex_[out], tokens.template ReinterpretCast<int32_t>(),
+                        {1, count * INDEX_BYTES, 0, 0, 0});
+            EventSync<HardEvent::MTE3_V>();
+        }
+    }
+
+    __aicore__ inline void WriteCarriedRow(uint64_t row, LocalTensor<float> records, uint32_t scratch = 0)
     {
         const uint32_t count = this->length_;
         const uint32_t sortCount = AlignUp(count, MERGE_SORT_RUN_ELEMENTS);
-        // 排序记录占 [8*A,16*A) 字节；低地址排序数组复用为值和索引区，BF16 转换使用 [16*A,18*A)，避免覆盖记录。
-        auto tokens = this->template At<uint32_t>(this->chunk_ * INDEX_BYTES);
-        auto values = this->template At<uint16_t>();
-        if constexpr (AscendC::IsSameType<T, half>::value) {
-            uint64_t selected = 0;
-            // 每条 half 记录含四个半字；改用限定长度的 GatherMask，避免 half Extract 扩大索引写入范围。
-            GatherMask(values, records.template ReinterpretCast<uint16_t>(), uint8_t(3), true,
-                       sortCount * MERGE_PROPOSAL_BYTES / VALUE_BYTES, {1, 1, 0, 0}, selected);
-            PipeBarrier<PIPE_V>();
-            GatherMask(tokens, records.template ReinterpretCast<uint32_t>(), uint8_t(2), true,
-                       sortCount * MERGE_PROPOSAL_ELEMENTS, {1, 1, 0, 0}, selected);
-            PipeBarrier<PIPE_V>();
-            if (!this->descending_) {
+        // 空闲的排序数组容纳解包后的 FP32 分数和索引，末尾独立的 2*A 字节保存 BF16 输出。
+        auto tokens = this->template At<uint32_t>(scratch + this->chunk_ * VALUE_BYTES);
+        auto values = this->template At<uint16_t>(scratch);
+        if (this->halfRecords_ || this->rankValues_) {
+            this->UnpackCarriedRecords(values, tokens, records, count);
+            if (this->halfRecords_ && !this->descending_) {
                 Adds(values.template ReinterpretCast<int16_t>(), values.template ReinterpretCast<int16_t>(),
                      int16_t(-32768), count);
                 PipeBarrier<PIPE_V>();
             }
         } else {
-            auto scores = this->template At<float>();
+            auto scores = this->template At<float>(scratch);
+            tokens = this->template At<uint32_t>(scratch + this->chunk_ * INDEX_BYTES);
             Extract(scores, tokens, records, sortCount / MERGE_SORT_RUN_ELEMENTS);
             PipeBarrier<PIPE_V>();
             if (!this->descending_) {
@@ -83,53 +141,27 @@ private:
                 PipeBarrier<PIPE_V>();
             }
             values = this->template At<uint16_t>(this->chunk_ * MERGE_PROPOSAL_BYTES * MERGE_WORKSPACE_BUFFERS);
-            Cast(values.template ReinterpretCast<T>(), scores, RoundMode::CAST_RINT, count);
+            if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
+                if (this->mappedBf16Scores_) {
+                    // 普通值的低半字为零；两个哨兵的高低半字相加分别是 0x7f80 和 0x7fff。
+                    auto words = scores.template ReinterpretCast<int32_t>();
+                    Muls(words, words, int32_t(65537), count);
+                    PipeBarrier<PIPE_V>();
+                    uint64_t selected = 0;
+                    GatherMask(values, scores.template ReinterpretCast<uint16_t>(), uint8_t(2), true, 2 * count,
+                               {1, 1, 0, 0}, selected);
+                } else {
+                    Cast(values.template ReinterpretCast<T>(), scores, RoundMode::CAST_RINT, count);
+                }
+            } else {
+                Cast(values.template ReinterpretCast<T>(), scores, RoundMode::CAST_RINT, count);
+            }
             PipeBarrier<PIPE_V>();
         }
         EventSync<HardEvent::V_MTE3>();
         DataCopyPad(this->output_[row * count], values, {1, count * VALUE_BYTES, 0, 0, 0});
         DataCopyPad(this->outputIndex_[row * count], tokens.template ReinterpretCast<int32_t>(),
                     {1, count * INDEX_BYTES, 0, 0, 0});
-        PipeBarrier<PIPE_ALL>();
-    }
-
-    __aicore__ inline void WriteRow(uint64_t row, LocalTensor<float> records)
-    {
-        const uint32_t count = this->length_;
-        const uint32_t sortCount = AlignUp(count, MERGE_SORT_RUN_ELEMENTS);
-        auto data = this->template At<int32_t>();
-        auto offsets = this->template At<uint32_t>(this->chunk_ * INDEX_BYTES);
-        auto output = this->template At<int32_t>(this->chunk_ * MERGE_PROPOSAL_BYTES * MERGE_WORKSPACE_BUFFERS);
-        uint64_t selected = 0;
-        GatherMask(offsets, records.template ReinterpretCast<uint32_t>(), uint8_t(2), true,
-                   sortCount * MERGE_PROPOSAL_ELEMENTS, {1, 1, 0, 0}, selected);
-        PipeBarrier<PIPE_V>();
-        DataCopyPad(data.template ReinterpretCast<uint16_t>(), this->input_[row * count],
-                    {1, count * VALUE_BYTES, 0, 0, 0}, {false, 0, 0, 0});
-        EventSync<HardEvent::MTE2_V>();
-        ShiftLeft(offsets, offsets, uint32_t(VALUE_BYTE_SHIFT), count);
-        PipeBarrier<PIPE_V>();
-        Gather(output.template ReinterpretCast<uint16_t>(), data.template ReinterpretCast<uint16_t>(), offsets, 0,
-               count);
-        PipeBarrier<PIPE_V>();
-        if (!this->nativeValues_) {
-            CanonicalizeSortValues<T>(output.template ReinterpretCast<uint16_t>(),
-                                      records.template ReinterpretCast<uint16_t>(),
-                                      this->small_.template Get<uint8_t>(), count);
-        }
-        EventSync<HardEvent::V_MTE3>();
-        DataCopyPad(this->output_[row * count], output.template ReinterpretCast<uint16_t>(),
-                    {1, count * VALUE_BYTES, 0, 0, 0});
-        EventSync<HardEvent::MTE3_V>();
-        // MTE2 将复用原值所在区域；仅等待 MTE3_V 无法保证前面的向量 Gather 已完成，需额外同步。
-        EventSync<HardEvent::V_MTE2>();
-        DataCopyPad(data, this->inputIndex_[row * count], {1, count * INDEX_BYTES, 0, 0, 0}, {false, 0, 0, 0});
-        EventSync<HardEvent::MTE2_V>();
-        ShiftLeft(offsets, offsets, uint32_t(VALUE_BYTE_SHIFT), count);
-        PipeBarrier<PIPE_V>();
-        Gather(output, data, offsets, 0, count);
-        EventSync<HardEvent::V_MTE3>();
-        DataCopyPad(this->outputIndex_[row * count], output, {1, count * INDEX_BYTES, 0, 0, 0});
         PipeBarrier<PIPE_ALL>();
     }
 };

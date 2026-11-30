@@ -26,6 +26,8 @@ extern "C" __global__ __aicore__ void sort_with_index(GM_ADDR x, GM_ADDR index, 
     // 跨核基数排序和归并使用硬件 SyncAll，启动时需启用 FFTS。
     KERNEL_TASK_TYPE(2, KERNEL_TYPE_MIX_AIV_1_0);
     KERNEL_TASK_TYPE(8, KERNEL_TYPE_MIX_AIV_1_0);
+    KERNEL_TASK_TYPE(10, KERNEL_TYPE_MIX_AIV_1_0);
+    KERNEL_TASK_TYPE(11, KERNEL_TYPE_MIX_AIV_1_0);
     GET_TILING_DATA(data, tiling);
     // CANN 9.2 扫描 TILING_KEY_IS 的字面量识别分支，须与 sort_with_index_constants.h 中的模式值保持一致。
     if constexpr ((AscendC::IsSameType<DTYPE_X, half>::value || AscendC::IsSameType<DTYPE_X, bfloat16_t>::value) &&
@@ -43,9 +45,32 @@ extern "C" __global__ __aicore__ void sort_with_index(GM_ADDR x, GM_ADDR index, 
             op.Init(x, index, y, sortedIndex, workspace, data);
             op.Process();
         } else if (TILING_KEY_IS(8)) { // UB 内分段排序，GM 中归并
-            SortWithIndexA2::NativeMergeSortWithIndex<DTYPE_X, true> op;
+            const uint32_t threeRunFlag = data.descending & SortWithIndexA2::GM_MERGE_THREE_RUN_FLAGS;
+            if (threeRunFlag == 0) {
+                SortWithIndexA2::NativeMergeSortWithIndex<DTYPE_X, true> op;
+                op.Init(x, index, y, sortedIndex, workspace, data);
+                op.Process();
+            } else {
+                auto threeRunData = data;
+                threeRunData.descending &= ~SortWithIndexA2::GM_MERGE_THREE_RUN_FLAGS;
+                SortWithIndexA2::NativeMergeSortWithIndex<DTYPE_X, true, false, true> op;
+                op.Init(x, index, y, sortedIndex, workspace, threeRunData);
+                if constexpr (AscendC::IsSameType<DTYPE_X, bfloat16_t>::value) {
+                    if (threeRunFlag == SortWithIndexA2::GM_MERGE_THREE_SHORT_PREFIX_FLAG) {
+                        op.ProcessThreeShortPrefix();
+                        return;
+                    }
+                }
+                op.ProcessThreeWhole();
+            }
+        } else if (TILING_KEY_IS(10)) { // 四核各排一段，末级四路分窗归并
+            SortWithIndexA2::NativeMergeSortWithIndex<DTYPE_X, true, true> op;
             op.Init(x, index, y, sortedIndex, workspace, data);
-            op.Process();
+            op.ProcessFourWindow();
+        } else if (TILING_KEY_IS(11)) { // 三核分段排序，前缀和长尾分别归并
+            SortWithIndexA2::NativeMergeSortWithIndex<DTYPE_X, true, false, true> op;
+            op.Init(x, index, y, sortedIndex, workspace, data);
+            op.ProcessThreePrefix();
         } else if (TILING_KEY_IS(2)) { // 基数排序
             SortWithIndexA2::RadixSortWithIndexMultiBlock<DTYPE_X> op;
             op.Init(x, index, y, sortedIndex, workspace, data);

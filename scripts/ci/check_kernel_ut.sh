@@ -16,8 +16,13 @@
 current_dir=$(pwd)
 variables_cmake="cmake/variables.cmake"
 pr_file=$(realpath "${1:-pr_filelist.txt}")
-# 提取 OPS_CATEGORY_LIST 的值
-op_category_list=$(grep -oP 'set\(OPS_CATEGORY_LIST\s*\K".*"' $current_dir/$variables_cmake | sed 's/"//g')
+# 支持单行和多行 CMake 分类列表。
+op_category_list=$(tr '[:space:]' ' ' < "$current_dir/$variables_cmake" |
+    grep -oP 'set\(OPS_CATEGORY_LIST\s+\K[^)]+' | tr -d '"')
+if [[ -z "${op_category_list//[[:space:]]/}" ]]; then
+    echo "Failed to read OPS_CATEGORY_LIST from $variables_cmake" >&2
+    exit 1
+fi
 IFS=' ' read -r -a op_categories <<< "$op_category_list"
 
 #op_categories=("activation" "conv" "foreach" "vfusion" "index" "loss" "matmul" "norm" "optim" "pooling" "quant" "rnn" "control")
@@ -71,7 +76,7 @@ do
         fi
     done
 
-    if [[ "$file_path" == "scripts/ci/mirror_update_time.txt" ]]; then 
+    if [[ "$file_path" == "scripts/ci/mirror_update_time.txt" ]]; then
         found_mirror_update=true;
     fi
 

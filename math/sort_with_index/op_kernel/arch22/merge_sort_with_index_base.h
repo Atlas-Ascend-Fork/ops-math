@@ -31,14 +31,25 @@ public:
         output_.SetGlobalBuffer(reinterpret_cast<__gm__ uint16_t*>(y));
         outputIndex_.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t*>(outputIndex));
         // 按 Host 约定的每核跨度划分 workspace；传入指针已越过系统预留区。
-        const uint64_t rowBytes = uint64_t(total_) * (MERGE_PROPOSAL_BYTES + INDEX_BYTES);
+        // 整四段路径只申请一份包含值编码和原索引的归并记录。
+        const uint32_t recordBytes = length_ == STREAM_NATIVE_AXIS_LIMIT ? MERGE_PROPOSAL_BYTES :
+                                                                           MERGE_PROPOSAL_BYTES + INDEX_BYTES;
+        const uint64_t rowBytes = uint64_t(total_) * recordBytes;
         workspace += uint64_t(GetBlockIdx()) * rowBytes;
         pingGm_.SetGlobalBuffer(reinterpret_cast<__gm__ float*>(workspace));
-        pipe_.InitBuffer(arena_, total_ * MERGE_PROPOSAL_BYTES);
+        pipe_.InitBuffer(arena_,
+                         total_ * MERGE_PROPOSAL_BYTES + (CanOverlapStreamCopy() ? STREAM_OUTPUT_SCRATCH_BYTES : 0));
         pipe_.InitBuffer(small_, STREAM_MERGE_PAYLOAD_ELEMENTS * INDEX_BYTES);
     }
 
 protected:
+    static constexpr uint32_t STREAM_OUTPUT_SCRATCH_BYTES = STREAM_MERGE_PAYLOAD_ELEMENTS / 2 * 3 * VALUE_BYTES;
+    static_assert(STREAM_NATIVE_AXIS_LIMIT * MERGE_PROPOSAL_BYTES + STREAM_OUTPUT_SCRATCH_BYTES +
+                      STREAM_MERGE_PAYLOAD_ELEMENTS * INDEX_BYTES <=
+                  NATIVE_MERGE_ARENA_BYTES);
+
+    __aicore__ inline bool CanOverlapStreamCopy() const { return length_ <= STREAM_NATIVE_AXIS_LIMIT; }
+
     static constexpr uint32_t KEY_OFFSET = VALUE_BYTES;
     static constexpr uint32_t SCORE_OFFSET = VALUE_KEY_BYTES;
     static constexpr uint32_t TEMP_OFFSET = SCORE_OFFSET + sizeof(float);
