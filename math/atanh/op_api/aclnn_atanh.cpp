@@ -10,6 +10,7 @@
 
 #include "aclnn_atanh.h"
 #include "atanh.h"
+#include "log/log.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/common/op_error_check.h"
@@ -75,15 +76,12 @@ static bool CheckInplaceDtypeValid(aclTensor* selfRef)
     return true;
 }
 
-static bool CheckFormat(const aclTensor* input, const aclTensor* out)
+static bool CheckFormat(const aclTensor* tensor, const char* apiName, const char* paramName)
 {
-    const auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
-    if (!IsRegBase(curArch)) {
-        return true;
-    }
-    if (op::IsPrivateFormat(input->GetStorageFormat()) || op::IsPrivateFormat(out->GetStorageFormat())) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Private format is not supported, input [%s], out [%s].",
-                op::ToString(input->GetStorageFormat()).GetString(), op::ToString(out->GetStorageFormat()).GetString());
+    const auto format = tensor->GetStorageFormat();
+    if (IsRegBase(GetCurrentPlatformInfo().GetCurNpuArch()) && op::IsPrivateFormat(format)) {
+        OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(apiName, paramName, op::ToString(format).GetString(),
+                                               "Private formats are not supported on RegBase architectures");
         return false;
     }
     return true;
@@ -101,7 +99,8 @@ static aclnnStatus CheckParamsAtanh(const aclTensor* input, const aclTensor* out
         OP_LOGW("Only support ND format for atanh/inplaceAtanh operator.");
     }
 
-    CHECK_RET(CheckFormat(input, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckFormat(input, "aclnnAtanh", "input") && CheckFormat(out, "aclnnAtanh", "out"),
+              ACLNN_ERR_PARAM_INVALID);
     return ACLNN_SUCCESS;
 }
 
@@ -111,7 +110,7 @@ static aclnnStatus CheckInplaceParamsAtanh(aclTensor* selfRef)
 
     // 检查selfRef的数据类型是否在inplace atanh算子的支持列表内
     CHECK_RET(CheckInplaceDtypeValid(selfRef), ACLNN_ERR_PARAM_INVALID);
-    CHECK_RET(CheckFormat(selfRef, selfRef), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckFormat(selfRef, "aclnnInplaceAtanh", "inputRef"), ACLNN_ERR_PARAM_INVALID);
     return ACLNN_SUCCESS;
 }
 

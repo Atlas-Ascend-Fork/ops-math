@@ -17,6 +17,7 @@
 
 #include <limits>
 #include <set>
+#include <string>
 #include <vector>
 #include "log/log.h"
 #include "util/math_util.h"
@@ -61,7 +62,9 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     OP_CHECK_IF(inputX == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x"), return ge::GRAPH_FAILED);
     const auto& inputShapeX = inputX->GetStorageShape();
     auto outputY = context->GetOutputShape(0);
-    OP_CHECK_IF(outputY == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y"), return ge::GRAPH_FAILED);
+    if (outputY == nullptr) {
+        return ReportTilingFailure(context->GetNodeName(), "GetOutputShape(0) returned no shape for y.");
+    }
     OP_CHECK_IF(
         inputShapeX != outputY->GetStorageShape(),
         OP_LOGE_FOR_INVALID_SHAPE(context->GetNodeName(), "y", Ops::Base::ToString(outputY->GetStorageShape()).c_str(),
@@ -102,8 +105,9 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
         return ge::GRAPH_FAILED;
     }
     auto outputDesc = context->GetOutputDesc(0);
-    OP_CHECK_IF(outputDesc == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y"),
-                return ge::GRAPH_FAILED);
+    if (outputDesc == nullptr) {
+        return ReportTilingFailure(context->GetNodeName(), "GetOutputDesc(0) returned no descriptor for y.");
+    }
     OP_CHECK_IF(
         outputDesc->GetDataType() != dataType,
         OP_LOGE_FOR_INVALID_DTYPE(context->GetNodeName(), "y", Ops::Base::ToString(outputDesc->GetDataType()).c_str(),
@@ -133,8 +137,11 @@ static ge::graphStatus AtanhTilingFunc(gert::TilingContext* context)
     if (tiling == nullptr) {
         return ReportTilingFailure(context->GetNodeName(), "Tiling data is null.");
     }
-    if (memset_s(tiling, sizeof(AtanhTilingData), 0, sizeof(AtanhTilingData)) != EOK) {
-        return ReportTilingFailure(context->GetNodeName(), "Failed to initialize tiling data.");
+    const auto clearStatus = memset_s(tiling, sizeof(AtanhTilingData), 0, sizeof(AtanhTilingData));
+    if (clearStatus != EOK) {
+        return ReportTilingFailure(
+            context->GetNodeName(),
+            ("memset_s failed to initialize tiling data, status=" + std::to_string(clearStatus)).c_str());
     }
 
     tiling->totalNum = totalNum;
@@ -148,7 +155,12 @@ static ge::graphStatus AtanhTilingFunc(gert::TilingContext* context)
         usedCoreNum = 1;
     }
 
-    context->SetBlockDim(usedCoreNum);
+    const auto blockDimStatus = context->SetBlockDim(static_cast<uint32_t>(usedCoreNum));
+    if (blockDimStatus != ge::GRAPH_SUCCESS) {
+        const std::string reason = "SetBlockDim(" + std::to_string(usedCoreNum) +
+                                   ") failed, status=" + std::to_string(blockDimStatus);
+        return ReportTilingFailure(context->GetNodeName(), reason.c_str());
+    }
 
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     if (currentWorkspace == nullptr) {
@@ -168,7 +180,12 @@ static ge::graphStatus AtanhTilingFunc(gert::TilingContext* context)
                                   "FLOAT, FLOAT16 or BF16");
         return ge::GRAPH_FAILED;
     }
-    context->SetTilingKey(tilingKey);
+    const auto tilingKeyStatus = context->SetTilingKey(tilingKey);
+    if (tilingKeyStatus != ge::GRAPH_SUCCESS) {
+        const std::string reason = "SetTilingKey(" + std::to_string(tilingKey) +
+                                   ") failed, status=" + std::to_string(tilingKeyStatus);
+        return ReportTilingFailure(context->GetNodeName(), reason.c_str());
+    }
     OP_LOGI(context->GetNodeName(), "[TilingData] totalNum=%ld", tiling->totalNum);
     return ge::GRAPH_SUCCESS;
 }

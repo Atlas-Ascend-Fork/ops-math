@@ -10,6 +10,7 @@
 
 #include <cstring>
 #include <limits>
+#include <string>
 #include <gtest/gtest.h>
 #include "base/registry/op_impl_space_registry_v2.h"
 #include "experiment/metadef/common/util/error_manager/error_manager.h"
@@ -115,6 +116,66 @@ TEST_F(AtanhTilingTest, SupportsPublicFormats)
                 EXPECT_EQ(data.totalNum, counts[i]);
             }
         }
+    }
+}
+
+TEST_F(AtanhTilingTest, MissingOutputShapeReportsStageErrorOnce)
+{
+    const auto params = MakeContext({4}, {4});
+    auto bundle = BuildTilingContext(params);
+    ASSERT_NE(bundle.context, nullptr);
+    auto* kernelContext = reinterpret_cast<gert::KernelContext*>(bundle.context);
+    // The output shape follows the input shape in the tiling inputs.
+    auto* outputShape = kernelContext->MutableInput(params.inputTensorDesc_.size());
+    ASSERT_NE(outputShape, nullptr);
+    outputShape->Set(nullptr, nullptr);
+    ASSERT_EQ(bundle.context->GetOutputShape(0), nullptr);
+    auto& errors = ErrorManager::GetInstance();
+    ASSERT_EQ(errors.Init(), 0);
+    (void)errors.GetRawErrorMessages();
+
+    EXPECT_EQ(RunTiling(bundle, params), ge::GRAPH_FAILED);
+
+    const auto reports = errors.GetRawErrorMessages();
+    ASSERT_EQ(reports.size(), 1U);
+    EXPECT_EQ(reports[0].error_id, "EZ1008");
+    EXPECT_EQ(reports[0].args_map.at("opName"), "Atanh");
+    EXPECT_EQ(reports[0].args_map.at("reason"), "GetOutputShape(0) returned no shape for y.");
+}
+
+TEST_F(AtanhTilingTest, MissingTilingOutputSlotsReportStageErrorOnce)
+{
+    const struct {
+        size_t slot;
+        const char* call;
+    } cases[] = {
+        {gert::TilingContext::kOutputSimdNumBlocks, "SetBlockDim(1)"},
+        {gert::TilingContext::kOutputTilingKey, "SetTilingKey(0)"},
+    };
+    auto& errors = ErrorManager::GetInstance();
+    ASSERT_EQ(errors.Init(), 0);
+    const auto params = MakeContext({4}, {4});
+    for (const auto& testCase : cases) {
+        SCOPED_TRACE(testCase.call);
+        auto bundle = BuildTilingContext(params);
+        ASSERT_NE(bundle.context, nullptr);
+        auto* raw = reinterpret_cast<gert::KernelContext*>(bundle.context)->GetContext();
+        // Remove the slot itself. Scalar outputs are stored inline in their chains.
+        auto& slot = raw->values[raw->input_size + testCase.slot];
+        auto* saved = slot;
+        ASSERT_NE(saved, nullptr);
+        slot = nullptr;
+        (void)errors.GetRawErrorMessages();
+        const auto status = RunTiling(bundle, params);
+        slot = saved;
+
+        EXPECT_EQ(status, ge::GRAPH_FAILED);
+        const auto reports = errors.GetRawErrorMessages();
+        ASSERT_EQ(reports.size(), 1U);
+        EXPECT_EQ(reports[0].error_id, "EZ1008");
+        EXPECT_EQ(reports[0].args_map.at("opName"), "Atanh");
+        EXPECT_EQ(reports[0].args_map.at("reason"),
+                  std::string(testCase.call) + " failed, status=" + std::to_string(ge::GRAPH_FAILED));
     }
 }
 

@@ -157,3 +157,24 @@ TEST_F(l2_atanh_test, atanh_inplace_rejects_integer)
     uint64_t workspaceSize = 0;
     EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
 }
+
+TEST_F(l2_atanh_test, rejects_private_formats_on_ascend950)
+{
+    const auto originalSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+
+    auto nd = TensorDesc({16, 16}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto privateFormat = TensorDesc({16, 16}, ACL_FLOAT, ACL_FORMAT_FRACTAL_NZ);
+    uint64_t workspaceSize = 0;
+
+    auto privateInput = OP_API_UT(aclnnAtanh, INPUT(privateFormat), OUTPUT(nd));
+    EXPECT_EQ(privateInput.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+
+    auto privateOutput = OP_API_UT(aclnnAtanh, INPUT(nd), OUTPUT(privateFormat));
+    EXPECT_EQ(privateOutput.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+
+    auto privateInputRef = OP_API_UT(aclnnInplaceAtanh, INPUT(privateFormat), OUTPUT());
+    EXPECT_EQ(privateInputRef.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+
+    op::SetPlatformSocVersion(originalSoc);
+}
