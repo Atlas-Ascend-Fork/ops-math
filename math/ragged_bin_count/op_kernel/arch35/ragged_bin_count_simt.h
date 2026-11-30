@@ -20,6 +20,7 @@
 #include "simt_api/common_functions.h"
 #include "simt_api/device_atomic_functions.h"
 #include "simt_api/device_sync_functions.h"
+#include "simt_api/device_warp_functions.h"
 #include "ragged_bin_count_precision_policy.h"
 #include "ragged_bin_count_tiling_data.h"
 
@@ -637,34 +638,104 @@ __simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void InitializeOutpu
     }
 }
 
+constexpr uint32_t INVALID_INPUT = 1U;
+constexpr uint32_t HAS_BIN = 2U;
+constexpr uint32_t NONFINITE_WEIGHT = 4U;
+constexpr uint32_t LONG_ROW = 8U;
+constexpr uint32_t DIGIT_MASK_SHIFT = 4U;
+
+struct WeightDigits {
+    uint32_t plane;
+    uint64_t digits;
+    bool negative;
+    bool finite;
+};
+
+__simt_callee__ inline WeightDigits SplitWeight(float weight)
+{
+    union {
+        float value;
+        uint32_t bits;
+    } raw;
+    raw.value = weight;
+    const uint32_t exponent = (raw.bits >> 23U) & 255U;
+    const uint32_t shift = exponent == 0U ? 0U : exponent - 1U;
+    const uint32_t mantissa = (raw.bits & 0x7fffffU) | (exponent == 0U ? 0U : 0x800000U);
+    return {shift / 32U, static_cast<uint64_t>(mantissa) << (shift % 32U), raw.bits >> 31U != 0U, exponent != 255U};
+}
+
 template <typename VALUE_TYPE, typename INDEX_TYPE, uint32_t THREAD_NUM>
-__simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void ValidateInputs(uint32_t coreIdx, uint32_t coreNum,
-                                                                                int64_t numSplits, int64_t numValues,
-                                                                                __gm__ int64_t* splits,
-                                                                                __gm__ VALUE_TYPE* values,
-                                                                                __gm__ uint32_t* invalidFlag)
+__simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void ValidateInputs(
+    uint32_t coreIdx, uint32_t coreNum, int64_t numSplits, int64_t numValues, __gm__ int64_t* splits,
+    __gm__ VALUE_TYPE* values, __gm__ uint32_t* invalidFlag, int64_t numBins)
 {
     const INDEX_TYPE first = static_cast<INDEX_TYPE>(coreIdx) * static_cast<INDEX_TYPE>(blockDim.x) +
                              static_cast<INDEX_TYPE>(threadIdx.x);
     const INDEX_TYPE stride = static_cast<INDEX_TYPE>(blockDim.x) * static_cast<INDEX_TYPE>(coreNum);
 
+    const bool firstHits = numValues > 0 && static_cast<uint64_t>(values[0]) < static_cast<uint64_t>(numBins);
+    uint32_t flags = first == 0 && firstHits ? HAS_BIN : 0U;
     for (INDEX_TYPE splitIndex = first; splitIndex < static_cast<INDEX_TYPE>(numSplits); splitIndex += stride) {
         const int64_t split = splits[splitIndex];
         bool invalid = split < 0 || split > numValues;
         invalid = invalid || (splitIndex == 0U && split != 0);
         invalid = invalid || (splitIndex + 1U == static_cast<INDEX_TYPE>(numSplits) && split != numValues);
         if (splitIndex + 1U < static_cast<INDEX_TYPE>(numSplits)) {
-            invalid = invalid || split > splits[splitIndex + 1U];
+            const int64_t next = splits[splitIndex + 1U];
+            invalid = invalid || split > next;
+            if (numValues <= 8192 && !invalid && next - split > DETERMINISTIC_DIRECT_ROW_VALUES) {
+                flags |= LONG_ROW;
+            }
         }
         if (invalid) {
-            (void)asc_atomic_or(invalidFlag, 1U);
+            flags |= INVALID_INPUT;
         }
     }
 
     for (INDEX_TYPE valueIndex = first; valueIndex < static_cast<INDEX_TYPE>(numValues); valueIndex += stride) {
-        if (values[valueIndex] < static_cast<VALUE_TYPE>(0)) {
-            (void)asc_atomic_or(invalidFlag, 1U);
+        const int64_t bin = values[valueIndex];
+        if (bin < 0) {
+            flags |= INVALID_INPUT;
+        } else if (!firstHits && bin < numBins) {
+            flags |= HAS_BIN;
         }
+    }
+    for (uint32_t step = warpSize / 2; step != 0U; step /= 2) {
+        flags |= asc_shfl_down(flags, step);
+    }
+    if (threadIdx.x % warpSize == 0U && flags != 0U) {
+        (void)asc_atomic_or(invalidFlag, flags);
+    }
+}
+
+// Inspect weights only after the whole-input validation barrier.
+template <typename VALUE_TYPE, uint32_t THREAD_NUM>
+__simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void InspectWeightDigits(
+    uint32_t coreIdx, uint32_t coreNum, int64_t numValues, int64_t numBins, __gm__ VALUE_TYPE* values,
+    __gm__ float* weights, __gm__ uint32_t* flagsGm, __ubuf__ uint32_t* warpFlags)
+{
+    uint32_t flags = 0U;
+    for (int64_t i = static_cast<int64_t>(coreIdx) * blockDim.x + threadIdx.x; i < numValues;
+         i += static_cast<int64_t>(coreNum) * blockDim.x) {
+        if (values[i] < numBins) {
+            const WeightDigits weight = SplitWeight(weights[i]);
+            const uint32_t mask = static_cast<uint32_t>(static_cast<uint32_t>(weight.digits) != 0U) |
+                                  (static_cast<uint32_t>((weight.digits >> 32U) != 0U) << 1U);
+            flags |= weight.finite ? mask << (DIGIT_MASK_SHIFT + weight.plane) : NONFINITE_WEIGHT;
+        }
+    }
+    for (uint32_t step = warpSize / 2; step != 0U; step /= 2) {
+        flags |= asc_shfl_down(flags, step);
+    }
+    if (threadIdx.x % warpSize == 0U) {
+        warpFlags[threadIdx.x / warpSize] = flags;
+    }
+    asc_syncthreads();
+    if (threadIdx.x == 0U) {
+        for (uint32_t warp = 1; warp < blockDim.x / warpSize; ++warp) {
+            flags |= warpFlags[warp];
+        }
+        (void)asc_atomic_or(flagsGm, flags);
     }
 }
 
@@ -1110,6 +1181,179 @@ __simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void FinalizeInteger
     }
 }
 
+// Sum each base-2^32 digit independently in a signed 64-bit slot. With at
+// most INT32_MAX inputs per launch, even a bin hit by every value cannot
+// overflow a slot. Carry propagation and rounding happen once per output.
+template <typename Pointer>
+__simt_callee__ inline float RoundDigitSums(Pointer digits, uint32_t firstPlane, uint32_t planes)
+{
+    ExactFloatAccumulator sum{};
+    for (uint32_t part = 0; part < planes; ++part) {
+        const uint64_t bits = digits[part];
+        if (bits == 0U) {
+            continue;
+        }
+        const bool negative = (bits >> 63U) != 0U;
+        const uint64_t magnitude = negative ? uint64_t{0} - bits : bits;
+        const uint32_t plane = firstPlane + part;
+        const uint32_t word = plane / 2U;
+        const uint32_t shift = (plane % 2U) * 32U;
+        const uint64_t low = magnitude << shift;
+        const uint64_t high = shift == 0U ? 0ULL : magnitude >> 32U;
+        if (negative) {
+            SubAccumulatorWord(sum, word, low);
+            if (high != 0U) {
+                SubAccumulatorWord(sum, word + 1U, high);
+            }
+        } else {
+            AddAccumulatorWord(sum, word, low);
+            if (high != 0U) {
+                AddAccumulatorWord(sum, word + 1U, high);
+            }
+        }
+    }
+    return FinalizeExactFloat(sum);
+}
+
+template <typename VALUE_TYPE, uint32_t THREAD_NUM>
+__simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void ScatterDigits(
+    uint32_t coreIdx, uint32_t coreNum, uint32_t numRows, uint32_t numBins, uint32_t firstPlane, uint32_t planes,
+    uint32_t tileBins, uint32_t partitions, uint64_t rowStride, __gm__ int64_t* splits, __gm__ VALUE_TYPE* values,
+    __gm__ float* weights, __ubuf__ uint64_t* local, __gm__ uint64_t* sums, __gm__ float* output)
+{
+    const uint32_t tiles = 1U + (numBins - 1U) / tileBins;
+    const uint64_t rowTiles = static_cast<uint64_t>(numRows) * tiles;
+    for (uint64_t task = coreIdx; task < rowTiles * partitions; task += coreNum) {
+        const uint64_t rowTile = task / partitions;
+        const uint32_t row = rowTile / tiles;
+        const uint32_t tileStart = static_cast<uint32_t>(rowTile % tiles) * tileBins;
+        const uint32_t width = numBins - tileStart < tileBins ? numBins - tileStart : tileBins;
+        const uint32_t slots = width * planes;
+        for (uint32_t j = threadIdx.x; j < slots; j += blockDim.x) {
+            local[j] = 0ULL;
+        }
+        asc_syncthreads();
+        const uint32_t rowBegin = static_cast<uint32_t>(splits[row]);
+        const uint32_t length = static_cast<uint32_t>(splits[row + 1]) - rowBegin;
+        const uint32_t partition = task % partitions;
+        const uint32_t chunk = length / partitions;
+        const uint32_t begin = rowBegin + partition * chunk;
+        const uint32_t end = partition + 1U == partitions ? rowBegin + length : begin + chunk;
+        for (uint32_t i = begin + threadIdx.x; i < end; i += blockDim.x) {
+            const uint64_t offset = static_cast<uint64_t>(values[i]) - tileStart;
+            if (offset >= width) {
+                continue;
+            }
+            const WeightDigits weight = SplitWeight(weights[i]);
+            for (uint32_t part = 0U; part < 2U; ++part) {
+                const uint64_t digit = static_cast<uint32_t>(weight.digits >> (part * 32U));
+                if (digit != 0U) {
+                    const uint32_t slot = static_cast<uint32_t>(offset) * planes + weight.plane + part - firstPlane;
+                    auto words = reinterpret_cast<__ubuf__ uint32_t*>(local + slot);
+                    const uint32_t increment = weight.negative ? 0U - static_cast<uint32_t>(digit) :
+                                                                 static_cast<uint32_t>(digit);
+                    const uint32_t old = asc_atomic_add(words, increment);
+                    const uint32_t high = static_cast<uint32_t>(old > ~increment) -
+                                          static_cast<uint32_t>(weight.negative);
+                    if (high != 0U) {
+                        (void)asc_atomic_add(words + 1U, high);
+                    }
+                }
+            }
+        }
+        asc_syncthreads();
+        const uint64_t base = (static_cast<uint64_t>(row) * partitions + partition) * rowStride +
+                              static_cast<uint64_t>(tileStart) * planes;
+        if (partitions == 1U) {
+            // Interior cache lines belong exclusively to this tile. Two
+            // neighboring row tiles may share the leading or trailing line.
+            auto rowOutput = output + static_cast<uint64_t>(row) * numBins + tileStart;
+            constexpr uintptr_t lineMask = 255U;
+            const uintptr_t firstWhole = (reinterpret_cast<uintptr_t>(rowOutput) + lineMask) & ~lineMask;
+            const uintptr_t endWhole = reinterpret_cast<uintptr_t>(rowOutput + width) & ~lineMask;
+            for (uint32_t j = threadIdx.x; j < width; j += blockDim.x) {
+                const auto digits = local + j * planes;
+                uint64_t active = 0U;
+                for (uint32_t part = 0U; part < planes; ++part) {
+                    active |= digits[part];
+                }
+                if (active == 0U) {
+                    continue;
+                }
+                const float value = RoundDigitSums(digits, firstPlane, planes);
+                const uintptr_t address = reinterpret_cast<uintptr_t>(rowOutput + j);
+                if (address >= firstWhole && address < endWhole) {
+                    rowOutput[j] = value;
+                } else {
+                    (void)asc_atomic_exch(rowOutput + j, value);
+                }
+            }
+            asc_syncthreads();
+            continue;
+        }
+        for (uint32_t j = threadIdx.x; j < slots; j += blockDim.x) {
+            sums[base + j] = local[j];
+        }
+        asc_syncthreads();
+    }
+}
+
+template <uint32_t THREAD_NUM>
+__simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void FinalizeDigits(
+    uint32_t coreIdx, uint32_t coreNum, int64_t outputs, uint32_t firstPlane, uint32_t planes, uint32_t numBins,
+    uint32_t partitions, uint64_t rowStride, __gm__ uint64_t* sums, __gm__ float* output)
+{
+    for (int64_t i = static_cast<int64_t>(coreIdx) * blockDim.x + threadIdx.x; i < outputs;
+         i += static_cast<int64_t>(coreNum) * blockDim.x) {
+        uint64_t digits[4]{};
+        const uint64_t base = static_cast<uint64_t>(i / numBins) * partitions * rowStride + (i % numBins) * planes;
+        for (uint32_t shard = 0U; shard < partitions; ++shard) {
+            for (uint32_t part = 0U; part < planes; ++part) {
+                digits[part] += sums[base + shard * rowStride + part];
+            }
+        }
+        output[i] = RoundDigitSums(digits, firstPlane, planes);
+    }
+}
+
+// On sparse short rows, only the first occurrence of a bin writes it.
+// Reuse the direct path's exact same row reduction and rounding.
+template <typename VALUE_TYPE, typename INDEX_TYPE, uint32_t THREAD_NUM, bool HAS_WEIGHTS>
+__simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void ComputeOccupiedBins(
+    uint32_t coreIdx, uint32_t coreNum, int64_t numValues, int64_t numRows, int64_t numBins, __gm__ int64_t* splits,
+    __gm__ VALUE_TYPE* values, __gm__ float* weights, __gm__ float* output)
+{
+    const INDEX_TYPE stride = static_cast<INDEX_TYPE>(blockDim.x) * coreNum;
+    for (INDEX_TYPE i = static_cast<INDEX_TYPE>(coreIdx) * blockDim.x + threadIdx.x;
+         i < static_cast<INDEX_TYPE>(numValues); i += stride) {
+        const int64_t bin = values[i];
+        if (bin >= numBins) {
+            continue;
+        }
+        const int64_t row = FindRaggedRow(splits, numRows, i);
+        const INDEX_TYPE begin = static_cast<INDEX_TYPE>(splits[row]);
+        INDEX_TYPE first = begin;
+        while (first < i && values[first] != bin) {
+            ++first;
+        }
+        if (first != i) {
+            continue;
+        }
+        const INDEX_TYPE end = static_cast<INDEX_TYPE>(splits[row + 1]);
+        float result = 0.0F;
+        if constexpr (HAS_WEIGHTS) {
+            (void)AccumulatePreciseBin<VALUE_TYPE, INDEX_TYPE>(i, end, bin, values, weights, result);
+        } else {
+            uint64_t count = 1U;
+            for (INDEX_TYPE j = i + 1U; j < end; ++j) {
+                count += values[j] == bin;
+            }
+            result = static_cast<float>(count);
+        }
+        (void)asc_atomic_exch(output + row * numBins + bin, result);
+    }
+}
+
 // Large outputs avoid a workspace proportional to cores * output size. Each
 // output has one producer and scans its row in input order. Atomic exchange
 // prevents different cores sharing a cache line from losing each other's stores.
@@ -1179,6 +1423,92 @@ __aicore__ inline void LaunchScatter(const RaggedBinCountTilingData* tilingData,
     }
 }
 
+template <typename VALUE_TYPE, uint32_t THREAD_NUM>
+__aicore__ inline bool TryDigitHistogram(const RaggedBinCountTilingData* tilingData, uint32_t launchCoreIdx,
+                                         uint32_t usedCoreNum, __gm__ int64_t* splitsGm, __gm__ VALUE_TYPE* valuesGm,
+                                         __gm__ float* weightsGm, __gm__ float* outputGm, __gm__ uint32_t* invalidFlag,
+                                         __gm__ DeterministicPartial* deterministicPartials, TPipe* pipe)
+{
+    const bool partials = UseDeterministicPartials(tilingData->outputElements, tilingData->usedCoreNum);
+    const uint32_t ubBytes = GetRuntimeUBSize();
+    if (ubBytes < 2U * DETERMINISTIC_ZERO_BUFFER_BYTES ||
+        UseDeterministicDirect(tilingData->numValues, tilingData->numRows) ||
+        (partials && tilingData->numValues <= PRECISE_VALUE_MAX_WORK) ||
+        (!partials && !UseDeterministicHistogram(tilingData->outputElements)) || tilingData->numValues > INT32_MAX ||
+        tilingData->numBins > INT32_MAX || tilingData->numRows > INT32_MAX) {
+        return false;
+    }
+    const bool participates = launchCoreIdx < usedCoreNum;
+    TBuf<TPosition::VECCALC> scratch;
+    const uint32_t available = ubBytes - DETERMINISTIC_ZERO_BUFFER_BYTES;
+    const uint32_t scratchBytes = available < 128U * 1024U ? available : 128U * 1024U;
+    if (participates) {
+        pipe->InitBuffer(scratch, scratchBytes);
+        auto warpFlags = scratch.Get<uint32_t>();
+        asc_vf_call<InspectWeightDigits<VALUE_TYPE, THREAD_NUM>>(
+            dim3(THREAD_NUM), launchCoreIdx, usedCoreNum, tilingData->numValues, tilingData->numBins, valuesGm,
+            weightsGm, invalidFlag, (__ubuf__ uint32_t*)warpFlags.GetPhyAddr());
+    }
+    SyncAll();
+    GlobalTensor<uint32_t> flagTensor;
+    flagTensor.SetGlobalBuffer(invalidFlag);
+    DataCacheCleanAndInvalid<uint32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(flagTensor);
+    const uint32_t flags = *invalidFlag;
+    if ((flags & NONFINITE_WEIGHT) != 0U) {
+        return false;
+    }
+    uint32_t mask = flags >> DIGIT_MASK_SHIFT;
+    if (mask == 0U) {
+        return true;
+    }
+    uint32_t firstPlane = 0U;
+    while ((mask & 1U) == 0U) {
+        mask >>= 1U;
+        ++firstPlane;
+    }
+    uint32_t planes = 0U;
+    for (uint32_t remaining = mask; remaining != 0U; remaining >>= 1U) {
+        ++planes;
+    }
+    if (planes > 4U) {
+        return false;
+    }
+    const uint32_t tileBins = (scratchBytes / (sizeof(uint64_t) * planes)) & ~31U;
+    auto sums = reinterpret_cast<__gm__ uint64_t*>(deterministicPartials);
+    const uint64_t rowTiles = static_cast<uint64_t>(tilingData->numRows) *
+                              (1U + (static_cast<uint32_t>(tilingData->numBins) - 1U) / tileBins);
+    // Each shard writes whole cache lines. Account for base alignment
+    // and row padding within the existing deterministic workspace.
+    const uint64_t rowStride = (static_cast<uint64_t>(tilingData->numBins) * planes + 31U) & ~31ULL;
+    const uint64_t slotsPerOutput = partials ? tilingData->usedCoreNum * (DETERMINISTIC_PARTIAL_BYTES / 8U) :
+                                               DETERMINISTIC_HISTOGRAM_SLOT_BYTES / 8U;
+    const uint64_t capacity = tilingData->outputElements * slotsPerOutput;
+    const uintptr_t address = reinterpret_cast<uintptr_t>(sums);
+    const uintptr_t aligned = (address + 255U) & ~static_cast<uintptr_t>(255U);
+    const uint64_t padding = (aligned - address) / sizeof(uint64_t);
+    const uint64_t fit = capacity > padding ? (capacity - padding) / (tilingData->numRows * rowStride) : 0;
+    const uint32_t requested = rowTiles < usedCoreNum ? usedCoreNum / rowTiles : 1U;
+    const uint32_t partitions = fit < requested ? (fit == 0U ? 1U : static_cast<uint32_t>(fit)) : requested;
+    sums = reinterpret_cast<__gm__ uint64_t*>(aligned);
+    if (participates) {
+        auto local = scratch.Get<uint64_t>();
+        asc_vf_call<ScatterDigits<VALUE_TYPE, THREAD_NUM>>(
+            dim3(THREAD_NUM), launchCoreIdx, usedCoreNum, static_cast<uint32_t>(tilingData->numRows),
+            static_cast<uint32_t>(tilingData->numBins), firstPlane, planes, tileBins, partitions, rowStride, splitsGm,
+            valuesGm, weightsGm, (__ubuf__ uint64_t*)local.GetPhyAddr(), sums, outputGm);
+    }
+    if (partitions == 1U) {
+        return true;
+    }
+    SyncAll();
+    if (participates) {
+        asc_vf_call<FinalizeDigits<THREAD_NUM>>(
+            dim3(THREAD_NUM), launchCoreIdx, usedCoreNum, tilingData->outputElements, firstPlane, planes,
+            static_cast<uint32_t>(tilingData->numBins), partitions, rowStride, sums, outputGm);
+    }
+    return true;
+}
+
 template <typename VALUE_TYPE, typename INDEX_TYPE, uint32_t THREAD_NUM, uint32_t MAPPING_MODE, bool BINARY_OUTPUT,
           bool HAS_WEIGHTS>
 __aicore__ inline void ProcessWithIndexType(GM_ADDR splits, GM_ADDR values, GM_ADDR weights, GM_ADDR output,
@@ -1211,19 +1541,32 @@ __aicore__ inline void ProcessWithIndexType(GM_ADDR splits, GM_ADDR values, GM_A
     SyncAll();
 
     if (participates) {
-        asc_vf_call<ValidateInputs<VALUE_TYPE, INDEX_TYPE, THREAD_NUM>>(dim3(THREAD_NUM), launchCoreIdx, usedCoreNum,
-                                                                        tilingData->numSplits, tilingData->numValues,
-                                                                        splitsGm, valuesGm, invalidFlag);
+        asc_vf_call<ValidateInputs<VALUE_TYPE, INDEX_TYPE, THREAD_NUM>>(
+            dim3(THREAD_NUM), launchCoreIdx, usedCoreNum, tilingData->numSplits, tilingData->numValues, splitsGm,
+            valuesGm, invalidFlag, tilingData->numBins);
     }
     SyncAll();
-    if (*invalidFlag != 0U) {
+    if ((*invalidFlag & (INVALID_INPUT | HAS_BIN)) != HAS_BIN) {
         return;
     }
 
     if constexpr (MAPPING_MODE == MAPPING_MODE_DETERMINISTIC) {
+        if constexpr (HAS_WEIGHTS) {
+            if (TryDigitHistogram<VALUE_TYPE, THREAD_NUM>(tilingData, launchCoreIdx, usedCoreNum, splitsGm, valuesGm,
+                                                          weightsGm, outputGm, invalidFlag, deterministicPartials,
+                                                          pipe)) {
+                return;
+            }
+        }
+        const uint32_t flags = *invalidFlag;
         // Select the same workspace layout as the host, even if fewer blocks launch.
         if (UseDeterministicDirect(tilingData->numValues, tilingData->numRows)) {
-            if (participates) {
+            if (participates && (flags & LONG_ROW) == 0U && tilingData->numValues <= 8192 &&
+                tilingData->numValues <= tilingData->outputElements / 32) {
+                asc_vf_call<ComputeOccupiedBins<VALUE_TYPE, INDEX_TYPE, THREAD_NUM, HAS_WEIGHTS>>(
+                    dim3(THREAD_NUM), launchCoreIdx, usedCoreNum, tilingData->numValues, tilingData->numRows,
+                    tilingData->numBins, splitsGm, valuesGm, weightsGm, outputGm);
+            } else if (participates) {
                 asc_vf_call<ComputeDeterministicOutputs<VALUE_TYPE, INDEX_TYPE, THREAD_NUM, HAS_WEIGHTS>>(
                     dim3(THREAD_NUM), launchCoreIdx, usedCoreNum, tilingData->outputElements, tilingData->numBins,
                     splitsGm, valuesGm, weightsGm, outputGm);
