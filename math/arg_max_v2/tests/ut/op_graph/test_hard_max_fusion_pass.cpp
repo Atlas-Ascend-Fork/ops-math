@@ -144,7 +144,7 @@ protected:
         CustomPassContext passContext;
         HardMaxPass pass;
         EXPECT_EQ(pass.Run(graph, passContext), SUCCESS);
-        // >=9.0.0 路径：pass 名已被补齐（直调 Run 场景）
+        // >=9.1.0 路径：pass 名已被补齐（直调 Run 场景）
         EXPECT_EQ(std::string(passContext.GetPassName().GetString()), "HardMaxPass");
         bool hasHardMax = false;
         bool hasArgMax = false;
@@ -293,5 +293,25 @@ TEST_F(HardMaxPassTest, lowRuntimeVersionDeferNotChanged)
     }
     EXPECT_TRUE(hasHardMax);
     // defer 路径未执行 SetPassName 补齐，证明 9.0.0 接口只在版本守卫之后调用
+    EXPECT_EQ(passContext.GetPassName().GetLength(), 0);
+}
+
+TEST_F(HardMaxPassTest, ge910BetaVersionDeferNotChanged)
+{
+    // 9.1.0-beta.1（90099801）仍低于 9.1.0 门槛：新 pass 静默，由内建 pass 负责
+    SetNpuArch(kRegbaseArchDav3510);
+    SetGeVersion("90099801");
+    auto graph = BuildGraph(DT_FLOAT, 1);
+    CustomPassContext passContext;
+    HardMaxPass pass;
+    EXPECT_EQ(pass.Run(graph, passContext), GRAPH_NOT_CHANGED);
+    SetGeVersion("90100000");
+    bool hasHardMax = false;
+    for (const auto& node : graph->GetAllNodes()) {
+        AscendString type;
+        node.GetType(type);
+        hasHardMax |= type == "HardMax";
+    }
+    EXPECT_TRUE(hasHardMax);
     EXPECT_EQ(passContext.GetPassName().GetLength(), 0);
 }

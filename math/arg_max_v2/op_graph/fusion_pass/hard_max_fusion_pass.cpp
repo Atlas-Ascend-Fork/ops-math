@@ -34,29 +34,32 @@ using namespace fe;
 using namespace fusion;
 
 namespace ops {
+
+// 编译期门槛与运行期保持一致（9.1.0）：低于 9.1.0 不编入、不注册，运行时由内建
+// HardMaxPass 负责。Const 构造使用 V1 接口，不引用 9.1-only 的 Ir*DefV2 符号，
+// 保证 9.1.0 编译产物可在低版本运行态加载并让位内建 pass。
+#define GE_COMPILER_VERSION_910 90100000
+#if GE_COMPILER_VERSION_NUM >= GE_COMPILER_VERSION_910
+
 namespace es = ge::es;
 
 static const std::string kPassName = "HardMaxPass";
 static constexpr int64_t kCaptureHardMax = 0;
 
-#define GE_COMPILER_VERSION_900 90000000
-
-#if GE_COMPILER_VERSION_NUM >= GE_COMPILER_VERSION_900
-// GE 版本 >= 9.0.0 用 kCompatibleInherited 同名顶替内建 pass，否则回退 kBeforeInferShape
+// 运行期 GE 版本 >= 9.1.0 用 kCompatibleInherited 同名顶替内建 pass，否则回退 kBeforeInferShape
 static CustomPassStage GetHardMaxPassStage()
 {
     int32_t version = 0;
     if (aclsysGetVersionNum != nullptr) {
         aclsysGetVersionNum(const_cast<char*>("ge_compiler"), &version);
     }
-    if (version >= GE_COMPILER_VERSION_900) {
+    if (version >= GE_COMPILER_VERSION_910) {
         return CustomPassStage::kCompatibleInherited;
     }
     return CustomPassStage::kBeforeInferShape;
 }
-#endif
 
-// 与 Run 一致的运行时版本判定：GE 运行时可用且不低于 9.0.0。
+// 与 Run 一致的运行时版本判定：GE 运行时可用且不低于 9.1.0。
 // Patterns 入口也用它守卫，避免低版本运行时提前走到 ES 构图接口
 static bool IsSupportedRuntimeVersion()
 {
@@ -65,7 +68,7 @@ static bool IsSupportedRuntimeVersion()
     }
     int32_t version = 0;
     aclsysGetVersionNum(const_cast<char*>("ge_compiler"), &version);
-    return version >= GE_COMPILER_VERSION_900;
+    return version >= GE_COMPILER_VERSION_910;
 }
 
 // 连接 srcHolder 的输出到 dstNode 的 dstIdx 输入，producer 为空或连边失败时打日志并返回 false
@@ -97,12 +100,14 @@ static bool IsRegBasePlatform()
     return regbaseArch.count(npuArch) > 0;
 }
 
-// on/off 常量按输入 dtype 匹配，保证 OneHot 输出 dtype 与 HardMax 输出一致
+// on/off 常量按输入 dtype 匹配，保证 OneHot 输出 dtype 与 HardMax 输出一致。
+// 使用 V1 CreateConst 而非 CreateConstV2：避免引入 9.1-only 的 Ir*DefV2 符号，
+// 使 9.1 编译产物可在 9.0 运行态 dlopen 成功（同源构建，C++ ABI 一致）。
 static es::EsTensorHolder CreateOnOffValue(es::EsGraphBuilder& builder, bool on, DataType inputDtype)
 {
     if (inputDtype == DT_FLOAT16) {
         const uint16_t fp16Bits = on ? 0x3C00U : 0x0000U; // IEEE754 半精度 1.0/0.0 位模式
-        return builder.CreateConstV2<uint16_t>({fp16Bits}, {}, DT_FLOAT16);
+        return builder.CreateConst<uint16_t>({fp16Bits}, {}, DT_FLOAT16);
     }
     return builder.CreateScalar(on ? 1.0F : 0.0F);
 }
@@ -166,7 +171,7 @@ std::vector<PatternUniqPtr> HardMaxPass::Patterns()
     std::vector<PatternUniqPtr> patternGraphs;
     // 与 Run 一致的版本守卫：低版本运行时不构建 pattern，避免提前走到 ES 构图接口
     if (!IsSupportedRuntimeVersion()) {
-        OP_LOGD(kPassName.c_str(), "GE runtime version is below 9.0.0, skip pass.");
+        OP_LOGD(kPassName.c_str(), "GE runtime version is below 9.1.0, skip pass.");
         return patternGraphs;
     }
     auto graphBuilder = es::EsGraphBuilder(kPassName.c_str());
@@ -341,17 +346,11 @@ Status HardMaxPass::Run(GraphPtr& graph, CustomPassContext& passContext)
         OP_LOGW(kPassName.c_str(),
                 "aclsysGetVersionNum is not resolved, GE runtime version unknown, defer to the built-in pass.");
     }
-#if GE_COMPILER_VERSION_NUM >= GE_COMPILER_VERSION_900
-    // 运行期低于 9.0.0 时让位给内建 pass，避免新旧 pass 重复融合
-    if (!versionQueryOk || geVersion < GE_COMPILER_VERSION_900) {
-        OP_LOGD(kPassName.c_str(), "GE runtime version %d < 9.0.0, defer to the built-in pass.", geVersion);
+    // 运行期低于 9.1.0 时让位给内建 pass，避免新旧 pass 重复融合
+    if (!versionQueryOk || geVersion < GE_COMPILER_VERSION_910) {
+        OP_LOGD(kPassName.c_str(), "GE runtime version %d < 9.1.0, defer to the built-in pass.", geVersion);
         return GRAPH_NOT_CHANGED;
     }
-#else
-    OP_LOGD(kPassName.c_str(),
-            "compiled with pre-9.0.0 ge headers, kCompatibleInherited unavailable, defer to the built-in pass.");
-    return GRAPH_NOT_CHANGED;
-#endif
     // 直调 Run（如 UT）时补齐 pass 名，保证融合统计上报正常
     // SetPassName/GetPassName 为 9.0.0 新增接口（D4 场景），必须在版本守卫之后调用
     if (passContext.GetPassName().GetLength() == 0) {
@@ -361,11 +360,8 @@ Status HardMaxPass::Run(GraphPtr& graph, CustomPassContext& passContext)
 }
 
 // 注册名与旧版一致，经 kCompatibleInherited 同名顶替内建 HardMaxPass
-REG_FUSION_PASS(HardMaxPass)
-    .Stage(
-#if GE_COMPILER_VERSION_NUM >= GE_COMPILER_VERSION_900
-        GetHardMaxPassStage());
-#else
-        CustomPassStage::kBeforeInferShape);
-#endif
+REG_FUSION_PASS(HardMaxPass).Stage(GetHardMaxPassStage());
+
+#endif // GE_COMPILER_VERSION_NUM >= GE_COMPILER_VERSION_910
+
 } // namespace ops
