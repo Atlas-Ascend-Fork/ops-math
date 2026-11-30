@@ -89,7 +89,7 @@ aclnnStatus aclnnAmin(
       <td>dim</td>
       <td>Input</td>
       <td>Input dimension.</td>
-      <td>Range [-self.dim(), self.dim() - 1], and elements in dim cannot be duplicated.</td>
+      <td>An empty dim array (`dim=[]`) reduces all axes. For a non-empty dim, the range is [-self.dim(), self.dim() - 1], and elements cannot be duplicated. For a 0-dimensional scalar self, dim can be -1, 0, or [], and the output shape is []. If self is an empty tensor, the interface returns through the empty-tensor path; callers must not rely on the contents of out.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -166,12 +166,9 @@ aclnnStatus aclnnAmin(
       <td>self, out, or dim is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>The data type of self, out, or dim is out of the supported range.</td>
-    </tr>
-    <tr>
-      <td>The data format of self or out is out of the supported range.</td>
     </tr>
     <tr>
       <td>The number of dimensions of self and out exceeds 8.</td>
@@ -183,10 +180,12 @@ aclnnStatus aclnnAmin(
       <td>The dim array contains duplicate elements.</td>
     </tr>
     <tr>
-      <td>The size of the dimension to be reduced in self is 0.</td>
+      <td>A reduction axis specified explicitly by dim has size 0. `dim=[]` applied to an empty self does not run this per-axis validation.</td>
     </tr>
   </tbody>
   </table>
+
+  - Note: ND in the parameter table is the publicly supported data format and the only supported physical layout. The current interface does not perform a standalone aclFormat check; non-ND format tags such as FRACTAL_NZ are not rejected by a format-check branch, but this does not indicate support for their physical layout. Callers must not rely on non-ND formats.
 
 ## aclnnAmin
 
@@ -235,6 +234,9 @@ aclnnStatus aclnnAmin(
 
 - Deterministic computation:
   - aclnnAmin defaults to a deterministic implementation.
+- `dim=[]` reduces all axes. An explicitly specified reduction axis with length 0 returns `ACLNN_ERR_PARAM_INVALID` (161002). When `dim=[]` is applied to an empty self, the interface returns through the empty-tensor path; callers must not rely on the output contents.
+- For a 0-dimensional scalar `self`, the legal values of `dim` are -1, 0, or [], and the shape of `out` must be [].
+- ND in the parameter table is the only supported physical layout. The interface does not perform a standalone format check; callers must not rely on non-ND physical layouts such as FRACTAL_NZ.
 
 ## Example
 
