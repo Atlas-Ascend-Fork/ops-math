@@ -98,12 +98,30 @@ class CircularPadKernelSpec:
     }
 
 
+class AclnnThirdPartyImpl:
+    def __init__(self, **kwargs):
+        pass
+
+    def __call__(self, *args, **kwargs):
+        x = args[0]
+        padding = kwargs.get("padding")
+        if padding is None and len(args) > 1:
+            padding = args[1]
+        if padding is None:
+            raise ValueError(
+                "aclnn third_party golden missing 'padding' attribute "
+                "(not found in kwargs['padding'] nor positional args[1])"
+            )
+        result = _torch_compute(x, _to_pad_tuple(padding))
+        return [result]
+
+
 class AclnnCircularPad2dSpec:
     def golden(x, padding, out, **kwargs):
         result = _torch_compute(x, _to_pad_tuple(padding))
         return [result]
 
-    third_party = {"torch": CircularPadKernelSpec.ThirdPartyImpl}
+    third_party = {"torch": AclnnThirdPartyImpl}
     tolerance = {
         "float32": {"standard": "binary_equal"},
         "float16": {"standard": "binary_equal"},
@@ -118,7 +136,7 @@ class AclnnCircularPad3dSpec:
         result = _torch_compute(x, _to_pad_tuple(padding))
         return [result]
 
-    third_party = {"torch": CircularPadKernelSpec.ThirdPartyImpl}
+    third_party = {"torch": AclnnThirdPartyImpl}
     tolerance = {
         "float32": {"standard": "binary_equal"},
         "float16": {"standard": "binary_equal"},
