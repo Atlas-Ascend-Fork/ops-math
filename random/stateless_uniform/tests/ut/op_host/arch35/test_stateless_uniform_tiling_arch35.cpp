@@ -27,10 +27,10 @@
  *   [11..15] splitBlocks[0]      -- {numel, gmOffset, grid, totalThreads, kernelOffset}
  *   [16..20] splitBlocks[1]      -- 全 0（未使用）
  *   ...
- *   [46..50] splitBlocks[7]      -- 全 0（未使用）
- *   [51] probDims                -- prob 广播维度（仅 bernoulli 使用，本算子全 0）
- *   [52..59] probSizes[8]        -- prob 广播 shape（全 0）
- *   [60..67] probStrides[8]      -- prob 广播 stride（全 0）
+ *   [331..335] splitBlocks[63]    -- 全 0（未使用）
+ *   [336] probDims                -- prob 广播维度（仅 bernoulli 使用，本算子全 0）
+ *   [337..344] probSizes[8]        -- prob 广播 shape（全 0）
+ *   [345..352] probStrides[8]      -- prob 广播 stride（全 0）
  *
  * 平台参数（UT 默认值）：
  *   coreNum  = 64
@@ -95,11 +95,17 @@
 
 using namespace std;
 
-// splitBlocks[1..7] 全零后缀（7 个空 SplitBlockInfo × 5 个 int64 = 35 个零）
-#define SPLIT_BLOCKS_TAIL "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
+// splitBlocks[1..63] 全零后缀（63 个空 SplitBlockInfo × 5 个 int64 = 315 个零）
+#define SPLIT_BLOCKS_TAIL                                                                                              \
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 " \
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 " \
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 " \
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 " \
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 " \
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
 
 // prob 广播寻址尾部（RandomUnifiedSimtTilingDataStruct 末尾新增字段，仅 stateless_bernoulli 填充，
-// 本算子不使用，全 0）：[51] probDims(int32+padding) [52..59] probSizes[8] [60..67] probStrides[8]
+// 本算子不使用，全 0）：[336] probDims(int32+padding) [337..344] probSizes[8] [345..352] probStrides[8]
 #define PROB_ADDR_TAIL "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
 
 class StatelessUniformTilingTest : public testing::Test {

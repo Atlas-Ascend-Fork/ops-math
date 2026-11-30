@@ -427,7 +427,7 @@ def _split_blocks(n, elem_size):
       （can_use_32bit_indexing / CANN Is32bitIndexable 同式）
     - 切分: 对半分、前半(floor)先处理（split 的 copy_size=shape/2、SplitUntil32Bit
       先左后右，CANN PartitionDim 同序）
-    - 无块数上限（对标 torch 递归；CANN tiling 的 MAX_SPLIT_BLOCKS=8 是其自身
+    - 无块数上限（对标 torch 递归；CANN tiling 的 MAX_SPLIT_BLOCKS=64 是其自身
       约束，golden 不复刻该上限）
     返回线性有序的 [(lo, hi), ...]。
     """

@@ -54,7 +54,7 @@ public:
     }
 };
 
-constexpr uint32_t MAX_SPLIT_BLOCKS = 8;
+constexpr uint32_t MAX_SPLIT_BLOCKS = 64;
 
 struct SplitBlockInfo {
     int64_t numel = 0;
