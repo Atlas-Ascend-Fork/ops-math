@@ -1,0 +1,2 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,attributes,output_tensor_indexes,golden_api,input_data_ranges
+tf_transpose_3d,tf.raw_ops.Transpose,"((2,3,4),(3,))","('float32','int32')",,"{'perm': [2, 0, 1]}",,,

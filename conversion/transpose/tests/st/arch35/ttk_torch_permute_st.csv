@@ -1,0 +1,4 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,attributes,output_tensor_indexes,golden_api,input_data_ranges
+torch_permute_empty,torch.permute,"((0,3),)","('float32',)",,"{'dims': [1, 0]}",,,
+torch_permute_neg_dims,torch.permute,"((2,3,4),)","('float32',)",,"{'dims': [-1, -2, -3]}",,,
+torch_permute_normal,torch.permute,"((4,8),)","('float16',)",,"{'dims': [1, 0]}",,,
