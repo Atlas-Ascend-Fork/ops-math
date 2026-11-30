@@ -34,8 +34,6 @@ static const int32_t RT_ERROR_NONE = 0;
 rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint32_t maxLen);
 }
 
-// OneHot的index_mode属性目前只在A2/A3(DAV_2201)的kernel上生效；
-// A5(DAV_3510/DAV_9201/DAV_9202)等平台仍沿用图上Add/Mod处理负索引。
 static bool IsIndexModeSupported()
 {
     constexpr uint32_t maxLen = 32;
@@ -45,7 +43,7 @@ static bool IsIndexModeSupported()
         return false;
     }
     const auto curArch = static_cast<NpuArch>(std::strtol(archStr, nullptr, 10));
-    return curArch == NpuArch::DAV_2201;
+    return curArch == NpuArch::DAV_2201 || curArch == NpuArch::DAV_1001 || curArch == NpuArch::DAV_2002;
 }
 
 static Status ParseParamsOnehotCall(const Message* op_src, ge::Operator& op_dest)
@@ -169,17 +167,15 @@ static Status ParseOpToGraphOnehot(const ge::Operator& op, Graph& graph)
                             .set_attr_dst_type(calc_dtype);
     }
 
-    ge::Operator onehot_index_op = index_cast_op;
     ge::Operator onehot_depth_op = identity_data2;
-    if (index_mode_supported) {
-        // OneHot的depth在部分平台(如910B仅有AICPU kernel时)只支持int32，int64会因dtype不支持导致找不到可用kernel，
-        // 这里在传给OneHot前把int64的depth转成int32。
-        if (GetInputDataType(op, 1, "x1") == ge::DT_INT64) {
-            onehot_depth_op = op::Cast((ori_name + "_Cast_depth_onehot").c_str())
-                                  .set_input_x(identity_data2, 0)
-                                  .set_attr_dst_type(ge::DT_INT32);
-        }
-    } else {
+    if (GetInputDataType(op, 1, "x1") == ge::DT_INT64) {
+        onehot_depth_op = op::Cast((ori_name + "_Cast_depth_onehot").c_str())
+                              .set_input_x(identity_data2, 0)
+                              .set_attr_dst_type(ge::DT_INT32);
+    }
+
+    ge::Operator onehot_index_op = index_cast_op;
+    if (!index_mode_supported) {
         // A5等平台：负索引回绕仍在图上处理，保持原有Add/Mod方案。
         auto add_op = op::Add((ori_name + "_Add").c_str())
                           .set_input_x1(index_cast_op, 0)
