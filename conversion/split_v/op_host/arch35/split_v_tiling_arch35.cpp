@@ -488,6 +488,10 @@ void SplitVTiling::EstimateSplitNodeCost(int64_t dataBytes, DualSplitNode& node)
     ubUsable = (ubUsable > 0) ? (ubUsable / SPLIT_UB_NUM / BLOCK_SIZE * BLOCK_SIZE) : 0;
     int64_t ubSizeNum = (dataBytes > 0) ? (ubUsable / dataBytes) : 0;
     ubSizeNum = std::max<int64_t>(ubSizeNum, blockEleNum);
+    if (dataBytes > 0 && dataBytes < 4) {
+        // 与 kernel Init 同步: gather 源字节跨度 <= 2*INT16_MAX(同 AdjustUbFactor 口径)
+        ubSizeNum = std::min<int64_t>(ubSizeNum, 65536 / dataBytes - blockEleNum);
+    }
 
     // 复现 kernel Process 中 mUbFactor/nUbFactor 的推导 (含一次 lastUbNum 回补)
     int64_t mUbFactor = std::min(blockEleNum, mBlockFactor);

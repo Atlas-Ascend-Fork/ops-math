@@ -394,6 +394,17 @@ __aicore__ inline void SplitVUbSplit<T, U, Y>::Init(GM_ADDR x, GM_ADDR y, GM_ADD
     // ping-pong: in/out 各分配 bufferNum 块, ubSizeNum_ 为单块元素数(兼作子块偏移)
     outYBase_ = inXBase + ubSizeBytes_ * bufferNum;
     ubSizeNum_ = ubSizeBytes_ / sizeof(T);
+    if constexpr (sizeof(T) < 4) {
+        // B8/B16 的 gather 源索引(行*pitch+列+n偏移)在 b16 lane 上运算, 与同算子 AdjustUbFactor
+        // 既有口径统一: gather 源字节跨度 <= 2*INT16_MAX, 即 B8 单块 <= 65534 元素 / B16 单块 <= 32767
+        // 元素。单块内 tile 跨度恒 <= ubSizeNum_(见 Process 因子推导), 大 UB 平台(960dt 单块 B8 可达
+        // ~94K)会越出索引值域致静默取错数据; 钳到 65536/sizeof(T)-oneUbNum_ 连段尾对齐过读也保界
+        // (B16 过读后最大索引恰为 INT16_MAX)。B32/B64 的 gather 索引为 uint32 lane, 无此约束。
+        int32_t idxLimit = 65536 / static_cast<int32_t>(sizeof(T)) - oneUbNum_;
+        if (ubSizeNum_ > idxLimit) {
+            ubSizeNum_ = idxLimit;
+        }
+    }
     splitOffsetLocal_ = LocalTensor<int64_t>(TPosition::VECCALC, 0, static_cast<uint32_t>(numSplit_));
     splitOffsetLocalInt32_ = LocalTensor<int32_t>(TPosition::VECCALC, splitBufSize, static_cast<uint32_t>(numSplit_));
     inTensorX_ = LocalTensor<T>(TPosition::VECIN, inXBase, static_cast<uint32_t>(ubSizeNum_) * bufferNum);
