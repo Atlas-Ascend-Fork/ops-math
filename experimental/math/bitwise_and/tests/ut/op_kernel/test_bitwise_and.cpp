@@ -111,5 +111,6 @@ TEST_F(BitwiseAndTest, test_case_int16_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./bitwise_and_data/ && python3 compare_data.py 'int16'");
+    int ret = system("cd ./bitwise_and_data/ && python3 compare_data.py 'int16'");
+    EXPECT_EQ(ret, 0);
 }

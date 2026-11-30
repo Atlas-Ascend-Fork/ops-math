@@ -88,7 +88,8 @@ TEST_F(AcosTest, test_case_0)
     AscendC::GmFree(workspace);
     AscendC::GmFree(tiling);
 
-    system("cd ./acos_data/ && python3 compare_data.py 'float32'");
+    int ret = system("cd ./acos_data/ && python3 compare_data.py 'float32'");
+    EXPECT_EQ(ret, 0);
     free(path_);
 }
 
@@ -135,7 +136,8 @@ TEST_F(AcosTest, test_case_1)
     AscendC::GmFree(workspace);
     AscendC::GmFree(tiling);
 
-    system("cd ./acos_data/ && python3 compare_data.py 'float16'");
+    int ret = system("cd ./acos_data/ && python3 compare_data.py 'float16'");
+    EXPECT_EQ(ret, 0);
     free(path_);
 }
 
@@ -182,6 +184,7 @@ TEST_F(AcosTest, test_case_2)
     AscendC::GmFree(workspace);
     AscendC::GmFree(tiling);
 
-    system("cd ./acos_data/ && python3 compare_data.py 'bfloat16'");
+    int ret = system("cd ./acos_data/ && python3 compare_data.py 'bfloat16'");
+    EXPECT_EQ(ret, 0);
     free(path_);
 }

@@ -63,10 +63,10 @@ struct RoundTilingData {
 TEST_F(RoundTest, test_case_float16_1)
 {
     uint32_t blockDim = 1;
-    system("cd ./round_data/ && python3 gen_data.py '(2,8)' 'float32'");
+    system("cd ./round_data/ && python3 gen_data.py '(2,8)' 'float16'");
 
     uint32_t dataCount = 2 * 8;
-    size_t inputByteSize = dataCount * sizeof(float);
+    size_t inputByteSize = dataCount * sizeof(half);
     size_t outputByteSize = inputByteSize;
 
     std::string x_fileName = "./round_data/float16_input_round.bin";
@@ -105,5 +105,6 @@ TEST_F(RoundTest, test_case_float16_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./round_data/ && python3 compare_data.py 'float16'");
+    int ret = system("cd ./round_data/ && python3 compare_data.py 'float16'");
+    EXPECT_EQ(ret, 0);
 }

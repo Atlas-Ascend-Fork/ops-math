@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 # ----------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
@@ -10,16 +9,16 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-import sys
 import os
+import sys
+
 import numpy as np
-import re
 import torch
 
 
 def parse_str_to_shape_list(shape_str):
     # 解析维度信息，"(2,3,4)"--->array([2, 3, 4])
-    shape_str = shape_str.strip('(').strip(')')
+    shape_str = shape_str.strip("(").strip(")")
     shape_list = [int(x) for x in shape_str.split(",")]
     return np.array(shape_list)
 
@@ -30,19 +29,22 @@ def gen_data_and_golden(shape_str, d_type="float32", decimals=0):
         "float16": np.float16,
         "bfloat16": np.float32,
     }
-    np_type = d_type_dict.get([d_type]) # 转np格式
+    np_type = d_type_dict.get(d_type)  # 转np格式
     if np_type is None:
-        raise ValueError(f"Unsupported data type: {d_type}. Supported types: {list(d_type_dict.keys())}")
-    shape = parse_str_to_shape_list(shape_str) # 获取shape数据
-    
+        raise ValueError(
+            f"Unsupported data type: {d_type}. Supported types: {list(d_type_dict.keys())}"
+        )
+    shape = parse_str_to_shape_list(shape_str)  # 获取shape数据
+
     # 生成输入和标杆数据
     input_x = np.random.uniform(-100, 100, shape).astype(np_type)
     golden = torch.round(torch.from_numpy(input_x), decimals=decimals).numpy()
-    
+
     # 保存输入和标杆数据
     input_x.astype(np_type).tofile(f"{d_type}_input_round.bin")
     golden.astype(np_type).tofile(f"{d_type}_golden_round.bin")
-    
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         print("Param num must be 3.")

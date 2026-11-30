@@ -26,8 +26,8 @@
 
 using namespace std;
 
-extern "C" __global__ __aicore__ void floor_div(
-    GM_ADDR c, GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
+extern "C" __global__ __aicore__ void floor_div(GM_ADDR c, GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace,
+                                                GM_ADDR tiling);
 
 class FloorDivTest : public testing::Test {
 protected:
@@ -102,7 +102,8 @@ TEST_F(FloorDivTest, test_case_float16_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./floor_div_data/ && python3 compare_data.py 'float16'");
+    int ret = system("cd ./floor_div_data/ && python3 compare_data.py 'float16'");
+    EXPECT_EQ(ret, 0);
 }
 
 TEST_F(FloorDivTest, test_case_float32_1)
@@ -152,5 +153,6 @@ TEST_F(FloorDivTest, test_case_float32_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./floor_div_data/ && python3 compare_data.py 'float32'");
+    int ret = system("cd ./floor_div_data/ && python3 compare_data.py 'float32'");
+    EXPECT_EQ(ret, 0);
 }

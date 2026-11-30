@@ -56,15 +56,14 @@ inline T1 CeilAlign(T1 a, T2 b)
 TEST_F(SignTest, test_case_float16_1)
 {
     optiling::SignCompileInfo compileInfo = {64, 262144, false};
-    gert::TilingContextPara tilingContextPara(
-        "Sign",
-        {
-            {{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        {
-            {{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("Sign",
+                                              {
+                                                  {{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
     TilingInfo tilingInfo;
     auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
     EXPECT_EQ(tilingRet, true);
@@ -94,21 +93,21 @@ TEST_F(SignTest, test_case_float16_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./sign_data/ && python3 compare_data.py 'float16'");
+    int ret = system("cd ./sign_data/ && python3 compare_data.py 'float16'");
+    EXPECT_EQ(ret, 0);
 }
 
 TEST_F(SignTest, test_case_float32_1)
 {
     optiling::SignCompileInfo compileInfo = {64, 262144, false};
-    gert::TilingContextPara tilingContextPara(
-        "Sign",
-        {
-            {{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("Sign",
+                                              {
+                                                  {{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
     TilingInfo tilingInfo;
     auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
     EXPECT_EQ(tilingRet, true);
@@ -138,5 +137,6 @@ TEST_F(SignTest, test_case_float32_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./sign_data/ && python3 compare_data.py 'float32'");
+    int ret = system("cd ./sign_data/ && python3 compare_data.py 'float32'");
+    EXPECT_EQ(ret, 0);
 }

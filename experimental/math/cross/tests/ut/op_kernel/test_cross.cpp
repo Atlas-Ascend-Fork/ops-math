@@ -26,8 +26,8 @@
 
 using namespace std;
 
-extern "C" __global__ __aicore__ void cross(
-    GM_ADDR c, GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
+extern "C" __global__ __aicore__ void cross(GM_ADDR c, GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace,
+                                            GM_ADDR tiling);
 
 class CrossTest : public testing::Test {
 protected:
@@ -105,7 +105,8 @@ TEST_F(CrossTest, test_case_float16_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./cross_data/ && python3 compare_data.py 'float16'");
+    int ret = system("cd ./cross_data/ && python3 compare_data.py 'float16'");
+    EXPECT_EQ(ret, 0);
 }
 
 TEST_F(CrossTest, test_case_float32_1)
@@ -158,5 +159,6 @@ TEST_F(CrossTest, test_case_float32_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./cross_data/ && python3 compare_data.py 'float32'");
+    int ret = system("cd ./cross_data/ && python3 compare_data.py 'float32'");
+    EXPECT_EQ(ret, 0);
 }

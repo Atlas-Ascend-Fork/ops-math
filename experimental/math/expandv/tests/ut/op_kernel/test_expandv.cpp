@@ -21,6 +21,7 @@
 #include <string>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
 #include "data_utils.h"
@@ -63,9 +64,15 @@ TEST_F(ExpandvTest, test_case_3d_shape)
 
     size_t xByteSize = InputElements * sizeof(DTYPE_X1);
     size_t zByteSize = OutputElements * sizeof(DTYPE_X1);
+    // tiling 按 32 字节对齐分配数据，kernel 会处理对齐后的 padding 元素，
+    // GM 也按对齐后的大小分配，避免多 block/尾部处理时越界。
+    size_t xAllocSize = (xByteSize + 31) / 32 * 32;
+    size_t zAllocSize = (zByteSize + 31) / 32 * 32;
 
     size_t tiling_data_size = sizeof(ExpandvTilingData);
-    uint32_t blockDim = 4;
+    // 该 shape 的 tiling 计算结果为单 block（60 个输出元素，1 个 core 处理），
+    // blockDim 必须与之保持一致，否则多余 block 会越界访问输入。
+    uint32_t blockDim = 1;
 
     // 2. 确定数据类型字符串
     std::string dtype_str;
@@ -78,12 +85,13 @@ TEST_F(ExpandvTest, test_case_3d_shape)
     }
 
     // 3. 生成测试数据
-    std::string gen_cmd = "cd ./expandv_data/ && python3 gen_data.py '(4, 1, 3)' '" + dtype_str + "'" + "'(4, 5, 3)' '";
+    std::string gen_cmd = "cd ./expandv_data/ && python3 gen_data.py '(4, 1, 3)' '" + dtype_str + "' '(4, 5, 3)'";
     system(gen_cmd.c_str());
 
     // 4. 分配内存
-    uint8_t* x = (uint8_t*)AscendC::GmAlloc(xByteSize);
-    uint8_t* z = (uint8_t*)AscendC::GmAlloc(zByteSize);
+    uint8_t* x = (uint8_t*)AscendC::GmAlloc(xAllocSize);
+    memset(x, 0, xAllocSize);
+    uint8_t* z = (uint8_t*)AscendC::GmAlloc(zAllocSize);
     uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(1024 * 1024 * 16);
     uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tiling_data_size);
 
@@ -92,9 +100,8 @@ TEST_F(ExpandvTest, test_case_3d_shape)
     ReadFile(fileNameX, xByteSize, x, xByteSize);
 
     // 6. 配置tiling数据
-    // 对于1024个元素(32*32)，4个block的合理配置：
-    // - 每个block处理256个元素
-    // - 每个block使用8个tile，每个tile处理32个元素（满足32字节对齐要求）
+    // 以下tiling值来自op_host tiling函数对(4,1,3)->(4,5,3)的计算结果：
+    // 输出60个元素按32字节对齐后为64个元素，由1个block处理。
     ExpandvTilingData* tilingDatafromBin = reinterpret_cast<ExpandvTilingData*>(tiling);
     if constexpr (std::is_same<DTYPE_X1, float>::value) {
         // DT_FLOAT（float32）：对应计算的正确TilingData值 64 72 1 1 8184 64 72 0
@@ -155,5 +162,6 @@ TEST_F(ExpandvTest, test_case_3d_shape)
 
     // 11. 比较结果
     std::string compare_cmd = "cd ./expandv_data/ && python3 compare_data.py '" + dtype_str + "'";
-    system(compare_cmd.c_str());
+    int ret = system(compare_cmd.c_str());
+    EXPECT_EQ(ret, 0);
 }

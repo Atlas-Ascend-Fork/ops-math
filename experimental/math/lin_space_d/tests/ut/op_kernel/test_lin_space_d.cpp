@@ -1,21 +1,17 @@
 /**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+/*
  * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
  * and is contributed to the CANN Open Software.
- *
- * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
- * All Rights Reserved.
- *
- * Authors (accounts):
- * - Zhou Jiamin <@zhou-jiamin-666>
- * - Su Tonghua <@sutonghua>
- *
- * This program is free software: you can redistribute it and/or modify it.
- * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
- * You may not use this file except in compliance with the License.
- * See the LICENSE file at the root of the repository for the full text of the License.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * Authors (accounts): Zhou Jiamin <@zhou-jiamin-666>, Su Tonghua <@sutonghua>
  */
 
 #include <array>
@@ -32,8 +28,8 @@
 using namespace std;
 
 // 声明核函数
-extern "C" __global__ __aicore__ void lin_space_d(
-    GM_ADDR start, GM_ADDR stop, GM_ADDR output, GM_ADDR workspace, GM_ADDR tiling);
+extern "C" __global__ __aicore__ void lin_space_d(GM_ADDR start, GM_ADDR stop, GM_ADDR output, GM_ADDR workspace,
+                                                  GM_ADDR tiling);
 
 class LinSpaceDTest : public testing::Test {
 protected:
@@ -66,17 +62,16 @@ inline T1 CeilAlign(T1 a, T2 b)
 TEST_F(LinSpaceDTest, test_case_float32)
 {
     optiling::LinSpaceDCompileInfo compileInfo;
-    gert::TilingContextPara tilingContextPara(
-        "LinSpaceD",
-        {
-            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND}, // start
-            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND}, // stop
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND}  // num=5
-        },
-        {
-            {{{5}, {5}}, ge::DT_FLOAT, ge::FORMAT_ND} // 输出形状[5]
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("LinSpaceD",
+                                              {
+                                                  {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND}, // start
+                                                  {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND}, // stop
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND}  // num=5
+                                              },
+                                              {
+                                                  {{{5}, {5}}, ge::DT_FLOAT, ge::FORMAT_ND} // 输出形状[5]
+                                              },
+                                              &compileInfo);
     TilingInfo tilingInfo;
     auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
     EXPECT_EQ(tilingRet, true);
@@ -116,24 +111,24 @@ TEST_F(LinSpaceDTest, test_case_float32)
     AscendC::GmFree(tiling);
 
     // 比较输出与黄金数据
-    system("cd ./lin_space_d_data/ && python3 compare_data.py 'float32'");
+    int ret = system("cd ./lin_space_d_data/ && python3 compare_data.py 'float32'");
+    EXPECT_EQ(ret, 0);
 }
 
 // 测试int32类型输入（start=2, stop=10, num=4）
 TEST_F(LinSpaceDTest, test_case_int32)
 {
     optiling::LinSpaceDCompileInfo compileInfo;
-    gert::TilingContextPara tilingContextPara(
-        "LinSpaceD",
-        {
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND}, // start=2
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND}, // stop=10
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND}  // num=4
-        },
-        {
-            {{{4}, {4}}, ge::DT_INT32, ge::FORMAT_ND} // 输出[2,4,6,8]
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("LinSpaceD",
+                                              {
+                                                  {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND}, // start=2
+                                                  {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND}, // stop=10
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND}  // num=4
+                                              },
+                                              {
+                                                  {{{4}, {4}}, ge::DT_INT32, ge::FORMAT_ND} // 输出[2,4,6,8]
+                                              },
+                                              &compileInfo);
     TilingInfo tilingInfo;
     auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
     EXPECT_EQ(tilingRet, true);
@@ -166,5 +161,6 @@ TEST_F(LinSpaceDTest, test_case_int32)
     AscendC::GmFree(workspace);
     AscendC::GmFree(tiling);
 
-    system("cd ./lin_space_d_data/ && python3 compare_data.py 'int32'");
+    int ret = system("cd ./lin_space_d_data/ && python3 compare_data.py 'int32'");
+    EXPECT_EQ(ret, 0);
 }

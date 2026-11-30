@@ -50,9 +50,8 @@ inline T1 CeilAlign(T1 a, T2 b)
     return (a + b - 1) / b * b;
 }
 
-static void BuildTilingData(
-    TileTilingData* tilingData, const std::vector<int32_t>& shape, const std::vector<int32_t>& multiples,
-    int32_t elemBytes, int32_t blockDim, int32_t ubSize)
+static void BuildTilingData(TileTilingData* tilingData, const std::vector<int32_t>& shape,
+                            const std::vector<int32_t>& multiples, int32_t elemBytes, int32_t blockDim, int32_t ubSize)
 {
     memset(tilingData, 0, sizeof(TileTilingData));
     int32_t ndim = static_cast<int32_t>(shape.size());
@@ -110,7 +109,9 @@ TEST_F(TileTest, test_case_float32_2d)
     AscendC::GmFree(static_cast<void*>(workspace));
     AscendC::GmFree(static_cast<void*>(tiling));
 
-    system("cd ./tile_data/ && python3 compare_data.py float32_golden_t_tile.bin float32_output_t_tile.bin float32");
+    int ret = system("cd ./tile_data/ && python3 compare_data.py float32_golden_t_tile.bin "
+                     "float32_output_t_tile.bin float32");
+    EXPECT_EQ(ret, 0);
 }
 
 TEST_F(TileTest, test_case_int32_1d)
@@ -146,7 +147,9 @@ TEST_F(TileTest, test_case_int32_1d)
     AscendC::GmFree(static_cast<void*>(workspace));
     AscendC::GmFree(static_cast<void*>(tiling));
 
-    system("cd ./tile_data/ && python3 compare_data.py int32_golden_t_tile.bin int32_output_t_tile.bin int32");
+    int ret = system("cd ./tile_data/ && python3 compare_data.py int32_golden_t_tile.bin "
+                     "int32_output_t_tile.bin int32");
+    EXPECT_EQ(ret, 0);
 }
 
 TEST_F(TileTest, test_case_float32_large_inner)
@@ -182,5 +185,7 @@ TEST_F(TileTest, test_case_float32_large_inner)
     AscendC::GmFree(static_cast<void*>(workspace));
     AscendC::GmFree(static_cast<void*>(tiling));
 
-    system("cd ./tile_data/ && python3 compare_data.py float32_golden_t_tile.bin float32_output_t_tile.bin float32");
+    int ret = system("cd ./tile_data/ && python3 compare_data.py float32_golden_t_tile.bin "
+                     "float32_output_t_tile.bin float32");
+    EXPECT_EQ(ret, 0);
 }

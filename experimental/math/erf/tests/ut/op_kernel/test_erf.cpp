@@ -101,5 +101,6 @@ TEST_F(ErfTest, test_case_float32_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./erf_data/ && python3 compare_data.py 'float32'");
+    int ret = system("cd ./erf_data/ && python3 compare_data.py 'float32'");
+    EXPECT_EQ(ret, 0);
 }
