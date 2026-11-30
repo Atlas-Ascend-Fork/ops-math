@@ -18,7 +18,7 @@
 - 计算公式：
 
   $$
-  out = {\ {{sinh}{(self)}}}
+  y = {\ {{sinh}{(x)}}}
   $$
 
 ## 参数说明
@@ -43,21 +43,21 @@
       <td>x</td>
       <td>输入</td>
       <td>公式中的输入张量x。</td>
-      <td>INT8、INT16、INT32、INT64、UINT8、BOOL、FLOAT、BFLOAT16、FLOAT16、DOUBLE</td>
+      <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
       <td>公式中的输出张量y。</td>
-      <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE</td>
+      <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
 ## 约束说明
 
-- 输入类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，转化为FLOAT32进行运算，输出FLOAT32类型。支持[非连续的Tensor](../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../docs/zh/context/data_format.md)支持ND，非连续的Tensor维度不大于8，且输入与输出的shape需要一致。
+- 输入与输出的数据类型需一致。支持[非连续的Tensor](../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../docs/zh/context/data_format.md)支持ND，Tensor维度不大于8，且输入与输出的shape需要一致。
 
 ## 调用说明
 
