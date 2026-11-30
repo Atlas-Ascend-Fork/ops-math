@@ -42,7 +42,11 @@ def _torch_add(t1, t2, alpha=1.0):
     t1/t2 可为张量或标量（AddV3 的 self 为标量、other 为张量），整型判定仅对
     张量生效，标量不触发 torch.is_floating_point 的 Tensor 类型要求。
     """
-    if isinstance(alpha, float) and alpha.is_integer():
+    if hasattr(alpha, "item") and not isinstance(alpha, (bool, int, float)):
+        alpha = alpha.item()
+    if isinstance(alpha, bool):
+        alpha = int(alpha)
+    elif isinstance(alpha, float) and alpha.is_integer():
         is_integral = (torch.is_tensor(t1) and not torch.is_floating_point(t1)) or (
             torch.is_tensor(t2) and not torch.is_floating_point(t2)
         )
@@ -117,17 +121,16 @@ class AddTestSpec:
         if out_dtype == "complex32":
             x1_torch = numpy_to_torch_tensor(x1)
             x2_torch = numpy_to_torch_tensor(x2)
-            a = torch.complex(
-                x1_torch[..., 0].to(torch.float32),
-                x1_torch[..., 1].to(torch.float32),
-            )
-            b = torch.complex(
-                x2_torch[..., 0].to(torch.float32),
-                x2_torch[..., 1].to(torch.float32),
-            )
-            res = torch.add(a, b)
+            a_real = x1_torch[..., 0].to(torch.float32)
+            a_imag = x1_torch[..., 1].to(torch.float32)
+            b_real = x2_torch[..., 0].to(torch.float32)
+            b_imag = x2_torch[..., 1].to(torch.float32)
             res_torch = torch.stack(
-                (res.real.to(torch.float16), res.imag.to(torch.float16)), dim=-1
+                (
+                    (a_real + b_real).to(torch.float16),
+                    (a_imag + b_imag).to(torch.float16),
+                ),
+                dim=-1,
             )
             return [torch_to_numpy_tensor(res_torch)]
 

@@ -9,57 +9,182 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
-import numpy as np
+"""floor_mod 算子测试规范（TTK TestSpec）。
+
+kernel/GEIR = floor_mod（numpy 入/出）：真值经 numpy_to_torch_tensor 转 torch
+计算 torch.remainder（向下取余；整数除零与设备一致回填 -1），再经
+torch_to_numpy_tensor 回转 numpy；
+aclnn = aclnnRemainderTensorTensor / aclnnRemainderTensorScalar /
+aclnnRemainderScalarTensor / aclnnInplaceRemainderTensorTensor /
+aclnnInplaceRemainderTensorScalar（torch 入/出）：out = remainder(self, other)
+（TensorScalar 的 other 为标量；ScalarTensor 的 self 为标量；Inplace 写回 selfRef）；
+e2e = torch.remainder（torch 入/出）：真值 torch.remainder(input, other)。
+"""
+
+import numbers
+
 import torch
 
-__golden__ = {"kernel": {"floor_mod": "floor_mod_golden"}}
+__spec__ = {
+    "floor_mod": "FloorModTestSpec",
+    "FloorMod": "FloorModTestSpec",
+    "aclnnRemainderTensorTensor": "AclnnRemainderTensorTensorTestSpec",
+    "aclnnRemainderTensorScalar": "AclnnRemainderTensorScalarTestSpec",
+    "aclnnRemainderScalarTensor": "AclnnRemainderScalarTensorTestSpec",
+    "aclnnInplaceRemainderTensorTensor": "AclnnInplaceRemainderTensorTensorTestSpec",
+    "aclnnInplaceRemainderTensorScalar": "AclnnInplaceRemainderTensorScalarTestSpec",
+    "torch.remainder": "TorchRemainderTestSpec",
+}
 
 
-def numpy_to_torch_tensor(x_np):
+def _is_integer_input(t):
+    """判断参与计算的输入是否为整型（张量或标量）。"""
+    if torch.is_tensor(t):
+        return (
+            not torch.is_floating_point(t)
+            and not torch.is_complex(t)
+            and t.dtype != torch.bool
+        )
+    return isinstance(t, numbers.Integral) and not isinstance(t, bool)
+
+
+def _torch_remainder(t1, t2):
+    """torch.remainder 包装：整数输入除零时按设备语义回填 -1。
+
+    t1/t2 可为张量或标量（TensorScalar 的 other、ScalarTensor 的 self 为标量），
+    除数是 other（t2）；只要被除数为整型，且除数为整型时含 0，就回填 -1，
+    覆盖 ScalarTensor（self 为标量、other 为整型张量）通路。
     """
-    Convert numpy array to torch tensor, handling bfloat16 specifically.
-    bfloat16 in numpy is stored as int16; view back to torch.bfloat16 then float.
-    """
-    if "bfloat16" in str(x_np.dtype):
-        return torch.from_numpy(x_np.view(dtype=np.int16)).view(torch.bfloat16).float()
-    return torch.from_numpy(x_np)
+    if not _is_integer_input(t1):
+        return torch.remainder(t1, t2)
+    if torch.is_tensor(t2):
+        b1 = t1 if torch.is_tensor(t1) else torch.as_tensor(t1, dtype=t2.dtype)
+        b1, b2 = torch.broadcast_tensors(b1, t2)
+        zero = b2 == 0
+        if zero.any():
+            b2_safe = b2.clone()
+            b2_safe[zero] = 1
+            res = torch.remainder(b1, b2_safe)
+            res = res.clone()
+            res[zero] = -1
+            return res
+        return torch.remainder(b1, b2)
+    if t2 == 0:
+        return torch.full_like(t1, -1)
+    return torch.remainder(t1, t2)
 
 
-def floor_mod_golden(x1, x2, **kwargs):
-    """
-    Kernel golden for floor_mod.
-    All the parameters follow @floor_mod_def.cpp without outputs.
-    All the input Tensors are numpy.ndarray.
-    kwargs may contain: short_soc_version, input_ori_shapes, output_ori_shapes,
-              input_formats, output_formats, input_ori_formats, output_ori_formats,
-              input_dtypes, output_dtypes.
-    """
-    x1_dtype = x1.dtype
-    type_int = [torch.int64, torch.int32]
-    type_float = [torch.float, torch.float16, torch.bfloat16]
+def _cast_to_out(result, out):
+    """按 out 张量的 dtype 回写结果（对齐 NPU 输出 dtype）。"""
+    if out is not None and result.dtype != out.dtype:
+        return result.to(out.dtype)
+    return result
 
-    # 除零保护：在副本上操作，避免污染入参
-    res_shape = np.broadcast_shapes(x1.shape, x2.shape)
-    X2_broadcast = np.broadcast_to(x2, res_shape)
-    zero_X2_broadcast_idx = np.where(X2_broadcast == 0)
 
-    zero_idx = np.where(x2 == 0)
-    has_zero = zero_idx[0].size > 0
-    x2_safe = x2.copy()
-    if has_zero:
-        x2_safe[zero_idx] = 1
+def _third_party_inputs(
+    args,
+    kwargs,
+    first_names=("self", "selfT", "x1", "input"),
+    second_names=("other", "x2"),
+):
+    """从三方标杆调用参数中提取两个输入张量（位置优先，kwargs 兜底）。"""
 
-    x1_t = numpy_to_torch_tensor(x1)
-    x2_t = numpy_to_torch_tensor(x2_safe)
-    res = torch.remainder(x1_t, x2_t)
+    def _pick(idx, names):
+        if len(args) > idx:
+            return args[idx]
+        for name in names:
+            if name in kwargs:
+                return kwargs[name]
+        return None
 
-    # 除零保护
-    if has_zero:
-        if res.dtype in type_int:
-            res[zero_X2_broadcast_idx] = -1
-        if res.dtype in type_float:
-            res[zero_X2_broadcast_idx] = torch.nan
+    first = _pick(0, first_names)
+    second = _pick(1, second_names)
+    if first is None or second is None:
+        raise TypeError(
+            "third_party: two input tensors not provided (args=%r, kwargs=%r)"
+            % (args, sorted(kwargs))
+        )
+    return first, second
 
-    if "bfloat16" in str(x1_dtype):
-        return res.bfloat16().view(torch.int16).numpy().view(dtype=x1_dtype)
-    return res.numpy()
+
+class ThirdPartyImpl:
+    """torch 三方标杆（各模式共用）：两个输入按位置接收。"""
+
+    def __init__(self, **kwargs):
+        pass
+
+    def __call__(self, *args, **kwargs):
+        a, b = _third_party_inputs(args, kwargs)
+        return [_torch_remainder(a, b)]
+
+
+class FloorModTestSpec:
+    """kernel/GEIR 流程：numpy 入/出。"""
+
+    @staticmethod
+    def golden(x1, x2, **kwargs):
+        """kernel/GEIR golden：numpy → torch 计算 → numpy 回转。"""
+        from ttk.utilities import numpy_to_torch_tensor, torch_to_numpy_tensor
+
+        x1_torch = numpy_to_torch_tensor(x1)
+        x2_torch = numpy_to_torch_tensor(x2)
+        return [torch_to_numpy_tensor(_torch_remainder(x1_torch, x2_torch))]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class AclnnRemainderTensorTensorTestSpec:
+    """aclnnRemainderTensorTensor 流程：out = remainder(self, other)。"""
+
+    @staticmethod
+    def golden(self, other, out=None, **kwargs):
+        return [_cast_to_out(_torch_remainder(self, other), out)]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class AclnnRemainderTensorScalarTestSpec:
+    """aclnnRemainderTensorScalar 流程：out = remainder(self, other)，other 为标量。"""
+
+    @staticmethod
+    def golden(self, other, out=None, **kwargs):
+        return [_cast_to_out(_torch_remainder(self, other), out)]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class AclnnRemainderScalarTensorTestSpec:
+    """aclnnRemainderScalarTensor 流程：out = remainder(self, other)，self 为标量。"""
+
+    @staticmethod
+    def golden(self, other, out=None, **kwargs):
+        return [_cast_to_out(_torch_remainder(self, other), out)]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class AclnnInplaceRemainderTensorTensorTestSpec:
+    """aclnnInplaceRemainderTensorTensor 流程：selfRef = remainder(selfRef, other)。"""
+
+    def golden(selfRef, other, **kwargs):
+        return [_torch_remainder(selfRef, other)]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class AclnnInplaceRemainderTensorScalarTestSpec:
+    """aclnnInplaceRemainderTensorScalar 流程：selfRef = remainder(selfRef, other)，other 为标量。"""
+
+    def golden(selfRef, other, **kwargs):
+        return [_torch_remainder(selfRef, other)]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class TorchRemainderTestSpec:
+    """e2e 流程（torch.remainder）：torch 入/出。"""
+
+    def golden(input, other, **kwargs):
+        return [_torch_remainder(input, other)]
+
+    third_party = {"torch": ThirdPartyImpl}

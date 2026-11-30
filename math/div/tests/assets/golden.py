@@ -9,142 +9,261 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
+"""div 算子测试规范（TTK TestSpec）。
+
+kernel/GEIR = div（numpy 入/出）：真值经 numpy_to_torch_tensor 转 torch 计算
+（整数输入按设备语义 floor 除法、浮点/复数为普通除法；complex32 拆实虚部抬
+complex64 相除后拼回），再经 torch_to_numpy_tensor 回转 numpy；
+aclnn = aclnnDiv / aclnnDivs / aclnnDivMod / aclnnDivMods / aclnnInplaceDiv /
+aclnnInplaceDivs / aclnnInplaceDivMod / aclnnInplaceDivMods（torch 入/出）：
+out = div(self, other)（Divs/DivMods 的 other 为标量；DivMod 按 mode 0/1/2
+取 none/trunc/floor 舍入；Inplace 写回 selfRef）；
+e2e = torch.div（torch 入/出）：真值 torch.div(input, other)。
+"""
 
 import numpy
+import torch
 
-__golden__ = {
-    "kernel": {"div": "div_golden"},
-    "aclnn": {"aclnnDiv": "aclnn_div_golden"},
+__spec__ = {
+    "div": "DivTestSpec",
+    "aclnnDiv": "AclnnDivTestSpec",
+    "aclnnDivs": "AclnnDivsTestSpec",
+    "aclnnDivMod": "AclnnDivModTestSpec",
+    "aclnnDivMods": "AclnnDivModsTestSpec",
+    "aclnnInplaceDiv": "AclnnInplaceDivTestSpec",
+    "aclnnInplaceDivs": "AclnnInplaceDivsTestSpec",
+    "aclnnInplaceDivMod": "AclnnInplaceDivModTestSpec",
+    "aclnnInplaceDivMods": "AclnnInplaceDivModsTestSpec",
+    "torch.div": "TorchDivTestSpec",
 }
 
+_INT_DTYPES = (
+    torch.int8,
+    torch.int16,
+    torch.int32,
+    torch.int64,
+    torch.uint8,
+    torch.uint16,
+    torch.uint32,
+    torch.uint64,
+)
 
-def broadcast_to_maxshape(shapes: list):
-    def _max(_shape):
-        no_one_shape = [s for s in _shape if s != 1]
-        if len(no_one_shape) == 0:
-            max_value = 1
-        else:
-            max_value = no_one_shape[0]
-        return max_value
 
-    max_dim_length = max(len(list(shape)) for shape in shapes)
-    input_shapes = []
-    for shape in shapes:
-        input_shapes.append(
-            [1 for _ in range(max_dim_length - len(shape))] + list(shape)
+def _is_integer(t):
+    return torch.is_tensor(t) and t.dtype in _INT_DTYPES
+
+
+def _integer_div_zero_value(dtype):
+    """整数除零时的设备回填值：int32 硬件饱和为 INT32_MAX，其余整型回填 0。"""
+    if dtype == torch.int32:
+        return torch.iinfo(torch.int32).max
+    return 0
+
+
+def _torch_div_op(t1, t2):
+    """div 算子（kernel/GEIR）真值：整数输入 floor 除法（除零按设备语义回填），其余普通除法。"""
+    if _is_integer(t1):
+        if torch.is_tensor(t2):
+            b1, b2 = torch.broadcast_tensors(t1, t2)
+            zero = b2 == 0
+            if zero.any():
+                b2_safe = b2.clone()
+                b2_safe[zero] = 1
+                res = torch.div(b1, b2_safe, rounding_mode="floor")
+                res = res.clone()
+                res[zero] = _integer_div_zero_value(res.dtype)
+                return res
+            return torch.div(b1, b2, rounding_mode="floor")
+        if t2 == 0:
+            return torch.full_like(t1, _integer_div_zero_value(t1.dtype))
+        return torch.div(t1, t2, rounding_mode="floor")
+    return torch.div(t1, t2)
+
+
+def _torch_div_rounding(t1, t2, rounding_mode):
+    """带舍入模式的除法（aclnn DivMod）：rounding_mode 为 None/'trunc'/'floor'。"""
+    if rounding_mode is None:
+        return torch.div(t1, t2)
+    return torch.div(t1, t2, rounding_mode=rounding_mode)
+
+
+def _mode_to_rounding(mode):
+    return {0: None, 1: "trunc", 2: "floor"}.get(int(mode))
+
+
+def _cast_to_out(result, out):
+    """按 out 张量的 dtype 回写结果（对齐 NPU 输出 dtype）。"""
+    if out is not None and result.dtype != out.dtype:
+        return result.to(out.dtype)
+    return result
+
+
+def _third_party_inputs(
+    args,
+    kwargs,
+    first_names=("self", "selfT", "x1", "input"),
+    second_names=("other", "x2"),
+):
+    """从三方标杆调用参数中提取两个输入张量（位置优先，kwargs 兜底）。"""
+
+    def _pick(idx, names):
+        if len(args) > idx:
+            return args[idx]
+        for name in names:
+            if name in kwargs:
+                return kwargs[name]
+        return None
+
+    first = _pick(0, first_names)
+    second = _pick(1, second_names)
+    if first is None or second is None:
+        raise TypeError(
+            "third_party: two input tensors not provided (args=%r, kwargs=%r)"
+            % (args, sorted(kwargs))
         )
-    input_shapes = list(map(list, zip(*input_shapes)))
-    max_shape = [_max(shape) for shape in input_shapes]
-    input_shapes = list(map(list, zip(*input_shapes)))
-    return (*input_shapes, max_shape)
+    return first, second
 
 
-def div_golden(x1, x2, **kwargs):
-    """
-    Golden function for div.
-    All the parameters (names and order) follow @div_def.cpp without outputs.
-    All the input Tensors are numpy.ndarray.
+class ThirdPartyImpl:
+    """torch 三方标杆（各模式共用）：mode 属性绑定（DivMod 系列），输入按位置接收。"""
 
-    Args:
-        **kwargs: {input,output}_{dtypes,ori_shapes,formats,ori_formats},
-                  full_soc_version, short_soc_version, testcase_name
+    def __init__(self, *, mode=None, **kwargs):
+        self.mode = mode
 
-    Returns:
-        Output tensor
-    """
-    ori_dtype = x1.dtype
-    input_dtypes = kwargs.get("input_dtypes", [ori_dtype.name, ori_dtype.name])
+    def __call__(self, *args, **kwargs):
+        a, b = _third_party_inputs(args, kwargs)
+        if self.mode is None:
+            return [_torch_div_op(a, b)]
+        return [_torch_div_rounding(a, b, _mode_to_rounding(self.mode))]
 
-    if "float16" in str(ori_dtype):  # include bfloat16 & float16
-        x1, x2 = x1.astype("float32"), x2.astype("float32")
 
-    if "complex32" in input_dtypes:
-        import torch
+class DivTestSpec:
+    """kernel/GEIR 流程：numpy 入/出。"""
 
-        def complex32_div(reala, imaga, realb, imagb):
-            abs_b1 = numpy.abs(realb)
-            abs_b2 = numpy.abs(imagb)
-            if abs_b1 >= abs_b2:
-                if abs_b1 == 0 and abs_b2 == 0:
-                    real_ = reala / abs_b1
-                    imag_ = imaga / abs_b2
-                else:
-                    temp1 = imagb / realb
-                    temp2 = realb + imagb * temp1
-                    tensor_one = numpy.array(1.0, dtype=numpy.float16)
-                    cm = tensor_one / temp2
-                    real_ = (reala + imaga * temp1) * cm
-                    imag_ = (imaga - reala * temp1) * cm
-            else:
-                temp1 = realb / imagb
-                temp2 = imagb + realb * temp1
-                tensor_one = numpy.array(1.0, dtype=numpy.float16)
-                cm = tensor_one / temp2
-                real_ = (imaga + reala * temp1) * cm
-                imag_ = (imaga * temp1 - reala) * cm
+    @staticmethod
+    def golden(x1, x2, **kwargs):
+        """kernel/GEIR golden：numpy → torch 计算 → numpy 回转。"""
+        from ttk.utilities import numpy_to_torch_tensor, torch_to_numpy_tensor
 
-            return real_, imag_
+        input_dtypes = tuple(kwargs.get("input_dtypes") or ())
+        dtype = str(input_dtypes[0]).lower() if input_dtypes else None
 
-        x1, x2 = numpy.broadcast_arrays(x1, x2)
-        xreal, ximag = numpy.split(x1, 2, axis=-1)
-        yreal, yimag = numpy.split(x2, 2, axis=-1)
-        ori_shape = xreal.shape
-        xreal = xreal.reshape(-1)
-        ximag = ximag.reshape(-1)
-        yreal = yreal.reshape(-1)
-        yimag = yimag.reshape(-1)
-        input_xr = torch.from_numpy(xreal)
-        input_xi = torch.from_numpy(ximag)
-        input_yr = torch.from_numpy(yreal)
-        input_yi = torch.from_numpy(yimag)
-        zreal = torch.zeros_like(input_xr)
-        zimag = torch.zeros_like(input_xr)
-        for i in range(len(input_xr)):
-            zreal[i], zimag[i] = complex32_div(
-                input_xr[i], input_xi[i], input_yr[i], input_yi[i]
+        if dtype == "complex32":
+            a = numpy.asarray(x1)
+            b = numpy.asarray(x2)
+            a_c = torch.complex(
+                torch.from_numpy(a[..., 0]).to(torch.float32),
+                torch.from_numpy(a[..., 1]).to(torch.float32),
             )
+            b_c = torch.complex(
+                torch.from_numpy(b[..., 0]).to(torch.float32),
+                torch.from_numpy(b[..., 1]).to(torch.float32),
+            )
+            res = torch.div(a_c, b_c)
+            res_torch = torch.stack(
+                (res.real.to(torch.float16), res.imag.to(torch.float16)), dim=-1
+            )
+            return [torch_to_numpy_tensor(res_torch)]
 
-        zreal = zreal.numpy()
-        zimag = zimag.numpy()
-        zreal = zreal.reshape(ori_shape)
-        zimag = zimag.reshape(ori_shape)
-        res = numpy.concatenate((zreal, zimag), axis=-1)
-        return res
-    else:
-        import tensorflow as tf
+        x1_torch = numpy_to_torch_tensor(x1)
+        x2_torch = numpy_to_torch_tensor(x2)
+        return [torch_to_numpy_tensor(_torch_div_op(x1_torch, x2_torch))]
 
-        tf.compat.v1.disable_eager_execution()
-        _, _, shape_max = broadcast_to_maxshape([x1.shape, x2.shape])
-        x1 = numpy.broadcast_to(x1, shape_max)
-        x2 = numpy.broadcast_to(x2, shape_max)
-        x = tf.compat.v1.placeholder(shape=x1.shape, dtype=x1.dtype)
-        y = tf.compat.v1.placeholder(shape=x2.shape, dtype=x2.dtype)
-        out = tf.compat.v1.div(x, y)
-        feed_dict = {x: x1, y: x2}
-        init_op = tf.compat.v1.global_variables_initializer()
-
-        with tf.compat.v1.Session() as sess:
-            sess.run(init_op)
-            res = sess.run(out, feed_dict=feed_dict)
-        return res.astype(ori_dtype, copy=False)
+    third_party = {"torch": ThirdPartyImpl}
 
 
-def aclnn_div_golden(self, other, out, **kwargs):
-    """
-    Aclnn golden for aclnnDiv.
-    All the parameters (name & order) follow \
-        function `aclnnDivGetWorkspaceSize` in @aclnn_div.h \
-        without `workspaceSize` & `executor`.
-    When all dtypes are natively supported by torch, \
-        the Tensors in the parameters are all torch.Tensor. \
-        Conversely, when not, the Tensors in the parameters are all numpy.ndarray.
+class AclnnDivTestSpec:
+    """aclnnDiv 流程：out = div(self, other)。"""
 
-    Args:
-        kwargs: tensor_{dtypes, formats}, scalar_dtypes, short_soc_version, testcase_name
+    @staticmethod
+    def golden(self, other, out=None, **kwargs):
+        return [_cast_to_out(torch.div(self, other), out)]
 
-    Returns:
-        Output tensors.
-    """
-    import torch
+    third_party = {"torch": ThirdPartyImpl}
 
-    return torch.div(self, other)
+
+class AclnnDivsTestSpec:
+    """aclnnDivs 流程：out = div(self, other)，other 为标量。"""
+
+    @staticmethod
+    def golden(self, other, out=None, **kwargs):
+        return [_cast_to_out(torch.div(self, other), out)]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class AclnnDivModTestSpec:
+    """aclnnDivMod 流程：out = div(self, other, mode)，mode 0/1/2 = none/trunc/floor。"""
+
+    @staticmethod
+    def golden(self, other, mode, out=None, **kwargs):
+        return [
+            _cast_to_out(_torch_div_rounding(self, other, _mode_to_rounding(mode)), out)
+        ]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class AclnnDivModsTestSpec:
+    """aclnnDivMods 流程：out = div(self, other, mode)，other 为标量。"""
+
+    @staticmethod
+    def golden(self, other, mode, out=None, **kwargs):
+        return [
+            _cast_to_out(_torch_div_rounding(self, other, _mode_to_rounding(mode)), out)
+        ]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class AclnnInplaceDivTestSpec:
+    """aclnnInplaceDiv 流程：selfRef = div(selfRef, other)。"""
+
+    def golden(selfRef, other, **kwargs):
+        return [_cast_to_out(torch.div(selfRef, other), selfRef)]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class AclnnInplaceDivsTestSpec:
+    """aclnnInplaceDivs 流程：selfRef = div(selfRef, other)，other 为标量。"""
+
+    def golden(selfRef, other, **kwargs):
+        return [_cast_to_out(torch.div(selfRef, other), selfRef)]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class AclnnInplaceDivModTestSpec:
+    """aclnnInplaceDivMod 流程：selfRef = div(selfRef, other, mode)。"""
+
+    def golden(selfRef, other, mode, **kwargs):
+        return [
+            _cast_to_out(
+                _torch_div_rounding(selfRef, other, _mode_to_rounding(mode)), selfRef
+            )
+        ]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class AclnnInplaceDivModsTestSpec:
+    """aclnnInplaceDivMods 流程：selfRef = div(selfRef, other, mode)，other 为标量。"""
+
+    def golden(selfRef, other, mode, **kwargs):
+        return [
+            _cast_to_out(
+                _torch_div_rounding(selfRef, other, _mode_to_rounding(mode)), selfRef
+            )
+        ]
+
+    third_party = {"torch": ThirdPartyImpl}
+
+
+class TorchDivTestSpec:
+    """e2e 流程（torch.div）：torch 入/出。"""
+
+    def golden(input, other, **kwargs):
+        return [torch.div(input, other)]
+
+    third_party = {"torch": ThirdPartyImpl}

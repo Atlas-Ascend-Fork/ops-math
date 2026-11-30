@@ -80,6 +80,63 @@ def _cast_to_out(result, out):
     return result
 
 
+def _promote_dtype(a, b):
+    """算子互推导类型的 torch 版（对齐 op::PromoteType）。
+
+    数值部分 torch.promote_types 与 CANN 推导表一致，直接复用；
+    唯一差异是 bool：CANN 把 bool 并入另一侧的非 bool 类型（bool+f32→f32 等），
+    而 torch 拒绝 bool 参与算术，故此处显式处理。
+    """
+    if a == torch.bool and b == torch.bool:
+        return torch.bool
+    if a == torch.bool:
+        return b
+    if b == torch.bool:
+        return a
+    return torch.promote_types(a, b)
+
+
+def _alpha_to_tensor(alpha, promote):
+    """标量 alpha 按 CANN Cast 语义换算到 promote dtype（饱和/环绕），返回 0-dim 张量。"""
+    a = _to_scalar(alpha)
+    if isinstance(a, bool):
+        a = int(a)
+    if promote.is_complex:
+        a = complex(a)
+    return torch.tensor(a).to(promote)
+
+
+def _sub_promoted(t1, t2, alpha, out=None):
+    """out = t1 - alpha * t2，按算子互推导类型计算后回写 out dtype。"""
+    promote = _promote_dtype(t1.dtype, t2.dtype)
+    s = t1.to(promote)
+    o = t2.to(promote)
+    a = _to_scalar(alpha)
+    if promote == torch.bool:
+        res = torch.logical_xor(s, o) if bool(a) else s.clone()
+    elif promote in (torch.float16, torch.bfloat16) and float(a) != 1.0:
+        # aclnnSub 对 f16/bf16 且 alpha!=1 走 axpy 通路，中间按 fp32 计算（见 aclnn_sub.cpp UseAxpy）
+        res_f32 = s.to(torch.float32) - _alpha_to_tensor(alpha, torch.float32) * o.to(
+            torch.float32
+        )
+        res = res_f32.to(promote)
+    else:
+        res = s - _alpha_to_tensor(alpha, promote) * o
+    return _cast_to_out(res, out)
+
+
+def _rsub_promoted(t1, t2, alpha, out=None):
+    """out = t2 - alpha * t1（Rsub 方向），按算子互推导类型计算后回写 out dtype。"""
+    promote = _promote_dtype(t1.dtype, t2.dtype)
+    s = t1.to(promote)
+    o = t2.to(promote)
+    if promote == torch.bool:
+        res = torch.logical_xor(s, o) if bool(_to_scalar(alpha)) else o.clone()
+    else:
+        res = o - _alpha_to_tensor(alpha, promote) * s
+    return _cast_to_out(res, out)
+
+
 def _third_party_inputs(
     args,
     kwargs,
@@ -194,12 +251,7 @@ class AclnnSubTestSpec:
     @staticmethod
     def golden(self, other, alpha, out, **kwargs):
         """参数跟随 aclnnSub/aclnnSubs：self 张量、other 张量/标量、alpha 标量、out 张量。"""
-        if self.dtype == torch.bool:
-            a = _to_scalar(alpha)
-            if bool(a):
-                return [_bool_xor(self, other)]
-            return [self.clone()]
-        return [_cast_to_out(_torch_sub(self, other, _to_scalar(alpha)), out)]
+        return [_sub_promoted(self, other, alpha, out)]
 
     third_party = {"torch": ThirdPartyImpl}
 
@@ -210,12 +262,7 @@ class AclnnInplaceSubTestSpec:
     @staticmethod
     def golden(selfRef, other, alpha, **kwargs):
         """参数跟随 aclnnInplaceSub/aclnnInplaceSubs：selfRef 张量、other 张量/标量、alpha 标量。"""
-        if selfRef.dtype == torch.bool:
-            a = _to_scalar(alpha)
-            if bool(a):
-                return [_bool_xor(selfRef, other)]
-            return [selfRef.clone()]
-        return [_torch_sub(selfRef, other, _to_scalar(alpha))]
+        return [_sub_promoted(selfRef, other, alpha, None)]
 
     third_party = {"torch": ThirdPartyImpl}
 
@@ -226,14 +273,7 @@ class AclnnRsubTestSpec:
     @staticmethod
     def golden(self, other, alpha, out, **kwargs):
         """参数跟随 aclnnRsub/aclnnRsubs：self 张量、other 张量/标量、alpha 标量、out 张量。"""
-        if self.dtype == torch.bool:
-            a = _to_scalar(alpha)
-            if bool(a):
-                return [_bool_xor(self, other)]
-            if torch.is_tensor(other):
-                return [other.clone()]
-            return [torch.full_like(self, bool(other))]
-        return [_cast_to_out(_torch_rsub(self, other, _to_scalar(alpha)), out)]
+        return [_rsub_promoted(self, other, alpha, out)]
 
     third_party = {"torch": ThirdPartyRsubImpl}
 
