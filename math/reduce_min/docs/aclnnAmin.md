@@ -87,7 +87,7 @@ aclnnStatus aclnnAmin(
       <td>dim</td>
       <td>输入</td>
       <td>输入维度。</td>
-      <td>范围[-self.dim(), self.dim() - 1]，且dim中的元素不能重复。</td>
+      <td>dim=[]表示归约全部维度。非空dim的范围为[-self.dim(), self.dim() - 1]，且元素不能重复。self为0维标量时，dim可以取-1、0或[]，输出shape为[]。self为空Tensor时，接口沿空Tensor路径返回，调用方不应依赖out内容。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -164,12 +164,9 @@ aclnnStatus aclnnAmin(
       <td>传入的self、out和dim是空指针时。</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>self、out和dim的数据类型不在支持的范围内时。</td>
-    </tr>
-    <tr>
-      <td>self、out的数据格式不在支持的范围内时。</td>
     </tr>
     <tr>
       <td>self和out的维度超过8维。</td>
@@ -181,10 +178,12 @@ aclnnStatus aclnnAmin(
       <td>dim数组中元素重复。</td>
     </tr>
     <tr>
-      <td>self中需要reduce的维度size为0。</td>
+      <td>显式dim指定的归约轴size为0。dim=[]作用于空self时不执行该逐轴校验。</td>
     </tr>
   </tbody>
   </table>
+
+  - 说明：参数表中的ND是公开支持的数据格式，也是唯一支持的物理布局。当前接口不单独校验aclFormat；FRACTAL_NZ等非ND格式标记不会因此被格式校验分支拒绝，但这不代表支持其物理布局，调用方不得依赖非ND格式。
 
 ## aclnnAmin
 
@@ -233,6 +232,9 @@ aclnnStatus aclnnAmin(
 
 - 确定性计算：
   - aclnnAmin默认确定性实现。
+- `dim=[]`等价于归约全部维度。显式dim指定的归约轴长度为0时返回`ACLNN_ERR_PARAM_INVALID`（161002）；`dim=[]`作用于空self时会沿空Tensor路径返回，调用方不应依赖out内容。
+- 当`self`为0维标量时，`dim`合法值为-1、0或[]，`out`的shape必须为[]。
+- 参数表中的ND为唯一支持的物理布局；本接口不单独校验format标记，不得依赖FRACTAL_NZ等非ND物理布局。
 
 ## 调用示例
 
