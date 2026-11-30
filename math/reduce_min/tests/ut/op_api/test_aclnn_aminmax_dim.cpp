@@ -200,3 +200,67 @@ TEST_F(l2_aminmax_dim_test, l2_aminmax_dim_invalid)
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
 }
+
+// 异常路径，正dim指向空轴
+TEST_F(l2_aminmax_dim_test, l2_aminmax_dim_test_empty_axis_pos_dim)
+{
+    auto selfDesc = TensorDesc({0, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto minOutDesc = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto maxOutDesc = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    int64_t dim = 0;
+    bool keepDim = true;
+
+    auto ut = OP_API_UT(aclnnAminmaxDim, INPUT(selfDesc, dim, keepDim), OUTPUT(minOutDesc, maxOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 异常路径，负dim指向第一个空轴
+TEST_F(l2_aminmax_dim_test, l2_aminmax_dim_test_empty_axis_neg_dim)
+{
+    auto selfDesc = TensorDesc({0, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto minOutDesc = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto maxOutDesc = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    int64_t dim = -2;
+    bool keepDim = true;
+
+    auto ut = OP_API_UT(aclnnAminmaxDim, INPUT(selfDesc, dim, keepDim), OUTPUT(minOutDesc, maxOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 异常路径，负dim指向最后一个空轴
+TEST_F(l2_aminmax_dim_test, l2_aminmax_dim_test_empty_axis_neg_dim_last)
+{
+    auto selfDesc = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto minOutDesc = TensorDesc({2, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto maxOutDesc = TensorDesc({2, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    int64_t dim = -1;
+    bool keepDim = true;
+
+    auto ut = OP_API_UT(aclnnAminmaxDim, INPUT(selfDesc, dim, keepDim), OUTPUT(minOutDesc, maxOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 正常路径，标量输入dim=-1
+TEST_F(l2_aminmax_dim_test, l2_aminmax_dim_test_scalar_dim_neg1)
+{
+    auto selfDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto minOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
+    auto maxOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
+    int64_t dim = -1;
+    bool keepDim = true;
+
+    auto ut = OP_API_UT(aclnnAminmaxDim, INPUT(selfDesc, dim, keepDim), OUTPUT(minOutDesc, maxOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
