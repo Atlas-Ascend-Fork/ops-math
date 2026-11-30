@@ -129,4 +129,25 @@ TEST(HansDecode950Tiling, RejectsMissingCoresOrDcacheOnlyUb)
     EXPECT_EQ(Hans950Test::Run(parameters).status, ge::GRAPH_FAILED);
 }
 
+// Ascend960 (DT/PR) shares the arch35 SIMT kernel and HANS layout with Ascend950,
+// so its tiling must match the 950 branch byte for byte.
+class HansDecode960Modes : public testing::TestWithParam<std::tuple<ge::DataType, bool, MockSoc>> {};
+
+TEST_P(HansDecode960Modes, MatchesThe950SimtTiling)
+{
+    const auto [dtype, reshuff, soc] = GetParam();
+    const auto expected = Hans950Test::Run(DecodeParameters(dtype, reshuff));
+    ASSERT_EQ(expected.status, ge::GRAPH_SUCCESS);
+    const auto result = Hans950Test::Run(DecodeParameters(dtype, reshuff), soc);
+    ASSERT_EQ(result.status, ge::GRAPH_SUCCESS);
+    EXPECT_EQ(result.key, expected.key);
+    EXPECT_EQ(result.blockDim, expected.blockDim);
+    EXPECT_EQ(result.data, expected.data);
+    EXPECT_EQ(result.workspaces, expected.workspaces);
+}
+
+INSTANTIATE_TEST_SUITE_P(SocCoverage, HansDecode960Modes,
+                         testing::Combine(testing::Values(ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT), testing::Bool(),
+                                          testing::Values(MockSoc::ASCEND960DT, MockSoc::ASCEND960PR)));
+
 } // namespace

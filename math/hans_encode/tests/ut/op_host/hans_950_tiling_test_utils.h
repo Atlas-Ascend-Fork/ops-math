@@ -50,14 +50,34 @@ struct TilingResult {
     }
 };
 
-// Explicit platform resources ensure these tests enter the 950 branch even
-// when the surrounding UT binary was built with a different default SoC.
-inline TilingResult Run(const gert::TilingContextPara& parameters, bool ascend950 = true)
+// Explicit platform resources ensure these tests enter the intended 950/960
+// branch even when the surrounding UT binary was built with a different default SoC.
+enum class MockSoc { ASCEND950, ASCEND960DT, ASCEND960PR, ASCEND910B };
+
+inline TilingResult Run(const gert::TilingContextPara& parameters, MockSoc mockSoc = MockSoc::ASCEND950)
 {
     TilingResult result;
     EXPECT_NE(parameters.compileInfo_, nullptr);
     if (parameters.compileInfo_ == nullptr) {
         return result;
+    }
+    const char* shortSoc = "Ascend950";
+    const char* npuArch = "3510";
+    switch (mockSoc) {
+        case MockSoc::ASCEND960DT:
+            shortSoc = "Ascend960DT";
+            npuArch = "9201";
+            break;
+        case MockSoc::ASCEND960PR:
+            shortSoc = "Ascend960PR";
+            npuArch = "9202";
+            break;
+        case MockSoc::ASCEND910B:
+            shortSoc = "Ascend910B";
+            npuArch = "2201";
+            break;
+        default:
+            break;
     }
     fe::PlatFormInfos platform;
     platform.Init();
@@ -66,19 +86,21 @@ inline TilingResult Run(const gert::TilingContextPara& parameters, bool ascend95
                                               {"cube_core_cnt", std::to_string(parameters.coreNum_)},
                                               {"core_type_list", "AICore"}};
     std::map<std::string, std::string> spec = {{"ub_size", std::to_string(parameters.ubSize_)}};
-    std::map<std::string, std::string> version = {{"Short_SoC_version", ascend950 ? "Ascend950" : "Ascend910B"},
-                                                  {"NpuArch", ascend950 ? "3510" : "2201"}};
+    std::map<std::string, std::string> version = {{"Short_SoC_version", shortSoc}, {"NpuArch", npuArch}};
     platform.SetPlatformRes("SoCInfo", soc);
     platform.SetPlatformRes("AICoreSpec", spec);
     platform.SetPlatformRes("version", version);
     platform.SetCoreNumByCoreType("AICore");
     platform_ascendc::PlatformAscendC device(&platform);
-    EXPECT_EQ(device.GetSocVersion() == platform_ascendc::SocVersion::ASCEND950, ascend950);
+    const auto socVersion = device.GetSocVersion();
+    EXPECT_EQ(socVersion == platform_ascendc::SocVersion::ASCEND950, mockSoc == MockSoc::ASCEND950);
+    EXPECT_EQ(socVersion == platform_ascendc::SocVersion::ASCEND960DT, mockSoc == MockSoc::ASCEND960DT);
+    EXPECT_EQ(socVersion == platform_ascendc::SocVersion::ASCEND960PR, mockSoc == MockSoc::ASCEND960PR);
     EXPECT_EQ(device.GetCoreNumAiv(), parameters.coreNum_);
     uint64_t ubSize = 0;
     device.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    // PlatformAscendC reserves 256 UB bytes for KFC on 910B, but not on 950.
-    const uint64_t reservedUbBytes = ascend950 ? 0 : 256;
+    // PlatformAscendC reserves 256 UB bytes for KFC on 910B, but not on the 950/960 family.
+    const uint64_t reservedUbBytes = mockSoc == MockSoc::ASCEND910B ? 256 : 0;
     EXPECT_EQ(ubSize, parameters.ubSize_ - reservedUbBytes);
 
     std::vector<std::unique_ptr<gert::Tensor>> storage;

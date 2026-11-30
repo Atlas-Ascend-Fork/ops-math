@@ -221,13 +221,34 @@ TEST(HansEncode950Tiling, Legacy910RetainsItsOriginalCapacityBudget)
     auto parameters = EncodeParameters(ge::DT_FLOAT, 65536, false, true);
     parameters.outputTensorDesc_[2] = Tensor(83968 / 4, ge::DT_FLOAT);
     parameters.outputTensorDesc_[3] = Tensor(0, ge::DT_FLOAT);
-    const auto result = Hans950Test::Run(parameters, false);
+    const auto result = Hans950Test::Run(parameters, MockSoc::ASCEND910B);
     ASSERT_EQ(result.status, ge::GRAPH_SUCCESS);
     EXPECT_EQ(result.Int64(3), 41728);
     EXPECT_EQ(result.Int64(4), 41728);
     parameters.outputTensorDesc_[2] = Tensor(83968 / 4 - 1, ge::DT_FLOAT);
-    EXPECT_EQ(Hans950Test::Run(parameters, false).status, ge::GRAPH_FAILED);
+    EXPECT_EQ(Hans950Test::Run(parameters, MockSoc::ASCEND910B).status, ge::GRAPH_FAILED);
 }
+
+// Ascend960 (DT/PR) shares the arch35 SIMT kernel and HANS layout with Ascend950,
+// so its tiling must match the 950 branch byte for byte.
+class HansEncode960Modes : public testing::TestWithParam<std::tuple<ge::DataType, bool, MockSoc>> {};
+
+TEST_P(HansEncode960Modes, MatchesThe950SimtTiling)
+{
+    const auto [dtype, reshuff, soc] = GetParam();
+    const auto expected = Hans950Test::Run(EncodeParameters(dtype, 65536, false, reshuff));
+    ASSERT_EQ(expected.status, ge::GRAPH_SUCCESS);
+    const auto result = Hans950Test::Run(EncodeParameters(dtype, 65536, false, reshuff), soc);
+    ASSERT_EQ(result.status, ge::GRAPH_SUCCESS);
+    EXPECT_EQ(result.key, expected.key);
+    EXPECT_EQ(result.blockDim, expected.blockDim);
+    EXPECT_EQ(result.data, expected.data);
+    EXPECT_EQ(result.workspaces, expected.workspaces);
+}
+
+INSTANTIATE_TEST_SUITE_P(SocCoverage, HansEncode960Modes,
+                         testing::Combine(testing::Values(ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT), testing::Bool(),
+                                          testing::Values(MockSoc::ASCEND960DT, MockSoc::ASCEND960PR)));
 
 TEST(HansEncode950Tiling, RejectsCapacitiesOutsideSignedHeaderFields)
 {

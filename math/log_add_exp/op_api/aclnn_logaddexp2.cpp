@@ -23,6 +23,7 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
+#include "op_common/op_host/util/op_const_def.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -62,7 +63,7 @@ static const std::initializer_list<op::DataType> INPUT_DTYPE_SUPPORT_LIST_950 = 
 
 static const std::initializer_list<DataType>& GetDtypeSupportList()
 {
-    if (op::GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201) {
+    if (op::GetCurrentPlatformInfo().GetCurNpuArch() == Ops::Base::DAV_2201) {
         return ASCEND910B_DTYPE_SUPPORT_LIST;
     } else {
         return ASCEND910_DTYPE_SUPPORT_LIST;
@@ -71,7 +72,7 @@ static const std::initializer_list<DataType>& GetDtypeSupportList()
 
 static const std::initializer_list<DataType>& GetInputDtypeSupportList()
 {
-    if (op::GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201) {
+    if (op::GetCurrentPlatformInfo().GetCurNpuArch() == Ops::Base::DAV_2201) {
         return INPUT_DTYPE_SUPPORT_LIST_910B;
     } else {
         return INPUT_DTYPE_SUPPORT_LIST_910;
@@ -89,8 +90,8 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* other, const ac
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other, const aclTensor* out)
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == SocVersion::ASCEND950) {
+    // Ascend950 与 Ascend350 同为 DAV_3510，共用 950 dtype 约束（本算子未注册 ascend350，行为不变）
+    if (GetCurrentPlatformInfo().GetCurNpuArch() == Ops::Base::DAV_3510) {
         // 检查self和other的数据类型是否为支持的数据类型
         OP_CHECK_DTYPE_NOT_SUPPORT(self, INPUT_DTYPE_SUPPORT_LIST_950, return false);
         OP_CHECK_DTYPE_NOT_SUPPORT(other, INPUT_DTYPE_SUPPORT_LIST_950, return false);

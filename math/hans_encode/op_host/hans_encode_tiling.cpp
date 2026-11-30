@@ -16,6 +16,7 @@
 #include <limits>
 #include "register/op_impl_registry.h"
 #include "platform/platform_ascendc.h"
+#include "platform/soc_spec.h"
 #include "log/log.h"
 #include "hans_encode_tiling.h"
 #include "../op_kernel/hans_format.h"
@@ -85,7 +86,7 @@ private:
     int64_t processCoreDim;
     int64_t compressUpperBoundBytes;
     uint64_t platformUbSize = 0;
-    bool isAscend950 = false;
+    bool isArch35Simt = false;
     bool reshuff;
     bool statistic;
 
@@ -110,13 +111,15 @@ ge::graphStatus HansEncodeTiling::Init()
     auto platformInfo = platform_ascendc::PlatformAscendC(tilingContext->GetPlatformInfo());
     sysWorkspaceSize = platformInfo.GetLibApiWorkSpaceSize();
     aivNum = static_cast<int64_t>(platformInfo.GetCoreNumAiv());
-    isAscend950 = platformInfo.GetSocVersion() == platform_ascendc::SocVersion::ASCEND950;
-    if (isAscend950) {
-        OP_CHECK_IF(aivNum <= 0, OP_LOGE("HansEncode", "AIV core number must be greater than zero."),
+    // Ascend960 (DT/PR) 与 Ascend950 同属 arch35 家族，共用 SIMT kernel 与 HANS 布局，需走同一 tiling 分支
+    const auto curArch = platformInfo.GetCurNpuArch();
+    isArch35Simt = curArch == NpuArch::DAV_3510 || curArch == NpuArch::DAV_9201 || curArch == NpuArch::DAV_9202;
+    if (isArch35Simt) {
+        OP_CHECK_IF(aivNum <= 0, OP_LOGE(tilingContext, "AIV core number must be greater than zero."),
                     return ge::GRAPH_FAILED);
         platformInfo.GetCoreMemSize(platform_ascendc::CoreMemType::UB, platformUbSize);
         OP_CHECK_IF(platformUbSize <= SIMT_DCACHE_SIZE,
-                    OP_LOGE("HansEncode", "UB size must be greater than the 32 KiB SIMT DCache reserve."),
+                    OP_LOGE(tilingContext, "UB size must be greater than the 32 KiB SIMT DCache reserve."),
                     return ge::GRAPH_FAILED);
     }
     // check input
@@ -148,10 +151,10 @@ ge::graphStatus HansEncodeTiling::Init()
     OP_CHECK_IF(varShape == nullptr, OP_LOGE("HansEncode", "varShape is nullptr."), return ge::GRAPH_FAILED);
     varByteSize = GetSizeByStorageShape(varShape, dtypeBytes);
 
-    const int64_t launchCoreLimit = isAscend950 ? std::min(aivNum, MAX_FORMAT_CORE_NUM) : aivNum;
+    const int64_t launchCoreLimit = isArch35Simt ? std::min(aivNum, MAX_FORMAT_CORE_NUM) : aivNum;
     processCoreDim = GetProcessBlockDim(inputSize, launchCoreLimit);
 
-    if (!isAscend950) {
+    if (!isArch35Simt) {
         compressUpperBoundBytes = inputSize + inputSize / PROCESS_SIZE_PER_LOOP +
                                   ENCODE_TAIL_INFO_BYTES_PER_CORE * processCoreDim + ENCODE_META_INFO_BYTES;
     }
@@ -174,7 +177,7 @@ ge::graphStatus HansEncodeTiling::ParamCheck()
         OP_LOGE(tilingContext->GetNodeType(), "Insufficient size for mantissa.");
         return ge::GRAPH_FAILED;
     }
-    if (isAscend950) {
+    if (isArch35Simt) {
         OP_CHECK_IF(inputSize / HansFormat::BLOCK_SIZE > std::numeric_limits<int32_t>::max(),
                     OP_LOGE("HansEncode", "Input loop count exceeds the HANS header range."), return ge::GRAPH_FAILED);
         const int64_t loops = inputSize / HansFormat::BLOCK_SIZE;
@@ -205,7 +208,7 @@ ge::graphStatus HansEncodeTiling::ParamCheck()
 
 ge::graphStatus HansEncodeTiling::SetTilingData()
 {
-    if (!isAscend950 && fixedByteSize + varByteSize < compressUpperBoundBytes) {
+    if (!isArch35Simt && fixedByteSize + varByteSize < compressUpperBoundBytes) {
         return ge::GRAPH_FAILED;
     }
     uint64_t tilingKeyNum = 0;
@@ -225,7 +228,7 @@ ge::graphStatus HansEncodeTiling::SetTilingData()
     int64_t processLoopLastCore = processLoopPerCore + (processBlockLoopNum % processCoreDim);
     int64_t fixedLengthPerCore = outputBytes / processCoreDim;
     int64_t fixedLengthLastCore = fixedLengthPerCore + outputBytes % processCoreDim;
-    if (isAscend950) {
+    if (isArch35Simt) {
         const int64_t remainingPerCore = Ascend950VarValues(processLoopPerCore * HansFormat::BLOCK_SIZE,
                                                             fixedLengthPerCore);
         const int64_t remainingLastCore = Ascend950VarValues(processLoopLastCore * HansFormat::BLOCK_SIZE,
@@ -246,7 +249,7 @@ ge::graphStatus HansEncodeTiling::SetTilingData()
     tilingData.set_statistic(statistic);
     tilingData.set_reshuff(reshuff);
     tilingContext->SetBlockDim(processCoreDim);
-    if (isAscend950) {
+    if (isArch35Simt) {
         OP_CHECK_IF(tilingContext->SetLocalMemorySize(static_cast<uint32_t>(platformUbSize - SIMT_DCACHE_SIZE)) !=
                         ge::GRAPH_SUCCESS,
                     OP_LOGE(tilingContext->GetNodeName(), "SetLocalMemorySize failed."), return ge::GRAPH_FAILED);
