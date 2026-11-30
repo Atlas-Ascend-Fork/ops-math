@@ -20,6 +20,7 @@
 #include <vector>
 #include "log/log.h"
 #include "register/op_impl_registry.h"
+#include "tiling/tiling_api.h"
 #include "atvoss/reduce/reduce_tiling.h"
 #include "atvoss/reduce/reduce_tiling_data.h"
 #include "util/platform_util.h"
@@ -43,6 +44,15 @@ static ge::graphStatus DoTilingAscendC(gert::TilingContext* context, const Cdist
                                        ReduceOpTilingData* reduceTiling, int32_t normMode)
 {
     ge::graphStatus status = ge::GRAPH_FAILED;
+
+    // The GENERAL / LARGE_P DAGs evaluate base^exp with Power(DOUBLE_FLOAT_TECH), whose no-tmp
+    // overload takes its 3 float scratch planes from the TPipe stack area right after the ReduceSch
+    // static pool. Tell the reduce tiler to keep that area free (same reservation lp_norm_v2 does
+    // after ops-nn!14933); without it the pool can consume the whole UB and Power writes into it.
+    if (normMode == CdistGrad::NORM_MODE_LARGE_P || normMode == CdistGrad::NORM_MODE_GENERAL) {
+        AscendC::GetPowerTmpBufferFactorSize(true, false, false, sizeof(float), opInput.reservedNode,
+                                             opInput.reservedSize);
+    }
 
     if (ge::GetSizeByDataType(opInput.inputDtype) == SIZE4) {
         // float32
