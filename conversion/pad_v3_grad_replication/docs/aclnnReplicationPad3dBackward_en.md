@@ -184,10 +184,15 @@ aclnnStatus aclnnReplicationPad3dBackward(
       <td>The size of padding is not 6.</td>
     </tr>
     <tr>
-      <td>The shape of gradOutput must be consistent with the output of the replication_pad3d forward propagation.</td>
+      <td>The last three dimensions of gradOutput are not equal to the corresponding dimensions of self plus padding.</td>
     </tr>
     <tr>
       <td>The data type is FLOAT16, FLOAT32, or BFLOAT16 and padding contains a negative value.</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_NULLPTR</td>
+      <td>561103</td>
+      <td>The N/C dimensions of gradOutput (the first rank-3 dimensions) are inconsistent with those of self.</td>
     </tr>
   </tbody>
   </table>

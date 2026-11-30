@@ -115,7 +115,7 @@ aclnnStatus aclnnReflectionPad3d(
       <td>padding (aclIntArray*)</td>
       <td>Input</td>
       <td>The padding size in the input.</td>
-      <td>Size 6. The values indicate the padding values for left, right, top, bottom, front, and back in sequence. The first two values must be less than the size of the last dimension of self, the middle two values must be less than the size of the second-to-last dimension of self, and the last two values must be less than the size of the third-to-last dimension of self.</td>
+      <td>Size 6. The values indicate the padding values for left, right, top, bottom, front, and back in sequence. Values must be non-negative. The first two values must be less than the size of the last dimension of self, the middle two values must be less than the size of the second-to-last dimension of self, and the last two values must be less than the size of the third-to-last dimension of self.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -205,6 +205,11 @@ aclnnStatus aclnnReflectionPad3d(
     </tr>
     <tr>
       <td>The shape of out does not match the actual output shape.</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_NULLPTR</td>
+      <td>561103</td>
+      <td>padding contains a negative value.</td>
     </tr>
   </tbody>
   </table>

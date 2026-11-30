@@ -204,6 +204,11 @@ aclnnStatus aclnnReflectionPad3d(
     <tr>
       <td>out的shape与实际输出shape不匹配。</td>
     </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_NULLPTR</td>
+      <td>561103</td>
+      <td>padding含负值。</td>
+    </tr>
   </tbody>
   </table>
 

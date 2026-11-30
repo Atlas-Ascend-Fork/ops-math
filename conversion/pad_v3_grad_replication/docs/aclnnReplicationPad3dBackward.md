@@ -182,10 +182,15 @@ aclnnStatus aclnnReplicationPad3dBackward(
       <td>padding的size不等于6。</td>
     </tr>
     <tr>
-      <td>gradOutput shape需要与replication_pad3d正向传播的output一致。</td>
+      <td>gradOutput末三维不等于self对应维度加padding。</td>
     </tr>
     <tr>
       <td>数据类型为FLOAT16、FLOAT32、BFLOAT16且padding含负值。</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_NULLPTR</td>
+      <td>561103</td>
+      <td>gradOutput的N/C维（前rank-3维）与self不一致。</td>
     </tr>
   </tbody>
   </table>
