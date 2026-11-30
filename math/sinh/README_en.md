@@ -20,7 +20,7 @@ English | [简体中文](./README.md)
 - Computation formula:
 
   $$
-  out = {\ {{sinh}{(self)}}}
+  y = {\ {{sinh}{(x)}}}
   $$
 
 ## Parameter Description
@@ -45,21 +45,21 @@ English | [简体中文](./README.md)
       <td>x</td>
       <td>Input</td>
       <td>The input tensor x in the formula.</td>
-      <td>INT8, INT16, INT32, INT64, UINT8, BOOL, FLOAT, BFLOAT16, FLOAT16, DOUBLE</td>
+      <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>Output</td>
       <td>The output tensor y in the formula.</td>
-      <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE</td>
+      <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
 ## Constraint Description
 
-- If the input type is INT8, INT16, INT32, INT64, UINT8, or BOOL, the input is converted to FLOAT32 for computation and the output is of the FLOAT32 type. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../docs/en/context/data_format.md) supports ND. The dimension of a non-contiguous tensor must not be greater than 8, and the input and output must have the same shape.
+- The input and output must have the same data type. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../docs/en/context/data_format.md) supports ND. The tensor dimension must not be greater than 8, and the input and output must have the same shape.
 
 ## Invocation Description
 
