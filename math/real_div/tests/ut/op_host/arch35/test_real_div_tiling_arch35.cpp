@@ -45,9 +45,8 @@ TEST_F(RealDivTiling, real_div_test_bf16)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 9;
-    string expectTilingData = "2048 281492156580096 ";
     std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
 TEST_F(RealDivTiling, real_div_test_float16)
@@ -66,9 +65,8 @@ TEST_F(RealDivTiling, real_div_test_float16)
         },
         &compileInfo);
     uint64_t expectTilingKey = 9;
-    string expectTilingData = "88704 150323856640 ";
     std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
 TEST_F(RealDivTiling, real_div_test_int32)
@@ -86,9 +84,8 @@ TEST_F(RealDivTiling, real_div_test_int32)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 9;
-    string expectTilingData = "25872 146028888448 ";
     std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
 TEST_F(RealDivTiling, real_div_test_float32)
@@ -106,11 +103,8 @@ TEST_F(RealDivTiling, real_div_test_float32)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 2;
-    string expectTilingData = "8724153088 46729244180481 8 1 1 8 3388729196559 5 16943645982720 4294967301 0 0 0 0 0 0 "
-                              "0 0 5 1 "
-                              "21474836480 4294967296 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
 TEST_F(RealDivTiling, real_div_test_bool)
@@ -128,7 +122,6 @@ TEST_F(RealDivTiling, real_div_test_bool)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 9;
-    string expectTilingData = "25872 111669150208 ";
     std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }

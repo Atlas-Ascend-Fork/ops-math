@@ -71,27 +71,27 @@ ge::graphStatus RealDivTiling::DoOpTiling()
     ge::graphStatus ret = ge::GRAPH_SUCCESS;
     if (input0DType == ge::DT_INT32 && outputDType == ge::DT_INT32) {
         BroadcastBaseTiling<RealDivOp::RealDivIntegerWithoutCast<int32_t>::OpDag> brcBaseTiling(context_);
-        ret = brcBaseTiling.DoTiling();
+        ret = brcBaseTiling.DoTiling(0, 0, true);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input0DType == ge::DT_INT32 && outputDType == ge::DT_FLOAT) {
         BroadcastBaseTiling<RealDivOp::RealDivIntegerWithCast<int32_t>::OpDag> brcBaseTiling(context_);
-        ret = brcBaseTiling.DoTiling();
+        ret = brcBaseTiling.DoTiling(0, 0, true);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input0DType == ge::DT_FLOAT16 || input0DType == ge::DT_BF16) {
         BroadcastBaseTiling<RealDivOp::RealDivFloatWithCast<half, float>::OpDag> brcBaseTiling(context_);
-        ret = brcBaseTiling.DoTiling();
+        ret = brcBaseTiling.DoTiling(0, 0, true);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input0DType == ge::DT_FLOAT) {
         BroadcastBaseTiling<RealDivOp::RealDivFloatWithoutCast<float>::OpDag> brcBaseTiling(context_);
-        ret = brcBaseTiling.DoTiling();
+        ret = brcBaseTiling.DoTiling(0, 0, true);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input0DType == ge::DT_BOOL) {
         BroadcastBaseTiling<RealDivOp::RealDivWithBool<int8_t>::OpDag> brcBaseTiling(context_);
-        ret = brcBaseTiling.DoTiling();
+        ret = brcBaseTiling.DoTiling(0, 0, true);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input0DType == ge::DT_INT64) {
         BroadcastBaseTiling<RealDivOp::RealDivIntegerWithoutCast<int64_t>::OpDag> brcBaseTiling(context_);
-        ret = brcBaseTiling.DoTiling();
+        ret = brcBaseTiling.DoTiling(0, 0, true);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else {
         OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "x1", Ops::Base::ToString(input0DType).c_str(),
