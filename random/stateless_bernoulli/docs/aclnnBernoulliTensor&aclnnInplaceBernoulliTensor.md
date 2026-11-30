@@ -106,7 +106,7 @@ aclnnStatus aclnnInplaceBernoulliTensor(
       <td>输入</td>
       <td>用于指定输出out的shape，Device侧的aclTensor</td>
       <td>shape需要与out的shape一致。</td>
-      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
+      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -146,7 +146,7 @@ aclnnStatus aclnnInplaceBernoulliTensor(
       <td>输出</td>
       <td>公式中的out，Device侧的aclTensor。</td>
       <td>shape需要与self的shape一致，数据类型与self一致</td>
-      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
+      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
       <td>-</td>
@@ -175,10 +175,10 @@ aclnnStatus aclnnInplaceBernoulliTensor(
   </table>
 
   <!-- npu="910" id7 -->
-  - <term>Atlas训练系列产品</term>：数据类型不支持UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16。
+  - <term>Atlas训练系列产品</term>：数据类型不支持BFLOAT16、UINT16、UINT32、UINT64。
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
-  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型不支持UINT8、INT8、INT16、INT32、INT64、BOOL。
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型不支持UINT16、UINT32、UINT64。
   <!-- end id8 -->
 
 - **返回值：**
@@ -295,7 +295,7 @@ aclnnStatus aclnnInplaceBernoulliTensor(
       <td>输入、输出</td>
       <td>公式中的out，Device侧的aclTensor</td>
       <td>-</td>
-      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
+      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -353,8 +353,12 @@ aclnnStatus aclnnInplaceBernoulliTensor(
   </tbody>
   </table>
 
+  <!-- npu="A3,910b" id12 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型不支持UINT16、UINT32、UINT64。
+
+  <!-- end id12 -->
   <!-- npu="910" id9 -->
-  - <term>Atlas训练系列产品</term>：数据类型不支持BFLOAT16。
+  - <term>Atlas训练系列产品</term>：数据类型不支持BFLOAT16、UINT16、UINT32、UINT64。
 
   <!-- end id9 -->
 
