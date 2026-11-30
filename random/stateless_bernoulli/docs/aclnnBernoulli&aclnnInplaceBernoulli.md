@@ -108,7 +108,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>输入</td>
       <td>输入Tensor。</td>
       <td><ul><li>支持空Tensor。</li><li>数据类型需要与out一致。</li><li>shape需要与out的一致。</li></ul></td>
-      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
+      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -148,7 +148,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>输出</td>
       <td>公式中的<code>out</code>。</td>
       <td><ul><li>支持空Tensor。</li><li>数据类型需要与self一致。</li><li>shape需要与self的一致。</li></ul></td>
-      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
+      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -176,8 +176,12 @@ aclnnStatus aclnnInplaceBernoulli(
   </tbody>
   </table>
 
+  <!-- npu="A3,910b" id9 -->
+  - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：数据类型不支持UINT16、UINT32、UINT64。
+
+  <!-- end id9 -->
   <!-- npu="910" id7 -->
-  - <term>Atlas训练系列产品</term>：数据类型不支持BFLOAT16。
+  - <term>Atlas训练系列产品</term>：数据类型不支持BFLOAT16、UINT16、UINT32、UINT64。
 
   <!-- end id7 -->
 
@@ -301,7 +305,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>输入/输出</td>
       <td>公式中的out。</td>
       <td>支持空Tensor。</td>
-      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
+      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -359,8 +363,11 @@ aclnnStatus aclnnInplaceBernoulli(
   </tbody>
   </table>
 
+  <!-- npu="A3,910b" id10 -->
+  - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：数据类型不支持UINT16、UINT32、UINT64。
+  <!-- end id10 -->
   <!-- npu="910" id8 -->
-  - <term>Atlas训练系列产品</term>：数据类型不支持BFLOAT16。
+  - <term>Atlas训练系列产品</term>：数据类型不支持BFLOAT16、UINT16、UINT32、UINT64。
   <!-- end id8 -->
 
 - **返回值：**
