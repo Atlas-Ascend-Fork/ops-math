@@ -11,7 +11,7 @@
 
 ## 使用约束
 
-- 版本约束：开源融合规则的编译和运行时 GE 编译器版本门槛均为 9.0.0。
+- 版本约束：开源融合规则的编译和运行时 GE 编译器版本门槛均为 9.1.0。
 - 数据类型约束：`HardMax` 输入仅支持 `FLOAT16`、`FLOAT`。
 - 属性约束：`HardMax` 须携带 `axis` 属性，其取值范围为 `[-rank, rank)`，其中 `rank` 为输入维数；负值通过加 `rank` 转换为非负轴。
 - shape 和格式约束：`depth` 从输入 shape 的 `axis` 维获取，替换图还须满足所选 `ArgMaxD`/`ArgMaxV2` 和 `OneHot`/`OneHotD` 算子的 shape、格式及推导约束。
