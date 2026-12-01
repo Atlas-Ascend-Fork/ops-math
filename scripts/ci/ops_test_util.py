@@ -18,15 +18,13 @@ import sys
 from dataclasses import dataclass
 
 logging.basicConfig(
-    level=logging.INFO,
-    format='[%(levelname)s] %(message)s',
-    stream=sys.stderr
+    level=logging.INFO, format="[%(levelname)s] %(message)s", stream=sys.stderr
 )
 logger = logging.getLogger(__name__)
 
-table_logger = logging.getLogger('table_output')
+table_logger = logging.getLogger("table_output")
 table_handler = logging.StreamHandler(sys.stdout)
-table_handler.setFormatter(logging.Formatter('%(message)s'))
+table_handler.setFormatter(logging.Formatter("%(message)s"))
 table_logger.addHandler(table_handler)
 table_logger.setLevel(logging.INFO)
 table_logger.propagate = False
@@ -38,6 +36,7 @@ class SummaryRowData:
 
     用于封装写入汇总时所需的参数，避免函数参数过多
     """
+
     rows: list
     op_name: str
     test_type: str
@@ -55,6 +54,7 @@ class SingleRowData:
 
     用于封装写入单行时所需的参数
     """
+
     out_f: object
     row: list
     op_name: str
@@ -72,6 +72,7 @@ class TableRowData:
 
     用于封装打印表格行时所需的参数
     """
+
     op: str
     testcase: str
     test_type: str
@@ -92,13 +93,13 @@ class OpTestUtil:
     """
 
     col_widths = {
-        'op': 20,
-        'testcase': 70,
-        'type': 8,
-        'status': 8,
-        'dyn_prec': 9,
-        'cst_prec': 9,
-        'bin_prec': 9
+        "op": 20,
+        "testcase": 70,
+        "type": 8,
+        "status": 8,
+        "dyn_prec": 9,
+        "cst_prec": 9,
+        "bin_prec": 9,
     }
 
     def __init__(self):
@@ -120,7 +121,7 @@ class OpTestUtil:
             return 1
 
         try:
-            with open(result_csv, 'r') as f:
+            with open(result_csv, "r") as f:
                 reader = csv.reader(f)
                 headers = next(reader)
                 precision_idx = OpTestUtil._find_precision_column(headers)
@@ -129,7 +130,9 @@ class OpTestUtil:
                     logger.warning("precision_status column not found in result csv")
                     return 1
 
-                total_cases, passed_cases = OpTestUtil._count_results(reader, precision_idx)
+                total_cases, passed_cases = OpTestUtil._count_results(
+                    reader, precision_idx
+                )
 
                 if total_cases - passed_cases > 0:
                     return 1
@@ -145,7 +148,7 @@ class OpTestUtil:
         Args:
             result_csv: 结果CSV文件路径
             op_name: 算子名称
-            test_type: 测试类型 (kernel/aclnn/e2e)
+            test_type: 测试类型 (kernel/aclnn/e2e/geir)
             summary_file: 汇总CSV文件路径
         """
         if not os.path.exists(result_csv):
@@ -161,7 +164,12 @@ class OpTestUtil:
         Args:
             log_path: 日志目录路径
         """
-        summary_files = ["kernel_summary.csv", "aclnn_summary.csv", "e2e_summary.csv"]
+        summary_files = [
+            "kernel_summary.csv",
+            "aclnn_summary.csv",
+            "e2e_summary.csv",
+            "geir_summary.csv",
+        ]
 
         all_rows = OpTestUtil._load_summary_data(log_path, summary_files)
 
@@ -170,7 +178,7 @@ class OpTestUtil:
             return
 
         total = len(all_rows)
-        passed = sum(1 for r in all_rows if r.get('status', '').upper() == 'PASS')
+        passed = sum(1 for r in all_rows if r.get("status", "").upper() == "PASS")
         failed = total - passed
 
         OpTestUtil._print_title_section()
@@ -201,7 +209,7 @@ class OpTestUtil:
         Args:
             result_csv: 结果CSV文件路径
             op_name: 算子名称
-            test_type: 测试类型 (kernel/aclnn/e2e)
+            test_type: 测试类型 (kernel/aclnn/e2e/geir)
             summary_file: 汇总CSV文件路径
         """
         OpTestUtil.summarize(result_csv, op_name, test_type, summary_file)
@@ -241,7 +249,7 @@ class OpTestUtil:
             int: 列索引，未找到返回-1
         """
         try:
-            return headers.index('precision_status')
+            return headers.index("precision_status")
         except ValueError:
             return -1
 
@@ -277,8 +285,8 @@ class OpTestUtil:
         """
         if not os.path.exists(summary_file):
             summary_header = "op_name,testcase_name,test_type,result_csv,status,dyn_prec,cst_prec,bin_prec"
-            with open(summary_file, 'w') as f:
-                f.write(summary_header + '\n')
+            with open(summary_file, "w") as f:
+                f.write(summary_header + "\n")
 
     @staticmethod
     def _read_csv_rows(result_csv):
@@ -291,7 +299,7 @@ class OpTestUtil:
             tuple: (headers, rows) 或 (None, None)
         """
         try:
-            with open(result_csv, 'r') as f:
+            with open(result_csv, "r") as f:
                 reader = csv.reader(f)
                 headers = next(reader)
                 rows = list(reader)
@@ -316,13 +324,13 @@ class OpTestUtil:
         bin_idx = -1
 
         for i, h in enumerate(headers):
-            if h == 'precision_status':
+            if h == "precision_status":
                 precision_idx = i
-            elif h == 'dyn_precision':
+            elif h == "dyn_precision":
                 dyn_idx = i
-            elif h == 'cst_precision':
+            elif h == "cst_precision":
                 cst_idx = i
-            elif h == 'bin_precision':
+            elif h == "bin_precision":
                 bin_idx = i
 
         return precision_idx, dyn_idx, cst_idx, bin_idx
@@ -388,8 +396,8 @@ class OpTestUtil:
             str: 格式化后的精度值
         """
         if not value:
-            return 'N/A'
-        match = re.search(r'([\d.]+)%', str(value))
+            return "N/A"
+        match = re.search(r"([\d.]+)%", str(value))
         if match:
             return f"{float(match.group(1)):.2f}%"
         return str(value)[:30]
@@ -404,10 +412,16 @@ class OpTestUtil:
         tc_name = single_data.row[0]
         status = OpTestUtil._get_status(single_data.row, single_data.precision_idx)
         dyn_prec, cst_prec, bin_prec = OpTestUtil._get_all_precisions(
-            single_data.row, single_data.dyn_idx, single_data.cst_idx, single_data.bin_idx)
+            single_data.row,
+            single_data.dyn_idx,
+            single_data.cst_idx,
+            single_data.bin_idx,
+        )
 
-        single_data.out_f.write(f"{single_data.op_name},{tc_name},{single_data.test_type},"
-                                f"{single_data.result_csv},{status},{dyn_prec},{cst_prec},{bin_prec}\n")
+        single_data.out_f.write(
+            f"{single_data.op_name},{tc_name},{single_data.test_type},"
+            f"{single_data.result_csv},{status},{dyn_prec},{cst_prec},{bin_prec}\n"
+        )
 
     @staticmethod
     def _process_csv(result_csv, op_name, test_type, summary_file):
@@ -424,7 +438,9 @@ class OpTestUtil:
             if headers is None:
                 return
 
-            precision_idx, dyn_idx, cst_idx, bin_idx = OpTestUtil._find_column_indices(headers)
+            precision_idx, dyn_idx, cst_idx, bin_idx = OpTestUtil._find_column_indices(
+                headers
+            )
 
             row_data = SummaryRowData(
                 rows=rows,
@@ -435,7 +451,7 @@ class OpTestUtil:
                 precision_idx=precision_idx,
                 dyn_idx=dyn_idx,
                 cst_idx=cst_idx,
-                bin_idx=bin_idx
+                bin_idx=bin_idx,
             )
             OpTestUtil._write_summary_rows(row_data)
         except Exception as e:
@@ -448,7 +464,7 @@ class OpTestUtil:
         Args:
             row_data: SummaryRowData数据封装对象
         """
-        with open(row_data.summary_file, 'a') as out_f:
+        with open(row_data.summary_file, "a") as out_f:
             for row in row_data.rows:
                 if len(row) == 0:
                     continue
@@ -462,7 +478,7 @@ class OpTestUtil:
                     precision_idx=row_data.precision_idx,
                     dyn_idx=row_data.dyn_idx,
                     cst_idx=row_data.cst_idx,
-                    bin_idx=row_data.bin_idx
+                    bin_idx=row_data.bin_idx,
                 )
                 OpTestUtil._write_single_row(single_data)
 
@@ -477,7 +493,7 @@ class OpTestUtil:
             list: 数据行列表
         """
         try:
-            with open(filepath, 'r') as f:
+            with open(filepath, "r") as f:
                 reader = csv.DictReader(f)
                 return list(reader)
         except Exception as e:
@@ -490,10 +506,10 @@ class OpTestUtil:
 
         使用table_logger输出到stdout，保持表格格式
         """
-        table_logger.info('')
-        table_logger.info('=' * 131)
-        table_logger.info('{:^129}'.format('PRECISION TEST RESULTS SUMMARY'))
-        table_logger.info('=' * 131)
+        table_logger.info("")
+        table_logger.info("=" * 131)
+        table_logger.info("{:^129}".format("PRECISION TEST RESULTS SUMMARY"))
+        table_logger.info("=" * 131)
 
     @staticmethod
     def _load_summary_data(log_path, summary_files):
@@ -520,10 +536,23 @@ class OpTestUtil:
 
         使用table_logger输出到stdout
         """
-        line = '+' + '-' * OpTestUtil.col_widths['op'] + '+' + '-' * OpTestUtil.col_widths['testcase'] + \
-               '+' + '-' * OpTestUtil.col_widths['type'] + '+' + '-' * OpTestUtil.col_widths['status'] + \
-               '+' + '-' * OpTestUtil.col_widths['dyn_prec'] + '+' + '-' * OpTestUtil.col_widths['cst_prec'] + \
-               '+' + '-' * OpTestUtil.col_widths['bin_prec'] + '+'
+        line = (
+            "+"
+            + "-" * OpTestUtil.col_widths["op"]
+            + "+"
+            + "-" * OpTestUtil.col_widths["testcase"]
+            + "+"
+            + "-" * OpTestUtil.col_widths["type"]
+            + "+"
+            + "-" * OpTestUtil.col_widths["status"]
+            + "+"
+            + "-" * OpTestUtil.col_widths["dyn_prec"]
+            + "+"
+            + "-" * OpTestUtil.col_widths["cst_prec"]
+            + "+"
+            + "-" * OpTestUtil.col_widths["bin_prec"]
+            + "+"
+        )
         table_logger.info(line)
 
     @staticmethod
@@ -533,8 +562,15 @@ class OpTestUtil:
         使用table_logger输出到stdout
         """
         OpTestUtil._print_separator()
-        header = '| {:^18} | {:^68} | {:^6} | {:^6} | {:^7} | {:^7} | {:^7} |'.format(
-            'Op Name', 'Testcase Name', 'Type', 'Status', 'DynPrec', 'CstPrec', 'BinPrec')
+        header = "| {:^18} | {:^68} | {:^6} | {:^6} | {:^7} | {:^7} | {:^7} |".format(
+            "Op Name",
+            "Testcase Name",
+            "Type",
+            "Status",
+            "DynPrec",
+            "CstPrec",
+            "BinPrec",
+        )
         table_logger.info(header)
         OpTestUtil._print_separator()
 
@@ -547,14 +583,23 @@ class OpTestUtil:
 
         使用table_logger输出到stdout
         """
-        status_display = '\033[31mFAIL\033[0m'
+        status_display = "\033[31mFAIL\033[0m"
 
-        tc_display = row_data.testcase if len(row_data.testcase) <= OpTestUtil.col_widths['testcase'] \
-                     else row_data.testcase[:35] + '...' + row_data.testcase[-32:]
+        tc_display = (
+            row_data.testcase
+            if len(row_data.testcase) <= OpTestUtil.col_widths["testcase"]
+            else row_data.testcase[:35] + "..." + row_data.testcase[-32:]
+        )
 
-        row = '| {:<18} | {:<68} | {:^6} | {:^6} | {:^7} | {:^7} | {:^7} |'.format(
-            row_data.op, tc_display, row_data.test_type, status_display,
-            row_data.dyn_prec or 'N/A', row_data.cst_prec or 'N/A', row_data.bin_prec or 'N/A')
+        row = "| {:<18} | {:<68} | {:^6} | {:^6} | {:^7} | {:^7} | {:^7} |".format(
+            row_data.op,
+            tc_display,
+            row_data.test_type,
+            status_display,
+            row_data.dyn_prec or "N/A",
+            row_data.cst_prec or "N/A",
+            row_data.bin_prec or "N/A",
+        )
         table_logger.info(row)
 
     @staticmethod
@@ -568,16 +613,16 @@ class OpTestUtil:
         """
         OpTestUtil._print_header()
 
-        failed_rows = [r for r in all_rows if r.get('status', '').upper() != 'PASS']
+        failed_rows = [r for r in all_rows if r.get("status", "").upper() != "PASS"]
         for row in failed_rows:
             row_data = TableRowData(
-                op=row.get('op_name', ''),
-                testcase=row.get('testcase_name', ''),
-                test_type=row.get('test_type', ''),
-                status=row.get('status', ''),
-                dyn_prec=row.get('dyn_prec', ''),
-                cst_prec=row.get('cst_prec', ''),
-                bin_prec=row.get('bin_prec', '')
+                op=row.get("op_name", ""),
+                testcase=row.get("testcase_name", ""),
+                test_type=row.get("test_type", ""),
+                status=row.get("status", ""),
+                dyn_prec=row.get("dyn_prec", ""),
+                cst_prec=row.get("cst_prec", ""),
+                bin_prec=row.get("bin_prec", ""),
             )
             OpTestUtil._print_row(row_data)
 
@@ -594,34 +639,42 @@ class OpTestUtil:
         """
         OpTestUtil._print_separator()
         pass_rate = (passed / total * 100) if total > 0 else 0.0
-        summary_line = '| TOTAL: {:^5} | PASSED: {:^4} | FAILED: {:^4} | PASS RATE: {:.2f}%{} |'.format(
-            total, passed, failed, pass_rate, ' ' * 57)
+        summary_line = "| TOTAL: {:^5} | PASSED: {:^4} | FAILED: {:^4} | PASS RATE: {:.2f}%{} |".format(
+            total, passed, failed, pass_rate, " " * 57
+        )
         table_logger.info(summary_line)
         OpTestUtil._print_separator()
 
 
 def main():
-    parser = argparse.ArgumentParser(description='OPS Test Utilities')
-    parser.add_argument('--action', required=True,
-                        choices=['check_precision', 'summarize', 'print_table'],
-                        help='Action to perform')
-    parser.add_argument('--result_csv', help='Result CSV file path')
-    parser.add_argument('--op_name', help='Operator name')
-    parser.add_argument('--testcase_name', help='Testcase name')
-    parser.add_argument('--test_type', help='Test type (kernel/aclnn/e2e)')
-    parser.add_argument('--summary_file', help='Summary CSV file path')
-    parser.add_argument('--log_path', help='Log directory path')
+    parser = argparse.ArgumentParser(description="OPS Test Utilities")
+    parser.add_argument(
+        "--action",
+        required=True,
+        choices=["check_precision", "summarize", "print_table"],
+        help="Action to perform",
+    )
+    parser.add_argument("--result_csv", help="Result CSV file path")
+    parser.add_argument("--op_name", help="Operator name")
+    parser.add_argument("--testcase_name", help="Testcase name")
+    parser.add_argument("--test_type", help="Test type (kernel/aclnn/e2e/geir)")
+    parser.add_argument("--summary_file", help="Summary CSV file path")
+    parser.add_argument("--log_path", help="Log directory path")
 
     args = parser.parse_args()
 
-    if args.action == 'check_precision':
-        ret = OpTestUtil.check_precision(args.result_csv, args.op_name, args.testcase_name)
+    if args.action == "check_precision":
+        ret = OpTestUtil.check_precision(
+            args.result_csv, args.op_name, args.testcase_name
+        )
         sys.exit(ret)
-    elif args.action == 'summarize':
-        OpTestUtil.summarize_results(args.result_csv, args.op_name, args.test_type, args.summary_file)
-    elif args.action == 'print_table':
+    elif args.action == "summarize":
+        OpTestUtil.summarize_results(
+            args.result_csv, args.op_name, args.test_type, args.summary_file
+        )
+    elif args.action == "print_table":
         OpTestUtil.print_summary_table(args.log_path)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

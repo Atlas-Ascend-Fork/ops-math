@@ -178,12 +178,12 @@ merge_ops_lists() {
 }
 
 usage() {
-    echo "Usage: bash ops_st_test.sh [--soc_version=ascend950] [--ops=op1,op2,op3] [--test_type=kernel,aclnn,e2e] [--pr_filelist=pr_filelist.txt]"
+    echo "Usage: bash ops_st_test.sh [--soc_version=ascend950] [--ops=op1,op2,op3] [--test_type=kernel,aclnn,e2e,geir] [--pr_filelist=pr_filelist.txt]"
     echo "       bash ops_st_test.sh pr_filelist.txt"
     echo "Options:"
     echo "    --soc_version   (Optional) Specify soc version. Supported: ascend910b, ascend950. If not specified, auto-detect via 'python3 -m ttk info' or 'asys info -r=status'."
     echo "    --ops           (Optional) Specify operators to test (comma-separated). If not specified, extract from git diff."
-    echo "    --test_type     (Optional) Specify test types to run (comma-separated). Supported: kernel, aclnn, e2e. Default: all types."
+    echo "    --test_type     (Optional) Specify test types to run (comma-separated). Supported: kernel, aclnn, e2e, geir. Default: all types."
     echo "    --pr_filelist   (Optional) Path to file containing list of changed files (one per line). If not specified, extract from git diff."
     echo "    --case_path     (Optional) Custom base path for test cases. If specified, st_path will be {case_path}/\${op_type}/\${op_name}"
     echo "    --update_ttk    (Optional) Force re-download ops-test-kit by removing existing directory and cloning again."
@@ -195,6 +195,7 @@ usage() {
     echo "    bash ops_st_test.sh --soc_version=ascend910b --ops=mat_mul_v3,conv2d_v2"
     echo "    bash ops_st_test.sh --soc_version=ascend950 --test_type=kernel"
     echo "    bash ops_st_test.sh --soc_version=ascend950 --test_type=kernel,e2e"
+    echo "    bash ops_st_test.sh --soc_version=ascend950 --test_type=geir"
     echo "    bash ops_st_test.sh --update_ttk"
 }
 
@@ -384,7 +385,7 @@ find_test_cases() {
         return 0
     fi
 
-    local all_prefixes=("ttk_kernel" "ttk_aclnn" "ttk_e2e")
+    local all_prefixes=("ttk_kernel" "ttk_aclnn" "ttk_e2e" "ttk_geir")
     local search_prefixes=()
 
     if [[ -n "${test_type_list}" ]]; then
@@ -663,6 +664,63 @@ run_e2e_test() {
     fi
 }
 
+# Run GEIR graph-mode test for an op using ttk geir mode
+run_geir_test() {
+    local op_name="$1"
+    local test_csv="$2"
+    local ops_test_path="$3"
+
+    if [[ ! -f "${test_csv}" ]]; then
+        print_warning "Test csv file not found: ${test_csv}, skipping this test case"
+        return 0
+    fi
+
+    if [[ ! -d "${ops_test_path}" ]]; then
+        print_warning "Plugin directory not found: ${ops_test_path}, skipping this test case"
+        return 0
+    fi
+
+    if ! check_plugin_assets "${ops_test_path}" "${op_name}"; then
+        return 0
+    fi
+
+    local testcase_name=$(basename "${test_csv}" .csv)
+    if [[ "${test_csv}" == */arch3[0-9]/* || "${test_csv}" == */arch2[0-9]/* ]]; then
+        testcase_name="$(basename "$(dirname "${test_csv}")")_${testcase_name}"
+    fi
+    local log_op_dir="${log_path}/${op_name}"
+    mkdir -p "${log_op_dir}"
+
+    print_msg "Running geir test for ${op_name}, testcase: ${testcase_name}"
+
+    cd "${ttk_path}"
+
+    # geir: const shape on by default (-c), dynamic off, no binary reuse (-b) since CI builds kernels on the fly
+    local cmd="python3 -m ttk geir -i ${test_csv} -o ${log_op_dir}/${testcase_name}_result.csv --plugin ${ops_test_path} -c --pc=8 --warmup=false --run 1 --compare close --task-prof false --no-memory-check"
+    print_msg "Executing: ${cmd}"
+
+    local start_time=$(date +%s)
+    set +e
+    ${cmd} 2>&1 | tee "${log_op_dir}/${testcase_name}_run.log" > /dev/null
+    local test_failed=${PIPESTATUS[0]}
+    set -e
+    local end_time=$(date +%s)
+    local elapsed=$((end_time - start_time))
+
+    if [[ ${test_failed} -ne 0 ]]; then
+        print_error "geir test failed for ${op_name}, testcase: ${testcase_name}, elapsed: ${elapsed}s"
+    else
+        print_msg "geir test completed for ${op_name}, testcase: ${testcase_name}, elapsed: ${elapsed}s"
+    fi
+
+    local result_csv="${log_op_dir}/${testcase_name}_result.csv"
+    echo "${result_csv}"
+
+    if [[ ${test_failed} -ne 0 ]]; then
+        return 1
+    fi
+}
+
 # Summarize test results to CSV and print pass rate for an op
 summarize_op_results() {
     local op_name="$1"
@@ -731,7 +789,7 @@ print_reproduction_commands() {
         echo ""
     } >&2
 
-    local summary_files=("kernel_summary.csv" "aclnn_summary.csv" "e2e_summary.csv")
+    local summary_files=("kernel_summary.csv" "aclnn_summary.csv" "e2e_summary.csv" "geir_summary.csv")
     for sf in "${summary_files[@]}"; do
         local summary_path="${log_path}/${sf}"
         [[ ! -f "${summary_path}" ]] && continue
@@ -779,6 +837,7 @@ print_reproduction_commands() {
                     kernel) ttk_mode="kernel";  extra_flags="-d=false -b=release";;
                     aclnn)  ttk_mode="aclnn";  extra_flags="";;
                     e2e)    ttk_mode="e2e";    extra_flags="";;
+                    geir)   ttk_mode="geir";   extra_flags="-c";;
                     *)      ttk_mode="${test_type}"; extra_flags="";;
                 esac
 
@@ -827,6 +886,11 @@ run_override_st_test() {
     for exec_type_item in ${override_exec_types[@]+"${override_exec_types[@]}"}; do
         exec_type_args=()
         [[ -n "${exec_type_item}" ]] && exec_type_args=(--exec_type "${exec_type_item}")
+        # 算子侧 st_test.sh 未必实现 geir: 源文件里找不到 geir 关键字时跳过并告警, 不把不认识的 --exec_type 透传下去
+        if [[ "${exec_type_item}" == "geir" ]] && ! grep -q "geir" "${st_test_sh}"; then
+            print_warning "override st_test.sh 不支持 geir, 跳过该类型: ${st_test_sh}"
+            continue
+        fi
         print_msg "Executing: bash ${st_test_sh} --test_path ${test_path} --ttk_path ${ttk_path} --output_path ${log_op_dir}${exec_type_item:+ --exec_type ${exec_type_item}}"
         bash "${st_test_sh}" --test_path "${test_path}" --ttk_path "${ttk_path}" \
             --output_path "${log_op_dir}" ${exec_type_args[@]+"${exec_type_args[@]}"} \
@@ -912,6 +976,7 @@ run_single_op_test() {
     local kernel_csvs=()
     local aclnn_csvs=()
     local e2e_csvs=()
+    local geir_csvs=()
     local result_csv
     local testcase_name
     local op_error_flag=0
@@ -937,8 +1002,10 @@ run_single_op_test() {
                 aclnn_csvs+=("${result_csv}")
             elif [[ "${result_basename}" == *e2e* ]]; then
                 e2e_csvs+=("${result_csv}")
+            elif [[ "${result_basename}" == *geir* ]]; then
+                geir_csvs+=("${result_csv}")
             else
-                print_warning "Result csv name has no kernel/aclnn/e2e keyword, not summarized: ${result_basename}"
+                print_warning "Result csv name has no kernel/aclnn/e2e/geir keyword, not summarized: ${result_basename}"
             fi
         done <<< "${override_results}"
     else
@@ -955,6 +1022,7 @@ run_single_op_test() {
             ["kernel"]="run_kernel_test"
             ["aclnn"]="run_aclnn_test"
             ["e2e"]="run_e2e_test"
+            ["geir"]="run_geir_test"
         )
 
         for test_item in "${test_case_array[@]}"; do
@@ -986,6 +1054,7 @@ run_single_op_test() {
     summarize_op_results "${op_name}" "kernel" "${kernel_csvs[*]}"
     summarize_op_results "${op_name}" "aclnn" "${aclnn_csvs[*]}"
     summarize_op_results "${op_name}" "e2e" "${e2e_csvs[*]}"
+    summarize_op_results "${op_name}" "geir" "${geir_csvs[*]}"
 
     # Emit lines in 'op_name:testcase_name:result_csv' format for the caller
     for csv in "${result_csvs[@]}"; do
@@ -1054,7 +1123,7 @@ parse_args() {
     fi
 
     if [[ -n "${test_type_list}" ]]; then
-        IFS=',' read -r -a valid_types <<< "kernel,aclnn,e2e"
+        IFS=',' read -r -a valid_types <<< "kernel,aclnn,e2e,geir"
         IFS=',' read -r -a input_types <<< "${test_type_list}"
         for input_type in "${input_types[@]}"; do
             local found=0
@@ -1065,7 +1134,7 @@ parse_args() {
                 fi
             done
             if [[ ${found} -eq 0 ]]; then
-                print_error "Unsupported test_type: ${input_type}. Supported: kernel, aclnn, e2e"
+                print_error "Unsupported test_type: ${input_type}. Supported: kernel, aclnn, e2e, geir"
                 exit 1
             fi
         done
