@@ -14,6 +14,35 @@
 #include "sort_with_index_common_arch22.h"
 
 namespace SortWithIndexA2 {
+// 排序记录低半字携带绝对值编码，分数符号保留 FP16 原始符号，包括两种零。
+__aicore__ inline void PackFp16Scores(LocalTensor<uint16_t> raw, LocalTensor<uint16_t> magnitude,
+                                      LocalTensor<float> scores, LocalTensor<float> temp, uint32_t count,
+                                      bool descending)
+{
+    Duplicate(magnitude, uint16_t(ABS_MASK), count);
+    PipeBarrier<PIPE_V>();
+    And(magnitude, raw, magnitude, count);
+    PipeBarrier<PIPE_V>();
+    Cast(scores, magnitude.template ReinterpretCast<int16_t>(), RoundMode::CAST_NONE, count);
+    PipeBarrier<PIPE_V>();
+    // 原码减去绝对值编码只余符号位，按 half 转 FP32 可得到原符号的零。
+    auto signs = magnitude.template ReinterpretCast<int16_t>();
+    Sub(signs, raw.template ReinterpretCast<int16_t>(), signs, count);
+    Mins(temp, scores, 1.0f, count);
+    PipeBarrier<PIPE_V>();
+    // 非零编码加上 2^23，整数间距正好是 1，低半字完整保留绝对值编码。
+    Axpy(scores, temp, float(1U << 23), count);
+    if (!descending) {
+        Adds(signs, signs, int16_t(-32768), count);
+    }
+    PipeBarrier<PIPE_V>();
+    Cast(temp, signs.template ReinterpretCast<half>(), RoundMode::CAST_NONE, count);
+    PipeBarrier<PIPE_V>();
+    auto words = scores.template ReinterpretCast<int32_t>();
+    Add(words, words, temp.template ReinterpretCast<int32_t>(), count);
+    PipeBarrier<PIPE_V>();
+}
+
 // 将连续的 Sort32 有序段按四路归并，兼容最后一段不足整段的情况。
 __aicore__ inline void MergeStage(LocalTensor<float> dst, LocalTensor<float> src, uint32_t total, uint32_t runLength,
                                   uint32_t runCount)

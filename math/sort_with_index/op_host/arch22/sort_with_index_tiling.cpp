@@ -52,7 +52,9 @@ struct SortTileInfo {
     uint32_t mergeBlockDim = 0;
     uint32_t availableCores = 0;
     uint32_t mode = MERGE_LOCAL_MODE;
+    uint64_t ubBudget = 0;
     bool descending = false;
+    bool packedLocalRuns = false;
     ge::DataType dtype = ge::DT_UNDEFINED;
 };
 
@@ -119,8 +121,7 @@ void SelectSortMode(SortTileInfo& info)
         info.mode = MULTI_BLOCK_MODE;
     } else if (info.length <= MERGE_AXIS_LIMIT) {
         info.mode = MERGE_LOCAL_MODE;
-    } else if (info.length > STREAM_MERGE_AXIS_LIMIT ||
-               (info.length == STREAM_NATIVE_AXIS_LIMIT && info.rows > info.availableCores)) {
+    } else if (info.length > STREAM_MERGE_AXIS_LIMIT) {
         info.mode = MERGE_GM_MODE;
     } else {
         info.mode = MERGE_STREAM_MODE;
@@ -149,12 +150,50 @@ uint64_t ComputeRowWorkspaceSize(const SortTileInfo& info, uint32_t coresPerRow)
     return valueBytes + indexBytes + histogramBytes;
 }
 
+bool UseFineCompact(const SortTileInfo& info)
+{
+    const uint64_t records = uint64_t(AlignUp(info.length, MERGE_SORT_RUN_ELEMENTS)) *
+                             NATIVE_MERGE_LOCAL_BYTES_PER_ELEMENT;
+    return info.length > COMPACT_MERGE_LIMIT && records + UB_BLOCK_BYTES <= info.ubBudget;
+}
+
+bool PreferCompactSingleRun(const SortTileInfo& info)
+{
+    if (info.rows < 8 || info.length < 2 * NATIVE_MERGE_RUN_ELEMENTS) {
+        return false;
+    }
+    const uint32_t parallelRows = std::min(info.rows, info.availableCores);
+    const uint32_t rowCoreBudget = info.availableCores / parallelRows;
+    // 中等行长可以由多个核发布有序段，最终在 UB 做一次完整归并。
+    if (rowCoreBudget >= MERGE_LIST_COUNT && info.length > STREAM_SINGLE_RUN_AXIS_LIMIT &&
+        info.length <= COMPACT_MERGE_LIMIT) {
+        return false;
+    }
+    if (info.length < COMPACT_THREE_WAY_FIRST_LENGTH) {
+        return true;
+    }
+    // 核数有限时使用 UB 多路归并，最多使用四个有序段，整行须能容纳两份排序记录。
+    return (info.length <= COMPACT_MERGE_LIMIT || UseFineCompact(info)) &&
+           rowCoreBudget <= NATIVE_MERGE_MIN_COOPERATIVE_CORES;
+}
+
 uint64_t ComputeUbSize(const SortTileInfo& info)
 {
-    if (info.mode == MERGE_GM_MODE || (info.mode == MERGE_STREAM_MODE && info.length <= STREAM_NATIVE_AXIS_LIMIT)) {
+    if (info.mode == MERGE_GM_MODE) {
+        return std::max<uint64_t>(uint64_t(info.alignedLength) * NATIVE_MERGE_LOCAL_BYTES_PER_ELEMENT + UB_BLOCK_BYTES,
+                                  GM_MERGE_UB_BYTES);
+    }
+    if (info.mode == MERGE_STREAM_MODE && info.length <= STREAM_NATIVE_AXIS_LIMIT) {
+        if (UseFineCompact(info) && PreferCompactSingleRun(info)) {
+            return uint64_t(AlignUp(info.length, MERGE_SORT_RUN_ELEMENTS)) * NATIVE_MERGE_LOCAL_BYTES_PER_ELEMENT +
+                   UB_BLOCK_BYTES;
+        }
+        const bool compactMerge = info.mode == MERGE_STREAM_MODE && PreferCompactSingleRun(info) &&
+                                  info.length >= COMPACT_THREE_WAY_FIRST_LENGTH;
+        const uint32_t maskBytes = compactMerge ? COMPACT_MERGE_MASK_BYTES : NATIVE_MERGE_SMALL_BYTES;
         return std::max<uint64_t>(uint64_t(info.alignedLength) * NATIVE_MERGE_LOCAL_BYTES_PER_ELEMENT,
                                   NATIVE_MERGE_ARENA_BYTES) +
-               NATIVE_MERGE_SMALL_BYTES + NATIVE_MERGE_POSITION_SEED_BYTES;
+               maskBytes + NATIVE_MERGE_POSITION_SEED_BYTES;
     }
     if (info.mode == MERGE_STREAM_MODE) {
         return uint64_t(info.alignedLength) * STREAM_MERGE_RUNS * MERGE_PROPOSAL_BYTES +
@@ -313,18 +352,34 @@ void SelectRadixTile(SortTileInfo& info, uint32_t coreNum, uint64_t ubSize)
     }
 }
 
+// 分批解包复用空闲排序数组。整行上限由 NaN 掩码容量决定。
+bool UseSingleRun(const SortTileInfo& info)
+{
+    return info.length <= STREAM_SINGLE_RUN_AXIS_LIMIT || PreferCompactSingleRun(info);
+}
+
 bool PreferIndependentMergeRows(const SortTileInfo& info, uint32_t coreNum)
 {
     const uint32_t parallelRows = std::min(info.rows, coreNum);
     const uint32_t rowCoreBudget = coreNum / parallelRows;
     const uint32_t workspaceFreeLimit = info.dtype == ge::DT_FLOAT16 ? NATIVE_SORT_FP16_UB_AXIS_LIMIT :
                                                                        NATIVE_SORT_BF16_UB_AXIS_LIMIT;
-    if (info.length <= workspaceFreeLimit) {
+    const uint32_t singleRunLimit = info.rows == 2 && info.dtype == ge::DT_BF16 ?
+                                        AlignUp(workspaceFreeLimit, SIMD_ALIGN_ELEMENTS) :
+                                        workspaceFreeLimit;
+    if (info.length <= singleRunLimit) {
         return true;
     }
     // 超过原生 Sort 无 workspace 的范围后，中等长度单行也可使用多核归并；SelectGmMergePlan 按源数据分段粒度限制核数。
-    if (info.length <= STREAM_SINGLE_RUN_AXIS_LIMIT && rowCoreBudget < NATIVE_MERGE_MIN_COOPERATIVE_CORES) {
+    if (PreferCompactSingleRun(info)) {
         return true;
+    }
+    if (info.length <= STREAM_SINGLE_RUN_AXIS_LIMIT) {
+        const uint32_t segmentLimit = (info.length + NATIVE_MERGE_AXIS_GRAIN - 1) / NATIVE_MERGE_AXIS_GRAIN;
+        const uint32_t activeCores = info.rows >= 8 ? std::min(rowCoreBudget, segmentLimit) : rowCoreBudget;
+        if (activeCores <= NATIVE_MERGE_MIN_COOPERATIVE_CORES) {
+            return true;
+        }
     }
     return rowCoreBudget == 1;
 }
@@ -367,24 +422,92 @@ void SelectGmMergePlan(SortTileInfo& info, uint32_t coreNum, uint64_t ubSize)
         info.mergeBlockDim = static_cast<uint32_t>((uint64_t(info.rows) + info.rowsPerCore - 1) / info.rowsPerCore);
         info.coresPerRow = 1;
         info.mergeGroupSpan = info.length;
+        // 六段及以上需要先归并写回中间记录。UB 容量允许时，改为四段直接进入最终归并。
+        if (info.length > (MERGE_LIST_COUNT + 1) * NATIVE_MERGE_RUN_ELEMENTS) {
+            const uint32_t fourWaySpan = AlignUp(
+                static_cast<uint32_t>((uint64_t(info.length) + MERGE_LIST_COUNT - 1) / MERGE_LIST_COUNT),
+                SIMD_ALIGN_ELEMENTS);
+            SortTileInfo fourWayPlan = info;
+            fourWayPlan.alignedLength = fourWaySpan;
+            if (fourWaySpan <= NATIVE_MERGE_COOPERATIVE_RUN_LIMIT &&
+                ComputeUbSize(fourWayPlan) <= ubSize - SDK_RESERVED_UB_BYTES) {
+                info.alignedLength = fourWaySpan;
+            }
+        }
     } else {
         const uint32_t available = coreNum / info.rows;
         info.mergeGroupSpan = AlignUp(static_cast<uint32_t>((uint64_t(info.length) + available - 1) / available),
                                       NATIVE_MERGE_AXIS_GRAIN);
         info.coresPerRow = static_cast<uint32_t>((uint64_t(info.length) + info.mergeGroupSpan - 1) /
                                                  info.mergeGroupSpan);
-        // 五段需要两层四路 GM 归并；若四个稍大的分段仍能各自在 UB 排序，则只保留一层最终归并。
-        if (info.coresPerRow == MERGE_LIST_COUNT + 1) {
-            const uint32_t fourWaySpan = AlignUp(
-                static_cast<uint32_t>((uint64_t(info.length) + MERGE_LIST_COUNT - 1) / MERGE_LIST_COUNT),
-                SIMD_ALIGN_ELEMENTS);
-            if (fourWaySpan <= NATIVE_MERGE_COOPERATIVE_RUN_LIMIT) {
-                info.mergeGroupSpan = fourWaySpan;
-                info.coresPerRow = MERGE_LIST_COUNT;
+        // 有多余协作核时，将中等长度行直接分成四个本地段，避免六到八段的中间写回。
+        const bool fourDirectRuns = info.rows >= 5 && available > MERGE_LIST_COUNT &&
+                                    info.length > STREAM_SINGLE_RUN_AXIS_LIMIT &&
+                                    info.length <= STREAM_NATIVE_AXIS_LIMIT;
+        if (fourDirectRuns) {
+            info.coresPerRow = MERGE_LIST_COUNT;
+            info.mergeGroupSpan = AlignUp((info.length + MERGE_LIST_COUNT - 1) / MERGE_LIST_COUNT, SIMD_ALIGN_ELEMENTS);
+        }
+        // 整行输入、输出记录一起装不下，且单段超过四路 UB 窗口时改用三路。
+        // 保留能整行归并的四路方案，避免仅因轴长对齐而切换策略。
+        constexpr uint32_t fourWayWindow = NATIVE_MERGE_ARENA_BYTES / (2 * MERGE_LIST_COUNT * MERGE_PROPOSAL_BYTES) /
+                                           SIMD_ALIGN_ELEMENTS * SIMD_ALIGN_ELEMENTS;
+        const uint64_t packedRowBytes = uint64_t(AlignUp(info.length, UB_BLOCK_BYTES / MERGE_PROPOSAL_BYTES)) *
+                                            (2 * MERGE_PROPOSAL_BYTES) +
+                                        UB_BLOCK_BYTES;
+        if (!fourDirectRuns && info.coresPerRow == MERGE_LIST_COUNT &&
+            info.mergeGroupSpan == NATIVE_MERGE_RUN_ELEMENTS && packedRowBytes > info.ubBudget &&
+            info.length > MERGE_LIST_COUNT * fourWayWindow) {
+            const uint32_t span = AlignUp((info.length + 2) / 3, SIMD_ALIGN_ELEMENTS);
+            SortTileInfo threeRuns = info;
+            threeRuns.alignedLength = span;
+            if (span <= NATIVE_MERGE_COOPERATIVE_RUN_LIMIT && ComputeUbSize(threeRuns) <= info.ubBudget) {
+                info.coresPerRow = 3;
+                info.mergeGroupSpan = span;
+            }
+        }
+        // 每行最多发布四个有序段，长行由各核先归并自己的分段。
+        if (info.coresPerRow > MERGE_LIST_COUNT) {
+            const uint32_t fourWaySpan = AlignUp((info.length + MERGE_LIST_COUNT - 1) / MERGE_LIST_COUNT,
+                                                 SIMD_ALIGN_ELEMENTS);
+            info.mergeGroupSpan = fourWaySpan <= NATIVE_MERGE_COOPERATIVE_RUN_LIMIT ?
+                                      fourWaySpan :
+                                      AlignUp(fourWaySpan, NATIVE_MERGE_AXIS_GRAIN);
+            info.coresPerRow = (info.length + info.mergeGroupSpan - 1) / info.mergeGroupSpan;
+        }
+        constexpr uint32_t maxAlignedRun = (NATIVE_MERGE_RUN_ELEMENTS - 1) / SIMD_ALIGN_ELEMENTS * SIMD_ALIGN_ELEMENTS;
+        const uint32_t balancedSpan = AlignUp((info.length + info.coresPerRow - 1) / info.coresPerRow,
+                                              SIMD_ALIGN_ELEMENTS);
+        if (info.rows >= 5 && info.coresPerRow >= 3 && info.coresPerRow <= MERGE_LIST_COUNT &&
+            balancedSpan <= maxAlignedRun) {
+            // 保证均分后每段可完整参与 MrgSort。整行超出 UB 时按窗口归并。
+            info.mergeGroupSpan = balancedSpan;
+        }
+        if (info.coresPerRow == MERGE_LIST_COUNT && balancedSpan < info.mergeGroupSpan &&
+            info.length > STREAM_NATIVE_AXIS_LIMIT && balancedSpan <= NATIVE_MERGE_COOPERATIVE_RUN_LIMIT) {
+            SortTileInfo balancedPlan = info;
+            balancedPlan.alignedLength = balancedSpan;
+            if (ComputeUbSize(balancedPlan) <= ubSize - SDK_RESERVED_UB_BYTES) {
+                info.mergeGroupSpan = balancedSpan;
             }
         }
         info.mergeBlockDim = info.coresPerRow * info.rows;
         info.rowsPerCore = 1;
+        if (info.rows >= 9 && info.coresPerRow >= 2 && info.coresPerRow <= 3 &&
+            info.length > STREAM_NATIVE_AXIS_LIMIT &&
+            (info.coresPerRow == 2 || info.length <= 5 * NATIVE_MERGE_RUN_ELEMENTS)) {
+            const uint32_t runs = info.coresPerRow == 2 ? MERGE_LIST_COUNT : info.coresPerRow;
+            const uint32_t chunk = AlignUp((info.length + runs - 1) / runs, SIMD_ALIGN_ELEMENTS);
+            SortTileInfo directMerge = info;
+            directMerge.alignedLength = chunk;
+            // 双核各发布两段，四段都能在本地完成排序时直接进入末级归并。
+            if (chunk <= NATIVE_MERGE_COOPERATIVE_RUN_LIMIT && ComputeUbSize(directMerge) <= info.ubBudget) {
+                info.mergeGroupSpan = chunk * (runs / info.coresPerRow);
+                info.alignedLength = chunk;
+                info.tileCount = (info.length + chunk - 1) / chunk;
+                return;
+            }
+        }
         // 协作分段在单次排序上限和实际 UB 容量内可适当增大，避免按 4096 项拆分后再增加 GM 归并。
         info.alignedLength = std::min(NATIVE_MERGE_COOPERATIVE_RUN_LIMIT, info.mergeGroupSpan);
         while (info.alignedLength > NATIVE_MERGE_RUN_ELEMENTS && ComputeUbSize(info) > ubSize - SDK_RESERVED_UB_BYTES) {
@@ -394,20 +517,44 @@ void SelectGmMergePlan(SortTileInfo& info, uint32_t coreNum, uint64_t ubSize)
     info.tileCount = static_cast<uint32_t>((uint64_t(info.length) + info.alignedLength - 1) / info.alignedLength);
 }
 
+void PreferCooperativeSingleRun(SortTileInfo& info, uint32_t coreNum, uint64_t ubSize)
+{
+    const uint32_t coreBudget = coreNum / info.rows;
+    if (info.mode != MERGE_STREAM_MODE || !UseSingleRun(info) || info.rows < 8 || coreBudget < 3 ||
+        info.length <= 3 * NATIVE_MERGE_AXIS_GRAIN || ubSize <= SDK_RESERVED_UB_BYTES) {
+        return;
+    }
+    const uint32_t cores = std::min(coreBudget, MERGE_LIST_COUNT);
+    const uint32_t run = AlignUp((info.length + cores - 1) / cores, SIMD_ALIGN_ELEMENTS);
+    constexpr uint32_t maxRun = (NATIVE_MERGE_RUN_ELEMENTS - 1) / SIMD_ALIGN_ELEMENTS * SIMD_ALIGN_ELEMENTS;
+    constexpr uint32_t alignRecords = UB_BLOCK_BYTES / MERGE_PROPOSAL_BYTES;
+    const uint64_t recordsBytes = uint64_t(AlignUp(info.length, alignRecords)) * 2 * MERGE_PROPOSAL_BYTES;
+    if (run > maxRun || info.length <= run * (cores - 1) ||
+        std::max<uint64_t>(recordsBytes + UB_BLOCK_BYTES, GM_MERGE_UB_BYTES) > ubSize - SDK_RESERVED_UB_BYTES) {
+        return;
+    }
+    info.mode = MERGE_GM_MODE;
+    info.alignedLength = run;
+    info.coresPerRow = cores;
+    info.tileCount = cores;
+    info.mergeGroupSpan = run;
+    info.mergeBlockDim = cores * info.rows;
+    info.packedLocalRuns = true;
+}
+
 uint64_t ComputeWorkspaceSize(const SortTileInfo& info, uint32_t blockDim)
 {
     if (info.mode == MERGE_GM_MODE) {
-        return AlignUp(uint64_t(info.length), DMA_VALUE_ELEMENTS) * NATIVE_MERGE_ROW_BYTES_PER_ELEMENT *
-               (blockDim / info.coresPerRow);
+        const uint32_t rowBytes = info.packedLocalRuns ? MERGE_PROPOSAL_BYTES : NATIVE_MERGE_ROW_BYTES_PER_ELEMENT;
+        return AlignUp(uint64_t(info.length), DMA_VALUE_ELEMENTS) * rowBytes * (blockDim / info.coresPerRow);
     }
-    if (info.mode == MERGE_STREAM_MODE && info.length <= STREAM_SINGLE_RUN_AXIS_LIMIT) {
+    if (info.mode == MERGE_STREAM_MODE && UseSingleRun(info)) {
         return 0;
     }
-    if (info.mode == MERGE_STREAM_MODE && info.length <= STREAM_NATIVE_AXIS_LIMIT) {
-        return AlignUp(uint64_t(info.length), DMA_VALUE_ELEMENTS) * NATIVE_MERGE_ROW_BYTES_PER_ELEMENT * blockDim;
-    }
     if (info.mode == MERGE_STREAM_MODE) {
-        return uint64_t(info.alignedLength) * STREAM_MERGE_RUNS * (MERGE_PROPOSAL_BYTES + INDEX_BYTES) * blockDim;
+        const uint32_t recordBytes = info.length == STREAM_NATIVE_AXIS_LIMIT ? MERGE_PROPOSAL_BYTES :
+                                                                               MERGE_PROPOSAL_BYTES + INDEX_BYTES;
+        return uint64_t(info.alignedLength) * STREAM_MERGE_RUNS * recordBytes * blockDim;
     }
     if (info.mode != MULTI_BLOCK_MODE) {
         return 0;
@@ -416,22 +563,190 @@ uint64_t ComputeWorkspaceSize(const SortTileInfo& info, uint32_t blockDim)
     return ComputeRowWorkspaceSize(info, info.coresPerRow) * (blockDim / info.coresPerRow);
 }
 
-uint32_t SelectTilingKey(const SortTileInfo& info)
+uint32_t ComputePackedUbBytes(const SortTileInfo& info)
 {
-    // SingleRun 和 Native Stream 共用调度与缓冲规划，通过不同编译入口分发。
-    if (info.mode == MERGE_STREAM_MODE && info.length > STREAM_SINGLE_RUN_AXIS_LIMIT) {
-        return MERGE_STREAM_NATIVE_MODE;
+    constexpr uint32_t recordAlignment = UB_BLOCK_BYTES / MERGE_PROPOSAL_BYTES;
+    if (info.mode == MERGE_GM_MODE && info.coresPerRow >= 3 && info.coresPerRow <= MERGE_LIST_COUNT && info.rows >= 5 &&
+        info.length > COMPACT_MERGE_LIMIT && info.length <= STREAM_NATIVE_AXIS_LIMIT) {
+        const uint32_t bytes = AlignUp(info.length, recordAlignment) * (2 * MERGE_PROPOSAL_BYTES) + UB_BLOCK_BYTES;
+        if (bytes > GM_MERGE_UB_BYTES && bytes <= info.ubBudget) {
+            return bytes;
+        }
     }
-    return info.mode;
+    return 0;
 }
 
-ge::graphStatus SaveTilingData(gert::TilingContext* context, const SortTileInfo& info)
+bool UseFourWindowEntry(const SortTileInfo& info, uint32_t packedUbBytes)
+{
+    const uint32_t span = info.mergeGroupSpan;
+    if (info.mode != MERGE_GM_MODE || info.packedLocalRuns || info.rows < 5 || info.coresPerRow != MERGE_LIST_COUNT ||
+        info.rowsPerCore != 1 || info.tileCount != MERGE_LIST_COUNT || span != info.alignedLength ||
+        info.length <= (MERGE_LIST_COUNT - 1) * span ||
+        info.length > (MERGE_LIST_COUNT + 1) * NATIVE_MERGE_RUN_ELEMENTS) {
+        return false;
+    }
+    const uint32_t arena = std::max(std::max(packedUbBytes, GM_MERGE_UB_BYTES) - UB_BLOCK_BYTES,
+                                    span * NATIVE_MERGE_LOCAL_BYTES_PER_ELEMENT);
+    constexpr uint32_t maxWindow = (NATIVE_MERGE_RUN_ELEMENTS - 1) / SIMD_ALIGN_ELEMENTS * SIMD_ALIGN_ELEMENTS;
+    constexpr uint32_t recordAlignment = UB_BLOCK_BYTES / MERGE_PROPOSAL_BYTES;
+    const uint32_t capacity = arena / (2 * MERGE_PROPOSAL_BYTES);
+    if (span <= maxWindow) {
+        if (span % SIMD_ALIGN_ELEMENTS != 0 || info.length <= COMPACT_MERGE_LIMIT ||
+            info.length > STREAM_NATIVE_AXIS_LIMIT || AlignUp(info.length, recordAlignment) <= capacity) {
+            return false;
+        }
+        // 整行装不下时，保留原前缀归并可用的范围。
+        const uint32_t prefix = AlignUp(info.length - capacity + MERGE_LIST_COUNT * recordAlignment, recordAlignment);
+        const uint32_t tail = info.length - (MERGE_LIST_COUNT - 1) * span;
+        return prefix >= tail || prefix > span || prefix * MERGE_LIST_COUNT > capacity;
+    }
+    // 与设备侧 useLocalRankScores 的单核分段编码条件一致。
+    const uint32_t scanLength = AlignUp(info.length, SIMD_ALIGN_ELEMENTS);
+    return span >= NATIVE_MERGE_RUN_ELEMENTS && scanLength <= UINT8_MAX * SIMD_ALIGN_ELEMENTS &&
+           uint64_t(scanLength) * VALUE_BYTES + uint64_t(span) * NATIVE_MERGE_LOCAL_BYTES_PER_ELEMENT <= arena;
+}
+
+bool UseThreePrefixEntry(const SortTileInfo& info, uint32_t packedUbBytes)
+{
+    constexpr uint32_t lanes = 3;
+    const uint32_t originalSpan = info.mergeGroupSpan;
+    if (info.mode != MERGE_GM_MODE || info.packedLocalRuns || info.rows < 5 || info.rowsPerCore != 1 ||
+        info.coresPerRow != lanes || originalSpan != info.alignedLength || originalSpan < NATIVE_MERGE_RUN_ELEMENTS ||
+        info.length > STREAM_NATIVE_AXIS_LIMIT) {
+        return false;
+    }
+    const bool longRuns = info.length > lanes * NATIVE_MERGE_RUN_ELEMENTS;
+    const uint32_t span = AlignUp((info.length + lanes - 1) / lanes,
+                                  longRuns ? SIMD_ALIGN_ELEMENTS : DMA_VALUE_ELEMENTS);
+    if ((!longRuns && (span != NATIVE_MERGE_RUN_ELEMENTS || span != originalSpan)) || span > originalSpan ||
+        info.length <= (lanes - 1) * span) {
+        return false;
+    }
+    const uint32_t arena = std::max(std::max(packedUbBytes, GM_MERGE_UB_BYTES) - UB_BLOCK_BYTES,
+                                    originalSpan * NATIVE_MERGE_LOCAL_BYTES_PER_ELEMENT);
+    const uint32_t capacity = arena / (2 * MERGE_PROPOSAL_BYTES);
+    if (info.length < capacity) {
+        return false;
+    }
+    constexpr uint32_t alignment = UB_BLOCK_BYTES / MERGE_PROPOSAL_BYTES;
+    const uint32_t prefix = AlignUp(info.length - capacity + MERGE_LIST_COUNT * alignment, alignment);
+    const uint32_t tail = info.length - (lanes - 1) * span;
+    return prefix < tail && prefix <= span && prefix < NATIVE_MERGE_RUN_ELEMENTS && prefix * lanes <= capacity;
+}
+
+void PreferFourWindowForLongRows(SortTileInfo& info)
+{
+    constexpr uint32_t lowerLength = MERGE_LIST_COUNT * (NATIVE_MERGE_RUN_ELEMENTS - 2 * SIMD_ALIGN_ELEMENTS);
+    if (info.mode != MERGE_GM_MODE || info.packedLocalRuns || info.coresPerRow != 3 ||
+        info.availableCores / info.rows < MERGE_LIST_COUNT || info.length <= lowerLength ||
+        info.length > STREAM_NATIVE_AXIS_LIMIT || UseThreePrefixEntry(info, ComputePackedUbBytes(info))) {
+        return;
+    }
+    SortTileInfo four = info;
+    four.coresPerRow = MERGE_LIST_COUNT;
+    four.tileCount = MERGE_LIST_COUNT;
+    four.mergeBlockDim = info.rows * MERGE_LIST_COUNT;
+    four.alignedLength = four.mergeGroupSpan = AlignUp((info.length + MERGE_LIST_COUNT - 1) / MERGE_LIST_COUNT,
+                                                       SIMD_ALIGN_ELEMENTS);
+    if (ComputeUbSize(four) <= info.ubBudget &&
+        ComputeWorkspaceSize(four, four.mergeBlockDim) == ComputeWorkspaceSize(info, info.mergeBlockDim) &&
+        UseFourWindowEntry(four, ComputePackedUbBytes(four))) {
+        info = four;
+    }
+}
+
+bool UseThreeWholeEntry(const SortTileInfo& info, uint32_t packedUbBytes)
+{
+    constexpr uint32_t lanes = MERGE_LIST_COUNT - 1;
+    constexpr uint32_t maxRun = (NATIVE_MERGE_RUN_ELEMENTS - 1) / SIMD_ALIGN_ELEMENTS * SIMD_ALIGN_ELEMENTS;
+    const uint32_t span = info.mergeGroupSpan;
+    const bool shortFp16 = info.dtype == ge::DT_FLOAT16 && info.rows < 5 && info.length <= STREAM_SINGLE_RUN_AXIS_LIMIT;
+    if (info.mode != MERGE_GM_MODE || info.packedLocalRuns || (!shortFp16 && info.rows < 5) || info.rowsPerCore != 1 ||
+        info.coresPerRow != lanes || info.tileCount != lanes || span != info.alignedLength || span > maxRun ||
+        span % SIMD_ALIGN_ELEMENTS != 0 || info.length <= (lanes - 1) * span ||
+        (!shortFp16 && info.length <= STREAM_SINGLE_RUN_AXIS_LIMIT)) {
+        return false;
+    }
+    const uint32_t arena = std::max(std::max(packedUbBytes, GM_MERGE_UB_BYTES) - UB_BLOCK_BYTES,
+                                    span * NATIVE_MERGE_LOCAL_BYTES_PER_ELEMENT);
+    const uint32_t records = AlignUp(info.length, UB_BLOCK_BYTES / MERGE_PROPOSAL_BYTES);
+    return uint64_t(records) * 2 * MERGE_PROPOSAL_BYTES <= arena;
+}
+
+void PreferShortFp16ThreeWhole(SortTileInfo& info)
+{
+    constexpr uint32_t lanes = MERGE_LIST_COUNT - 1;
+    if (info.mode != MERGE_GM_MODE || info.dtype != ge::DT_FLOAT16 || info.rows >= 5 || info.rowsPerCore != 1 ||
+        info.coresPerRow < lanes || info.length > STREAM_SINGLE_RUN_AXIS_LIMIT) {
+        return;
+    }
+    SortTileInfo three = info;
+    three.coresPerRow = three.tileCount = lanes;
+    three.mergeBlockDim = info.rows * lanes;
+    three.alignedLength = three.mergeGroupSpan = AlignUp((info.length + lanes - 1) / lanes, SIMD_ALIGN_ELEMENTS);
+    if (ComputeUbSize(three) <= info.ubBudget && UseThreeWholeEntry(three, ComputePackedUbBytes(three))) {
+        info = three;
+    }
+}
+
+uint32_t GetThreeShortPrefixSpan(const SortTileInfo& info, uint32_t packedUbBytes)
+{
+    constexpr uint32_t lanes = MERGE_LIST_COUNT - 1;
+    constexpr uint32_t alignment = UB_BLOCK_BYTES / MERGE_PROPOSAL_BYTES;
+    const uint32_t originalSpan = info.mergeGroupSpan;
+    if (info.dtype != ge::DT_BF16 || info.mode != MERGE_GM_MODE || info.packedLocalRuns || info.rows < 5 ||
+        info.rowsPerCore != 1 || info.coresPerRow != lanes || info.tileCount != lanes ||
+        originalSpan != info.alignedLength || originalSpan > NATIVE_MERGE_RUN_ELEMENTS ||
+        info.length <= COMPACT_MERGE_LIMIT || info.length > lanes * NATIVE_MERGE_RUN_ELEMENTS) {
+        return 0;
+    }
+    // The local sort keeps its original UB layout. Only the valid length of each run changes.
+    const uint32_t span = originalSpan == NATIVE_MERGE_RUN_ELEMENTS ?
+                              AlignUp((info.length + lanes - 1) / lanes, DMA_VALUE_ELEMENTS) :
+                              originalSpan;
+    if (span >= NATIVE_MERGE_RUN_ELEMENTS || info.length <= (lanes - 1) * span) {
+        return 0;
+    }
+    const uint32_t arena = std::max(std::max(packedUbBytes, GM_MERGE_UB_BYTES) - UB_BLOCK_BYTES,
+                                    info.alignedLength * NATIVE_MERGE_LOCAL_BYTES_PER_ELEMENT);
+    const uint32_t capacity = arena / (2 * MERGE_PROPOSAL_BYTES);
+    if (info.length < capacity || AlignUp(info.length, alignment) <= capacity) {
+        return 0;
+    }
+    const uint32_t prefix = AlignUp(info.length - capacity + MERGE_LIST_COUNT * alignment, alignment);
+    return prefix < info.length - (lanes - 1) * span && prefix <= span && prefix * lanes <= capacity ? span : 0;
+}
+
+uint32_t SelectTilingKey(SortTileInfo& info, uint32_t packedUbBytes)
+{
+    // SingleRun 和 Native Stream 共用调度与缓冲规划，通过不同编译入口分发。
+    if (info.mode == MERGE_STREAM_MODE && !UseSingleRun(info)) {
+        return MERGE_STREAM_NATIVE_MODE;
+    }
+    if (UseThreeWholeEntry(info, packedUbBytes)) {
+        return MERGE_GM_THREE_WHOLE_MODE;
+    }
+    if (UseThreePrefixEntry(info, packedUbBytes)) {
+        return MERGE_GM_THREE_PREFIX_MODE;
+    }
+    const uint32_t shortPrefixSpan = GetThreeShortPrefixSpan(info, packedUbBytes);
+    if (shortPrefixSpan != 0) {
+        info.mergeGroupSpan = shortPrefixSpan;
+        return MERGE_GM_THREE_SHORT_PREFIX_MODE;
+    }
+    return UseFourWindowEntry(info, packedUbBytes) ? MERGE_GM_FOUR_WINDOW_MODE : info.mode;
+}
+
+ge::graphStatus SaveTilingData(gert::TilingContext* context, const SortTileInfo& info, uint32_t packedUbBytes,
+                               uint32_t threeRunFlag)
 {
     SortWithIndexTilingDataA2 data;
     data.set_rows(info.rows);
     data.set_length(info.length);
     data.set_alignedLength(info.alignedLength);
-    data.set_descending(static_cast<uint32_t>(info.descending));
+    const uint32_t localRunsFlag = info.packedLocalRuns ? GM_MERGE_LOCAL_RUNS_FLAG : 0;
+    data.set_descending(static_cast<uint32_t>(info.descending) | (packedUbBytes << GM_MERGE_UB_SHIFT) | localRunsFlag |
+                        threeRunFlag);
     data.set_tileCount(info.tileCount);
     data.set_localFanout(info.coresPerRow);
     data.set_mergeGroupSpan(info.mergeGroupSpan);
@@ -457,6 +772,7 @@ static ge::graphStatus TilingSortWithIndexA2(gert::TilingContext* context)
         return ge::GRAPH_FAILED;
     }
     info.availableCores = compileInfo->core_num;
+    info.ubBudget = compileInfo->ub_size > SDK_RESERVED_UB_BYTES ? compileInfo->ub_size - SDK_RESERVED_UB_BYTES : 0;
     SelectSortMode(info);
     if (info.mode == MULTI_BLOCK_MODE) {
         SelectRadixTile(info, compileInfo->core_num, compileInfo->ub_size);
@@ -468,31 +784,47 @@ static ge::graphStatus TilingSortWithIndexA2(gert::TilingContext* context)
     if (info.mode == MERGE_GM_MODE) {
         SelectGmMergePlan(info, compileInfo->core_num, compileInfo->ub_size);
     }
+    // 每行只能分到一个核时，四段流式归并无需组内发布和汇合。
+    const bool oneCorePerRow = compileInfo->core_num / info.rows <= 1;
     if (info.mode == MERGE_STREAM_MODE && info.length <= STREAM_NATIVE_AXIS_LIMIT) {
         // 每段独立限制排序长度；尾段仅将有效数据按 Sort32 对齐，不补齐到完整段长。
-        info.alignedLength = info.length <= STREAM_SINGLE_RUN_AXIS_LIMIT ? AlignUp(info.length, SIMD_ALIGN_ELEMENTS) :
-                                                                           NATIVE_MERGE_RUN_ELEMENTS;
+        const uint32_t singleRunAlign = UseFineCompact(info) ? MERGE_SORT_RUN_ELEMENTS : SIMD_ALIGN_ELEMENTS;
+        info.alignedLength = UseSingleRun(info) ? AlignUp(info.length, singleRunAlign) : NATIVE_MERGE_RUN_ELEMENTS;
         info.tileCount = (info.length + info.alignedLength - 1) / info.alignedLength;
+        if (!UseSingleRun(info) && oneCorePerRow) {
+            ComputeTileShape(info); // STREAM_NATIVE 固定四段，按实际段长申请每核缓冲。
+        }
         // 流式归并按核分配完整行，各核独立处理。
         info.mergeGroupSpan = info.length;
         info.rowsPerCore = static_cast<uint32_t>((uint64_t(info.rows) + compileInfo->core_num - 1) /
                                                  compileInfo->core_num);
     }
     SelectSmallRowBatch(info, compileInfo->core_num, compileInfo->ub_size);
-    if (info.mode == MERGE_STREAM_MODE && info.length > STREAM_SINGLE_RUN_AXIS_LIMIT &&
-        info.length <= STREAM_NATIVE_AXIS_LIMIT) {
+    if (info.mode == MERGE_STREAM_MODE && !UseSingleRun(info) && info.length <= STREAM_NATIVE_AXIS_LIMIT &&
+        !oneCorePerRow) {
         // key 8 使用独立编译入口；保留已选定的行、核及 workspace 方案，避免重复规划改变调度。
         info.mergeBlockDim = ComputeBlockDim(info, compileInfo->core_num);
         info.mode = MERGE_GM_MODE;
     }
+    PreferCooperativeSingleRun(info, compileInfo->core_num, compileInfo->ub_size);
+    PreferFourWindowForLongRows(info);
+    PreferShortFp16ThreeWhole(info);
     if (info.alignedLength == 0 || info.coresPerRow == 0 || compileInfo->ub_size <= SDK_RESERVED_UB_BYTES ||
         ComputeUbSize(info) > compileInfo->ub_size - SDK_RESERVED_UB_BYTES) {
         return ge::GRAPH_FAILED;
     }
-    if (SaveTilingData(context, info) != ge::GRAPH_SUCCESS) {
+    const uint32_t packedUbBytes = ComputePackedUbBytes(info);
+    const uint32_t tilingKey = SelectTilingKey(info, packedUbBytes);
+    uint32_t threeRunFlag = 0;
+    if (tilingKey == MERGE_GM_THREE_WHOLE_MODE) {
+        threeRunFlag = GM_MERGE_THREE_WHOLE_FLAG;
+    } else if (tilingKey == MERGE_GM_THREE_SHORT_PREFIX_MODE) {
+        threeRunFlag = GM_MERGE_THREE_SHORT_PREFIX_FLAG;
+    }
+    if (SaveTilingData(context, info, packedUbBytes, threeRunFlag) != ge::GRAPH_SUCCESS) {
         return ge::GRAPH_FAILED;
     }
-    context->SetTilingKey(SelectTilingKey(info));
+    context->SetTilingKey(threeRunFlag == 0 ? tilingKey : MERGE_GM_MODE);
     const uint32_t blockDim = ComputeBlockDim(info, compileInfo->core_num);
     context->SetBlockDim(blockDim);
     const uint64_t userWorkspaceSize = ComputeWorkspaceSize(info, blockDim);
