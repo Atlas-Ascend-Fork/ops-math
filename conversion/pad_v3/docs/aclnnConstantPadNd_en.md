@@ -238,7 +238,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
         <td>The shape derived from the shape of self and the input pad is inconsistent with the shape of out.</td>
       </tr>
       <tr>
-        <td>An element in pad is not an even number, or the number of pad elements exceeds two dimensions of self.</td>
+        <td>The number of elements in pad is not even, or the number of pad elements exceeds twice the number of dimensions of self.</td>
       </tr>
       <tr>
         <td>The dimension of self or out is greater than 8.</td>
@@ -360,7 +360,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
   // Calculate the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
-  for (int64_t i = shape.size() - 2; i >= 0; i--) {
+  for (int64_t i = static_cast<int64_t>(shape.size()) - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 

@@ -233,7 +233,7 @@
         <td>self的shape和pad推导出的shape与out的shape不一致。</td>
       </tr>
       <tr>
-        <td>pad中元素不为偶数或超过了self维度的两倍。</td>
+        <td>pad中元素个数不为偶数或超过了self维度的两倍。</td>
       </tr>
       <tr>
         <td>self或out的维度大于8。</td>
@@ -355,7 +355,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
   // 计算连续tensor的strides
   std::vector<int64_t> strides(shape.size(), 1);
-  for (int64_t i = shape.size() - 2; i >= 0; i--) {
+  for (int64_t i = static_cast<int64_t>(shape.size()) - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
