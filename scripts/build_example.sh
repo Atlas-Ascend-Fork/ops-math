@@ -25,8 +25,8 @@ get_simulator_args() {
     return 0
   fi
   if [[ "$ENABLE_SIMULATOR" == "TRUE" ]] && [[ -n "$COMPUTE_UNIT" ]]; then
-    local chip_version=$(get_simulator_chip_version "$COMPUTE_UNIT")
-    if [[ $? -ne 0 ]]; then
+    local chip_version
+    if ! chip_version=$(get_simulator_chip_version "$COMPUTE_UNIT"); then
       exit 1
     fi
     if [[ -n "$chip_version" ]]; then
