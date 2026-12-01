@@ -77,6 +77,32 @@ TEST_F(ComplexInfershape, complex_infer_shape_broadcast)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
+TEST_F(ComplexInfershape, complex_infer_shape_broadcast_multiple_zero_dimensions)
+{
+    gert::InfershapeContextPara para("Complex",
+                                     {
+                                         {{{0, 1}, {0, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                         {{{1, 0}, {1, 0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                     },
+                                     {
+                                         {{{}, {}}, ge::DT_COMPLEX64, ge::FORMAT_ND},
+                                     });
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{0, 0}});
+}
+
+TEST_F(ComplexInfershape, complex_infer_shape_broadcast_zero_middle_dimension)
+{
+    gert::InfershapeContextPara para("Complex",
+                                     {
+                                         {{{2, 0, 1}, {2, 0, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                         {{{1, 1, 3}, {1, 1, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                     },
+                                     {
+                                         {{{}, {}}, ge::DT_COMPLEX64, ge::FORMAT_ND},
+                                     });
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{2, 0, 3}});
+}
+
 // 动态维度（-1）
 TEST_F(ComplexInfershape, complex_infer_shape_dynamic)
 {

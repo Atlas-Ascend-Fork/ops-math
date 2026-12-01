@@ -40,6 +40,7 @@ protected:
     ge::graphStatus PostTiling() override;
 
 private:
+    ge::graphStatus HandleEmptyTensor();
     uint64_t tilingKey = 0;
 };
 

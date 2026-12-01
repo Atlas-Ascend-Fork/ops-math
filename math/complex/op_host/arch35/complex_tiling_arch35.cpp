@@ -12,6 +12,7 @@
  * \file complex_tiling_arch35.cpp
  * \brief complex broadcast tiling implementation
  */
+#include <algorithm>
 #include <graph/utils/type_utils.h>
 #include "op_host/math_tiling_templates_registry.h"
 #include "log/log.h"
@@ -27,10 +28,48 @@ using namespace ge;
 namespace optiling {
 
 constexpr static uint64_t COMPLEX_COMMON_TILING_PRIORITY = 0;
+static_assert(COMPLEX_TPL_SCH_MODE_ONE_DIM_ADVANCE == Ops::Base::SCH_MODE_ONE_DIM_ADVANCE,
+              "Complex static Tensor mode must match the broadcast tiling mode.");
 
 ge::graphStatus ComplexTiling::GetShapeAttrsInfo() { return ge::GRAPH_SUCCESS; }
 
 bool ComplexTiling::IsCapable() { return true; }
+
+static bool IsValidBroadcast(const gert::Shape& real, const gert::Shape& imag, const gert::Shape& out)
+{
+    const size_t realRank = real.GetDimNum();
+    const size_t imagRank = imag.GetDimNum();
+    const size_t rank = out.GetDimNum();
+    if (rank > BROADCAST_MAX_DIMS || rank != std::max(realRank, imagRank)) {
+        return false;
+    }
+    const size_t realOffset = rank - realRank;
+    const size_t imagOffset = rank - imagRank;
+    for (size_t i = 0; i < rank; ++i) {
+        const int64_t realDim = i < realOffset ? 1 : real.GetDim(i - realOffset);
+        const int64_t imagDim = i < imagOffset ? 1 : imag.GetDim(i - imagOffset);
+        // A singleton broadcasts to the other dimension, including 0.
+        if (realDim < 0 || imagDim < 0 || (realDim != imagDim && realDim != 1 && imagDim != 1) ||
+            out.GetDim(i) != (realDim == 1 ? imagDim : realDim)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+ge::graphStatus ComplexTiling::HandleEmptyTensor()
+{
+    // GetTilingData<T>() validates capacity and sets the serialized size to sizeof(T).
+    auto* emptyTiling = context_->GetTilingData<ComplexEmptyTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, emptyTiling);
+    auto* workspace = context_->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, workspace);
+    emptyTiling->numel = 0;
+    workspace[0] = 0;
+    context_->SetBlockDim(1);
+    tilingKey = GET_TPL_TILING_KEY(COMPLEX_TPL_SCH_MODE_EMPTY);
+    return ge::GRAPH_SUCCESS;
+}
 
 ge::graphStatus ComplexTiling::DoOpTiling()
 {
@@ -39,24 +78,60 @@ ge::graphStatus ComplexTiling::DoOpTiling()
         OP_LOGE_WITH_INVALID_INPUT(context_->GetNodeName(), "output");
         return ge::GRAPH_FAILED;
     }
-    ge::DataType outputDtype = outputDesc->GetDataType();
-
-    ge::graphStatus ret = ge::GRAPH_SUCCESS;
-    if (outputDtype == ge::DT_COMPLEX64) {
-        BroadcastBaseTiling<ComplexOp::ComplexBrcDag<complex64, float>::OpDag> brcBaseTiling(context_);
-        ret = brcBaseTiling.DoTiling();
-        tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
-    } else if (outputDtype == ge::DT_COMPLEX32) {
-        BroadcastBaseTiling<ComplexOp::ComplexBrcDag<complex32, half>::OpDag> brcBaseTiling(context_);
-        ret = brcBaseTiling.DoTiling();
-        tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
-    } else {
+    const ge::DataType outputDtype = outputDesc->GetDataType();
+    if (outputDtype != ge::DT_COMPLEX64 && outputDtype != ge::DT_COMPLEX32) {
         OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "output", ge::TypeUtils::DataTypeToSerialString(outputDtype),
                                   "COMPLEX64, COMPLEX32");
         return ge::GRAPH_FAILED;
     }
 
-    return ret;
+    const auto* realDesc = context_->GetInputDesc(0);
+    const auto* imagDesc = context_->GetInputDesc(1);
+    const auto* real = context_->GetInputShape(0);
+    const auto* imag = context_->GetInputShape(1);
+    const auto* output = context_->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, realDesc);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, imagDesc);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, real);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, imag);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, output);
+
+    const auto inputDtype = outputDtype == ge::DT_COMPLEX64 ? ge::DT_FLOAT : ge::DT_FLOAT16;
+    if (realDesc->GetDataType() != inputDtype || imagDesc->GetDataType() != inputDtype) {
+        OP_LOGE(context_->GetNodeName(), "Input dtypes do not match the Complex output dtype.");
+        return ge::GRAPH_FAILED;
+    }
+
+    // Validate the logical broadcast result before dispatching either tiling path.
+    const auto& outputShape = output->GetShape();
+    if (!IsValidBroadcast(real->GetShape(), imag->GetShape(), outputShape)) {
+        OP_LOGE(context_->GetNodeName(), "Complex requires input ranks <= %llu and an output shape matching broadcast.",
+                static_cast<unsigned long long>(BROADCAST_MAX_DIMS));
+        return ge::GRAPH_FAILED;
+    }
+    for (size_t i = 0; i < outputShape.GetDimNum(); ++i) {
+        if (outputShape.GetDim(i) == 0) {
+            return HandleEmptyTensor();
+        }
+    }
+
+    if (outputDtype == ge::DT_COMPLEX64) {
+        BroadcastBaseTiling<ComplexOp::ComplexBrcDag<complex64, float>::OpDag> brcBaseTiling(context_);
+        const auto ret = brcBaseTiling.DoTiling();
+        if (ret != ge::GRAPH_SUCCESS) {
+            return ret;
+        }
+        tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
+    } else {
+        BroadcastBaseTiling<ComplexOp::ComplexBrcDag<complex32, half>::OpDag> brcBaseTiling(context_);
+        const auto ret = brcBaseTiling.DoTiling();
+        if (ret != ge::GRAPH_SUCCESS) {
+            return ret;
+        }
+        tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
+    }
+
+    return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus ComplexTiling::DoLibApiTiling() { return ge::GRAPH_SUCCESS; }
