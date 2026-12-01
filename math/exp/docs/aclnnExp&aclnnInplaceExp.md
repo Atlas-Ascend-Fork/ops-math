@@ -360,6 +360,8 @@ aclnnStatus aclnnInplaceExp(
 
 - 确定性计算：aclnnExp&aclnnInplaceExp默认确定性实现。
 
+- 当self与out的数据类型不同时，计算在self的数据类型域内完成，再将结果转换为out的数据类型。因此当e^self超出self数据类型可表示的范围时，即使out的数据类型可表示该结果，输出也为+inf。
+
 ## 调用示例
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
