@@ -113,7 +113,7 @@ aclnnStatus aclnnReplicationPad2d(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output result after padding.</td>
-      <td>Except for the last dimension to be padded, the output shape must be consistent with that of self. The value of the last dimension of out equals the value of the last dimension of self plus the first two values of padding.</td>
+      <td>Except for the last two dimensions to be padded, the output shape must be consistent with that of self. The value of the second-to-last dimension of out equals the value of the second-to-last dimension of self plus the last two values of padding, and the value of the last dimension of out equals the value of the last dimension of self plus the first two values of padding.</td>
       <td>Same as self</td>
       <td>ND</td>
       <td>Dimensions are the same as those of self.</td>
@@ -293,7 +293,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
     // Calculate the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
-    for (int64_t i = shape.size() - 2; i >= 0; i--) {
+    for (int64_t i = static_cast<int64_t>(shape.size()) - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 

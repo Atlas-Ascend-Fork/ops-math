@@ -116,7 +116,7 @@ aclnnStatus aclnnDiag(
       <td class="tg-0pky">-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">(aclOpExecutor**)</td>
+      <td class="tg-0pky">executor (aclOpExecutor**)</td>
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">Returns the op executor, which contains the operator computation flow.</td>
       <td class="tg-0pky">-</td>
@@ -267,7 +267,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
   // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
-  for (int64_t i = shape.size() - 2; i >= 0; i--) {
+  for (int64_t i = static_cast<int64_t>(shape.size()) - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
