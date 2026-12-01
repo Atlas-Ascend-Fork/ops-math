@@ -22,9 +22,15 @@ static ge::graphStatus InferShape4Bias(gert::InferShapeContext* context)
     OP_LOGD(context->GetNodeName(), "Begin to do InferShape4Bias");
 
     const gert::Shape* xShape = context->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
+    if (xShape == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x");
+        return ge::GRAPH_FAILED;
+    }
     gert::Shape* yShape = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    if (yShape == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y");
+        return ge::GRAPH_FAILED;
+    }
     if (xShape->GetDimNum() == 0) {
         yShape->SetDimNum(0);
         return ge::GRAPH_SUCCESS;
