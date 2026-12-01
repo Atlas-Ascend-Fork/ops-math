@@ -120,7 +120,7 @@ int main()
     float alphaValue = 1.2f;
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_FLOAT, selfDeviceAddr, self);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for self failed. ERROR: %d\n", ret); return ret);
     // 创建other aclScalar
     aclScalar* rawOther = aclCreateScalar(&otherValue, aclDataType::ACL_FLOAT);
     CHECK_RET(rawOther != nullptr, LOG_PRINT("aclCreate failed.\n"); return ACL_ERROR_FAILURE);
@@ -131,7 +131,7 @@ int main()
     alpha.reset(rawAlpha);
     // 创建out aclTensor
     ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_FLOAT, outDeviceAddr, out);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for out failed. ERROR: %d\n", ret); return ret);
 
     aclTensor* selfTensor = self.get();
     aclTensor* outTensor = out.get();

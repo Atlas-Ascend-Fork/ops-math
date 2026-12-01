@@ -237,6 +237,12 @@ int ExecuteGraph(Graph& graph, std::vector<ge::Tensor>& input, std::vector<ge::T
     std::map<AscendString, AscendString> graph_options = {};
     uint32_t graph_id = 0;
     Status ret = session->AddGraph(graph_id, graph, graph_options);
+    if (ret != SUCCESS) {
+        printf("%s - ERROR - [XIR]: Add graph to session failed\n", GetTime().c_str());
+        delete session;
+        ge::GEFinalize();
+        return FAILED;
+    }
 
     LOG_PRINT("%s - INFO - [XIR]: Session add ir compute graph to ir session success\n", GetTime().c_str());
     LOG_PRINT("%s - INFO - [XIR]: dump graph to txt\n", GetTime().c_str());

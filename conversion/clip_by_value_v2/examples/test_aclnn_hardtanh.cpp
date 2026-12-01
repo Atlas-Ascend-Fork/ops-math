@@ -118,7 +118,7 @@ int main()
     float clipValueMaxValue = 2.4;
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_FLOAT, selfDeviceAddr, self);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for self failed. ERROR: %d\n", ret); return ret);
     // 创建clipValueMin aclScalar
     ScalarPtr clipValueMin(nullptr, &aclDestroyScalar);
     aclScalar* rawMin = aclCreateScalar(&clipValueMinValue, aclDataType::ACL_FLOAT);
@@ -131,7 +131,7 @@ int main()
     clipValueMax.reset(rawMax);
     // 创建out aclTensor
     ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_FLOAT, outDeviceAddr, out);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for out failed. ERROR: %d\n", ret); return ret);
 
     // aclnnHardtanh接口调用示例
     // 3. 调用CANN算子库API

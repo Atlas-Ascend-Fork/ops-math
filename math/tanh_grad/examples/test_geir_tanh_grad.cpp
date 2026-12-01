@@ -212,7 +212,7 @@ int main(int argc, char* argv[])
     std::vector<Operator> inputs{};
     std::vector<Operator> outputs{};
 
-    DataType inDtype = DT_DOUBLE;
+    DataType inDtype = DT_FLOAT;
 
     ret = CreateOppInGraph(inDtype, input, inputs, outputs, graph);
     if (ret != SUCCESS) {

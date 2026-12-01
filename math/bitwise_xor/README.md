@@ -75,5 +75,5 @@
 | ---------------- | --------------------------- |----------------------------------------------------------------------------|
 | aclnn接口  | [test_aclnn_bitwise_xor_scalar](examples/test_aclnn_bitwise_xor_scalar.cpp) | 通过[aclnnBitwiseXorScalar](docs/aclnnBitwiseXorScalar&aclnnInplaceBitwiseXorScalar.md)接口方式调用BitwiseXor算子。 |
 | aclnn接口  | [test_aclnn_bitwise_xor_tensor](examples/test_aclnn_bitwise_xor_tensor.cpp) | 通过[aclnnBitwiseXorTensor](docs/aclnnBitwiseXorTensor&aclnnInplaceBitwiseXorTensor.md)接口方式调用BitwiseXor算子。 |
-| aclnn接口  | [test_aclnn_inplace_bitwise_xor_scalar](examples/test_aclnn_inplace_bitwise_xor_scalar.cpp) | 通过[aclnnInplaceBitwiseXorScalar](docs/aclnnBitwiseXorScalar&aclnnInplaceBitwiseXorScalar.md)接口方式调用BitwiseXor算子。 |
-| aclnn接口  | [test_aclnn_inplace_bitwise_xor_tensor](examples/test_aclnn_inplace_bitwise_xor_tensor.cpp) | 通过[aclnnInplaceBitwiseXorTensor](docs/aclnnBitwiseXorTensor&aclnnInplaceBitwiseXorTensor.md)接口方式调用BitwiseXor算子。 |
+| aclnn接口  | [test_aclnn_inplace_bitwise_xor_scalar](examples/test_aclnn_inplace_bitwise_xor_scalar.cpp) | 通过[aclnnInplaceBitwiseXorScalar](docs/aclnnBitwiseXorScalar&aclnnInplaceBitwiseXorScalar.md#aclnninplacebitwisexorscalar)接口方式调用BitwiseXor算子。 |
+| aclnn接口  | [test_aclnn_inplace_bitwise_xor_tensor](examples/test_aclnn_inplace_bitwise_xor_tensor.cpp) | 通过[aclnnInplaceBitwiseXorTensor](docs/aclnnBitwiseXorTensor&aclnnInplaceBitwiseXorTensor.md#aclnninplacebitwisexortensor)接口方式调用BitwiseXor算子。 |

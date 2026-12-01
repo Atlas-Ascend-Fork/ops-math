@@ -113,7 +113,7 @@ int main()
     int32_t maxValue = 4;
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_INT32, selfDeviceAddr, self);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for self failed. ERROR: %d\n", ret); return ret);
     // 创建max aclScalar
     ScalarPtr max(nullptr, &aclDestroyScalar);
     aclScalar* rawMax = aclCreateScalar(&maxValue, aclDataType::ACL_INT32);

@@ -83,6 +83,6 @@
 | aclnn接口  | [test_aclnn_bitwise_and_scalar.cpp](examples/test_aclnn_bitwise_and_scalar.cpp) | 通过[aclnnBitwiseAndScalar](docs/aclnnBitwiseAndScalar.md)接口方式调用BitwiseAndScalar算子。 |
 | aclnn接口  | [test_aclnn_bitwise_and_tensor.cpp](examples/test_aclnn_bitwise_and_tensor.cpp) | 通过[aclnnBitwiseAndTensor](docs/aclnnBitwiseAndTensor.md)接口方式调用BitwiseAndTensor算子。 |
 | aclnn接口  | [test_aclnn_bitwise_and_tensor_out.cpp](examples/test_aclnn_bitwise_and_tensor_out.cpp) | 通过[aclnnBitwiseAndTensorOut](docs/aclnnBitwiseAndTensorOut&aclnnInplaceBitwiseAndTensorOut.md)接口方式调用BitwiseAndTensorOut算子。 |
-| aclnn接口  | [test_aclnn_inplace_bitwise_and_tensor_out.cpp](examples/test_aclnn_inplace_bitwise_and_tensor_out.cpp) | 通过[aclnnInplaceBitwiseAndTensorOut](docs/aclnnBitwiseAndTensorOut&aclnnInplaceBitwiseAndTensorOut.md)接口方式调用InplaceBitwiseAndTensorOut算子。 |
+| aclnn接口  | [test_aclnn_inplace_bitwise_and_tensor_out.cpp](examples/test_aclnn_inplace_bitwise_and_tensor_out.cpp) | 通过[aclnnInplaceBitwiseAndTensorOut](docs/aclnnBitwiseAndTensorOut&aclnnInplaceBitwiseAndTensorOut.md#aclnninplacebitwiseandtensorout)接口方式调用InplaceBitwiseAndTensorOut算子。 |
 | aclnn接口  | [test_aclnn_inplace_bitwise_and_scalar.cpp](examples/test_aclnn_inplace_bitwise_and_scalar.cpp) | 通过[aclnnInplaceBitwiseAndScalar](docs/aclnnInplaceBitwiseAndScalar.md)接口方式调用InplaceBitwiseAndScalar算子。 |
 | aclnn接口  | [test_aclnn_inplace_bitwise_and_tensor.cpp](examples/test_aclnn_inplace_bitwise_and_tensor.cpp) | 通过[aclnnInplaceBitwiseAndTensor](docs/aclnnInplaceBitwiseAndTensor.md)接口方式调用InplaceBitwiseAndTensor算子。 |

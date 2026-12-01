@@ -33,6 +33,7 @@
 
 #include "nn_other.h"
 #include "../op_graph/axpy_proto.h"
+#include <cerrno>
 
 #define FAILED -1
 #define SUCCESS 0

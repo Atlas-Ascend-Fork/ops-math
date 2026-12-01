@@ -124,7 +124,7 @@ int main()
 
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, shape, aclDataType::ACL_FLOAT, selfDeviceAddr, self);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for self failed. ERROR: %d\n", ret); return ret);
     // 创建max aclScalar
     ScalarPtr max(nullptr, &aclDestroyScalar);
     aclScalar* rawMax = aclCreateScalar(&max_v, aclDataType::ACL_FLOAT);
@@ -137,7 +137,7 @@ int main()
     min.reset(rawMin);
     // 创建out aclTensor
     ret = CreateAclTensor(outHostData, shape, aclDataType::ACL_FLOAT, outDeviceAddr, out);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for out failed. ERROR: %d\n", ret); return ret);
 
     // 3. 调用CANN算子库API，需要修改为具体的API
     uint64_t workspaceSize = 0;
