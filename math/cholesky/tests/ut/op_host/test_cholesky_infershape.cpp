@@ -12,12 +12,53 @@
 
 /*!
  * \file test_cholesky_infershape.cpp
- * \brief Cholesky 算子 InferShape 推导 UT：out 与 self 同 shape，rank/方阵/末维上限与 Tiling 对称
+ * \brief Cholesky shape and shape range inference tests.
  */
 
 #include <gtest/gtest.h>
+#include <initializer_list>
+#include "base/registry/op_impl_space_registry_v2.h"
 #include "infershape_case_executor.h"
 #include "infershape_context_faker.h"
+#include "op_infer_shape_range_context_builder.h"
+
+namespace {
+void ExpectShapeRange(std::initializer_list<int64_t> minDims, std::initializer_list<int64_t> maxDims,
+                      ge::graphStatus expectedStatus, std::initializer_list<int64_t> expectedMin = {},
+                      std::initializer_list<int64_t> expectedMax = {})
+{
+    const auto registry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    ASSERT_NE(registry, nullptr);
+    const auto* opImpl = registry->GetOpImpl("Cholesky");
+    ASSERT_NE(opImpl, nullptr);
+    ASSERT_NE(opImpl->infer_shape_range, nullptr);
+
+    const gert::StorageFormat format(ge::FORMAT_ND, ge::FORMAT_ND, gert::ExpandDimsType());
+    gert::Tensor minTensor(gert::StorageShape(minDims, minDims), format, gert::TensorPlacement::kOnHost, ge::DT_DOUBLE,
+                           nullptr);
+    gert::Tensor maxTensor(gert::StorageShape(maxDims, maxDims), format, gert::TensorPlacement::kOnHost, ge::DT_DOUBLE,
+                           nullptr);
+    gert::Range<gert::Tensor> inputRange(&minTensor, &maxTensor);
+    gert::OpInferShapeRangeContextBuilder builder;
+    builder.OpType("Cholesky").OpName("Cholesky");
+    builder.IONum(1, 1);
+    builder.OutputTensorDesc(0, ge::DT_DOUBLE, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.InputTensorsRange({&inputRange});
+    auto holder = builder.Build();
+    auto* context = holder.GetContext();
+    ASSERT_NE(context, nullptr);
+    ASSERT_EQ(opImpl->infer_shape_range(context), expectedStatus);
+    if (expectedStatus != ge::GRAPH_SUCCESS) {
+        return;
+    }
+    const auto* outputRange = context->GetOutputShapeRange(0);
+    ASSERT_NE(outputRange, nullptr);
+    ASSERT_NE(outputRange->GetMin(), nullptr);
+    ASSERT_NE(outputRange->GetMax(), nullptr);
+    EXPECT_EQ(*outputRange->GetMin(), gert::Shape(expectedMin));
+    EXPECT_EQ(*outputRange->GetMax(), gert::Shape(expectedMax));
+}
+} // namespace
 
 class CholeskyInfershape : public testing::Test {};
 
@@ -135,7 +176,15 @@ TEST_F(CholeskyInfershape, cholesky_infershape_unknown_row_dim)
                                             {
                                                 {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                             });
-    std::vector<std::vector<int64_t>> expectOutputShape = {{-1, 4}};
+    std::vector<std::vector<int64_t>> expectOutputShape = {{4, 4}};
+    ExecuteTestCase(contextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST_F(CholeskyInfershape, cholesky_infershape_unknown_column_dim)
+{
+    gert::InfershapeContextPara contextPara("Cholesky", {{{{2, -1}, {2, -1}}, ge::DT_DOUBLE, ge::FORMAT_ND}},
+                                            {{{{}, {}}, ge::DT_DOUBLE, ge::FORMAT_ND}});
+    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 2}};
     ExecuteTestCase(contextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
@@ -235,4 +284,26 @@ TEST_F(CholeskyInfershape, cholesky_infershape_failed_empty_last_dim_over_upper_
                                                 {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                             });
     ExecuteTestCase(contextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(CholeskyInfershape, cholesky_shape_range_one_dynamic_matrix_axis)
+{
+    ExpectShapeRange({2, 0}, {2, 2}, ge::GRAPH_SUCCESS, {2, 2}, {2, 2});
+    ExpectShapeRange({0, 2}, {2, 2}, ge::GRAPH_SUCCESS, {2, 2}, {2, 2});
+}
+
+TEST_F(CholeskyInfershape, cholesky_shape_range_intersects_matrix_axes_and_keeps_batch)
+{
+    ExpectShapeRange({1, 2, 4}, {3, 5, 6}, ge::GRAPH_SUCCESS, {1, 4, 4}, {3, 5, 5});
+}
+
+TEST_F(CholeskyInfershape, cholesky_shape_range_unbounded_axis)
+{
+    ExpectShapeRange({0, 4}, {-1, 6}, ge::GRAPH_SUCCESS, {4, 4}, {6, 6});
+    ExpectShapeRange({0, 0}, {-1, -1}, ge::GRAPH_SUCCESS, {0, 0}, {-1, -1});
+}
+
+TEST_F(CholeskyInfershape, cholesky_shape_range_rejects_disjoint_matrix_axes)
+{
+    ExpectShapeRange({2, 3}, {2, 4}, ge::GRAPH_FAILED);
 }

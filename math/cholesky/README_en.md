@@ -76,6 +76,8 @@ English | [简体中文](./README.md)
 
 ## Invocation Description
 
+Graph mode is supported only by the AI CPU implementation.
+
 | Invocation Method | Sample Code                                                                   | Description                                                             |
 |--------------|------------------------------------------------------------------------|----------------------------------------------------------------|
 | aclnn API | [test_aclnn_linalg_cholesky](./examples/test_aclnn_linalg_cholesky.cpp) | Invokes the Cholesky operator through the [aclnnLinalgCholesky](./docs/aclnnLinalgCholesky_en.md) API.    |

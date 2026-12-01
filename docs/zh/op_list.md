@@ -522,8 +522,8 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>√</td>
-    <td>AI Core</td>
+    <td>√（仅AI CPU）</td>
+    <td>AI Core（aclnn）/ AI CPU（图模式）</td>
     <td>计算一个或多个实数对称正定矩阵的Cholesky分解。</td>
   </tr>
   <tr>

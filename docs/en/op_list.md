@@ -524,8 +524,8 @@ All operator categories and operators provided by the project are as follows:
     <td> </td>
     <td> </td>
     <td> </td>
-    <td> </td>
-    <td> </td>
+    <td>√ (AI CPU only)</td>
+    <td>AI Core (aclnn) / AI CPU (graph mode)</td>
     <td> </td>
   </tr>
   <tr>
