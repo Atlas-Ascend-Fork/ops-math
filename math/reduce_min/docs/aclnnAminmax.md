@@ -88,7 +88,7 @@ aclrtStream    stream)
         <td>dim</td>
         <td>输入</td>
         <td>指定要缩减的维度。</td>
-        <td>范围[-self.dim(), self.dim() - 1]。</td>
+        <td>范围[-self.dim(), self.dim() - 1]；self为0维标量时取值为-1或0。为空数组时不执行归约，输出shape与self一致，keepDim不生效。含重复元素时按集合去重后归约，如[1, 1]等价于[1]。</td>
         <td>INT64</td>
         <td>-</td>
         <td>-</td>
@@ -172,7 +172,7 @@ aclrtStream    stream)
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>传入的self、dim、minOut或maxOut是空指针。</td>
+        <td>传入的self、dim、minOut或maxOut是空指针，或多轴场景下dim中任一元素超出范围。</td>
       </tr>
       <tr>
         <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
@@ -186,7 +186,7 @@ aclrtStream    stream)
         <td>self、minOut或maxOut的shape超过8维。</td>
       </tr>
       <tr>
-        <td>dim超出范围。</td>
+        <td>单轴场景下dim超出范围。</td>
       </tr>
       <tr>
         <td>dim个数等于1且self中该dim轴对应的shape为0。</td>
@@ -244,6 +244,8 @@ aclrtStream    stream)
 
 - 确定性计算：
   - aclnnAminmax默认确定性实现。
+
+- NaN传播：self中参与归约的元素包含NaN时，minOut和maxOut对应位置的结果为NaN（与torch.amin/amax一致）。
 
 ## 调用示例
 
