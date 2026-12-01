@@ -9,21 +9,20 @@
  * - Li Wen <@liwenkkklll>
  * - Su Tonghua <@sutonghua>
  *
- * This program is free software: you can redistribute it and/or modify it.
- * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
- * You may not use this file except in compliance with the License.
- * See the LICENSE file at the root of the repository for the full text of the License.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
  * \file trunc_v2_proto.h
  * \brief
  */
-#ifndef OPS_OP_PROTO_INC_DIV_H_
-#define OPS_OP_PROTO_INC_DIV_H_
+#ifndef OPS_MATH_EXPERIMENTAL_TRUNC_V2_PROTO_H_
+#define OPS_MATH_EXPERIMENTAL_TRUNC_V2_PROTO_H_
 
 #include "graph/operator_reg.h"
 #include "graph/types.h"
@@ -47,4 +46,4 @@ REG_OP(TruncV2)
 
 } // namespace ge
 
-#endif // OPS_OP_PROTO_INC_TruncV2_H_
+#endif // OPS_MATH_EXPERIMENTAL_TRUNC_V2_PROTO_H_
