@@ -32,9 +32,11 @@ private:
 
     static constexpr uint32_t CONST2 = 2;
     static constexpr uint32_t CONST3 = 3;
-    static constexpr uint32_t CONST4 = 4;
-    static constexpr uint32_t CONST5 = 5;
     static constexpr int32_t SYMMETRIC_CUT_LAST_DIM_BRANCH = 32010;
+    static constexpr uint32_t BLK_ELEMS = UB_BLOCK / sizeof(T);
+    // 尾轴(切分轴)候选输出位置的专用槽位: 前置轴按轴号占用 0..mDim-2 槽，尾轴固定占末槽，
+    // 二者不重叠，因此 dimNum 最大可支持到 PAD_MAX_DIMS_NUM(8)
+    static constexpr uint32_t UB_IDX_SLOT = PAD_MAX_DIMS_NUM - 1;
 
     struct outIdxAndTimes {
         uint64_t outIdx[CONST3]{0};
@@ -52,7 +54,6 @@ private:
     const PadACTilingData* tilingData_ = nullptr;
 
     uint64_t inIndex_[PAD_MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
-    uint64_t outIndex_[PAD_MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
 
     uint32_t leftUbCopyLen_{0};
     uint32_t rightUbCopyLen_{0};
@@ -81,8 +82,16 @@ private:
 
     uint8_t mode{0};
 
-    uint64_t originRightPad{0};
-    uint64_t originRightStartIndex{0};
+    // 尾轴右 pad，可为负(右裁剪)；originRightStartIndex 为第一个产生右镜像输出的输入下标
+    int64_t originRightPad{0};
+    int64_t originRightStartIndex{0};
+    // 尾轴 tile 内"恒等拷出"的可见区间(负 pad 裁剪后仍在输出内的部分):
+    // 输出坐标起点 ubVisOutIdx_，UB 内元素偏移 ubVisOff_，长度 ubVisLen_，
+    // 其中 ubHeadLen_ 为起点非 32B 对齐、需先经向量搬到暂存区的头部长度
+    uint64_t ubVisOutIdx_{0};
+    uint32_t ubVisOff_{0};
+    uint32_t ubVisLen_{0};
+    uint32_t ubHeadLen_{0};
 
 public:
     __aicore__ inline KernelPadMirrorWithHugeWidth(TPipe* pipe, const PadACTilingData* tilingData)
@@ -127,8 +136,15 @@ public:
 
         factorOfmUbAxis = CeilDiv(tilingData_->inShape[mUbAxis], mUbFactor);
 
-        originRightPad = tilingData_->outShape[mUbAxis] - tilingData_->leftPad[mUbAxis] - tilingData_->inShape[mUbAxis];
-        originRightStartIndex = tilingData_->inShape[mUbAxis] - originRightPad - (!mode);
+        // rightPad 不在 tilingData 中，由 outShape - leftPad - inShape 反推；
+        // 全程按有符号运算，负 pad(裁剪)时不会被无符号回绕当成巨值
+        const int64_t inShapeUb = static_cast<int64_t>(tilingData_->inShape[mUbAxis]);
+        const int64_t leftPadUb = tilingData_->leftPad[mUbAxis];
+        originRightPad = static_cast<int64_t>(tilingData_->outShape[mUbAxis]) - leftPadUb - inShapeUb;
+        originRightStartIndex = inShapeUb - originRightPad - static_cast<int64_t>(!mode);
+        // 尾轴"恒等拷出"的可见输入区间 [visBegin, visEnd): 左裁剪抬高下界，右裁剪降低上界
+        const int64_t visBegin = (leftPadUb < 0) ? -leftPadUb : 0;
+        const int64_t visEnd = (originRightPad < 0) ? (inShapeUb + originRightPad) : inShapeUb;
 
         for (uint32_t idx = startIdx; idx < endIdx; idx++) {
             uint32_t curIdx = idx;
@@ -141,8 +157,6 @@ public:
 
                 inIndex_[i] = (i == mUbAxis ? curIdx % factor * mUbFactor : curIdx % factor);
 
-                outIndex_[i] = inIndex_[i] + tilingData_->leftPad[i];
-
                 curIdx = curIdx / factor;
 
                 inAddr += inIndex_[i] * tilingData_->inStride[i];
@@ -152,8 +166,32 @@ public:
                             mUbFactor :
                             tilingData_->inShape[mUbAxis] - inIndex_[mUbAxis]);
 
+            CalcUbAxisVisRange(visBegin, visEnd, leftPadUb);
+
             ProcessOneStep(idx - startIdx, inAddr);
         }
+    }
+
+    // 计算尾轴当前 tile 内"恒等拷出"的可见区间: UB 内起始偏移/长度、对应输出起始坐标，
+    // 以及起点未 32B 对齐时需先经向量搬到暂存区的头部长度(MTE3 要求 UB 源地址 32B 对齐)
+    __aicore__ inline void CalcUbAxisVisRange(int64_t visBegin, int64_t visEnd, int64_t leftPadUb)
+    {
+        const int64_t tileBegin = static_cast<int64_t>(inIndex_[mUbAxis]);
+        const int64_t tileEnd = tileBegin + static_cast<int64_t>(mDataLen);
+        const int64_t lo = (tileBegin > visBegin) ? tileBegin : visBegin;
+        const int64_t hi = (tileEnd < visEnd) ? tileEnd : visEnd;
+        if (hi <= lo) {
+            ubVisOff_ = 0;
+            ubVisLen_ = 0;
+            ubHeadLen_ = 0;
+            ubVisOutIdx_ = 0;
+            return;
+        }
+        ubVisOff_ = static_cast<uint32_t>(lo - tileBegin);
+        ubVisLen_ = static_cast<uint32_t>(hi - lo);
+        ubVisOutIdx_ = static_cast<uint64_t>(lo + leftPadUb);
+        const uint32_t alignedOff = CeilAlign(ubVisOff_, BLK_ELEMS);
+        ubHeadLen_ = (alignedOff > ubVisOff_) ? min(alignedOff - ubVisOff_, ubVisLen_) : 0;
     }
 
 private:
@@ -181,51 +219,47 @@ private:
         DataCopyPad(src[inStart], input_[inAddr], copyInParams, padParams);
 #endif
 
-        outIdxAndTimes outIdxCnt[CONST5];
-        uint8_t realBase = CONST5 - mDim;
+        // 前置轴按轴号占 0..mDim-2 槽、尾轴占 UB_IDX_SLOT 槽，槽位互不重叠，故支持到 PAD_MAX_DIMS_NUM 维
+        outIdxAndTimes outIdxCnt[PAD_MAX_DIMS_NUM];
 
-        if (tilingData_->leftPad[mUbAxis] == 0 || inIndex_[mUbAxis] > (tilingData_->leftPad[mUbAxis] - mode)) {
+        const int64_t leftPadUb = tilingData_->leftPad[mUbAxis];
+        const int64_t inIdxUb = static_cast<int64_t>(inIndex_[mUbAxis]);
+        const int64_t inShapeUb = static_cast<int64_t>(tilingData_->inShape[mUbAxis]);
+        const int64_t dataLen = static_cast<int64_t>(mDataLen);
+        const int64_t modeI = static_cast<int64_t>(mode);
+        const int64_t notModeI = static_cast<int64_t>(!mode);
+
+        // 尾轴左镜像区: 仅 leftPad > 0 时存在(leftPad <= 0 为左裁剪，输出侧没有左镜像区)
+        if (leftPadUb <= 0 || inIdxUb > leftPadUb - modeI) {
             leftUbCopyLen_ = 0;
             leftUbStartIdx_ = 0;
         } else {
-            leftUbStartIdx_ = (!mode && inIndex_[mUbAxis] == 0);
-            leftUbCopyLen_ = min(mDataLen, (tilingData_->leftPad[mUbAxis] - mode) - inIndex_[mUbAxis] + 1) -
-                             leftUbStartIdx_;
-            outIdxCnt[CONST4].outIdx[1] = (tilingData_->leftPad[mUbAxis] - mode) -
-                                          (inIndex_[mUbAxis] + leftUbStartIdx_ + leftUbCopyLen_ - 1);
+            leftUbStartIdx_ = static_cast<uint32_t>(!mode && inIdxUb == 0);
+            const int64_t leftSegLen = leftPadUb - modeI - inIdxUb + 1;
+            leftUbCopyLen_ = static_cast<uint32_t>(((dataLen < leftSegLen) ? dataLen : leftSegLen) -
+                                                   static_cast<int64_t>(leftUbStartIdx_));
+            outIdxCnt[UB_IDX_SLOT].outIdx[1] = static_cast<uint64_t>(
+                leftPadUb - modeI -
+                (inIdxUb + static_cast<int64_t>(leftUbStartIdx_) + static_cast<int64_t>(leftUbCopyLen_) - 1));
         }
 
-        if (originRightPad == 0 || inIndex_[mUbAxis] + mDataLen <= originRightStartIndex) {
+        // 尾轴右镜像区: 仅 rightPad > 0 时存在(rightPad <= 0 为右裁剪，输出侧没有右镜像区)
+        if (originRightPad <= 0 || inIdxUb + dataLen <= originRightStartIndex) {
             rightUbCopyLen_ = 0;
             rightUbStartIdx_ = 0;
         } else {
-            rightUbStartIdx_ = (originRightStartIndex <= inIndex_[mUbAxis]) ? 0 :
-                                                                              originRightStartIndex - inIndex_[mUbAxis];
-            rightUbCopyLen_ = mDataLen - (!mode && inIndex_[mUbAxis] + mDataLen == tilingData_->inShape[mUbAxis]) -
-                              rightUbStartIdx_;
-            outIdxCnt[CONST4].outIdx[CONST2] = CONST2 * (tilingData_->inShape[mUbAxis] - !mode) +
-                                               (tilingData_->leftPad[mUbAxis] - mode) -
-                                               (inIndex_[mUbAxis] + rightUbStartIdx_ + rightUbCopyLen_ - 1);
+            rightUbStartIdx_ = (originRightStartIndex <= inIdxUb) ?
+                                   0 :
+                                   static_cast<uint32_t>(originRightStartIndex - inIdxUb);
+            const int64_t skipLastElem = (!mode && inIdxUb + dataLen == inShapeUb) ? 1 : 0;
+            rightUbCopyLen_ = static_cast<uint32_t>(dataLen - skipLastElem - static_cast<int64_t>(rightUbStartIdx_));
+            outIdxCnt[UB_IDX_SLOT].outIdx[CONST2] = static_cast<uint64_t>(
+                CONST2 * (inShapeUb - notModeI) + leftPadUb - modeI -
+                (inIdxUb + static_cast<int64_t>(rightUbStartIdx_) + static_cast<int64_t>(rightUbCopyLen_) - 1));
         }
 
         for (uint8_t i = 0; i < mDim - 1; ++i) {
-            outIdxCnt[realBase + i].outIdx[0] = outIndex_[i] * tilingData_->outStride[i];
-            if (tilingData_->leftPad[i] != 0 && inIndex_[i] >= (!mode) &&
-                inIndex_[i] <= (tilingData_->leftPad[i] - mode)) {
-                outIdxCnt[realBase + i].outIdx[outIdxCnt[realBase + i].cnt++] = (tilingData_->leftPad[i] - mode -
-                                                                                 inIndex_[i]) *
-                                                                                tilingData_->outStride[i];
-            }
-
-            uint64_t originRightPad = tilingData_->outShape[i] - tilingData_->leftPad[i] - tilingData_->inShape[i];
-            if (originRightPad != 0 && inIndex_[i] >= (tilingData_->inShape[i] - originRightPad - (!mode)) &&
-                inIndex_[i] < (tilingData_->inShape[i] - (!mode))) {
-                outIdxCnt[realBase + i].outIdx[outIdxCnt[realBase + i].cnt++] = (CONST2 *
-                                                                                     (tilingData_->inShape[i] - !mode) +
-                                                                                 tilingData_->leftPad[i] - mode -
-                                                                                 inIndex_[i]) *
-                                                                                tilingData_->outStride[i];
-            }
+            CalcAxisOutIdx(i, outIdxCnt[i]);
         }
 
         PadOneLine(src, idx);
@@ -233,9 +267,37 @@ private:
         CopyOut(src, idx, outIdxCnt);
     }
 
+    // 计算单根前置轴的候选输出偏移(已乘 outStride)，最多 3 个: 恒等位置、左镜像位置、右镜像位置。
+    // 负 pad(裁剪)时恒等位置可能落到输出之外，必须按可见性过滤，否则会写出非法 GM 地址；
+    // 镜像位置只在对应侧 pad > 0 时存在，此时恒落在 [0, outShape) 内(host 已保证 inShape + pad >= 0)
+    __aicore__ inline void CalcAxisOutIdx(uint8_t axis, outIdxAndTimes& slot)
+    {
+        const int64_t inIdx = static_cast<int64_t>(inIndex_[axis]);
+        const int64_t lp = tilingData_->leftPad[axis];
+        const int64_t inShapeI = static_cast<int64_t>(tilingData_->inShape[axis]);
+        const int64_t outShapeI = static_cast<int64_t>(tilingData_->outShape[axis]);
+        const int64_t rp = outShapeI - lp - inShapeI;
+        const uint64_t stride = tilingData_->outStride[axis];
+        const int64_t modeI = static_cast<int64_t>(mode);
+        const int64_t notModeI = static_cast<int64_t>(!mode);
+        slot.cnt = 0;
+
+        const int64_t idOut = inIdx + lp;
+        if (idOut >= 0 && idOut < outShapeI) {
+            slot.outIdx[slot.cnt++] = static_cast<uint64_t>(idOut) * stride;
+        }
+        if (lp > 0 && inIdx >= notModeI && inIdx <= lp - modeI) {
+            slot.outIdx[slot.cnt++] = static_cast<uint64_t>(lp - modeI - inIdx) * stride;
+        }
+        if (rp > 0 && inIdx >= inShapeI - rp - notModeI && inIdx < inShapeI - notModeI) {
+            slot.outIdx[slot.cnt++] = static_cast<uint64_t>(CONST2 * (inShapeI - notModeI) + lp - modeI - inIdx) *
+                                      stride;
+        }
+    }
+
     __aicore__ inline void PadOneLine(LocalTensor<T> src, uint32_t idx)
     {
-        if (leftUbCopyLen_ == 0 && rightUbCopyLen_ == 0) {
+        if (leftUbCopyLen_ == 0 && rightUbCopyLen_ == 0 && ubHeadLen_ == 0) {
             if (idx & 1)
                 SetFlag<HardEvent::MTE2_MTE3>(EVENT_ID1);
             else
@@ -258,6 +320,8 @@ private:
 
             PadBothSide<AscendC::Reg::RegTraitNumOne>(src);
 
+            StageVisHead(src);
+
             if (idx & 1)
                 SetFlag<HardEvent::V_MTE3>(EVENT_ID1);
             else
@@ -267,6 +331,30 @@ private:
                 WaitFlag<HardEvent::V_MTE3>(EVENT_ID1);
             else
                 WaitFlag<HardEvent::V_MTE3>(EVENT_ID0);
+        }
+    }
+
+    // 裁剪(负 pad)场景下，恒等拷出的可见区间起点在 UB 内可能不是 32B 对齐，而 MTE3 要求 UB 源地址对齐，
+    // 故把非对齐头部(< BLK_ELEMS 个元素)用向量非对齐读写搬到左镜像区暂存，再由 MTE3 从暂存区搬出。
+    // 头部仅在 leftPad < 0 时存在，此时左镜像区必然空闲(leftUbCopyLen_ == 0)，两者不会冲突
+    __aicore__ inline void StageVisHead(LocalTensor<T> src)
+    {
+        if (ubHeadLen_ == 0) {
+            return;
+        }
+        __ubuf__ T* slotAddr = (__ubuf__ T*)src.GetPhyAddr();
+        __ubuf__ T* headSrcAddr = slotAddr + inStart + ubVisOff_;
+        __ubuf__ T* stageAddr = slotAddr + outLeftStart;
+        __VEC_SCOPE__
+        {
+            AscendC::Reg::RegTensor<T> vReg;
+            AscendC::Reg::UnalignRegForLoad uReg;
+            AscendC::Reg::UnalignRegForStore uReg1;
+
+            AscendC::Reg::LoadUnAlignPre(uReg, headSrcAddr);
+            AscendC::Reg::LoadUnAlign(vReg, uReg, headSrcAddr);
+            AscendC::Reg::StoreUnAlign(stageAddr, vReg, uReg1, ubHeadLen_);
+            AscendC::Reg::StoreUnAlignPost(stageAddr, uReg1, 0);
         }
     }
 
@@ -341,36 +429,65 @@ private:
 
     __aicore__ inline void CopyOutOneLine(const LocalTensor<T>& src, uint64_t outAddr, outIdxAndTimes* outIdxCnt)
     {
-        uint64_t tempOutAddr = outAddr + outIndex_[mUbAxis];
-        copyOutParams.blockLen = mDataLen * sizeof(T);
-        DataCopyPad(output_[tempOutAddr], src[inStart], copyOutParams);
+        // 恒等拷出: 负 pad(裁剪)时只拷可见区间 [ubVisOff_, ubVisOff_ + ubVisLen_)，
+        // 其中非对齐头部已预先搬到左镜像区暂存(此时左镜像区必然空闲)，对齐主体直接从主区搬出
+        if (ubVisLen_ != 0) {
+            if (ubHeadLen_ != 0) {
+                copyOutParams.blockLen = ubHeadLen_ * sizeof(T);
+                DataCopyPad(output_[outAddr + ubVisOutIdx_], src[outLeftStart], copyOutParams);
+            }
+            const uint32_t bodyLen = ubVisLen_ - ubHeadLen_;
+            if (bodyLen != 0) {
+                copyOutParams.blockLen = bodyLen * sizeof(T);
+                DataCopyPad(output_[outAddr + ubVisOutIdx_ + ubHeadLen_], src[inStart + ubVisOff_ + ubHeadLen_],
+                            copyOutParams);
+            }
+        }
 
         if (leftUbCopyLen_ != 0) {
             copyOutParams.blockLen = leftUbCopyLen_ * sizeof(T);
-            tempOutAddr = outAddr + outIdxCnt[CONST4].outIdx[1];
-            DataCopyPad(output_[tempOutAddr], src[outLeftStart], copyOutParams);
+            DataCopyPad(output_[outAddr + outIdxCnt[UB_IDX_SLOT].outIdx[1]], src[outLeftStart], copyOutParams);
         }
 
         if (rightUbCopyLen_ != 0) {
             copyOutParams.blockLen = rightUbCopyLen_ * sizeof(T);
-            tempOutAddr = outAddr + outIdxCnt[CONST4].outIdx[CONST2];
-            DataCopyPad(output_[tempOutAddr], src[outRightStart], copyOutParams);
+            DataCopyPad(output_[outAddr + outIdxCnt[UB_IDX_SLOT].outIdx[CONST2]], src[outRightStart], copyOutParams);
         }
     }
 
     __aicore__ inline void CopyOut(const LocalTensor<T>& src, uint32_t idx, outIdxAndTimes* outIdxCnt)
     {
-        for (uint8_t a0 = 0; a0 < outIdxCnt[0].cnt; ++a0) {
-            uint64_t a0Offset = outIdxCnt[0].outIdx[a0];
-            for (uint8_t a1 = 0; a1 < outIdxCnt[1].cnt; ++a1) {
-                uint64_t a1Offset = a0Offset + outIdxCnt[1].outIdx[a1];
-                for (uint8_t a2 = 0; a2 < outIdxCnt[CONST2].cnt; ++a2) {
-                    uint64_t a2Offset = a1Offset + outIdxCnt[CONST2].outIdx[a2];
-                    for (uint8_t a3 = 0; a3 < outIdxCnt[CONST3].cnt; ++a3) {
-                        uint64_t a3Offset = a2Offset + outIdxCnt[3].outIdx[a3];
-                        CopyOutOneLine(src, a3Offset, outIdxCnt);
-                    }
+        // 遍历各前置轴候选输出位置的笛卡尔积(每轴 0~3 个候选)，偏移为各轴选中候选之和。
+        // 轴数随 dimNum 变化，用进位法替代固定层数嵌套，使 dimNum 最大支持到 PAD_MAX_DIMS_NUM；
+        // 某轴候选数为 0(该轴坐标被裁剪且无镜像副本)时整个 tile 无输出
+        const uint8_t axisCnt = mDim - 1;
+        bool hasEmptyAxis = false;
+        for (uint8_t a = 0; a < axisCnt; ++a) {
+            if (outIdxCnt[a].cnt == 0) {
+                hasEmptyAxis = true;
+                break;
+            }
+        }
+        if (!hasEmptyAxis) {
+            uint8_t sel[PAD_MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
+            bool finished = false;
+            while (!finished) {
+                uint64_t offset = 0;
+                for (uint8_t a = 0; a < axisCnt; ++a) {
+                    offset += outIdxCnt[a].outIdx[sel[a]];
                 }
+                CopyOutOneLine(src, offset, outIdxCnt);
+
+                int8_t carry = static_cast<int8_t>(axisCnt) - 1;
+                while (carry >= 0) {
+                    if (sel[carry] + 1 < outIdxCnt[carry].cnt) {
+                        sel[carry]++;
+                        break;
+                    }
+                    sel[carry] = 0;
+                    carry--;
+                }
+                finished = (carry < 0);
             }
         }
 

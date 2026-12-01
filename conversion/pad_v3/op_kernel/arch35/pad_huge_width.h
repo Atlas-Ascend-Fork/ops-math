@@ -108,39 +108,40 @@ public:
                 if (factorHuge != 0) {
                     outIndex_[i] = (i == ubAxis ? curIdxHuge % factorHuge * ubFactor : curIdxHuge % factorHuge);
                 }
-                inIndex_[i] = outIndex_[i] < tilingData_->leftPad[i] ? 0 : outIndex_[i] - tilingData_->leftPad[i];
-                if (i != ubAxis && (outIndex_[i] < tilingData_->leftPad[i] ||
-                                    outIndex_[i] >= tilingData_->inShape[i] + tilingData_->leftPad[i])) {
+                // leftPad 允许为负(裁剪)，统一按有符号比较与相减，
+                // 避免 uint64 与 int64 混算把负 pad 当成巨值导致整块被误判为 pad 区
+                const int64_t outIdxI = static_cast<int64_t>(outIndex_[i]);
+                const int64_t leftPadI = tilingData_->leftPad[i];
+                inIndex_[i] = static_cast<uint64_t>(outIdxI < leftPadI ? 0 : outIdxI - leftPadI);
+                if (i != ubAxis &&
+                    (outIdxI < leftPadI || outIdxI >= leftPadI + static_cast<int64_t>(tilingData_->inShape[i]))) {
                     isAllPadding = true;
                 }
                 if (factorHuge != 0) {
                     curIdxHuge = curIdxHuge / factorHuge;
                 }
             }
-            if (isAllPadding) {
-                inCopyLen_[ubAxis] = 0;
-            } else {
-                if (outIndex_[ubAxis] < tilingData_->leftPad[ubAxis] + tilingData_->inShape[ubAxis]) {
-                    // outIndex 在右pad点的左侧
-                    if (outIndex_[ubAxis] + ubFactor <= tilingData_->leftPad[ubAxis]) {
-                        // 输出都在左pad点左侧
-                        inCopyLen_[ubAxis] = 0;
-                    } else if (outIndex_[ubAxis] + ubFactor <
-                               tilingData_->leftPad[ubAxis] + tilingData_->inShape[ubAxis]) {
-                        // 输出都在右pad点左侧
-                        inCopyLen_[ubAxis] = outIndex_[ubAxis] + ubFactor - inIndex_[ubAxis] -
-                                             tilingData_->leftPad[ubAxis];
-                    } else {
-                        // 输出跨过右pad点
-                        inCopyLen_[ubAxis] = tilingData_->inShape[ubAxis] - inIndex_[ubAxis];
-                    }
-                } else {
-                    // outIndex 在右pad点的右侧
-                    inCopyLen_[ubAxis] = 0;
-                }
-            }
+            inCopyLen_[ubAxis] = CalcUbAxisCopyLen(ubAxis, ubFactor, isAllPadding);
             ProcessOneStep(idx - startIdxHuge);
         }
+    }
+
+    // 尾轴单个tile内有效输入元素个数 = 输出可见区间 [max(outUb, leftPad), min(tileEnd, leftPad + inShape)) 的长度；
+    // leftPad/rightPad 为负(裁剪)时同一公式成立，非负 pad 场景与原实现逐位一致
+    __aicore__ inline uint32_t CalcUbAxisCopyLen(uint8_t ubAxis, uint64_t ubFactor, bool isAllPadding)
+    {
+        if (isAllPadding) {
+            return 0;
+        }
+        const int64_t outUb = static_cast<int64_t>(outIndex_[ubAxis]);
+        const int64_t leftPadUb = tilingData_->leftPad[ubAxis];
+        const int64_t inRightEdge = leftPadUb + static_cast<int64_t>(tilingData_->inShape[ubAxis]);
+        int64_t tileEnd = outUb + static_cast<int64_t>(ubFactor);
+        const int64_t outShapeUb = static_cast<int64_t>(tilingData_->outShape[ubAxis]);
+        tileEnd = (tileEnd < outShapeUb) ? tileEnd : outShapeUb;
+        const int64_t visStart = (outUb > leftPadUb) ? outUb : leftPadUb;
+        const int64_t visEnd = (tileEnd < inRightEdge) ? tileEnd : inRightEdge;
+        return (visEnd > visStart) ? static_cast<uint32_t>(visEnd - visStart) : 0;
     }
 
 private:
@@ -216,15 +217,12 @@ private:
             padParam.padWLOffset = 0;
             padParam.padWROffset = 0;
         } else {
-            padParam.padWLOffset = (outIndex_[ubAxis] < tilingData_->leftPad[ubAxis]) ?
-                                       tilingData_->leftPad[ubAxis] % ubFactor :
-                                       0;
-            padParam.padWROffset = (outIndex_[ubAxis] + ubFactor <=
-                                    tilingData_->leftPad[ubAxis] + tilingData_->inShape[ubAxis]) ?
-                                       ubFactor :
-                                       (tilingData_->leftPad[tilingData_->ubAxis] +
-                                        tilingData_->inShape[tilingData_->ubAxis]) %
-                                           ubFactor;
+            // 左pad长度按有符号计算: max(0, leftPad - outIndex)；负 leftPad(裁剪)时恒为0，
+            // 原 leftPad % ubFactor 写法在负 pad 下会得到垃圾偏移并导致后续 UB 越界
+            const int64_t leftPadGap = tilingData_->leftPad[ubAxis] - static_cast<int64_t>(outIndex_[ubAxis]);
+            padParam.padWLOffset = static_cast<uint32_t>(leftPadGap > 0 ? leftPadGap : 0);
+            // 有效数据右边界 = 左pad长度 + 有效输入长度，裁剪场景下同样成立
+            padParam.padWROffset = padParam.padWLOffset + inCopyLen_[ubAxis];
             uint32_t ubOffset = CeilAlign(padParam.padWLOffset, BLK_ELEMS);
             uint32_t copyLen = inCopyLen_[ubAxis];
             uint32_t remainderLen = 0;

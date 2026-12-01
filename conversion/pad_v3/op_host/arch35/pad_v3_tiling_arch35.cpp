@@ -244,11 +244,10 @@ void PadACTiling::CutLastDimBranch(uint64_t tilingKey, uint64_t ubFactor, uint64
 
 void PadACTiling::NoSimtCutLastDimFallback()
 {
-    // 无SIMT平台回退: 原SIMT场景(小shape/高维/空tensor)统一走切尾轴向量化分支，
+    // 无SIMT平台回退: 原SIMT场景(小shape/高维/空tensor/混合符号pad)统一走切尾轴向量化分支，
     // buffer 规格与各模式自身 cut-last 分支保持一致；切尾轴分支索引按软件解码、
-    // 搬运沿尾轴一维进行，不受MovealignV2轴数限制；
-    // 负数pad(混合符号裁剪)、mirror/circular超过5维两类场景暂未覆盖，
-    // 已在DoTilingMode*显式拦截，不会进入本回退
+    // 搬运沿尾轴一维进行，既不受MovealignV2轴数限制(支持到PAD_MAX_DIMS_NUM维)，
+    // 也支持leftPad/rightPad为负的裁剪场景(kernel侧按有符号pad计算可见区间)
     OP_LOGD(context_, "Start PadACTiling NoSimtCutLastDimFallback, padMode_:%u dimNum:%u.", padMode_, dimNum_);
     ubAxis_ = dimNum_ - 1;
     uint64_t ubFactor = 0;
@@ -290,25 +289,6 @@ void PadACTiling::NoSimtCutLastDimFallback()
         return;
     }
     TilingInfoTune();
-}
-
-ge::graphStatus PadACTiling::CheckNoSimtDimLimit(const char* modeName)
-{
-    // 无SIMT平台的高维场景会回退到切尾轴向量化模板(NoSimtCutLastDimFallback)，
-    // 而mirror/circular的切尾轴模板输出索引数组按最多5维静态展开:
-    // pad_mirror_huge_width 为 outIdxCnt[5] 且 realBase = 5 - dimNum，
-    // pad_circular_huge_width 为 outIdxCnt[4] 且遍历 dimNum - 1 根轴，
-    // 超过5维会数组越界产生静默错误结果，故与负数pad场景一样显式拦截；
-    // constant/edge 的切尾轴模板按 dimNum 循环展开(数组规格 PAD_MAX_DIMS_NUM)，支持到8维，无需拦截
-    if (simtSupported_ || dimNum_ <= CONST5) {
-        return ge::GRAPH_SUCCESS;
-    }
-    std::string reasonMsg = std::string("When the mode is ") + modeName +
-                            " and the platform does not support SIMT, the shape dim of input must be within the "
-                            "range [0, 5].";
-    OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context_->GetNodeName(), "input", std::to_string(dimNum_).c_str(),
-                                             reasonMsg.c_str());
-    return ge::GRAPH_FAILED;
 }
 
 uint64_t PadACTiling::SelectReflectSimtKey()
@@ -1616,10 +1596,10 @@ ge::graphStatus PadACTiling::DoTilingModeEdge()
     } else if (simtSupported_) {
         DoTilingWithSIMTEdge();
     } else {
-        // 无SIMT平台暂未覆盖负数pad(混合符号裁剪)场景，显式报错，
-        // 避免下发无kernel分支的SIMT tilingKey而落入slice兜底产生静默错误结果
-        OP_LOGE(context_, "PadACTiling Edge mixed-sign padding is not supported on platform without SIMT.");
-        return ge::GRAPH_FAILED;
+        // 无SIMT平台: 混合符号pad(含裁剪)走切尾轴向量化分支，
+        // 该分支按输出坐标解码、以有符号leftPad计算输入索引与可见区间，天然支持裁剪
+        NoSimtCutLastDimFallback();
+        CaculateTilingParams();
     }
     return ge::GRAPH_SUCCESS;
 }
@@ -1639,9 +1619,6 @@ ge::graphStatus PadACTiling::DoTilingModeMirror()
             CaculateTilingParams();
         }
     } else if (isPadAllPositive_) {
-        OP_CHECK_IF(CheckNoSimtDimLimit("reflect or symmetric") == ge::GRAPH_FAILED,
-                    OP_LOGE(context_, "PadACTiling Mirror dim num is not supported on platform without SIMT."),
-                    return ge::GRAPH_FAILED);
         DoTilingWithReflect();
     } else if (isPadAllNegative_) {
         tilingKey_ = CONSTANT_SLICE_BRANCH;
@@ -1652,10 +1629,10 @@ ge::graphStatus PadACTiling::DoTilingModeMirror()
     } else if (simtSupported_) {
         DoTilingWithSIMTReflect();
     } else {
-        // 无SIMT平台暂未覆盖负数pad(混合符号裁剪)场景，显式报错，
-        // 避免下发无kernel分支的SIMT tilingKey而落入slice兜底产生静默错误结果
-        OP_LOGE(context_, "PadACTiling Mirror mixed-sign padding is not supported on platform without SIMT.");
-        return ge::GRAPH_FAILED;
+        // 无SIMT平台: 混合符号pad(含裁剪)走切尾轴向量化分支，
+        // 该分支镜像区在UB内生成、恒等拷出按可见区间裁剪，支持裁剪与超过5维输入
+        NoSimtCutLastDimFallback();
+        CaculateTilingParams();
     }
     return ge::GRAPH_SUCCESS;
 }
@@ -1676,9 +1653,6 @@ ge::graphStatus PadACTiling::DoTilingModeCircular()
             CaculateTilingParams();
         }
     } else if (isPadAllPositive_) {
-        OP_CHECK_IF(CheckNoSimtDimLimit("circular") == ge::GRAPH_FAILED,
-                    OP_LOGE(context_, "PadACTiling Circular dim num is not supported on platform without SIMT."),
-                    return ge::GRAPH_FAILED);
         DoTilingWithCircular();
     } else if (isPadAllNegative_) {
         tilingKey_ = CONSTANT_SLICE_BRANCH;
@@ -1689,10 +1663,10 @@ ge::graphStatus PadACTiling::DoTilingModeCircular()
     } else if (simtSupported_) {
         DoTilingWithSIMTCircular();
     } else {
-        // 无SIMT平台暂未覆盖负数pad(混合符号裁剪)场景，显式报错，
-        // 避免下发无kernel分支的SIMT tilingKey而落入slice兜底产生静默错误结果
-        OP_LOGE(context_, "PadACTiling Circular mixed-sign padding is not supported on platform without SIMT.");
-        return ge::GRAPH_FAILED;
+        // 无SIMT平台: 混合符号pad(含裁剪)走切尾轴向量化分支，
+        // 该分支回绕区在UB内生成、恒等拷出按可见区间裁剪，支持裁剪与超过5维输入
+        NoSimtCutLastDimFallback();
+        CaculateTilingParams();
     }
     return ge::GRAPH_SUCCESS;
 }
@@ -1726,10 +1700,10 @@ ge::graphStatus PadACTiling::DispatchTilingBranch()
     } else if (simtSupported_) {
         DoTilingWithSIMT();
     } else {
-        // 无SIMT平台暂未覆盖负数pad(混合符号裁剪)场景，显式报错，
-        // 避免下发无kernel分支的SIMT tilingKey而落入slice兜底产生静默错误结果
-        OP_LOGE(context_, "PadACTiling Dispatch mixed-sign padding is not supported on platform without SIMT.");
-        return ge::GRAPH_FAILED;
+        // 无SIMT平台: 混合符号pad(含裁剪)走切尾轴向量化分支，
+        // 该分支按输出坐标解码、以有符号leftPad计算输入索引与可见区间，天然支持裁剪
+        NoSimtCutLastDimFallback();
+        CaculateTilingParams();
     }
     return ge::GRAPH_SUCCESS;
 }

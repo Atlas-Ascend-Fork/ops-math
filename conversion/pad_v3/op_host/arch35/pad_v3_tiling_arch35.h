@@ -160,7 +160,6 @@ private:
     bool SimtShapeTriggerReflect();
     bool SimtShapeTriggerEdge();
     void NoSimtCutLastDimFallback();
-    ge::graphStatus CheckNoSimtDimLimit(const char* modeName);
 
 public:
     bool isPadV3_{false};

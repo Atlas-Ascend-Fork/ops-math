@@ -99,9 +99,11 @@ public:
         endIdxEdgeHuge = (endIdxEdgeHuge < ubTotalCount ? endIdxEdgeHuge : ubTotalCount);
 
         factorOfubAxis_ = CeilDiv(outShape[ubAxis], ubFactor);
-        const uint64_t leftPadUb = leftPad[ubAxis];
-        const uint64_t inShapeUb = inShape[ubAxis];
-        const uint64_t leftPlusInUb = leftPadUb + inShapeUb;
+        // leftPad 允许为负(裁剪)，全程按有符号运算，避免 uint64/int64 混算把负 pad 当成巨值
+        const int64_t leftPadUb = leftPad[ubAxis];
+        const int64_t inShapeUb = static_cast<int64_t>(inShape[ubAxis]);
+        const int64_t leftPlusInUb = leftPadUb + inShapeUb;
+        const int64_t outShapeUb = static_cast<int64_t>(outShape[ubAxis]);
 
         for (uint32_t idx = startIdxEdgeHuge; idx < endIdxEdgeHuge; idx++) {
             uint32_t curIdx = idx;
@@ -111,27 +113,26 @@ public:
 
             for (int32_t i = ubAxis; i >= 0; i--) {
                 uint64_t factor = (i == ubAxis) ? factorOfubAxis_ : outShape[i];
-                uint64_t outIdxI = (i == ubAxis) ? (curIdx % factor * ubFactor) : (curIdx % factor);
+                uint64_t outIdxI = (factor != 0) ? ((i == ubAxis) ? (curIdx % factor * ubFactor) : (curIdx % factor)) :
+                                                   0;
                 outIndex_[i] = outIdxI;
-                int64_t lp = leftPad[i];
-                inIndex_[i] = (outIdxI < static_cast<uint64_t>(lp)) ?
-                                  0 :
-                                  min(outIdxI - static_cast<uint64_t>(lp), inShape[i] - 1);
-                curIdx = curIdx / factor;
+                // edge 语义: 输入索引 = clamp(outIndex - leftPad, 0, inShape - 1)，负 leftPad 时同样成立
+                const int64_t lp = leftPad[i];
+                const int64_t clampedIdx = static_cast<int64_t>(outIdxI) - lp;
+                const int64_t maxIdx = static_cast<int64_t>(inShape[i]) - 1;
+                inIndex_[i] = static_cast<uint64_t>(clampedIdx < 0 ? 0 : (clampedIdx > maxIdx ? maxIdx : clampedIdx));
+                if (factor != 0) {
+                    curIdx = curIdx / factor;
+                }
             }
 
-            const uint64_t outUb = outIndex_[ubAxis];
-            if (outUb < leftPlusInUb) {
-                if (outUb + ubFactor <= leftPadUb) {
-                    inCopyLen_ = 0;
-                } else if (outUb + ubFactor < leftPlusInUb) {
-                    inCopyLen_ = outUb + ubFactor - inIndex_[ubAxis] - leftPadUb;
-                } else {
-                    inCopyLen_ = inShapeUb - inIndex_[ubAxis];
-                }
-            } else {
-                inCopyLen_ = 0;
-            }
+            // tile 内有效输入长度 = 输出可见区间 [max(outUb, leftPad), min(tileEnd, leftPad + inShape)) 的长度
+            const int64_t outUb = static_cast<int64_t>(outIndex_[ubAxis]);
+            int64_t tileEnd = outUb + static_cast<int64_t>(ubFactor);
+            tileEnd = (tileEnd < outShapeUb) ? tileEnd : outShapeUb;
+            const int64_t visStart = (outUb > leftPadUb) ? outUb : leftPadUb;
+            const int64_t visEnd = (tileEnd < leftPlusInUb) ? tileEnd : leftPlusInUb;
+            inCopyLen_ = (visEnd > visStart) ? static_cast<uint32_t>(visEnd - visStart) : 0;
 
             ProcessOneStep(additionLen_);
         }
@@ -160,10 +161,8 @@ private:
         const uint64_t ubFactor = ubFactor_;
         const uint64_t* inStride = tilingData_->inStride;
         const int64_t* leftPad = tilingData_->leftPad;
-        const uint64_t* inShape = tilingData_->inShape;
         const uint64_t* outShape = tilingData_->outShape;
-        const uint64_t leftPadUb = leftPad[ubAxis];
-        const uint64_t inShapeUb = inShape[ubAxis];
+        const int64_t leftPadUb = leftPad[ubAxis];
         const uint64_t outShapeUb = outShape[ubAxis];
 
         uint64_t inAddr = 0;
@@ -193,17 +192,12 @@ private:
 
             Duplicate(src[additionOffsetHuge_], padValue, ubFactor);
         } else {
-            if (outIndex_[ubAxis] < leftPadUb) {
-                padParam.padWLOffset = leftPadUb % ubFactor;
-            } else {
-                padParam.padWLOffset = 0;
-            }
-
-            if (outIndex_[ubAxis] + ubFactor <= leftPadUb + inShapeUb) {
-                padParam.padWROffset = ubFactor;
-            } else {
-                padParam.padWROffset = (leftPadUb + inShapeUb) % ubFactor;
-            }
+            // 左复制长度按有符号计算: max(0, leftPad - outIndex)；负 leftPad(裁剪)时恒为0，
+            // 原 leftPad % ubFactor 写法在负 pad 下会得到垃圾偏移并导致后续 UB 越界写
+            const int64_t leftPadGap = leftPadUb - static_cast<int64_t>(outIndex_[ubAxis]);
+            padParam.padWLOffset = static_cast<uint32_t>(leftPadGap > 0 ? leftPadGap : 0);
+            // 有效数据右边界 = 左复制长度 + 有效输入长度，裁剪场景下同样成立
+            padParam.padWROffset = padParam.padWLOffset + inCopyLen_;
 
             uint32_t ubOffset = CeilAlign(padParam.padWLOffset, BLK_ELEMS);
 
@@ -267,8 +261,13 @@ private:
                     }
                 }
             }
+            const uint64_t tileLen = min(ubFactor, outShapeUb - outIndex_[ubAxis]);
             if (padParam.padWROffset != ubFactor) {
-                padRightLen_ = min(ubFactor, outShapeUb - outIndex_[ubAxis]) - padParam.padWROffset;
+                // 饱和减法: 右裁剪(rightPad<0)时 padWROffset 可能已达 tileLen，
+                // 直接相减会无符号下溢成巨值，导致右复制循环写穿 UB
+                padRightLen_ = (tileLen > padParam.padWROffset) ?
+                                   static_cast<uint32_t>(tileLen - padParam.padWROffset) :
+                                   0;
                 if (padRightLen_ != 0) {
                     if constexpr (sizeof(T) == B64_BYTES) {
                         if (padParam.padWLOffset == 0) {
