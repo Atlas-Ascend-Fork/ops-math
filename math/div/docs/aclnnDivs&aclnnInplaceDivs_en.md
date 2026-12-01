@@ -421,6 +421,10 @@ aclnnStatus aclnnInplaceDivs(
 - Deterministic computation:
   - aclnnDivs&aclnnInplaceDivs default to a deterministic implementation.
 
+- For Atlas A2 series products and Atlas A3 series products: when self, other, and out are all of integer types, the API performs real division and converts the result to the data type of out. FLOAT32 can only guarantee exact representation of integers whose absolute values do not exceed 2^24; beyond this range, some integers cannot be represented exactly, and the result may contain rounding errors, including cases where the result of x / 1 is not equal to x.
+
+- When other is a scalar (aclScalar), it participates in data type deduction according to the weak scalar rule: if self is FLOAT16, BFLOAT16, or FLOAT32, no promotion is performed and the computation uses the data type of self; if self is of an integer type, the deduced data type is FLOAT.
+
 ## Example
 
 Sample code is as follows for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
