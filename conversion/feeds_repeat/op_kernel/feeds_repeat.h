@@ -220,6 +220,10 @@ __aicore__ inline void FeedsRepeatND<T1, T2>::RepeatSingleRow()
     }
     repeat_start = repeat_start < row_remain ? repeat_start : row_remain;
     repeat_end = repeat_end < row_remain ? repeat_end : row_remain;
+    // 本核写出份额为空时无需读入 feeds 行
+    if (repeat_start >= repeat_end) {
+        return;
+    }
     for (int64_t j = 0; j < loop_num; j++) {
         row = in_out_queue.AllocTensor<T1>();
         DataCopyPad(row, feeds_gm[start_index + elem_per_loop * j], copyParams, padParams);
@@ -259,7 +263,7 @@ __aicore__ inline void FeedsRepeatND<T1, T2>::RepeatMultiRow()
             row_remain = 0;
         }
         int64_t write_times = repeat_times < row_remain ? repeat_times : row_remain;
-        for (int64_t j = 0; j < loop_num; j++) {
+        for (int64_t j = 0; (j < loop_num) && (write_times > 0); j++) {
             row = in_out_queue.AllocTensor<T1>();
             DataCopyPad(row, feeds_gm[loop_start + elem_per_loop * j], copyParams, padParams);
             in_out_queue.EnQue<QuePosition::VECIN, QuePosition::VECOUT, T1>(row);
@@ -269,7 +273,7 @@ __aicore__ inline void FeedsRepeatND<T1, T2>::RepeatMultiRow()
             }
             in_out_queue.FreeTensor(row);
         }
-        if (loop_left != 0) {
+        if ((loop_left != 0) && (write_times > 0)) {
             copyParams_left.blockLen = (uint32_t)(loop_left * sizeof(T1));
             row = in_out_queue.AllocTensor<T1>();
             DataCopyPad(row, feeds_gm[loop_start + elem_loop], copyParams_left, padParams);
