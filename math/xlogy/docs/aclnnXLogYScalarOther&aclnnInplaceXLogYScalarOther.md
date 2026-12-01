@@ -121,7 +121,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td><ul><li>shape与self相同。</li></ul></td>
+      <td><ul><li>shape与self相同。</li><li>计算结果经数据类型转换后写入out，转换源为self与other推导出的计算数据类型（推导为整型、布尔类型或DOUBLE时以FLOAT参与计算）：除所列类型外的其他数据类型是否可用取决于该转换路径的Cast支持情况，不支持时接口报错，具体支持范围参见<a href="../../cast/docs/aclnnCast.md" target="_blank">aclnnCast</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
