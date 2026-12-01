@@ -134,26 +134,81 @@ def _first(*values):
     return None
 
 
-class ThirdPartyImpl:
-    """torch 三方标杆：按其 min/max 为标量或张量调用对应 clamp（cross_check 用）。"""
+def _clamp_input(args, kwargs):
+    """三方首个输入张量：位置优先（各通路首参恒为输入张量），按名兜底
+    （aclnn 为 self/selfRef，kernel 为 x，torch.clamp 为 input）。"""
+    return _first(
+        args[0] if args else None,
+        kwargs.get("x"),
+        kwargs.get("self"),
+        kwargs.get("selfRef"),
+        kwargs.get("input"),
+    )
+
+
+class ClampMinMaxThirdParty:
+    """双界三方标杆（位置序 x, min, max）：ClampTensor/Hardtanh 族、kernel
+    clip_by_value_v2、torch.clamp。界可为标量（attrs 走 kwargs 按名）或张量
+    （输入走位置）；kwargs 别名为输入按名送达的旧装配兜底。"""
 
     def __call__(self, *args, **kwargs):
-        x = _first(kwargs.get("self"), kwargs.get("selfRef"), args[0] if args else None)
+        x = _clamp_input(args, kwargs)
         clip_min = _first(
-            kwargs.get("clipValueMin"), kwargs.get("clip_value_min"), kwargs.get("min")
+            args[1] if len(args) > 1 else None,
+            kwargs.get("clipValueMin"),
+            kwargs.get("clip_value_min"),
+            kwargs.get("min"),
         )
         clip_max = _first(
-            kwargs.get("clipValueMax"), kwargs.get("clip_value_max"), kwargs.get("max")
+            args[2] if len(args) > 2 else None,
+            kwargs.get("clipValueMax"),
+            kwargs.get("clip_value_max"),
+            kwargs.get("max"),
         )
         if x is None:
-            raise TypeError("clip_by_value_v2 third_party: input tensor not provided")
-        # lower/upper 语义以参数名（pool key）为准：clipValueMin/clip_value_min/min
-        # 为下界、clipValueMax/clip_value_max/max 为上界；不做按位置参数个数推断
-        # min/max 的启发式（torch.clamp(x, v) 的第二位置参是 min，而 aclnnClampMax
-        # 的唯一界是 max，位置猜测会把两者互相误判）。
+            raise TypeError("clip third_party: input tensor not provided")
         if _is_scalar_bound(clip_min) and _is_scalar_bound(clip_max):
             return [_clamp_scalar(x, clip_min, clip_max)]
         return [_clamp_tensor(x, clip_min, clip_max)]
+
+
+class ClampMinOnlyThirdParty:
+    """仅下界三方标杆（位置序 x, min）：ClampMin/ClampMinTensor 族。"""
+
+    def __call__(self, *args, **kwargs):
+        x = _clamp_input(args, kwargs)
+        clip_min = _first(
+            args[1] if len(args) > 1 else None,
+            kwargs.get("clipValueMin"),
+            kwargs.get("min"),
+        )
+        if x is None or clip_min is None:
+            raise TypeError(
+                "clamp_min third_party: input tensor and min bound are required"
+            )
+        if _is_scalar_bound(clip_min):
+            return [_clamp_scalar(x, clip_min, None)]
+        return [_clamp_tensor(x, clip_min, None)]
+
+
+class ClampMaxOnlyThirdParty:
+    """仅上界三方标杆（位置序 x, max）：ClampMax/ClampMaxTensor 族
+    （注意 aclnnClampMaxTensor 的界张量名即为 max）。"""
+
+    def __call__(self, *args, **kwargs):
+        x = _clamp_input(args, kwargs)
+        clip_max = _first(
+            args[1] if len(args) > 1 else None,
+            kwargs.get("clipValueMax"),
+            kwargs.get("max"),
+        )
+        if x is None or clip_max is None:
+            raise TypeError(
+                "clamp_max third_party: input tensor and max bound are required"
+            )
+        if _is_scalar_bound(clip_max):
+            return [_clamp_scalar(x, None, clip_max)]
+        return [_clamp_tensor(x, None, clip_max)]
 
 
 class ClipByValueV2TestSpec:
@@ -169,7 +224,7 @@ class ClipByValueV2TestSpec:
         max_t = numpy_to_torch_tensor(clip_value_max)
         return [torch_to_numpy_tensor(torch.clamp(x_t, min=min_t, max=max_t))]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMinMaxThirdParty}
 
 
 class AclnnClampTestSpec:
@@ -178,7 +233,7 @@ class AclnnClampTestSpec:
     def golden(self, clipValueMin, clipValueMax, out, **kwargs):
         return [_clamp_scalar(self, clipValueMin, clipValueMax, out)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMinMaxThirdParty}
 
 
 class AclnnClampMaxTestSpec:
@@ -187,7 +242,7 @@ class AclnnClampMaxTestSpec:
     def golden(self, clipValueMax, out, **kwargs):
         return [_clamp_scalar(self, None, clipValueMax, out)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMaxOnlyThirdParty}
 
 
 class AclnnClampMinTestSpec:
@@ -196,7 +251,7 @@ class AclnnClampMinTestSpec:
     def golden(self, clipValueMin, out, **kwargs):
         return [_clamp_scalar(self, clipValueMin, None, out)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMinOnlyThirdParty}
 
 
 class AclnnHardtanhTestSpec:
@@ -205,7 +260,7 @@ class AclnnHardtanhTestSpec:
     def golden(self, clipValueMin, clipValueMax, out, **kwargs):
         return [_clamp_scalar(self, clipValueMin, clipValueMax, out)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMinMaxThirdParty}
 
 
 class AclnnClampTensorTestSpec:
@@ -214,7 +269,7 @@ class AclnnClampTensorTestSpec:
     def golden(self, clipValueMin, clipValueMax, out, **kwargs):
         return [_clamp_tensor(self, clipValueMin, clipValueMax, out)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMinMaxThirdParty}
 
 
 class AclnnClampMaxTensorTestSpec:
@@ -223,7 +278,7 @@ class AclnnClampMaxTensorTestSpec:
     def golden(self, max, out, **kwargs):
         return [_clamp_tensor(self, None, max, out)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMaxOnlyThirdParty}
 
 
 class AclnnClampMinTensorTestSpec:
@@ -232,7 +287,7 @@ class AclnnClampMinTensorTestSpec:
     def golden(self, clipValueMin, out, **kwargs):
         return [_clamp_tensor(self, clipValueMin, None, out)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMinOnlyThirdParty}
 
 
 class AclnnInplaceClampMaxTestSpec:
@@ -241,7 +296,7 @@ class AclnnInplaceClampMaxTestSpec:
     def golden(selfRef, clipValueMax, **kwargs):
         return [_clamp_scalar(selfRef, None, clipValueMax, selfRef)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMaxOnlyThirdParty}
 
 
 class AclnnInplaceClampMaxTensorTestSpec:
@@ -250,7 +305,7 @@ class AclnnInplaceClampMaxTensorTestSpec:
     def golden(selfRef, max, **kwargs):
         return [_clamp_tensor(selfRef, None, max, selfRef)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMaxOnlyThirdParty}
 
 
 class AclnnInplaceClampMinTensorTestSpec:
@@ -259,7 +314,7 @@ class AclnnInplaceClampMinTensorTestSpec:
     def golden(selfRef, clipValueMin, **kwargs):
         return [_clamp_tensor(selfRef, clipValueMin, None, selfRef)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMinOnlyThirdParty}
 
 
 class AclnnInplaceHardtanhTestSpec:
@@ -268,7 +323,7 @@ class AclnnInplaceHardtanhTestSpec:
     def golden(selfRef, clipValueMin, clipValueMax, **kwargs):
         return [_clamp_scalar(selfRef, clipValueMin, clipValueMax, selfRef)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMinMaxThirdParty}
 
 
 class TorchClampTestSpec:
@@ -278,4 +333,4 @@ class TorchClampTestSpec:
         """参数跟随 torch.clamp：input/min/max 位置张量。"""
         return [_clamp_tensor(input, min, max)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": ClampMinMaxThirdParty}
