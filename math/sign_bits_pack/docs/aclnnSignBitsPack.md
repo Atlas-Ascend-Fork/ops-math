@@ -99,8 +99,8 @@ aclnnStatus aclnnSignBitsPack(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>表示符号位打包结果。</td>
-      <td><li>支持空Tensor。</li><li>输出第一维必须等于size。</li><li>输出总长度在self元素个数不被8整除时为（self元素个数 // 8）+ 1，在被8整除时为（self元素个数 / 8）。</li></td>
+      <td>表示符号位打包结果。每8个输入元素打包为1个UINT8，第1个输入元素对应bit7，第8个输入元素对应bit0。</td>
+      <td><li>支持空Tensor。</li><li>输出第一维必须等于size。</li><li>输出总长度为ceil(N/8)，其中N为self的元素个数。</li><li>当N不是8的倍数时，最后一个字节未被输入元素占用的低位按-1.0补齐；这些补齐值的符号位为1，因此对应bit置1。该补齐只影响打包结果，不改变输入Tensor。</li></td>
       <td>UINT8</td>
       <td>ND</td>
       <td>2</td>
