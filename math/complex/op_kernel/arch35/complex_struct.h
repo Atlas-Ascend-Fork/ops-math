@@ -19,7 +19,17 @@
 
 using namespace Ops::Base;
 
+// 静态Tensor sch模式值
+#define COMPLEX_TPL_SCH_MODE_ONE_DIM_ADVANCE 202
+// 空输出走自定义调度分支，不进入 BroadcastSch
+#define COMPLEX_TPL_SCH_MODE_EMPTY 999
+
+struct ComplexEmptyTilingData {
+    int64_t numel;
+};
+
 ASCENDC_TPL_ARGS_DECL(Complex, BRC_TEMP_SCH_MODE_KEY_DECL(schMode));
 
-ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(BRC_TEMP_SCH_MODE_KEY_SEL(schMode)));
+ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(BRC_TEMP_SCH_MODE_KEY_SEL(schMode)),
+                ASCENDC_TPL_ARGS_SEL(BRC_TEMP_SCH_CUSTOM_MODE_KEY_SEL(schMode)));
 #endif // COMPLEX_STRUCT_H_

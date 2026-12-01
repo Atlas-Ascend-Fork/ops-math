@@ -39,12 +39,18 @@ struct complex32 {
 #else
 #include "kernel_operator.h"
 
-template <AscendC::HardEvent hardEvent>
-__aicore__ inline void PipeSync()
+template <bool useStaticTensor>
+__aicore__ inline void SyncTailToCopyOut()
 {
-    int32_t eventID = static_cast<int32_t>(GetTPipePtr()->FetchEventID(hardEvent));
-    AscendC::SetFlag<hardEvent>(eventID);
-    AscendC::WaitFlag<hardEvent>(eventID);
+    using namespace AscendC;
+    // 在静态调度中，事件 0 由 Complex 的 S→MTE3 尾部同步使用。
+    constexpr int32_t STATIC_TAIL_EVENT_ID = 0;
+    int32_t eventId = STATIC_TAIL_EVENT_ID;
+    if constexpr (!useStaticTensor) {
+        eventId = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::S_MTE3));
+    }
+    SetFlag<HardEvent::S_MTE3>(eventId);
+    WaitFlag<HardEvent::S_MTE3>(eventId);
 }
 
 #endif
@@ -52,7 +58,7 @@ __aicore__ inline void PipeSync()
 namespace ComplexOp {
 using namespace Ops::Base;
 
-template <class C, class T>
+template <class C, class T, bool useStaticTensor>
 struct ComplexMerge : public Vec::ElemwiseBinaryOP<C, T, T> {
     __aicore__ inline ComplexMerge(LocalTensor<C>& dst, LocalTensor<T>& real, LocalTensor<T>& imag, uint32_t count)
     {
@@ -72,17 +78,19 @@ struct ComplexMerge : public Vec::ElemwiseBinaryOP<C, T, T> {
         for (uint32_t i = alignedCount; i < count; i++) {
             dstT.SetValue(i * 2, real.GetValue(i));
             dstT.SetValue(i * 2 + 1, imag.GetValue(i));
-            PipeSync<HardEvent::S_MTE3>();
+        }
+        if (alignedCount < count) {
+            SyncTailToCopyOut<useStaticTensor>();
         }
 #endif
     }
 };
 
-template <typename C, typename T>
+template <typename C, typename T, bool useStaticTensor = false>
 struct ComplexBrcDag {
     using OpCopyInReal = Bind<Vec::CopyInBrc<T>, Placeholder::In0<T>>;
     using OpCopyInImag = Bind<Vec::CopyInBrc<T>, Placeholder::In1<T>>;
-    using OpMerge = Bind<ComplexMerge<C, T>, OpCopyInReal, OpCopyInImag>;
+    using OpMerge = Bind<ComplexMerge<C, T, useStaticTensor>, OpCopyInReal, OpCopyInImag>;
     using OpCopyOut = Bind<Vec::CopyOut<C>, Placeholder::Out0<C>, OpMerge>;
 
     using Outputs = Elems<OpCopyOut>;

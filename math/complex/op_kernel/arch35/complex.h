@@ -33,12 +33,19 @@ using namespace ComplexOp;
 template <uint64_t schMode>
 __global__ __aicore__ void complex(GM_ADDR real, GM_ADDR imag, GM_ADDR out, GM_ADDR workspace, GM_ADDR tiling)
 {
-    if constexpr (std::is_same<DTYPE_REAL, float>::value) {
-        using OpDag = ComplexBrcDag<complex64, float>::OpDag;
+    // BroadcastSch<202> 直接构造静态 LocalTensor，不创建 TPipe。
+    constexpr bool useStaticTensor = schMode == COMPLEX_TPL_SCH_MODE_ONE_DIM_ADVANCE;
+    if constexpr (schMode == COMPLEX_TPL_SCH_MODE_EMPTY) {
+        KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+        // 面向编译器注册空输出分支的 tiling 布局，无需读取 tiling 数据，不产生开销。
+        GET_TILING_DATA_PTR_WITH_STRUCT(ComplexEmptyTilingData, emptyTilingData, tiling);
+        return;
+    } else if constexpr (std::is_same<DTYPE_REAL, float>::value) {
+        using OpDag = typename ComplexBrcDag<complex64, float, useStaticTensor>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(real, imag, out);
     } else {
-        using OpDag = ComplexBrcDag<complex32, half>::OpDag;
+        using OpDag = typename ComplexBrcDag<complex32, half, useStaticTensor>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(real, imag, out);
     }
