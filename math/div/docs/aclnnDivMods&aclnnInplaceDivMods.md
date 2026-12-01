@@ -443,6 +443,7 @@ aclnnStatus aclnnInplaceDivMods(
 
 <!-- npu="A3,910b" id11 -->
 - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当mode为1（trunc模式）或2（floor模式），因FLOAT16/BFLOAT16数据类型精度有限，无法表示所有小数，在舍入取整/向下取整时存在一定误差，可以选择更高精度的数据类型如FLOAT32。
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当mode为0（不舍入）或1（trunc模式）时，若self的数据类型为DOUBLE或整数类型（INT8/UINT8/INT16/INT32/INT64），接口内部按FLOAT32计算后再转换为out的数据类型。FLOAT32仅能精确表示绝对值不超过2^24的整数与约7位十进制有效数字；超出范围后结果存在舍入误差，包括x / 1的结果不等于x、DOUBLE大值溢出为inf/nan。如需完整DOUBLE精度请使用mode=2，或改用aclnnDiv/aclnnDivs接口。
 <!-- end id11 -->
 
 ## 调用示例
