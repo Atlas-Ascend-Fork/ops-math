@@ -22,6 +22,11 @@ function(gen_opbuild_target)
   add_library(gen_op_host_${OPBUILD_PREFIX} SHARED ${OPBUILD_IN_SRCS})
   target_link_libraries(gen_op_host_${OPBUILD_PREFIX} PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17> exe_graph register
           c_sec $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>>)
+  # CMake < 3.21 不会为 target_link_libraries 中的 $<TARGET_OBJECTS:...> 自动添加 object library
+  # 的构建依赖；显式补上，确保链接 gen_op_host_* 前先构建 opbase_util_objs，避免对象缺失或复用旧插桩对象。
+  if(TARGET opbase_util_objs)
+    add_dependencies(gen_op_host_${OPBUILD_PREFIX} opbase_util_objs)
+  endif()
   target_compile_options(gen_op_host_${OPBUILD_PREFIX} PRIVATE -fno-common)
   # op def 源文件可能需要引用仓库内公共头文件（如 common/inc/op_host/*.h）
   target_include_directories(gen_op_host_${OPBUILD_PREFIX} PRIVATE ${OPS_MATH_DIR} ${OPS_MATH_COMMON_INC}
