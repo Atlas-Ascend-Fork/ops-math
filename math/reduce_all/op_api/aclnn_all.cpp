@@ -306,8 +306,17 @@ aclnnStatus aclnnAllGetWorkspaceSize(const aclTensor* self, const aclIntArray* d
     auto allResult = l0op::ReduceAll(selfCasted, dim, keepdim, uniqueExecutor.get());
     CHECK_RET(allResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto allResultCasted = l0op::Cast(allResult, out->GetDataType(), uniqueExecutor.get());
-    CHECK_RET(allResultCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto allResultCasted = allResult;
+    if ((GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
+         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) &&
+        allResultCasted->GetDataType() != DataType::DT_BOOL) {
+        allResultCasted = l0op::Cast(allResultCasted, DataType::DT_BOOL, uniqueExecutor.get());
+        CHECK_RET(allResultCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    }
+    if (allResultCasted->GetDataType() != out->GetDataType()) {
+        allResultCasted = l0op::Cast(allResultCasted, out->GetDataType(), uniqueExecutor.get());
+        CHECK_RET(allResultCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    }
 
     // 如果出参out是非连续Tensor，需要把计算完的连续Tensor转非连续
     auto viewCopyResult = l0op::ViewCopy(allResultCasted, out, uniqueExecutor.get());
