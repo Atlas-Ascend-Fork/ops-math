@@ -81,8 +81,10 @@ graphStatus CalcSplitVOut(gert::InferShapeContext* context, const gert::Tensor* 
                 return UpdateDynamicShape(context, x_shape, num_split));
 
     int64_t split_dim = 0;
-    if (!GetConstInt(context, SPLIT_V_IDX_IN_SPLIT_DIM, split_dim)) {
-        OP_LOGD(context->GetNodeName(), "get split_dim unsuccessful, will set output to -1.");
+    const gert::Tensor* splitDimTensor = context->GetInputTensor(SPLIT_V_IDX_IN_SPLIT_DIM);
+    if (splitDimTensor == nullptr || !IsConstTensor(splitDimTensor) ||
+        !GetConstInt(context, SPLIT_V_IDX_IN_SPLIT_DIM, split_dim)) {
+        OP_LOGW(context->GetNodeName(), "get split_dim unsuccessful, will set output to -1.");
         const int64_t input_rank = x_shape->GetDimNum();
         return UpdatetAllUnknownDim(context, num_split, input_rank);
     }
