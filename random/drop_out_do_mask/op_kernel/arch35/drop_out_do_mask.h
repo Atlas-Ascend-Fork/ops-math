@@ -179,9 +179,9 @@ __aicore__ inline void DropOutDoMaskImpl<T>::CopyIn(uint32_t loopIdx, uint32_t d
                          xCopyParams, xPadParams);
     xInputQueue_.EnQue<T>(xInputUb_);
 
-    event_t event_MTE2_MTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_MTE3));
-    AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE3>(event_MTE2_MTE3);
-    AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE3>(event_MTE2_MTE3);
+    event_t eventMte2ToMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_MTE3));
+    AscendC::SetFlag<AscendC::HardEvent::MTE2_MTE3>(eventMte2ToMte3);
+    AscendC::WaitFlag<AscendC::HardEvent::MTE2_MTE3>(eventMte2ToMte3);
 
     if constexpr (COPY_MASK) {
         AscendC::LocalTensor<uint8_t> maskInputUb_ = maskInputQueue_.AllocTensor<uint8_t>();
@@ -306,6 +306,9 @@ __aicore__ inline void DropOutDoMaskImpl<T>::CopyOutProb1(uint32_t loopIdx, uint
     AscendC::DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
     AscendC::DataCopyPad(yOutputGm_[blockId_ * tilingDataPtr_->normBlockData + loopIdx * tilingDataPtr_->ubFactor],
                          xInputUb_, yCopyParams);
+    event_t eventMte3ToMte2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE3_MTE2));
+    AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventMte3ToMte2);
+    AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventMte3ToMte2);
     xInputQueue_.FreeTensor(xInputUb_);
 }
 
