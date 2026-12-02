@@ -762,3 +762,35 @@ TEST_F(l2_logical_or_test, inplace_INT32)
     // precision simulate
     // ut.TestPrecision();
 }
+
+// complex 输入 truthiness 按 PyTorch 语义（real!=0 || imag!=0）：
+// 纯虚数（real=0, imag!=0）应为 True；全零复数应为 False
+// complex64 按 float 交错序列 (real0,imag0,real1,imag1) 精确注入：
+// self = {(0+5j), (0+0j)}，other = {(0+0j), (0+0j)}
+// 期望 out = {True, False}——修复前 Cast(complex→BOOL) 无映射会返回错误值
+TEST_F(l2_logical_or_test, aclnnLogicalOr_complex_pure_imaginary_truthiness)
+{
+    const vector<int64_t>& selfShape = {2};
+    aclDataType selfDtype = ACL_COMPLEX64;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    const vector<int64_t>& otherShape = {2};
+    aclDataType otherDtype = ACL_COMPLEX64;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    const vector<int64_t>& outShape = {2};
+    aclDataType outDtype = ACL_BOOL;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    // (real, imag) 交错：self[0]=(0+5j) 纯虚数非零，self[1]=(0+0j) 全零
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat).Value(vector<float>{0.0f, 5.0f, 0.0f, 0.0f});
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat).Value(vector<float>{0.0f, 0.0f, 0.0f, 0.0f});
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Value(vector<bool>{true, false});
+
+    auto ut = OP_API_UT(aclnnLogicalOr, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+    // 数值比对（第二阶段 complex 路径）由 harness 上板验证承担：
+    // UT 的 AICPU mock 环境不支持 NotEqual(complex) 设备执行（TestPrecision 段错误），
+    // 本用例断言第一阶段参数合法与执行图构建（含 NotEqual truthiness 节点入图成功）。
+    // ut.TestPrecision();
+}
