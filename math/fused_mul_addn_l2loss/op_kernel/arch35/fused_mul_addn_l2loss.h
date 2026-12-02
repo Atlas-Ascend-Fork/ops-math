@@ -240,7 +240,7 @@ private:
         float y2 = 0.0f;
         if (scratchFloats == 0) {
             PipeBarrier<PIPE_ALL>();
-            y2 = (accUb.GetValue(0) + compUb.GetValue(0)) * 0.5f;
+            y2 = FinishL2Loss(accUb.GetValue(0), compUb.GetValue(0));
         } else {
             // core0：读回全部核的 (acc, comp)，按 0..blockNum-1 的固定顺序做 TwoSum 合并
             LocalTensor<float> allUb = reduceTmpBuf_.Get<float>(); // 归约已结束，可复用
@@ -261,7 +261,7 @@ private:
                 comp += err;
                 comp += lo; // 本核的补偿项
             }
-            y2 = (acc + comp) * 0.5f; // 唯一一次舍入
+            y2 = FinishL2Loss(acc, comp);
         }
 
         LocalTensor<T> y2Ub = y1Que_.AllocTensor<T>();
@@ -283,6 +283,13 @@ private:
         if (scratchFloats > 0) {
             RestoreY1Range(scratchStart, scratchElems);
         }
+    }
+
+    __aicore__ inline float FinishL2Loss(float sum, float compensation)
+    {
+        // TwoSum's residual can be NaN for an infinite square sum (inf - inf).
+        // The uncompensated sum preserves both positive infinity and input NaNs.
+        return sum == __builtin_inff() ? sum : (sum + compensation) * 0.5f;
     }
 
     // 重算并写回 y1[start, start+num)（fp16/fp32 通用，T 元素粒度）
