@@ -28,6 +28,7 @@ using namespace ops;
 namespace {
 const char* const kRegbaseArchDav3510 = "3510";
 const char* const kRegbaseArchDav9201 = "9201";
+const char* const kRegbaseArchDav9202 = "9202";
 const char* const kNonRegbaseArchDav2201 = "2201";
 
 // UT 打桩：按 ASCEND_NPU_ARCH 环境变量注入架构（同 concat_d UT 约定），弱定义可被真实实现覆盖
@@ -255,6 +256,17 @@ TEST_F(HardMaxPassTest, fusionSuccessAscend960Dt)
 TEST_F(HardMaxPassTest, fusionSuccessAscend960DtFp16NegativeAxis)
 {
     ExpectFusion(DT_FLOAT16, -1, kRegbaseArchDav9201, "Ascend960DT", "ArgMaxV2", "OneHot", 2);
+}
+
+TEST_F(HardMaxPassTest, fusionSuccessAscend960Pr)
+{
+    // Ascend960PR（regbase，DAV_9202）与 960DT 同属 regbase，应走同一分支（ArgMaxV2+OneHot）
+    ExpectFusion(DT_FLOAT, 1, kRegbaseArchDav9202, "Ascend960PR", "ArgMaxV2", "OneHot", 2);
+}
+
+TEST_F(HardMaxPassTest, fusionSuccessAscend960PrFp16NegativeAxis)
+{
+    ExpectFusion(DT_FLOAT16, -1, kRegbaseArchDav9202, "Ascend960PR", "ArgMaxV2", "OneHot", 2);
 }
 
 TEST_F(HardMaxPassTest, unsupportedDtypeNotChanged)
