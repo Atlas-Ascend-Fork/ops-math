@@ -19,6 +19,10 @@
 #include "atvoss/util/dag.h"
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
+#ifdef __CCE_AICORE__
+#include "simt_api/math_functions.h"
+#include "simt_api/asc_simt.h"
+#endif
 
 namespace SinOp {
 using namespace AscendC;
@@ -33,7 +37,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SinSimtCompute(__ubu
                                                                            const int64_t totalNum)
 {
     for (int64_t i = threadIdx.x; i < totalNum; i += blockDim.x) {
-        y[i] = Simt::Sin(x[i]);
+        y[i] = sinf(x[i]);
     }
 }
 
@@ -43,7 +47,7 @@ struct SinCustom : public Ops::Base::Vec::ElemwiseUnaryOP<T, T> {
     {
         __ubuf__ T* srcAddr = (__ubuf__ T*)src.GetPhyAddr();
         __ubuf__ T* dstAddr = (__ubuf__ T*)dst.GetPhyAddr();
-        Simt::VF_CALL<SinSimtCompute<T>>(Simt::Dim3(THREAD_NUM), srcAddr, dstAddr, count);
+        asc_vf_call<SinSimtCompute<T>>(dim3(THREAD_NUM), srcAddr, dstAddr, count);
     }
 };
 #endif
