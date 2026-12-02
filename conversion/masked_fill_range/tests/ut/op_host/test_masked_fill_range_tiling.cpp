@@ -29,7 +29,7 @@ static vector<gert::TilingContextPara::OpAttr> MakeAxisAttr(int64_t axis)
     return {gert::TilingContextPara::OpAttr("axis", Ops::Math::AnyValue::CreateFrom<int64_t>(axis))};
 }
 
-// 2D [4,8] fp32，num=2、B=4：Win=1（rounds*batches=8<=64），blockDim=min(core,4)
+// 2D [4,8] fp32，num=2、B=4：Win=1（元数据跨度 (2-1)*4+4=8<=128），blockDim=min(core,4)
 TEST_F(MaskedFillRangeTiling, basic_2d_fp32)
 {
     MaskedFillRangeCompileInfo compileInfo;
@@ -45,17 +45,17 @@ TEST_F(MaskedFillRangeTiling, basic_2d_fp32)
                                               },
                                               MakeAxisAttr(-1), &compileInfo, 16, 262144, 4096);
     // TilingKey = Dtype(0=FP32, bit1-0) + Win(1, bit2) = 0b100 = 4
-    // （Win=1 门限按窗口表跨度：(2-1)*4+4=8<=64）
+    // （Win=1 门限按元数据跨度：(2-1)*4+4=8<=128）
     uint64_t expectTilingKey = 4;
     // TilingData: rows cols rounds batches winStride repeat fillMode
-    string expectTilingData = "4 8 2 4 4 1 0 ";
+    string expectTilingData = "4 8 2 4 4 1 0 64 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 // 3D [2,7,5] fp32 axis=1（ROW_C 行填充，TIK 语义）：三轴统一折叠
 // rows=N*C=14, cols=D=5, repeat=C=7, batches=min(B,N)=2, fillMode=2；
-// RowFill 恒 Win=0 -> key=0
+// 元数据跨度 (2-1)*2+2=4<=128 -> Win=1，key=0|4=4
 TEST_F(MaskedFillRangeTiling, three_d_axis1_row_fill)
 {
     MaskedFillRangeCompileInfo compileInfo;
@@ -70,14 +70,14 @@ TEST_F(MaskedFillRangeTiling, three_d_axis1_row_fill)
                                                   {{{2, 7, 5}, {2, 7, 5}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               MakeAxisAttr(1), &compileInfo, 16, 262144, 4096);
-    uint64_t expectTilingKey = 0; // RowFill(fillMode=2) 恒 Win=0，Dtype=0(FP32)
-    string expectTilingData = "14 5 2 2 2 7 2 ";
+    uint64_t expectTilingKey = 4; // 元数据跨度 4<=128 -> Win=1，Dtype=0(FP32)
+    string expectTilingData = "14 5 2 2 2 7 2 64 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 // 3D [2,7,5] fp32 axis=0（ROW_B 整片填充，TIK 语义）：折叠同 axis1 用例，
-// 仅 fillMode=1；RowFill 恒 Win=0 -> key=0
+// 仅 fillMode=1；元数据跨度 (2-1)*2+2=4<=128 -> Win=1，key=0|4=4
 TEST_F(MaskedFillRangeTiling, three_d_axis0_row_fill)
 {
     MaskedFillRangeCompileInfo compileInfo;
@@ -92,13 +92,14 @@ TEST_F(MaskedFillRangeTiling, three_d_axis0_row_fill)
                                                   {{{2, 7, 5}, {2, 7, 5}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               MakeAxisAttr(0), &compileInfo, 16, 262144, 4096);
-    uint64_t expectTilingKey = 0; // RowFill(fillMode=1) 恒 Win=0，Dtype=0(FP32)
-    string expectTilingData = "14 5 2 2 2 7 1 ";
+    uint64_t expectTilingKey = 4; // 元数据跨度 4<=128 -> Win=1，Dtype=0(FP32)
+    string expectTilingData = "14 5 2 2 2 7 1 64 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-// 3D [16,32,5] fp16 axis=2：rows=512, repeat=32, batches=16；Win=0（fp16），key=Dtype1
+// 3D [16,32,5] fp16 axis=2：rows=512, repeat=32, batches=16；
+// 元数据跨度 (2-1)*16+16=32<=128 -> Win=1，key=Dtype1|4=5
 TEST_F(MaskedFillRangeTiling, three_d_fp16_last_axis)
 {
     MaskedFillRangeCompileInfo compileInfo;
@@ -113,13 +114,13 @@ TEST_F(MaskedFillRangeTiling, three_d_fp16_last_axis)
                                                   {{{16, 32, 5}, {16, 32, 5}}, ge::DT_FLOAT16, ge::FORMAT_ND},
                                               },
                                               MakeAxisAttr(2), &compileInfo, 16, 262144, 4096);
-    uint64_t expectTilingKey = 1; // Dtype=1(FP16), Win=0
-    string expectTilingData = "512 5 2 16 16 32 0 ";
+    uint64_t expectTilingKey = 5; // Dtype=1(FP16), Win=1（元数据跨度 32<=128）
+    string expectTilingData = "512 5 2 16 16 32 0 32768 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-// int8：Dtype=3，Win=0
+// int8：Dtype=3，元数据跨度 (2-1)*8+8=16<=128 -> Win=1，key=3|4=7
 TEST_F(MaskedFillRangeTiling, int8_key)
 {
     MaskedFillRangeCompileInfo compileInfo;
@@ -134,13 +135,16 @@ TEST_F(MaskedFillRangeTiling, int8_key)
                                                   {{{8, 64}, {8, 64}}, ge::DT_INT8, ge::FORMAT_ND},
                                               },
                                               MakeAxisAttr(-1), &compileInfo, 16, 262144, 4096);
-    uint64_t expectTilingKey = 3;
-    string expectTilingData = "8 64 2 8 8 1 0 ";
+    uint64_t expectTilingKey = 7;
+    // tileCols：splitsPerRow=ceil(16/8)=2，desired=ceil(64/2)=32，INT8
+    // laneWidth=128（与 kernel 掩码安全粒度 _LANES_8B_MASK 统一口径，
+    // update_mask 前缀掩码 VL 上限 128）→ round_up(32, 128)=128
+    string expectTilingData = "8 64 2 8 8 1 0 128 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-// int32：Dtype=2，rounds*batches=16<=64 -> Win=1，key = 2 | (1<<2) = 6
+// int32：Dtype=2，元数据跨度 (2-1)*8+8=16<=128 -> Win=1，key = 2 | (1<<2) = 6
 TEST_F(MaskedFillRangeTiling, int32_win1_key)
 {
     MaskedFillRangeCompileInfo compileInfo;
@@ -156,15 +160,15 @@ TEST_F(MaskedFillRangeTiling, int32_win1_key)
                                               },
                                               MakeAxisAttr(-1), &compileInfo, 16, 262144, 4096);
     uint64_t expectTilingKey = 6;
-    string expectTilingData = "8 64 2 8 8 1 0 ";
+    string expectTilingData = "8 64 2 8 8 1 0 64 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-// fp32 但 rounds*batches>64：退到 Win=0，key = 0。start 第二维 B=40
-// （rounds*batches=80 ∈ (64,128]，保留 Win=1 退化测试意图；B=100 的
-// rounds*batches=200>128 会被统一常驻元数据容量校验拒绝）
-TEST_F(MaskedFillRangeTiling, fp32_large_meta_win0)
+// fp32，start 第二维 B=40：元数据跨度 (2-1)*40+40=80<=128 -> Win=1，key=4。
+// （B=200 的跨度 (2-1)*200+40=240>128 会退到 Win=0；rounds*batches 容量上限
+// 仍是 128=rounds*batches，与本跨度门限相互独立）
+TEST_F(MaskedFillRangeTiling, fp32_large_meta_win1)
 {
     MaskedFillRangeCompileInfo compileInfo;
     gert::TilingContextPara tilingContextPara("MaskedFillRange",
@@ -178,8 +182,8 @@ TEST_F(MaskedFillRangeTiling, fp32_large_meta_win0)
                                                   {{{100, 64}, {100, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               MakeAxisAttr(-1), &compileInfo, 16, 262144, 4096);
-    uint64_t expectTilingKey = 0; // Dtype=0, Win=0（窗口表跨度 (2-1)*40+40=80>64）
-    string expectTilingData = "100 64 2 40 40 1 0 ";
+    uint64_t expectTilingKey = 4; // Dtype=0, Win=1（元数据跨度 (2-1)*40+40=80<=128）
+    string expectTilingData = "100 64 2 40 40 1 0 16384 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -199,8 +203,8 @@ TEST_F(MaskedFillRangeTiling, one_d)
                                                   {{{1024}, {1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               MakeAxisAttr(0), &compileInfo, 16, 262144, 4096);
-    uint64_t expectTilingKey = 4; // fp32 + Win=1（窗口表跨度 (4-1)*1+1=4<=64）
-    string expectTilingData = "1 1024 4 1 1 1 0 ";
+    uint64_t expectTilingKey = 4; // fp32 + Win=1（元数据跨度 (4-1)*1+1=4<=128）
+    string expectTilingData = "1 1024 4 1 1 1 0 64 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -275,7 +279,7 @@ TEST_F(MaskedFillRangeTiling, negative_axis_full_range)
                                               },
                                               MakeAxisAttr(-2), &compileInfo, 16, 262144, 4096);
     uint64_t expectTilingKey = 4;
-    string expectTilingData = "4 8 2 4 4 1 0 ";
+    string expectTilingData = "4 8 2 4 4 1 0 64 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -299,7 +303,7 @@ TEST_F(MaskedFillRangeTiling, four_d_rejected)
 }
 
 // 空 leading 维（2D (0,8)）：rows==0 进空 tensor 分支 no-op 放行；
-// batches 下钳 1（min(4,0)=0），blockDim 下钳 1；Win=1（span=(2-1)*4+1=5<=64）
+// batches 下钳 1（min(4,0)=0），blockDim 下钳 1；Win=1（元数据跨度 (2-1)*4+1=5<=128）
 TEST_F(MaskedFillRangeTiling, empty_leading_dim_2d)
 {
     MaskedFillRangeCompileInfo compileInfo;
@@ -315,13 +319,13 @@ TEST_F(MaskedFillRangeTiling, empty_leading_dim_2d)
                                               },
                                               MakeAxisAttr(-1), &compileInfo, 16, 262144, 4096);
     uint64_t expectTilingKey = 4; // fp32 + Win=1
-    string expectTilingData = "0 8 2 1 4 1 0 ";
+    string expectTilingData = "0 8 2 1 4 1 0 16384 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 // 空 leading 维（3D (0,3,5)）：rows=0*C=0，no-op 放行；batches 下钳 1
-// （min(2,0)=0），repeat=3；Win=1（span=(2-1)*2+1=3<=64）
+// （min(2,0)=0），repeat=3；Win=1（元数据跨度 (2-1)*2+1=3<=128）
 TEST_F(MaskedFillRangeTiling, empty_leading_dim_3d)
 {
     MaskedFillRangeCompileInfo compileInfo;
@@ -337,14 +341,14 @@ TEST_F(MaskedFillRangeTiling, empty_leading_dim_3d)
                                               },
                                               MakeAxisAttr(-1), &compileInfo, 16, 262144, 4096);
     uint64_t expectTilingKey = 4; // fp32 + Win=1
-    string expectTilingData = "0 5 2 1 2 3 0 ";
+    string expectTilingData = "0 5 2 1 2 3 0 16384 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 // 空 middle 维（3D (2,0,5)）：rows=2*0=0，no-op 放行；batches 名义值
 // min(2,dim0Batch=2)=2 下钳不变（容量校验空/非空语义一致），repeat=C=0
-// 为合法 tilingData 值（kernel 零跳不消费）；Win=1（span=(2-1)*2+2=4<=64）
+// 为合法 tilingData 值（kernel 零跳不消费）；Win=1（元数据跨度 (2-1)*2+2=4<=128）
 TEST_F(MaskedFillRangeTiling, empty_mid_dim_3d)
 {
     MaskedFillRangeCompileInfo compileInfo;
@@ -360,7 +364,7 @@ TEST_F(MaskedFillRangeTiling, empty_mid_dim_3d)
                                               },
                                               MakeAxisAttr(-1), &compileInfo, 16, 262144, 4096);
     uint64_t expectTilingKey = 4; // fp32 + Win=1
-    string expectTilingData = "0 5 2 2 2 0 0 ";
+    string expectTilingData = "0 5 2 2 2 0 0 16384 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -401,30 +405,30 @@ TEST_F(MaskedFillRangeTiling, one_d_multi_batch_windows_ignored)
                                                   {{{1024}, {1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               MakeAxisAttr(0), &compileInfo, 16, 262144, 4096);
-    uint64_t expectTilingKey = 4; // fp32 + Win=1（窗口表跨度 (4-1)*3+1=10<=64）
-    string expectTilingData = "1 1024 4 1 3 1 0 ";
+    uint64_t expectTilingKey = 4; // fp32 + Win=1（元数据跨度 (4-1)*3+1=10<=128）
+    string expectTilingData = "1 1024 4 1 3 1 0 64 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-// 1D B=100 大跨度（start {2,100}）：batches=1 但窗口表跨度 (2-1)*100+1=101>64，
-// 须退到 Win=0（老门限 rounds*batches=2<=64 会误进 Win=1，窗口表越界 _TILE_R）
+// 1D B=130 大跨度（start {2,130}）：batches=1 但元数据跨度 (2-1)*130+1=131>128，
+// 须退到 Win=0（若只按 rounds*batches=2<=128 判定会误进 Win=1，getval 越界 _TILE_R）
 TEST_F(MaskedFillRangeTiling, one_d_large_b_win0)
 {
     MaskedFillRangeCompileInfo compileInfo;
     gert::TilingContextPara tilingContextPara("MaskedFillRange",
                                               {
                                                   {{{1024}, {1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                                  {{{2, 100}, {2, 100}}, ge::DT_INT32, ge::FORMAT_ND},
-                                                  {{{2, 100}, {2, 100}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                  {{{2, 130}, {2, 130}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                  {{{2, 130}, {2, 130}}, ge::DT_INT32, ge::FORMAT_ND},
                                                   {{{2}, {2}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               {
                                                   {{{1024}, {1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               MakeAxisAttr(0), &compileInfo, 16, 262144, 4096);
-    uint64_t expectTilingKey = 0; // Dtype=0, Win=0（跨度 101>64）
-    string expectTilingData = "1 1024 2 1 100 1 0 ";
+    uint64_t expectTilingKey = 0; // Dtype=0, Win=0（元数据跨度 131>128）
+    string expectTilingData = "1 1024 2 1 130 1 0 64 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -445,8 +449,8 @@ TEST_F(MaskedFillRangeTiling, two_d_b_gt_rows_stride)
                                                   {{{4, 8}, {4, 8}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               MakeAxisAttr(-1), &compileInfo, 16, 262144, 4096);
-    uint64_t expectTilingKey = 4; // fp32 + Win=1（跨度 (2-1)*6+4=10<=64）
-    string expectTilingData = "4 8 2 4 6 1 0 ";
+    uint64_t expectTilingKey = 4; // fp32 + Win=1（元数据跨度 (2-1)*6+4=10<=128）
+    string expectTilingData = "4 8 2 4 6 1 0 64 ";
     vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <iterator>
+#include <limits>
 
 namespace optiling {
 // TilingKey 的 Dtype/Win 取值，与 op_kernel/masked_fill_range.py 一致
@@ -35,14 +36,34 @@ constexpr uint64_t DTYPE_FP32 = 0;
 constexpr uint64_t DTYPE_FP16 = 1;
 constexpr uint64_t DTYPE_INT32 = 2;
 constexpr uint64_t DTYPE_INT8 = 3;
-constexpr uint64_t WIN_VECTOR_CMP = 1;  // 32-bit lane 向量比较域（Win=1）
-constexpr uint64_t WIN_PREFIX_MASK = 0; // 数据 dtype 前缀掩码域（Win=0）
-// Win=1 的常驻元数据单寄存器容量：64 条 int32 lane（kernel 侧 _LANES_32B 镜像）
-constexpr int64_t META_SINGLE_REG_LANES = 64;
-// kernel 常驻元数据 tile 的轮容量（_TILE_R）
+// Win 只表达窗口元数据的驻留位置，与 kernel 侧 MaskedFillRangeTilingKey.Win
+// （0=元数据直读 GM，1=元数据常驻 UB）一一对应；向量填充路径与 Win 无关
+constexpr uint64_t WIN_META_IN_UB = 1;   // Win=1：start/end/value 常驻 UB 标量读取
+constexpr uint64_t WIN_META_FROM_GM = 0; // Win=0：逐轮直读 GM 标量
+// Win=1 门限：窗口元数据（start/end/value）常驻 UB 的容量，即 kernel 侧
+// _TILE_R=128 条 int32 lane（meta_len=(rounds-1)*winStride+batches 不得超过）。
+// 全 dtype、全 fillMode 通用：kernel 用 pl.getval 从 UB tile 标量读取 s/e/v，
+// 避免逐任务/逐轮的 GM 标量读
+constexpr int64_t META_TILE_LANES = 128;
+// 窗口表轮容量上界：rounds*batches > 128 时直接拒绝，是对外契约（kernel 侧
+// _TILE_R 对应 UB 元数据 tile 容量上界）
 constexpr int64_t MAX_ROUNDS = 128;
-// kernel op_kernel/masked_fill_range.py 的 _TILE_D；任务切分必须与 data tile 对齐。
-constexpr int64_t TILE_D = 16384;
+// kernel op_kernel/masked_fill_range.py 按 dtype 的 data tile 元素容量（跨文件
+// 契约勿单独改动）：双缓冲 data 区按 dtype 统一约 128KB，元素数随字节宽反比
+// 扩大；任务切分必须与 data tile 对齐。INT8 上限必须 <=32768：cols==65536 时
+// kernel _fill_whole_tile 的 VF 整向量直写（lanes=256，256 次 pl.range 迭代）
+// 会因循环上界/偏移的 16-bit 溢出整段失效，输出残留 UB 陈旧内容；实测
+// 32768 及以下安全，勿改回 65536
+constexpr int64_t TILE_D = 16384;      // FP32 / INT32
+constexpr int64_t TILE_D_FP16 = 32768; // FP16
+constexpr int64_t TILE_D_INT8 = 32768; // INT8（上限 32768，见上）
+// 向量 lane 宽度（元素数），与 kernel 侧 _LANES_32B/_LANES_16B/_LANES_8B_MASK
+// 一一对应（跨文件契约勿单独改动）：列块宽度必须按 dtype 的 lane 对齐
+constexpr int64_t LANE_WIDTH_32B = 64;      // FP32 / INT32 单寄存器 lane 数
+constexpr int64_t LANE_WIDTH_16B = 128;     // FP16 单寄存器 lane 数
+constexpr int64_t LANE_WIDTH_8B_MASK = 128; // INT8 掩码安全粒度：vf.update_mask 前缀
+// 掩码 VL 枚举上限 VL128，256 全宽网格下 tileCols 对齐会产生 sl/el ∈ (128, 256]
+// 的越界前缀（实测窗口段整段漏填），故与 _LANES_8B=256 区分对待
 // 元素总数上限（契约 E60003）
 constexpr int64_t MAX_NUMEL = 1LL << 30;
 constexpr size_t MAX_DIMS = 3;
@@ -55,6 +76,34 @@ constexpr int64_t FILL_MODE_ROW_B = 1;  // 3D axis0 整片填充（k=row//repeat
 constexpr int64_t FILL_MODE_ROW_C = 2;  // 3D axis1 整行填充（k=row%repeat=c）
 // 支持的数据类型（x/value/y 三者一致）
 constexpr ge::DataType SUPPORTED_DTYPES[] = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_INT32, ge::DT_INT8};
+
+/*!
+ * \brief 按 dtype 取 data tile 的元素容量（与 kernel 侧 _TILE_D_* 同口径）
+ */
+static int64_t GetMaxTileD(ge::DataType xDtype)
+{
+    if (xDtype == ge::DT_FLOAT16) {
+        return TILE_D_FP16;
+    }
+    if (xDtype == ge::DT_INT8) {
+        return TILE_D_INT8;
+    }
+    return TILE_D; // FP32 / INT32（dtype 面已在入口校验，此处无需兜底分支）
+}
+
+/*!
+ * \brief 按 dtype 取向量 lane 对齐宽度（与 kernel 侧 _LANES_* 同口径）
+ */
+static int64_t GetLaneWidth(ge::DataType xDtype)
+{
+    if (xDtype == ge::DT_FLOAT16) {
+        return LANE_WIDTH_16B;
+    }
+    if (xDtype == ge::DT_INT8) {
+        return LANE_WIDTH_8B_MASK;
+    }
+    return LANE_WIDTH_32B; // FP32 / INT32
+}
 
 /*!
  * \brief MaskedFillRange 算子的 tiling 入口
@@ -139,6 +188,15 @@ static ge::graphStatus MaskedFillRangeTilingFunc(gert::TilingContext* context)
                     context->GetNodeName(), "start and end",
                     ("num=" + std::to_string(num) + ", winBatchDim=" + std::to_string(winBatchDim)).c_str(),
                     "start/end must be same-shape 2D tensors and both dims must be >= 1"),
+                return ge::GRAPH_FAILED);
+    // kernel 侧 tensor extent 与 flat 索引均按有符号 int64 计算，须在下方构造
+    // rounds * winStride 及 (rounds - 1) * winStride + batches 之前完成乘法溢出
+    // 校验；有效批数 batches 可能小于 winStride，但 GM 张量仍按原始 B 跨度访问
+    OP_CHECK_IF(num > std::numeric_limits<int64_t>::max() / winBatchDim,
+                OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
+                    context->GetNodeName(), "start/end",
+                    ("rounds=" + std::to_string(num) + ", winStride=" + std::to_string(winBatchDim)).c_str(),
+                    "rounds * winStride must fit in int64"),
                 return ge::GRAPH_FAILED);
 
     auto inputValue = context->GetInputShape(3);
@@ -260,10 +318,30 @@ static ge::graphStatus MaskedFillRangeTilingFunc(gert::TilingContext* context)
     tilingData->repeat = repeat;
     tilingData->fillMode = fillMode;
 
-    // 按 (row, 列块) 分发任务，避免 1D 长向量只有 rows=1 时仅启动一个 block。
+    // 按 dtype 选最大 tile（双缓冲 data 占用保持约 128KB，元素数随字节宽反比
+    // 扩大——FP16/INT8 大 tile 提升单任务搬运长度、降低任务调度开销），再根据
+    // 核心数和行数缩小 tile 以提高长列、少行输入的并行度；列块宽度按 dtype 的
+    // 向量 lane 对齐。maxTileD 与 kernel 侧 _TILE_D_* 为跨文件契约。
+    const int64_t maxTileD = GetMaxTileD(xDtype);
+    // INT8 laneWidth=128：与 kernel 掩码安全粒度 _LANES_8B_MASK 统一口径——
+    // vf.update_mask 前缀掩码 VL 枚举上限 VL128，256 全宽网格下 tileCols 对齐
+    // 会产生 sl/el ∈ (128, 256] 的越界前缀（实测窗口段整段漏填）
+    const int64_t laneWidth = GetLaneWidth(xDtype);
+    int64_t tileCols = maxTileD;
+    if (rows > 0 && cols > 0) {
+        const int64_t splitsPerRow = (coreNum + rows - 1) / rows;
+        if (splitsPerRow > 1) {
+            const int64_t desired = (cols + splitsPerRow - 1) / splitsPerRow;
+            tileCols = std::min<int64_t>(
+                maxTileD, std::max<int64_t>(laneWidth, ((desired + laneWidth - 1) / laneWidth) * laneWidth));
+        }
+    }
+    tilingData->tileCols = tileCols;
+
+    // 按 (row, 列块) 分发任务，避免短行/1D 输入只有 rows 个任务时无法占满核心。
     // 总任务数不超过 numel，且 numel 已限制在 2^30；空 tensor（taskCount==0）
     // kernel 按 pl.range 零跳 no-op，blockDim 下钳 1 防 SetBlockDim(0)。
-    const int64_t colBlocks = (cols + TILE_D - 1) / TILE_D;
+    const int64_t colBlocks = (cols + tileCols - 1) / tileCols;
     const int64_t taskCount = rows * colBlocks;
     const int64_t workers = std::max<int64_t>(1, std::min(coreNum, taskCount));
     context->SetBlockDim(static_cast<uint32_t>(workers));
@@ -271,24 +349,19 @@ static ge::graphStatus MaskedFillRangeTilingFunc(gert::TilingContext* context)
                         (xDtype == ge::DT_FLOAT16) ? DTYPE_FP16 :
                         (xDtype == ge::DT_INT32)   ? DTYPE_INT32 :
                                                      DTYPE_INT8;
-    // Win=1 门限按窗口表实际占用：最大 gather 索引 (rounds-1)*winBatchDim+batches（B 大时
-    // 窗口表跨度远超 rounds*batches，须按跨度卡容量，防越界 _TILE_R=128）。
-    // 跨文件隐式契约：Win=1 仅允许 fillMode==0 且 Dtype∈{FP32, INT32}（32-bit
-    // lane 向量比较域），kernel 侧 _fill_tile_cmp 对 FP16/INT8 为空实现（静默
-    // y=x 直通）——若放宽本门限的 dtype 白名单或 fillMode 限制，必须同步补齐
-    // op_kernel/masked_fill_range.py 的 _fill_tile_cmp 实现；VF 域不支持
-    // pl.pto_assert（asc_opc 实证 F00005，见 dev record U2/9.2），kernel 侧
-    // 无编译期断言兜底，本门限是该契约的唯一防线
-    const uint64_t win = (fillMode == FILL_MODE_WINDOW && (dtypeKey == DTYPE_FP32 || dtypeKey == DTYPE_INT32) &&
-                          (rounds - 1) * winBatchDim + batches <= META_SINGLE_REG_LANES) ?
-                             WIN_VECTOR_CMP :
-                             WIN_PREFIX_MASK;
+    // Win=1 门限按窗口元数据实际跨度：(rounds-1)*winBatchDim+batches 即 kernel
+    // 常驻 UB 元数据 tile 的最大 getval 索引上界，必须 <= META_TILE_LANES（128，
+    // kernel 侧 _TILE_R）。全 dtype、全 fillMode 通用：Win=1 只表示元数据常驻
+    // UB（kernel 用 pl.getval 从 UB 标量读取），向量填充路径与 Win=0 相同。
+    // B 较大时窗口表跨度远超 rounds*batches，故按原始 winBatchDim 判定；放宽
+    // 门限时必须同步放大 kernel 侧 _TILE_R 的 UB 常量区容量
+    const uint64_t win = ((rounds - 1) * winBatchDim + batches <= META_TILE_LANES) ? WIN_META_IN_UB : WIN_META_FROM_GM;
     context->SetTilingKey(GET_TPL_TILING_KEY(dtypeKey, win));
 
     OP_LOGD(context->GetNodeName(),
             "tiling: rows=%ld cols=%ld colBlocks=%ld tasks=%ld rounds=%ld batches=%ld winStride=%ld repeat=%ld "
-            "fillMode=%ld",
-            rows, cols, colBlocks, taskCount, rounds, batches, winBatchDim, repeat, fillMode);
+            "fillMode=%ld tileCols=%ld",
+            rows, cols, colBlocks, taskCount, rounds, batches, winBatchDim, repeat, fillMode, tileCols);
     return ge::GRAPH_SUCCESS;
 }
 

@@ -27,6 +27,7 @@ TILING_DATA_FIELD_DEF(int64_t, batches)
 TILING_DATA_FIELD_DEF(int64_t, winStride)
 TILING_DATA_FIELD_DEF(int64_t, repeat)
 TILING_DATA_FIELD_DEF(int64_t, fillMode)
+TILING_DATA_FIELD_DEF(int64_t, tileCols)
 END_TILING_DATA_DEF
 REGISTER_TILING_DATA_CLASS(MaskedFillRange, MaskedFillRangeTilingData)
 
