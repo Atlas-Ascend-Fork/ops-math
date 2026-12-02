@@ -108,6 +108,7 @@ aclnnStatus aclnnInplaceSub(
       <td>公式中的self。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -123,6 +124,7 @@ aclnnStatus aclnnInplaceSub(
       <td>公式中的other。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -148,6 +150,7 @@ aclnnStatus aclnnInplaceSub(
       <td>公式中的out。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型需要是self与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
           <li>shape需要是self与other<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>之后的shape。</li>
         </ul>
@@ -306,6 +309,7 @@ aclnnStatus aclnnInplaceSub(
       <td>公式中的selfRef。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且需要是推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
           <li>selfRef的shape需要与other<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>后的shape一致。</li>
         </ul>
@@ -321,6 +325,7 @@ aclnnStatus aclnnInplaceSub(
       <td>公式中的other。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>

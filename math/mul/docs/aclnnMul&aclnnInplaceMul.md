@@ -103,7 +103,7 @@ aclnnStatus aclnnInplaceMul(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入`self`。</td>
-      <td>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -113,7 +113,7 @@ aclnnStatus aclnnInplaceMul(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入`other`。</td>
-      <td>数据类型与self的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与self的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnInplaceMul(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的输出`out`。</td>
-      <td>数据类型需要是self与other推导之后可转换的数据类型。shape需要与self和other进行broadcast之后的shape相等。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要是self与other推导之后可转换的数据类型。shape需要与self和other进行broadcast之后的shape相等。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -274,7 +274,7 @@ aclnnStatus aclnnInplaceMul(
       <td>selfRef（aclTensor*）</td>
       <td>输入|输出</td>
       <td>公式中的输入`self`与输出`out`。</td>
-      <td>数据类型需要与other的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，且推导后的数据类型需支持转换到selfRef的数据类型。shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，且broadcast后的shape需与selfRef的shape相等。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，且推导后的数据类型需支持转换到selfRef的数据类型。shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，且broadcast后的shape需与selfRef的shape相等。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -284,7 +284,7 @@ aclnnStatus aclnnInplaceMul(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入`other`。</td>
-      <td>数据类型需要与selfRef的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与selfRef的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>

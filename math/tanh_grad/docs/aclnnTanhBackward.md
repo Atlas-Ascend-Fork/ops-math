@@ -82,7 +82,7 @@ aclnnStatus aclnnTanhBackward(
       <td>gradOutput（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入<code>gradOutput</code>。</td>
-      <td><ul><li>与output、gradInput的数据格式一致。</li><li>与output、gradInput的shape一致或满足<a href="../../../docs/zh/context/broadcast_relationship.md">broadcast关系</a>。</li><li>与output、gradInput的数据类型一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>与output、gradInput的数据格式一致。</li><li>与output、gradInput的shape一致或满足<a href="../../../docs/zh/context/broadcast_relationship.md">broadcast关系</a>。</li><li>与output、gradInput的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -92,7 +92,7 @@ aclnnStatus aclnnTanhBackward(
       <td>output（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入<code>output</code>。</td>
-      <td><ul><li>与gradOutput、gradInput的数据格式一致。</li><li>与gradOutput、gradInput的shape一致或满足<a href="../../../docs/zh/context/broadcast_relationship.md">broadcast关系</a>。</li><li>与gradOutput、gradInput的数据类型一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>与gradOutput、gradInput的数据格式一致。</li><li>与gradOutput、gradInput的shape一致或满足<a href="../../../docs/zh/context/broadcast_relationship.md">broadcast关系</a>。</li><li>与gradOutput、gradInput的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -102,7 +102,7 @@ aclnnStatus aclnnTanhBackward(
       <td>gradInput（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的输出<code>gradInput</code>。</td>
-      <td><ul><li>与gradOutput、output的数据格式一致。</li><li>与gradOutput、output的shape一致或是gradOutput与output broadcast之后的shape。</li><li>与gradOutput、output的数据类型一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>与gradOutput、output的数据格式一致。</li><li>与gradOutput、output的shape一致或是gradOutput与output broadcast之后的shape。</li><li>与gradOutput、output的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>

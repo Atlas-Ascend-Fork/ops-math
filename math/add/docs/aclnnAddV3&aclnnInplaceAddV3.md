@@ -116,6 +116,7 @@
       <td>公式中的输入other。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与out的shape一致。</li>
         </ul>
@@ -141,6 +142,7 @@
       <td>公式中的out。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型需要是self与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
           <li>shape需要与other的shape一致。</li>
         </ul>
@@ -302,7 +304,7 @@
       <td>other（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入输出Tensor，即公式中的other与out。</td>
-      <td>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），并且数据类型需要是selfRef与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），并且数据类型需要是selfRef与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT、FLOAT16、INT32、INT8、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>

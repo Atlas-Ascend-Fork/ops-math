@@ -98,7 +98,7 @@ aclnnStatus aclnnInplaceFrac(
       <td>input（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的input。</td>
-      <td>shape需要与out一致。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与out一致。</li></ul></td>
       <td>FLOAT16、FLOAT、UINT8、INT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -108,7 +108,7 @@ aclnnStatus aclnnInplaceFrac(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>数据类型需要与input一致。shape需要与input一致。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与input一致。shape需要与input一致。</li></ul></td>
       <td>FLOAT16、FLOAT、UINT8、INT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -253,7 +253,7 @@ aclnnStatus aclnnInplaceFrac(
       <td>inputRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>待进行frac计算的输入Tensor，计算结果原地写回该Tensor。</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>FLOAT16、FLOAT、UINT8、INT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>

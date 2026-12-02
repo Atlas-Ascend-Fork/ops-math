@@ -76,7 +76,7 @@ aclnnStatus aclnnGcd(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>表示待转换的目标张量。</td>
-      <td>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。self和other数据类型不支持同时为BOOL。shape与other的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。self和other数据类型不支持同时为BOOL。shape与other的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>UINT8、INT8、INT16、INT32、INT64、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -86,7 +86,7 @@ aclnnStatus aclnnGcd(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>表示待计算最大公约数的输入张量。</td>
-      <td>数据类型与self的数据类型需满足数据类型推导规则。self和other数据类型不支持同时为BOOL。shape需要与self满足broadcast关系。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与self的数据类型需满足数据类型推导规则。self和other数据类型不支持同时为BOOL。shape需要与self满足broadcast关系。</li></ul></td>
       <td>UINT8、INT8、INT16、INT32、INT64、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnGcd(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>self和other求最大公约数的结果。</td>
-      <td>数据类型是self与other推导之后可转换的数据类型。shape需要与self和other做<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>后的shape一致。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型是self与other推导之后可转换的数据类型。shape需要与self和other做<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>后的shape一致。</li></ul></td>
       <td>UINT8、INT8、UINT16、INT16、INT32、UINT32、INT64、UINT64</td>
       <td>ND</td>
       <td>0-8</td>

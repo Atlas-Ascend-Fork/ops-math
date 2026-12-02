@@ -104,7 +104,7 @@ aclnnStatus aclnnInplaceAdds(
         <td>self</td>
         <td>输入</td>
         <td>公式中的输入self。</td>
-        <td>-</td>
+        <td>支持空Tensor。</td>
         <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
         <td>ND</td>
         <td>0-8</td>
@@ -134,7 +134,7 @@ aclnnStatus aclnnInplaceAdds(
         <td>out</td>
         <td>输出</td>
         <td>公式中的out。</td>
-        <td>数据类型需要是self与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。shape与self的shape相等。</td>
+        <td><ul><li>支持空Tensor。</li><li>数据类型需要是self与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。shape与self的shape相等。</li></ul></td>
         <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
         <td>ND</td>
         <td>0-8</td>
@@ -294,7 +294,7 @@ aclnnStatus aclnnInplaceAdds(
       <td>selfRef</td>
       <td>输入/输出</td>
       <td>公式中的输入selfRef。</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>

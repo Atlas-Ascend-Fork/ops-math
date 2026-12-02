@@ -108,6 +108,7 @@
       <td>公式中的self。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -123,6 +124,7 @@
       <td>公式中的输入tensor1。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>tensor1与self、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>tensor1与self、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -138,6 +140,7 @@
       <td>公式中的输入tensor2。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>tensor2与self、tensor1的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>tensor2与self、tensor1的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -163,6 +166,7 @@
       <td>公式中的输出out。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型是self与tensor1、tensor2推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
           <li>shape需要与self、tensor1、tensor2 broadcast之后的shape一致。</li>
         </ul>
@@ -323,6 +327,7 @@
       <td>公式中的self/out。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的数据类型可以转换为selfRef的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>selfRef与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，shape需要与selfRef、tensor1、tensor2 broadcast之后的shape一致。</li>
         </ul>
@@ -338,6 +343,7 @@
       <td>公式中的输入tensor1。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>tensor1与selfRef、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>tensor1与selfRef、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -353,6 +359,7 @@
       <td>公式中的输入tensor2。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>tensor2与selfRef、tensor1的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>tensor2与selfRef、tensor1的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
