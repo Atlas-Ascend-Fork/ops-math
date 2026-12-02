@@ -95,8 +95,9 @@ static bool IsRegBasePlatform()
         return false;
     }
     const auto npuArch = static_cast<NpuArch>(std::strtol(npuArchVal, nullptr, 10));
-    // regbase 白名单：DAV_3510（950/350）、DAV_5102（MC62）、DAV_9201（960DT）
-    static const std::set<NpuArch> regbaseArch = {NpuArch::DAV_3510, NpuArch::DAV_5102, NpuArch::DAV_9201};
+    // regbase 白名单：DAV_3510（950/350）、DAV_5102（MC62）、DAV_9201（960DT）、DAV_9202（960PR）
+    static const std::set<NpuArch> regbaseArch = {NpuArch::DAV_3510, NpuArch::DAV_5102, NpuArch::DAV_9201,
+                                                  NpuArch::DAV_9202};
     return regbaseArch.count(npuArch) > 0;
 }
 
