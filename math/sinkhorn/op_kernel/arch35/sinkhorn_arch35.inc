@@ -69,7 +69,8 @@ namespace AscendC {
 
     template<typename T, typename IT>
     __aicore__ inline void KernelSinkhorn<T, IT>::InitWS(GM_ADDR workspace, bool isFormer, uint64_t formerNum, uint64_t formerRow, uint64_t tailRow) {
-        // workspace
+        // workspace 分区（均 64B 对齐，与 host 侧 InitWS 逐字对应）：
+        // header | d0 | 各核 d1 部分和 | d1 | exp(cost)
         GM_ADDR newBegin = workspace;
         headerInWS.SetGlobalBuffer((__gm__ uint64_t*)newBegin, HEADER_SIZE_IN_INT64);
         newBegin += sizeof(uint64_t) * HEADER_SIZE_IN_INT64;
@@ -86,11 +87,13 @@ namespace AscendC {
             d0BlockInWS.SetGlobalBuffer((__gm__ T*)newBegin
                 + formerNum * formerRow + (blockIdx - formerNum) * tailRow, tailRow);
         }
-        newBegin += totalRow * sizeof(T);
+        newBegin += (totalRow * sizeof(T) + 63) / 64 * 64;
 
-        uint64_t d1GroupCount = (totalRow + CPU_SUM_GROUP_SIZE - 1) / CPU_SUM_GROUP_SIZE;
-        d1BlockInWS.SetGlobalBuffer((__gm__ T*)newBegin, d1GroupCount * totalCol);
-        newBegin += d1GroupCount * totalCol * sizeof(T);
+        // 每核一个 64B 对齐的部分和槽：AlignUp(totalCol, 16) 个 fp32（窄列 totalCol<16 时为 16）
+        d1SlotElems = (totalCol + D1_PARTIAL_SLOT_ELEMS - 1) / D1_PARTIAL_SLOT_ELEMS * D1_PARTIAL_SLOT_ELEMS;
+        uint64_t d1PartialElems = static_cast<uint64_t>(numBlocks) * d1SlotElems;
+        d1BlockInWS.SetGlobalBuffer((__gm__ T*)newBegin, d1PartialElems);
+        newBegin += (d1PartialElems * sizeof(T) + 63) / 64 * 64;
 
         d1GlobalInWS.SetGlobalBuffer((__gm__ T*)newBegin, totalCol);
         newBegin += totalCol * sizeof(T);
@@ -112,30 +115,37 @@ namespace AscendC {
     template<typename T, typename IT>
     __aicore__ inline void KernelSinkhorn<T, IT>::InitUB()
     {
-        // arch35 VF loads a full 64-lane register; keep one padded repeat after the final row.
-        pipe.InitBuffer(costInQueue, COST_BUFFER_NUM, (tileRow * totalColAligned + 64) * sizeof(T));
-        pipe.InitBuffer(costOutQueue, COST_BUFFER_NUM, tileRow * totalColAligned * sizeof(T));
-
-        // ComputeD1CpuPartials 按 CPU_SUM_GROUP_SIZE 个元素一组回载 d0InQueue，MTE2 写 UB 按 32B 块粒度，
-        // buffer 需容纳该回载的对齐写入量，大 shape 下 tileRow 较小，取 max 保证不越界
-        uint32_t d0BufferSize = (tileRow > CPU_SUM_GROUP_SIZE) ? static_cast<uint32_t>(tileRow) : CPU_SUM_GROUP_SIZE;
-        uint32_t d0BufferBytes = (d0BufferSize * sizeof(T) + 31) / 32 * 32;
-        pipe.InitBuffer(d0InQueue, 1, d0BufferBytes);
-        pipe.InitBuffer(d0OutQueue, 1, d0BufferBytes);
-        pipe.InitBuffer(d0OutQueue2, 1, d0BufferBytes);
-        pipe.InitBuffer(d0OutQueue3, 1, d0BufferBytes);
-
-        pipe.InitBuffer(d1InQueue, 1, totalColAligned * sizeof(T));
-        pipe.InitBuffer(d1OldInQueue, 1, totalColAligned * sizeof(T));
-        pipe.InitBuffer(d1OutQueue, 1, totalColAligned * sizeof(T));
-        pipe.InitBuffer(d1OutQueue2, 1, totalColAligned * sizeof(T));
-        pipe.InitBuffer(d1OutQueue3, 1, totalColAligned * sizeof(T));
-        pipe.InitBuffer(cpuSumScratch, CPU_SUM_SCRATCH_SIZE * sizeof(T));
-
         // 32B对齐
         uint16_t blockSize = 32;
         uint16_t blockLen = totalCol * sizeof(T);
         rowLengthAligned = (((blockLen + blockSize - 1) / blockSize) * blockSize) / sizeof(T);
+
+        if (totalCol < NARROW_COL_THRESHOLD) {
+            InitNarrow();
+            return;
+        }
+
+        InitWideUB();
+    }
+
+    template<typename T, typename IT>
+    __aicore__ inline void KernelSinkhorn<T, IT>::InitWideUB()
+    {
+        // 与 host 侧 CalculateUbBytes 逐字对应：
+        //   costIn (tileRow*colAligned + 64) | costOut tileRow*colAligned | d0Tile (tileRow + 64)
+        //   7 个 (colAligned + 64) fp32：5 个 d1 队列 + lvl1/accCore 部分和累加器
+        // VF 整 64 lane 读入，末尾多留一个 repeat 的 padding
+        uint32_t d1BufferBytes = static_cast<uint32_t>((totalColAligned + 64) * sizeof(T));
+        pipe.InitBuffer(costInQueue, COST_BUFFER_NUM, static_cast<uint32_t>((tileRow * totalColAligned + 64) * sizeof(T)));
+        pipe.InitBuffer(costOutQueue, COST_BUFFER_NUM, static_cast<uint32_t>(tileRow * totalColAligned * sizeof(T)));
+        pipe.InitBuffer(d1InQueue, 1, d1BufferBytes);
+        pipe.InitBuffer(d1OldInQueue, 1, d1BufferBytes);
+        pipe.InitBuffer(d1OutQueue, 1, d1BufferBytes);
+        pipe.InitBuffer(d1OutQueue2, 1, d1BufferBytes);
+        pipe.InitBuffer(d1OutQueue3, 1, d1BufferBytes);
+        pipe.InitBuffer(d0TileBuf, (static_cast<uint32_t>(tileRow) + 64) * sizeof(T));
+        pipe.InitBuffer(lvl1Buf, d1BufferBytes);
+        pipe.InitBuffer(accCoreBuf, d1BufferBytes);
     }
 
     template<typename T, typename IT>
@@ -144,14 +154,37 @@ namespace AscendC {
         if (totalRow == 0 || totalCol == 0) {
             return;
         }
+        if (isNarrow) {
+            ExpCostNarrow();
+            if (numBlocks == 1) {
+                InitD1Local();
+                bool keepGoing = true;
+                while (keepGoing && loopCount < MAX_SINKHORN_ITER) {
+                    loopCount++;
+                    UpdateD0Local();
+                    keepGoing = UpdateD1Local();
+                    DUMP_LT_0_2(narrowLocal[d1Off], totalCol, " d1[ub]");
+                }
+            } else {
+                InitDNarrow();
+                while (GetLoopFlag() != 0 && loopCount < MAX_SINKHORN_ITER) {
+                    loopCount++;
+                    UpdateD0Narrow();
+                    UpdateD1Narrow();
+                    DUMP_LT_0_2(d1GlobalInWS, totalCol, " d1[glb]");
+                }
+            }
+            ComputeResultNarrow();
+            return;
+        }
         ExpCost();
         InitD();
 
         while (GetLoopFlag() != 0 && loopCount < MAX_SINKHORN_ITER) {
             loopCount++;
-            UpdateD0();
-            UpdateD1();
-            DUMP_LT_0_2(d0GlobalInWS, totalRow, " d0[glb]");
+            UpdateD0();              // 含本核 d1 部分和，末尾 SyncAll
+            ReduceD1CorePartials();  // 仅 block0，无同步
+            UpdateD1();              // 仅 block0 计算，末尾 SyncAll
             DUMP_LT_0_2(d1GlobalInWS, totalCol, " d1[glb]");
         }
 
@@ -159,54 +192,19 @@ namespace AscendC {
     }
 
     template<typename T, typename IT>
-    __aicore__ inline void KernelSinkhorn<T, IT>::InitD0GlobalInWS()
-    {
-        uint32_t tmpBufLength = (totalRow < tileLength) ? totalRow : tileLength;
-        if (totalCol > tmpBufLength) {
-            tmpBufLength = totalCol;
-        }
-
-        LocalTensor<T> tmpLocal = costInQueue.AllocTensor<T>();
-        Duplicate(tmpLocal, static_cast<T>(1.0), tmpBufLength);
-        // Duplicate(PIPE_V)写UB后，DataCopyPad(PIPE_MTE3)需读取同一UB，补V->MTE3同步
-        event_t eventIdVMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-        SetFlag<HardEvent::V_MTE3>(eventIdVMte3);
-        WaitFlag<HardEvent::V_MTE3>(eventIdVMte3);
-
-        uint32_t loopCount = totalRow / tmpBufLength;
-        uint32_t remainingD0 = totalRow % tmpBufLength;
-        for (int i = 0; i < loopCount; i++) {
-            DataCopyExtParams copyParams{1, static_cast<uint32_t>(tmpBufLength * sizeof(T)), 0, 0, 0};
-            DataCopyPad(d0GlobalInWS[i * tmpBufLength], tmpLocal, copyParams);
-        }
-        if (remainingD0 > 0) {
-            DataCopyExtParams copyParams{1, static_cast<uint32_t>(remainingD0 * sizeof(T)), 0, 0, 0};
-            DataCopyPad(d0GlobalInWS[loopCount * tmpBufLength], tmpLocal, copyParams);
-        }
-        costInQueue.FreeTensor(tmpLocal);
-    }
-
-    template<typename T, typename IT>
-    __aicore__ inline void KernelSinkhorn<T, IT>::InitD1GlobalInWS()
-    {
-        LocalTensor<T> tmpLocal = d1InQueue.AllocTensor<T>();
-        Duplicate(tmpLocal, static_cast<T>(1.0), totalCol);
-        // Duplicate(PIPE_V)写UB后，DataCopyPad(PIPE_MTE3)需读取同一UB，补V->MTE3同步
-        event_t eventIdVMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-        SetFlag<HardEvent::V_MTE3>(eventIdVMte3);
-        WaitFlag<HardEvent::V_MTE3>(eventIdVMte3);
-        DataCopyExtParams copyParams{1, static_cast<uint32_t>(totalCol * sizeof(T)), 0, 0, 0};
-        DataCopyPad(d1GlobalInWS, tmpLocal, copyParams);
-        d1InQueue.FreeTensor(tmpLocal);
-    }
-
-    template<typename T, typename IT>
     __aicore__ inline void KernelSinkhorn<T, IT>::InitD()
     {
+        // d1 = 1；d0 每个 tile 在首轮 UpdateD0 即全部写出，无需初始化 workspace 中的 d0
         if (blockIdx == 0) {
-            // 由block 0执行
-            InitD0GlobalInWS(); // costInQueue
-            InitD1GlobalInWS(); // d1InQueue
+            LocalTensor<T> tmpLocal = d1InQueue.AllocTensor<T>();
+            Duplicate(tmpLocal, static_cast<T>(1.0), totalCol);
+            // Duplicate(PIPE_V)写UB后，DataCopyPad(PIPE_MTE3)需读取同一UB，补V->MTE3同步
+            event_t eventIdVMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+            SetFlag<HardEvent::V_MTE3>(eventIdVMte3);
+            WaitFlag<HardEvent::V_MTE3>(eventIdVMte3);
+            DataCopyExtParams copyParams{1, static_cast<uint32_t>(totalCol * sizeof(T)), 0, 0, 0};
+            DataCopyPad(d1GlobalInWS, tmpLocal, copyParams);
+            d1InQueue.FreeTensor(tmpLocal);
             PipeBarrier<PIPE_MTE3>();
             SetLoopFlag(1);
             DataCacheCleanAndInvalid<uint64_t, CacheLine::ENTIRE_DATA_CACHE, DcciDst::CACHELINE_OUT>(headerInWS);
@@ -231,103 +229,6 @@ namespace AscendC {
     {
         DataCacheCleanAndInvalid<uint64_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(headerInWS);
         return headerInWS.GetValue(LOOP_FLAG_INDEX);
-    }
-
-    template<typename T, typename IT>
-    __aicore__ inline void KernelSinkhorn<T, IT>::ComputeResultCore(
-        uint32_t row, LocalTensor<T> d0Local, LocalTensor<T> d1Local)
-    {
-        LocalTensor<T> costSrcLocal = costInQueue.DeQue<T>();
-        {
-            LocalTensor<T> costDstLocal = costOutQueue.AllocTensor<T>();
-
-            // 逐行计算
-            for (int r = 0; r < row; r++) {
-                uint32_t rowIdx = r * rowLengthAligned;
-                DUMP_LT_2(costSrcLocal[rowIdx], totalCol, "cost: ");
-                Mul(costDstLocal[rowIdx], costSrcLocal[rowIdx], d1Local, totalCol);
-                PipeBarrier<PIPE_V>();
-                Muls(costDstLocal[rowIdx], costDstLocal[rowIdx], static_cast<T>(D0_SCALE_INV), totalCol);
-            }
-            costOutQueue.EnQue(costDstLocal);
-            costInQueue.FreeTensor(costSrcLocal);
-        }
-        {
-            LocalTensor<T> costDstLocal = costOutQueue.DeQue<T>();
-            LocalTensor<T> resultLocal = costInQueue.AllocTensor<T>();
-
-            // 逐行计算
-            event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
-            SetFlag<HardEvent::V_S>(eventId);
-            for (int r = 0; r < row; r++) {
-                uint32_t rowIdx = r * rowLengthAligned;
-                DUMP_LT_2(costDstLocal[rowIdx], totalCol, "cost[*d1]: ");
-                WaitFlag<HardEvent::V_S>(eventId);
-                T d0 = d0Local.GetValue(r);
-                Muls(resultLocal[rowIdx], costDstLocal[rowIdx], d0, totalCol);
-                SetFlag<HardEvent::V_S>(eventId);
-                DUMP_LT_2(resultLocal[rowIdx], totalCol, "cost[*d0]: ");
-            }
-            WaitFlag<HardEvent::V_S>(eventId);
-            costInQueue.EnQue(resultLocal);
-            costOutQueue.FreeTensor(costDstLocal);
-        }
-    }
-
-    template<typename T, typename IT>
-    __aicore__ inline void KernelSinkhorn<T, IT>::ComputeResult()
-    {
-        LocalTensor<T> d1Local = d1InQueue.AllocTensor<T>();
-
-        // copy d1
-        DataCacheClean(d1GlobalInWS);
-        DataCopyExtParams copyParams{1, static_cast<uint32_t>(totalCol * sizeof(T)), 0, 0, 0};
-        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-        DataCopyPad(d1Local, d1GlobalInWS, copyParams, padParams);
-        d1InQueue.EnQue(d1Local);
-
-        d1Local = d1InQueue.DeQue<T>();
-        DUMP_LT_0_2(d0GlobalInWS, totalRow, " d0[glb]");
-        DUMP_LT_0_2(d1Local, totalCol, " d1[glb]");
-
-        event_t eventId_MTE3_MTE2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
-        SetFlag<HardEvent::MTE3_MTE2>(eventId_MTE3_MTE2);
-
-        for (int t = 0; t < tileNum; t++) {
-            uint32_t tileIdx = t * this->tileLength;
-            uint32_t length = this->tileLength;
-            uint32_t row = tileRow;
-            if (t == this->tileNum - 1) {
-                length = this->lastTileLength;
-                row = lastTileRow;
-            }
-
-            // 搬入cost
-            WaitFlag<HardEvent::MTE3_MTE2>(eventId_MTE3_MTE2);
-            CopyInFromP<T>(row, pFloatGlobal[tileIdx]);
-
-            LocalTensor<T> d0Local = d0InQueue.AllocTensor<T>();
-            DataCopyExtParams d0CopyParams{1, static_cast<uint32_t>(row * sizeof(T)), 0, 0, 0};
-            DataCopyPadExtParams<T> d0PadParams{false, 0, 0, 0};
-            DataCopyPad(d0Local, d0BlockInWS[t * tileRow], d0CopyParams, d0PadParams);
-            d0InQueue.EnQue(d0Local);
-
-            // 计算
-            d0Local = d0InQueue.DeQue<T>();
-            ComputeResultCore(row, d0Local, d1Local);
-            d0InQueue.FreeTensor(d0Local);
-
-            // 搬出cost // d1 * cost * d0 融合后，数据在src中
-            {
-                LocalTensor<T> costSrcLocal = costInQueue.DeQue<T>();
-                SaveP<IT>(row, pGlobal[tileIdx], costSrcLocal);
-                costInQueue.FreeTensor(costSrcLocal);
-                SetFlag<HardEvent::MTE3_MTE2>(eventId_MTE3_MTE2);
-            }
-        }
-        WaitFlag<HardEvent::MTE3_MTE2>(eventId_MTE3_MTE2);
-
-        d1InQueue.FreeTensor(d1Local);
     }
 
     template<typename T, typename IT>
