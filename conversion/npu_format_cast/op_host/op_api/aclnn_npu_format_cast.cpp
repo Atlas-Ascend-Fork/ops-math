@@ -326,6 +326,16 @@ static aclnnStatus ValidateWeightQuantMatmulParams(DataType srcDtype, int32_t ad
                 "additionalDtype must be float16, bfloat16, float8_e4m3fn, hifloat8 or uint8 "
                 "when the dtype of srcTensor is float32"),
             return ACLNN_ERR_PARAM_INVALID);
+    } else {
+        OP_CHECK(
+            additionalDtype == ge::DT_FLOAT16 || additionalDtype == ge::DT_BF16 || additionalDtype == ge::DT_INT8 ||
+                additionalDtype == ge::DT_FLOAT8_E4M3FN || additionalDtype == ge::DT_HIFLOAT8 ||
+                additionalDtype == ge::DT_UINT8,
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                ACLNN_NAME, "additionalDtype", op::ToString(static_cast<op::DataType>(additionalDtype)).GetString(),
+                "The value of additionalDtype must be float16/bfloat16/int8/float8_e4m3fn/hifloat8/uint8 "
+                "when additionalDtype is not equal to the dtype of srcTensor"),
+            return ACLNN_ERR_PARAM_INVALID);
     }
 
     // WeightQuanBatchMatmul 场景拦截，仅支持srctensor的viewshape维度为2或3
@@ -720,7 +730,9 @@ static aclnnStatus CalcNzC0AndFormat(const aclTensor* srcTensor, int additionalD
             }
 
             if (static_cast<op::DataType>(additionalDtype) == DataType::DT_FLOAT8_E4M3FN ||
-                static_cast<op::DataType>(additionalDtype) == DataType::DT_INT8) {
+                static_cast<op::DataType>(additionalDtype) == DataType::DT_INT8 ||
+                static_cast<op::DataType>(additionalDtype) == DataType::DT_UINT8 ||
+                static_cast<op::DataType>(additionalDtype) == DataType::DT_HIFLOAT8) {
                 // A8场景，B32/1B=BLOCK_SIZE
                 c0 = BLOCK_SIZE;
                 *actualFormat = op::Format::FORMAT_FRACTAL_NZ_C0_32;
@@ -820,21 +832,16 @@ aclnnStatus CalcToNd(const aclTensor* srcTensor, [[maybe_unused]] int additional
     }
     auto viewShape = srcTensor->GetViewShape();
     auto shapeDim = viewShape.GetDimNum();
-    *dstShapeSize = shapeDim;
-    std::vector<int64_t> shape(shapeDim);
-    for (size_t i = 0; i < shapeDim; ++i) {
-        shape[i] = viewShape.GetDim(i);
-    }
-
     try {
         *dstShape = new int64_t[shapeDim];
-        for (size_t i = 0; i < shapeDim; ++i) {
-            (*dstShape)[i] = shape[i];
-        }
     } catch (...) {
         OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "Failed to allocate memory for ND");
         return ACLNN_ERR_RUNTIME_ERROR;
     }
+    for (size_t i = 0; i < shapeDim; ++i) {
+        (*dstShape)[i] = viewShape.GetDim(i);
+    }
+    *dstShapeSize = shapeDim;
 
     *actualFormat = op::Format::FORMAT_ND;
     return ACLNN_SUCCESS;
@@ -1242,6 +1249,7 @@ const aclTensor* TransFloat8E8m0NdToNn(const aclTensor* srcTensor, aclOpExecutor
         size_t nAxis = viewShapeDim - DIMS_TWO;
         paddings[nAxis * DIMS_TWO + NUM_ONE] = alignedN - n;
         auto paddingsArray = executor->AllocIntArray(paddings.data(), paddings.size());
+        CHECK_RET(paddingsArray != nullptr, nullptr);
         auto paddingsTensor = executor->ConvertToTensor(paddingsArray, op::DataType::DT_INT64);
         CHECK_RET(paddingsTensor != nullptr, nullptr);
         tensorToReshape = l0op::Pad(srcByteView, paddingsTensor, executor);
@@ -1259,6 +1267,7 @@ const aclTensor* TransFloat8E8m0NdToNn(const aclTensor* srcTensor, aclOpExecutor
     reshapeShape.emplace_back(NUM_TWO);
 
     auto reshapeArray = executor->AllocIntArray(reshapeShape.data(), reshapeShape.size());
+    CHECK_RET(reshapeArray != nullptr, nullptr);
     auto reshapeTensor = l0op::Reshape(tensorToReshape, reshapeArray, executor);
     CHECK_RET(reshapeTensor != nullptr, nullptr);
 
@@ -1270,6 +1279,7 @@ const aclTensor* TransFloat8E8m0NdToNn(const aclTensor* srcTensor, aclOpExecutor
     size_t n1Axis = viewShapeDim - DIMS_TWO;
     std::swap(perm[kScaleAxis], perm[n1Axis]);
     auto permArray = executor->AllocIntArray(perm.data(), perm.size());
+    CHECK_RET(permArray != nullptr, nullptr);
     auto transposeTensor = const_cast<aclTensor*>(l0op::Transpose(reshapeTensor, permArray, executor));
     CHECK_RET(transposeTensor != nullptr, nullptr);
     return transposeTensor;
@@ -1502,7 +1512,7 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(const aclTensor* srcTensor, aclTe
         } else {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Unsupported format transformation from [%s] to [%s]",
                     op::ToString(srcFormat).GetString(), op::ToString(dstFormat).GetString());
-            return false;
+            return ACLNN_ERR_PARAM_INVALID;
         }
     }
     aclTensor* outTensor;
