@@ -229,6 +229,13 @@ aclnnStatus aclnnLinspace(
 
 - 确定性计算：
   - aclnnLinspace默认确定性实现。
+<!-- npu="A3,910b" id8 -->
+- 整数输出精度限制：
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
+    - 当out为INT8、UINT8或INT16时，当前实现使用FLOAT16执行中间等间隔计算；当out为INT32或INT64时，当前实现使用FLOAT32执行中间等间隔计算。计算结果随后转换为整数。
+    - 当start、end或相邻元素步长无法由对应的中间浮点类型精确表示时，输出可能出现重复值、跳值或端点偏差，不保证逐元素精确。
+    - 对需要精确整数序列的场景，建议由调用方在CPU侧生成并校验结果后拷贝至Device。
+<!-- end id8 -->
 
 ## 调用示例
 

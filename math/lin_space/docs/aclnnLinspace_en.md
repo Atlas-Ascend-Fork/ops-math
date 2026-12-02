@@ -231,6 +231,13 @@ aclnnStatus aclnnLinspace(
 
 - Deterministic computation:
   - aclnnLinspace defaults to a deterministic implementation.
+<!-- npu="A3,910b" id8 -->
+- Integer output precision limitation:
+  - <term>Atlas A2 series products</term> and <term>Atlas A3 series products</term>:
+    - When out is INT8, UINT8, or INT16, the current implementation performs intermediate evenly spaced calculations in FLOAT16. When out is INT32 or INT64, the calculation uses FLOAT32. The result is then converted to integer.
+    - If start, end, or the step size (the difference between consecutive elements) cannot be represented exactly in the corresponding intermediate floating-point type, the output may contain repeated or skipped values, or differ at the endpoints. Element-wise exactness is not guaranteed.
+    - For scenarios requiring exact integer sequences, it is recommended that the caller generate and validate the result on the CPU before copying it to the Device.
+<!-- end id8 -->
 
 ## Example
 
