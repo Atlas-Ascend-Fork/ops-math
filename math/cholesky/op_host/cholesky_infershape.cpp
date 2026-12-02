@@ -12,7 +12,7 @@
 
 /*!
  * \file cholesky_infershape.cpp
- * \brief Cholesky 算子 InferShape 推导：单输入单输出，out 与 self 同 shape
+ * \brief Cholesky shape and shape range inference.
  */
 
 #include "register/op_impl_registry.h"
@@ -20,18 +20,18 @@
 #include "util/shape_util.h"
 #include "op_common/log/log.h"
 
+#include <algorithm>
 #include <string>
 
 namespace ops {
+namespace {
+constexpr size_t kMinRank = 2;
+constexpr size_t kMaxRank = 8;
+constexpr int64_t kMaxMatrixSize = 8192;
+constexpr int64_t kUnknownDim = -1;
+
 static ge::graphStatus InferShape4Cholesky(gert::InferShapeContext* context)
 {
-    // README 约束 self 的 rank 在 [2, 8]、末维在 [0, 8192]、末两维相等：与 Tiling 的
-    // MINIMUM_DIMENSION/MAXIMUM_DIMENSION/MAX_MATRIX_SIZE 校验对称，推理门同样显式拒绝，
-    // 避免越界输入依赖下游 Tiling 才被拦截的推理门不对称。
-    // 未知秩（{-2}）下 rank 不可判定，与 Ops::Base::InferShape4Elewise 一致直接透传。
-    constexpr size_t kMinRank = 2;
-    constexpr size_t kMaxRank = 8;
-    constexpr int64_t kMaxMatrixSize = 8192;
     const gert::Shape* selfShape = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, selfShape);
     if (Ops::Base::IsUnknownRank(*selfShape)) {
@@ -43,23 +43,85 @@ static ge::graphStatus InferShape4Cholesky(gert::InferShapeContext* context)
                                                          "input rank must be in [2, 8]"),
                 return ge::GRAPH_FAILED);
 
-    // 末两维仅在均为已知维（>=0）时可判定方阵与上界；含 -1 未知维时无法判定，透传原 shape 交由 Tiling 拒绝
-    const int64_t rowSize = selfShape->GetDim(rank - kMinRank);
-    const int64_t columnSize = selfShape->GetDim(rank - 1);
-    if (rowSize >= 0 && columnSize >= 0) {
-        OP_CHECK_IF(rowSize != columnSize,
-                    OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "self",
-                                                          Ops::Base::ToString(*selfShape).c_str(),
-                                                          "the innermost two dimensions must form a square matrix"),
-                    return ge::GRAPH_FAILED);
-        OP_CHECK_IF(columnSize > kMaxMatrixSize,
-                    OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "self",
-                                                              std::to_string(columnSize).c_str(),
-                                                              "the last dimension must be in [0, 8192]"),
-                    return ge::GRAPH_FAILED);
+    const size_t rowDim = rank - kMinRank;
+    const size_t columnDim = rank - 1;
+    const int64_t rowSize = selfShape->GetDim(rowDim);
+    const int64_t columnSize = selfShape->GetDim(columnDim);
+    OP_CHECK_IF(
+        rowSize >= 0 && columnSize >= 0 && rowSize != columnSize,
+        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "self", Ops::Base::ToString(*selfShape).c_str(),
+                                              "the innermost two dimensions must form a square matrix"),
+        return ge::GRAPH_FAILED);
+    const int64_t matrixSize = std::max(rowSize, columnSize);
+    OP_CHECK_IF(
+        matrixSize > kMaxMatrixSize,
+        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "self", std::to_string(matrixSize).c_str(),
+                                                  "the matrix size must be in [0, 8192]"),
+        return ge::GRAPH_FAILED);
+
+    auto* outputShape = context->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, outputShape);
+    *outputShape = *selfShape;
+    // For a valid input, a known row or column fixes the other matrix dimension.
+    if (rowSize == kUnknownDim && columnSize >= 0) {
+        outputShape->SetDim(rowDim, columnSize);
     }
-    return Ops::Base::InferShape4Elewise(context);
+    if (columnSize == kUnknownDim && rowSize >= 0) {
+        outputShape->SetDim(columnDim, rowSize);
+    }
+    return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(Cholesky).InferShape(InferShape4Cholesky);
+static ge::graphStatus InferShapeRange4Cholesky(gert::InferShapeRangeContext* context)
+{
+    const auto* inputRange = context->GetInputShapeRange(0);
+    auto* outputRange = context->GetOutputShapeRange(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputRange);
+    OP_CHECK_NULL_WITH_CONTEXT(context, outputRange);
+
+    const auto* inputMin = inputRange->GetMin();
+    const auto* inputMax = inputRange->GetMax();
+    auto* outputMin = outputRange->GetMin();
+    auto* outputMax = outputRange->GetMax();
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputMin);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputMax);
+    OP_CHECK_NULL_WITH_CONTEXT(context, outputMin);
+    OP_CHECK_NULL_WITH_CONTEXT(context, outputMax);
+
+    *outputMin = *inputMin;
+    *outputMax = *inputMax;
+    if (Ops::Base::IsUnknownRank(*inputMin) || Ops::Base::IsUnknownRank(*inputMax)) {
+        return ge::GRAPH_SUCCESS;
+    }
+    const size_t rank = inputMin->GetDimNum();
+    OP_CHECK_IF(rank < kMinRank || rank > kMaxRank || rank != inputMax->GetDimNum(),
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "self", std::to_string(rank).c_str(),
+                                                         "range endpoints must have the same rank in [2, 8]"),
+                return ge::GRAPH_FAILED);
+
+    const size_t rowDim = rank - kMinRank;
+    const size_t columnDim = rank - 1;
+    // The per-dimension lower bounds need not form a realizable matrix.
+    // The valid square sizes are the intersection of the row and column ranges.
+    const int64_t minSize = std::max(inputMin->GetDim(rowDim), inputMin->GetDim(columnDim));
+    const int64_t rowMax = inputMax->GetDim(rowDim);
+    const int64_t columnMax = inputMax->GetDim(columnDim);
+    const int64_t maxSize = rowMax == kUnknownDim ? columnMax :
+                                                    (columnMax == kUnknownDim ? rowMax : std::min(rowMax, columnMax));
+    OP_CHECK_IF((maxSize >= 0 && minSize > maxSize) || minSize > kMaxMatrixSize,
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                    context->GetNodeName(), "self",
+                    (Ops::Base::ToString(*inputMin) + " to " + Ops::Base::ToString(*inputMax)).c_str(),
+                    "the row and column ranges must admit a square matrix of size in [0, 8192]"),
+                return ge::GRAPH_FAILED);
+
+    outputMin->SetDim(rowDim, minSize);
+    outputMin->SetDim(columnDim, minSize);
+    outputMax->SetDim(rowDim, maxSize);
+    outputMax->SetDim(columnDim, maxSize);
+    return ge::GRAPH_SUCCESS;
+}
+} // namespace
+
+IMPL_OP_INFERSHAPE(Cholesky).InferShape(InferShape4Cholesky).InferShapeRange(InferShapeRange4Cholesky);
 } // namespace ops
