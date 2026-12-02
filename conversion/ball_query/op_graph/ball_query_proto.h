@@ -46,6 +46,10 @@ namespace ge {
  * @li min_radius: Float, inner radius of the query ball, must be finite and >= 0.
  * @li max_radius: Float, outer radius of the query ball, must be finite, > 0 and greater than min_radius.
  * @li sample_num: Int, max number of sampled points per ball, must be in range [1, INT32_MAX].
+ *
+ * Coordinate values in xyz and center_xyz, and the min_radius and max_radius attributes, must
+ * not exceed about 1e18 in magnitude. Beyond this range squared distances overflow float32 and
+ * hit results are not guaranteed.
  */
 REG_OP(BallQuery)
     .INPUT(xyz, TensorType({DT_FLOAT16, DT_FLOAT}))
