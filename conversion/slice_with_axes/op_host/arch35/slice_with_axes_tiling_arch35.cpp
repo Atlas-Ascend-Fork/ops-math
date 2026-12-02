@@ -8,11 +8,15 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <limits>
 #include "register/op_impl_registry.h"
 #include "conversion/slice_with_axes/op_kernel/arch35/slice_with_axes_tiling_data.h"
 #include "conversion/slice_with_axes/op_kernel/arch35/slice_with_axes_tiling_key.h"
 #include "platform/platform_ascendc.h"
+#include "platform/soc_spec.h"
+#include "op_host/util/op_const_def.h"
 #include "op_host/util/platform_util.h"
+#include "common/inc/op_host/tiling_util.h"
 #include "op_host/util/math_util.h"
 #include "op_host/util/const_util.h"
 
@@ -23,6 +27,10 @@ static constexpr size_t INPUT_IDX_OFFSETS = 1;
 static constexpr size_t INPUT_IDX_SIZE = 2;
 static constexpr uint32_t MAX_BUFFER_SIZE = 64 * 1024;
 static constexpr uint32_t BUFFER_NUM = 2;
+using NsSliceWithAxes::SIMT_PARAM_COUNT;
+using NsSliceWithAxes::SIMT_THREADS;
+using NsSliceWithAxes::SIMT_TILING_KEY;
+static constexpr int64_t SIMT_MIN_ELEMENTS = 4096;
 static constexpr double MIN_CORE_UTIL_RATIO = 0.8;
 
 class SliceWithAxesTiling {
@@ -35,6 +43,8 @@ private:
     ge::graphStatus GetParams();
     ge::graphStatus ComputeAndSetTiling();
 
+    bool TrySimtTiling();
+    void CollapseDimensions();
     void InitElementSizes();
     void DoCacheLineTiling(int64_t alignedLast, int32_t& startAxis, int64_t& clInnerProduct, int64_t& minUbFactor,
                            int64_t& outerProduct);
@@ -47,6 +57,7 @@ private:
     uint32_t coreNum_{0};
     uint32_t ubBlockSize_{0};
     uint32_t cacheLineSize_{0};
+    bool supportsSimt_{false};
 
     int64_t inShape_[MAX_AXIS_COUNT]{0};
     int64_t outShape_[MAX_AXIS_COUNT]{0};
@@ -71,6 +82,8 @@ ge::graphStatus SliceWithAxesTiling::GetSocInfo()
     OP_CHECK_NULL_WITH_CONTEXT(context_, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     coreNum_ = ascendcPlatform.GetCoreNumAiv();
+    supportsSimt_ = ascendcPlatform.GetCurNpuArch() == Ops::Base::DAV_3510 &&
+                    Ops::Math::OpTiling::IsSimtSupported(context_);
     OP_CHECK_IF(
         (coreNum_ == 0U),
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "coreNum", std::to_string(coreNum_).c_str(),
@@ -167,6 +180,72 @@ ge::graphStatus SliceWithAxesTiling::GetParams()
     return ge::GRAPH_SUCCESS;
 }
 
+void SliceWithAxesTiling::CollapseDimensions()
+{
+    uint8_t mergedRank = 0;
+    for (uint8_t axis = 0; axis < rank_; ++axis) {
+        // A fully selected inner axis is contiguous with the preceding axis.
+        // Fold it into that axis so short rows do not require UB padding.
+        // Preserve the existing layout when folding would overflow the
+        // MTE kernel's 32-bit source-stride conversion.
+        if (mergedRank > 0 && inShape_[axis] > 0 && fullOffsets_[axis] == 0 && outShape_[axis] == inShape_[axis] &&
+            fullOffsets_[mergedRank - 1] >= 0 && outShape_[mergedRank - 1] <= inShape_[mergedRank - 1] &&
+            fullOffsets_[mergedRank - 1] <= inShape_[mergedRank - 1] - outShape_[mergedRank - 1] &&
+            inShape_[mergedRank - 1] <= std::numeric_limits<int64_t>::max() / inShape_[axis] &&
+            (inShape_[mergedRank - 1] - outShape_[mergedRank - 1]) <=
+                (std::numeric_limits<uint32_t>::max() / static_cast<uint32_t>(dSize_)) / inShape_[axis]) {
+            inShape_[mergedRank - 1] *= inShape_[axis];
+            outShape_[mergedRank - 1] *= outShape_[axis];
+            fullOffsets_[mergedRank - 1] *= inShape_[axis];
+        } else {
+            inShape_[mergedRank] = inShape_[axis];
+            outShape_[mergedRank] = outShape_[axis];
+            fullOffsets_[mergedRank] = fullOffsets_[axis];
+            ++mergedRank;
+        }
+    }
+    for (uint8_t axis = mergedRank; axis < rank_; ++axis) {
+        inShape_[axis] = 0;
+        outShape_[axis] = 0;
+        fullOffsets_[axis] = 0;
+    }
+    rank_ = mergedRank;
+}
+
+bool SliceWithAxesTiling::TrySimtTiling()
+{
+    if (!supportsSimt_ || rank_ <= 1 || outShape_[rank_ - 1] >= static_cast<int64_t>(ubBlockSize_) / dSize_) {
+        return false;
+    }
+    int64_t inputCount = 1;
+    int64_t outputCount = 1;
+    uint32_t nonUnitOutputAxes = 0;
+    for (uint8_t axis = 0; axis < rank_; ++axis) {
+        // The SIMT implementation uses 32-bit element offsets. Keep large or
+        // invalid layouts on the existing MTE path without narrowing them.
+        if (inShape_[axis] <= 0 || outShape_[axis] <= 0 || fullOffsets_[axis] < 0 || outShape_[axis] > inShape_[axis] ||
+            fullOffsets_[axis] > inShape_[axis] - outShape_[axis] ||
+            inputCount > std::numeric_limits<int32_t>::max() / inShape_[axis] ||
+            outputCount > std::numeric_limits<int32_t>::max() / outShape_[axis]) {
+            return false;
+        }
+        inputCount *= inShape_[axis];
+        outputCount *= outShape_[axis];
+        nonUnitOutputAxes += outShape_[axis] > 1;
+    }
+    // Small one-dimensional gathers already use an efficient strided DMA.
+    // Retain MTE when SIMT would leave vector cores without a thread block.
+    if (outputCount < SIMT_MIN_ELEMENTS ||
+        (nonUnitOutputAxes == 1 && outputCount < static_cast<int64_t>(coreNum_) * SIMT_THREADS)) {
+        return false;
+    }
+    ubAxis_ = SIMT_TILING_KEY;
+    totalCount_ = static_cast<uint64_t>(outputCount);
+    ubFactor_ = 1;
+    bufferSize_ = SIMT_PARAM_COUNT * sizeof(uint32_t);
+    return true;
+}
+
 void SliceWithAxesTiling::InitElementSizes()
 {
     bufferSize_ = std::min(ubSize_ / BUFFER_NUM, MAX_BUFFER_SIZE);
@@ -240,6 +319,18 @@ void SliceWithAxesTiling::DoTilingSearch(int64_t alignedLast, int32_t startAxis,
         }
     }
 
+    if (bestRealCore == 0) {
+        // A small folded last axis can be shorter than the cache-line search
+        // minimum. Tile that axis directly instead of keeping the one-element
+        // defaults, which would leave the rest of the output unwritten.
+        bestAxis = static_cast<uint8_t>(last);
+        bestFactor = static_cast<uint32_t>(std::min(alignedLast, static_cast<int64_t>(bufferSizeElements_)));
+        bestTotalCount = Ops::Base::CeilDiv(static_cast<uint64_t>(outShape_[last]), static_cast<uint64_t>(bestFactor));
+        for (int32_t axis = 0; axis < last; ++axis) {
+            bestTotalCount *= static_cast<uint64_t>(outShape_[axis]);
+        }
+    }
+
     ubAxis_ = bestAxis;
     ubFactor_ = bestFactor;
     totalCount_ = bestTotalCount;
@@ -249,6 +340,9 @@ ge::graphStatus SliceWithAxesTiling::SetTilingData()
 {
     perCoreCount_ = Ops::Base::CeilDiv(totalCount_, static_cast<uint64_t>(coreNum_));
     uint64_t realCoreNum = Ops::Base::CeilDiv(totalCount_, perCoreCount_);
+    if (ubAxis_ == SIMT_TILING_KEY) {
+        realCoreNum = std::min(realCoreNum, Ops::Base::CeilDiv(totalCount_, static_cast<uint64_t>(SIMT_THREADS)));
+    }
 
     OP_LOGI(context_,
             "SliceWithAxes tiling: rank=%u ubAxis=%u ubFactor=%u totalCount=%lu perCoreCount=%lu realCoreNum=%lu",
@@ -291,6 +385,10 @@ ge::graphStatus SliceWithAxesTiling::SetTilingData()
 
 ge::graphStatus SliceWithAxesTiling::ComputeAndSetTiling()
 {
+    CollapseDimensions();
+    if (TrySimtTiling()) {
+        return SetTilingData();
+    }
     InitElementSizes();
 
     int32_t last = static_cast<int32_t>(rank_) - 1;
