@@ -21,7 +21,7 @@ extern "C" {
  * @brief aclnnSignBitsUnpack的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnnop_ops_train
  *
- * 算子功能：将uint8类型1位Adam拆包为float32或者float16。
+ * 算子功能：将uint8类型1位数据拆包为float32或者float16。
  *
  * @param [in] self:
  * device侧的aclTensor，数据类型支持UINT8，支持空Tensor。支持非连续的Tensor，数据类型支持UINT8，数据格式支持ND。

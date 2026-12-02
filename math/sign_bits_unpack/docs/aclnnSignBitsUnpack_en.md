@@ -25,7 +25,7 @@
 
 ## Function
 
-Unpacks uint8-type 1-bit Adam into float32 or float16.
+Unpacks uint8-type 1-bit data into float32 or float16.
 
 ## Function Prototype
 

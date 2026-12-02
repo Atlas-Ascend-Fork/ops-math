@@ -15,7 +15,7 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: unpacks the 1-bit Adam sign bits of the UINT8 type into a tensor of the FLOAT32 or FLOAT16 type.
+- Operator function: unpacks the 1-bit sign bits of the UINT8 type into a tensor of the FLOAT32 or FLOAT16 type.
 
 - Computation formula:
 

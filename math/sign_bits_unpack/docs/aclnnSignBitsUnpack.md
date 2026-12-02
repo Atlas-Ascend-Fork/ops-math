@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-将uint8类型1位Adam拆包为float32或者float16。
+将uint8类型1位数据拆包为float32或者float16。
 
 ## 函数原型
 
