@@ -34,6 +34,7 @@ English | [简体中文](./README.md)
   $$
 
   where:
+
   - $\text{current\_scale}$: the current loss scale value
   - $\text{found\_inf}$: a flag that indicates whether Inf/NaN is detected (0 indicates normal, and non-0 indicates that Inf/NaN is found)
   - $\text{growth\_tracker}$: a counter of the number of steps in which Inf/NaN does not occur consecutively

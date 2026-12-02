@@ -106,7 +106,9 @@ aclnnStatus aclnnInplaceOne(
   <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：不支持BFLOAT16。
   <!-- end id7 -->
 
+  <!-- npu="A3,910b" id8 -->
   UINT32、UINT64仅支持<term>Atlas A2系列产品</term>和<term>Atlas A3系列产品</term>。
+  <!-- end id8 -->
 
 - **返回值：**
 

@@ -67,7 +67,6 @@ English | [简体中文](./README.md)
   </tr>
 </tbody></table>
 
-
 ## Constraint Description
 
 - The value range of the real input is [1, +∞). When x is less than 1, NaN is output.

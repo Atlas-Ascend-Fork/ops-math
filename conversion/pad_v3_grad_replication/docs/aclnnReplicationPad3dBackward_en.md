@@ -192,7 +192,6 @@ aclnnStatus aclnnReplicationPad3dBackward(
   </tbody>
   </table>
 
-
 ## aclnnReplicationPad3dBackward
 
 - **Parameters**
@@ -241,7 +240,7 @@ aclnnStatus aclnnReplicationPad3dBackward(
 - Deterministic computation:
   - aclnnReplicationPad3dBackward defaults to a deterministic implementation.
 
-When the number of elements in gradOutput exceeds 300 * 1024 * 1024, there is a risk of execution timeout.
+When the number of elements in gradOutput exceeds 300\*1024\*1024, there is a risk of execution timeout.
 
 ## Example
 

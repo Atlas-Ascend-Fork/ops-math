@@ -78,7 +78,7 @@ English | [简体中文](./README.md)
 
 - The total number of output elements must be consistent with the total number of input elements.
 - At most one <code>-1</code> can appear in shape.
-- When _allowzero is 0, <code>0</code> in shape copies the corresponding input dimension; when _allowzero is not set or is a non-zero value, <code>0</code> participates in the computation as a literal value.
+- When _allowzero is 0, <code>0</code> in shape copies the corresponding input dimension; when_allowzero is not set or is a non-zero value, <code>0</code> participates in the computation as a literal value.
 
 ## Invocation Description
 

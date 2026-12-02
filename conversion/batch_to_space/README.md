@@ -80,7 +80,7 @@
 
 ## 约束说明
 
-- 输入张量x必须为4D张量（逻辑布局 NHWC，存储格式 ND），形状为 [N * bs * bs, H_in, W_in, C]。
+- 输入张量x必须为4D张量（逻辑布局 NHWC，存储格式 ND），形状为 [N\*bs\*bs, H_in, W_in, C]。
 - block_size必须大于0。
 - 输入batch维度N_in必须能被block_size × block_size整除。
 - crops形状为 [2, 2]，每个元素 >= 0。

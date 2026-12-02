@@ -31,6 +31,7 @@ English | [简体中文](./README.md)
   $$
 
   Here:
+
   - $x_i$ is the input tensor;
   - $scale_i$ is the scaling factor tensor, and broadcast with x is supported;
   - $bias_i$ is an optional bias tensor, and its shape is the same as that of scale;

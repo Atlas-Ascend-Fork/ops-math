@@ -241,7 +241,7 @@ aclnnStatus aclnnReplicationPad2dBackward(
 - Deterministic computation:
   - aclnnReplicationPad2dBackward defaults to a deterministic implementation.
 
-When the number of elements in gradOutput exceeds 300 * 1024 * 1024, there is a risk of execution timeout.
+When the number of elements in gradOutput exceeds 300\*1024\*1024, there is a risk of execution timeout.
 
 ## Example
 

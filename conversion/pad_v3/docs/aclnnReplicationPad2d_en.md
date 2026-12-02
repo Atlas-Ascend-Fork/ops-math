@@ -144,6 +144,9 @@ aclnnStatus aclnnReplicationPad2d(
   <!-- npu="A3,910b,910,310p" id7 -->
   - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: The data types BOOL, UINT16, UINT32, UINT64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, and FLOAT8_E8M0 are not supported.
   <!-- end id7 -->
+  <!-- npu="A3,910b" id8 -->
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: FLOAT16/FLOAT32/BFLOAT16 does not support negative padding. An error is reported (ACLNN_ERR_PARAM_INVALID) when the padding contains a negative value.
+  <!-- end id8 -->
 
 - **Return Value**
 

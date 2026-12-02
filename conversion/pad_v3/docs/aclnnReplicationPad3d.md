@@ -112,7 +112,7 @@ aclnnStatus aclnnReplicationPad3d(
       <td>padding（aclIntArray*）</td>
       <td>输入</td>
       <td>输入中需要填充的大小。</td>
-      <td>长度为6，数值依次代表左右上下前后需要填充的值。<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>上，FLOAT16/FLOAT32/BFLOAT16不支持负padding（返回ACLNN_ERR_PARAM_INVALID）。</td>
+      <td>长度为6，数值依次代表左右上下前后需要填充的值。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -153,6 +153,9 @@ aclnnStatus aclnnReplicationPad3d(
   <!-- npu="A3,910b,910,310p" id7 -->
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型不支持BOOL、UINT16、UINT32、UINT64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0。
   <!-- end id7 -->
+  <!-- npu="A3,910b" id8 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：FLOAT16/FLOAT32/BFLOAT16不支持负padding，padding包含负值时报错（返回ACLNN_ERR_PARAM_INVALID）。
+  <!-- end id8 -->
 
 - **返回值**
 
@@ -177,8 +180,8 @@ aclnnStatus aclnnReplicationPad3d(
       <td>传入的self、padding、out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>self、out的数据类型或数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -192,9 +195,6 @@ aclnnStatus aclnnReplicationPad3d(
     </tr>
     <tr>
       <td>out后三维度的值不等于self后三维度的值加对应padding。</td>
-    </tr>
-    <tr>
-      <td><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>上，FLOAT16/FLOAT32/BFLOAT16的padding包含负值。</td>
     </tr>
   </tbody>
   </table>

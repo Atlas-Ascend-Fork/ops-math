@@ -23,6 +23,7 @@ English | [简体中文](./README.md)
   $$
 
   where:
+
   - $x_i$ is the output of the forward Inv operator (that is, $1 / \mathrm{original\_x}_i$);
   - $grad_i$ is the gradient passed from upstream;
   - $y_i$ is the gradient of the original input $\mathrm{original\_x}_i$.

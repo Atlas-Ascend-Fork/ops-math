@@ -63,7 +63,6 @@
   </tr>
 </tbody></table>
 
-
 ## 约束说明
 
 - gradOutput、self、gradInput 的数据类型需保持一致。

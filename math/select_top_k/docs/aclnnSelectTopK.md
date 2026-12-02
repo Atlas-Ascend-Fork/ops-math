@@ -36,6 +36,7 @@
   其中，$b_r$、$e_r$为beginOptional、endOptional指定的起止位置，分别默认为0、N，并截断到[0, N]。每行从左闭右开区间$[b_r, e_r)$中选取元素，结果写入前$valid_r$项，其余位置使用valueFill、indexFill填充。
 
   有效索引为原排序轴坐标加indicesOffset；填充索引直接使用indexFill，不叠加偏移。输出shape为self的shape将d维替换为k。
+
 - 示例：
 
   输入`self = [9, 2, 7, 1, 5]`，`begin=1`，`end=4`，`k=4`，`largest=true`，`order=ACLNN_SELECT_TOP_K_ORDER_VALUE`，`indicesOffset=10`，`valueFill=-99`，`indexFill=-1`：

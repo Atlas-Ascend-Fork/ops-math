@@ -23,6 +23,7 @@ English | [简体中文](./README.md)
   $$
 
   where:
+
   - When $input_i = a_i + b_i \cdot j$ is a complex number, $output_i = a_i$;
   - When $input_i$ is a real number, $output_i = input_i$ (pass-through).
 

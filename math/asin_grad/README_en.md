@@ -23,6 +23,7 @@ English | [简体中文](./README.md)
   $$
 
   where:
+
   - y: the input tensor of the forward Asin operator, with a value range of [-1, 1]
   - dy: the gradient (grad_output) propagated from upstream
   - z: the computed input gradient (grad_input)

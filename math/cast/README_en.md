@@ -13,7 +13,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 | <term>Kirin X90 processor series products</term>                              |    √     |
-| <term>Kirin 9030 processor series products	</term>                              |    √     |
+| <term>Kirin 9030 processor series products</term>                              |    √     |
 
 ## Function Description
 

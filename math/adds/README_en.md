@@ -23,6 +23,7 @@ English | [简体中文](./README.md)
   $$
 
   where:
+
   - $x_i$: the i-th element of the input tensor
   - $scalar$: the scalar value
   - $y_i$: the i-th element of the output tensor

@@ -82,7 +82,7 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-- The input tensor x must be a 4D tensor (logical layout NHWC, storage format ND), with shape [N * bs * bs, H_in, W_in, C].
+- The input tensor x must be a 4D tensor (logical layout NHWC, storage format ND), with shape [N\*bs\*bs, H_in, W_in, C].
 - block_size must be greater than 0.
 - The input batch dimension N_in must be integer-divisible by block_size × block_size.
 - crops has the shape [2, 2], and each element must be >= 0.

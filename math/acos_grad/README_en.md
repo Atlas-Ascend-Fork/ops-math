@@ -23,6 +23,7 @@ English | [简体中文](./README.md)
   $$
 
   where:
+
   - $y_i$ is the input tensor of the forward Acos operator;
   - $dy_i$ is the gradient passed from upstream;
   - $z_i$ is the gradient with respect to the original input tensor, which equals the upstream gradient multiplied by $-1/\sqrt{1 - y_i^2}$.
