@@ -10,6 +10,7 @@
 
 #include <array>
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <vector>
 #include "gtest/gtest.h"
@@ -484,4 +485,19 @@ TEST_F(l2_rsub_test, case_double_alpha_rounding)
         ASSERT_NE(alpha.get(), nullptr);
         EXPECT_FALSE(IsScalarOne(alpha.get(), op::DataType::DT_DOUBLE));
     }
+}
+
+// NaN float alpha 不能转换到整型 promote dtype，避免 NaN 转整型产生未定义值。
+TEST_F(l2_rsub_test, Ascend910B2_case_int32_float_nan_alpha_invalid)
+{
+    auto selfDesc = TensorDesc({10, 5}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto otherDesc = TensorDesc({10, 5}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto alphaDesc = ScalarDesc(std::numeric_limits<float>::quiet_NaN());
+    auto outDesc = TensorDesc({10, 5}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRsub, INPUT(selfDesc, otherDesc, alphaDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }

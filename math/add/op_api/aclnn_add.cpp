@@ -185,7 +185,12 @@ static inline bool IsFloatEqual(float a, float b) { return std::abs(a - b) <= st
 static inline bool IsEqualToOne(const op::DataType calcType, const aclScalar* alpha)
 {
     if (!IsRegBase()) {
-        return !(alpha->ToFloat() > 1 || alpha->ToFloat() < 1);
+        if (calcType == DataType::DT_DOUBLE && !IsComplexType(alpha->GetDataType())) {
+            double alphaVal = alpha->ToDouble();
+            return !std::isnan(alphaVal) && !(alphaVal > 1 || alphaVal < 1);
+        }
+        float alphaVal = alpha->ToFloat();
+        return !std::isnan(alphaVal) && !(alphaVal > 1 || alphaVal < 1);
     }
     if (IsComplexType(alpha->GetDataType()) || IsComplexType(calcType)) {
         return false;
@@ -206,6 +211,12 @@ static bool CheckPromoteType(const op::DataType selfDtype, const op::DataType ot
     if (promoteType == DataType::DT_UNDEFINED) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dtype %s and other dtype %s can not promote dtype.",
                 op::ToString(selfDtype).GetString(), op::ToString(otherDtype).GetString());
+        return false;
+    }
+    if (IsIntegralType(promoteType) && IsFloatingType(alpha->GetDataType()) && !std::isfinite(alpha->ToDouble())) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Alpha value %f is not finite and can't be converted to integral promote dtype %s.", alpha->ToDouble(),
+                op::ToString(promoteType).GetString());
         return false;
     }
 
@@ -461,10 +472,12 @@ aclnnStatus aclnnAddGetWorkspaceSize(const aclTensor* self, const aclTensor* oth
     }
     CHECK_RET(addOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+    // BOOL 计算结果需先归一化，避免非 RegBase 内核写出的原始字节 2 被后续 Cast 当作数值 2。
+    auto normalizedAddOut = l0op::NormalizeBoolOut(addOpOut, uniqueExecutor.get());
+    CHECK_RET(normalizedAddOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
     // 固定写法，将计算结果转换成输出out的数据类型
-    auto castOut = l0op::Cast(addOpOut, out->GetDataType(), uniqueExecutor.get());
-    CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    castOut = l0op::NormalizeBoolOut(castOut, uniqueExecutor.get());
+    auto castOut = l0op::Cast(normalizedAddOut, out->GetDataType(), uniqueExecutor.get());
     CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
@@ -615,21 +628,12 @@ aclnnStatus aclnnAddsGetWorkspaceSize(const aclTensor* self, const aclScalar* ot
     }
     CHECK_RET(addOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+    // BOOL 计算结果需先归一化，确保转换为任意出参 dtype 时都只观察到 0/1。
+    auto normalizedAddOut = l0op::NormalizeBoolOut(addOpOut, uniqueExecutor.get());
+    CHECK_RET(normalizedAddOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
     // 固定写法，将计算结果转换成输出out的数据类型
-    auto castOut = l0op::Cast(addOpOut, out->GetDataType(), uniqueExecutor.get());
-    CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    // bool类型Tensor加"True"时，防止出现值为"2"
-    if (self->GetDataType() == op::DataType::DT_BOOL && other->GetDataType() == op::DataType::DT_BOOL &&
-        alpha->GetDataType() == op::DataType::DT_BOOL && out->GetDataType() != op::DataType::DT_BOOL &&
-        other->ToBool() && alpha->ToBool()) {
-        castOut = l0op::Cast(castOut, op::DataType::DT_BOOL, uniqueExecutor.get());
-        CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        castOut = l0op::Cast(castOut, out->GetDataType(), uniqueExecutor.get());
-        CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    }
-
-    castOut = l0op::NormalizeBoolOut(castOut, uniqueExecutor.get());
+    auto castOut = l0op::Cast(normalizedAddOut, out->GetDataType(), uniqueExecutor.get());
     CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor

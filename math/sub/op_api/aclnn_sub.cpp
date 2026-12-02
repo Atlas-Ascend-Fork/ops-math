@@ -179,7 +179,12 @@ static inline bool IsFloatEqual(float a, float b) { return std::abs(a - b) <= st
 static inline bool IsEqualToOne(const op::DataType calcType, const aclScalar* alpha)
 {
     if (!IsRegBase()) {
-        return !(alpha->ToFloat() > 1 || alpha->ToFloat() < 1);
+        if (calcType == DataType::DT_DOUBLE && !IsComplexType(alpha->GetDataType())) {
+            double alphaVal = alpha->ToDouble();
+            return !std::isnan(alphaVal) && !(alphaVal > 1 || alphaVal < 1);
+        }
+        float alphaVal = alpha->ToFloat();
+        return !std::isnan(alphaVal) && !(alphaVal > 1 || alphaVal < 1);
     }
     if (IsComplexType(alpha->GetDataType()) || IsComplexType(calcType)) {
         return false;
@@ -200,6 +205,12 @@ static bool CheckPromoteType(const op::DataType selfDtype, const op::DataType ot
     if (promoteType == DataType::DT_UNDEFINED) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dtype %s and other dtype %s can not promote dtype.",
                 op::ToString(selfDtype).GetString(), op::ToString(otherDtype).GetString());
+        return false;
+    }
+    if (IsIntegralType(promoteType) && IsFloatingType(alpha->GetDataType()) && !std::isfinite(alpha->ToDouble())) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Alpha value %f is not finite and can't be converted to integral promote dtype %s.", alpha->ToDouble(),
+                op::ToString(promoteType).GetString());
         return false;
     }
     if (promoteType == op::DataType::DT_BOOL) {

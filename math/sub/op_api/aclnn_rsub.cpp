@@ -218,6 +218,12 @@ static inline bool CheckPromoteType(const op::DataType selfDtype, const op::Data
                 op::ToString(selfDtype).GetString(), op::ToString(otherDtype).GetString());
         return false;
     }
+    if (IsIntegralType(promoteType) && IsFloatingType(alpha->GetDataType()) && !std::isfinite(alpha->ToDouble())) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Alpha value %f is not finite and can't be converted to integral promote dtype %s.", alpha->ToDouble(),
+                op::ToString(promoteType).GetString());
+        return false;
+    }
 
     // 检查alpha能否转换为推导后的数据类型
     OP_CHECK_RESULT_DTYPE_CAST_FAILED(alpha->GetDataType(), promoteType, return false);

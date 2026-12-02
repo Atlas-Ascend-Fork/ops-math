@@ -9,6 +9,7 @@
  */
 
 #include <array>
+#include <limits>
 #include <vector>
 #include "gtest/gtest.h"
 
@@ -708,4 +709,82 @@ TEST_F(l2_add_test, Ascend910B2_case_bool_scalar_out_bool)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// SAMPLE: only test GetWorkspaceSize; NaN 数值语义由上板回归用例覆盖
+TEST_F(l2_add_test, Ascend910B2_case_fp32_alpha_nan_get_workspace_size_success)
+{
+    auto self_desc = TensorDesc({10, 5}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto other_desc = TensorDesc({10, 5}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto alpha_desc = ScalarDesc(std::numeric_limits<float>::quiet_NaN());
+    auto out_desc = TensorDesc({10, 5}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAdd, INPUT(self_desc, other_desc, alpha_desc), OUTPUT(out_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// SAMPLE: only test GetWorkspaceSize; BOOL 归一化后的数值由上板回归用例覆盖
+TEST_F(l2_add_test, Ascend910B2_case_bool_bool_out_float_get_workspace_size_success)
+{
+    auto self_desc = TensorDesc({10, 5}, ACL_BOOL, ACL_FORMAT_ND).Value(vector<bool>{true, true, false});
+    auto other_desc = TensorDesc({10, 5}, ACL_BOOL, ACL_FORMAT_ND).Value(vector<bool>{true, false, true});
+    auto alpha_desc = ScalarDesc(static_cast<bool>(1));
+    auto out_desc = TensorDesc({10, 5}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAdd, INPUT(self_desc, other_desc, alpha_desc), OUTPUT(out_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// SAMPLE: only test GetWorkspaceSize; Adds 数值语义由上板回归用例覆盖
+TEST_F(l2_add_test, Ascend910B2_case_bool_scalar_out_float_get_workspace_size_success)
+{
+    auto self_desc = TensorDesc({10, 5}, ACL_BOOL, ACL_FORMAT_ND).Value(vector<bool>{true, true, false});
+    auto other_desc = ScalarDesc(static_cast<bool>(1));
+    auto alpha_desc = ScalarDesc(static_cast<bool>(1));
+    auto out_desc = TensorDesc({10, 5}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAdds, INPUT(self_desc, other_desc, alpha_desc), OUTPUT(out_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// NaN float alpha 不能转换到整型 promote dtype，避免 NaN 转整型产生未定义值。
+TEST_F(l2_add_test, Ascend910B2_case_int32_float_nan_alpha_invalid)
+{
+    auto self_desc = TensorDesc({10, 5}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto other_desc = TensorDesc({10, 5}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto alpha_desc = ScalarDesc(std::numeric_limits<float>::quiet_NaN());
+    auto out_desc = TensorDesc({10, 5}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAdd, INPUT(self_desc, other_desc, alpha_desc), OUTPUT(out_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// Inf float alpha 同样不能转换到整型 promote dtype。
+TEST_F(l2_add_test, Ascend910B2_case_int32_float_inf_alpha_invalid)
+{
+    auto self_desc = TensorDesc({10, 5}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto other_desc = TensorDesc({10, 5}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto alpha_desc = ScalarDesc(std::numeric_limits<float>::infinity());
+    auto out_desc = TensorDesc({10, 5}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAdd, INPUT(self_desc, other_desc, alpha_desc), OUTPUT(out_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
