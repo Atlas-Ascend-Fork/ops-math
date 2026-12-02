@@ -17,15 +17,27 @@
 #include "arch35/slice_with_axes_tiling_data.h"
 #include "arch35/slice_with_axes_tiling_key.h"
 
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
+#include "arch35/slice_with_axes_simt.h"
+#endif
+
 using namespace NsSliceWithAxes;
 
 template <uint8_t UbAxis>
-__global__ __aicore__ void slice_with_axes(
-    GM_ADDR x, GM_ADDR offsets, GM_ADDR size, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+__global__ __aicore__ void slice_with_axes(GM_ADDR x, GM_ADDR offsets, GM_ADDR size, GM_ADDR y, GM_ADDR workspace,
+                                           GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(SliceWithAxesTilingData);
     GET_TILING_DATA_WITH_STRUCT(SliceWithAxesTilingData, tilingData, tiling);
-    KernelSliceWithAxes<DTYPE_X, UbAxis> op;
-    op.Init(x, y, &tilingData);
-    op.Process();
+    if constexpr (UbAxis == SIMT_TILING_KEY) {
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
+        ProcessSimtSlice<DTYPE_X>(x, y, &tilingData);
+#else
+        static_assert(UbAxis != SIMT_TILING_KEY, "SliceWithAxes SIMT tiling requires compiler SIMT support");
+#endif
+    } else {
+        KernelSliceWithAxes<DTYPE_X, UbAxis> op;
+        op.Init(x, y, &tilingData);
+        op.Process();
+    }
 }

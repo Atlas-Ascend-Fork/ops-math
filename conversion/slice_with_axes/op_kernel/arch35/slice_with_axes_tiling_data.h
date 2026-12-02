@@ -20,6 +20,12 @@
 
 constexpr size_t MAX_AXIS_COUNT = 8;
 
+namespace NsSliceWithAxes {
+constexpr uint8_t SIMT_TILING_KEY = 8;
+constexpr uint32_t SIMT_THREADS = 1024;
+constexpr uint32_t SIMT_PARAM_COUNT = 4 * MAX_AXIS_COUNT;
+} // namespace NsSliceWithAxes
+
 struct SliceWithAxesTilingData {
     int64_t inShape[MAX_AXIS_COUNT];
     int64_t outShape[MAX_AXIS_COUNT];
