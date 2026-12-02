@@ -367,12 +367,18 @@ ge::graphStatus StrideSliceTiling::RunStrideSliceTiling()
     } else if (isStrideNeg_) {
         CalMaxSplitDimNeg();
         if (!simtSupported && maxSplitDim_ == MAX_SIMT_UB_SPLIT_AXIS_NUM) {
-            // 平台不支持SIMT(200-214)时，负stride兜底走NDDMA gather(302/303)。
+            // 平台不支持SIMT(200-214)时，所有本应落到SIMT的负stride场景统一兜底到NDDMA(302/303)。
             maxSplitDim_ = MAX_NDDMA_UB_SPLIT_AXIS_NUM_NEG;
             isNddma_ = true;
-            // 最内轴负步长无法用 UB2UB 抽取（见 arch31 同场景保底注释），必须置 useGather_，
-            // 使 SetNddmaTilingModeNeg 下发 NDDMA_GATHER(302) 而非 NDDMA_UB2UB(303)。
-            useGather_ = true;
+            // 302(gather) 与 303(ub2ub) 对外层负stride轴的处理完全相同（CalcRollbackOffset 回退起点 + Reorder4Output
+            // 整行翻转）， 二者唯一的区别是能否表达最内轴的负stride：
+            //   lastOneStride_ <  0 : NDDMA 的 srcStride 只能取 abs(stride)，永远向高地址取数，UB 内为升序；
+            //                         UB2UB 的 Reorder 只能整行交换、无法反转行内元素，必须用 gather 按降序索引抽取 →
+            //                         302。
+            //   lastOneStride_ >= 0 : NDDMA 已通过 srcStride 应用了步长，UB 内数据即为目标顺序，
+            //                         只需 Reorder 翻转外层负stride轴 → 303，省去一次恒等 gather 及 idxBuf。
+            // 最内轴翻转时，才使用Gather
+            useGather_ = (lastOneStride_ < 0);
         }
         if (maxSplitDim_ != MAX_SIMT_UB_SPLIT_AXIS_NUM) {
             CalcBlockSplitInfo();
