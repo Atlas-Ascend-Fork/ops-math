@@ -79,7 +79,7 @@ aclnnStatus aclnnGcd(
       <td>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。self和other数据类型不支持同时为BOOL。shape与other的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
       <td>UINT8、INT8、INT16、INT32、INT64、BOOL</td>
       <td>ND</td>
-      <td>1-8</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -89,7 +89,7 @@ aclnnStatus aclnnGcd(
       <td>数据类型与self的数据类型需满足数据类型推导规则。self和other数据类型不支持同时为BOOL。shape需要与self满足broadcast关系。</td>
       <td>UINT8、INT8、INT16、INT32、INT64、BOOL</td>
       <td>ND</td>
-      <td>1-8</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -99,7 +99,7 @@ aclnnStatus aclnnGcd(
       <td>数据类型是self与other推导之后可转换的数据类型。shape需要与self和other做<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>后的shape一致。</td>
       <td>UINT8、INT8、UINT16、INT16、INT32、UINT32、INT64、UINT64</td>
       <td>ND</td>
-      <td>1-8</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>

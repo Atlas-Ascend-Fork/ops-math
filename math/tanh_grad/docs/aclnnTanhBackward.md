@@ -85,7 +85,7 @@ aclnnStatus aclnnTanhBackward(
       <td><ul><li>与output、gradInput的数据格式一致。</li><li>与output、gradInput的shape一致或满足<a href="../../../docs/zh/context/broadcast_relationship.md">broadcast关系</a>。</li><li>与output、gradInput的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -95,7 +95,7 @@ aclnnStatus aclnnTanhBackward(
       <td><ul><li>与gradOutput、gradInput的数据格式一致。</li><li>与gradOutput、gradInput的shape一致或满足<a href="../../../docs/zh/context/broadcast_relationship.md">broadcast关系</a>。</li><li>与gradOutput、gradInput的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -105,7 +105,7 @@ aclnnStatus aclnnTanhBackward(
       <td><ul><li>与gradOutput、output的数据格式一致。</li><li>与gradOutput、output的shape一致或是gradOutput与output broadcast之后的shape。</li><li>与gradOutput、output的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>

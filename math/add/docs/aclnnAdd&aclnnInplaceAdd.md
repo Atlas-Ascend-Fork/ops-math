@@ -112,7 +112,7 @@
       </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
-      <td>不超过8维</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -127,7 +127,7 @@
       </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
-      <td>不超过8维</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -152,7 +152,7 @@
       </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
-      <td>不超过8维</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -312,7 +312,7 @@
       </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
-      <td>不超过8维</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -327,7 +327,7 @@
       </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
-      <td>不超过8维</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>

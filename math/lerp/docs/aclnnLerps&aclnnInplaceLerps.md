@@ -106,7 +106,7 @@ aclnnStatus aclnnInplaceLerps(
       <td>数据类型与end一致。shape需要与end满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>见下方维度约束</td>
+      <td>0-8（非连续路径）</td>
       <td>√</td>
     </tr>
     <tr>
@@ -116,7 +116,7 @@ aclnnStatus aclnnInplaceLerps(
       <td>数据类型与self一致。shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>见下方维度约束</td>
+      <td>0-8（非连续路径）</td>
       <td>√</td>
     </tr>
     <tr>
@@ -136,7 +136,7 @@ aclnnStatus aclnnInplaceLerps(
       <td>shape需要与self和end broadcast后的shape一致。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、DOUBLE</td>
       <td>ND</td>
-      <td>见下方维度约束</td>
+      <td>0-8（非连续路径）</td>
       <td>√</td>
     </tr>
     <tr>
@@ -288,7 +288,7 @@ aclnnStatus aclnnInplaceLerps(
       <td>数据类型与end一致。shape需要与end满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，且broadcast后的shape与selfRef一致。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>见下方维度约束</td>
+      <td>0-8（非连续路径）</td>
       <td>√</td>
     </tr>
     <tr>
@@ -298,7 +298,7 @@ aclnnStatus aclnnInplaceLerps(
       <td>数据类型与selfRef一致。shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>见下方维度约束</td>
+      <td>0-8（非连续路径）</td>
       <td>√</td>
     </tr>
     <tr>
