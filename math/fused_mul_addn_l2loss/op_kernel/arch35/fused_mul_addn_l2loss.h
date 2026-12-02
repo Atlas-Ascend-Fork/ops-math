@@ -140,7 +140,8 @@ private:
 
         // partial += Σ x1²（先借 y1f 存平方）
         if constexpr (doPartial) {
-            Mul(y1f, x1f, x1f, extent);
+            Muls(y1f, x1f, 0.5f, extent);
+            Mul(y1f, y1f, x1f, extent);
             ReduceSum(sumUb, y1f, tmpUb, extent);
             // TwoSum 补偿累加（Knuth 无分支版），把 t = acc + sum 的舍入误差精确回补进 comp：
             // 全程无分支/无原子，结果与核数、执行顺序无关，精度 ~eps²
@@ -289,7 +290,7 @@ private:
     {
         // TwoSum's residual can be NaN for an infinite square sum (inf - inf).
         // The uncompensated sum preserves both positive infinity and input NaNs.
-        return sum == __builtin_inff() ? sum : (sum + compensation) * 0.5f;
+        return sum == __builtin_inff() ? sum : sum + compensation;
     }
 
     // 重算并写回 y1[start, start+num)（fp16/fp32 通用，T 元素粒度）
