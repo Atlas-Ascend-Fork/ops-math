@@ -93,7 +93,7 @@ aclnnStatus aclnnConfusionTranspose(
   <tbody>
     <tr>
       <td class="tg-0pky">x (aclTensor*)</td>
-      <td class="tg-0pky">Input/Output</td>
+      <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input tensor, corresponding to x in the formula.</td>
       <td class="tg-0pky">Empty tensors are supported.</td>
       <td class="tg-0pky">INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64, FLOAT16, FLOAT, BFLOAT16</td>
@@ -246,16 +246,12 @@ aclnnStatus aclnnConfusionTranspose(
 
 - Deterministic computation: aclnnConfusionTranspose defaults to a deterministic implementation.
 
-  For example:
+- Reshape constraints: Reshape preserves the linear order of elements. For the element count constraint, see the usage instructions for the shape parameter. The following examples illustrate this constraint.
 
-  Let shape_before be the data shape before the reshape operation, and shape_after be the data shape after the reshape operation,
+  For example, if the shape before reshape is [2,3,4]:
 
-    shape_before = [(ab),(cd),f,(gh)]
-    shape_after = [a,(bc),d,e,(fg),h]
-
-  The following shape_after is not allowed:
-
-    shape_after_illegal = [a,b,d,e,(fg),(ch)]
+  - Reshaping to [6,4] is valid because both shapes contain 24 elements.
+  - Reshaping to [6,5] is invalid because the shapes contain 24 and 30 elements, respectively.
 
 ## Example
 

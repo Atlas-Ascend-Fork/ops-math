@@ -91,7 +91,7 @@ aclnnStatus aclnnConfusionTranspose(
   <tbody>
     <tr>
       <td>x（aclTensor*）</td>
-      <td>输入/输出</td>
+      <td>输入</td>
       <td>输入Tensor，对应公式中的x。</td>
       <td>支持空Tensor。</td>
       <td>INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64、FLOAT16、FLOAT、BFLOAT16</td>
@@ -244,18 +244,12 @@ aclnnStatus aclnnConfusionTranspose(
 
 - 确定性说明：aclnnConfusionTranspose默认确定性实现。
 
-- reshape形状约束：括号表示该维度须整体保留，不可与相邻维度重新组合。
+- reshape形状约束：reshape不改变元素的线性顺序。元素总数约束见参数shape的使用说明，以下示例说明该约束。
 
-  例如：
+  例如，reshape前的形状为[2,3,4]时：
 
-  设shape_before为reshape操作前的数据形状，shape_after为reshape操作后的数据形状。
-
-    shape_before = [(ab),(cd),f,(gh)]
-    shape_after = [a,(bc),d,e,(fg),h]
-
-  而如下的shape_after是不被允许的：
-
-    shape_after_illegal = [a,b,d,e,(fg),(ch)]
+  - reshape为[6,4]合法，元素总数均为24。
+  - reshape为[6,5]不合法，元素总数分别为24和30。
 
 ## 调用示例
 
