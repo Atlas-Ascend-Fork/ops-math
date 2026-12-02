@@ -17,47 +17,6 @@
 #include "arch31/cast_impl_arch31.h"
 
 namespace AscendcCast {
-#if 0 // KirinX90不使用MicroAPI的LoadDist/StoreDist，DIRECT_CAST和TWO_CAST不需要这些
-template <int t>
-__aicore__ constexpr inline AscendC::MicroAPI::LoadDist ToLoadDist()
-{
-    if constexpr (t == CAST_MODE_REG_COPYIN_NORM) {
-        return AscendC::MicroAPI::LoadDist::DIST_NORM;
-    } else if constexpr (t == CAST_MODE_REG_COPYIN_DS_B8) {
-        return AscendC::MicroAPI::LoadDist::DIST_DS_B8;
-    } else if constexpr (t == CAST_MODE_REG_COPYIN_DS_B16) {
-        return AscendC::MicroAPI::LoadDist::DIST_DS_B16;
-    } else if constexpr (t == CAST_MODE_REG_COPYIN_UNPACK_B8) {
-        return AscendC::MicroAPI::LoadDist::DIST_UNPACK_B8;
-    } else if constexpr (t == CAST_MODE_REG_COPYIN_UNPACK_B16) {
-        return AscendC::MicroAPI::LoadDist::DIST_UNPACK_B16;
-    } else if constexpr (t == CAST_MODE_REG_COPYIN_UNPACK_B32) {
-        return AscendC::MicroAPI::LoadDist::DIST_UNPACK_B32;
-    } else if constexpr (t == CAST_MODE_REG_COPYIN_UNPACK4_B8) {
-        return AscendC::MicroAPI::LoadDist::DIST_UNPACK4_B8;
-    }
-
-    return AscendC::MicroAPI::LoadDist::DIST_NORM;
-}
-
-template <int t>
-__aicore__ constexpr inline AscendC::MicroAPI::StoreDist ToStoreDist()
-{
-    if constexpr (t == CAST_MODE_REG_COPYOUT_NORM) {
-        return AscendC::MicroAPI::StoreDist::DIST_NORM;
-    } else if constexpr (t == CAST_MODE_REG_COPYOUT_PACK_B16) {
-        return AscendC::MicroAPI::StoreDist::DIST_PACK_B16;
-    } else if constexpr (t == CAST_MODE_REG_COPYOUT_PACK_B32) {
-        return AscendC::MicroAPI::StoreDist::DIST_PACK_B32;
-    } else if constexpr (t == CAST_MODE_REG_COPYOUT_PACK_B64) {
-        return AscendC::MicroAPI::StoreDist::DIST_PACK_B64;
-    } else if constexpr (t == CAST_MODE_REG_COPYOUT_PACK4_B32) {
-        return AscendC::MicroAPI::StoreDist::DIST_PACK4_B32;
-    }
-    return AscendC::MicroAPI::StoreDist::DIST_NORM;
-}
-#endif
-
 template <int t>
 __aicore__ constexpr inline AscendC::RoundMode ToRoundMode()
 {
