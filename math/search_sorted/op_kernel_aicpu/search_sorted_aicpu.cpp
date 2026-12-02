@@ -100,20 +100,24 @@ KernelStatus SearchSortedKernel::GetInputAndCheck(const CpuKernelContext& ctx)
     sequence_t_ = ctx.Input(0);
     KERNEL_CHECK_NULLPTR(sequence_t_, KERNEL_STATUS_PARAM_INVALID, "Get input:[0] failed");
     sequence_dtype_ = static_cast<DataType>(sequence_t_->GetDataType());
-    auto sequence_shape = sequence_t_->GetTensorShape();
-    auto sequence_dims = sequence_shape->GetDimSizes();
 
     values_t_ = ctx.Input(1);
     KERNEL_CHECK_NULLPTR(values_t_, KERNEL_STATUS_PARAM_INVALID, "Get input:[1] failed");
     values_dtype_ = static_cast<DataType>(values_t_->GetDataType());
-    auto values_shape = values_t_->GetTensorShape();
-    auto values_dims = values_shape->GetDimSizes();
     if (values_dtype_ != sequence_dtype_) {
         KERNEL_LOG_ERROR("SearchSorted requires the same dtype for sorted_sequence and values, "
                          "but got [%s] and [%s].",
                          DTypeStr(sequence_dtype_).c_str(), DTypeStr(values_dtype_).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
+    auto sequence_shape = sequence_t_->GetTensorShape();
+    auto values_shape = values_t_->GetTensorShape();
+    KERNEL_CHECK_NULLPTR(sequence_shape, KERNEL_STATUS_PARAM_INVALID, "Get sorted_sequence shape failed.");
+    KERNEL_CHECK_NULLPTR(values_shape, KERNEL_STATUS_PARAM_INVALID, "Get values shape failed.");
+    auto sequence_dims = sequence_shape->GetDimSizes();
+    auto values_dims = values_shape->GetDimSizes();
+    KERNEL_CHECK_FALSE(!sequence_dims.empty(), KERNEL_STATUS_PARAM_INVALID,
+                       "SearchSorted requires sorted_sequence to have at least one dimension.");
     KERNEL_LOG_DEBUG("sequence shape is [%s], value shape is [%s].", VectorToString(sequence_dims).c_str(),
                      VectorToString(values_dims).c_str());
     sorter_t_ = ctx.Input(2); // 2 is for sorter
@@ -187,7 +191,7 @@ KernelStatus CalSearchSorted(bool right, const Tensor* sequence_t, const Tensor*
     auto output = PtrToPtr<void, T>(output_t->GetData());
     auto values_shape = values_t->GetTensorShape();
     auto values_dims = values_shape->GetDimSizes();
-    int64_t search_repeat = values_dims.back();
+    int64_t search_repeat = values_dims.empty() ? 1 : values_dims.back();
     if (search_repeat == 0) {
         KERNEL_LOG_ERROR("values last dim can't be zero");
         return KERNEL_STATUS_PARAM_INVALID;
@@ -214,8 +218,9 @@ KernelStatus CalSearchSorted(bool right, const Tensor* sequence_t, const Tensor*
         }
     };
     int64_t elem_num = values_t->NumElements();
-    if (elem_num >= kParallelDataNum) {
-        int64_t max_core_num = std::min(elem_num, static_cast<int64_t>(CpuKernelUtils::GetCPUNum(ctx)));
+    const int64_t cpu_num = elem_num >= kParallelDataNum ? CpuKernelUtils::GetCPUNum(ctx) : 0;
+    if (cpu_num > 0) {
+        int64_t max_core_num = std::min(elem_num, cpu_num);
         auto per_unit_size = CeilMultiple(elem_num, max_core_num);
         auto ret = CpuKernelUtils::ParallelFor(ctx, elem_num, per_unit_size, task);
         if (ret != KERNEL_STATUS_OK) {

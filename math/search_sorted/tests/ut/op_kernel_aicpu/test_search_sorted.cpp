@@ -585,3 +585,33 @@ TEST_F(TEST_SearchSorted_UTest, VALUES_DTYPE_MISMATCH_REJECTED)
         .Attr("right", false);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_PARAM_INVALID);
 }
+
+TEST_F(TEST_SearchSorted_UTest, SCALAR_VALUES_REQUIRES_ONE_DIMENSIONAL_SEQUENCE)
+{
+    struct TestCase {
+        vector<int64_t> sequenceShape;
+        KernelStatus status;
+        int32_t expected;
+    };
+    const TestCase cases[] = {
+        {{3}, KERNEL_STATUS_OK, 1},
+        {{0}, KERNEL_STATUS_OK, 0},
+        {{1, 3}, KERNEL_STATUS_PARAM_INVALID, -1},
+        {{}, KERNEL_STATUS_PARAM_INVALID, -1},
+    };
+    int32_t sequence[] = {1, 3, 5};
+    int32_t value = 3;
+    for (const auto& testCase : cases) {
+        SCOPED_TRACE(::testing::PrintToString(testCase.sequenceShape));
+        int32_t output = -1;
+        auto nodeDef = CpuKernelUtils::CreateNodeDef();
+        NodeDefBuilder(nodeDef.get(), "SearchSorted", "SearchSorted")
+            .Input({"sorted_sequence", DT_INT32, testCase.sequenceShape, sequence})
+            .Input({"values", DT_INT32, {}, &value})
+            .Output({"out", DT_INT32, {}, &output})
+            .Attr("dtype", DT_INT32)
+            .Attr("right", false);
+        RUN_KERNEL(nodeDef, HOST, testCase.status);
+        EXPECT_EQ(output, testCase.expected);
+    }
+}

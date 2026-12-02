@@ -95,6 +95,8 @@ static bool CheckShape(const aclTensor* sortedSequence, const aclTensor* self, c
 {
     auto sortedSequenceDimNum = sortedSequence->GetViewShape().GetDimNum();
     auto selfDimNum = self->GetViewShape().GetDimNum();
+    OP_CHECK(sortedSequenceDimNum != 0,
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "sortedSequence must have at least one dimension."), return false);
     OP_CHECK_MAX_DIM(sortedSequence, MAX_SUPPORT_DIMS_NUMS, return false);
     OP_CHECK_MAX_DIM(self, MAX_SUPPORT_DIMS_NUMS, return false);
     OP_CHECK_SHAPE_NOT_EQUAL(self, out, return false);
@@ -144,14 +146,11 @@ static aclnnStatus CheckParams(const aclTensor* sortedSequence, const aclTensor*
     return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnSearchSortedGetWorkspaceSize(const aclTensor* sortedSequence, const aclTensor* self, bool outInt32,
-                                              bool right, const aclTensor* sorter, aclTensor* out,
-                                              uint64_t* workspaceSize, aclOpExecutor** executor)
+static aclnnStatus SearchSortedGetWorkspaceSize(const aclTensor* sortedSequence, const aclTensor* self, bool outInt32,
+                                                bool right, const aclTensor* sorter, aclTensor* out,
+                                                uint64_t* workspaceSize, aclOpExecutor** executor,
+                                                UniqueExecutor& uniqueExecutor)
 {
-    L2_DFX_PHASE_1(aclnnSearchSorted, DFX_IN(sortedSequence, self, outInt32, right, sorter), DFX_OUT(out));
-
-    auto uniqueExecutor = CREATE_EXECUTOR();
-
     auto ret = CheckParams(sortedSequence, self, out, outInt32, sorter);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
@@ -209,6 +208,16 @@ aclnnStatus aclnnSearchSortedGetWorkspaceSize(const aclTensor* sortedSequence, c
     return ACLNN_SUCCESS;
 }
 
+aclnnStatus aclnnSearchSortedGetWorkspaceSize(const aclTensor* sortedSequence, const aclTensor* self, bool outInt32,
+                                              bool right, const aclTensor* sorter, aclTensor* out,
+                                              uint64_t* workspaceSize, aclOpExecutor** executor)
+{
+    L2_DFX_PHASE_1(aclnnSearchSorted, DFX_IN(sortedSequence, self, outInt32, right, sorter), DFX_OUT(out));
+    auto uniqueExecutor = CREATE_EXECUTOR();
+    return SearchSortedGetWorkspaceSize(sortedSequence, self, outInt32, right, sorter, out, workspaceSize, executor,
+                                        uniqueExecutor);
+}
+
 aclnnStatus aclnnSearchSortedsGetWorkspaceSize(const aclTensor* sortedSequence, const aclScalar* self,
                                                const bool outInt32, const bool right, const aclTensor* sorter,
                                                aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
@@ -236,9 +245,8 @@ aclnnStatus aclnnSearchSortedsGetWorkspaceSize(const aclTensor* sortedSequence, 
     OP_CHECK(!out->IsEmpty(), OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The shape of out tensor should be {1}."),
              return ACLNN_ERR_PARAM_INVALID);
     out->SetViewShape(op::Shape{1});
-    uniqueExecutor.ReleaseTo(executor);
-    return aclnnSearchSortedGetWorkspaceSize(sortedSequence, selfTensor, outInt32, right, sorter, out, workspaceSize,
-                                             executor);
+    return SearchSortedGetWorkspaceSize(sortedSequence, selfTensor, outInt32, right, sorter, out, workspaceSize,
+                                        executor, uniqueExecutor);
 }
 
 aclnnStatus aclnnSearchSorted(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)

@@ -153,8 +153,12 @@ uint32_t LeftShiftCpuKernel::NoBcastCompute(const CpuKernelContext& ctx) const
                               (in0_elements_nums == 1 ? BcastShapeType::X_ONE_ELEMENT : BcastShapeType::Y_ONE_ELEMENT);
 
     if (data_num >= kParallelDataNumSameShape) {
-        uint32_t min_core_num = 1;
-        int64_t max_core_num = std::max(min_core_num, aicpu::CpuKernelUtils::GetCPUNum(ctx) - kResvCpuNum);
+        const int64_t available_cores = static_cast<int64_t>(CpuKernelUtils::GetCPUNum(ctx)) - kResvCpuNum;
+        if (available_cores <= 1) {
+            SpecialCompute<T>(type, 0, data_num, in0, in1, out);
+            return KERNEL_STATUS_OK;
+        }
+        int64_t max_core_num = available_cores;
 
         if (data_num <= kParallelDataNumSameShapeMid) {
             max_core_num = std::min(max_core_num, static_cast<int64_t>(4)); // up to 4 cpu cores
@@ -167,9 +171,6 @@ uint32_t LeftShiftCpuKernel::NoBcastCompute(const CpuKernelContext& ctx) const
         auto sharder_less = [this, &type, &in0, &in1, &out](int64_t start, int64_t end) {
             SpecialCompute<T>(type, start, end, in0, in1, out);
         };
-        if (max_core_num == 0) {
-            KERNEL_LOG_ERROR("max_core_num could not be 0.");
-        }
         uint32_t flag = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_less);
         KERNEL_HANDLE_ERROR(flag, "LeftShift Compute failed.")
     } else {
@@ -186,9 +187,11 @@ uint32_t LeftShiftCpuKernel::BcastCompute(const CpuKernelContext& ctx, const Bca
     auto out = reinterpret_cast<T*>(ctx.Output(0)->GetData());
     int64_t data_num = ctx.Output(0)->NumElements();
 
-    if (data_num >= kParallelDataNum) {
-        uint32_t min_core_num = 1;
-        int64_t max_core_num = std::max(min_core_num, aicpu::CpuKernelUtils::GetCPUNum(ctx) - kResvCpuNum);
+    const int64_t available_cores = data_num >= kParallelDataNum ?
+                                        static_cast<int64_t>(CpuKernelUtils::GetCPUNum(ctx)) - kResvCpuNum :
+                                        0;
+    if (available_cores > 1) {
+        int64_t max_core_num = available_cores;
 
         if (data_num <= kParallelDataNumMid) {
             max_core_num = std::min(max_core_num, static_cast<int64_t>(4)); // up to 4 cpu cores
@@ -203,9 +206,6 @@ uint32_t LeftShiftCpuKernel::BcastCompute(const CpuKernelContext& ctx, const Bca
                 *(out + i) = LeftShiftValue(*(in0 + bcast.GetBroadcastXIndex(i)), *(in1 + bcast.GetBroadcastYIndex(i)));
             }
         };
-        if (max_core_num == 0) {
-            KERNEL_LOG_ERROR("max_core_num could not be 0.");
-        }
         uint32_t flag = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_less);
         KERNEL_HANDLE_ERROR(flag, "LeftShift Compute failed.")
     } else {
