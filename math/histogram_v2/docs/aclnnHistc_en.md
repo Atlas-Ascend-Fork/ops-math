@@ -23,8 +23,6 @@
 - <term>Atlas training products</term>: Supported
 <!-- end id6 -->
 
-> Note: The BFLOAT16 data type is supported only on Ascend 950PR&950DT products.
-
 ## Function
 
 Computes the histogram of a tensor.
@@ -151,6 +149,10 @@ aclnnStatus aclnnHistc(
     </tr>
   </tbody>
   </table>
+
+  <!-- npu="A3,910b,910,310p" id10 -->
+  Atlas A3 series products, Atlas A2 series products, Atlas inference series products, and Atlas training series products: BFLOAT16 data type is not supported yet.
+  <!-- end id10 -->
 
 - **Return value**
 

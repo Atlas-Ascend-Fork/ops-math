@@ -419,7 +419,9 @@ aclnnStatus aclnnInplaceDivs(
 - 确定性计算：
   - aclnnDivs&aclnnInplaceDivs默认确定性实现。
 
-- Atlas A2系列产品、Atlas A3系列产品：当self、other和out均为整数类型时，接口按实数除法计算，并将结果转换为out的数据类型。FLOAT32仅能保证精确表示绝对值不超过2^24的整数；超出该范围后，部分整数无法精确表示，结果可能存在舍入误差，包括x / 1的结果不等于x。
+<!-- npu="910b,A3" id13 -->
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当self、other和out均为整数类型时，接口按实数除法计算，并将结果转换为out的数据类型。FLOAT32仅能保证精确表示绝对值不超过2^24的整数；超出该范围后，部分整数无法精确表示，结果可能存在舍入误差，包括x / 1的结果不等于x。
+<!-- end id13 -->
 
 - other为标量（aclScalar）时按弱标量规则参与数据类型推导：self为FLOAT16、BFLOAT16或FLOAT32时不做提升，直接按self的数据类型计算；self为整数类型时，推导结果的数据类型为FLOAT。
 

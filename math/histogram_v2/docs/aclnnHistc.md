@@ -21,8 +21,6 @@
 - <term>Atlas训练系列产品</term>：支持
 <!-- end id6 -->
 
-> 说明：BFLOAT16数据类型仅在Ascend 950PR&950DT系列产品上支持。
-
 ## 功能说明
 
 计算张量直方图。
@@ -150,6 +148,10 @@ aclnnStatus aclnnHistc(
   </tbody>
   </table>
 
+  <!-- npu="A3,910b,910,310p" id10 -->
+  <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
+  <!-- end id10 -->
+
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
@@ -239,7 +241,7 @@ aclnnStatus aclnnHistc(
   </table>
 
   <!-- npu="950" id9 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：`min`/`max` 标量在self为整数类型时按int64解释，在self为浮点类型（含BFLOAT16）时按float解释，标量需可无损转换为对应类型；标量超出self数据类型值域时，self与标量会共同提升后再计算。
+  <term>Ascend 950PR&950DT系列产品</term>：`min`/`max` 标量在self为整数类型时按int64解释，在self为浮点类型（含BFLOAT16）时按float解释，标量需可无损转换为对应类型；标量超出self数据类型值域时，self与标量会共同提升后再计算。
   <!-- end id9 -->
 
 - **返回值：**

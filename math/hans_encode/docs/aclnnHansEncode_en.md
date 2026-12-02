@@ -25,7 +25,7 @@
 
 ## Function
 
-Performs PDF statistics on the byte where the exponent bits of the inputTensor reside (optional), and performs lossless compression based on the PDF distribution. The compressed result can be stored in the device HBM or offloaded to the host side.
+Performs PDF statistics on the byte where the exponent bits of the inputTensor reside (optional), and performs lossless compression based on the PDF distribution. The compressed result can be stored on the device side or offloaded to the host side.
 
 ## Function Prototype
 

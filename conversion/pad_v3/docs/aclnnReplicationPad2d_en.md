@@ -238,6 +238,10 @@ aclnnStatus aclnnReplicationPad2d(
 - Deterministic computation:
   - aclnnReplicationPad2d defaults to a deterministic implementation.
 
+<!-- npu="910b,A3" id8 -->
+- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: FLOAT16/FLOAT32/BFLOAT16 does not support negative padding. If padding contains a negative value, ACLNN_ERR_PARAM_INVALID is returned.
+<!-- end id8 -->
+
 ## Example
 
 The following sample code is for reference only. For details about the compilation and execution procedure, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).

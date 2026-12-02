@@ -108,7 +108,9 @@ aclnnStatus aclnnInplaceOne(
   <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
+  <!-- npu="910b,A3" id8 -->
   UINT32 and UINT64 are supported only on <term>Atlas A2 series products</term> and <term>Atlas A3 series products</term>.
+  <!-- end id8 -->
 
 - **Return value**
 
