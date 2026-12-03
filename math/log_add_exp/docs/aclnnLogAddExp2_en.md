@@ -35,6 +35,8 @@
 
   where $x$ represents self and $y$ represents other.
 
+  The three forms above are equivalent only when $x$ and $y$ are finite. When either input is $\pm\infty$ or NaN, $|x-y|$ is non-finite, the equality no longer holds, and the output follows the special-value rules under Constraints.
+
 ## Function Prototype
 
   Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnLogAddExp2GetWorkspaceSize" API to obtain the workspace size required for the computation and the executor containing the computation process, and then call the "aclnnLogAddExp2" API to execute the computation.
@@ -236,6 +238,17 @@ aclnnStatus aclnnLogAddExp2(
 
 - Deterministic computation:
   - aclnnLogAddExp2 defaults to a deterministic implementation.
+- Special values: when $x$ or $y$ is $\pm\infty$ or NaN, the output is determined by the following table.
+
+  | Input | Output out | Description |
+  |----|-------|------|
+  | Either input is +inf and the other is not NaN | +inf | $2^{+\infty}$ overflows to +inf, and $\log_2(+\infty)$ stays +inf. |
+  | Both $x$ and $y$ are -inf | -inf | $2^{-\infty}$ is 0, the sum is 0, and $\log_2 0$ is -inf. |
+  | One input is -inf and the other is finite | The finite input | $2^{-\infty}$ is 0, so the result degenerates to the other input. |
+  | Either input is NaN and the other is not +inf | NaN | NaN propagates to the output. |
+  | Both $x$ and $y$ are finite | Computed by the formula | The stable form equals the direct computation. |
+
+  The combination not listed above (one NaN and one +inf) is not a supported assumption; the caller must handle it.
 
 ## Example
 
