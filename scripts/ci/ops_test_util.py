@@ -115,14 +115,14 @@ class OpTestUtil:
             testcase_name: 测试用例名称
 
         Returns:
-            int: 0表示全部通过，1表示有失败用例
+            int: 0表示至少一个有效记录且全部通过，1表示无记录、CSV损坏或有失败用例
         """
         if not OpTestUtil._validate_file(result_csv):
             return 1
 
         try:
             with open(result_csv, "r") as f:
-                reader = csv.reader(f)
+                reader = csv.reader(f, strict=True)
                 headers = next(reader)
                 precision_idx = OpTestUtil._find_precision_column(headers)
 
@@ -134,7 +134,7 @@ class OpTestUtil:
                     reader, precision_idx
                 )
 
-                if total_cases - passed_cases > 0:
+                if total_cases == 0 or total_cases - passed_cases > 0:
                     return 1
                 return 0
         except Exception as e:
@@ -268,10 +268,10 @@ class OpTestUtil:
         passed_cases = 0
 
         for row in reader:
-            if len(row) <= precision_idx:
+            if not row:
                 continue
             total_cases += 1
-            if row[precision_idx] == "PASS":
+            if len(row) > precision_idx and row[precision_idx] == "PASS":
                 passed_cases += 1
 
         return total_cases, passed_cases
