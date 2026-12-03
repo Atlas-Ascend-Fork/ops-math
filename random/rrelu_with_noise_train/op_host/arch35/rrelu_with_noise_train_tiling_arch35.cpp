@@ -72,7 +72,7 @@ OpTilingConfig RreluWithNoiseTrainTilingSimt::BuildOpConfig()
     config.DcacheSize = DCACHE_SIZE;
     config.isNeedSyncAll = false;
     config.unrollFactor = NUM_FOUR;
-    config.enableSplitBlocks = true;
+    config.enableSplitBlocks = false;
     return config;
 }
 
