@@ -2173,7 +2173,7 @@
     <td>√</td>
     <td>×</td>
     <td>√</td>
-    <td>AI CPU</td>
+    <td>AI Core/AI CPU</td>
     <td>为第一个输入张量减去第二个输入张量，并计算其平方值。</td>
   </tr>
   <tr>

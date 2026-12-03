@@ -2155,7 +2155,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>×</td>
     <td>√</td>
-    <td>AI CPU</td>
+    <td>AI Core/AI CPU</td>
     <td>Subtracts the second input tensor from the first input tensor and computes the square of the result.</td>
   </tr>
   <tr>
