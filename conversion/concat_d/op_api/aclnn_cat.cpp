@@ -108,12 +108,15 @@ static bool CheckPromoteType(const aclTensorList* tensors, const aclTensor* y)
 {
     op::DataType promoteType = (*tensors)[0]->GetDataType();
     for (uint64_t i = 1; i < tensors->Size(); i++) {
-        promoteType = op::PromoteType((*tensors)[i]->GetDataType(), promoteType);
-        if (promoteType == DataType::DT_UNDEFINED) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "tensor %lu dtype %s and dtype %s can not promote dtype.", i,
-                    op::ToString((*tensors)[i]->GetDataType()).GetString(), op::ToString(promoteType).GetString());
+        op::DataType curType = (*tensors)[i]->GetDataType();
+        op::DataType promotedType = op::PromoteType(curType, promoteType);
+        if (promotedType == DataType::DT_UNDEFINED) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "tensor %lu dtype %s and dtype %s can not promote to dtype %s.", i,
+                    op::ToString(curType).GetString(), op::ToString(promoteType).GetString(),
+                    op::ToString(promotedType).GetString());
             return false;
         }
+        promoteType = promotedType;
         if (promoteType == DataType::DT_COMPLEX128) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                     "tensor dtype has been promoted to %s, which has not been implemented yet.",
@@ -141,7 +144,7 @@ static bool CheckFormat(const aclTensorList* tensors, const aclTensor* y)
     }
     if (y->GetStorageFormat() != format) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format of input and output should be equal, tensor 0 [%s] out [%s].",
-                op::ToString(y->GetStorageFormat()).GetString(), op::ToString(y->GetStorageFormat()).GetString());
+                op::ToString(format).GetString(), op::ToString(y->GetStorageFormat()).GetString());
         return false;
     }
     return true;
