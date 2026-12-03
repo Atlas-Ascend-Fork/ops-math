@@ -42,14 +42,14 @@ Note that to ensure smooth custom development based on the source code, select a
 
 ## ⬇️Source Code Download
 
-After the environment is ready, download the branch source code that matches the CANN version. The general command is as follows, where \$\{tag\_version\} is replaced with the branch tag name. The following uses the download of the 9.0.0 branch source code as an example:
+After the environment is ready, download the source code that matches the CANN version. The general command is as follows, where \$\{tag\_version\} is replaced with a version tag of the repository. The following uses the download of the v9.0.0 tag source code as an example:
 
 ```bash
 # General command: git clone -b ${tag_version} https://gitcode.com/cann/ops-math.git
-git clone -b 9.0.0 https://gitcode.com/cann/ops-math.git
+git clone -b v9.0.0 https://gitcode.com/cann/ops-math.git
 ```
 
-> Note: If the matching branch source code already exists in the environment, **you can skip this step**. For example, CANNLab provides the source code corresponding to the latest CANN version by default.
+> Note: If the matching version source code already exists in the environment, **you can skip this step**. For example, CANNLab provides the source code corresponding to the latest CANN version by default.
 
 ## 📖Learning Tutorials
 

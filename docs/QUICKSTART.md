@@ -30,16 +30,17 @@
 
 - 非CANNLab云开发环境：
 
-  根据[release仓库](https://gitcode.com/cann/release-management)源码与CANN版本配套关系，执行如下命令下载源码，\$\{tag\_version\}替换为目标分支标签，例如9.0.0。
+  根据[release仓库](https://gitcode.com/cann/release-management)源码与CANN版本配套关系，执行如下命令下载源码，\$\{tag\_version\}替换为仓库中的版本标签，例如v9.0.0。
 
   ```bash
   git clone -b ${tag_version} https://gitcode.com/cann/ops-math.git && cd ops-math
   ```
 
-> 说明：如需切换源码分支版本，请参考如下指导。
+> 说明：如需切换源码版本，请参考如下指导。
 >
-> 1.在源码目录执行`git branch`，查询当前源码版本。
-> 2.在源码目录执行`git checkout ${tag_version}`，切换到目标分支源码，注意满足源码与CANN版本配套关系。若本地已克隆过该分支源码，执行`git pull`拉取最新源码。
+> 1. 在源码目录执行`git branch --show-current`查看当前分支，或执行`git describe --tags --exact-match`查看当前检出的版本标签。
+> 2. 如需切换标签，先执行`git fetch --tags origin`获取标签，再执行`git checkout ${tag_version}`。标签检出后处于分离HEAD状态，不能直接执行`git pull`；注意满足源码与CANN版本配套关系。
+> 3. 如需更新已克隆的分支，先执行`git switch <分支名>`切换到该分支，再执行`git pull`拉取最新源码。
 
 ### 2.编译AddExample算子
 
