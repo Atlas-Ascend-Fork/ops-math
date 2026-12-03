@@ -80,7 +80,7 @@ aclnnStatus aclnnMultinomialTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入tensor，表示每个多项分布的概率。</td>
-      <td>self的取值范围需要大于等于0。</td>
+      <td>self的取值范围需要大于等于0，且不能包含NaN或Inf；self每一行（一维输入视为单行）的元素之和必须大于0。该值域由调用方保证，第一段接口不做校验；传入负值、NaN或某行全为0时，错误将在任务同步阶段以设备侧异常（如507018）暴露，不会返回参数错误码；传入Inf时采样结果未定义。</td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
       <td>为(N, C)或(C)，且self与out的维度一致。</td>
@@ -278,6 +278,7 @@ aclnnStatus aclnnMultinomialTensor(
 
 - 确定性计算：
   - aclnnMultinomialTensor默认确定性实现。
+- self的元素必须为有限非负值（不能为NaN、Inf或负数），且每个分布（self的每一行）的权重和必须大于0。上述约束由调用方保证，第一段接口不做校验；self含全零行、负值或NaN时，AI CPU算子会异常退出，并在任务同步阶段以设备侧异常（如507018）暴露。
 
 ## 调用示例
 

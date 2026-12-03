@@ -67,7 +67,8 @@ static inline bool CheckDtypeValid(const aclTensor* out)
 
 static inline bool CheckProbability(double prob)
 {
-    if (prob > 1 || prob < 0) {
+    // NaN 与任何数比较均为 false，采用取反写法保证 prob=NaN 同样被首段拒绝（#5559）
+    if (!(prob >= 0 && prob <= 1)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The value of prob has to be between 0 and 1, but current is %f.", prob);
         return false;
     }
@@ -369,6 +370,9 @@ aclnnStatus aclnnDropoutGenMaskV2TensorGetWorkspaceSize(const aclIntArray* shape
     // 固定写法，参数检查
     auto ret = CheckParams(shape, prob, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
+    // seedTensor/offsetTensor 为必选入参，为空时首段返回 161001，避免后续裸解引用崩溃或静默成功（#3358）
+    OP_CHECK_NULL(seedTensor, return ACLNN_ERR_PARAM_NULLPTR);
+    OP_CHECK_NULL(offsetTensor, return ACLNN_ERR_PARAM_NULLPTR);
 
     if (out->IsEmpty()) {
         *workspaceSize = 0;

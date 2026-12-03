@@ -13,6 +13,8 @@
  * \brief
  */
 #include <array>
+#include <cmath>
+#include <limits>
 #include <vector>
 #include "gtest/gtest.h"
 
@@ -26,15 +28,9 @@ using namespace std;
 
 class l2_dropout_gen_mask_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        cout << "dropout_gen_mask_test SetUp" << endl;
-    }
+    static void SetUpTestCase() { cout << "dropout_gen_mask_test SetUp" << endl; }
 
-    static void TearDownTestCase()
-    {
-        cout << "dropout_gen_mask_test TearDown" << endl;
-    }
+    static void TearDownTestCase() { cout << "dropout_gen_mask_test TearDown" << endl; }
 };
 
 static inline int64_t ComputeByteSizeAlign(const vector<int64_t>& shape)
@@ -101,4 +97,25 @@ TEST_F(l2_dropout_gen_mask_test, case_003)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// check p 为 NaN / ±inf：均为非法取值，首段须返回 161002（#5559，NaN 曾被放行到设备侧 507001）
+TEST_F(l2_dropout_gen_mask_test, case_004_p_nan_inf_invalid)
+{
+    const vector<double> invalidP = {std::nan(""), std::numeric_limits<double>::infinity(),
+                                     -std::numeric_limits<double>::infinity()};
+    const vector<int64_t> shape = {2, 1, 3};
+    int64_t seed = 213;
+    int64_t offset = 0;
+
+    for (size_t i = 0; i < invalidP.size(); i++) {
+        auto shapeArray = IntArrayDesc(shape);
+        auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
+
+        auto ut = OP_API_UT(aclnnDropoutGenMask, INPUT(shapeArray, invalidP[i], seed, offset), OUTPUT(mask_desc));
+
+        uint64_t workspace_size = 0;
+        aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+        EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID) << "p index = " << i;
+    }
 }

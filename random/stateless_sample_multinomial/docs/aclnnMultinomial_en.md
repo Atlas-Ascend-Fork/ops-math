@@ -81,7 +81,7 @@ aclnnStatus aclnnMultinomial(
       <td class="tg-0pky">self (aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input tensor.</td>
-      <td class="tg-0pky">The value of self must be greater than or equal to 0. This value range must be ensured by the caller and is not validated by the first-phase API. If an invalid value (such as a negative value or NaN) is passed in, the error is exposed as a device-side exception (such as 507018) during stream synchronization.</td>
+      <td class="tg-0pky">The values in self must be greater than or equal to 0 and must not contain NaN or Inf. The sum of the elements in each row of self (a 1D input is treated as a single row) must be greater than 0. This value range must be ensured by the caller and is not validated by the first-phase API. If a negative value, NaN, or an all-zero row is passed in, the error is exposed as a device-side exception (such as 507018) during stream synchronization instead of a parameter error code. If Inf is passed in, the sampling result is undefined.</td>
       <td class="tg-0pky">BFLOAT16, FLOAT16, FLOAT, DOUBLE</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">(N, C) or (C), and the dimensions of self and out must be the same.</td>
@@ -268,6 +268,7 @@ aclnnStatus aclnnMultinomial(
 
 - Deterministic computation:
   - aclnnMultinomial defaults to a deterministic implementation.
+- The elements of self must be finite and non-negative (no NaN, Inf, or negative values), and the weight sum of each distribution (each row of self) must be greater than 0. These constraints must be ensured by the caller and are not validated by the first-phase API. If self contains an all-zero row, a negative value, or NaN, the AI CPU operator exits abnormally and the error is exposed as a device-side exception (such as 507018) during stream synchronization.
 
 ## Example
 
