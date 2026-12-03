@@ -20,8 +20,10 @@
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
 #ifdef __CCE_AICORE__
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
 #include "simt_api/math_functions.h"
 #include "simt_api/asc_simt.h"
+#endif
 #endif
 
 namespace CosOp {
