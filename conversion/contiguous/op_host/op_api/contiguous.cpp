@@ -517,7 +517,6 @@ const aclTensor* ViewCopyToView(const aclTensor* x, const aclTensor* y, aclOpExe
  * @param viewShape
  * @param strides
  * @param offset
- * @param storage_size
  * @param param
  * @return
  */
