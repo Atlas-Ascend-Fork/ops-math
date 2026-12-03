@@ -144,8 +144,8 @@ aclnnStatus aclnnDropout(
     <tr>
       <td>maskOut（aclTensor*）</td>
       <td>输出</td>
-      <td>bit类型并使用UINT8类型存储的mask数据。</td>
-      <td><ul><li>不支持空Tensor。</li><li>当p=0、p=1或train=false场景下,不对传入的maskOut做任何处理；其他场景下以给定的p为置零概率生成mask。</li><li>shape需要为(align(input的元素个数, 128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li></ul></td>
+      <td>bit类型并使用UINT8类型存储的mask数据，低位优先（LSB-first）：第i个元素对应mask[i/8]的第i%8位，尾部不足128 bit的部分补0。</td>
+      <td><ul><li>不支持空Tensor。</li><li>当p=0、p=1或train=false场景下,不对传入的maskOut做任何处理；其他场景下以给定的p为置零概率生成mask。</li><li>shape需要为(align(input的元素个数, 128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li><li>该mask可直接作为aclnnDropoutBackward或aclnnDropoutDoMask的mask入参复用。</li></ul></td>
       <td>UINT8</td>
       <td>ND</td>
       <td>1</td>
