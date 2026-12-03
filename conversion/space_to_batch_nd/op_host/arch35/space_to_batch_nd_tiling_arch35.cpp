@@ -142,34 +142,12 @@ ge::graphStatus SpaceToBatchNDTiling::GetParams()
                                               "The dtype of x is not supported"),
         return ge::GRAPH_FAILED);
 
-    // The kernel assumes contiguous ND storage. Reject any other storage format
-    // instead of letting an illegal format silently flow into the ND data path.
-    // The kernel consumes ND **storage**. Origin format may legitimately differ after
-    // framework format conversion, so only the storage format is constrained here.
-    for (size_t idx = INPUT_IDX_X; idx <= INPUT_IDX_PADS; ++idx) {
-        auto inputDesc = context_->GetInputDesc(idx);
-        OP_CHECK_NULL_WITH_CONTEXT(context_, inputDesc);
-        OP_CHECK_IF(inputDesc->GetStorageFormat() != ge::FORMAT_ND,
-                    OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(
-                        context_->GetNodeName(),
-                        (idx == INPUT_IDX_X ? "x" : (idx == INPUT_IDX_BS ? "block_shape" : "paddings")),
-                        Ops::Base::ToString(inputDesc->GetStorageFormat()).c_str(), "Only FORMAT_ND is allowed"),
-                    return ge::GRAPH_FAILED);
-    }
-
     // The kernel writes elements with the input dtype. If y declares another
     // dtype, the output buffer is sized with a different element width and the
     // kernel overruns it, so y dtype must match x dtype (DT_UNDEFINED is left to
     // the graph-side InferDataType callback).
     auto outputDesc = context_->GetOutputDesc(OUTPUT_IDX_Y);
     OP_CHECK_NULL_WITH_CONTEXT(context_, outputDesc);
-    // The kernel consumes ND **storage**. Origin format may legitimately differ after
-    // framework format conversion, so only the storage format is constrained here.
-    OP_CHECK_IF(outputDesc->GetStorageFormat() != ge::FORMAT_ND,
-                OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(context_->GetNodeName(), "y",
-                                                       Ops::Base::ToString(outputDesc->GetStorageFormat()).c_str(),
-                                                       "Only FORMAT_ND is allowed"),
-                return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         outputDesc->GetDataType() != inputDataType && outputDesc->GetDataType() != ge::DT_UNDEFINED,
         OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(context_->GetNodeName(), "x, y",
