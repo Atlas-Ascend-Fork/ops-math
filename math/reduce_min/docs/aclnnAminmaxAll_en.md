@@ -155,8 +155,8 @@ aclrtStream    stream)
         <td>self, minOut, or maxOut is a null pointer.</td>
       </tr>
       <tr>
-        <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="4">161002</td>
+        <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="5">161002</td>
         <td>The data type of self is not in the supported range.</td>
       </tr>
       <tr>
@@ -167,6 +167,9 @@ aclrtStream    stream)
       </tr>
       <tr>
         <td>The number of elements in minOut or maxOut does not match the reduction result.</td>
+      </tr>
+      <tr>
+        <td>self is an empty tensor (empty reduction is not supported).</td>
       </tr>
     </tbody>
     </table>
@@ -218,6 +221,8 @@ aclrtStream    stream)
 
 - Deterministic computation:
   - aclnnAminmaxAll defaults to a deterministic implementation.
+- Empty reduction: aclnnAminmaxAll does not support reducing an empty tensor. When self is an empty tensor, the first-phase API returns ACLNN_ERR_PARAM_INVALID (161002), and minOut and maxOut are left unwritten. A 0-D scalar self contains one element and is not an empty tensor; in that case minOut and maxOut are written with the value of self.
+- Version difference: earlier versions do not reject empty self, return success, and leave minOut and maxOut unwritten; with such versions, check the number of elements in self before calling.
 
 ## Example
 
