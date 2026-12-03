@@ -88,6 +88,11 @@ TEST_F(l2_right_shift_test, case_06_empty_tensor)
     TestRun({2, 0, 3}, ACL_INT32, {2, 0, 3}, ACL_INT32, {2, 0, 3}, ACL_INT32, ACLNN_SUCCESS);
 }
 
+TEST_F(l2_right_shift_test, empty_tensor_with_unsupported_type_promotion)
+{
+    TestRun({0}, ACL_INT8, {0}, ACL_UINT16, {0}, ACL_INT8, ACLNN_ERR_PARAM_INVALID);
+}
+
 TEST_F(l2_right_shift_test, case_07_output_shape_mismatch)
 {
     TestRun({2, 3}, ACL_INT32, {2, 3}, ACL_INT32, {2, 1}, ACL_INT32, ACLNN_ERR_PARAM_INVALID);

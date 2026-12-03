@@ -18,15 +18,9 @@ using namespace op;
 
 class l2_right_shift_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        cout << "tensor_right_shift_test SetUp" << endl;
-    }
+    static void SetUpTestCase() { cout << "tensor_right_shift_test SetUp" << endl; }
 
-    static void TearDownTestCase()
-    {
-        cout << "tensor_right_shift_test TearDown" << endl;
-    }
+    static void TearDownTestCase() { cout << "tensor_right_shift_test TearDown" << endl; }
 };
 
 // 正常调用流程
@@ -113,6 +107,27 @@ TEST_F(l2_right_shift_test, type_promote_unsupport)
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
+TEST_F(l2_right_shift_test, empty_tensor_with_unsupported_type_promotion)
+{
+    auto inputDesc = TensorDesc({0}, ACL_INT8, ACL_FORMAT_ND);
+    auto shiftBitsDesc = TensorDesc({0}, ACL_UINT16, ACL_FORMAT_ND);
+    auto outDesc = TensorDesc({0}, ACL_INT8, ACL_FORMAT_ND);
+    uint64_t workspaceSize = 0;
+    auto ut = OP_API_UT(aclnnRightShift, INPUT(inputDesc, shiftBitsDesc), OUTPUT(outDesc));
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_right_shift_test, empty_tensor_with_supported_type_promotion)
+{
+    auto inputDesc = TensorDesc({0}, ACL_INT8, ACL_FORMAT_ND);
+    auto shiftBitsDesc = TensorDesc({0}, ACL_INT16, ACL_FORMAT_ND);
+    auto outDesc = TensorDesc({0}, ACL_INT16, ACL_FORMAT_ND);
+    uint64_t workspaceSize = 1;
+    auto ut = OP_API_UT(aclnnRightShift, INPUT(inputDesc, shiftBitsDesc), OUTPUT(outDesc));
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_SUCCESS);
+    EXPECT_EQ(workspaceSize, 0U);
+}
+
 // 输入类型推导结果无法转换为out类型-不存在，整型可以向任何类型转换，结果应该为true
 TEST_F(l2_right_shift_test, type_promote_can_not_cast_to_out)
 {
@@ -140,8 +155,8 @@ TEST_F(l2_right_shift_test, shape_empty_input)
 // 输入input shape维度超过8
 TEST_F(l2_right_shift_test, input_shape_dim_over_8)
 {
-    auto inputDesc =
-        TensorDesc({1, 1, 1, 1, 1, 1, 1, 1, 4}, ACL_INT8, ACL_FORMAT_ND).Value(vector<int8_t>{10, 20, 30, 40});
+    auto inputDesc = TensorDesc({1, 1, 1, 1, 1, 1, 1, 1, 4}, ACL_INT8, ACL_FORMAT_ND)
+                         .Value(vector<int8_t>{10, 20, 30, 40});
     auto shiftBitsDesc = TensorDesc({1}, ACL_INT8, ACL_FORMAT_ND).Value(vector<int8_t>{1});
     auto outDesc = TensorDesc(inputDesc);
     uint64_t workspace_size = 0;
@@ -154,8 +169,8 @@ TEST_F(l2_right_shift_test, input_shape_dim_over_8)
 TEST_F(l2_right_shift_test, shiftBits_shape_dim_over_8)
 {
     auto inputDesc = TensorDesc({1, 4}, ACL_INT8, ACL_FORMAT_ND).Value(vector<int8_t>{10, 20, 30, 40});
-    auto shiftBitsDesc =
-        TensorDesc({1, 1, 1, 1, 1, 1, 1, 1, 4}, ACL_INT8, ACL_FORMAT_ND).Value(vector<int8_t>{1, 1, 1, 1});
+    auto shiftBitsDesc = TensorDesc({1, 1, 1, 1, 1, 1, 1, 1, 4}, ACL_INT8, ACL_FORMAT_ND)
+                             .Value(vector<int8_t>{1, 1, 1, 1});
     auto outDesc = TensorDesc(inputDesc);
     uint64_t workspace_size = 0;
     auto ut = OP_API_UT(aclnnRightShift, INPUT(inputDesc, shiftBitsDesc), OUTPUT(outDesc));

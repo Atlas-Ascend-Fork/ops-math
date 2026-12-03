@@ -106,16 +106,15 @@ aclnnStatus aclnnRightShiftGetWorkspaceSize(const aclTensor* input, const aclTen
     auto ret = CheckParams(input, shiftBits, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+    auto promoteType = op::PromoteType(input->GetDataType(), shiftBits->GetDataType());
+    CHECK_RET(CheckPromoteType(input, shiftBits, out, promoteType), ACLNN_ERR_PARAM_INVALID);
+
     if (input->IsEmpty() || shiftBits->IsEmpty()) {
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         OP_LOGD("The input or shiftBits is empty, skip rightshift.");
         return ACLNN_SUCCESS;
     }
-    //
-    auto promoteType = op::PromoteType(input->GetDataType(), shiftBits->GetDataType());
-    CHECK_RET(CheckPromoteType(input, shiftBits, out, promoteType), ACLNN_ERR_PARAM_INVALID);
-
     auto inputContiguous = l0op::Contiguous(input, uniqueExecutor.get());
     CHECK_RET(inputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
@@ -125,10 +124,10 @@ aclnnStatus aclnnRightShiftGetWorkspaceSize(const aclTensor* input, const aclTen
     auto shiftBitsContiguous = l0op::Contiguous(shiftBits, uniqueExecutor.get());
     CHECK_RET(shiftBitsContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto shiftBitsdCasted = l0op::Cast(shiftBitsContiguous, promoteType, uniqueExecutor.get());
-    CHECK_RET(shiftBitsdCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto shiftBitsCasted = l0op::Cast(shiftBitsContiguous, promoteType, uniqueExecutor.get());
+    CHECK_RET(shiftBitsCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto outShifted = l0op::RightShift(inputCasted, shiftBitsdCasted, uniqueExecutor.get());
+    auto outShifted = l0op::RightShift(inputCasted, shiftBitsCasted, uniqueExecutor.get());
     CHECK_RET(outShifted != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 将计算结果转换成输出out的数据类型
