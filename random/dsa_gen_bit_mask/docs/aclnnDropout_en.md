@@ -146,8 +146,8 @@ aclnnStatus aclnnDropout(
     <tr>
       <td class="tg-0lax">maskOut (aclTensor*)</td>
       <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Mask data of the bit type, stored using the UINT8 data type.</td>
-      <td class="tg-0lax"><ul><li>Empty tensors are not supported.</li><li>When p=0, p=1, or train=false, the input maskOut is not processed. In other cases, a mask is generated with the given p as the zeroing probability.</li><li>The shape must be (align(number of elements in input, 128)/8), indicating that the number of bits must be aligned to 128. align rounds the number of elements in input up to a multiple of 128. For example, align(1111, 128) returns 1152.</li></ul></td>
+      <td class="tg-0lax">Mask data of the bit type, stored using the UINT8 data type, in LSB-first order: the i-th element corresponds to bit (i%8) of mask[i/8], and the tail bits that are insufficient for 128 bits are padded with 0.</td>
+      <td class="tg-0lax"><ul><li>Empty tensors are not supported.</li><li>When p=0, p=1, or train=false, the input maskOut is not processed. In other cases, a mask is generated with the given p as the zeroing probability.</li><li>The shape must be (align(number of elements in input, 128)/8), indicating that the number of bits must be aligned to 128. align rounds the number of elements in input up to a multiple of 128. For example, align(1111, 128) returns 1152.</li><li>This mask can be directly reused as the mask input of aclnnDropoutBackward or aclnnDropoutDoMask.</li></ul></td>
       <td class="tg-0lax">UINT8</td>
       <td class="tg-0lax">ND</td>
       <td class="tg-0lax">1</td>

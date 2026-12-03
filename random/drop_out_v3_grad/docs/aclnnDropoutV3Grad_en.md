@@ -106,7 +106,7 @@ aclnnStatus aclnnDropoutV3Grad(
       <td>scale (double)</td>
       <td>Input</td>
       <td>Corresponds to input <code>scale</code> in the corresponding formula, used to compute the output data scaling factor.</td>
-      <td>scale comes from the forward <code>1/(1-p)</code>, where <code>p</code> is the dropout probability, with the value range of <code>[0,1)</code>; therefore, scale is 0 or greater than or equal to 1.</td>
+      <td>scale comes from the forward <code>1/(1-p)</code>, where <code>p</code> is the dropout probability, with the value range of <code>[0,1)</code>; therefore, scale is greater than or equal to 1.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

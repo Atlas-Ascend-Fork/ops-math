@@ -104,7 +104,7 @@ aclnnStatus aclnnDropoutV3Grad(
       <td>scale（double）</td>
       <td>输入</td>
       <td>对应公式中的输入<code>scale</code>，用于计算输出数据缩放因子。</td>
-      <td>scale来自前向<code>1/(1-p)</code>，<code>p</code>为丢弃概率，取值<code>[0,1)</code>；因此scale取值为0或大于等于1。</td>
+      <td>scale来自前向<code>1/(1-p)</code>，<code>p</code>为丢弃概率，取值<code>[0,1)</code>；因此scale取值为大于等于1。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -314,7 +314,7 @@ int main() {
   aclTensor* gradX = nullptr;
   std::vector<float> gradYHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   std::vector<uint8_t> maskHostData(16, 0);
-  // mask 首字节 42 = 0b00101010，LSB-first展开后bit序为 0,1,0,1,0,1,0,0
+  // mask 首字节 42 = 0b00101010，LSB-first展开后比特序为 0,1,0,1,0,1,0,0
   // 配合 scale=2，结果为 gradY_i * mask_i * scale：即 result = {0, 2, 0, 6, 0, 10, 0, 0}
   maskHostData[0] = 42;
   std::vector<float> gradXHostData(8, 0);
