@@ -119,7 +119,7 @@ class AclnnAsinhTestSpec:
         "float16": {"standard": "cross_check", "level": "L2"},
         "float32": {"standard": "cross_check", "level": "L2"},
         "bfloat16": {"standard": "cross_check", "level": "L2"},
-        "float64": {"standard": "cross_check", "level": "L2"},
+        "float64": {"standard": "isclose"},
     }
 
 
@@ -132,7 +132,7 @@ class AclnnInplaceAsinhTestSpec:
         "float16": {"standard": "cross_check", "level": "L2"},
         "float32": {"standard": "cross_check", "level": "L2"},
         "bfloat16": {"standard": "cross_check", "level": "L2"},
-        "float64": {"standard": "cross_check", "level": "L2"},
+        "float64": {"standard": "isclose"},
     }
 
 
