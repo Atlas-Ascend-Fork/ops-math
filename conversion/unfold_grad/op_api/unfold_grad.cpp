@@ -13,7 +13,6 @@
 #include "opdev/op_log.h"
 #include "opdev/op_dfx.h"
 #include "opdev/shape_utils.h"
-#include "opdev/make_op_executor.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/platform.h"

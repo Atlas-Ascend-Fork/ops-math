@@ -21,7 +21,6 @@
 #include "opdev/format_utils.h"
 #include "opdev/make_op_executor.h"
 #include "aclnn_kernels/common/op_error_check.h"
-#include "opdev/platform.h"
 #include "op_api/aclnn_check.h"
 
 using namespace op;
@@ -116,11 +115,10 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
     }
     // 检查out的数据类型是否在支持列表内，当前CanCast能力与cast算子不一致，需要在这里判断
     if (!CheckType(out->GetDataType(), OUT_DTYPE_SUPPORT_LIST) && !CheckSocExtraType(out->GetDataType())) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID,
-            "aclnnGeScalar not implemented for out dtype %s,"
-            "should be in dtype support list %s.",
-            op::ToString(out->GetDataType()).GetString(), op::ToString(OUT_DTYPE_SUPPORT_LIST).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "aclnnGeScalar not implemented for out dtype %s,"
+                "should be in dtype support list %s.",
+                op::ToString(out->GetDataType()).GetString(), op::ToString(OUT_DTYPE_SUPPORT_LIST).GetString());
         return false;
     }
 
@@ -219,18 +217,16 @@ static bool CheckPromoteType(const aclTensor* self, const aclScalar* other, cons
     }
 
     if (promoteType == DataType::DT_UNDEFINED) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID, "Self dtype %s and other dtype %s can not promote dtype.",
-            ToString(self->GetDataType()).GetString(), ToString(other->GetDataType()).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dtype %s and other dtype %s can not promote dtype.",
+                ToString(self->GetDataType()).GetString(), ToString(other->GetDataType()).GetString());
         return false;
     }
 
     if (!CheckType(promoteType, supportList) && !CheckSocExtraType(promoteType)) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID,
-            "aclnnGeScalar not implemented for input dtype %s,"
-            "should be in dtype support list %s.",
-            ToString(promoteType).GetString(), op::ToString(supportList).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "aclnnGeScalar not implemented for input dtype %s,"
+                "should be in dtype support list %s.",
+                ToString(promoteType).GetString(), op::ToString(supportList).GetString());
         return false;
     }
     // 检查计算结果的数据类型能否转换为输出的数据类型
@@ -238,8 +234,8 @@ static bool CheckPromoteType(const aclTensor* self, const aclScalar* other, cons
     return true;
 }
 
-static aclnnStatus CheckParams(
-    const aclTensor* self, const aclScalar* other, const aclTensor* out, DataType& promoteType)
+static aclnnStatus CheckParams(const aclTensor* self, const aclScalar* other, const aclTensor* out,
+                               DataType& promoteType)
 {
     // 1. 检查参数是否为空指针
     CHECK_RET(CheckNotNull(self, other, out), ACLNN_ERR_PARAM_NULLPTR);
@@ -256,8 +252,8 @@ static aclnnStatus CheckParams(
     return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnGeScalarCommon(
-    const aclTensor* self, const aclScalar* other, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
+aclnnStatus aclnnGeScalarCommon(const aclTensor* self, const aclScalar* other, aclTensor* out, uint64_t* workspaceSize,
+                                aclOpExecutor** executor)
 {
     // 固定写法，创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
@@ -306,8 +302,8 @@ aclnnStatus aclnnGeScalarCommon(
     return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnGeScalarGetWorkspaceSize(
-    const aclTensor* self, const aclScalar* other, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
+aclnnStatus aclnnGeScalarGetWorkspaceSize(const aclTensor* self, const aclScalar* other, aclTensor* out,
+                                          uint64_t* workspaceSize, aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnGeScalar, DFX_IN(self, other), DFX_OUT(out));
     return aclnnGeScalarCommon(self, other, out, workspaceSize, executor);
@@ -320,15 +316,15 @@ aclnnStatus aclnnGeScalar(void* workspace, uint64_t workspaceSize, aclOpExecutor
     return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
 }
 
-aclnnStatus aclnnInplaceGeScalarGetWorkspaceSize(
-    aclTensor* selfRef, const aclScalar* other, uint64_t* workspaceSize, aclOpExecutor** executor)
+aclnnStatus aclnnInplaceGeScalarGetWorkspaceSize(aclTensor* selfRef, const aclScalar* other, uint64_t* workspaceSize,
+                                                 aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnInplaceGeScalar, DFX_IN(selfRef, other), DFX_OUT(selfRef));
     return aclnnGeScalarCommon(selfRef, other, selfRef, workspaceSize, executor);
 }
 
-aclnnStatus aclnnInplaceGeScalar(
-    void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, const aclrtStream stream)
+aclnnStatus aclnnInplaceGeScalar(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
+                                 const aclrtStream stream)
 {
     L2_DFX_PHASE_2(aclnnInplaceGeScalar);
     // 固定写法，调用框架能力，完成计算

@@ -22,7 +22,6 @@
 #include "opdev/make_op_executor.h"
 #include "opdev/platform.h"
 #include "aclnn_kernels/common/op_error_check.h"
-#include "opdev/platform.h"
 #include "op_api/aclnn_check.h"
 
 using namespace op;
@@ -75,9 +74,8 @@ static bool CheckDtypeValid(const aclTensor* out)
 {
     // 检查out的数据类型是否在支持列表内，当前CanCast能力与cast算子不一致，需要在这里判断
     if (!CheckType(out->GetDataType(), OUT_DTYPE_SUPPORT_LIST) && !CheckSocExtraType(out->GetDataType())) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID, "aclnnGeTensor not implemented for out dtype %s.",
-            op::ToString(out->GetDataType()).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "aclnnGeTensor not implemented for out dtype %s.",
+                op::ToString(out->GetDataType()).GetString());
         return false;
     }
 
@@ -95,16 +93,14 @@ static bool CheckPromoteType(const aclTensor* self, const aclTensor* other, cons
     }
 
     if (promoteType == DataType::DT_UNDEFINED) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID, "Self dtype %s and other dtype %s can not promote dtype.",
-            ToString(self->GetDataType()).GetString(), ToString(other->GetDataType()).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dtype %s and other dtype %s can not promote dtype.",
+                ToString(self->GetDataType()).GetString(), ToString(other->GetDataType()).GetString());
         return false;
     }
 
     if (!CheckType(promoteType, supportList) && !CheckSocExtraType(promoteType)) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID, "aclnnGeTensor not implemented for input dtype %s.",
-            ToString(promoteType).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "aclnnGeTensor not implemented for input dtype %s.",
+                ToString(promoteType).GetString());
         return false;
     }
     auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
@@ -127,16 +123,15 @@ static bool CheckShape(const aclTensor* self, const aclTensor* other, const aclT
     OP_CHECK_BROADCAST_AND_INFER_SHAPE(self, other, outShape, return false);
 
     if (outShape != out->GetViewShape()) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID, "BroadcastShape %s is not equal out's shape %s.",
-            op::ToString(outShape).GetString(), op::ToString(out->GetViewShape()).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "BroadcastShape %s is not equal out's shape %s.",
+                op::ToString(outShape).GetString(), op::ToString(out->GetViewShape()).GetString());
         return false;
     }
     return true;
 }
 
-static aclnnStatus CheckParams(
-    const aclTensor* self, const aclTensor* other, const aclTensor* out, DataType& promoteType)
+static aclnnStatus CheckParams(const aclTensor* self, const aclTensor* other, const aclTensor* out,
+                               DataType& promoteType)
 {
     // 1. 检查参数是否为空指针
     CHECK_RET(CheckNotNull(self, other, out), ACLNN_ERR_PARAM_NULLPTR);
@@ -153,8 +148,8 @@ static aclnnStatus CheckParams(
     return ACLNN_SUCCESS;
 }
 
-static aclnnStatus aclnnGeTensorCommon(
-    const aclTensor* self, const aclTensor* other, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
+static aclnnStatus aclnnGeTensorCommon(const aclTensor* self, const aclTensor* other, aclTensor* out,
+                                       uint64_t* workspaceSize, aclOpExecutor** executor)
 {
     // 固定写法，创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
@@ -176,8 +171,8 @@ static aclnnStatus aclnnGeTensorCommon(
     // 处理self输入
     const aclTensor* selfProcessed = nullptr;
     if (promoteType == self->GetDataType() && l0op::IsGreaterEqualSupportNonContiguous(self)) {
-        selfProcessed = uniqueExecutor.get()->CreateView(
-            self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
+        selfProcessed = uniqueExecutor.get()->CreateView(self, self->GetViewShape(), self->GetStorageShape(),
+                                                         self->GetViewStrides(), self->GetViewOffset());
     } else {
         // self如果非连续，需要转连续
         auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
@@ -191,8 +186,8 @@ static aclnnStatus aclnnGeTensorCommon(
     // 处理other输入
     const aclTensor* otherProcessed = nullptr;
     if (promoteType == other->GetDataType() && l0op::IsGreaterEqualSupportNonContiguous(other)) {
-        otherProcessed = uniqueExecutor.get()->CreateView(
-            other, other->GetViewShape(), other->GetStorageShape(), other->GetViewStrides(), other->GetViewOffset());
+        otherProcessed = uniqueExecutor.get()->CreateView(other, other->GetViewShape(), other->GetStorageShape(),
+                                                          other->GetViewStrides(), other->GetViewOffset());
     } else {
         // other如果非连续，需要转连续
         auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
@@ -221,8 +216,8 @@ static aclnnStatus aclnnGeTensorCommon(
     return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnGeTensorGetWorkspaceSize(
-    const aclTensor* self, const aclTensor* other, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
+aclnnStatus aclnnGeTensorGetWorkspaceSize(const aclTensor* self, const aclTensor* other, aclTensor* out,
+                                          uint64_t* workspaceSize, aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnGeTensor, DFX_IN(self, other), DFX_OUT(out));
     return aclnnGeTensorCommon(self, other, out, workspaceSize, executor);
@@ -235,15 +230,15 @@ aclnnStatus aclnnGeTensor(void* workspace, uint64_t workspaceSize, aclOpExecutor
     return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
 }
 
-aclnnStatus aclnnInplaceGeTensorGetWorkspaceSize(
-    aclTensor* selfRef, const aclTensor* other, uint64_t* workspaceSize, aclOpExecutor** executor)
+aclnnStatus aclnnInplaceGeTensorGetWorkspaceSize(aclTensor* selfRef, const aclTensor* other, uint64_t* workspaceSize,
+                                                 aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnInplaceGeTensor, DFX_IN(selfRef, other), DFX_OUT(selfRef));
     return aclnnGeTensorCommon(selfRef, other, selfRef, workspaceSize, executor);
 }
 
-aclnnStatus aclnnInplaceGeTensor(
-    void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, const aclrtStream stream)
+aclnnStatus aclnnInplaceGeTensor(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
+                                 const aclrtStream stream)
 {
     L2_DFX_PHASE_2(aclnnInplaceGeTensor);
     // 固定写法，调用框架能力，完成计算

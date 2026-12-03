@@ -18,7 +18,6 @@
 #include "opdev/shape_utils.h"
 #include "opdev/platform.h"
 #include "aclnn_kernels/common/op_error_check.h"
-#include "opdev/make_op_executor.h"
 #include "op_api/aclnn_check.h"
 
 using namespace op;
@@ -38,8 +37,7 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST_AFTER
 static inline bool IsAiCoreSupport(DataType inputDtype)
 {
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
-        IsRegBase()) {
+    if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 || IsRegBase()) {
         return CheckType(inputDtype, AICORE_DTYPE_SUPPORT_LIST_AFTER_910B);
     }
     return CheckType(inputDtype, AICORE_DTYPE_SUPPORT_LIST);
@@ -58,8 +56,8 @@ const aclTensor* SquareAiCore(const aclTensor* self, aclTensor* squareOut, aclOp
 {
     L0_DFX(SquareAiCore, self);
     auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(Square, OP_INPUT(self), OP_OUTPUT(squareOut));
-    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(
-        retAicore != ACLNN_SUCCESS, return nullptr, "Square ADD_TO_LAUNCHER_LIST_AICORE failed.");
+    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(retAicore != ACLNN_SUCCESS, return nullptr,
+                                         "Square ADD_TO_LAUNCHER_LIST_AICORE failed.");
     return squareOut;
 }
 
