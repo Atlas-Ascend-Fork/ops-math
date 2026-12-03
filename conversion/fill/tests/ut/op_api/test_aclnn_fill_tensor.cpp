@@ -421,7 +421,19 @@ TEST_F(l2_fill_tensor_test, case_033_DTYPE_CAST)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
-class l2_fill_tensor_unsigned_test : public l2_fill_tensor_test, public testing::WithParamInterface<aclDataType> {};
+class l2_fill_tensor_unsigned_test : public l2_fill_tensor_test, public testing::WithParamInterface<aclDataType> {
+protected:
+    void SetUp() override
+    {
+        previousSocVersion_ = GetCurrentPlatformInfo().GetSocVersion();
+        SetPlatformSocVersion(SocVersion::ASCEND910B);
+    }
+
+    void TearDown() override { SetPlatformSocVersion(previousSocVersion_); }
+
+private:
+    SocVersion previousSocVersion_ = SocVersion::ASCEND910B;
+};
 
 TEST_P(l2_fill_tensor_unsigned_test, normal_scalar_and_single_element)
 {
