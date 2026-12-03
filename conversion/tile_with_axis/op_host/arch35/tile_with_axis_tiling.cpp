@@ -369,13 +369,7 @@ static ge::graphStatus TileWithAxisTilingFunc(gert::TilingContext* context)
                 OP_LOGE(context, "rowLength overflow"), return ge::GRAPH_FAILED);
     int64_t rowLength = axisDim * innerDim;
 
-    // 6. TilingData 空间分配
-    TileWithAxisTilingData* tiling = context->GetTilingData<TileWithAxisTilingData>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(memset_s(tiling, sizeof(TileWithAxisTilingData), 0, sizeof(TileWithAxisTilingData)) != EOK,
-                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
-
-    // 7. UB 切分
+    // 6. UB 容量（先算 dtype 以决定是否折叠行为一维拷贝）
     int64_t dtypeSize = static_cast<int64_t>(ge::GetSizeByDataType(dataType));
     OP_CHECK_IF(
         dtypeSize <= 0,
@@ -383,6 +377,22 @@ static ge::graphStatus TileWithAxisTilingFunc(gert::TilingContext* context)
                                               "The dtype of x is not supported"),
         return ge::GRAPH_FAILED);
     int64_t bufferSizeElements = (static_cast<int64_t>(ubSize) / 2) / dtypeSize;
+
+    // tiles==1 时输出与输入逐元素一致；单行可放入 UB 时折叠为整体一维连续拷贝，避免 ubAxis=0 的 NDDMA
+    // 细碎搬运；单行已超过 UB 时保持原逐行切分（切片已满缓冲，折叠无收益且可能引入块数/尾块量化损失）。
+    if (tiles == 1 && rowLength <= bufferSizeElements) {
+        OP_CHECK_IF(CheckMulNoOverflow(context, outerDim, rowLength, "flattenElements") != ge::GRAPH_SUCCESS,
+                    OP_LOGE(context, "flattenElements overflow"), return ge::GRAPH_FAILED);
+        rowLength = outerDim * rowLength;
+        outerDim = 1;
+    }
+
+    // 7. TilingData 空间分配
+    TileWithAxisTilingData* tiling = context->GetTilingData<TileWithAxisTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
+    OP_CHECK_IF(memset_s(tiling, sizeof(TileWithAxisTilingData), 0, sizeof(TileWithAxisTilingData)) != EOK,
+                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+
     OP_CHECK_IF(CheckMulNoOverflow(context, tiles, rowLength, "rowOutElements") != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "rowOutElements overflow"), return ge::GRAPH_FAILED);
     int64_t rowOutElements = tiles * rowLength;

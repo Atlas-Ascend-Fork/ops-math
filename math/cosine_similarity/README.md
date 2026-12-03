@@ -87,6 +87,11 @@ $$
 - 输出shape为两个输入的共同shape删除`dim`对应维后的结果。
 - `eps`必须为非负值。
 - 若两个输入的rank为1，则`dim`必须显式指定在`[-1, 0]`范围内。
+- 输入数值范围约束：记`N`为`dim`维长度，`FLT_MAX=3.4028234663852886e38`，`FLT_MIN=1.1754943508222875e-38`。
+  - 上溢：`sum(x1^2)`、`sum(x2^2)`或`|sum(x1*x2)|`大于`FLT_MAX`时，结果为`0`、`±Inf`或`NaN`；`eps`无效。
+  - 下溢：`sum(x1^2)`或`sum(x2^2)`小于`FLT_MIN`时，范数可能为`0`；`eps=0`得`NaN/±Inf`，`eps>0`时为`dot/(max(norm1,eps)*max(norm2,eps))`。
+  - 安全范围：每个非零元素满足`sqrt(FLT_MIN) <= |x| <= sqrt(FLT_MAX/(2*N))`，即`1.084202e-19 <= |x| <= 1.304381e19/sqrt(N)`；每个输入至少一个非零元素。
+  - 超出范围时输出无定义；本实现对subnormal的处理与保留subnormal的IEEE RNE参考实现不保证一致。
 
 ## 调用说明
 
