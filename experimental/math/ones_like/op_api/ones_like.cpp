@@ -13,7 +13,6 @@
 #include "opdev/op_executor.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/shape_utils.h"
-#include "opdev/shape_utils.h"
 #include "opdev/op_def.h"
 #include "opdev/op_dfx.h"
 #include "opdev/aicpu/aicpu_task.h"
@@ -49,8 +48,8 @@ static const aclTensor* OnesLikeAiCore(const aclTensor* self, const aclTensor* o
 {
     L0_DFX(OnesLikeAiCore, self, out);
     auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(OnesLike, OP_INPUT(self), OP_OUTPUT(out));
-    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(
-        retAicore != ACLNN_SUCCESS, return nullptr, "OnesLike ADD_TO_LAUNCHER_LIST_AICORE failed.");
+    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(retAicore != ACLNN_SUCCESS, return nullptr,
+                                         "OnesLike ADD_TO_LAUNCHER_LIST_AICORE failed.");
     return out;
 }
 
@@ -60,8 +59,8 @@ static const aclTensor* OnesLikeAiCPU(const aclTensor* self, const aclTensor* ou
     L0_DFX(OnesLikeAiCPU, self, out);
     if (IsComplexType(self->GetDataType()) || (self->GetDataType() == ge::DataType::DT_BF16)) {
         static internal::AicpuTaskSpace space("OnesLike", ge::DEPEND_IN_SHAPE, true);
-        auto ret = ADD_TO_LAUNCHER_LIST_AICPU(
-            OnesLike, OP_ATTR_NAMES({"T"}), OP_INPUT(self), OP_OUTPUT(out), OP_ATTR(self->GetDataType()));
+        auto ret = ADD_TO_LAUNCHER_LIST_AICPU(OnesLike, OP_ATTR_NAMES({"T"}), OP_INPUT(self), OP_OUTPUT(out),
+                                              OP_ATTR(self->GetDataType()));
         CHECK_RET(ret == ACLNN_SUCCESS, nullptr);
         return out;
     }

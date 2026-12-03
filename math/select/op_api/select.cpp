@@ -14,7 +14,6 @@
 #include "opdev/make_op_executor.h"
 #include "opdev/shape_utils.h"
 #include "opdev/aicpu/aicpu_task.h"
-#include "opdev/shape_utils.h"
 #include "opdev/op_def.h"
 #include "opdev/op_dfx.h"
 
