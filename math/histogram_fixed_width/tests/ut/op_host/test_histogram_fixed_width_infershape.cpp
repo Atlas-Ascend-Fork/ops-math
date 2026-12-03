@@ -59,6 +59,25 @@ TEST_F(HistogramFixedWidthTest, infershape_success_fp16)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
+TEST_F(HistogramFixedWidthTest, infershape_success_nbins_not_const)
+{
+    gert::InfershapeContextPara infershapeContextPara(
+        "HistogramFixedWidth",
+        {
+            {{{16, 16}, {16, 16}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(ge::DT_INT32))},
+        });
+    std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
 TEST_F(HistogramFixedWidthTest, infershape_fail_range_shape_not_2)
 {
     int32_t nbinsValue = 50;
