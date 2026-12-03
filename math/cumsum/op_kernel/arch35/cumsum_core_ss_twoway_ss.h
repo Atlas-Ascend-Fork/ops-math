@@ -1,5 +1,5 @@
 /**
-* Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -39,8 +39,9 @@ private:
 }; // class CumsumCoreSsTwowaySs
 
 template <typename T, typename PromtT, typename CoreInnerHandler>
-__aicore__ inline void CumsumCoreSsTwowaySs<T, PromtT, CoreInnerHandler>::Init(
-    GM_ADDR x, GM_ADDR y, const CumsumSklanskyTilingData* td, GM_ADDR workspace)
+__aicore__ inline void CumsumCoreSsTwowaySs<T, PromtT, CoreInnerHandler>::Init(GM_ADDR x, GM_ADDR y,
+                                                                               const CumsumSklanskyTilingData* td,
+                                                                               GM_ADDR workspace)
 {
     // 核间初始化
     CumsumCoreSklansky<T, PromtT>::Init(x, y, td);
@@ -55,6 +56,9 @@ __aicore__ inline void CumsumCoreSsTwowaySs<T, PromtT, CoreInnerHandler>::Init(
         initData.xBufferSize = td->xBufSize;
         initData.xUnfoldBufferSize = td->xUnfoldBufSize;
         coreInnerHandler_.BaseInit(x, y, workspace, initData);
+    }
+    if constexpr (!IsSameType<T, PromtT>::value) {
+        this->InitPromotedWorkspace(workspace);
     }
 }
 
@@ -77,7 +81,8 @@ __aicore__ inline void CumsumCoreSsTwowaySs<T, PromtT, CoreInnerHandler>::Proces
         processData.offsetM = this->blockIdx_ / (td_->rBorrow * td_->nBorrow);
         processData.offsetN = this->blockIdx_ % td_->nBorrow * td_->nBlockPara.blockFactor;
 
-        if (this->blockIdx_ % td_->rBorrow < td_->rBorrow - 1) { // 主核
+        int32_t rIndex = this->blockIdx_ / td_->nBorrow % td_->rBorrow;
+        if (rIndex < td_->rBorrow - 1) { // 主核
             processData.ubFactorR = td_->rUbPara.mainCoreUbPara.ubTailFactor;
             processData.rFoldAfterSize = td_->mainCoreTailUbFoldPara.foldLen;
             processData.rFoldAfterCount = td_->mainCoreTailUbFoldPara.sklanskyIter;
@@ -92,15 +97,35 @@ __aicore__ inline void CumsumCoreSsTwowaySs<T, PromtT, CoreInnerHandler>::Proces
         processData.ubFactorN = td_->nUbPara.tailCoreUbPara.ubTailFactor;
         processData.isReverse = td_->reverse;
         processData.isExclusive = td_->exclusive;
-        if (td_->exclusive == 1 && this->blockIdx_ % td_->rBorrow == 0) {
+        if (td_->exclusive == 1 && rIndex == 0) {
             processData.isLenChange = true;
         }
         coreInnerHandler_.BaseProcessPre(processData);
         coreInnerHandler_.BaseProcess();
-        coreInnerHandler_.BaseCopyOut();
+        if constexpr (IsSameType<T, PromtT>::value) {
+            coreInnerHandler_.BaseCopyOut();
+        } else {
+            coreInnerHandler_.FinalizeChunkProcess();
+            int32_t nFactor = coreInnerHandler_.GetChunkNFactor();
+            this->SavePromotedChunkEnd(coreInnerHandler_.GetChunkEndTensor(), nFactor, this->blockIdx_);
+        }
     }
 
-    CumsumCoreSklansky<T, PromtT>::Process();
+    if constexpr (IsSameType<T, PromtT>::value) {
+        CumsumCoreSklansky<T, PromtT>::Process();
+    } else {
+        this->SyncPromotedChunks();
+        if (this->blockIdx_ < td_->realCoreNum) {
+            int32_t rIndex = this->blockIdx_ / td_->nBorrow % td_->rBorrow;
+            if (rIndex > 0) {
+                int32_t groupFirstSlot = this->blockIdx_ - rIndex * td_->nBorrow;
+                LocalTensor<PromtT> prefix = this->BuildPromotedPrefix(coreInnerHandler_.GetChunkNFactor(),
+                                                                       groupFirstSlot, rIndex, td_->nBorrow);
+                coreInnerHandler_.AddChunkPrefix(prefix);
+            }
+            coreInnerHandler_.BaseCopyOut();
+        }
+    }
 }
 
 } // namespace Cumsum

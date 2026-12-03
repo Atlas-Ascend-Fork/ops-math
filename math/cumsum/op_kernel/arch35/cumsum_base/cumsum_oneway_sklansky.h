@@ -53,6 +53,10 @@ public:
     __aicore__ inline void BaseProcess();
     __aicore__ inline void BaseCopyOut();
     __aicore__ inline LocalTensor<PromoteDataType>& GetBaseResTensor();
+    __aicore__ inline LocalTensor<PromoteDataType> GetChunkEndTensor();
+    __aicore__ inline int32_t GetChunkNFactor() const;
+    __aicore__ inline void AddChunkPrefix(const LocalTensor<PromoteDataType>& prefix);
+    __aicore__ inline void FinalizeChunkProcess();
 
 private:
     __aicore__ inline void CopyIn();
@@ -334,6 +338,42 @@ template <typename DataType, typename PromoteDataType>
 __aicore__ inline LocalTensor<PromoteDataType>& CumsumOnewaySklansky<DataType, PromoteDataType>::GetBaseResTensor()
 {
     return computerBuffer_;
+}
+
+template <typename DataType, typename PromoteDataType>
+__aicore__ inline LocalTensor<PromoteDataType> CumsumOnewaySklansky<DataType, PromoteDataType>::GetChunkEndTensor()
+{
+    int32_t endOffset = reverse_ ? 0 : (rFactor_ - 1) * nAddFactor_;
+    return computerBuffer_[endOffset];
+}
+
+template <typename DataType, typename PromoteDataType>
+__aicore__ inline void CumsumOnewaySklansky<DataType, PromoteDataType>::FinalizeChunkProcess()
+{
+    if constexpr (!IsSameType<DataType, PromoteDataType>::value) {
+        if (!isFirstCopyIn_) {
+            // 与 BaseProcess 尾部的 SetFlag<V_MTE2> 构成事件对（drain 最后一轮，防事件残留
+            // 影响后续 FetchEventID 复用）。曾按 KERNEL-9 迁移 Mutex 收敛，真机多核死锁已回退。
+            event_t vectorToMte2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
+            WaitFlag<HardEvent::V_MTE2>(vectorToMte2);
+            isFirstCopyIn_ = true;
+        }
+    }
+}
+
+template <typename DataType, typename PromoteDataType>
+__aicore__ inline int32_t CumsumOnewaySklansky<DataType, PromoteDataType>::GetChunkNFactor() const
+{
+    return nFactor_;
+}
+
+template <typename DataType, typename PromoteDataType>
+__aicore__ inline void CumsumOnewaySklansky<DataType, PromoteDataType>::AddChunkPrefix(
+    const LocalTensor<PromoteDataType>& prefix)
+{
+    for (int32_t i = 0; i < rFactor_; ++i) {
+        Add(computerBuffer_[i * nAddFactor_], computerBuffer_[i * nAddFactor_], prefix, nFactor_);
+    }
 }
 
 template <typename DataType, typename PromoteDataType>

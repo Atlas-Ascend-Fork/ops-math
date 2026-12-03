@@ -62,6 +62,16 @@ public:
 
     __aicore__ inline void Process();
 
+    __aicore__ inline void InitPromotedWorkspace(GM_ADDR workspace);
+
+    __aicore__ inline void SavePromotedChunkEnd(const LocalTensor<PromtT>& chunkEnd, int32_t nFactor,
+                                                int32_t workspaceSlot);
+
+    __aicore__ inline void SyncPromotedChunks();
+
+    __aicore__ inline LocalTensor<PromtT> BuildPromotedPrefix(int32_t nFactor, int32_t groupFirstSlot, int32_t rIndex,
+                                                              int32_t nBorrow);
+
 private:
     __aicore__ inline void PreProcess();
 
@@ -116,9 +126,79 @@ private:
     TBuf<> addFactorCasted_; // 前一R分组中的最大值的一行，精度提升后
     TBuf<> addDataCasted_; // 与前一R分组中的最大值的一行，进行行相加的每一行数据，精度提升后
     TBuf<> addFactorOffset_; // 每次copy addFactor数据的偏移量
+    TBuf<> promotedPrefix_;
+    TBuf<> promotedChunkEnd_;
+    GlobalTensor<PromtT> promotedWorkspaceGm_;
+    // promoted 路径核内同步沿用 SetFlag/WaitFlag（自函数内严格成对）。曾按检视意见
+    // KERNEL-9 试迁移 Mutex::Lock/Unlock，Ascend950 真机 fp16 多核路径实测死锁
+    // （AIC 100% 空转挂起），已回退——KERNEL-9 为非强制条款，迁移需单独排期验证。
 
     static constexpr NdDmaConfig nddmaConfig_ = {false};
 }; // class CumsumCoreSklansky
+
+template <typename T, typename PromtT>
+__aicore__ inline void CumsumCoreSklansky<T, PromtT>::InitPromotedWorkspace(GM_ADDR workspace)
+{
+    promotedWorkspaceGm_.SetGlobalBuffer(reinterpret_cast<__gm__ PromtT*>(GetUserWorkspace(workspace)));
+    this->pipe_.InitBuffer(promotedPrefix_, Ops::Base::GetVRegSize());
+    this->pipe_.InitBuffer(promotedChunkEnd_, Ops::Base::GetVRegSize());
+}
+
+template <typename T, typename PromtT>
+__aicore__ inline void CumsumCoreSklansky<T, PromtT>::SavePromotedChunkEnd(const LocalTensor<PromtT>& chunkEnd,
+                                                                           int32_t nFactor, int32_t workspaceSlot)
+{
+    constexpr int32_t workspaceSlotElements = Ops::Base::GetVRegSize() / sizeof(PromtT);
+    int32_t workspaceOffset = workspaceSlot * workspaceSlotElements;
+    LocalTensor<PromtT> alignedChunkEnd = promotedChunkEnd_.Get<PromtT>();
+    event_t vectorToScalar = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
+    SetFlag<HardEvent::V_S>(vectorToScalar);
+    WaitFlag<HardEvent::V_S>(vectorToScalar);
+    for (int32_t i = 0; i < nFactor; ++i) {
+        alignedChunkEnd.SetValue(i, chunkEnd.GetValue(i));
+    }
+    DataCopyExtParams copyParams{1, static_cast<uint32_t>(nFactor * sizeof(PromtT)), 0, 0, 0};
+    event_t scalarToMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_MTE3));
+    SetFlag<HardEvent::S_MTE3>(scalarToMte3);
+    WaitFlag<HardEvent::S_MTE3>(scalarToMte3);
+    DataCopyPad(promotedWorkspaceGm_[workspaceOffset], alignedChunkEnd, copyParams);
+    event_t mte3ToScalar = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_S));
+    SetFlag<HardEvent::MTE3_S>(mte3ToScalar);
+    WaitFlag<HardEvent::MTE3_S>(mte3ToScalar);
+}
+
+template <typename T, typename PromtT>
+__aicore__ inline void CumsumCoreSklansky<T, PromtT>::SyncPromotedChunks()
+{
+    SyncAll();
+}
+
+template <typename T, typename PromtT>
+__aicore__ inline LocalTensor<PromtT> CumsumCoreSklansky<T, PromtT>::BuildPromotedPrefix(int32_t nFactor,
+                                                                                         int32_t groupFirstSlot,
+                                                                                         int32_t rIndex,
+                                                                                         int32_t nBorrow)
+{
+    constexpr int32_t workspaceSlotElements = Ops::Base::GetVRegSize() / sizeof(PromtT);
+    LocalTensor<PromtT> prefix = promotedPrefix_.Get<PromtT>();
+    LocalTensor<PromtT> chunkEnd = promotedChunkEnd_.Get<PromtT>();
+    Duplicate(prefix, static_cast<PromtT>(0), nFactor);
+
+    DataCopyExtParams copyParams{1, static_cast<uint32_t>(nFactor * sizeof(PromtT)), 0, 0, 0};
+    DataCopyPadExtParams<PromtT> padParams{false, 0, 0, 0};
+    for (int32_t i = 0; i < rIndex; ++i) {
+        int32_t workspaceSlot = groupFirstSlot + i * nBorrow;
+        event_t vectorToMte2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
+        SetFlag<HardEvent::V_MTE2>(vectorToMte2);
+        WaitFlag<HardEvent::V_MTE2>(vectorToMte2);
+        DataCopyPad(chunkEnd, promotedWorkspaceGm_[workspaceSlot * workspaceSlotElements], copyParams, padParams);
+        event_t mte2ToVector = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+        SetFlag<HardEvent::MTE2_V>(mte2ToVector);
+        WaitFlag<HardEvent::MTE2_V>(mte2ToVector);
+        Add(prefix, prefix, chunkEnd, nFactor);
+    }
+    return prefix;
+}
 
 template <typename T, typename PromtT>
 __aicore__ inline void CumsumCoreSklansky<T, PromtT>::Init(GM_ADDR x, GM_ADDR y, const CumsumSklanskyTilingData* td)

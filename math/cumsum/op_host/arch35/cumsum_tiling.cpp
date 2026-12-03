@@ -90,6 +90,8 @@ static ge::graphStatus TilingPrepare4CumsumAscendc(gert::TilingParseContext* con
     OP_CHECK_IF((compileInfo->vRegSize <= 0), OP_LOGE(context->GetNodeName(), "Failed to get vReg size."),
                 return ge::GRAPH_FAILED);
 
+    compileInfo->sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
+
     OP_LOGD(context->GetNodeName(), "Exit TilingPrepare4CumsumAscendc.");
     return ge::GRAPH_SUCCESS;
 }

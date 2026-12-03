@@ -64,6 +64,10 @@ public:
     __aicore__ inline void BaseProcess();
     __aicore__ inline void BaseCopyOut();
     __aicore__ inline LocalTensor<PromoteDataType>& GetBaseResTensor();
+    __aicore__ inline LocalTensor<PromoteDataType> GetChunkEndTensor();
+    __aicore__ inline int32_t GetChunkNFactor() const;
+    __aicore__ inline void AddChunkPrefix(const LocalTensor<PromoteDataType>& prefix);
+    __aicore__ inline void FinalizeChunkProcess() {}
 
 private:
     __aicore__ inline void CopyIn();
@@ -344,6 +348,69 @@ template <typename DataType, typename PromoteDataType>
 __aicore__ inline LocalTensor<PromoteDataType>& CumsumTwowaySklansky<DataType, PromoteDataType>::GetBaseResTensor()
 {
     return secondfoldBuffer_;
+}
+
+template <typename DataType, typename PromoteDataType>
+__aicore__ inline LocalTensor<PromoteDataType> CumsumTwowaySklansky<DataType, PromoteDataType>::GetChunkEndTensor()
+{
+    uint32_t validOffset = 0;
+    if (processData_.isReverse && processData_.rFoldCount > kMinMultiFoldCount) {
+        validOffset = processData_.ubFactorN *
+                      (processData_.rFoldCount * processData_.rFoldAfterSize - processData_.ubFactorR);
+    }
+    uint32_t endOffset = processData_.isReverse ? validOffset : (processData_.ubFactorR - 1) * processData_.ubFactorN;
+    return secondfoldBuffer_[endOffset];
+}
+
+template <typename DataType, typename PromoteDataType>
+__aicore__ inline int32_t CumsumTwowaySklansky<DataType, PromoteDataType>::GetChunkNFactor() const
+{
+    return processData_.ubFactorN;
+}
+
+/* 逐行前缀补偿 VF 任务（原 AddChunkPrefix 内联 __VEC_SCOPE__ 体，按 950 VF 规范提取为
+ * 具名 simd_vf 函数）：每行 LoadUnAlign 读入 + Add 前缀 + StoreUnAlign 写回。
+ * nFactor 同时是单行元素数与行步长（与折叠布局一致）。 */
+template <typename PromoteDataType>
+__simd_vf__ inline void CumsumTwowayAddChunkPrefixVf(__ubuf__ PromoteDataType* dataPtr,
+                                                     __ubuf__ PromoteDataType* prefixPtr, uint32_t validOffset,
+                                                     uint32_t nFactor, uint32_t rowCount)
+{
+    AscendC::Reg::UnalignRegForLoad loadReg;
+    AscendC::Reg::UnalignRegForStore storeReg;
+    AscendC::Reg::RegTensor<PromoteDataType> data;
+    AscendC::Reg::RegTensor<PromoteDataType> prefixData;
+    AscendC::Reg::RegTensor<PromoteDataType> result;
+    AscendC::Reg::LoadAlign(prefixData, prefixPtr);
+    for (uint32_t i = 0; i < rowCount; ++i) {
+        __ubuf__ PromoteDataType* row = dataPtr + validOffset + i * nFactor;
+        // LoadUnAlign 会推进传入指针：加载与存储必须使用独立指针（与原内联实现一致）
+        __ubuf__ PromoteDataType* loadPtr = row;
+        __ubuf__ PromoteDataType* storePtr = row;
+        AscendC::Reg::LoadUnAlignPre(loadReg, loadPtr);
+        AscendC::Reg::LoadUnAlign(data, loadReg, loadPtr, nFactor);
+        uint32_t maskCount = nFactor;
+        AscendC::Reg::MaskReg mask = AscendC::Reg::UpdateMask<PromoteDataType>(maskCount);
+        AscendC::Reg::Add(result, data, prefixData, mask);
+        AscendC::Reg::StoreUnAlign(storePtr, result, storeReg, nFactor);
+        AscendC::Reg::StoreUnAlignPost(storePtr, storeReg, 0);
+    }
+}
+
+template <typename DataType, typename PromoteDataType>
+__aicore__ inline void CumsumTwowaySklansky<DataType, PromoteDataType>::AddChunkPrefix(
+    const LocalTensor<PromoteDataType>& prefix)
+{
+    uint32_t validOffset = 0;
+    if (processData_.isReverse && processData_.rFoldCount > kMinMultiFoldCount) {
+        validOffset = processData_.ubFactorN *
+                      (processData_.rFoldCount * processData_.rFoldAfterSize - processData_.ubFactorR);
+    }
+    __ubuf__ PromoteDataType* dataPtr = reinterpret_cast<__ubuf__ PromoteDataType*>(secondfoldBuffer_.GetPhyAddr());
+    __ubuf__ PromoteDataType* prefixPtr = reinterpret_cast<__ubuf__ PromoteDataType*>(prefix.GetPhyAddr());
+    asc_vf_call<CumsumTwowayAddChunkPrefixVf<PromoteDataType>>(dataPtr, prefixPtr, validOffset,
+                                                               static_cast<uint32_t>(processData_.ubFactorN),
+                                                               static_cast<uint32_t>(processData_.ubFactorR));
 }
 
 template <typename DataType, typename PromoteDataType>

@@ -18,6 +18,7 @@
 #include "util/const_util.h"
 #include "atvoss/broadcast/broadcast_tiling.h"
 #include "util/math_util.h"
+#include <limits>
 
 namespace optiling {
 
@@ -48,6 +49,7 @@ constexpr int32_t TWOWAY_BUFF_SIZE = 2 * 1024;
 constexpr int32_t TWOWAY_IDX_BUFF_SIZE = 8 * 1024;
 constexpr int32_t ADD_FACTOR_OFFSET_MAX = 64 * 256;
 constexpr int32_t CORE_NUM_MAX = 64;
+constexpr int32_t CORE_PROMOTED_PREFIX_BUFFER_COUNT = 2;
 
 constexpr uint64_t TILING_KEY_ONEWAY = 1001;
 constexpr uint64_t TILING_KEY_TWOWAY = 1002;
@@ -271,6 +273,7 @@ private:
     int32_t vRegSize_ = 0;
     int32_t ubSize_ = 0;
     int32_t coreNum_ = 0;
+    uint64_t sysWorkspaceSize_ = 0;
 
     SklanskyPattern ssPatten_ = SklanskyPattern::SS_ONEWAY;
     bool dtCast_ = false;
@@ -299,6 +302,7 @@ ge::graphStatus CumsumAscendcTilingImpl::Init(const CumsumCompileInfo* compileIn
     vRegSize_ = static_cast<int32_t>(compileInfo->vRegSize);
     ubSize_ = static_cast<int32_t>(compileInfo->ub_size);
     coreNum_ = static_cast<int32_t>(compileInfo->core_num);
+    sysWorkspaceSize_ = compileInfo->sysWorkspaceSize;
     OP_CHECK_IF(coreNum_ > CORE_NUM_MAX,
                 OP_LOGW(context_->GetNodeName(),
                         "core num greater than 64, not supported, set core num = 64. coreNum: %d", coreNum_),
@@ -407,8 +411,17 @@ ge::graphStatus CumsumAscendcTilingImpl::DoTiling()
     }
     size_t* workspaces = context_->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
-    // The floating-point kernels only use UB and input/output GM buffers.
     workspaces[0] = 0;
+    if (dtCast_ && (tilingKey_ == TILING_KEY_CORE_SS_ONEWAY || tilingKey_ == TILING_KEY_CORE_SS_TWOWAY)) {
+        OP_CHECK_IF(vRegSize_ <= 0 || td_.innerTd.realCoreNum < 0 ||
+                        static_cast<uint64_t>(td_.innerTd.realCoreNum) >
+                            std::numeric_limits<size_t>::max() / static_cast<uint64_t>(vRegSize_),
+                    OP_LOGE(context_->GetNodeName(), "promoted workspace size overflow."), return ge::GRAPH_FAILED);
+        size_t userWorkspaceSize = static_cast<size_t>(td_.innerTd.realCoreNum) * static_cast<size_t>(vRegSize_);
+        OP_CHECK_IF(sysWorkspaceSize_ > std::numeric_limits<size_t>::max() - userWorkspaceSize,
+                    OP_LOGE(context_->GetNodeName(), "total workspace size overflow."), return ge::GRAPH_FAILED);
+        workspaces[0] = static_cast<size_t>(sysWorkspaceSize_) + userWorkspaceSize;
+    }
 
     OP_LOGD(context_->GetNodeName(), "Exit CumsumAscendcTilingImpl DoTiling");
     return ge::GRAPH_SUCCESS;
@@ -753,7 +766,8 @@ void CumsumAscendcTilingImpl::NGreaterClRNotFullLoadBorrowR()
     borrowRCount_ = td_.innerTd.rBlockPara.blockCount;
     // 使用主核来判定R能否全载
     int32_t clNSize = dtCast_ ? clSize_ * CAST_MULT : clSize_;
-    if (td_.innerTd.rBlockPara.blockFactor * clNSize <= ubSize_) { // R能全载
+    int32_t corePrefixReserve = dtCast_ ? CORE_PROMOTED_PREFIX_BUFFER_COUNT * vRegSize_ : 0;
+    if (td_.innerTd.rBlockPara.blockFactor * clNSize <= ubSize_ - corePrefixReserve) { // R能全载
         UbFullLoad(td_.innerTd.rBlockPara.blockFactor, td_.innerTd.rUbPara.mainCoreUbPara);
         UbFullLoad(td_.innerTd.rBlockPara.blockTailFactor, td_.innerTd.rUbPara.tailCoreUbPara);
 
@@ -775,7 +789,8 @@ void CumsumAscendcTilingImpl::RNGreaterCl()
     int64_t foldN = Ops::Base::CeilAlign(td_.innerTd.lenN * dtSizeCast_, static_cast<int64_t>(blockSize_));
     JudgeSklanskyPatten(td_.innerTd.lenR, foldN);
     if (ssPatten_ == SklanskyPattern::SS_ONEWAY) { // 单向sklansky
-        int32_t rMaxForFullUb = MaxForFullUb(ubSize_, alignN_);
+        int32_t corePrefixReserve = dtCast_ ? CORE_PROMOTED_PREFIX_BUFFER_COUNT * vRegSize_ : 0;
+        int32_t rMaxForFullUb = MaxForFullUb(ubSize_ - corePrefixReserve, alignN_);
         if (td_.innerTd.lenR <= rMaxForFullUb) { // R满足ub全载
             RNGreaterClRFullLoad();
         } else { // R不满足ub全载
@@ -974,7 +989,8 @@ void CumsumAscendcTilingImpl::RNGreaterClRNotFullLoadBorrowR()
     int64_t foldN = Ops::Base::CeilAlign(td_.innerTd.lenN * dtSizeCast_, static_cast<int64_t>(blockSize_));
     JudgeSklanskyPatten(td_.innerTd.rBlockPara.blockFactor, foldN);
     if (ssPatten_ == SklanskyPattern::SS_ONEWAY) { // 单向sklansky
-        int32_t rMaxForFullUb = MaxForFullUb(ubSize_, alignN_);
+        int32_t corePrefixReserve = dtCast_ ? CORE_PROMOTED_PREFIX_BUFFER_COUNT * vRegSize_ : 0;
+        int32_t rMaxForFullUb = MaxForFullUb(ubSize_ - corePrefixReserve, alignN_);
         // 用主核的长度来判定R是不是全载
         if (td_.innerTd.rBlockPara.blockFactor <= rMaxForFullUb) { // R满足UB全载
             UbFullLoad(td_.innerTd.rBlockPara.blockFactor, td_.innerTd.rUbPara.mainCoreUbPara);
@@ -1006,8 +1022,9 @@ void CumsumAscendcTilingImpl::RNGreaterClRNotFullLoadBorrowRTwoway()
     int64_t foldBufferSizeOrg = dtCast_ ? foldBufferSizeCast / CONST_2 : 0;
     int64_t unfoldBufferSize = Ops::Base::CeilAlign(td_.innerTd.lenN * foldCount_ * foldLen_ * dtSizeCast_,
                                                     static_cast<int64_t>(blockSize_));
+    int32_t corePrefixReserve = dtCast_ ? CORE_PROMOTED_PREFIX_BUFFER_COUNT * vRegSize_ : 0;
     int64_t totalBuffSize = foldBufferSizeOrg + foldBufferSizeCast + unfoldBufferSize + vRegSize_ + TWOWAY_BUFF_SIZE +
-                            TWOWAY_IDX_BUFF_SIZE;
+                            TWOWAY_IDX_BUFF_SIZE + corePrefixReserve;
     // 用主核的长度来判定R是否全载
     if (totalBuffSize <= ubSize_) { // R满足UB全载
         UbFullLoad(td_.innerTd.rBlockPara.blockFactor, td_.innerTd.rUbPara.mainCoreUbPara);
@@ -1079,16 +1096,26 @@ void CumsumAscendcTilingImpl::MRNLesserCl()
 void CumsumAscendcTilingImpl::CalcBufferSize()
 {
     switch (tilingKey_) {
-        case TILING_KEY_ONEWAY:
-        case TILING_KEY_CORE_SS_ONEWAY: {
+        case TILING_KEY_ONEWAY: {
             td_.innerTd.xBufSize = CalcXBufSize(ubSize_);
             break;
         }
-        case TILING_KEY_TWOWAY:
-        case TILING_KEY_CORE_SS_TWOWAY: {
+        case TILING_KEY_CORE_SS_ONEWAY: {
+            int32_t reserve = dtCast_ ? CORE_PROMOTED_PREFIX_BUFFER_COUNT * vRegSize_ : 0;
+            td_.innerTd.xBufSize = CalcXBufSize(ubSize_ - reserve);
+            break;
+        }
+        case TILING_KEY_TWOWAY: {
             td_.innerTd.xUnfoldBufSize = CalcXUnfoldBufSize();
             td_.innerTd.xBufSize = CalcXBufSize(ubSize_ - td_.innerTd.xUnfoldBufSize - vRegSize_ - TWOWAY_BUFF_SIZE -
                                                 TWOWAY_IDX_BUFF_SIZE);
+            break;
+        }
+        case TILING_KEY_CORE_SS_TWOWAY: {
+            int32_t reserve = dtCast_ ? CORE_PROMOTED_PREFIX_BUFFER_COUNT * vRegSize_ : 0;
+            td_.innerTd.xUnfoldBufSize = CalcXUnfoldBufSize();
+            td_.innerTd.xBufSize = CalcXBufSize(ubSize_ - reserve - td_.innerTd.xUnfoldBufSize - vRegSize_ -
+                                                TWOWAY_BUFF_SIZE - TWOWAY_IDX_BUFF_SIZE);
             break;
         }
         case TILING_KEY_UB_SS_ONEWAY:
