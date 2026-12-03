@@ -99,6 +99,12 @@ static bool CheckShape(const aclTensor* input, const aclTensor* out, const aclTe
     OP_CHECK_MAX_DIM(input, MAX_DIM_LEN, return false);
     OP_CHECK_SHAPE_NOT_EQUAL(input, out, return false);
 
+    if (maskOut->GetViewShape().GetDimNum() != 1) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "maskOut must be a 1-D tensor, but current dim num is %zu.",
+                maskOut->GetViewShape().GetDimNum());
+        return false;
+    }
+
     int64_t inputSize = input->GetViewShape().GetShapeSize();
     int64_t maskSize = maskOut->GetViewShape().GetShapeSize();
     int64_t needMaskSizde = (inputSize + BIT_NUMBER - 1) / BIT_NUMBER * BIT_NUMBER / UINT8_BIT_NUMBER;

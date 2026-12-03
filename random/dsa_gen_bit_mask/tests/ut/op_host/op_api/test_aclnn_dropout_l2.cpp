@@ -21,15 +21,9 @@ using namespace std;
 
 class l2_dropout_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        cout << "dropout_test SetUp" << endl;
-    }
+    static void SetUpTestCase() { cout << "dropout_test SetUp" << endl; }
 
-    static void TearDownTestCase()
-    {
-        cout << "dropout_test TearDown" << endl;
-    }
+    static void TearDownTestCase() { cout << "dropout_test TearDown" << endl; }
 };
 
 static inline int64_t ComputeByteSizeAlign(const vector<int64_t>& shape)
@@ -73,8 +67,8 @@ TEST_F(l2_dropout_test, case_002)
     auto out_desc = TensorDesc(input_desc);
     auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
 
-    auto ut =
-        OP_API_UT(aclnnDropout, INPUT(input_desc, p, train, seed, offset), OUTPUT((aclTensor*)nullptr, mask_desc));
+    auto ut = OP_API_UT(aclnnDropout, INPUT(input_desc, p, train, seed, offset),
+                        OUTPUT((aclTensor*)nullptr, mask_desc));
 
     // SAMPLE: only test GetWorkspaceSize
     uint64_t workspace_size = 0;
@@ -213,6 +207,26 @@ TEST_F(l2_dropout_test, case_009)
     int64_t offset = 0;
     auto out_desc = TensorDesc({2, 3, 1}, ACL_FLOAT, ACL_FORMAT_NCL);
     auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnDropout, INPUT(input_desc, p, train, seed, offset), OUTPUT(out_desc, mask_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// maskOut must be 1-D even when its element count matches
+TEST_F(l2_dropout_test, case_010)
+{
+    const vector<int64_t> shape = {2, 16, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND);
+    double p = 0.5;
+    bool train = true;
+    int64_t seed = 213;
+    int64_t offset = 0;
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({4, 4}, ACL_UINT8, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnDropout, INPUT(input_desc, p, train, seed, offset), OUTPUT(out_desc, mask_desc));
 
