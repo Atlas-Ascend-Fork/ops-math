@@ -492,6 +492,38 @@ TEST_F(l2_random_test, ascend910B2_aclnnInplaceRandomTensor_from_negative_float)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
+// 异常场景：WithoutFromToTensor 的 seedTensor 为 nullptr（#3358，曾宿主侧崩溃）
+TEST_F(l2_random_test, aclnnInplaceRandomWithoutFromToTensor_seed_nullptr)
+{
+    int64_t offset = 0;
+
+    auto selfTensorDesc = TensorDesc({3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto offsetTensorDesc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceRandomWithoutFromToTensor,
+                        INPUT(selfTensorDesc, (aclTensor*)nullptr, offsetTensorDesc, offset), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+}
+
+// 异常场景：WithoutFromToTensor 的 offsetTensor 为 nullptr（#3358，曾宿主侧崩溃）
+TEST_F(l2_random_test, aclnnInplaceRandomWithoutFromToTensor_offset_nullptr)
+{
+    int64_t offset = 0;
+
+    auto selfTensorDesc = TensorDesc({3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto seedTensorDesc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceRandomWithoutFromToTensor,
+                        INPUT(selfTensorDesc, seedTensorDesc, (aclTensor*)nullptr, offset), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+}
+
 // from < 0 冒烟测试（DSA 路径，默认 mock 910B2，INT32 dtype）：非 Tensor 版本（#3910）
 TEST_F(l2_random_test, ascend910B2_aclnnInplaceRandom_from_negative)
 {

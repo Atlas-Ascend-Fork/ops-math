@@ -117,6 +117,26 @@ TEST_F(SimThreadExponentialTilingTest, SimThreadExponentialTilingData_test_count
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }
 
+// attr count 为 0（空 tensor）→ 曾在 Tiling4Block 中除零，现于 count 校验处受控返回 GRAPH_FAILED（#4961）
+TEST_F(SimThreadExponentialTilingTest, SimThreadExponentialTilingData_test_count_zero_failed)
+{
+    optiling::Tiling4SimThreadExponentialCompileInfo compileInfo = {};
+    gert::TilingContextPara tilingContextPara(
+        "SimThreadExponential",
+        {
+            {{{0}, {0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{0}, {0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {gert::TilingContextPara::OpAttr("count", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+         gert::TilingContextPara::OpAttr("lambd", Ops::Math::AnyValue::CreateFrom<float>(1.0)),
+         gert::TilingContextPara::OpAttr("seed", Ops::Math::AnyValue::CreateFrom<int64_t>(5)),
+         gert::TilingContextPara::OpAttr("offset", Ops::Math::AnyValue::CreateFrom<int64_t>(4))},
+        &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
 // attr count 与 self shape 元素积不相等 → OP_LOGE_FOR_INVALID_VALUE_WITH_REASON 首报后返回 GRAPH_FAILED
 TEST_F(SimThreadExponentialTilingTest, SimThreadExponentialTilingData_test_count_not_match_shape_failed)
 {

@@ -339,6 +339,42 @@ TEST_F(l2_uniform_test, aclnnUniformTensor_3_4_double_nd)
     EXPECT_EQ(acl_ret, ACL_SUCCESS);
 }
 
+// 异常场景：seedTensor为nullptr（#3358，曾静默返回成功）
+TEST_F(l2_uniform_test, aclnnUniformTensor_5_4_6_seed_nullptr)
+{
+    double from = 2;
+    double to = 3;
+    uint64_t offset = 0;
+
+    auto self_tensor_desc = TensorDesc({5, 4, 6}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto offset_tensor_desc = TensorDesc({1}, ACL_UINT64, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceUniformTensor,
+                        INPUT(self_tensor_desc, from, to, (aclTensor*)nullptr, offset_tensor_desc, offset), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus acl_ret = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(acl_ret, ACLNN_ERR_PARAM_NULLPTR);
+}
+
+// 异常场景：offsetTensor为nullptr（#3358，曾宿主侧崩溃）
+TEST_F(l2_uniform_test, aclnnUniformTensor_5_4_6_offset_nullptr)
+{
+    double from = 2;
+    double to = 3;
+    uint64_t offset = 0;
+
+    auto self_tensor_desc = TensorDesc({5, 4, 6}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto seed_tensor_desc = TensorDesc({1}, ACL_UINT64, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceUniformTensor,
+                        INPUT(self_tensor_desc, from, to, seed_tensor_desc, (aclTensor*)nullptr, offset), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus acl_ret = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(acl_ret, ACLNN_ERR_PARAM_NULLPTR);
+}
+
 // 异常场景：from > to
 TEST_F(l2_uniform_test, aclnnUniformTensor_5_4_6_invalid_from_to)
 {

@@ -139,9 +139,10 @@ ge::graphStatus SimThreadExponentialTiling::GetInputTensorInfo()
 {
     auto nodeName = context->GetNodeName();
 
-    OP_CHECK_IF(count < 0,
+    // count 为 0 时 batchNumTotal/stepNum 均为 0，Tiling4Block 中会除零，需在此提前拦截（#4961）
+    OP_CHECK_IF(count <= 0,
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(nodeName, "attr count", std::to_string(count).c_str(),
-                                                      "count must be greater than or equal to 0"),
+                                                      "count must be greater than 0"),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(threadPerProcessor <= 0,
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(nodeName, "threadPerProcessor",
