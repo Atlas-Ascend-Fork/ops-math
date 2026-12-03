@@ -133,8 +133,8 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnn_hans_encode.h"
-#include "aclnn_hans_decode.h"
+#include "aclnnop/aclnn_hans_encode.h"
+#include "aclnnop/aclnn_hans_decode.h"
 
 #define CHECK_RET(cond, return_expr) \
   do {                               \
