@@ -52,6 +52,12 @@ __aicore__ inline IntT CeilDiv(IntT a, IntT b)
 // NDDMA 维度: 3 维 (ubAxis=0 用满 3 维; ubAxis=1 退化为 2 维; ubAxis=2 不使用)
 static constexpr uint8_t NDDMA_DIM = 3;
 static constexpr int AXIS_COUNT = 3;
+// 大行宽 broadcast 路径：行字节数阈值 + 每 block 最多 CopyOut 指令数
+// 行 >=4KB 时单条 CopyOut 足以摊薄指令开销，避免中等行宽 + 多 tile 时指令数膨胀
+static constexpr int64_t WIDE_ROW_BYTES = 4096;
+static constexpr int64_t MAX_BROADCAST_COPIES = 1024;
+// DataBlock 字节数（架构不变量）；UB 侧 DataCopyPad 源地址需按此对齐
+static constexpr int64_t DATA_BLOCK_BYTES = 32;
 
 struct AxisLayout {
     int64_t inStart;   // 输入起始坐标
@@ -288,13 +294,26 @@ private:
     // ================================================================
     __aicore__ inline void CopyIn(const LocalTensor<T>& ubLocal, uint64_t bufOffset)
     {
-        if constexpr (UB_AXIS == 0 || UB_AXIS == 1) {
-            AscendC::NdDmaLoopInfo<NDDMA_DIM> loopInfo = nddmaLoopInfo_;
-            if constexpr (UB_AXIS == 0) {
-                loopInfo.loopSize[2] = layout_.axes[0].length;
-            } else {
-                loopInfo.loopSize[1] = layout_.axes[1].length;
+        if constexpr (UB_AXIS == 0) {
+            if (UseWideRow()) {
+                // 大行宽：一次连续读入 outerCount 行输入（不广播），交由 CopyOut 按 tile 写出
+                DataCopyExtParams copyIn;
+                copyIn.blockCount = 1;
+                copyIn.blockLen = static_cast<uint32_t>(layout_.axes[0].length * rowInLength_ * sizeof(T));
+                copyIn.srcStride = 0;
+                copyIn.dstStride = 0;
+                DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+                DataCopyPad(ubLocal[bufOffset], xGm_[inGmBase_], copyIn, padParams);
+                return;
             }
+            AscendC::NdDmaLoopInfo<NDDMA_DIM> loopInfo = nddmaLoopInfo_;
+            loopInfo.loopSize[2] = layout_.axes[0].length;
+            NdDmaDci();
+            AscendC::NdDmaParams<T, NDDMA_DIM> params = {loopInfo, 0};
+            AscendC::DataCopy<T, NDDMA_DIM>(ubLocal[bufOffset], xGm_[inGmBase_], params);
+        } else if constexpr (UB_AXIS == 1) {
+            AscendC::NdDmaLoopInfo<NDDMA_DIM> loopInfo = nddmaLoopInfo_;
+            loopInfo.loopSize[1] = layout_.axes[1].length;
             NdDmaDci();
             AscendC::NdDmaParams<T, NDDMA_DIM> params = {loopInfo, 0};
             AscendC::DataCopy<T, NDDMA_DIM>(ubLocal[bufOffset], xGm_[inGmBase_], params);
@@ -315,8 +334,33 @@ private:
     // ================================================================
     __aicore__ inline void CopyOut(const LocalTensor<T>& ubLocal, uint64_t bufOffset)
     {
+        if constexpr (UB_AXIS == 0) {
+            if (UseWideRow()) {
+                // 每行输入在输出中连续写 tiles 份；同一 UB 行被写 tiles 次，避免重复读 GM
+                int64_t outerCount = layout_.axes[0].length;
+                int64_t tiles = td_->outShape[1];
+                DataCopyExtParams copyOut{1, static_cast<uint32_t>(rowInLength_ * sizeof(T)), 0, 0, 0};
+                for (int64_t i = 0; i < outerCount; i++) {
+                    for (int64_t t = 0; t < tiles; t++) {
+                        int64_t outPos = outGmBase_ + i * rowOutLength_ + t * rowInLength_;
+                        DataCopyPad(yGm_[outPos], ubLocal[bufOffset + i * rowInLength_], copyOut);
+                    }
+                }
+                return;
+            }
+        }
         DataCopyExtParams copyOut{1, static_cast<uint32_t>(ubLen_ * sizeof(T)), 0, 0, 0};
         DataCopyPad(yGm_[outGmBase_], ubLocal[bufOffset], copyOut);
+    }
+
+    __aicore__ inline bool UseWideRow() const
+    {
+        int64_t rowBytes = rowInLength_ * static_cast<int64_t>(sizeof(T));
+        // 同一 block 内多行时，每行 UB 源地址 = bufOffset + i*rowBytes，需保证 32B 对齐；
+        // 仅 1 行时只访问 bufOffset（缓冲基址已对齐），无需约束行宽。
+        bool rowAligned = layout_.axes[0].length <= 1 || rowBytes % DATA_BLOCK_BYTES == 0;
+        return rowBytes >= WIDE_ROW_BYTES &&
+               static_cast<int64_t>(td_->ubFactor) * td_->outShape[1] <= MAX_BROADCAST_COPIES && rowAligned;
     }
 
     // ================================================================

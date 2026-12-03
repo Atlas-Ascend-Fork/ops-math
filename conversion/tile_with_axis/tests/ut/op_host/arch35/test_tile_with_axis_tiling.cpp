@@ -265,7 +265,8 @@ TEST(TileWithAxisTiling, negative_axis)
 // ============================================================================
 // 边界: tiles=1 (恒等变换)
 // shape=[2, 3, 4], axis=1, tiles=1, fp16
-//   任何 ubAxis 均可，算法按优先级选 ubAxis=0
+//   rowLength=12 <= bufferSizeElements=63488 → 折叠为一维连续拷贝
+//   折叠后 outerDim=1，rowLength=outerDim_orig*rowLength=24
 // ============================================================================
 TEST(TileWithAxisTiling, tiles_equals_one)
 {
@@ -276,6 +277,31 @@ TEST(TileWithAxisTiling, tiles_equals_one)
     auto* td = reinterpret_cast<const TileWithAxisTilingData*>(info.tilingData.get());
     EXPECT_EQ(td->tiles, 1);
     EXPECT_EQ(td->outShape[1], 1);
+    EXPECT_EQ(td->inShape[0], 1);
+    EXPECT_EQ(td->inShape[2], 24);
+    EXPECT_EQ(td->outShape[0], 1);
+    EXPECT_EQ(td->outShape[2], 24);
+    EXPECT_NE(td->totalCount, static_cast<uint64_t>(0));
+}
+
+// ============================================================================
+// 边界: tiles=1 且单行超过 UB 缓冲 — 不折叠，保持原逐行切分
+// shape=[2, 40000, 1], axis=1, tiles=1, fp32
+//   rowLength=40000 > bufferSizeElements=31744 → 不折叠，outerDim 保持 2
+// ============================================================================
+TEST(TileWithAxisTiling, tiles_equals_one_large_row_not_folded)
+{
+    auto para = MakeTilingPara("tiles_1_large_row", {2, 40000, 1}, DT_FLOAT, 1, 1);
+    TilingInfo info;
+    ASSERT_TRUE(GetTilingData(para, info));
+
+    auto* td = reinterpret_cast<const TileWithAxisTilingData*>(info.tilingData.get());
+    EXPECT_EQ(td->tiles, 1);
+    EXPECT_EQ(td->outShape[1], 1);
+    EXPECT_EQ(td->inShape[0], 2);
+    EXPECT_EQ(td->inShape[2], 40000);
+    EXPECT_EQ(td->outShape[0], 2);
+    EXPECT_EQ(td->outShape[2], 40000);
     EXPECT_NE(td->totalCount, static_cast<uint64_t>(0));
 }
 

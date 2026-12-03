@@ -89,6 +89,11 @@ $$
 - The output shape is the common shape of the two inputs with the dimension corresponding to `dim` removed.
 - `eps` must be a non-negative value.
 - If both inputs have a rank of 1, `dim` must be explicitly specified within the `[-1, 0]` range.
+- Input value range constraints: let `N` be the length of the `dim` dimension, `FLT_MAX=3.4028234663852886e38`, and `FLT_MIN=1.1754943508222875e-38`.
+  - Overflow: if `sum(x1^2)`, `sum(x2^2)`, or `|sum(x1*x2)|` is greater than `FLT_MAX`, the result is `0`, `±Inf`, or `NaN`; `eps` has no effect.
+  - Underflow: if `sum(x1^2)` or `sum(x2^2)` is less than `FLT_MIN`, the norm may be `0`; `eps=0` yields `NaN/±Inf`, and `eps>0` yields `dot/(max(norm1,eps)*max(norm2,eps))`.
+  - Safe range: every non-zero element must satisfy `sqrt(FLT_MIN) <= |x| <= sqrt(FLT_MAX/(2*N))`, i.e. `1.084202e-19 <= |x| <= 1.304381e19/sqrt(N)`; each input must contain at least one non-zero element.
+  - Outside this range, the output is undefined; this implementation's handling of subnormal numbers is not guaranteed to match an IEEE round-to-nearest-even (RNE) reference implementation that preserves subnormals.
 
 ## Invocation Description
 
