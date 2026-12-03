@@ -27,7 +27,6 @@
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
 #include "opdev/op_log.h"
-#include <cmath>
 #include <cstring>
 #include "op_common/op_host/util/op_const_def.h"
 
@@ -44,11 +43,7 @@ const float NEGTIVE_SQRT_EXP = -0.5;
 const float NEGTIVE_ONE_EXP = -1.0;
 const float NEGTIVE_SQUARE_EXP = -2.0;
 
-constexpr float EXP_EPSILON = 1e-6f;
-
-// RegBase（A5）上优化路径（square/fill(1)）只在标量值精确等于特殊常量时命中，
-// 不能用容差匹配，否则会把邻近的合法输入误判为特殊值并产生无界精度偏差。
-// 这里按位比较，既满足G.EXP.27禁止浮点直接==的要求，又保证语义精确。
+// 快路径只处理精确的特殊常量，邻近的指数必须保留原值走通用计算。
 static inline bool IsExactlyEqual(const double value, const double expected)
 {
     return std::memcmp(&value, &expected, sizeof(double)) == 0;
@@ -403,14 +398,11 @@ static aclnnStatus CheckPowScalarTensorParams(const aclScalar* self, const aclTe
     return ACLNN_SUCCESS;
 }
 
-static bool CheckSupportPows(const aclTensor* selfCast, const aclScalar* exponent)
+static bool CheckSupportPows(const aclTensor* selfCast, double exponentValue)
 {
-    if (std::abs(exponent->ToFloat() - SQRT_EXP) > EXP_EPSILON &&
-        std::abs(exponent->ToFloat() - SQUARE_EXP) > EXP_EPSILON &&
-        std::abs(exponent->ToFloat() - CUBE_EXP) > EXP_EPSILON &&
-        std::abs(exponent->ToFloat() - NEGTIVE_SQRT_EXP) > EXP_EPSILON &&
-        std::abs(exponent->ToFloat() - NEGTIVE_ONE_EXP) > EXP_EPSILON &&
-        std::abs(exponent->ToFloat() - NEGTIVE_SQUARE_EXP) > EXP_EPSILON) {
+    if (!IsExactlyEqual(exponentValue, SQRT_EXP) && !IsExactlyEqual(exponentValue, SQUARE_EXP) &&
+        !IsExactlyEqual(exponentValue, CUBE_EXP) && !IsExactlyEqual(exponentValue, NEGTIVE_SQRT_EXP) &&
+        !IsExactlyEqual(exponentValue, NEGTIVE_ONE_EXP) && !IsExactlyEqual(exponentValue, NEGTIVE_SQUARE_EXP)) {
         return false;
     }
 
@@ -473,18 +465,17 @@ aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(const aclTensor* self, const ac
     CHECK_RET(selfCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     const aclTensor* powOut = nullptr;
-    // RegBase（A5）使用精确匹配，其余芯片保持原容差匹配逻辑不变
-    bool isSquareExp = IsRegBase() ? IsExactlyEqual(exponent->ToDouble(), SQUARE_EXP) :
-                                     (std::abs(exponent->ToFloat() - SQUARE_EXP) < EXP_EPSILON);
-    bool canUseSquare = isSquareExp &&
+    const bool isRealExponent = !IsComplexType(exponent->GetDataType());
+    const double exponentValue = isRealExponent ? exponent->ToDouble() : 0.0;
+    bool canUseSquare = IsExactlyEqual(exponentValue, SQUARE_EXP) &&
                         (!IsRegBase() || (IsRegBase() && (selfCast->GetDataType() == op::DataType::DT_FLOAT ||
                                                           selfCast->GetDataType() == op::DataType::DT_BF16 ||
                                                           selfCast->GetDataType() == op::DataType::DT_FLOAT16 ||
                                                           selfCast->GetDataType() == op::DataType::DT_INT64 ||
                                                           selfCast->GetDataType() == op::DataType::DT_COMPLEX64 ||
                                                           selfCast->GetDataType() == op::DataType::DT_COMPLEX128)));
-    bool canNoUseOp = std::abs(exponent->ToFloat() - NOOP_EXP) < EXP_EPSILON && !IsRegBase();
-    if (CheckSupportPows(selfCast, exponent)) {
+    bool canNoUseOp = IsExactlyEqual(exponentValue, NOOP_EXP) && !IsRegBase();
+    if (CheckSupportPows(selfCast, exponentValue)) {
         auto expTensor = uniqueExecutor.get()->ConvertToTensor(exponent, promoteType);
         CHECK_RET(expTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
         // 调用pows进行计算

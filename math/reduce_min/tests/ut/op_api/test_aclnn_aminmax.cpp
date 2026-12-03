@@ -198,3 +198,49 @@ TEST_F(l2_aminmax_test, l2_aminmax_dim_invalid)
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
 }
+
+// 多轴列表中的正、负越界轴均应在入参校验时报错
+TEST_F(l2_aminmax_test, l2_aminmax_multi_dim_invalid)
+{
+    auto selfDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto minOutDesc = TensorDesc({3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto maxOutDesc = TensorDesc({3}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    for (const auto& axes : {vector<int64_t>{0, 5}, vector<int64_t>{-3, 0}}) {
+        auto dim = IntArrayDesc(axes);
+        auto ut = OP_API_UT(aclnnAminmax, INPUT(selfDesc, dim, false), OUTPUT(minOutDesc, maxOutDesc));
+
+        uint64_t workspaceSize = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+    }
+}
+
+// 所有合法轴已出现时，仍须检查列表末尾的轴
+TEST_F(l2_aminmax_test, l2_aminmax_multi_dim_invalid_after_all_axes)
+{
+    auto selfDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto minOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto maxOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dim = IntArrayDesc(vector<int64_t>{0, 1, 5});
+    auto ut = OP_API_UT(aclnnAminmax, INPUT(selfDesc, dim, false), OUTPUT(minOutDesc, maxOutDesc));
+
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
+
+// 标量允许 -1 和 0，但不能跳过多轴列表的范围检查
+TEST_F(l2_aminmax_test, l2_aminmax_scalar_multi_dim)
+{
+    auto selfDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto minOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto maxOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto validDim = IntArrayDesc(vector<int64_t>{0, -1});
+    auto validUt = OP_API_UT(aclnnAminmax, INPUT(selfDesc, validDim, false), OUTPUT(minOutDesc, maxOutDesc));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(validUt.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+
+    auto invalidDim = IntArrayDesc(vector<int64_t>{0, 1});
+    auto invalidUt = OP_API_UT(aclnnAminmax, INPUT(selfDesc, invalidDim, false), OUTPUT(minOutDesc, maxOutDesc));
+    EXPECT_EQ(invalidUt.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}

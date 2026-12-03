@@ -90,7 +90,7 @@ aclrtStream    stream)
         <td>dim</td>
         <td>Input</td>
         <td>Specifies the dimension to reduce.</td>
-        <td>Range: [-self.dim(), self.dim() - 1].</td>
+        <td>Range for each axis: [-self.dim(), self.dim() - 1]. For scalar self, each axis must be -1 or 0.</td>
         <td>INT64</td>
         <td>-</td>
         <td>-</td>
@@ -188,7 +188,7 @@ aclrtStream    stream)
         <td>The shape of self, minOut, or maxOut exceeds 8 dimensions.</td>
       </tr>
       <tr>
-        <td>dim is out of range.</td>
+        <td>Any axis in dim is out of range.</td>
       </tr>
       <tr>
         <td>dim contains one element and the shape of self along the dim axis is 0.</td>

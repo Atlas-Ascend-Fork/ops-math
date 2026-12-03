@@ -172,7 +172,7 @@ aclrtStream    stream)
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>传入的self、dim、minOut或maxOut是空指针，或多轴场景下dim中任一元素超出范围。</td>
+        <td>传入的self、dim、minOut或maxOut是空指针。</td>
       </tr>
       <tr>
         <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
@@ -186,7 +186,7 @@ aclrtStream    stream)
         <td>self、minOut或maxOut的shape超过8维。</td>
       </tr>
       <tr>
-        <td>单轴场景下dim超出范围。</td>
+        <td>dim中任一元素超出范围。</td>
       </tr>
       <tr>
         <td>dim个数等于1且self中该dim轴对应的shape为0。</td>

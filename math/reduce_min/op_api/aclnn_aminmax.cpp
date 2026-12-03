@@ -94,24 +94,20 @@ static bool CheckDimValid(const aclTensor* self, const aclIntArray* dim)
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected self to be not empty tensor.");
         return false;
     }
-    if (dim->Size() != 1) {
+    // 标量允许使用 -1 或 0，按一维检查轴范围。
+    auto dimRange = selfDimNum == 0 ? 1 : selfDimNum;
+    for (size_t i = 0; i < dim->Size(); ++i) {
+        auto axis = (*dim)[i];
+        if (axis < -dimRange || axis >= dimRange) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected dim to be in range of [%ld, %ld], but got %ld.", -dimRange,
+                    dimRange - 1, axis);
+            return false;
+        }
+    }
+    if (dim->Size() != 1 || selfDimNum == 0) {
         return true;
     }
     auto axes = (*dim)[0];
-    // 检查指定dim是否在self的维度范围内
-    if (selfDimNum == 0 && axes != 0 && axes != -1) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected dim to be in range of [-1, 0], but got %ld.", axes);
-        return false;
-    }
-    if (selfDimNum == 0) {
-        return true;
-    }
-    // dim不能超过范围
-    if (axes >= selfDimNum || axes < (-selfDimNum)) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected dim to be in range of [%ld, %ld], but got %ld.", -selfDimNum,
-                selfDimNum - 1, axes);
-        return false;
-    }
     // dim指定的轴不能是空轴
     if (selfViewShape.GetDim(axes) == 0) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected reduction dim %ld to have non-zero size, but check failed.", axes);

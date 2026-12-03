@@ -445,6 +445,7 @@ aclnnStatus aclnnInplaceDivMods(
 
 <!-- npu="A3,910b" id11 -->
 - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: When mode is 1 (trunc mode) or 2 (floor mode), due to the limited precision of FLOAT16/BFLOAT16 data types, which cannot represent all decimals, certain errors may occur during rounding/flooring. You can choose a higher-precision data type such as FLOAT32.
+- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: When `mode` is 0 (true division) or 1 (truncation toward zero), DOUBLE inputs and some integer input combinations use FLOAT32 for intermediate computation before the result is converted to the output data type. FLOAT32 provides about seven decimal digits of precision and can represent all integers with an absolute value of at most 2^24 exactly. Larger integers can lose low-order bits, so `x / 1` may not equal `x`. Large DOUBLE values can overflow during conversion, leading to `Inf` or `NaN` in the result. For DOUBLE true division, use `aclnnDiv` or `aclnnDivs` to retain DOUBLE precision. If rounding down is the intended operation, `mode=2` retains DOUBLE precision for DOUBLE operands.
 <!-- end id11 -->
 
 ## Example
