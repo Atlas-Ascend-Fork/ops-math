@@ -37,6 +37,8 @@ struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
         constexpr float SCALE_UP = 16777216.0f;
         constexpr float SCALE_DOWN = 5.9604644775390625e-8f;
         constexpr uint32_t EXP_BIAS = 0x3F800000u; // 1.0的浮点表示(指数127，尾数0)
+        constexpr uint32_t INF_FLOAT_BITS = 0x7F800000u;
+        constexpr uint32_t NAN_FLOAT_BITS = 0x7FC00000u;
 
         // 寄存器定义
         Reg::RegTensor<T> vSrcReg0;
@@ -59,6 +61,9 @@ struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
         Reg::RegTensor<uint32_t, Reg::RegTraitNumOne> vMinNormalFloat;
         Reg::RegTensor<uint32_t, Reg::RegTraitNumOne> vExpBias;
         Reg::RegTensor<uint32_t, Reg::RegTraitNumOne> vZero;
+        Reg::RegTensor<uint32_t, Reg::RegTraitNumOne> vInfBits;
+        Reg::RegTensor<float, Reg::RegTraitNumOne> vInfS;
+        Reg::RegTensor<float, Reg::RegTraitNumOne> vNanS;
         Reg::RegTensor<float, Reg::RegTraitNumOne> vSCALE_UP;
         Reg::RegTensor<float, Reg::RegTraitNumOne> vSCALE_DOWN;
 
@@ -67,6 +72,12 @@ struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
         Reg::MaskReg preg2;
         Reg::MaskReg preg3;
         Reg::MaskReg preg4;
+        Reg::MaskReg pregInf0;
+        Reg::MaskReg pregInf1;
+        Reg::MaskReg pregNan0;
+        Reg::MaskReg pregNan1;
+        Reg::MaskReg pregInf;
+        Reg::MaskReg pregNan;
         constexpr uint32_t vflen = AscendC::VECTOR_REG_WIDTH / sizeof(float);
 
         static constexpr uint32_t repeatStride = static_cast<uint32_t>(VECTOR_REG_WIDTH / sizeof(U));
@@ -81,6 +92,9 @@ struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
             Reg::Duplicate(vSCALE_UP, SCALE_UP);
             Reg::Duplicate(vSCALE_DOWN, SCALE_DOWN);
             Reg::Duplicate(vZero, 0);
+            Reg::Duplicate(vInfBits, INF_FLOAT_BITS);
+            Reg::Duplicate((AscendC::Reg::RegTensor<uint32_t>&)vInfS, INF_FLOAT_BITS);
+            Reg::Duplicate((AscendC::Reg::RegTensor<uint32_t>&)vNanS, NAN_FLOAT_BITS);
 
             static constexpr AscendC::Reg::CastTrait castTraitZero = {
                 AscendC::Reg::RegLayout::ZERO, AscendC::Reg::SatMode::UNKNOWN, AscendC::Reg::MaskMergeMode::ZEROING,
@@ -109,6 +123,16 @@ struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
                     Reg::LoadAlign<T, Reg::LoadDist::DIST_DINTLV_B32>(vSrcReg0, vSrcReg1, srcAddr + i * vflen * 2);
                     Reg::Abs(vAbsSrcReg0, vSrcReg0, preg);
                     Reg::Abs(vAbsSrcReg1, vSrcReg1, preg);
+                    Reg::Compare<uint32_t, CMPMODE::EQ>(pregInf0, (AscendC::Reg::RegTensor<uint32_t>&)vAbsSrcReg0,
+                                                        vInfBits, preg);
+                    Reg::Compare<uint32_t, CMPMODE::EQ>(pregInf1, (AscendC::Reg::RegTensor<uint32_t>&)vAbsSrcReg1,
+                                                        vInfBits, preg);
+                    Reg::Compare<uint32_t, CMPMODE::GT>(pregNan0, (AscendC::Reg::RegTensor<uint32_t>&)vAbsSrcReg0,
+                                                        vInfBits, preg);
+                    Reg::Compare<uint32_t, CMPMODE::GT>(pregNan1, (AscendC::Reg::RegTensor<uint32_t>&)vAbsSrcReg1,
+                                                        vInfBits, preg);
+                    Reg::Or(pregInf, pregInf0, pregInf1, preg);
+                    Reg::Or(pregNan, pregNan0, pregNan1, preg);
                     Reg::Compare<float, CMPMODE::GT>(preg2, vAbsSrcReg1, vAbsSrcReg0, preg);
                     Reg::Select<float>(vA, vAbsSrcReg1, vAbsSrcReg0, preg2);
                     Reg::Select<float>(vB, vAbsSrcReg0, vAbsSrcReg1, preg2);
@@ -136,6 +160,9 @@ struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
 
                     Reg::Mul(vResultS, vResult, vSCALE_DOWN, preg);
                     Reg::Select(vResult, vResultS, vResult, preg3);
+
+                    Reg::Select(vResult, vNanS, vResult, pregNan);
+                    Reg::Select(vResult, vInfS, vResult, pregInf);
 
                     Reg::StoreAlign(dstAddr + i * vflen, vResult, preg);
                 }
