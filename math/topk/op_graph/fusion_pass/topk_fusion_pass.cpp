@@ -459,6 +459,26 @@ bool LooksUnsetDesc(const TensorDesc& tensorDesc)
     return tensorDesc.GetDataType() == DT_FLOAT && tensorDesc.GetShape().GetDims().empty();
 }
 
+// Resolve the effective k input desc: the node's own desc when it is set, with
+// the ATC unset-desc form (LooksUnsetDesc, a default-constructed desc reads
+// DT_FLOAT with an empty shape) falling back to the k producer's output desc.
+// Shared by GetConstKValue and the k gate (step 5) so the const-k verdict
+// cannot diverge from the gate's dtype verdict: without the fallback a
+// const-k node with an unset desc parsed as "not const" bypassed the 6a/3a3
+// degradation and stayed a dispatch-broken TopKV2 (review P2, PR #8472).
+bool ResolveKInputDesc(const GNode& topkNode, TensorDesc& kDesc)
+{
+    bool hasKDesc = (topkNode.GetInputDesc(kInputKIdx, kDesc) == SUCCESS);
+    if (!hasKDesc || LooksUnsetDesc(kDesc)) {
+        auto kSrcInfo = topkNode.GetInDataNodesAndPortIndexs(kInputKIdx);
+        if (kSrcInfo.first != nullptr) {
+            GNode kSrcNode = *kSrcInfo.first;
+            hasKDesc = (kSrcNode.GetOutputDesc(kSrcInfo.second, kDesc) == SUCCESS);
+        }
+    }
+    return hasKDesc;
+}
+
 // Rejection-exit TopK rebuild for an int64 k desc (canndev parity, legacy
 // L498-509: the k desc is rewritten int64 -> int32 in place before any gate,
 // so a rejected TopK stays AICPU-selectable; the equivalent here is
@@ -882,7 +902,7 @@ bool GetConstKValue(const GNode& topkNode, int64_t& kValue)
         return false;
     }
     TensorDesc kDesc;
-    if (topkNode.GetInputDesc(kInputKIdx, kDesc) != SUCCESS) {
+    if (!ResolveKInputDesc(topkNode, kDesc)) {
         return false;
     }
     const uint8_t* kData = kTensor.GetData();
@@ -1121,14 +1141,7 @@ bool TopKFusionPass::MeetRequirements(const std::unique_ptr<MatchResult>& matchR
     //    k desc would only fail the dispatch later (ATC "The data type
     //    DT_FLOAT of the input k is not supported" on the fused node).
     TensorDesc kDesc;
-    bool hasKDesc = (topkNode.GetInputDesc(kInputKIdx, kDesc) == SUCCESS);
-    if (!hasKDesc || LooksUnsetDesc(kDesc)) {
-        auto kSrcInfo = topkNode.GetInDataNodesAndPortIndexs(kInputKIdx);
-        if (kSrcInfo.first != nullptr) {
-            GNode kSrcNode = *kSrcInfo.first;
-            hasKDesc = (kSrcNode.GetOutputDesc(kSrcInfo.second, kDesc) == SUCCESS);
-        }
-    }
+    const bool hasKDesc = ResolveKInputDesc(topkNode, kDesc);
     if (hasKDesc) {
         Tensor kTensor;
         const bool isKConstRaw = (topkNode.GetInputConstData(kInputKIdx, kTensor) == GRAPH_SUCCESS);
@@ -1185,11 +1198,15 @@ bool TopKFusionPass::MeetRequirements(const std::unique_ptr<MatchResult>& matchR
     }
 
     // 6a. TopKD support gate (legacy parity: the legacy pass calls
-    //     CheckOpSupported(topkd fusion_desc) before ConstToAttrWithNode and stays
-    //     silent when the backend rejects; the static dtype/platform whitelists
-    //     above cannot cover the backend shape/k constraints). This is the static
-    //     equivalent of the tbe check_supported in
-    //     ops_legacy/dynamic/top_k_d.py, all branches:
+    //     CheckOpSupported(topkd fusion_desc) before ConstToAttrWithNode; the
+    //     NOT_CHANGED return does not roll the entry "TopKV2 -> TopK" rename
+    //     back, so a rejection exit lands on a TopK-typed AICPU node. Mirrored
+    //     here: a TopK source with an int64 k desc takes the TopK rebuild, a
+    //     TopKV2 source with an AICPU-servable x dtype takes the AICPU TopK
+    //     degradation (see 3a3 in Replacement), everything else stays silent;
+    //     the static dtype/platform whitelists above cannot cover the backend
+    //     shape/k constraints). This is the static equivalent of the tbe
+    //     check_supported in ops_legacy/dynamic/top_k_d.py, all branches:
     //     - the sort axis (dimAim-th dim of x, which becomes the last dim after
     //       the swap) must be longer than 1 on non-310 socs
     //       ("data of sort axis is 1"); an unknown dim consults the shape range
@@ -1206,6 +1223,11 @@ bool TopKFusionPass::MeetRequirements(const std::unique_ptr<MatchResult>& matchR
         // converted it before this CheckOpSupported rejection.
         if (ShouldRebuildTopKForInt64K(nodeType, isLegacy, topkNode)) {
             OP_LOGD(kPassName.c_str(), "TopKD backend rejected TopK with an int64 k desc, rebuild as TopK.");
+            return true;
+        }
+        if (nodeType == "TopKV2" && GetAicpuTopKXDtypeWhitelist().count(xDtype) > 0) {
+            OP_LOGD(kPassName.c_str(), "TopKD backend rejected TopKV2 on %s, rebuild as TopK.",
+                    shortSocVersion.c_str());
             return true;
         }
         return false;
@@ -1317,12 +1339,13 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
     // 3a. AICPU TopK degradation branches (canndev parity): a TopKV2 source is
     //     rebuilt as a same-structure TopK node - the equivalent of the legacy
     //     in-place "TopKV2 -> TopK" rename done on every rejection exit - when
-    //     either rejection holds:
+    //     any rejection holds:
     //     - the x dtype is rejected by the aicore whitelist of its platform
     //       (and AICPU TopK accepts it), decided with the same helper as
     //       MeetRequirements;
     //     - sorted=false on the non-regbase archs (the legacy rename leaves a
-    //       TopK-typed node dispatched to AICPU on this exit as well).
+    //       TopK-typed node dispatched to AICPU on this exit as well);
+    //     - the TopKD backend gate rejects a const k (handled by 3a3 below).
     //     The AICPU kernel serves any dim / sorted / largest itself, so no
     //     transpose handling is involved.
     AscendString degradeNodeType;
@@ -1363,7 +1386,29 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
         // All gates passed: the normal fusion path below handles the int64 k
         // (TopKD k attr / TopKV2 k desc fixup).
     }
-
+    // 3a3. TopKD-backend rejection degradation (the 6a TopKV2 branch): a const-k
+    //      TopKV2 source matched there is re-checked here (the same
+    //      recompute-and-stay-consistent pattern as 3a2) and rebuilt as an
+    //      AICPU TopK - the legacy entry rename left a TopK-typed node on the
+    //      CheckOpSupported rejection exit. The aicpu whitelist guards the
+    //      dtype AICPU actually serves (bf16 x on 910B stays a dispatchable
+    //      TopKV2 instead of an unselectable AICPU TopK - an intentional
+    //      improvement over the blind legacy rename).
+    if (degradeNodeType == "TopKV2" && isLegacy && isKConst &&
+        GetAicpuTopKXDtypeWhitelist().count(xDesc.GetDataType()) > 0) {
+        int64_t dimAimReject = kDefaultDim;
+        (void)topkNode.GetAttr("dim", dimAimReject);
+        const std::vector<int64_t> xDimsReject = xDesc.GetShape().GetDims();
+        const int64_t dimSizeReject = static_cast<int64_t>(xDimsReject.size());
+        if (dimAimReject < 0) {
+            dimAimReject += dimSizeReject;
+        }
+        if (IsTopKDBackendRejected(xDesc, xDimsReject, dimAimReject, dimSizeReject, kValue, shortSocVersion)) {
+            OP_LOGI(kPassName.c_str(), "TopKD backend rejected const-k TopKV2 on %s, degrade to TopK.",
+                    shortSocVersion.c_str());
+            return BuildAicpuTopKReplacement(matchResult, topkNode);
+        }
+    }
     // 4. Normalize dim and decide whether transposes are needed. The dim attr of the
     //    fused node keeps the source value on the last-dim path and is forced to -1
     //    otherwise (legacy behaviour: the value is only rewritten when the

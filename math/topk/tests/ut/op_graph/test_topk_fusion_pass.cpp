@@ -3580,6 +3580,119 @@ TEST_F(TopKFusionPassTest, topkdSortAxisOneNotFused)
     EXPECT_EQ(CountNodeType(graph, "TopKD"), 0);
 }
 
+// Test 42b: a const-k TopKV2 source whose TopKD backend gate rejects (sort axis of
+// 1 on a legacy soc) takes the AICPU TopK degradation instead of staying a silent,
+// selection-risky TopKV2 (canndev parity: the legacy entry rename left a TopK-typed
+// node on every CheckOpSupported rejection exit); an int64 k desc is re-declared
+// int32 on the degraded node (legacy L500-509 parity).
+TEST_F(TopKFusionPassTest, topkv2ConstKBackendRejectedDegradesToAicpuTopK)
+{
+    SetPlatformInfo("Ascend310P1");
+    std::vector<int64_t> dimsX{2, 1}; // last dim (sort axis) length = 1
+    Shape shapeX(dimsX);
+
+    auto graphBuilder = es::EsGraphBuilder("test_310p_topkv2_axis_one_degrade");
+    auto x = graphBuilder.CreateInput(kInputXIdx, "x", DT_FLOAT16, FORMAT_ND, dimsX);
+    auto kConst = graphBuilder.CreateConst(std::vector<int64_t>{1}, std::vector<int64_t>{1}); // int64 const k
+    auto output = BuildTopKV2SourceNode(graphBuilder, x, kConst, -1);
+
+    TensorDesc xDesc;
+    x.GetProducer()->GetOutputDesc(0, xDesc);
+    xDesc.SetDataType(DT_FLOAT16);
+    xDesc.SetShape(shapeX);
+    x.GetProducer()->UpdateOutputDesc(0, xDesc);
+    TensorDesc kDesc;
+    kDesc.SetDataType(DT_INT64);
+    kDesc.SetShape(Shape(std::vector<int64_t>{1}));
+    GNode sourceNode = *output.values.GetProducer();
+    sourceNode.UpdateInputDesc(kInputXIdx, xDesc);
+    sourceNode.UpdateInputDesc(kInputKIdx, kDesc);
+    TensorDesc valuesDesc = xDesc;
+    valuesDesc.SetShape(Shape(std::vector<int64_t>({2, 1})));
+    valuesDesc.SetOriginShape(Shape(std::vector<int64_t>({2, 1})));
+    sourceNode.UpdateOutputDesc(kOutputValuesIdx, valuesDesc);
+    TensorDesc indicesDesc = valuesDesc;
+    sourceNode.UpdateOutputDesc(kOutputIndicesIdx, indicesDesc);
+
+    std::shared_ptr<Graph> graph = graphBuilder.BuildAndReset({output.values, output.indices});
+    Status status = RunPass(graph);
+    EXPECT_TRUE(status == SUCCESS || status == GRAPH_NOT_CHANGED);
+
+    // Degraded to the AICPU-dispatchable TopK (not a silent TopKV2, not a TopKD).
+    EXPECT_EQ(CountNodeType(graph, "TopK"), 1);
+    EXPECT_EQ(CountNodeType(graph, "TopKV2"), 0);
+    EXPECT_EQ(CountNodeType(graph, "TopKD"), 0);
+    EXPECT_EQ(CountNodeType(graph, "TransposeD"), 0); // AICPU TopK serves any dim itself
+
+    for (auto node : graph->GetAllNodes()) {
+        AscendString nodeType;
+        node.GetType(nodeType);
+        if (nodeType != "TopK") {
+            continue;
+        }
+        TensorDesc fusedKDesc;
+        ASSERT_EQ(node.GetInputDesc(kInputKIdx, fusedKDesc), SUCCESS);
+        EXPECT_EQ(fusedKDesc.GetDataType(), DT_INT32); // int64 k re-declared int32
+    }
+}
+
+// Test 42c: (review P2 fix, PR #8472) a const-k TopKV2 source whose node k desc
+// is left in the ATC default-constructed state (DT_FLOAT + empty shape, only the
+// Const producer carries the real dtype) still enters the 6a/3a3 degradation
+// when the TopKD backend gate rejects (input_size > 32768 with a const k in
+// (0, 8) here): GetConstKValue resolves the k desc with the same unset-desc ->
+// producer fallback as the k gate, so the const-k verdict cannot diverge.
+TEST_F(TopKFusionPassTest, kDescUnsetConstKBackendRejectedDegradesToAicpuTopK)
+{
+    SetPlatformInfo("Ascend310P1");
+    std::vector<int64_t> dimsX{64, 600}; // input_size = 38400 > 32768
+    Shape shapeX(dimsX);
+
+    auto graphBuilder = es::EsGraphBuilder("test_310p_topkv2_unset_k_degrade");
+    auto x = graphBuilder.CreateInput(kInputXIdx, "x", DT_FLOAT16, FORMAT_ND, dimsX);
+    auto kConst = graphBuilder.CreateConst(std::vector<int32_t>{4}, std::vector<int64_t>{1}); // int32 const k = 4
+    auto output = BuildTopKV2SourceNode(graphBuilder, x, kConst, -1);
+
+    TensorDesc xDesc;
+    x.GetProducer()->GetOutputDesc(0, xDesc);
+    xDesc.SetDataType(DT_FLOAT16);
+    xDesc.SetShape(shapeX);
+    x.GetProducer()->UpdateOutputDesc(0, xDesc);
+    GNode sourceNode = *output.values.GetProducer();
+    sourceNode.UpdateInputDesc(kInputXIdx, xDesc);
+    // The node k desc stays in the default-constructed state (DT_FLOAT + empty
+    // shape): only the Const producer carries the real int32 dtype.
+    TensorDesc kDescUndefined;
+    sourceNode.UpdateInputDesc(kInputKIdx, kDescUndefined);
+    TensorDesc valuesDesc = xDesc;
+    valuesDesc.SetShape(Shape(std::vector<int64_t>({64, 4})));
+    valuesDesc.SetOriginShape(Shape(std::vector<int64_t>({64, 4})));
+    sourceNode.UpdateOutputDesc(kOutputValuesIdx, valuesDesc);
+    TensorDesc indicesDesc = valuesDesc;
+    sourceNode.UpdateOutputDesc(kOutputIndicesIdx, indicesDesc);
+
+    std::shared_ptr<Graph> graph = graphBuilder.BuildAndReset({output.values, output.indices});
+    Status status = RunPass(graph);
+    EXPECT_TRUE(status == SUCCESS || status == GRAPH_NOT_CHANGED);
+
+    // Degraded to the AICPU-dispatchable TopK with the k desc resolved int32.
+    EXPECT_EQ(CountNodeType(graph, "TopK"), 1);
+    EXPECT_EQ(CountNodeType(graph, "TopKV2"), 0);
+    EXPECT_EQ(CountNodeType(graph, "TopKD"), 0);
+    EXPECT_EQ(CountNodeType(graph, "TransposeD"), 0);
+
+    for (auto node : graph->GetAllNodes()) {
+        AscendString nodeType;
+        node.GetType(nodeType);
+        if (nodeType != "TopK") {
+            continue;
+        }
+        TensorDesc fusedKDesc;
+        ASSERT_EQ(node.GetInputDesc(kInputKIdx, fusedKDesc), SUCCESS);
+        EXPECT_EQ(fusedKDesc.GetDataType(), DT_INT32); // resolved from the producer
+    }
+}
+
 // Test 43: (review fix) the TopKD backend support gate: input_size > 32768
 // with a const k in (0, 8) is rejected on non-910B socs.
 TEST_F(TopKFusionPassTest, topkdLargeInputSmallKNotFused)
