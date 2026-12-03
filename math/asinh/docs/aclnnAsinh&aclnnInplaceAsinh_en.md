@@ -457,16 +457,16 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
   // 2. Construct the input and output. Customize the construction based on the API.
-  std::vector<int64_t> selfShape = {4, 2};
+  std::vector<int64_t> inputShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
-  void* selfDeviceAddr = nullptr;
+  void* inputDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
-  aclTensor* self = nullptr;
+  aclTensor* input = nullptr;
   aclTensor* out = nullptr;
-  std::vector<float> selfHostData = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7,0.8};
+  std::vector<float> inputHostData = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7,0.8};
   std::vector<float> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
-  // Create the self aclTensor.
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
+  // Create the input aclTensor.
+  ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_FLOAT, &input);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
@@ -477,7 +477,7 @@ int main() {
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnAsinh
-  ret = aclnnAsinhGetWorkspaceSize(self, out, &workspaceSize, &executor);
+  ret = aclnnAsinhGetWorkspaceSize(input, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAsinhGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // Allocate device memory based on the workspaceSize calculated by the first-phase API
   void* workspaceAddr = nullptr;
@@ -493,7 +493,7 @@ int main() {
   uint64_t inplaceWorkspaceSize = 0;
   aclOpExecutor* inplaceExecutor;
   // Call the first-phase API of aclnnInplaceAsinh
-  ret = aclnnInplaceAsinhGetWorkspaceSize(self, &inplaceWorkspaceSize, &inplaceExecutor);
+  ret = aclnnInplaceAsinhGetWorkspaceSize(input, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceAsinhGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // Allocate device memory based on the workspaceSize calculated by the first-phase API
   void* inplaceWorkspaceAddr = nullptr;
@@ -519,14 +519,17 @@ int main() {
   }
 
   // 6. Release aclTensor, and modify the code according to the specific API definition.
-  aclDestroyTensor(self);
+  aclDestroyTensor(input);
   aclDestroyTensor(out);
 
   // 7. Release device resources, and modify the code according to the specific API definition.
-  aclrtFree(selfDeviceAddr);
+  aclrtFree(inputDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);
+  }
+  if (inplaceWorkspaceSize > 0) {
+    aclrtFree(inplaceWorkspaceAddr);
   }
   aclrtDestroyStream(stream);
   aclrtResetDevice(deviceId);

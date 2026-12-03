@@ -131,27 +131,27 @@ int main()
 
     // 2. 构造输入 / 输出
     //   shape = [16]，包含负值、0、正值，并覆盖关键比对点 1.0（期望 asinh(1.0) ≈ 0.881373587）
-    std::vector<int64_t> selfShape = {16};
+    std::vector<int64_t> inputShape = {16};
     std::vector<int64_t> outShape = {16};
-    DeviceMemPtr selfDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr inputDeviceAddr(nullptr, &aclrtFree);
     DeviceMemPtr outDeviceAddr(nullptr, &aclrtFree);
-    TensorPtr self(nullptr, &aclDestroyTensor);
+    TensorPtr input(nullptr, &aclDestroyTensor);
     TensorPtr out(nullptr, &aclDestroyTensor);
 
-    std::vector<float> selfHostData = {-4.0f, -2.0f,   -1.5f, -1.0f, -0.5f, -0.1f, -0.0001f, -0.0f,
-                                       0.0f,  0.0001f, 0.1f,  0.5f,  1.0f,  1.5f,  2.0f,     4.0f};
-    std::vector<float> outHostData(selfHostData.size(), 0.0f);
+    std::vector<float> inputHostData = {-4.0f, -2.0f,   -1.5f, -1.0f, -0.5f, -0.1f, -0.0001f, -0.0f,
+                                        0.0f,  0.0001f, 0.1f,  0.5f,  1.0f,  1.5f,  2.0f,     4.0f};
+    std::vector<float> outHostData(inputHostData.size(), 0.0f);
 
-    ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_FLOAT, selfDeviceAddr, self);
+    ret = CreateAclTensor(inputHostData, inputShape, aclDataType::ACL_FLOAT, inputDeviceAddr, input);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_FLOAT, outDeviceAddr, out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    LOG_PRINT("[INFO] Input tensors built. numel=%ld dtype=FP32 shape=[16]\n", GetShapeSize(selfShape));
+    LOG_PRINT("[INFO] Input tensors built. numel=%ld dtype=FP32 shape=[16]\n", GetShapeSize(inputShape));
 
     // 3. 两段式接口 - 第一段：获取 workspace 大小
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
-    ret = aclnnAsinhGetWorkspaceSize(self.get(), out.get(), &workspaceSize, &executor);
+    ret = aclnnAsinhGetWorkspaceSize(input.get(), out.get(), &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAsinhGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     LOG_PRINT("[INFO] aclnnAsinhGetWorkspaceSize OK. workspaceSize=%lu\n", workspaceSize);
 
@@ -193,7 +193,7 @@ int main()
     LOG_PRINT("\n[RESULT] aclnnAsinh output vs std::asinh golden:\n");
     LOG_PRINT("  %-3s %-13s %-15s %-15s %-12s %-7s\n", "idx", "input", "npu_out", "golden", "abs_err", "pass");
     for (int64_t i = 0; i < outNumel; ++i) {
-        float gold = std::asinh(selfHostData[i]);
+        float gold = std::asinh(inputHostData[i]);
         float absErr = std::fabs(resultData[i] - gold);
         float relErr = (std::fabs(gold) > 0.0f) ? absErr / std::fabs(gold) : 0.0f;
         maxAtol = std::max(maxAtol, absErr);
@@ -203,9 +203,9 @@ int main()
             ++passCount;
         else
             ++failCount;
-        if (std::fabs(selfHostData[i] - 1.0f) < 1e-9f)
+        if (std::fabs(inputHostData[i] - 1.0f) < 1e-9f)
             idx_asinh1 = static_cast<int>(i);
-        LOG_PRINT("  %-3ld % .6f      % .10f   % .10f   %.2e    %s\n", i, selfHostData[i], resultData[i], gold, absErr,
+        LOG_PRINT("  %-3ld % .6f      % .10f   % .10f   %.2e    %s\n", i, inputHostData[i], resultData[i], gold, absErr,
                   ok ? "OK" : "FAIL");
     }
     LOG_PRINT("\n[SUMMARY] total=%ld pass=%d fail=%d  max_atol=%.3e  max_rtol=%.3e\n", outNumel, passCount, failCount,
