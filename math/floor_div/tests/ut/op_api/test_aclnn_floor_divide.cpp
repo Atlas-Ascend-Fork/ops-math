@@ -13,6 +13,7 @@
 
 #include "math/floor_div/op_api/aclnn_floor_divide.h"
 
+#include "opdev/platform.h"
 #include "op_api_ut_common/inner/types.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -101,6 +102,20 @@ TEST_F(l2_floor_divide_test, case_CheckDtypeValid)
 {
     auto tensor_desc = TensorDesc({10, 5}, ACL_UINT32, ACL_FORMAT_ND);
     auto ut = OP_API_UT(aclnnFloorDivide, INPUT(tensor_desc, tensor_desc), OUTPUT(tensor_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 测试非RegBase平台不支持的fp8出参类型
+TEST_F(l2_floor_divide_test, case_out_dtype_float8_not_supported)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_2201);
+    auto self_tensor_desc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto other_tensor_desc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto out_tensor_desc = TensorDesc({2, 3}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnFloorDivide, INPUT(self_tensor_desc, other_tensor_desc), OUTPUT(out_tensor_desc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);

@@ -42,6 +42,17 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SUPPORT_LIST =
     op::DataType::DT_INT16,   op::DataType::DT_INT8,  op::DataType::DT_UINT8, op::DataType::DT_DOUBLE,
     op::DataType::DT_BOOL,    op::DataType::DT_BF16};
 
+// out数据类型取自资料支持列表，fp8等类型不在其中
+static const std::initializer_list<op::DataType> ASCEND910_OUT_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT,     op::DataType::DT_FLOAT16,   op::DataType::DT_DOUBLE, op::DataType::DT_INT32,
+    op::DataType::DT_INT64,     op::DataType::DT_INT16,     op::DataType::DT_INT8,   op::DataType::DT_UINT8,
+    op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128};
+
+static const std::initializer_list<op::DataType> ASCEND910B_OUT_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT,     op::DataType::DT_FLOAT16,    op::DataType::DT_DOUBLE, op::DataType::DT_INT32,
+    op::DataType::DT_INT64,     op::DataType::DT_INT16,      op::DataType::DT_INT8,   op::DataType::DT_UINT8,
+    op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128, op::DataType::DT_BF16};
+
 static const std::initializer_list<DataType>& GetDtypeSupportList()
 {
     auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
@@ -49,6 +60,16 @@ static const std::initializer_list<DataType>& GetDtypeSupportList()
         return ASCEND910B_DTYPE_SUPPORT_LIST;
     } else {
         return ASCEND910_DTYPE_SUPPORT_LIST;
+    }
+}
+
+static const std::initializer_list<DataType>& GetOutDtypeSupportList()
+{
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    if (npuArch == Ops::Base::DAV_2201 || IsRegBase(npuArch)) {
+        return ASCEND910B_OUT_DTYPE_SUPPORT_LIST;
+    } else {
+        return ASCEND910_OUT_DTYPE_SUPPORT_LIST;
     }
 }
 
@@ -201,6 +222,12 @@ static bool CheckPromoteType(const op::DataType selfDtype, const op::DataType ot
         OP_CHECK_RESULT_DTYPE_CAST_FAILED(promoteType, outDtype, return false);
     } else {
         promoteType = (promoteType == op::DataType::DT_BOOL) ? op::DataType::DT_FLOAT : promoteType;
+        // 非RegBase分支的out数据类型需在资料支持列表内，fp8等类型会在此拦截，避免Cast失败后上报内部空指针错误码
+        if (!CheckType(outDtype, GetOutDtypeSupportList())) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Result type %s can't be cast to the desired output type %s.",
+                    op::ToString(promoteType).GetString(), op::ToString(outDtype).GetString());
+            return false;
+        }
     }
 
     return true;
