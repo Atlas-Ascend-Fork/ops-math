@@ -35,11 +35,11 @@ p branch semantics:
 
 | p Value | Semantics |
 |--------|------|
-| p = 0 | Counts the number of unequal dimensions (Hamming distance). NaN dimensions are counted as unequal |
+| p = 0 | Counts the number of unequal dimensions (Hamming distance). NaN dimensions are counted as unequal, and identical ±inf values are treated as equal |
 | p = +inf | Maximum absolute difference (Chebyshev distance). NaN dimensions are ignored |
 | 0 < p < +inf | The 1/p-th power of the sum of powers (Minkowski distance). p=2 is the Euclidean distance and p=1 is the Manhattan distance |
 
-NaN semantics (aligned with GPU/CUDA): when p=0, NaN dimensions are counted as unequal; when p=+inf, NaN dimensions are ignored (the maximum absolute difference of non-NaN dimensions is output, and all-NaN row pairs output 0); for a general p (not 0/0.5/1/2), NaN dimensions are detected pair by pair and NaN is output; for p∈{0.5, 1, 2}, NaN propagates naturally through IEEE arithmetic.
+NaN semantics (aligned with GPU/CUDA): when p=0, NaN dimensions are counted as unequal and identical ±inf values are treated as equal; when p=+inf, NaN dimensions are ignored (the maximum absolute difference of non-NaN dimensions is output, and all-NaN row pairs output 0); for a general p (not 0/0.5/1/2), NaN dimensions are detected pair by pair and NaN is output; for p∈{0.5, 1, 2}, NaN propagates naturally through IEEE arithmetic.
 
 fp16 input: on-chip intermediate accumulation always uses FP32, and the result is narrowed back to FP16 at the output.
 
@@ -90,6 +90,7 @@ fp16 input: on-chip intermediate accumulation always uses FP32, and the result i
   - x must be a two-dimensional (N, M) row-major contiguous tensor, and the dtype of y must be the same as that of x.
   - The shape of y must be (N*(N-1)/2,).
   - Intermediate accumulation of fp16 input uses FP32, and the result is narrowed back to FP16 at the output.
+  - For 0<p<+inf, let $d=x_i-x_j$ be the per-dimension difference of a row pair and $\max|d|$ its maximum absolute value over all dimensions. The power sum is normalized per row by $\max|d|$ before computing: $y=\max|d|\cdot(\sum(|\frac{d}{\max|d|}|)^p)^{1/p}$, which prevents $|d|^p$ from overflowing to inf or underflowing to 0 even when the true distance is representable; a row pair containing ±inf yields +inf, and a row pair containing NaN yields NaN.
   - Platform differences:
     - When p=+inf and the input contains NaN: on Ascend 950PR/950DT and Atlas A2/A3 products in experimental builds, NaN dimensions are ignored (the maximum absolute difference of non-NaN dimensions is output, and all-NaN row pairs output 0), which is aligned with the GPU/CUDA semantics. Other implementations propagate NaN to the output.
 

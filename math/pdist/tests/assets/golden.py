@@ -21,7 +21,7 @@ third_party 的 torch vendor 收到 torch.Tensor，复用核心实现，无需 n
 
 p 分支语义（与 op_kernel/pdist.py 冻结的 SPEC 一致，GPU/CUDA 对齐）：
   p == 0      : y[idx] = sum_k (x[i,k] != x[j,k])               Hamming
-                (NaN 维度计为不相等，输出不含 NaN)
+                (NaN 维度计为不相等；相同 ±inf 视为相等; 输出不含 NaN)
   p == +inf   : y[idx] = max_k |x[i,k]-x[j,k]|                  Chebyshev
                 (CUDA 比较取大语义: NaN 维度被忽略; 全 NaN 对 -> 0)
   0 < p < inf : y[idx] = ( sum_k |x[i,k]-x[j,k]|**p )**(1/p)    Minkowski
@@ -78,7 +78,7 @@ _MANTISSA_BITS = {"float16": 10, "float32": 23}
 _INF_STRINGS = ("inf", "+inf", "infinity", "+infinity")
 
 # Work budgets for the chunked pair enumeration (performance knobs only).
-_WORK_ELEMS = 128 * 1024 * 1024  # max elements of the (c, T, M) fp32 diff temporary
+_WORK_ELEMS = 64 * 1024 * 1024  # max elements of the (c, T, M) fp32 diff temporary
 _DM_ELEMS = 16 * 1024 * 1024  # max elements of the (c, T) reduced distance matrix
 
 _TORCH = None
@@ -224,10 +224,14 @@ def _pdist_torch_native(xt, p):
 
 
 def _pdist_torch_small(xt, p):
-    """Chunked FP32 pairwise p-norm distance — torch 小算子拼接（契约完整实现）。
+    """Chunked pairwise p-norm distance — torch 小算子拼接（契约完整实现）。
 
-      - 0 < p < +inf : abs -> pow(p) -> sum(M) -> pow(1/p)
-      - p == 0       : abs -> count_nonzero(M)   (NaN != 0, counted, no NaN out)
+      - 0 < p < +inf : abs(fp32) -> pow/sum in float64 -> pow(1/p)  (the fp64
+                       power sum avoids the fp32 overflow of |d|^p that the
+                       kernel's max-normalized form also avoids, so both return
+                       a finite distance whenever it is representable)
+      - p == 0       : sum(a != b, M)  (direct inequality: NaN counts, inf==inf
+                       is equal; the abs-diff form would see inf-inf as NaN)
       - p == +inf    : abs -> where(isnan, 0) -> amax(M)  (NaN dims ignored,
                        all-NaN pair -> 0 — CUDA comparison-max semantics)
     输出为长度 N*(N-1)/2 的上三角行优先向量。
@@ -246,15 +250,23 @@ def _pdist_torch_small(xt, p):
             c = max(1, min(c, n - 1 - i0))
             rows = xt[i0 : i0 + c]  # (c, M)
             tgt = xt[i0:]  # (T, M)
-            diff = (rows.unsqueeze(1) - tgt.unsqueeze(0)).abs()  # (c, T, M) fp32
             if p == 0.0:
-                dm = torch.count_nonzero(diff, dim=-1).to(torch.float32)
-            elif math.isinf(p):
-                dm = torch.where(
-                    torch.isnan(diff), torch.zeros((), dtype=diff.dtype), diff
-                ).amax(dim=-1)
+                # Direct inequality: inf==inf -> equal (0), NaN!=anything -> unequal.
+                dm = (
+                    (rows.unsqueeze(1) != tgt.unsqueeze(0))
+                    .sum(dim=-1)
+                    .to(torch.float32)
+                )
             else:
-                dm = diff.pow(p).sum(dim=-1).pow(1.0 / p)
+                diff = (rows.unsqueeze(1) - tgt.unsqueeze(0)).abs()  # (c, T, M) fp32
+                if math.isinf(p):
+                    dm = torch.where(
+                        torch.isnan(diff), torch.zeros((), dtype=diff.dtype), diff
+                    ).amax(dim=-1)
+                else:
+                    # fp64 power sum: |d|^p can exceed FLT_MAX well before the
+                    # distance does (p=2: |d|>1.8e19, p=3: >7e12, p=10: >7e3).
+                    dm = diff.to(torch.float64).pow(p).sum(dim=-1).pow(1.0 / p)
             # Pairs (r, t) with t > r in row-major order: exactly the global
             # upper-triangular order for rows [i0, i0+c).
             r = torch.arange(c).unsqueeze(1)
@@ -267,11 +279,13 @@ def _pdist_torch_small(xt, p):
 
 
 def _pdist_dispatch(xt, p):
-    """含 NaN 维度时走小算子契约实现；无 NaN 时官方 F.pdist 等价且更快。"""
+    """统一走小算子契约实现：避免 torch CPU 原生实现的 inf 语义差异与 fp32 上溢。"""
     _real_torch()
-    if bool(torch.isnan(xt).any()):
-        return _pdist_torch_small(xt, p)
-    return _pdist_torch_native(xt, p)
+    # - p=0: torch CPU computes |a-b| internally and reports inf==inf as NaN,
+    #   diverging from the element-inequality contract this golden implements.
+    # - 0<p<inf: the fp32 native power sum can overflow even when the distance
+    #   is representable; the small path uses float64 for the power sum.
+    return _pdist_torch_small(xt, p)
 
 
 def _dtype_ulp(dtype_str, value):

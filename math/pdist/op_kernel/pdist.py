@@ -57,8 +57,16 @@ pair-lane transposed layout, whose transpose lowering (vgather2/vscatter at a
     p=inf is the Chebyshev comparison max (GPU/CUDA aligned: gt(NaN, acc)
     is false, so NaN dims are ignored and an all-NaN pair keeps 0); general-p
     carries an explicit ne(d,d)-based NaN counter (nan_cnt, acc tile cols
-    64-127) that overwrites the output with NaN in finalize; p=0 counts NaN
-    dims as mismatched (ne(NaN,0)=1, golden semantics).
+    64-127) that overwrites the output with NaN in finalize; p=0 compares the
+    rows directly (a != b), so NaN dims count as mismatched while inf==inf
+    counts as equal (the abs-diff form would turn inf-inf into NaN).
+  * Overflow/underflow-safe power sum (0<p<inf): a first pass records the
+    per-lane max|d| (mx tile); the second pass accumulates (|d|/max)^p (each
+    term in [0,1]) and finalize rescales per lane by (mx_lane/M)^p before the
+    1/p root: y = M * (sum_lane acc_lane*(mx_lane/M)^p)^(1/p), M=max_lane mx.
+    The naive sum(d^p) overflows to inf for |d|^p > FLT_MAX (p=2: |d|>1.8e19,
+    p=3: >7e12, p=10: >7e3) and underflows to 0 for tiny |d|, even when the true
+    distance is representable; the normalized form remains finite.
 
 Port adaptation (declared deviations vs the Stage-4 source, math identical):
 NaN constants in PBranch 5 finalize are materialized with the in-repo idiom
@@ -97,6 +105,7 @@ VA_ACC_F32 = (
     0x10400  # acc_group    [64,128] FP32 32768B x2 -> 0x20400 (resident ping-pong)
 )
 VA_OUT32_F32 = 0x20400  # out32_group  [1,64]  FP32   256B x2 -> 0x20600
+VA_MX_F32 = 0x20600  # mx_group     [64,64] FP32 16384B x2 -> 0x28600 (per-lane |d| max)
 
 # fp16 instance (total 0x28900 = 166144B / 253952B = 65.4%)
 VA_ROWS16 = 0x00000  # rows16_group  [64,128] FP16 16384B x2 -> 0x08000 (GM entry)
@@ -108,6 +117,9 @@ VA_ACC_F16 = (
 )
 VA_OUT32_F16 = 0x28600  # out32_group   [1,64]  FP32   256B x2 -> 0x28800
 VA_OUT16 = 0x28800  # out16_group   [1,64]  FP16   128B x2 -> 0x28900 (exit narrow)
+VA_MX_F16 = (
+    0x28900  # mx_group      [64,64] FP32 16384B x2 -> 0x30900 (per-lane |d| max)
+)
 
 
 # ================================================================
@@ -145,8 +157,69 @@ class PdistTilingKey:
 
 
 @pl.vector_function
+def pdist_max_init_vf(rows_tile, anchor_tile, mx_out, vp: pl.DT_INT64, vc: pl.DT_INT64):
+    """First M block of a task: per-lane max|d| initialization (normalization pass).
+
+    mx tile [TP, LANES], row p = pair p, lane l = max over columns l, l+64, ...
+    of that pair. Used by 0<p<inf branches so the later power sum runs on
+    |d|/max <= 1 and can neither overflow nor underflow. mx_out = mx_group[1].
+    """
+    preg = vf.create_mask(pattern=pl.MaskPattern.ALL, dtype=pl.DT_FP32)
+    preg_c0 = vf.update_mask(pl.min(LANES, vc), dtype=pl.DT_FP32)
+    preg_c1 = vf.update_mask(pl.max(vc - LANES, 0), dtype=pl.DT_FP32)
+    zeros_r = vf.full(0.0, preg, dtype=pl.DT_FP32)
+    a0 = vf.load_align(anchor_tile, 0)
+    a1 = vf.load_align(anchor_tile, LANES)
+    for p in pl.range(0, vp):
+        mx = vf.full(0.0, preg, dtype=pl.DT_FP32)
+        r = vf.load_align(rows_tile, p * M_BLK)
+        d = vf.abs_sub(a0, r, preg)
+        d = vf.select(d, zeros_r, preg_c0)
+        mx = vf.max(mx, d, preg)
+        r = vf.load_align(rows_tile, p * M_BLK + LANES)
+        d = vf.abs_sub(a1, r, preg)
+        d = vf.select(d, zeros_r, preg_c1)
+        mx = vf.max(mx, d, preg)
+        vf.store_align(mx_out, mx, preg, p * LANES)
+    vf.mem_bar(mode=pl.MemBarMode.VST_VLD)
+    vf.mem_bar(mode=pl.MemBarMode.VLD_VST)
+
+
+@pl.vector_function
+def pdist_max_acc_vf(
+    rows_tile, anchor_tile, mx_in, mx_out, vp: pl.DT_INT64, vc: pl.DT_INT64
+):
+    """Subsequent M blocks: per-lane running max|d| (mx_in -> mx_out slot)."""
+    preg = vf.create_mask(pattern=pl.MaskPattern.ALL, dtype=pl.DT_FP32)
+    preg_c0 = vf.update_mask(pl.min(LANES, vc), dtype=pl.DT_FP32)
+    preg_c1 = vf.update_mask(pl.max(vc - LANES, 0), dtype=pl.DT_FP32)
+    zeros_r = vf.full(0.0, preg, dtype=pl.DT_FP32)
+    a0 = vf.load_align(anchor_tile, 0)
+    a1 = vf.load_align(anchor_tile, LANES)
+    for p in pl.range(0, vp):
+        mx = vf.load_align(mx_in, p * LANES)
+        r = vf.load_align(rows_tile, p * M_BLK)
+        d = vf.abs_sub(a0, r, preg)
+        d = vf.select(d, zeros_r, preg_c0)
+        mx = vf.max(mx, d, preg)
+        r = vf.load_align(rows_tile, p * M_BLK + LANES)
+        d = vf.abs_sub(a1, r, preg)
+        d = vf.select(d, zeros_r, preg_c1)
+        mx = vf.max(mx, d, preg)
+        vf.store_align(mx_out, mx, preg, p * LANES)
+    vf.mem_bar(mode=pl.MemBarMode.VST_VLD)
+    vf.mem_bar(mode=pl.MemBarMode.VLD_VST)
+
+
+@pl.vector_function
 def pdist_accum_init_vf(
-    rows_tile, anchor_tile, acc_out, vp: pl.DT_INT64, vc: pl.DT_INT64, p_val: pl.DT_FP32
+    rows_tile,
+    anchor_tile,
+    acc_out,
+    mx_tile,
+    vp: pl.DT_INT64,
+    vc: pl.DT_INT64,
+    p_val: pl.DT_FP32,
 ):
     """First M block of a task: acc initialized from full(0.0).
 
@@ -167,7 +240,7 @@ def pdist_accum_init_vf(
     zeros_r = vf.full(0.0, preg, dtype=pl.DT_FP32)
     if PBranch == 0:
         ones_r = vf.full(1.0, preg, dtype=pl.DT_FP32)
-    if PBranch == 5:
+    if PBranch >= 2:
         one_r = vf.full(1.0, preg, dtype=pl.DT_FP32)
     # anchor chunks: loaded once at VF entry, reused across all 64 pairs
     a0 = vf.load_align(anchor_tile, 0)
@@ -176,14 +249,28 @@ def pdist_accum_init_vf(
         acc = vf.full(0.0, preg, dtype=pl.DT_FP32)
         if PBranch == 5:
             nan_cnt = vf.full(0.0, preg, dtype=pl.DT_FP32)
+        if PBranch >= 2:
+            # divide by max per lane (max==0 -> denominator 1; d is 0 there).
+            # Use d/max directly: 1/max would overflow for subnormal max.
+            mx = vf.load_align(mx_tile, p * LANES)
+            nz_mx = vf.ne(mx, 0.0, preg)
+            denom = vf.select(mx, one_r, nz_mx)
         # ---- chunk 0 (M_BLK=128 = 2 chunks, compile-time unrolled) ----
         r = vf.load_align(rows_tile, p * M_BLK)
         d = vf.abs_sub(a0, r, preg)
         d = vf.select(d, zeros_r, preg_c0)  # M-tail lane zeroing (branch(0)=0)
+        if PBranch == 5:
+            nan_raw = vf.ne(
+                d, d, preg
+            )  # detect NaN on raw |d| (inf scaled to 0 not counted)
+        if PBranch >= 2:
+            d = vf.div(d, denom, preg)  # |d| / max -> normalized, <= 1
         if PBranch == 0:
-            # Hamming: NaN dims count as mismatched (ne(NaN,0)=1, golden semantics)
-            ne_m = vf.ne(d, 0.0, preg)
+            # Hamming: compare the rows directly so inf==inf is equal and
+            # NaN!=anything (incl. NaN) is unequal; |inf-inf| would be NaN.
+            ne_m = vf.ne(a0, r, preg)
             dp = vf.select(ones_r, zeros_r, ne_m)
+            dp = vf.select(dp, zeros_r, preg_c0)  # M-tail lanes contribute 0
             acc = vf.add(acc, dp, preg)
         elif PBranch == 1:
             # Chebyshev comparison max (GPU/CUDA aligned): NaN never wins the
@@ -208,16 +295,22 @@ def pdist_accum_init_vf(
             ed = vf.exp(ld, preg)
             dp = vf.select(ed, zeros_r, nz)
             acc = vf.add(acc, dp, preg)
-            nan_m = vf.ne(d, d, preg)
-            nan_f = vf.select(one_r, zeros_r, nan_m)
+            nan_f = vf.select(one_r, zeros_r, nan_raw)
             nan_cnt = vf.add(nan_cnt, nan_f, preg)
         # ---- chunk 1 ----
         r = vf.load_align(rows_tile, p * M_BLK + LANES)
         d = vf.abs_sub(a1, r, preg)
         d = vf.select(d, zeros_r, preg_c1)
+        if PBranch == 5:
+            nan_raw = vf.ne(
+                d, d, preg
+            )  # detect NaN on raw |d| (inf scaled to 0 not counted)
+        if PBranch >= 2:
+            d = vf.div(d, denom, preg)  # |d| / max -> normalized, <= 1
         if PBranch == 0:
-            ne_m = vf.ne(d, 0.0, preg)
+            ne_m = vf.ne(a1, r, preg)
             dp = vf.select(ones_r, zeros_r, ne_m)
+            dp = vf.select(dp, zeros_r, preg_c1)  # M-tail lanes contribute 0
             acc = vf.add(acc, dp, preg)
         elif PBranch == 1:
             gt_m = vf.gt(d, acc, preg)
@@ -238,8 +331,7 @@ def pdist_accum_init_vf(
             ed = vf.exp(ld, preg)
             dp = vf.select(ed, zeros_r, nz)
             acc = vf.add(acc, dp, preg)
-            nan_m = vf.ne(d, d, preg)
-            nan_f = vf.select(one_r, zeros_r, nan_m)
+            nan_f = vf.select(one_r, zeros_r, nan_raw)
             nan_cnt = vf.add(nan_cnt, nan_f, preg)
         # full-predicate accumulation (dp tails already zeroed; avoids the add's
         # ZEROING nested chunk masks clearing each other's lanes)
@@ -258,6 +350,7 @@ def pdist_accum_acc_vf(
     anchor_tile,
     acc_in,
     acc_out,
+    mx_tile,
     vp: pl.DT_INT64,
     vc: pl.DT_INT64,
     p_val: pl.DT_FP32,
@@ -270,7 +363,7 @@ def pdist_accum_acc_vf(
     zeros_r = vf.full(0.0, preg, dtype=pl.DT_FP32)
     if PBranch == 0:
         ones_r = vf.full(1.0, preg, dtype=pl.DT_FP32)
-    if PBranch == 5:
+    if PBranch >= 2:
         one_r = vf.full(1.0, preg, dtype=pl.DT_FP32)
     a0 = vf.load_align(anchor_tile, 0)
     a1 = vf.load_align(anchor_tile, LANES)
@@ -278,13 +371,26 @@ def pdist_accum_acc_vf(
         acc = vf.load_align(acc_in, p * ACC_STR)  # previous M-block partial sum
         if PBranch == 5:
             nan_cnt = vf.load_align(acc_in, p * ACC_STR + NAN_COL)
+        if PBranch >= 2:
+            # divide by max per lane (max==0 -> denominator 1; d is 0 there).
+            # Use d/max directly: 1/max would overflow for subnormal max.
+            mx = vf.load_align(mx_tile, p * LANES)
+            nz_mx = vf.ne(mx, 0.0, preg)
+            denom = vf.select(mx, one_r, nz_mx)
         # ---- chunk 0 ----
         r = vf.load_align(rows_tile, p * M_BLK)
         d = vf.abs_sub(a0, r, preg)
         d = vf.select(d, zeros_r, preg_c0)
+        if PBranch == 5:
+            nan_raw = vf.ne(
+                d, d, preg
+            )  # detect NaN on raw |d| (inf scaled to 0 not counted)
+        if PBranch >= 2:
+            d = vf.div(d, denom, preg)  # |d| / max -> normalized, <= 1
         if PBranch == 0:
-            ne_m = vf.ne(d, 0.0, preg)
+            ne_m = vf.ne(a0, r, preg)
             dp = vf.select(ones_r, zeros_r, ne_m)
+            dp = vf.select(dp, zeros_r, preg_c0)  # M-tail lanes contribute 0
             acc = vf.add(acc, dp, preg)
         elif PBranch == 1:
             # Chebyshev comparison max (GPU/CUDA aligned): NaN never wins the
@@ -308,16 +414,22 @@ def pdist_accum_acc_vf(
             ed = vf.exp(ld, preg)
             dp = vf.select(ed, zeros_r, nz)
             acc = vf.add(acc, dp, preg)
-            nan_m = vf.ne(d, d, preg)
-            nan_f = vf.select(one_r, zeros_r, nan_m)
+            nan_f = vf.select(one_r, zeros_r, nan_raw)
             nan_cnt = vf.add(nan_cnt, nan_f, preg)
         # ---- chunk 1 ----
         r = vf.load_align(rows_tile, p * M_BLK + LANES)
         d = vf.abs_sub(a1, r, preg)
         d = vf.select(d, zeros_r, preg_c1)
+        if PBranch == 5:
+            nan_raw = vf.ne(
+                d, d, preg
+            )  # detect NaN on raw |d| (inf scaled to 0 not counted)
+        if PBranch >= 2:
+            d = vf.div(d, denom, preg)  # |d| / max -> normalized, <= 1
         if PBranch == 0:
-            ne_m = vf.ne(d, 0.0, preg)
+            ne_m = vf.ne(a1, r, preg)
             dp = vf.select(ones_r, zeros_r, ne_m)
+            dp = vf.select(dp, zeros_r, preg_c1)  # M-tail lanes contribute 0
             acc = vf.add(acc, dp, preg)
         elif PBranch == 1:
             gt_m = vf.gt(d, acc, preg)
@@ -338,8 +450,7 @@ def pdist_accum_acc_vf(
             ed = vf.exp(ld, preg)
             dp = vf.select(ed, zeros_r, nz)
             acc = vf.add(acc, dp, preg)
-            nan_m = vf.ne(d, d, preg)
-            nan_f = vf.select(one_r, zeros_r, nan_m)
+            nan_f = vf.select(one_r, zeros_r, nan_raw)
             nan_cnt = vf.add(nan_cnt, nan_f, preg)
         vf.store_align(acc_out, acc, preg, p * ACC_STR)
         if PBranch == 5:
@@ -349,20 +460,28 @@ def pdist_accum_acc_vf(
 
 
 @pl.vector_function
-def pdist_finalize_vf(acc_tile, out_tile, vp: pl.DT_INT64, inv_p: pl.DT_FP32):
+def pdist_finalize_vf(
+    acc_tile, mx_tile, out_tile, vp: pl.DT_INT64, inv_p: pl.DT_FP32, p_val: pl.DT_FP32
+):
     """Task tail: in-lane reduction + inv-pow + FIRST_ELEMENT 4B compact write.
 
-    Reads the last written slot (acc_group[n_mblk%2]). acc row p = pair p
-    (offset p*ACC_STR), tail lanes are always 0 (init 0 + tail-zeroed
-    accumulation) -> reduce_sum counts 0 with no effect / reduce_max (d>=0)
-    leaves the maximum unchanged. Each pair's reduction result lands in dst[0]
-    (remaining lanes zeroed), then store_align(dist=FIRST_ELEMENT) writes the
-    single 4B lane-0 element to out32 element p.
+    For 0<p<inf the acc rows hold per-lane sums of (|d|/mx_lane)^p and mx holds
+    the per-lane max|d|. The pair max M = max_lane(mx) is broadcast, each lane is
+    rescaled by (mx_lane/M)^p, then summed:
+        S = sum_lane acc_lane * (mx_lane/M)^p,  y = M * S^(1/p).
+    This keeps the power sum in [0, M] (no overflow/underflow), while the sqrt
+    for p=2 (and M*S for p=1, M*S^2 for p=0.5) remain exact rewrites.
+    p=0 (count) and p=+inf (max) do not use mx.
+
+    Each pair's reduction result lands in dst[0] (remaining lanes zeroed), then
+    store_align(dist=FIRST_ELEMENT) writes the single 4B lane-0 element.
 
     NaN constants are materialized as |-inf - (-inf)| with -inf = ln(0)
     (in-repo idiom; avoids the float("nan") literal, see module docstring).
     """
     preg = vf.create_mask(pattern=pl.MaskPattern.ALL, dtype=pl.DT_FP32)
+    one_r = vf.full(1.0, preg, dtype=pl.DT_FP32)
+    zero_r = vf.full(0.0, preg, dtype=pl.DT_FP32)
     for p in pl.range(0, vp):
         acc = vf.load_align(acc_tile, p * ACC_STR)
         if PBranch == 0:
@@ -372,33 +491,55 @@ def pdist_finalize_vf(acc_tile, out_tile, vp: pl.DT_INT64, inv_p: pl.DT_FP32):
             # accumulation (gt never selects NaN), so acc rows hold no NaN:
             # reduce_max is safe and an all-NaN pair reduces to 0.
             y = vf.reduce_max(acc, preg)
-        elif PBranch == 2:
-            s = vf.reduce_sum(acc, preg)
-            y = vf.sqrt(s, preg)
-        elif PBranch == 3:
-            y = vf.reduce_sum(acc, preg)
-        elif PBranch == 4:
-            s = vf.reduce_sum(acc, preg)
-            y = vf.mul(s, s, preg)
         else:
-            # PBranch 5: y = s^(1/p) = exp(ln(s)/p); s=0 -> 0; NaN count -> NaN
-            nan_cnt = vf.load_align(acc_tile, p * ACC_STR + NAN_COL)
-            s = vf.reduce_sum(acc, preg)
-            nz_s = vf.ne(s, 0.0, preg)
-            one_r = vf.full(1.0, preg, dtype=pl.DT_FP32)
-            zero_r = vf.full(0.0, preg, dtype=pl.DT_FP32)
-            s_safe = vf.select(s, one_r, nz_s)  # s=0 -> clamp to 1 (ln domain guard)
-            ls = vf.ln(s_safe, preg)
-            ls = vf.muls(ls, inv_p, preg)
-            es = vf.exp(ls, preg)
-            y = vf.select(es, zero_r, nz_s)  # s=0 -> 0 (0^p=0, p>0)
-            nc_max = vf.reduce_max(
-                nan_cnt, preg
-            )  # assignment form (parser requirement)
-            bad = vf.ne(nc_max, 0.0, preg)
-            ninf_r = vf.ln(zero_r, preg)  # log(0) = -inf
-            nan_r = vf.abs_sub(ninf_r, ninf_r, preg)  # |-inf - (-inf)| = NaN
-            y = vf.select(nan_r, y, bad)
+            # PBranch 2/3/4/5: combine per-lane normalized sums with the pair max.
+            mx = vf.load_align(mx_tile, p * LANES)
+            m_red = vf.reduce_max(mx, preg)
+            M = vf.full(m_red, preg)  # broadcast pair max to all lanes
+            nz_m = vf.ne(M, 0.0, preg)
+            m_safe = vf.select(M, one_r, nz_m)  # M==0 -> 1 (0/0 guard)
+            ratio = vf.div(mx, m_safe, preg)
+            if PBranch == 2:
+                fac = vf.mul(ratio, ratio, preg)
+            elif PBranch == 3:
+                fac = ratio
+            elif PBranch == 4:
+                fac = vf.sqrt(ratio, preg)
+            else:
+                nzr = vf.ne(ratio, 0.0, preg)
+                r_safe = vf.select(ratio, one_r, nzr)
+                er = vf.exp(vf.muls(vf.ln(r_safe, preg), p_val, preg), preg)
+                fac = vf.select(er, zero_r, nzr)  # ratio==0 -> 0
+            contrib = vf.mul(acc, fac, preg)
+            s = vf.reduce_sum(contrib, preg)  # S in lane 0
+            if PBranch == 2:
+                yr = vf.sqrt(s, preg)
+            elif PBranch == 3:
+                yr = s
+            elif PBranch == 4:
+                yr = vf.mul(s, s, preg)
+            else:
+                nz_s = vf.ne(s, 0.0, preg)
+                s_safe = vf.select(s, one_r, nz_s)
+                yr = vf.exp(vf.muls(vf.ln(s_safe, preg), inv_p, preg), preg)
+                yr = vf.select(yr, zero_r, nz_s)  # S==0 -> 0
+            y = vf.mul(M, yr, preg)  # lane 0 = M * S^(1/p)
+            # If the subtraction itself overflowed (|a-b| > FLT_MAX), the true
+            # finite-p distance is inf. M=inf makes ratio NaN, so restore inf.
+            # Derive +inf as -ln(0) instead of 1/0: this avoids relying on the
+            # division-by-zero result being IEEE +inf on the target (the file
+            # already relies on ln(0) = -inf for the NaN constant idiom).
+            inf_r = vf.muls(vf.ln(zero_r, preg), -1.0, preg)
+            y = vf.select(inf_r, y, vf.eq(M, inf_r, preg))
+            if PBranch == 5:
+                nan_cnt = vf.load_align(acc_tile, p * ACC_STR + NAN_COL)
+                nc_max = vf.reduce_max(
+                    nan_cnt, preg
+                )  # assignment form (parser requirement)
+                bad = vf.ne(nc_max, 0.0, preg)
+                ninf_r = vf.ln(zero_r, preg)  # log(0) = -inf
+                nan_r = vf.abs_sub(ninf_r, ninf_r, preg)  # |-inf - (-inf)| = NaN
+                y = vf.select(nan_r, y, bad)
         # 4B compact write: FIRST_ELEMENT ignores the mask and moves only y's
         # lane 0 (= reduction dst[0]) to out32 element p
         vf.store_align(out_tile, y, preg, p, dist=pl.StoreDist.FIRST_ELEMENT)
@@ -549,6 +690,15 @@ def pdist(
                 addrs=VA_OUT16,
                 mutex_ids=[10, 11],
             )
+            mx_group = pl.make_tile_group(
+                type=pl.TileType(
+                    shape=[TP, LANES],
+                    dtype=pl.DT_FP32,
+                    target_memory=pl.MemorySpace.Vec,
+                ),
+                addrs=VA_MX_F16,
+                depth=2,
+            )  # per-lane |d| max, pure-V resident ping-pong
 
             for t in pl.range(0, hi - lo):
                 j0 = i + 1 + jseg * TP
@@ -557,6 +707,41 @@ def pdist(
                     i * (2 * N - i - 1)
                 ) // 2 + jseg * TP  # int64 upper-triangular base
                 n_mblk = (M + M_BLK - 1) // M_BLK  # ceiling division
+                if PBranch >= 2:
+                    # Pass 1: per-lane max|d| for the overflow-safe power sum.
+                    for mblk in pl.range(0, n_mblk):
+                        m0 = mblk * M_BLK
+                        vc = pl.min(M_BLK, M - m0)  # M tail
+                        rows16_slot = rows16_group.next()
+                        pl.set_validshape(rows16_slot, [vp, vc])
+                        anchor16_slot = anchor16_group.next()
+                        pl.set_validshape(anchor16_slot, [1, vc])
+                        rows32_slot = rows32_group.next()
+                        pl.set_validshape(rows32_slot, [vp, vc])
+                        anchor32_slot = anchor32_group.next()
+                        pl.set_validshape(anchor32_slot, [1, vc])
+                        pl.load(rows16_slot, tensor_x, [j0, m0])
+                        pl.load(anchor16_slot, tensor_x, [i, m0])
+                        pl.cast(rows32_slot, rows16_slot, mode=pl.RoundMode.CAST_NONE)
+                        pl.cast(
+                            anchor32_slot, anchor16_slot, mode=pl.RoundMode.CAST_NONE
+                        )
+                        if mblk == 0:
+                            pdist_max_init_vf(
+                                rows32_slot, anchor32_slot, mx_group[1], vp, vc
+                            )
+                        else:
+                            pdist_max_acc_vf(
+                                rows32_slot,
+                                anchor32_slot,
+                                mx_group[mblk % 2],
+                                mx_group[(mblk + 1) % 2],
+                                vp,
+                                vc,
+                            )
+                    mx_final = mx_group[n_mblk % 2]
+                else:
+                    mx_final = mx_group[0]
                 for mblk in pl.range(0, n_mblk):
                     m0 = mblk * M_BLK
                     vc = pl.min(M_BLK, M - m0)  # M tail
@@ -578,6 +763,7 @@ def pdist(
                             rows32_slot,
                             anchor32_slot,
                             acc_group[1],
+                            mx_final,
                             vp,
                             vc,
                             tiling.p_val,
@@ -588,13 +774,21 @@ def pdist(
                             anchor32_slot,
                             acc_group[mblk % 2],
                             acc_group[(mblk + 1) % 2],
+                            mx_final,
                             vp,
                             vc,
                             tiling.p_val,
                         )
                 out32_slot = out32_group.next()
                 pl.set_validshape(out32_slot, [1, vp])
-                pdist_finalize_vf(acc_group[n_mblk % 2], out32_slot, vp, tiling.inv_p)
+                pdist_finalize_vf(
+                    acc_group[n_mblk % 2],
+                    mx_final,
+                    out32_slot,
+                    vp,
+                    tiling.inv_p,
+                    tiling.p_val,
+                )
                 out16_slot = out16_group.next()
                 pl.set_validshape(out16_slot, [1, vp])
                 pl.cast(
@@ -647,12 +841,48 @@ def pdist(
                 addrs=VA_OUT32_F32,
                 mutex_ids=[4, 5],
             )
+            mx_group = pl.make_tile_group(
+                type=pl.TileType(
+                    shape=[TP, LANES],
+                    dtype=pl.DT_FP32,
+                    target_memory=pl.MemorySpace.Vec,
+                ),
+                addrs=VA_MX_F32,
+                depth=2,
+            )  # per-lane |d| max, pure-V resident ping-pong
 
             for t in pl.range(0, hi - lo):
                 j0 = i + 1 + jseg * TP
                 vp = pl.min(TP, N - 1 - i - jseg * TP)
                 base = (i * (2 * N - i - 1)) // 2 + jseg * TP
                 n_mblk = (M + M_BLK - 1) // M_BLK
+                if PBranch >= 2:
+                    # Pass 1: per-lane max|d| for the overflow-safe power sum.
+                    for mblk in pl.range(0, n_mblk):
+                        m0 = mblk * M_BLK
+                        vc = pl.min(M_BLK, M - m0)
+                        rows_slot = rows_group.next()
+                        pl.set_validshape(rows_slot, [vp, vc])
+                        anchor_slot = anchor_group.next()
+                        pl.set_validshape(anchor_slot, [1, vc])
+                        pl.load(rows_slot, tensor_x, [j0, m0])
+                        pl.load(anchor_slot, tensor_x, [i, m0])
+                        if mblk == 0:
+                            pdist_max_init_vf(
+                                rows_slot, anchor_slot, mx_group[1], vp, vc
+                            )
+                        else:
+                            pdist_max_acc_vf(
+                                rows_slot,
+                                anchor_slot,
+                                mx_group[mblk % 2],
+                                mx_group[(mblk + 1) % 2],
+                                vp,
+                                vc,
+                            )
+                    mx_final = mx_group[n_mblk % 2]
+                else:
+                    mx_final = mx_group[0]
                 for mblk in pl.range(0, n_mblk):
                     m0 = mblk * M_BLK
                     vc = pl.min(M_BLK, M - m0)
@@ -664,7 +894,13 @@ def pdist(
                     pl.load(anchor_slot, tensor_x, [i, m0])
                     if mblk == 0:
                         pdist_accum_init_vf(
-                            rows_slot, anchor_slot, acc_group[1], vp, vc, tiling.p_val
+                            rows_slot,
+                            anchor_slot,
+                            acc_group[1],
+                            mx_final,
+                            vp,
+                            vc,
+                            tiling.p_val,
                         )
                     else:
                         pdist_accum_acc_vf(
@@ -672,13 +908,21 @@ def pdist(
                             anchor_slot,
                             acc_group[mblk % 2],
                             acc_group[(mblk + 1) % 2],
+                            mx_final,
                             vp,
                             vc,
                             tiling.p_val,
                         )
                 out_slot = out32_group.next()
                 pl.set_validshape(out_slot, [1, vp])
-                pdist_finalize_vf(acc_group[n_mblk % 2], out_slot, vp, tiling.inv_p)
+                pdist_finalize_vf(
+                    acc_group[n_mblk % 2],
+                    mx_final,
+                    out_slot,
+                    vp,
+                    tiling.inv_p,
+                    tiling.p_val,
+                )
                 pl.store(tensor_y, out_slot, [0, base])
                 jseg = jseg + 1
                 segs_i = (N - 2 - i) // TP + 1
