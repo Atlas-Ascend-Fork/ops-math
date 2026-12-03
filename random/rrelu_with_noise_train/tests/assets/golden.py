@@ -22,17 +22,18 @@
 #   * rng state 按 seed + ceil(offset/4)*4 注入(三方 state offset 以单个随机数计,
 #     CANN kernel 基址为 uint64 域 (offset+3)/4 floor, 负 offset 在加法处翻转,
 #     含负 4 倍数在内全 offset 域基址与三方一致)
-#   * 三方 grid 封顶 = SM * (2048/256), 仅 SM 数与 CANN tiling 的
-#     AIC_CLUSTER_COUNT=78 一致时流布局相同, 其他环境流布局不同(SM 校验失败直接报错)
+#   * 三方 grid 封顶 = SM * (2048/256), 参考 GPU H20 为 78 SM(NPU 侧 tiling
+#     封顶同为 78*8), 其他 SM 数环境流布局不同(SM 校验失败直接报错)
 #
-# 值链(独立标杆, 按算子定义的数学本义实现):
+# 值链(对标三方参考链, 独立于 kernel 实现):
 #   流布局(counter 映射/Philox)精确复刻——同 seed/offset 产出同随机数是算子的
-#   可观测契约; 值链独立计算(f64 域乘加, 不镜像 kernel 的 f32 实现), 单次舍
-#   到存储 dtype。kernel 的 f32 近似与真值的残差由 ST 容差兜住; 若 kernel
-#   值链有 bug(乘加次序/量化次序/边界错误), golden 不会跟着错, ST 能发现。
+#   可观测契约; 值链逐步对标三方参考实现(u 先舍到存储 dtype 的中间舍入 +
+#   double 域仿射 + 单次终舍入), 与直跑真值位一致。kernel 因 aicore 禁
+#   double 走 f32 域仿射, 残差为 ulp 级边界翻转, 由 ST 容差兜住; 若 kernel
+#   值链有 bug(丢中间舍入/乘加次序/边界错误), golden 不会跟着错, ST 能发现。
 #
-# 兜底: 无三方直跑环境时退化为本 numpy 独立实现(流精确 + 值链 f64)与随机流;
-#   三方语义对齐由直跑真值路径(cross_check)承担; 三方路径绝不复用被测 kernel 任何产物。
+# 兜底: 无三方直跑环境时退化为本 numpy 实现(流精确 + 值链对标三方参考链),
+#   与直跑真值位一致; 三方路径绝不复用被测 kernel 任何产物。
 #
 # 消费路径:
 #   1. kernel 模式直挂: ttk kernel --plugin golden.py
@@ -55,9 +56,7 @@ __spec__ = {
     "rrelu_with_noise_train": "RreluWithNoiseKernelTestSpec",
 }
 
-# ---- 与 random_tiling_arch35.h 常量对齐(线程布局封顶, 须与三方对拍环境的 SM 数一致) ----
-AIC_CLUSTER_COUNT = 78
-SM_COUNT = AIC_CLUSTER_COUNT
+SM_COUNT = 78
 
 
 def _scalar(value, cast, fallback):
@@ -122,8 +121,6 @@ def _torch_to_np(t):
 
 
 def _torch_h20_ready():
-    """三方直跑真值仅在 78 SM 环境成立: 三方 grid 封顶 = SM*(2048/256),
-    非 78 SM 时流布局与 CANN tiling 的 AIC_CLUSTER_COUNT=78 不一致, 三方输出不可用"""
     try:
         import torch
     except ImportError:
@@ -144,12 +141,11 @@ def _rrelu_with_noise_train_torch(x, lower, upper, seed, offset):
     device = torch.device("cuda:0")
     torch.cuda.set_device(device)
 
-    # SM 校验: 三方 grid 封顶 = SM*(2048/256), 仅 78 SM 与 CANN tiling 一致
     sm = torch.cuda.get_device_properties(0).multi_processor_count
     if sm != SM_COUNT:
         raise RuntimeError(
-            "third-party SM=%d != %d: 三方实现的 grid 封顶与 CANN tiling 的 "
-            "AIC_CLUSTER_COUNT=78 流布局不一致, 随机流无法对齐" % (sm, SM_COUNT)
+            "third-party SM=%d != %d: 参考实现的 grid 封顶与本标杆的 "
+            "流布局不一致, 随机流无法对齐" % (sm, SM_COUNT)
         )
 
     torch.cuda.manual_seed(int(seed))
@@ -202,8 +198,8 @@ def rrelu_with_noise_train_golden(
         )
         return [_torch_to_np(y_t), _torch_to_np(noise_t)]
 
-    # 兜底: 无三方直跑环境或 SM != 78, numpy 复刻 kernel 值链
-    # (f32 域乘加 + f32 边界, 与 kernel 逐步同构; 随机流镜像 kernel 布局)
+    # 兜底: 无三方直跑环境或 SM != 78, numpy 值链对标三方参考链
+    # (u 中间舍入 + f64 仿射, 与直跑真值位一致); 随机流布局同构
     logging.info(
         "rrelu_with_noise_train golden: third-party direct run unavailable (no device or SM != 78), fallback to numpy replica"
     )
@@ -211,20 +207,16 @@ def rrelu_with_noise_train_golden(
 
 
 # ============================================================
-# numpy 复刻 kernel 值链（无三方直跑环境的兜底, 随机流与值链均与 kernel
-# 对齐: 流布局镜像 kernel, 值链 f32 域乘加 + f32 边界）
+# numpy 兜底真值: 随机流布局对标三方参考实现(Philox 流),
+# 值链对标三方参考链, 详见文件头注释
 # ============================================================
 
-# ---- 与 random_tiling_arch35.h / random_kernel_base.h 常量对齐 ----
-SIMT_THREAD_GROUP_SIZE = 256
-MAX_THREADS_PER_AIC = 2048
-GRID_CLAMP = AIC_CLUSTER_COUNT * (MAX_THREADS_PER_AIC // SIMT_THREAD_GROUP_SIZE)
+# ---- 参考实现执行策略常量(calc_execution_policy, 参考 GPU H20):
+#      block=256, grid 封顶 = SM数 * (maxThreadsPerSM/block) ----
+TORCH_BLOCK_SIZE = 256
+TORCH_MAX_THREADS_PER_SM = 2048
+GRID_CLAMP = SM_COUNT * (TORCH_MAX_THREADS_PER_SM // TORCH_BLOCK_SIZE)
 UNROLL_FACTOR = 4
-INDEX_32BIT_LIMIT = 2147483647
-# random_unified_tiling_data_arch35.h: constexpr uint32_t MAX_SPLIT_BLOCKS = 64
-MAX_SPLIT_BLOCKS = 64
-# random_tiling_arch35.h: constexpr uint32_t MAX_PRNG_COUNTER_INCR = 4
-MAX_PRNG_COUNTER_INCR = 4
 
 PHILOX_M4X32_A = np.uint64(0xD2511F53)
 PHILOX_M4X32_B = np.uint64(0xCD9E8D57)
@@ -251,11 +243,12 @@ def _philox_counter_base(offset):
 
 
 def _calc_total_threads(numel):
-    # 镜像 tiling 侧 CalcExecutionPoliciesForBlocks 的 grid/totalThreads 计算
-    grid = (numel + SIMT_THREAD_GROUP_SIZE - 1) // SIMT_THREAD_GROUP_SIZE
+    # 镜像参考实现的 calc_execution_policy: grid = ceil(numel / block),
+    # 封顶 SM数 * (maxThreadsPerSM / block)(H20: 78 * 8 = 624), block = 256
+    grid = (numel + TORCH_BLOCK_SIZE - 1) // TORCH_BLOCK_SIZE
     grid = max(grid, 1)
     grid = min(grid, GRID_CLAMP)
-    return grid * SIMT_THREAD_GROUP_SIZE
+    return grid * TORCH_BLOCK_SIZE
 
 
 def _philox_10_rounds(c0, c1, c2, c3, k0, k1):
@@ -285,17 +278,18 @@ def _philox_10_rounds(c0, c1, c2, c3, k0, k1):
 
 
 def _gen_u32(numel, seed, offset):
-    """按 kernel 随机流布局生成每元素命中的 philox u32(与数据无关, 每元素一个随机数)
+    """按三方参考实现的随机流布局生成每元素命中的 philox u32(与数据无关)
 
-    流布局对标 PhiloxSimtKernelDiscontinuous(unroll=4 交错取数):
-      key = [seed_lo, seed_hi]
-      counter 基址 = uint64 域 (offset + 3) / 4 的 floor   (PhiloxAlgParsInit,
-                    VEC_4 为 uint64_t, 负 offset 在加法处即翻转, 见 _philox_counter_base)
-      元素 li -> linearIndex = li % totalThreads
-                 groupIdx   = li // totalThreads
-                 loopIdx    = groupIdx // 4             (SkipLo 累加, 进位入高 64 位)
-                 iStep      = groupIdx % 4              (取 philox 输出第 iStep 列)
-                 counter    = 基址 + SkipHi(linearIndex)(高 64 位累加)
+    流布局对标三方参考 kernel(unroll_factor=4, Philox):
+      key = [seed_lo, seed_hi]  (philox key 由 seed 拆分)
+      counter: 线程号进高 64 位(子序列), 每轮 philox 调用低 64 位 +1;
+               基址 = offset/4(三方侧 offset 恒 4 对齐非负; 本算子
+               offset 为任意 int64 张量输入, 取 ceil (offset+3)//4, 负值在
+               uint64 域翻转, 见 _philox_counter_base)
+      元素 li -> 线程号 threadIdx = li % totalThreads
+                 groupIdx = li // totalThreads
+                 轮数 loopIdx = groupIdx // 4   (kernel 循环轮次)
+                 输出列 iStep = groupIdx % 4    (kernel 的 ii)
     """
     total_threads = _calc_total_threads(numel)
     off64 = _philox_counter_base(offset)
@@ -332,159 +326,32 @@ def _gen_u32(numel, seed, offset):
 
 
 def _gen_noise_chain(u32, dtype, lower_v, upper_v):
-    """值链按算子定义的数学本义计算(f64 自然精度), 不镜像 kernel 的 f32 实现。
+    """值链对标三方参考链, 独立于 kernel 的 f32 实现。
 
-    golden 是独立标杆: 流布局(counter 映射/Philox)精确复刻算子可观测契约,
-    值链独立实现(数学正确的参考值)。kernel 因 aicore 禁 double 走 f32 域
-    乘加, 与本链的 f64 残差为 ulp 级, 由 ST 容差兜住——如果 kernel 值链
-    有 bug(乘加次序/量化次序/边界处理错误), golden 不会跟着错, ST 能发现。
+    参考链两步舍入: u 先舍到存储 dtype(中间舍入), 仿射在 double 域,
+    结果赋回存储 dtype(终舍入)。本链逐步同构, 与三方直跑真值位一致。
+    kernel 因 aicore 禁 double 走 f32 仿射, 与本链残差为 ulp 级边界翻转,
+    由 ST 容差兜住——若 kernel 丢中间舍入/乘加次序错, golden 不跟着错,
+    ST 能发现。
     """
     # u 口径: u = x * 2^-32 + 2^-33, u 属于 (0, 1] (f32, Philox 输出约定的统一口径)
     u = u32.astype(np.float32) * RAND_2POW32_INV + RAND_2POW32_INV_HALF
-    # f64 域乘加(数学本义), 单次舍到存储 dtype
-    v = u.astype(np.float64) * (float(upper_v) - float(lower_v)) + float(lower_v)
+    # 中间舍入(三方参考链语义): u 先舍到存储 dtype 再仿射
+    # (fp16/bf16 生效; fp32 为 no-op), 仿射取 double 域
+    uq = u.astype(dtype)
+    v = uq.astype(np.float64) * (float(upper_v) - float(lower_v)) + float(lower_v)
     return v.astype(dtype)
 
 
-# ---- 多 splitBlock 镜像(random_tiling_arch35: InitTensorSliceState/CalcSplitBlocks/
-#      CalcExecutionPoliciesForBlocks)。超大 tensor(>2^31 元素或字节跨度超限)时
-#      kernel 按块切分执行, 每块独立流布局, 流位置逐块累积 ----
-
-
-def _coalesced_layout(shape):
-    """镜像 InitTensorSliceState 的 coalesce: 由 shape 推连续 layout 的元素 strides,
-    丢 size-1 维, 相邻维满足 shape[dim]*strides[dim]==strides[dim-1] 则合并。"""
-    ndim = len(shape)
-    if ndim == 0:
-        return [1], [1]
-    strides = [1] * ndim
-    for d in range(ndim - 2, -1, -1):
-        strides[d] = shape[d + 1] * strides[d + 1]
-    dims = [(shape[d], strides[d]) for d in range(ndim) if shape[d] != 1]
-    if not dims:
-        return [1], [1]
-    merged = [dims[0]]
-    for dim, stride in dims[1:]:
-        pdim, pstride = merged[-1]
-        if dim * stride == pstride:
-            merged[-1] = (pdim * dim, stride)
-        else:
-            merged.append((dim, stride))
-    return [d for d, _ in merged], [s for _, s in merged]
-
-
-def _block_max_offset_bytes(shape, strides, element_size):
-    # 镜像 TensorSliceState::GetMaxOffsetBytes(strides 为元素粒度)
-    total = 1
-    for dim, stride in zip(shape, strides):
-        total += (dim - 1) * abs(stride) * element_size
-    return total
-
-
-def _block_32bit_indexable(numel, shape, strides, element_size):
-    # 镜像 TensorSliceState::Is32bitIndexable
-    if numel > INDEX_32BIT_LIMIT:
-        return False
-    return _block_max_offset_bytes(shape, strides, element_size) <= INDEX_32BIT_LIMIT
-
-
-def _dim_to_split(shape, strides, element_size):
-    # 镜像 GetDimToSplit: 自高维向低维扫, extent 严格更大才替换(平局取高维)
-    max_extent, dim_to_split = -1, -1
-    for d in range(len(shape) - 1, -1, -1):
-        if shape[d] == 0:
-            continue
-        extent = (shape[d] - 1) * abs(strides[d]) * element_size
-        if extent > max_extent:
-            max_extent, dim_to_split = extent, d
-    return dim_to_split
-
-
-def _partition_dim(shape, gm_offset, dim):
-    """镜像 PartitionDim: copySize = shape[dim]//2, other 取前半(gm 不变),
-    this 取后半(gm 前移 copySize*strides[dim]); strides 全局共享不随切分变化。"""
-    copy_size = shape[dim] // 2
-    this_size = shape[dim] - copy_size
-    other_shape = list(shape)
-    other_shape[dim] = copy_size
-    this_shape = list(shape)
-    this_shape[dim] = this_size
-    return (other_shape, gm_offset), (this_shape, gm_offset + copy_size)
-
-
-def _calc_split_blocks(shape, strides, element_size):
-    """镜像 CalcSplitBlocks: 32bit 可索引单块; 否则栈式递归对半切最大 extent 维。
-    返回 [(shape, gmOffset, numel), ...](元素粒度 gmOffset; 连续 layout 恒合并为
-    1 维, 块即线性连续区间)。"""
-    numel = 1
-    for d in shape:
-        numel *= d
-    if _block_32bit_indexable(numel, shape, strides, element_size):
-        return [(shape, 0, numel)]
-    stack = [(shape, 0)]
-    blocks = []
-    while stack and len(blocks) < MAX_SPLIT_BLOCKS:
-        cur_shape, cur_gm = stack.pop()
-        cur_numel = 1
-        for d in cur_shape:
-            cur_numel *= d
-        if _block_32bit_indexable(cur_numel, cur_shape, strides, element_size):
-            blocks.append((cur_shape, cur_gm, cur_numel))
-            continue
-        dim = _dim_to_split(cur_shape, strides, element_size)
-        other, cur = _partition_dim(cur_shape, cur_gm, dim)  # other=前半, cur=后半
-        if MAX_SPLIT_BLOCKS - len(stack) < 2:
-            raise NotImplementedError(
-                "rrelu_with_noise_train golden: splitBlock 栈深超过 MAX_SPLIT_BLOCKS(%d), tiling 侧 GRAPH_FAILED"
-                % MAX_SPLIT_BLOCKS
-            )
-        stack.append(cur)  # 后半先入栈(镜像 stack[top++] = cur)
-        stack.append(other)  # 前半后入栈, 先弹出 -> 块按 gm 升序出栈
-    if stack:
-        raise NotImplementedError(
-            "rrelu_with_noise_train golden: splitBlock 超过 %d 块, kernel 无法完整覆盖"
-            % MAX_SPLIT_BLOCKS
-        )
-    return blocks
-
-
-def _calc_block_policies(offset, total_numel, blocks):
-    """镜像 CalcExecutionPoliciesForBlocks: 多块时先按总 numel 推进全局流位置,
-    再逐块累积 counterOffset。返回 [(numel, gmOffset, kernelOffset), ...]。"""
-
-    def _counter_offset(numel):
-        total_threads = _calc_total_threads(numel)
-        rounds = (numel + total_threads * UNROLL_FACTOR - 1) // (
-            total_threads * UNROLL_FACTOR
-        )
-        return rounds * MAX_PRNG_COUNTER_INCR
-
-    accumulated = int(offset)
-    if len(blocks) > 1:
-        accumulated += _counter_offset(total_numel)
-    policies = []
-    for _, gm, numel in blocks:
-        policies.append((numel, gm, accumulated))
-        accumulated += _counter_offset(numel)
-    return policies
-
-
 def _rrelu_with_noise_train_numpy(x_arr, lower_v, upper_v, seed_v, offset_v):
-    # 与 tiling 侧 CalcSplitBlocks/CalcExecutionPoliciesForBlocks 对齐:
-    # 32bit 可索引时单 splitBlock 且 kernelOffset=offset; 超过 2^31 的超大
-    # tensor 递归切分为多 splitBlock, 流位置逐块累积(多块时含全张量前缀)
+    # 三方参考实现单 kernel 覆盖全 tensor: 执行策略按总 numel 计算 grid
+    # (无切分), noise 流按 _gen_u32 的线程映射生成
     dtype = x_arr.dtype
     shape = x_arr.shape
     numel = int(x_arr.size)
-    cshape, cstrides = _coalesced_layout(shape)
-    blocks = _calc_split_blocks(cshape, cstrides, dtype.itemsize)
-    policies = _calc_block_policies(offset_v, numel, blocks)
-
     noise = np.empty(numel, dtype=dtype)
-    for bnumel, bgm, koff in policies:
-        # 块内 totalThreads 与 _gen_u32 内 _calc_total_threads(numel) 同式
-        u32 = _gen_u32(bnumel, seed_v, koff)
-        noise[bgm : bgm + bnumel] = _gen_noise_chain(u32, dtype, lower_v, upper_v)
+    u32 = _gen_u32(numel, seed_v, offset_v)
+    noise[:] = _gen_noise_chain(u32, dtype, lower_v, upper_v)
     x_flat = x_arr.reshape(-1)
     xf = x_flat.astype(np.float32)
     # x <= 0 走随机斜率(x==0 亦走随机分支); NaN 比较恒为 False 走正分支, 与 kernel 一致
@@ -581,6 +448,21 @@ def aclnn_rrelu_with_noise_golden(
     """
     x_arr = _xpu_np(x)
     noise_arr = _xpu_np(noise)
+    ref_dtype = None
+    if out is not None:
+        try:
+            out_arr = _xpu_np(out)
+            if out_arr.dtype != np.float32:
+                ref_dtype = out_arr.dtype
+        except Exception:
+            ref_dtype = None
+    if ref_dtype is None and noise_arr is not None and noise_arr.dtype != np.float32:
+        ref_dtype = noise_arr.dtype
+    if ref_dtype is not None:
+        if x_arr.dtype == np.float32:
+            x_arr = x_arr.astype(ref_dtype)
+        if noise_arr is not None and noise_arr.dtype == np.float32:
+            noise_arr = noise_arr.astype(ref_dtype)
     seed_v = _scalar(seed, int, 0)
     offset_v = _scalar(offset, int, 0)
     lower_v = _scalar(lower, float, 0.125)

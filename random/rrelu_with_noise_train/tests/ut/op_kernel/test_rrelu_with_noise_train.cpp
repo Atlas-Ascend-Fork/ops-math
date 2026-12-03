@@ -308,17 +308,6 @@ TEST_F(RreluWithNoiseKernelTest, zero_and_nan_semantics)
     EXPECT_LT(noise[zeroIdx], 1.0f) << "noise at x==0 must not be overwritten to 1.0";
 }
 
-// 多 splitBlock: 按 CalcExecutionPoliciesForBlocks 逻辑切 2 块, 全量语义校验
-TEST_F(RreluWithNoiseKernelTest, multiple_split_blocks)
-{
-    std::vector<float> x = MakeMixedInput(kElementCount);
-    std::vector<float> y;
-    std::vector<float> noise;
-    RunRrelu(x, 0.125f, 1.0f / 3.0f, 42, 0, y, noise, 1, 2);
-    ASSERT_EQ(y.size(), x.size());
-    CheckTrainingSemantics(x, y, noise, 0.125f, 1.0f / 3.0f, 1e-5f);
-}
-
 // usedCoreNum=0: 所有 block 提前返回, y/noise 保持哨兵值未被写入
 TEST_F(RreluWithNoiseKernelTest, used_core_num_guard)
 {

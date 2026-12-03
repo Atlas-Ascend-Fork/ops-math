@@ -17,12 +17,18 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
+#include "simt_api/asc_simt.h"
 #include "../../random_common/arch35/random_unified_tiling_data_arch35.h"
 #include "../../random_common/arch35/random_kernel_base.h"
 
 namespace RreluWithNoise {
 using namespace AscendC;
 using namespace RandomKernelBase;
+
+constexpr uint32_t SIMT_THREAD_GROUP_SIZE = 256;
+constexpr uint32_t MAX_THREADS_PER_AIC = 2048;
+constexpr uint32_t AIC_CLUSTER_COUNT = 78;
+constexpr uint32_t GRID_CLAMP = AIC_CLUSTER_COUNT * (MAX_THREADS_PER_AIC / SIMT_THREAD_GROUP_SIZE);
 
 template <typename T>
 __simt_vf__ __aicore__ LAUNCH_BOUND(DEFAULT_SIMT_THREAD_NUM) inline void RreluWithNoiseFusedKernel(
@@ -33,10 +39,9 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(DEFAULT_SIMT_THREAD_NUM) inline void RreluWi
     uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
     PhiloxAlgParsInit(key, counter, seed, kernelOffset);
 
-    constexpr uint32_t unroll = 4;
     uint64_t idx = blockIdx.x * blockDim.x + threadIdx.x;
-    uint64_t repeatTime = (outputSize + totalThreads * unroll - 1) / (totalThreads * unroll);
-    const uint64_t elemStride = totalThreads * unroll;
+    uint64_t repeatTime = (outputSize + totalThreads * SIMT_STEP - 1) / (totalThreads * SIMT_STEP);
+    const uint64_t elemStride = totalThreads * SIMT_STEP;
 
     for (uint64_t linearIndex = idx; linearIndex < totalThreads; linearIndex += blockDim.x * gridDim.x) {
         uint32_t counterTmp[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
@@ -45,10 +50,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(DEFAULT_SIMT_THREAD_NUM) inline void RreluWi
 
         for (uint64_t loopIdx = 0; loopIdx < repeatTime; loopIdx++) {
             const uint64_t elemBase = linearIndex + loopIdx * elemStride;
-            const uint64_t elemIdx[unroll] = {elemBase, elemBase + totalThreads, elemBase + 2 * totalThreads,
-                                              elemBase + 3 * totalThreads};
-            T xValue[unroll] = {};
-            for (uint32_t iStep = 0; iStep < unroll; iStep++) {
+            const uint64_t elemIdx[SIMT_STEP] = {elemBase, elemBase + totalThreads, elemBase + 2 * totalThreads,
+                                                 elemBase + 3 * totalThreads};
+            T xValue[SIMT_STEP] = {};
+            for (uint32_t iStep = 0; iStep < SIMT_STEP; iStep++) {
                 xValue[iStep] = (elemIdx[iStep] < outputSize) ? xGm[elemIdx[iStep]] : xValue[iStep];
             }
 
@@ -56,7 +61,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(DEFAULT_SIMT_THREAD_NUM) inline void RreluWi
             PhiloxRandomSimt(key, counterTmp, results);
             SkipOne(counterTmp);
 
-            for (uint32_t iStep = 0; iStep < unroll; iStep++) {
+            for (uint32_t iStep = 0; iStep < SIMT_STEP; iStep++) {
                 if (elemIdx[iStep] < outputSize) {
                     float randUniform = results[iStep] * RAND_2POW32_INV + RAND_2POW32_INV_HALF;
                     T r = static_cast<T>(randUniform);
@@ -78,35 +83,6 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(DEFAULT_SIMT_THREAD_NUM) inline void RreluWi
 }
 
 template <typename T>
-struct RreluWithNoiseFusedLauncher {
-    int64_t seed_;
-    int64_t realOffset_;
-    float lower_;
-    float upper_;
-    GM_ADDR xAddr_;
-    GM_ADDR yAddr_;
-    GM_ADDR noiseAddr_;
-
-    __aicore__ RreluWithNoiseFusedLauncher(int64_t seed, int64_t realOffset, float lower, float upper, GM_ADDR x,
-                                           GM_ADDR y, GM_ADDR noise)
-        : seed_(seed), realOffset_(realOffset), lower_(lower), upper_(upper), xAddr_(x), yAddr_(y), noiseAddr_(noise)
-    {}
-
-    __aicore__ inline void operator()(const ExecutionPolicyKernel& policy, int64_t gmOffset, int64_t kernelOffset,
-                                      int64_t numel, int64_t grid, int64_t totalThreads)
-    {
-        (void)policy;
-        (void)grid;
-        __gm__ T* xGm = (__gm__ T*)xAddr_ + gmOffset;
-        __gm__ T* yGm = (__gm__ T*)yAddr_ + gmOffset;
-        __gm__ T* noiseGm = (__gm__ T*)noiseAddr_ + gmOffset;
-        AscendC::Simt::VF_CALL<RreluWithNoiseFusedKernel<T>>(
-            AscendC::Simt::Dim3(DEFAULT_SIMT_THREAD_NUM), xGm, yGm, noiseGm, kernelOffset + realOffset_, seed_,
-            static_cast<uint64_t>(numel), static_cast<uint64_t>(totalThreads), lower_, upper_ - lower_);
-    }
-};
-
-template <typename T>
 __aicore__ inline void Process(GM_ADDR x, GM_ADDR seed, GM_ADDR offset, GM_ADDR y, GM_ADDR noise,
                                const RandomUnifiedSimtTilingDataStruct* __restrict tilingData)
 {
@@ -120,8 +96,19 @@ __aicore__ inline void Process(GM_ADDR x, GM_ADDR seed, GM_ADDR offset, GM_ADDR 
     const float lower = tilingData->fromFp32;
     const float upper = tilingData->toFp32;
 
-    RreluWithNoiseFusedLauncher<T> launcher(realSeed, realOffset, lower, upper, x, y, noise);
-    ProcessWithSplitBlocks(tilingData, launcher);
+    const uint64_t numel = static_cast<uint64_t>(tilingData->outputSize);
+    uint64_t grid = (numel + SIMT_THREAD_GROUP_SIZE - 1) / SIMT_THREAD_GROUP_SIZE;
+    if (grid < 1) {
+        grid = 1;
+    }
+    if (grid > GRID_CLAMP) {
+        grid = GRID_CLAMP;
+    }
+    const uint64_t totalThreads = grid * SIMT_THREAD_GROUP_SIZE;
+
+    asc_vf_call<RreluWithNoiseFusedKernel<T>>(dim3(DEFAULT_SIMT_THREAD_NUM), (__gm__ T*)x, (__gm__ T*)y,
+                                              (__gm__ T*)noise, realOffset, realSeed, numel, totalThreads, lower,
+                                              upper - lower);
 }
 
 } // namespace RreluWithNoise
