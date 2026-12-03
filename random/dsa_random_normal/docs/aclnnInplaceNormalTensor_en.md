@@ -31,7 +31,7 @@ Fills the tensor with elements from a normal distribution parameterized by mean 
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call "aclnnInplaceNormalTensorGetWorkspaceSize" to obtain the workspace size required for computation and the executor that includes calculation of the operator, and then call "aclnnInplaceNormalTensor" to perform the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
   const aclTensor* selfRef,
   float            mean,
@@ -43,7 +43,7 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNormalTensor(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -268,7 +268,7 @@ aclnnStatus aclnnInplaceNormalTensor(
 
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -338,13 +338,13 @@ int main() {
   std::vector<int64_t> selfShape = {2, 2};
   std::vector<int64_t> seedShape = {1};
   std::vector<int64_t> offsetShape = {1};
-  float mean = 2.;
-  float std = 1.;
+  float mean = 2.;  // Mean of the normal distribution.
+  float std = 1.;  // Nonnegative standard deviation.
   void* seedDeviceAddr = nullptr;
   aclTensor* seed = nullptr;
   void* offsetDeviceAddr = nullptr;
   aclTensor* offset = nullptr;
-  int64_t offset2 = 100;
+  int64_t offset2 = 100;  // Scalar offset; added to offsetTensor value 392, giving 492.
   void* selfDeviceAddr = nullptr;
   aclTensor* selfRef = nullptr;
   std::vector<float> selfHostData = {0.0, 0.0, 0.0, 0.0};
@@ -391,7 +391,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Change it based on the API definition.
+  // 6. Release aclTensor objects.
   aclDestroyTensor(selfRef);
   aclDestroyTensor(seed);
   aclDestroyTensor(offset);

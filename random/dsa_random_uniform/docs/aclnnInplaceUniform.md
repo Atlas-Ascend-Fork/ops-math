@@ -23,13 +23,13 @@
 
 ## 功能说明
 
-生成[from, to)区间内离散均匀分布的随机数，并将其填充到selfRef张量中。(该接口的BOOL类型已废弃，如需使用，建议采用aclnnBernoulli或者aclnnInplaceBernoulli接口)
+生成[from, to)区间内均匀分布的随机数，并将其填充到selfRef张量中。(该接口的BOOL类型已废弃，如需使用，建议采用aclnnBernoulli或者aclnnInplaceBernoulli接口)
 
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnInplaceUniformGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnInplaceUniform”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
   const aclTensor*      selfRef,
   double                from,
@@ -40,7 +40,7 @@ aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
   aclOpExecutor**       executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceUniform(
   void*                 workspace,
   uint64_t              workspaceSize,
@@ -87,7 +87,7 @@ aclnnStatus aclnnInplaceUniform(
     <tr>
       <td>from（double）</td>
       <td>输入</td>
-      <td>进行离散均匀分布取值的左边界。</td>
+      <td>进行均匀分布取值的左边界。</td>
       <td>from的值需要在selfRef的数据类型取值范围内，from的取值需要小于等于to。</td>
       <td>DOUBLE</td>
       <td>-</td>
@@ -97,7 +97,7 @@ aclnnStatus aclnnInplaceUniform(
     <tr>
       <td>to（double）</td>
       <td>输入</td>
-      <td>进行离散均匀分布取值的右边界。</td>
+      <td>进行均匀分布取值的右边界。</td>
       <td>to的值需要在selfRef的数据类型取值范围内。</td>
       <td>DOUBLE</td>
       <td>-</td>
@@ -236,7 +236,7 @@ aclnnStatus aclnnInplaceUniform(
 
 <!-- npu="950" id8 -->
 - <term>Ascend 950PR&950DT系列产品</term>：
-  - 通过aclnnSetPytorchRandom设置对标PyTorch模式时，offset必须为4的倍数。
+  - 通过aclnnSetPyTorchRandom设置对标PyTorch模式时，offset必须为4的倍数。
   - from和to的值不能超出self数据类型的表示范围。
   - to - from的值不能超出selfRef数据类型的表示范围。
 
@@ -246,7 +246,7 @@ aclnnStatus aclnnInplaceUniform(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include "acl/acl.h"
 #include "aclnnop/aclnn_uniform.h"
 #include <iostream>
@@ -338,7 +338,7 @@ int main() {
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
     // 调用aclnnInplaceUniform第二段接口
     ret = aclnnInplaceUniform(workspaceAddr, workspaceSize, executor, stream);
@@ -356,7 +356,7 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+    // 6. 释放aclTensor
     aclDestroyTensor(selfRef);
 
     // 7. 释放device资源，需要根据具体API的接口定义修改

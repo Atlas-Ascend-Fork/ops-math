@@ -29,7 +29,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnDropoutGenMaskGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnDropoutGenMask”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutGenMaskGetWorkspaceSize(
   const aclIntArray*  shape,
   double              prob,
@@ -40,7 +40,7 @@ aclnnStatus aclnnDropoutGenMaskGetWorkspaceSize(
   aclOpExecutor**     executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutGenMask(
   void*               workspace,
   uint64_t            workspaceSize,
@@ -77,7 +77,7 @@ aclnnStatus aclnnDropoutGenMask(
     <tr>
       <td>shape（aclIntArray*）</td>
       <td>输入</td>
-      <td>表示待处理的数据量。</td>
+      <td>待生成mask的数据形状，由各维度大小组成。N为这些维度大小的乘积。</td>
       <td>数组元素个数为1-8。</td>
       <td>INT32、INT64</td>
       <td>-</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnDropoutGenMask(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出的tensor，bit类型并使用UINT8类型存储的mask数据。</td>
-      <td>shape需要为(align(input的元素个数, 128)/8)。</td>
+      <td>out的shape应为一维[align(N, 128)/8]，其中N为shape各维度大小的乘积。</td>
       <td>UINT8</td>
       <td>ND</td>
       <td>1</td>
@@ -239,7 +239,7 @@ aclnnStatus aclnnDropoutGenMask(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```c++
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -351,7 +351,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %u\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6. 释放aclTensor
   aclDestroyTensor(maskOut);
 
   // 7. 释放Device资源，需要根据具体API的接口定义修改

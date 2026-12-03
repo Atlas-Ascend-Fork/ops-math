@@ -29,7 +29,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnInplaceRandomTensorGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnInplaceRandomTensor”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
   const aclTensor* selfRef,
   int64_t          from,
@@ -41,7 +41,7 @@ aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceRandomTensor(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -248,7 +248,7 @@ aclnnStatus aclnnInplaceRandomTensor(
 
 <!-- npu="950" id7 -->
 - <term>Ascend 950PR&950DT系列产品</term>：
-  - 通过aclnnSetPytorchRandom设置对标PyTorch模式时，offset必须为4的倍数。
+  - 通过aclnnSetPyTorchRandom设置对标PyTorch模式时，offset必须为4的倍数。
   - from必须小于to，且from/to-1指定范围不可超出selfRef数据类型的范围。
 
 <!-- end id7 -->
@@ -257,7 +257,7 @@ aclnnStatus aclnnInplaceRandomTensor(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -382,7 +382,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6. 释放aclTensor
   aclDestroyTensor(self);
   aclDestroyTensor(seed);
   aclDestroyTensor(offset);

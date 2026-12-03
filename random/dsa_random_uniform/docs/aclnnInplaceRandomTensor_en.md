@@ -31,7 +31,7 @@ Fills the selfRef tensor with numbers sampled from a discrete uniform distributi
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnInplaceRandomTensorGetWorkspaceSize" API to obtain the workspace size required for computation and the executor containing the operator computation process, and then call the "aclnnInplaceRandomTensor" API to perform the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
   const aclTensor* selfRef,
   int64_t          from,
@@ -43,7 +43,7 @@ aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceRandomTensor(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -250,7 +250,7 @@ aclnnStatus aclnnInplaceRandomTensor(
 
 <!-- npu="950" id7 -->
 - <term>Ascend 950PR&950DT products</term>:
-  - When the PyTorch-aligned mode is set through aclnnSetPytorchRandom, offset must be a multiple of 4.
+  - When the PyTorch-aligned mode is set through aclnnSetPyTorchRandom, offset must be a multiple of 4.
   - from must be less than to, and the range specified by from/to-1 must not exceed the range of the self data type.
 
 <!-- end id7 -->
@@ -259,7 +259,7 @@ aclnnStatus aclnnInplaceRandomTensor(
 
 Sample code is as follows for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -384,7 +384,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify based on the specific API definition.
+  // 6. Release aclTensor objects.
   aclDestroyTensor(self);
   aclDestroyTensor(seed);
   aclDestroyTensor(offset);

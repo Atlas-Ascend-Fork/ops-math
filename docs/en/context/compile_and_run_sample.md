@@ -119,7 +119,7 @@ This chapter uses as an example the case where the development and running envir
 
         Taking the running result of the Abs operator as an example, the result after running is as follows:
 
-        ```bash
+        ```output
         result[0] is: 1.000000
         result[1] is: 1.000000
         result[2] is: 1.000000
@@ -133,7 +133,7 @@ This chapter uses as an example the case where the development and running envir
         If an error is reported and the expected result is not obtained, call the aclGetRecentErrMsg API to obtain detailed error information.
         The following is an example of obtaining error information when a call to aclnnAbsGetWorkspaceSize fails:
 
-        ```bash
+        ```cpp
         // self is nullptr
         ret = aclnnAbsGetWorkspaceSize(self, out, &workspaceSize, &executor);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAbsGetWorkspaceSize failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
@@ -141,7 +141,7 @@ This chapter uses as an example the case where the development and running envir
 
         The following is an example of obtaining error information for the preceding null pointer construction problem:
 
-        ```bash
+        ```output
         aclnnAbsGetWorkspaceSize failed. ERROR: 161001
         [ERROR msg][PID:xxxx] xxx(timestamp) AclNN_Parameter_Error(EZ1001): Expected a value of type [aclTensor] for argument [self] but instead found nullptr.
         ```

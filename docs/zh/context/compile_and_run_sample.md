@@ -117,7 +117,7 @@
 
         以Abs算子的运行结果为例，运行后的结果示例如下：
 
-        ```bash
+        ```output
         result[0] is: 1.000000
         result[1] is: 1.000000
         result[2] is: 1.000000
@@ -131,7 +131,7 @@
         若执行结果报错，未出现预期结果，可以使用aclGetRecentErrMsg接口获取报错具体信息。
         调用aclnnAbsGetWorkspaceSize报错获取异常信息示例如下：
 
-        ```bash
+        ```cpp
         // self is nullptr
         ret = aclnnAbsGetWorkspaceSize(self, out, &workspaceSize, &executor);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAbsGetWorkspaceSize failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
@@ -139,7 +139,7 @@
 
         上述构造空指针问题获取报错信息示例如下：
 
-        ```bash
+        ```output
         aclnnAbsGetWorkspaceSize failed. ERROR: 161001
         [ERROR msg][PID:xxxx] xxx(timestamp) AclNN_Parameter_Error(EZ1001): Expected a value of type [aclTensor] for argument [self] but instead found nullptr.
         ```

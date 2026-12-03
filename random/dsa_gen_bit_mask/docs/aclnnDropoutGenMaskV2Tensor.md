@@ -29,7 +29,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnDropoutGenMaskV2TensorGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnDropoutGenMaskV2Tensor”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutGenMaskV2TensorGetWorkspaceSize(
   const aclIntArray*  shape,
   double              prob,
@@ -42,7 +42,7 @@ aclnnStatus aclnnDropoutGenMaskV2TensorGetWorkspaceSize(
   aclOpExecutor**     executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutGenMaskV2Tensor(
   void*               workspace,
   uint64_t            workspaceSize,
@@ -79,7 +79,7 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
     <tr>
       <td>shape（aclIntArray*）</td>
       <td>输入</td>
-      <td>表示输入元素的个数，对应输出tensor的shape计算公式中的input的元素个数。</td>
+      <td>待生成mask的数据形状，由各维度大小组成。N为这些维度大小的乘积。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
     <tr>
       <td>probDataType（aclDataType）</td>
       <td>输入</td>
-      <td>表示输入张量的数据类型。</td>
+      <td>表示概率prob参与计算时使用的数据类型。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>-</td>
@@ -143,7 +143,7 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
       <td>-</td>
       <td>UINT8</td>
       <td>ND</td>
-      <td>shape需要为(align(input的元素个数,128)/8)。</td>
+      <td>out的shape应为一维[align(N, 128)/8]，其中N为shape各维度大小的乘积。</td>
       <td>√</td>
     </tr>
     <tr>
@@ -257,7 +257,7 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```c++
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -330,32 +330,26 @@ int main() {
   std::vector<int64_t> seedShape = {1};
   std::vector<int64_t> offsetShape = {1};
   std::vector<int64_t> outShape = {16};
-  void* selfDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
-  aclTensor* self = nullptr;
   aclTensor* out = nullptr;
   void* seedDeviceAddr = nullptr;
-  aclTensor* seed = nullptr;
+  aclTensor* seedTensor = nullptr;
   void* offsetDeviceAddr = nullptr;
-  aclTensor* offset = nullptr;
-  int64_t offset2 = 102;
-  std::vector<float> selfHostData = {0, 0, 0, 0};
+  aclTensor* offsetTensor = nullptr;
+  int64_t offset = 100;
   std::vector<uint8_t> outHostData(16, 0);
   std::vector<int64_t> seedHostData = {0};
-   std::vector<int64_t> offsetHostData = {392};
+  std::vector<int64_t> offsetHostData = {392};
 
   double p = 0.5;
   aclDataType probDataType = aclDataType::ACL_FLOAT;
 
   aclIntArray* shapeArray = aclCreateIntArray(selfShape.data(), 2);
-  // 创建self aclTensor
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建seed aclTensor
-  ret = CreateAclTensor(seedHostData, seedShape, &seedDeviceAddr, aclDataType::ACL_INT64, &seed);
+  ret = CreateAclTensor(seedHostData, seedShape, &seedDeviceAddr, aclDataType::ACL_INT64, &seedTensor);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建offset aclTensor
-  ret = CreateAclTensor(offsetHostData, offsetShape, &offsetDeviceAddr, aclDataType::ACL_INT64, &offset);
+  ret = CreateAclTensor(offsetHostData, offsetShape, &offsetDeviceAddr, aclDataType::ACL_INT64, &offsetTensor);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_UINT8, &out);
@@ -365,7 +359,7 @@ int main() {
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnDropoutGenMaskV2Tensor第一段接口
-  ret = aclnnDropoutGenMaskV2TensorGetWorkspaceSize(shapeArray, p, seed, offset, offset2, probDataType, out, &workspaceSize,
+  ret = aclnnDropoutGenMaskV2TensorGetWorkspaceSize(shapeArray, p, seedTensor, offsetTensor, offset, probDataType, out, &workspaceSize,
                                               &executor);
   CHECK_RET(ret == ACL_SUCCESS,
             LOG_PRINT("aclnnDropoutGenMaskV2TensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
@@ -392,14 +386,13 @@ int main() {
     LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
-  aclDestroyTensor(self);
-  aclDestroyTensor(seed);
-  aclDestroyTensor(offset);
+  // 6. 释放aclTensor
+  aclDestroyTensor(seedTensor);
+  aclDestroyTensor(offsetTensor);
   aclDestroyTensor(out);
+  aclDestroyIntArray(shapeArray);
 
   // 7. 释放Device资源，需要根据具体API的接口定义修改
-  aclrtFree(selfDeviceAddr);
   aclrtFree(seedDeviceAddr);
   aclrtFree(offsetDeviceAddr);
   aclrtFree(outDeviceAddr);

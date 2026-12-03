@@ -25,21 +25,25 @@
 
 ## Function
 
-- Description: During training, randomly sets elements in the input to zero with probability prob, and amplifies the output by a factor of 1/(1-prob). If the corresponding bit in mask is 1, the corresponding element in the input is amplified. If the bit in mask is 0, the corresponding element in self is set to zero. In particular, if prob is 0, the elements of self remain unchanged; if prob is 1, all elements are set to 0.
+- Description: During training, applies the supplied mask to self. For 0<prob<1, a mask bit of 0 sets the corresponding output element to zero, and a bit of 1 multiplies it by 1/(1-prob). In particular, prob=0 returns self unchanged and prob=1 returns all zeros; mask bits are ignored in both cases.
 
 - Formula:
   $$
   out_i=\begin{cases}
-  0,&\text { with probability }prob \\
-  \frac{1}{1-prob}self_i, &\text { with probability }1-prob
+  self_i,&prob=0 \\
+  0,&prob=1 \\
+  0,&0<prob<1,\ m_i=0 \\
+  \frac{self_i}{1-prob},&0<prob<1,\ m_i=1
   \end{cases}
   $$
+
+Here, $m_i$ is the mask bit corresponding to element $i$.
 
 ## Function Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnDropoutDoMaskGetWorkspaceSize" to obtain the workspace size required for computation and the executor that contains the computation process of the operator, and then call "aclnnDropoutDoMask" to execute the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutDoMaskGetWorkspaceSize(
   const aclTensor* self,
   const aclTensor* mask,
@@ -49,7 +53,7 @@ aclnnStatus aclnnDropoutDoMaskGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutDoMask(
   void          *workspace,
   uint64_t       workspaceSize,
@@ -241,7 +245,7 @@ aclnnStatus aclnnDropoutDoMask(
 
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -324,10 +328,7 @@ int main() {
   std::vector<uint8_t> maskOutHostData(16, 0);
 
   double p = 0.5;
-  int64_t seed = 1234;
-  int64_t offset = 0;
 
-  aclIntArray* shapeArray = aclCreateIntArray(selfShape.data(), 2);
   // Create the self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -366,7 +367,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition.
+  // 6. Release aclTensor objects.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
   aclDestroyTensor(maskOut);

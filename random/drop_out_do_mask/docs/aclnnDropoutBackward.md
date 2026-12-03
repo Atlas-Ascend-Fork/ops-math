@@ -23,21 +23,25 @@
 
 ## 功能说明
 
-- 接口功能：训练过程中，根据mask中对应比特位的值，将输入中的元素置零，并按照scale放大或者置零。若mask对应比特位为1，则gradOutput相应的元素放大。若mask中比特位为0，则gradOutput相应的元素置零。特别地，若scale为0，则将所有元素置为0；若scale为1，则不改变gradOutput的元素。建议与aclnnDropoutGenMask或者aclnnDropoutGenMaskV2组合使用。
+- 接口功能：训练过程中，根据传入mask的对应比特位对gradOutput进行缩放。当scale不为0或1时，mask比特位为0则对应输出元素置零，为1则对应元素乘以scale。特别地，scale为0时输出全零，scale为1时输出等于gradOutput；这两种情况下均不使用mask的比特位。建议与aclnnDropoutGenMask或者aclnnDropoutGenMaskV2组合使用。
 
 - 计算公式：
   $$
   out_i=\begin{cases}
-  0,&\text { with probability }1-1/scale \\
-  scale * self_i, &\text { with probability }1/scale
+  0,&scale=0 \\
+  gradOutput_i,&scale=1 \\
+  0,&scale\notin\{0,1\},\ m_i=0 \\
+  scale\cdot gradOutput_i,&scale\notin\{0,1\},\ m_i=1
   \end{cases}
   $$
+
+其中，$m_i$为mask中与第$i$个元素对应的比特位。
 
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnDropoutBackwardGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnDropoutBackward”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutBackwardGetWorkspaceSize(
   const aclTensor* gradOutput,
   const aclTensor* mask,
@@ -47,7 +51,7 @@ aclnnStatus aclnnDropoutBackwardGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutBackward(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -243,7 +247,7 @@ aclnnStatus aclnnDropoutBackward(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -367,7 +371,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6. 释放aclTensor
   aclDestroyTensor(gradOutput);
   aclDestroyTensor(mask);
   aclDestroyTensor(out);

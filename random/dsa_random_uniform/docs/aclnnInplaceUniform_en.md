@@ -25,13 +25,13 @@
 
 ## Function
 
-Generates random numbers from a discrete uniform distribution over the interval [from, to) and fills them into the selfRef tensor. (The BOOL type of this API is deprecated. If needed, use the aclnnBernoulli or aclnnInplaceBernoulli API instead.)
+Generates random numbers from a uniform distribution over the interval [from, to) and fills them into the selfRef tensor. (The BOOL type of this API is deprecated. If needed, use the aclnnBernoulli or aclnnInplaceBernoulli API instead.)
 
 ## Function Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnInplaceUniformGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor that contains the computation process of the operator, and then call "aclnnInplaceUniform" to perform the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
   const aclTensor*      selfRef,
   double                from,
@@ -42,7 +42,7 @@ aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
   aclOpExecutor**       executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceUniform(
   void*                 workspace,
   uint64_t              workspaceSize,
@@ -89,7 +89,7 @@ aclnnStatus aclnnInplaceUniform(
     <tr>
       <td class="tg-0pky">from (double)</td>
       <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Left boundary of the discrete uniform distribution.</td>
+      <td class="tg-0pky">Left boundary of the uniform distribution.</td>
       <td class="tg-0pky">The value of from must be within the value range of the data type of selfRef, and from must be less than or equal to to.</td>
       <td class="tg-0pky">DOUBLE</td>
       <td class="tg-0pky">-</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnInplaceUniform(
     <tr>
       <td class="tg-0lax">to (double)</td>
       <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Right boundary for sampling values in the discrete uniform distribution.</td>
+      <td class="tg-0lax">Right boundary for sampling values in the uniform distribution.</td>
       <td class="tg-0lax">The value of to must be within the value range of the data type of selfRef.</td>
       <td class="tg-0lax">DOUBLE</td>
       <td class="tg-0lax">-</td>
@@ -238,9 +238,9 @@ aclnnStatus aclnnInplaceUniform(
 
 <!-- npu="950" id8 -->
 - <term>Ascend 950PR&950DT products</term>:
-  - When the PyTorch-aligned mode is set through aclnnSetPytorchRandom, offset must be a multiple of 4.
-  - The values of from and to cannot exceed the representable range of the self data type.
-  - The value of to - from cannot exceed the representable range of the self data type.
+  - When the PyTorch-aligned mode is set through aclnnSetPyTorchRandom, offset must be a multiple of 4.
+  - The values of from and to cannot exceed the representable range of the selfRef data type.
+  - The value of to - from cannot exceed the representable range of the selfRef data type.
 
 <!-- end id8 -->
 
@@ -248,7 +248,7 @@ aclnnStatus aclnnInplaceUniform(
 
 The sample code is for reference only. For details about how to compile and run it, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include "acl/acl.h"
 #include "aclnnop/aclnn_uniform.h"
 #include <iostream>
@@ -340,7 +340,7 @@ int main() {
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
     // Call the second-phase API of aclnnInplaceUniform.
     ret = aclnnInplaceUniform(workspaceAddr, workspaceSize, executor, stream);
@@ -358,7 +358,7 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release the aclTensor and aclScalar. Modify the code based on the specific API definition.
+    // 6. Release aclTensor objects.
     aclDestroyTensor(selfRef);
 
     // 7. Release device resources. Modify based on the specific API definition.

@@ -23,21 +23,25 @@
 
 ## 功能说明
 
-- 接口功能：训练过程中，按照概率prob随机将输入中的元素置零，并将输出按照1/(1-prob)的比例放大。若mask对应比特位为1，则self中相应的元素放大；若mask中比特位为0，则self相应的元素置零。特别地，若prob为0，则不改变self的元素；若prob为1，则将所有元素置为0。
+- 接口功能：训练过程中，根据传入mask的对应比特位处理self。当0<prob<1时，mask比特位为0则对应输出元素置零，为1则对应元素乘以1/(1-prob)。特别地，prob为0时输出等于self，prob为1时输出全零；这两种情况下均不使用mask的比特位。
 
 - 计算公式：
   $$
   out_i=\begin{cases}
-  0,&\text { with probability }prob \\
-  \frac{1}{1-prob}self_i, &\text { with probability }1-prob
+  self_i,&prob=0 \\
+  0,&prob=1 \\
+  0,&0<prob<1,\ m_i=0 \\
+  \frac{self_i}{1-prob},&0<prob<1,\ m_i=1
   \end{cases}
   $$
+
+其中，$m_i$为mask中与第$i$个元素对应的比特位。
 
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnDropoutDoMaskGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnDropoutDoMask”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutDoMaskGetWorkspaceSize(
   const aclTensor* self,
   const aclTensor* mask,
@@ -47,7 +51,7 @@ aclnnStatus aclnnDropoutDoMaskGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutDoMask(
   void          *workspace,
   uint64_t       workspaceSize,
@@ -239,7 +243,7 @@ aclnnStatus aclnnDropoutDoMask(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -322,10 +326,7 @@ int main() {
   std::vector<uint8_t> maskOutHostData(16, 0);
 
   double p = 0.5;
-  int64_t seed = 1234;
-  int64_t offset = 0;
 
-  aclIntArray* shapeArray = aclCreateIntArray(selfShape.data(), 2);
   // 创建self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -364,7 +365,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6. 释放aclTensor
   aclDestroyTensor(self);
   aclDestroyTensor(out);
   aclDestroyTensor(maskOut);

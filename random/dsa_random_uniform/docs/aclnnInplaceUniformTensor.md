@@ -23,13 +23,13 @@
 
 ## 功能说明
 
-生成[from, to)区间内离散均匀分布的随机数，并将其填充到selfRef张量中。（该接口的BOOL类型已废弃，如需使用，建议采用aclnnBernoulli或者aclnnInplaceBernoulli接口）
+生成[from, to)区间内均匀分布的随机数，并将其填充到selfRef张量中。（该接口的BOOL类型已废弃，如需使用，建议采用aclnnBernoulli或者aclnnInplaceBernoulli接口）
 
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnInplaceUniformTensorGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnInplaceUniformTensor”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
   const aclTensor* selfRef,
   double           from,
@@ -41,7 +41,7 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceUniformTensor(
   void*             workspace,
   uint64_t          workspaceSize,
@@ -88,7 +88,7 @@ aclnnStatus aclnnInplaceUniformTensor(
     <tr>
       <td>from</td>
       <td>输入</td>
-      <td>进行离散均匀分布取值的左边界。</td>
+      <td>进行均匀分布取值的左边界。</td>
       <td>from的值需要在selfRef的数据类型取值范围内，from的取值需要小于等于to。</td>
       <td>DOUBLE</td>
       <td>-</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnInplaceUniformTensor(
     <tr>
       <td>to</td>
       <td>输入</td>
-      <td>进行离散均匀分布取值的右边界。</td>
+      <td>进行均匀分布取值的右边界。</td>
       <td>to的值需要在selfRef的数据类型取值范围内。</td>
       <td>DOUBLE</td>
       <td>-</td>
@@ -253,7 +253,7 @@ aclnnStatus aclnnInplaceUniformTensor(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include "acl/acl.h"
 #include "aclnnop/aclnn_uniform.h"
 #include <iostream>
@@ -330,22 +330,22 @@ int main() {
     void* selfRefDeviceAddr = nullptr;
     aclTensor* selfRef = nullptr;
     void* seedDeviceAddr = nullptr;
-    aclTensor* seed = nullptr;
+    aclTensor* seedTensor = nullptr;
     void* offsetDeviceAddr = nullptr;
-    aclTensor* offset = nullptr;
-    int64_t offset2 = 100;
+    aclTensor* offsetTensor = nullptr;
+    uint64_t offset = 100;
     std::vector<float> selfRefHostData = {0, 0, 0, 0};
-    std::vector<int64_t> seedHostData = {0};
-    std::vector<int64_t> offsetHostData = {392};
+    std::vector<uint64_t> seedHostData = {0};
+    std::vector<uint64_t> offsetHostData = {392};
 
     // 创建selfRef aclTensor
     ret = CreateAclTensor(selfRefHostData, selfRefShape, &selfRefDeviceAddr, aclDataType::ACL_FLOAT, &selfRef);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建seed aclTensor
-    ret = CreateAclTensor(seedHostData, seedShape, &seedDeviceAddr, aclDataType::ACL_INT64, &seed);
+    ret = CreateAclTensor(seedHostData, seedShape, &seedDeviceAddr, aclDataType::ACL_UINT64, &seedTensor);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建offset aclTensor
-    ret = CreateAclTensor(offsetHostData, offsetShape, &offsetDeviceAddr, aclDataType::ACL_INT64, &offset);
+    ret = CreateAclTensor(offsetHostData, offsetShape, &offsetDeviceAddr, aclDataType::ACL_UINT64, &offsetTensor);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     double from = 2.4;
@@ -353,8 +353,8 @@ int main() {
     // 3. 调用CANN算子库API，需要修改为具体的API
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-    // 调用aclnnInplaceUniform第一段接口
-    ret = aclnnInplaceUniformTensorGetWorkspaceSize(selfRef, from, to, seed, offset, offset2, &workspaceSize, &executor);
+    // 调用aclnnInplaceUniformTensor第一段接口
+    ret = aclnnInplaceUniformTensorGetWorkspaceSize(selfRef, from, to, seedTensor, offsetTensor, offset, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceUniformTensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;
@@ -378,10 +378,10 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+    // 6. 释放aclTensor
     aclDestroyTensor(selfRef);
-    aclDestroyTensor(seed);
-    aclDestroyTensor(offset);
+    aclDestroyTensor(seedTensor);
+    aclDestroyTensor(offsetTensor);
 
     // 7. 释放device资源，需要根据具体API的接口定义修改
     aclrtFree(selfRefDeviceAddr);

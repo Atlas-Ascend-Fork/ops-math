@@ -31,7 +31,7 @@ During training, generates a mask with probability prob for zeroing elements.
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnDropoutGenMaskV2GetWorkspaceSize" first to obtain the workspace size required for computation and the executor containing the computation process, and then call "aclnnDropoutGenMaskV2" to perform computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutGenMaskV2GetWorkspaceSize(
   const aclIntArray*  shape,
   double              prob,
@@ -43,7 +43,7 @@ aclnnStatus aclnnDropoutGenMaskV2GetWorkspaceSize(
   aclOpExecutor**     executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutGenMaskV2(
   void*               workspace,
   uint64_t            workspaceSize,
@@ -80,7 +80,7 @@ aclnnStatus aclnnDropoutGenMaskV2(
     <tr>
       <td class="tg-0pky">shape (aclIntArray*)</td>
       <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Indicates the amount of data to be processed.</td>
+      <td class="tg-0pky">Sizes of the dimensions of the data to be masked. Let N be the product of these sizes.</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -131,7 +131,7 @@ aclnnStatus aclnnDropoutGenMaskV2(
       <td class="tg-0pky">out (aclTensor*)</td>
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">Output tensor. Mask data of bit type, stored in UINT8 format.</td>
-      <td class="tg-0pky">The shape must be (align(number of elements in input,128)/8).</td>
+      <td class="tg-0pky">The shape of out must be [align(N, 128)/8], where N is the product of the dimensions in shape.</td>
       <td class="tg-0pky">UINT8</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">1</td>
@@ -252,7 +252,7 @@ aclnnStatus aclnnDropoutGenMaskV2(
 
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```c++
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -367,8 +367,9 @@ int main() {
     LOG_PRINT("result[%ld] is: %u\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition.
+  // 6. Release aclTensor objects.
   aclDestroyTensor(out);
+  aclDestroyIntArray(shapeArray);
 
   // 7. Release Device resources. Modify the code based on the specific API definition.
   aclrtFree(outDeviceAddr);

@@ -78,7 +78,7 @@ aclnnStatus aclnnDropoutGenMaskV2(
     <tr>
       <td>shape（aclIntArray*）</td>
       <td>输入</td>
-      <td>表示待处理输入数据的形状，其元素个数为待生成mask的元素总数，输出out的shape需为align(该元素个数,128)/8。</td>
+      <td>待生成mask的数据形状，由各维度大小组成。N为这些维度大小的乘积。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnDropoutGenMaskV2(
     <tr>
       <td>probDataType（aclDataType）</td>
       <td>输入</td>
-      <td>表示输入张量的数据类型。</td>
+      <td>表示概率prob参与计算时使用的数据类型。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>-</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnDropoutGenMaskV2(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出的tensor，bit类型并使用UINT8类型存储的mask数据。</td>
-      <td>shape需要为(align(input的元素个数,128)/8)。</td>
+      <td>out的shape应为一维[align(N, 128)/8]，其中N为shape各维度大小的乘积。</td>
       <td>UINT8</td>
       <td>ND</td>
       <td>1</td>
@@ -250,7 +250,7 @@ aclnnStatus aclnnDropoutGenMaskV2(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```c++
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -365,8 +365,9 @@ int main() {
     LOG_PRINT("result[%ld] is: %u\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6. 释放aclTensor
   aclDestroyTensor(out);
+  aclDestroyIntArray(shapeArray);
 
   // 7. 释放Device资源，需要根据具体API的接口定义修改
   aclrtFree(outDeviceAddr);

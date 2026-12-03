@@ -31,7 +31,7 @@ During training, generates a mask with probability prob for zeroing elements.
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnDropoutGenMaskV2TensorGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnDropoutGenMaskV2Tensor" API to perform the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutGenMaskV2TensorGetWorkspaceSize(
   const aclIntArray*  shape,
   double              prob,
@@ -44,7 +44,7 @@ aclnnStatus aclnnDropoutGenMaskV2TensorGetWorkspaceSize(
   aclOpExecutor**     executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutGenMaskV2Tensor(
   void*               workspace,
   uint64_t            workspaceSize,
@@ -81,7 +81,7 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
     <tr>
       <td class="tg-0pky">shape (aclIntArray*)</td>
       <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Number of input elements, corresponding to the number of elements of input in the shape calculation formula of the output tensor.</td>
+      <td class="tg-0pky">Sizes of the dimensions of the data to be masked. Let N be the product of these sizes.</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -131,7 +131,7 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
     <tr>
       <td class="tg-0lax">probDataType (aclDataType)</td>
       <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Data type of the input tensor.</td>
+      <td class="tg-0lax">Data type used to compute with the probability prob.</td>
       <td class="tg-0lax">-</td>
       <td class="tg-0lax">FLOAT, FLOAT16, BFLOAT16</td>
       <td class="tg-0lax">-</td>
@@ -145,7 +145,7 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">UINT8</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">The shape must be (align(number of elements in input,128)/8).</td>
+      <td class="tg-0pky">The shape of out must be [align(N, 128)/8], where N is the product of the dimensions in shape.</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
@@ -259,7 +259,7 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
 
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```c++
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -332,32 +332,26 @@ int main() {
   std::vector<int64_t> seedShape = {1};
   std::vector<int64_t> offsetShape = {1};
   std::vector<int64_t> outShape = {16};
-  void* selfDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
-  aclTensor* self = nullptr;
   aclTensor* out = nullptr;
   void* seedDeviceAddr = nullptr;
-  aclTensor* seed = nullptr;
+  aclTensor* seedTensor = nullptr;
   void* offsetDeviceAddr = nullptr;
-  aclTensor* offset = nullptr;
-  int64_t offset2 = 102;
-  std::vector<float> selfHostData = {0, 0, 0, 0};
+  aclTensor* offsetTensor = nullptr;
+  int64_t offset = 100;
   std::vector<uint8_t> outHostData(16, 0);
   std::vector<int64_t> seedHostData = {0};
-   std::vector<int64_t> offsetHostData = {392};
+  std::vector<int64_t> offsetHostData = {392};
 
   double p = 0.5;
   aclDataType probDataType = aclDataType::ACL_FLOAT;
 
   aclIntArray* shapeArray = aclCreateIntArray(selfShape.data(), 2);
-  // Create the self aclTensor.
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
+  // Create the seedTensor aclTensor.
+  ret = CreateAclTensor(seedHostData, seedShape, &seedDeviceAddr, aclDataType::ACL_INT64, &seedTensor);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the seed aclTensor.
-  ret = CreateAclTensor(seedHostData, seedShape, &seedDeviceAddr, aclDataType::ACL_INT64, &seed);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the offset aclTensor.
-  ret = CreateAclTensor(offsetHostData, offsetShape, &offsetDeviceAddr, aclDataType::ACL_INT64, &offset);
+  // Create the offsetTensor aclTensor.
+  ret = CreateAclTensor(offsetHostData, offsetShape, &offsetDeviceAddr, aclDataType::ACL_INT64, &offsetTensor);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_UINT8, &out);
@@ -367,7 +361,7 @@ int main() {
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnDropoutGenMaskV2Tensor.
-  ret = aclnnDropoutGenMaskV2TensorGetWorkspaceSize(shapeArray, p, seed, offset, offset2, probDataType, out, &workspaceSize,
+  ret = aclnnDropoutGenMaskV2TensorGetWorkspaceSize(shapeArray, p, seedTensor, offsetTensor, offset, probDataType, out, &workspaceSize,
                                               &executor);
   CHECK_RET(ret == ACL_SUCCESS,
             LOG_PRINT("aclnnDropoutGenMaskV2TensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
@@ -394,14 +388,13 @@ int main() {
     LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor and aclScalar. Modify the code based on the specific API definition.
-  aclDestroyTensor(self);
-  aclDestroyTensor(seed);
-  aclDestroyTensor(offset);
+  // 6. Release aclTensor objects.
+  aclDestroyTensor(seedTensor);
+  aclDestroyTensor(offsetTensor);
   aclDestroyTensor(out);
+  aclDestroyIntArray(shapeArray);
 
   // 7. Release Device resources. Modify the code based on the specific API definition.
-  aclrtFree(selfDeviceAddr);
   aclrtFree(seedDeviceAddr);
   aclrtFree(offsetDeviceAddr);
   aclrtFree(outDeviceAddr);

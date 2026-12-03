@@ -25,13 +25,13 @@
 
 ## Function
 
-Generates random numbers from a discrete uniform distribution over the interval [from, to) and fills them into the selfRef tensor. (The BOOL type of this API is deprecated. If needed, use the aclnnBernoulli or aclnnInplaceBernoulli API instead.)
+Generates random numbers from a uniform distribution over the interval [from, to) and fills them into the selfRef tensor. (The BOOL type of this API is deprecated. If needed, use the aclnnBernoulli or aclnnInplaceBernoulli API instead.)
 
 ## Function Prototype
 
 Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md). Call the "aclnnInplaceUniformTensorGetWorkspaceSize" API first to obtain the workspace size required for the computation and the executor containing the operator computation process, and then call the "aclnnInplaceUniformTensor" API to execute the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
   const aclTensor* selfRef,
   double           from,
@@ -43,7 +43,7 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceUniformTensor(
   void*             workspace,
   uint64_t          workspaceSize,
@@ -90,7 +90,7 @@ aclnnStatus aclnnInplaceUniformTensor(
     <tr>
       <td>from</td>
       <td>Input</td>
-      <td>Left boundary for sampling from the discrete uniform distribution.</td>
+      <td>Left boundary for sampling from the uniform distribution.</td>
       <td>The value of from must be within the value range of the selfRef data type, and from must be less than or equal to to.</td>
       <td>DOUBLE</td>
       <td>-</td>
@@ -100,7 +100,7 @@ aclnnStatus aclnnInplaceUniformTensor(
     <tr>
       <td>to</td>
       <td>Input</td>
-      <td>Right boundary for sampling values in a discrete uniform distribution.</td>
+      <td>Right boundary for sampling values in a uniform distribution.</td>
       <td>The value of to must be within the value range of the selfRef data type.</td>
       <td>DOUBLE</td>
       <td>-</td>
@@ -245,9 +245,9 @@ aclnnStatus aclnnInplaceUniformTensor(
 
 <!-- npu="950" id7 -->
 - <term>Ascend 950PR&950DT products</term>:
-  - When the PyTorch-aligned mode is set through aclnnSetPytorchRandom, the values of offset and offsetTensor must be multiples of 4.
-  - The values of from and to must not exceed the value range of the self data type.
-  - The value of to - from must not exceed the value range of the self data type.
+  - When the PyTorch-aligned mode is set through aclnnSetPyTorchRandom, the values of offset and offsetTensor must be multiples of 4.
+  - The values of from and to must not exceed the value range of the selfRef data type.
+  - The value of to - from must not exceed the value range of the selfRef data type.
 
 <!-- end id7 -->
 
@@ -255,7 +255,7 @@ aclnnStatus aclnnInplaceUniformTensor(
 
 The following sample code is for reference only. For details about how to compile and run the sample, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include "acl/acl.h"
 #include "aclnnop/aclnn_uniform.h"
 #include <iostream>
@@ -332,22 +332,22 @@ int main() {
     void* selfRefDeviceAddr = nullptr;
     aclTensor* selfRef = nullptr;
     void* seedDeviceAddr = nullptr;
-    aclTensor* seed = nullptr;
+    aclTensor* seedTensor = nullptr;
     void* offsetDeviceAddr = nullptr;
-    aclTensor* offset = nullptr;
-    int64_t offset2 = 100;
+    aclTensor* offsetTensor = nullptr;
+    uint64_t offset = 100;
     std::vector<float> selfRefHostData = {0, 0, 0, 0};
-    std::vector<int64_t> seedHostData = {0};
-    std::vector<int64_t> offsetHostData = {392};
+    std::vector<uint64_t> seedHostData = {0};
+    std::vector<uint64_t> offsetHostData = {392};
 
     // Create the selfRef aclTensor.
     ret = CreateAclTensor(selfRefHostData, selfRefShape, &selfRefDeviceAddr, aclDataType::ACL_FLOAT, &selfRef);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the seed aclTensor.
-    ret = CreateAclTensor(seedHostData, seedShape, &seedDeviceAddr, aclDataType::ACL_INT64, &seed);
+    // Create the seedTensor aclTensor.
+    ret = CreateAclTensor(seedHostData, seedShape, &seedDeviceAddr, aclDataType::ACL_UINT64, &seedTensor);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the offset aclTensor.
-    ret = CreateAclTensor(offsetHostData, offsetShape, &offsetDeviceAddr, aclDataType::ACL_INT64, &offset);
+    // Create the offsetTensor aclTensor.
+    ret = CreateAclTensor(offsetHostData, offsetShape, &offsetDeviceAddr, aclDataType::ACL_UINT64, &offsetTensor);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     double from = 2.4;
@@ -355,8 +355,8 @@ int main() {
     // 3. Call the CANN operator library API. Replace it with the actual API.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-    // Call the first-phase API aclnnInplaceUniform.
-    ret = aclnnInplaceUniformTensorGetWorkspaceSize(selfRef, from, to, seed, offset, offset2, &workspaceSize, &executor);
+    // Call the first-phase API aclnnInplaceUniformTensor.
+    ret = aclnnInplaceUniformTensorGetWorkspaceSize(selfRef, from, to, seedTensor, offsetTensor, offset, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceUniformTensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // Allocate device memory based on the workspaceSize computed by the first-phase API.
     void* workspaceAddr = nullptr;
@@ -380,10 +380,10 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
+    // 6. Release aclTensor objects.
     aclDestroyTensor(selfRef);
-    aclDestroyTensor(seed);
-    aclDestroyTensor(offset);
+    aclDestroyTensor(seedTensor);
+    aclDestroyTensor(offsetTensor);
 
     // 7. Release device resources. Modify it according to the specific API definition.
     aclrtFree(selfRefDeviceAddr);

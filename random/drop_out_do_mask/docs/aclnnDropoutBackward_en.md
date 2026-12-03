@@ -25,21 +25,25 @@
 
 ## Function
 
-- Description: During training, based on the value of the corresponding bit in the mask, elements in the input are set to zero and scaled up or zeroed according to scale. If the corresponding bit in the mask is 1, the corresponding element in gradOutput is scaled up. If the bit in the mask is 0, the corresponding element in gradOutput is set to zero. In particular, if scale is 0, all elements are set to 0; if scale is 1, the elements of gradOutput remain unchanged. It is recommended to use this API in combination with aclnnDropoutGenMask or aclnnDropoutGenMaskV2.
+- Description: During training, scales gradOutput according to the supplied mask. For scale other than 0 or 1, a mask bit of 0 sets the corresponding output element to zero, and a bit of 1 multiplies it by scale. In particular, scale=0 returns all zeros and scale=1 returns gradOutput unchanged; mask bits are ignored in both cases. It is recommended to use this API with aclnnDropoutGenMask or aclnnDropoutGenMaskV2.
 
 - Formula:
   $$
   out_i=\begin{cases}
-  0,&\text { with probability }1-1/scale \\
-  scale * self_i, &\text { with probability }1/scale
+  0,&scale=0 \\
+  gradOutput_i,&scale=1 \\
+  0,&scale\notin\{0,1\},\ m_i=0 \\
+  scale\cdot gradOutput_i,&scale\notin\{0,1\},\ m_i=1
   \end{cases}
   $$
+
+Here, $m_i$ is the mask bit corresponding to element $i$.
 
 ## Function Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnDropoutBackwardGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the computation process, and then call the "aclnnDropoutBackward" API to perform the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutBackwardGetWorkspaceSize(
   const aclTensor* gradOutput,
   const aclTensor* mask,
@@ -49,7 +53,7 @@ aclnnStatus aclnnDropoutBackwardGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutBackward(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -245,7 +249,7 @@ aclnnStatus aclnnDropoutBackward(
 
 The following sample code is for reference only. For details about how to compile and run the code, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -369,7 +373,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar, and modify the code based on the specific API definition.
+  // 6. Release aclTensor objects.
   aclDestroyTensor(gradOutput);
   aclDestroyTensor(mask);
   aclDestroyTensor(out);

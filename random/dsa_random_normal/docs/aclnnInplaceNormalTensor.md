@@ -29,7 +29,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnInplaceNormalTensorGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnInplaceNormalTensor”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
   const aclTensor* selfRef,
   float            mean,
@@ -41,7 +41,7 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNormalTensor(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -266,7 +266,7 @@ aclnnStatus aclnnInplaceNormalTensor(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -336,13 +336,13 @@ int main() {
   std::vector<int64_t> selfShape = {2, 2};
   std::vector<int64_t> seedShape = {1};
   std::vector<int64_t> offsetShape = {1};
-  float mean = 2.;
-  float std = 1.;
+  float mean = 2.;  // 正态分布的均值。
+  float std = 1.;  // 标准差，必须大于等于0。
   void* seedDeviceAddr = nullptr;
   aclTensor* seed = nullptr;
   void* offsetDeviceAddr = nullptr;
   aclTensor* offset = nullptr;
-  int64_t offset2 = 100;
+  int64_t offset2 = 100;  // 标量偏移量，与offsetTensor的392累加后为492。
   void* selfDeviceAddr = nullptr;
   aclTensor* selfRef = nullptr;
   std::vector<float> selfHostData = {0.0, 0.0, 0.0, 0.0};
@@ -389,7 +389,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6. 释放aclTensor
   aclDestroyTensor(selfRef);
   aclDestroyTensor(seed);
   aclDestroyTensor(offset);

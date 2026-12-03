@@ -31,7 +31,7 @@ Fills the tensor with elements drawn from a normal distribution parameterized by
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must call the "aclnnInplaceNormalGetWorkspaceSize" API first to obtain the workspace size required for the computation and the executor containing the operator computation process, and then call the "aclnnInplaceNormal" API to perform the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNormalGetWorkspaceSize(
   const aclTensor*    selfRef,
   float               mean,
@@ -42,7 +42,7 @@ aclnnStatus aclnnInplaceNormalGetWorkspaceSize(
   aclOpExecutor**     executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNormal(
   void*               workspace,
   uint64_t            workspaceSize,
@@ -251,7 +251,7 @@ aclnnStatus aclnnInplaceNormal(
 
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -361,7 +361,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition
+  // 6. Release aclTensor objects.
   aclDestroyTensor(selfRef);
 
   // 7. Release Device resources. Modify the code based on the specific API definition
