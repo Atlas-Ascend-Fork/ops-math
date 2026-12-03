@@ -104,7 +104,7 @@ aclnnStatus aclnnXLogYScalarSelf(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>out in the formula.</td>
-      <td><ul><li>The shape is the same as that of other.</li></ul></td>
+      <td><ul><li>The shape is the same as that of other.</li><li>The computation result is written to out after data type conversion, where the conversion source is the computed data type deduced from self and other (results deduced as integer, Boolean, or DOUBLE types are computed as FLOAT). Whether data types other than those listed are available depends on the Cast support for that conversion path; an error is returned if the type is not supported. For the supported scope, see <a href="../../cast/docs/aclnnCast_en.md" target="_blank">aclnnCast</a>.</li></ul></td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
