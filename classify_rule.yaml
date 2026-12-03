@@ -558,6 +558,7 @@ VC1@ops-math:
         - ops/ops-math/math/masked_scale/
         - ops/ops-math/math/neg/
         - ops/ops-math/math/reciprocal/
+        - ops/ops-math/math/reduce_std_with_mean/
         - ops/ops-math/math/round/
         - ops/ops-math/math/rsqrt/
         - ops/ops-math/math/rsqrt_grad/
@@ -611,6 +612,8 @@ VC1@ops-math:
         - ops/ops-math/math/neg/tests
         - ops/ops-math/math/reciprocal/examples/
         - ops/ops-math/math/reciprocal/tests/
+        - ops/ops-math/math/reduce_std_with_mean/examples/
+        - ops/ops-math/math/reduce_std_with_mean/tests/
         - ops/ops-math/math/round/examples/
         - ops/ops-math/math/round/tests/
         - ops/ops-math/math/rsqrt/examples/
@@ -699,9 +702,7 @@ VC2@ops-math:
         - ops/ops-math/math/reduce_log_sum_exp/
         - ops/ops-math/math/reduce_mean/op_host/
         - ops/ops-math/math/reduce_std/
-        - ops/ops-math/math/reduce_std_v2_update/
         - ops/ops-math/math/reduce_std_v2/
-        - ops/ops-math/math/reduce_std_with_mean/
         - ops/ops-math/math/reduce_var/
         - ops/ops-math/math/square_sum_v1/
         - ops/ops-math/math/zero_op/
@@ -765,12 +766,8 @@ VC2@ops-math:
         - ops/ops-math/math/reduce_mean/examples/
         - ops/ops-math/math/reduce_mean/tests/
         - ops/ops-math/math/reduce_std/tests/
-        - ops/ops-math/math/reduce_std_v2_update/examples/
-        - ops/ops-math/math/reduce_std_v2_update/tests/
         - ops/ops-math/math/reduce_std_v2/examples/
         - ops/ops-math/math/reduce_std_v2/tests/
-        - ops/ops-math/math/reduce_std_with_mean/examples/
-        - ops/ops-math/math/reduce_std_with_mean/tests/
         - ops/ops-math/math/reduce_var/examples/
         - ops/ops-math/math/reduce_var/tests/
         - ops/ops-math/math/square_sum_v1/examples/
@@ -1314,11 +1311,14 @@ VC6@ops-math:
 VC7@ops-math:
   src:
     release:
-      style: null
+      style:
+        - ops/ops-math/math/reduce_std_v2_update/
       opensource_style: null
       kernel_style: null
     unrelease:
-      test_code: null
+      test_code:
+        - ops/ops-math/math/reduce_std_v2_update/examples/
+        - ops/ops-math/math/reduce_std_v2_update/tests/
       non_delivery: null
       open_source: null
 
