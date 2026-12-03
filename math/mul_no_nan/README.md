@@ -46,7 +46,7 @@
       <td>x1</td>
       <td>输入</td>
       <td>公式中的乘法输入张量x1。</td>
-      <td>FLOAT16、FLOAT、INT32、BFLOAT16</td>
+      <td>FLOAT16、FLOAT、INT32、BFLOAT16、DOUBLE</td>
       <td>ND</td>
     </tr>
     <tr>

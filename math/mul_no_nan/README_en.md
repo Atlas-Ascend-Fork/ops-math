@@ -48,7 +48,7 @@ English | [简体中文](./README.md)
       <td>x1</td>
       <td>Input</td>
       <td>Multiplication input tensor x1 in the formula.</td>
-      <td>FLOAT16, FLOAT, INT32, BFLOAT16</td>
+      <td>FLOAT16, FLOAT, INT32, BFLOAT16, DOUBLE</td>
       <td>ND</td>
     </tr>
     <tr>
