@@ -280,6 +280,9 @@ aclnnStatus aclnnSlice(
 - dim取值范围为[-self.dim(), self.dim() - 1]，超出范围返回161002。
 - step必须为正整数，step小于或等于0时返回161002。
 - out的数据类型必须与self一致；out的shape必须与功能说明中公式推导出的shape一致，当start大于或等于end时对应轴长度为0（空切片合法，此时out在该轴的长度必须为0）。
+<!-- npu="A3,910b" id8 -->
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：self和out的数据类型不支持FLOAT4_E2M1、FLOAT4_E1M2、HIFLOAT4、HIFLOAT4_SCALE。传入上述类型时，直接返回561103。
+<!-- end id8 -->
 - start/end允许为负值，负值按对应轴长度归一化（加上dim_size）；归一化后超出[0, dim_size]的取值按边界截断，越界不报错；若end小于start，则该轴为空切片。
 - 当self或out为空Tensor（numel为0）时不执行计算，直接返回成功。
 
