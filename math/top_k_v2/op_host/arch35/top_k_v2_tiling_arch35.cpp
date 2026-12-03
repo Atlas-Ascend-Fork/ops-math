@@ -23,7 +23,6 @@
 
 #include <algorithm>
 #include <limits>
-#include <map>
 #include <string>
 #include <vector>
 
@@ -1340,7 +1339,7 @@ ge::graphStatus FillTopkNonLastSmallAxisTilingData(gert::TilingContext* context,
     context->SetLocalMemorySize(computeInfo.ubSizePlatForm);
     context->SetScheduleMode(1);
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    userWorkSpaceSize[0] = sysWorkSpaceSize;
+    userWorkSpaceSize[0] = 0;
     topkTilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(topkTilingData.GetDataSize());
     OP_LOGI(context->GetNodeName(),
@@ -1516,7 +1515,7 @@ static bool FinalizeTopKSmallAxisContext(gert::TilingContext* context, TopKV2Til
     context->SetScheduleMode(1);
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, userWorkSpaceSize);
-    userWorkSpaceSize[0] = sysWorkSpaceSize;
+    userWorkSpaceSize[0] = 0;
     topkTilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(topkTilingData.GetDataSize());
     OP_LOGI(context->GetNodeName(),
@@ -1648,7 +1647,7 @@ static bool FillTopKDirectTiling(gert::TilingContext* context, TopKV2TilingDataS
     if (workspace == nullptr) {
         return false;
     }
-    workspace[0] = sysWorkSpaceSize;
+    workspace[0] = 0;
     topkTilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(topkTilingData.GetDataSize());
     return true;
@@ -2066,7 +2065,7 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
 
     // set userWorkSpaceSize
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    userWorkSpaceSize[0] = usrSize + sysWorkSpaceSize;
+    userWorkSpaceSize[0] = usrSize;
     OP_LOGI("[TopKV2Tiling]", "total WorkSpace Size is : %lu", userWorkSpaceSize[0]);
     context->SetLocalMemorySize(ubSizePlatForm);
     context->SetScheduleMode(1);
@@ -2083,7 +2082,7 @@ ge::graphStatus TilingPrepareForTopKV2(gert::TilingParseContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, platInfo);
     platform_ascendc::PlatformAscendC ascendPlatform(platInfo);
     tilingCompileInfo->coreNum = ascendPlatform.GetCoreNumAiv();
-    sysWorkSpaceSize = ascendPlatform.GetLibApiWorkSpaceSize();
+    sysWorkSpaceSize = 0;
     OP_CHECK_IF(tilingCompileInfo->coreNum <= 0,
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum",
                                                       std::to_string(tilingCompileInfo->coreNum).c_str(),

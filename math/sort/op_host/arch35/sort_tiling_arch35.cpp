@@ -15,10 +15,11 @@
 #include "sort_tiling_arch35.h"
 
 #include <algorithm>
-#include <iostream>
 #include <limits>
 #include <string>
+#include <vector>
 
+#include "graph/utils/type_utils.h"
 #include "log/log.h"
 #include "platform/platform_info.h"
 #include "register/op_impl_registry.h"
@@ -323,7 +324,7 @@ ge::graphStatus SetAxisOneCopyTiling(gert::TilingContext* context, SortKthTileIn
     sortTileInfo.tmpUbSize = 0;
 
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    userWorkSpaceSize[0] = WORK_SPACE_SIZE;
+    userWorkSpaceSize[0] = 0;
     OP_LOGI("AxisOneCopyTiling", "totalElems %lu, copyElemsPerLoop %u, loopTimes %u, coreNumNeed %u", totalElems,
             sortTileInfo.keyParams0, sortTileInfo.keyParams1, coreNumNeed);
     return ge::GRAPH_SUCCESS;
@@ -352,7 +353,7 @@ void FillSmallAxisBatched(gert::TilingContext* context, SortKthTileInfo& sortTil
     sortTileInfo.coreNumNeed = plan.blockDim;
     sortTileInfo.tmpUbSize = plan.tmpUbSize;
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    userWorkSpaceSize[0] = WORK_SPACE_SIZE;
+    userWorkSpaceSize[0] = 0;
 }
 
 // Compute per-row UB footprint for merge-sort multi-core kernel, then derive
@@ -395,7 +396,7 @@ ge::graphStatus SetRadixOneCoreTiling(gert::TilingContext* context, SortKthTileI
     }
     sortTileInfo.unsortedDimParallel = sortTileInfo.coreNumNeed;
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    userWorkSpaceSize[0] = WORK_SPACE_SIZE;
+    userWorkSpaceSize[0] = 0;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -697,7 +698,7 @@ bool ApplyNonLastSmallAxisResult(gert::TilingContext* context, SortKthTileInfo& 
         OP_LOGE(context->GetNodeName(), "get workspace size pointer failed");
         return false;
     }
-    userWorkSpaceSize[0] = WORK_SPACE_SIZE;
+    userWorkSpaceSize[0] = 0;
     OP_LOGI(context->GetNodeName(),
             "non-last small-axis no-transpose selected axis=%ld inner=%ld outer=%ld innerChunk=%u tileCount=%lu "
             "activeCore=%u peakUb=%lu usableUb=%lu",

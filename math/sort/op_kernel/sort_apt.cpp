@@ -83,13 +83,14 @@ __aicore__ inline void LaunchMergeSortRoute(GM_ADDR mergeInput, GM_ADDR mergeVal
 }
 
 template <uint64_t schId, uint64_t isInt32, uint64_t isDescend>
-__global__ __aicore__ void sort(GM_ADDR input, GM_ADDR sortedValues, GM_ADDR sortedIndices, GM_ADDR workBuffer,
+__global__ __aicore__ void sort(GM_ADDR input, GM_ADDR sortedValues, GM_ADDR sortedIndices, GM_ADDR sortWorkspace,
                                 GM_ADDR tilingAddress)
 {
     REGISTER_TILING_DEFAULT(SortRegBaseTilingData);
     GET_TILING_DATA_WITH_STRUCT(SortRegBaseTilingData, sortTilingData, tilingAddress);
 
-    GM_ADDR sortWorkspace = AscendC::GetUserWorkspace(workBuffer);
+    sortWorkspace = GetSysWorkSpacePtr();
+
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     KERNEL_TASK_TYPE(SORT_RADIX_MORE_CORE_INT64_ASCENDING_TILING_KEY, KERNEL_TYPE_MIX_AIV_1_0);
     KERNEL_TASK_TYPE(SORT_RADIX_MORE_CORE_INT64_DESCENDING_TILING_KEY, KERNEL_TYPE_MIX_AIV_1_0);
