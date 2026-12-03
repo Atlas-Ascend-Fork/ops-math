@@ -87,8 +87,8 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>gradOutput (aclTensor*)</td>
       <td>Input</td>
       <td>Gradient data input during backward propagation.</td>
-      <td>The number of shape dimensions must be consistent with self and gradInput. The shape must be consistent with the output of circular_pad2d forward propagation.</td>
-      <td>The shape must be consistent with the output of circular_pad2d forward propagation.</td>
+      <td>The number of shape dimensions must be consistent with self and gradInput. When non-empty, the shape must match the circular_pad2d forward output (including leading dims). When empty, leading dims are not checked; the last two dims must still equal self dims plus padding, and gradInput is filled with zeros on the empty path.</td>
+      <td>Same as self</td>
       <td>ND</td>
       <td>The dimension is consistent with self.</td>
       <td>√</td>
@@ -185,7 +185,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>The value in padding is greater than or equal to the dimension size of self.</td>
     </tr>
     <tr>
-      <td>The shape of gradOutput must be the same as the output of circular_pad2d forward propagation.</td>
+      <td>When gradOutput is non-empty, its shape does not match the circular_pad2d forward output (including leading dims); or the last two dims are not equal to the corresponding self dims plus padding (checked for both empty and non-empty).</td>
     </tr>
     <tr>
       <td rowspan="1">ACLNN_ERR_INNER_NULLPTR</td>

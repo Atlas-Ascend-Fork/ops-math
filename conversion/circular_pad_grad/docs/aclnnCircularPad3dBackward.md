@@ -77,7 +77,7 @@ aclnnStatus aclnnCircularPad3dBackward(
       <td>gradOutput（aclTensor*）</td>
       <td>输入</td>
       <td>反向时输入的梯度数据。</td>
-      <td>shape维度与self和gradInput一致，shape需要与circular_pad3d正向传播的output一致。</td>
+      <td>shape维度与self和gradInput一致。非空时，shape需与circular_pad3d正向传播的output一致（含前导维）；为空时不校验前导维，末三维仍需满足self对应维度加padding，走空路径将gradInput置零。</td>
       <td>与self一致</td>
       <td>ND</td>
       <td>维度与self保持一致</td>
@@ -175,7 +175,7 @@ aclnnStatus aclnnCircularPad3dBackward(
       <td>padding内的数值大于等于self的维度大小。</td>
     </tr>
     <tr>
-      <td>gradOutput的shape需要与circular_pad3d正向传播的output一致。</td>
+      <td>gradOutput非空时，shape与circular_pad3d正向传播的output不一致（含前导维）；或末三维不等于self对应维度加padding（空/非空均校验末三维）。</td>
     </tr>
     <tr>
       <td rowspan="1">ACLNN_ERR_INNER_NULLPTR</td>
