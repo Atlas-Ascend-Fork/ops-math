@@ -1,5 +1,5 @@
 /**
-* Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -51,6 +51,9 @@ __aicore__ inline void CumsumCoreSsOnewaySs<DataType, PromoteDataType, CoreInner
     initData.reverse = td_->reverse;
     initData.ubBufferSize = td_->xBufSize;
     coreInnerHandler_.BaseInit(x, y, workspace, initData);
+    if constexpr (!IsSameType<DataType, PromoteDataType>::value) {
+        this->InitPromotedWorkspace(workspace);
+    }
 }
 
 template <typename DataType, typename PromoteDataType, typename CoreInnerHandler>
@@ -90,10 +93,30 @@ __aicore__ inline void CumsumCoreSsOnewaySs<DataType, PromoteDataType, CoreInner
 
         coreInnerHandler_.BaseProcessPre(processData);
         coreInnerHandler_.BaseProcess();
-        coreInnerHandler_.BaseCopyOut();
+        if constexpr (IsSameType<DataType, PromoteDataType>::value) {
+            coreInnerHandler_.BaseCopyOut();
+        } else {
+            coreInnerHandler_.FinalizeChunkProcess();
+            int32_t nFactor = coreInnerHandler_.GetChunkNFactor();
+            this->SavePromotedChunkEnd(coreInnerHandler_.GetChunkEndTensor(), nFactor, this->blockIdx_);
+        }
     }
 
-    CumsumCoreSklansky<DataType, PromoteDataType>::Process();
+    if constexpr (IsSameType<DataType, PromoteDataType>::value) {
+        CumsumCoreSklansky<DataType, PromoteDataType>::Process();
+    } else {
+        this->SyncPromotedChunks();
+        if (this->blockIdx_ < td_->realCoreNum) {
+            int32_t rIndex = this->blockIdx_ / td_->nBorrow % td_->rBorrow;
+            if (rIndex > 0) {
+                int32_t groupFirstSlot = this->blockIdx_ - rIndex * td_->nBorrow;
+                LocalTensor<PromoteDataType> prefix = this->BuildPromotedPrefix(coreInnerHandler_.GetChunkNFactor(),
+                                                                                groupFirstSlot, rIndex, td_->nBorrow);
+                coreInnerHandler_.AddChunkPrefix(prefix);
+            }
+            coreInnerHandler_.BaseCopyOut();
+        }
+    }
 }
 
 } // namespace Cumsum

@@ -9,6 +9,7 @@
  */
 
 #include <iostream>
+#include <limits>
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
@@ -109,5 +110,91 @@ TEST_F(CumsumTiling, Cumsum_test_tiling_integer_empty_tensor)
             ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1U);
             EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
         }
+    }
+}
+
+namespace {
+gert::StorageShape MakeStorageShape(const std::vector<int64_t>& dimensions)
+{
+    gert::StorageShape shape;
+    auto& originShape = shape.MutableOriginShape();
+    auto& storageShape = shape.MutableStorageShape();
+    originShape.SetDimNum(dimensions.size());
+    storageShape.SetDimNum(dimensions.size());
+    for (size_t i = 0; i < dimensions.size(); ++i) {
+        originShape.SetDim(i, dimensions[i]);
+        storageShape.SetDim(i, dimensions[i]);
+    }
+    return shape;
+}
+
+TilingInfo RunCumsumTiling(const std::vector<int64_t>& shape, ge::DataType dtype, int32_t axis, bool exclusive = false,
+                           bool reverse = false, uint64_t sysWorkspaceSize = 0, bool expectSuccess = true)
+{
+    optiling::CumsumCompileInfo compileInfo = {64, 253952, 0, 0, 1, 1, 0, 32, 256, 256, sysWorkspaceSize};
+    std::vector<gert::TilingContextPara::TensorDescription> inputs = {
+        {MakeStorageShape(shape), dtype, ge::FORMAT_ND},
+        {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &axis},
+    };
+    std::vector<gert::TilingContextPara::TensorDescription> outputs = {
+        {MakeStorageShape(shape), dtype, ge::FORMAT_ND},
+    };
+    gert::TilingContextPara tilingContextPara(
+        "Cumsum", inputs, outputs,
+        {
+            gert::TilingContextPara::OpAttr("exclusive", Ops::Math::AnyValue::CreateFrom<bool>(exclusive)),
+            gert::TilingContextPara::OpAttr("reverse", Ops::Math::AnyValue::CreateFrom<bool>(reverse)),
+        },
+        &compileInfo);
+
+    TilingInfo tilingInfo;
+    EXPECT_EQ(ExecuteTiling(tilingContextPara, tilingInfo), expectSuccess);
+    return tilingInfo;
+}
+} // namespace
+
+TEST_F(CumsumTiling, Cumsum_fp16_long_r_uses_promoted_workspace)
+{
+    constexpr uint64_t sysWorkspaceSize = 16777216; // 16MB，镜像 GetLibApiWorkSpaceSize 真实量级
+    for (int64_t r : {4095, 8192, 16384, 65535}) {
+        SCOPED_TRACE("r=" + std::to_string(r));
+        TilingInfo tilingInfo = RunCumsumTiling({r}, ge::DT_FLOAT16, 0, false, false, sysWorkspaceSize);
+        EXPECT_TRUE(tilingInfo.tilingKey == 1101 || tilingInfo.tilingKey == 1102);
+        EXPECT_GT(tilingInfo.blockNum, 1U);
+        ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1U);
+        // sysWorkspace + userWorkspace 合并生效：总量须严格大于系统份额，且 256 对齐
+        EXPECT_GT(tilingInfo.workspaceSizes[0], sysWorkspaceSize);
+        EXPECT_EQ(tilingInfo.workspaceSizes[0] % 256U, 0U);
+    }
+}
+
+TEST_F(CumsumTiling, Cumsum_fp16_core_ss_oneway_n_borrow_uses_promoted_workspace)
+{
+    TilingInfo tilingInfo = RunCumsumTiling({4095, 128}, ge::DT_FLOAT16, 0, true, true);
+    EXPECT_EQ(tilingInfo.tilingKey, 1101U);
+    EXPECT_GT(tilingInfo.blockNum, 1U);
+    ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1U);
+    EXPECT_GT(tilingInfo.workspaceSizes[0], 0U);
+}
+
+TEST_F(CumsumTiling, Cumsum_fp16_promoted_workspace_size_overflow_rejected)
+{
+    constexpr uint64_t sysWorkspaceSize = std::numeric_limits<uint64_t>::max();
+    // sysWorkspace + userWorkspace 溢出校验：DoTiling 须整体失败拒绝（tilingInfo 失败哨兵不作断言）
+    RunCumsumTiling({8192}, ge::DT_FLOAT16, 0, false, false, sysWorkspaceSize, false);
+}
+
+TEST_F(CumsumTiling, Cumsum_fp32_core_ss_preserves_zero_workspace)
+{
+    // 逐档锚定实际路由（4095 单核 1002；8192/16384/65535 多核 1101/1102），
+    // 防止路由漂移后"零 workspace"断言退化为空转；fp32 在任何 key 下都不申请 promoted workspace
+    const std::vector<std::pair<int64_t, uint64_t>> rAndKeys = {
+        {4095, 1002}, {8192, 1101}, {16384, 1101}, {65535, 1102}};
+    for (const auto& rAndKey : rAndKeys) {
+        SCOPED_TRACE("r=" + std::to_string(rAndKey.first));
+        TilingInfo tilingInfo = RunCumsumTiling({rAndKey.first}, ge::DT_FLOAT, 0);
+        EXPECT_EQ(tilingInfo.tilingKey, rAndKey.second);
+        ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1U);
+        EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
     }
 }
