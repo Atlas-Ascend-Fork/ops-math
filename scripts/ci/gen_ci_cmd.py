@@ -430,7 +430,7 @@ def build_ut_commands(filepath, experimental=False, cann_3rd_lib_path=None):
         uts, op_socs = get_op_ut_types(op, files, experimental)
         # common 集中目录下的 onnx 插件框架算子（文件在 common/src/framework、common/tests/ut/framework）
         # 不含 op_host/op_api/... 路径，get_op_ut_types 检测不到 UT 类型；其 UT 为 framework 用例，随 ophost 跑。
-        # 仅对这类框架算子回退 ophost，避免影响普通算子（如仅改 CMakeLists 等非 UT 文件）的既有行为
+        # 这类框架算子仅需 ophost，其余未识别模块的算子级变更使用默认 UT 集合。
         if not uts and any(
             re.search(
                 rf"common/(?:src/framework|tests/ut/framework)/(?:test_)?{re.escape(op)}_onnx_plugin\.cpp$",
@@ -439,6 +439,9 @@ def build_ut_commands(filepath, experimental=False, cann_3rd_lib_path=None):
             for f in files
         ):
             uts = {"ophost"}
+
+        if not uts:
+            uts = DEFAULT_UTS.copy()
 
         # 该算子的 SOC 列表：默认 + 该算子检测到的 arch35
         op_socs_to_run = {DEFAULT_SOC} | op_socs
