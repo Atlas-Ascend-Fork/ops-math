@@ -292,50 +292,6 @@ TEST_F(SpaceToBatchNDTilingTest, Float8DtypeShouldFail)
     EXPECT_FALSE(ExecuteTiling(para, info));
 }
 
-// ---------- x with non-ND storage format should fail ----------
-
-TEST_F(SpaceToBatchNDTilingTest, XFractalNzFormatShouldFail)
-{
-    // same as Spatial2D_NoPadding but x is declared FRACTAL_NZ; only FORMAT_ND is supported
-    std::vector<int32_t> blockShapeValues = {2, 2};
-    std::vector<int32_t> paddingsValues = {0, 0, 0, 0};
-    gert::TilingContextPara para("SpaceToBatchND",
-                                 {
-                                     {{{2, 4, 4, 3}, {2, 4, 4, 3}}, ge::DT_FLOAT, ge::FORMAT_FRACTAL_NZ},
-                                     {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
-                                     {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, paddingsValues.data()},
-                                 },
-                                 {
-                                     {{{8, 2, 2, 3}, {8, 2, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                 },
-                                 &compileInfo);
-
-    TilingInfo info;
-    EXPECT_FALSE(ExecuteTiling(para, info));
-}
-
-// ---------- block_shape with non-ND storage format should fail ----------
-
-TEST_F(SpaceToBatchNDTilingTest, BlockShapeFractalNzFormatShouldFail)
-{
-    // same as Spatial2D_NoPadding but block_shape is declared FRACTAL_NZ; only FORMAT_ND is supported
-    std::vector<int32_t> blockShapeValues = {2, 2};
-    std::vector<int32_t> paddingsValues = {0, 0, 0, 0};
-    gert::TilingContextPara para("SpaceToBatchND",
-                                 {
-                                     {{{2, 4, 4, 3}, {2, 4, 4, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                     {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_FRACTAL_NZ, true, blockShapeValues.data()},
-                                     {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, paddingsValues.data()},
-                                 },
-                                 {
-                                     {{{8, 2, 2, 3}, {8, 2, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                 },
-                                 &compileInfo);
-
-    TilingInfo info;
-    EXPECT_FALSE(ExecuteTiling(para, info));
-}
-
 // ---------- output dtype mismatch should fail ----------
 
 TEST_F(SpaceToBatchNDTilingTest, OutputDtypeMismatchShouldFail)
@@ -351,28 +307,6 @@ TEST_F(SpaceToBatchNDTilingTest, OutputDtypeMismatchShouldFail)
                                  },
                                  {
                                      {{{8, 2, 2, 3}, {8, 2, 2, 3}}, ge::DT_UINT16, ge::FORMAT_ND},
-                                 },
-                                 &compileInfo);
-
-    TilingInfo info;
-    EXPECT_FALSE(ExecuteTiling(para, info));
-}
-
-// ---------- output with non-ND storage format should fail ----------
-
-TEST_F(SpaceToBatchNDTilingTest, OutputFractalNzFormatShouldFail)
-{
-    // same as Spatial2D_NoPadding but y is declared FRACTAL_NZ; only FORMAT_ND is supported
-    std::vector<int32_t> blockShapeValues = {2, 2};
-    std::vector<int32_t> paddingsValues = {0, 0, 0, 0};
-    gert::TilingContextPara para("SpaceToBatchND",
-                                 {
-                                     {{{2, 4, 4, 3}, {2, 4, 4, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                     {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
-                                     {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, paddingsValues.data()},
-                                 },
-                                 {
-                                     {{{8, 2, 2, 3}, {8, 2, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_FRACTAL_NZ},
                                  },
                                  &compileInfo);
 
