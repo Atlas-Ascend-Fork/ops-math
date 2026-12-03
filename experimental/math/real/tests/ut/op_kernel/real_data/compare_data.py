@@ -17,6 +17,7 @@ import os
 
 curr_dir = os.path.dirname(os.path.realpath(__file__))
 
+
 def compare_data(golden_file_lists, output_file_lists, d_type):
     if d_type == "float16":
         np_dtype = np.float16
@@ -31,18 +32,33 @@ def compare_data(golden_file_lists, output_file_lists, d_type):
     elif d_type == "complex128":
         np_dtype = np.float64  # complex128 的实部是 float64
     elif d_type == "int32":
-        np_dtype = np.float32
+        np_dtype = np.int32
     elif d_type == "bool":
         np_dtype = np.bool_
     else:
-        raise ValueError("d_type must in [float16, float32, float64, complex32, complex64, complex128, int32, bool]")
+        raise ValueError(
+            "d_type must in [float16, float32, float64, complex32, complex64, complex128, int32, bool]"
+        )
 
+    # 禁止空列表或文件数量不一致时静默返回 True 造成测试假绿
+    if not golden_file_lists or len(golden_file_lists) != len(output_file_lists):
+        print("FAILED! file list is empty or count mismatch.")
+        return False
     data_same = True
     for gold, out in zip(golden_file_lists, output_file_lists):
         tmp_out = np.fromfile(out, np_dtype)
         tmp_gold = np.fromfile(gold, np_dtype)
-        diff_res = np.isclose(tmp_out, tmp_gold, 0, 0, True)
-        diff_idx = np.where(diff_res != True)[0]
+        if tmp_out.shape != tmp_gold.shape or tmp_out.size == 0:
+            print("FAILED! shape mismatch or empty data.")
+            data_same = False
+            continue
+        # 整型与布尔类型直接比较相等，浮点类型关闭 equal_nan 防止双 NaN 误判通过
+        diff_res = (
+            (tmp_out == tmp_gold)
+            if d_type in ("int32", "bool")
+            else np.isclose(tmp_out, tmp_gold, 0, 0, False)
+        )
+        diff_idx = np.where(~diff_res)[0]
         if len(diff_idx) == 0:
             print("PASSED!")
         else:
@@ -52,10 +68,12 @@ def compare_data(golden_file_lists, output_file_lists, d_type):
             data_same = False
     return data_same
 
+
 def get_file_lists(dtype):
     golden_file_lists = sorted(glob.glob(curr_dir + "/*golden*.bin"))
     output_file_lists = sorted(glob.glob(curr_dir + "/*output*.bin"))
     return golden_file_lists, output_file_lists
+
 
 def process(d_type):
     golden_file_lists, output_file_lists = get_file_lists(d_type)
@@ -63,6 +81,7 @@ def process(d_type):
     print("compare result:", result)
     return result
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     ret = process(sys.argv[1])
     exit(0 if ret else 1)
