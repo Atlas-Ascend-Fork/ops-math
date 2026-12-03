@@ -108,9 +108,10 @@ static bool CheckDimValid(const aclTensor* self, const aclIntArray* dim)
         return true;
     }
     auto axes = (*dim)[0];
-    // dim指定的轴不能是空轴
-    if (selfViewShape.GetDim(axes) == 0) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected reduction dim %ld to have non-zero size, but check failed.", axes);
+    // dim指定的轴不能是空轴；负轴需要先归一化，避免直接作为size_t索引
+    const int64_t posDim = axes < 0 ? axes + selfDimNum : axes;
+    if (selfViewShape.GetDim(static_cast<size_t>(posDim)) == 0) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected reduction dim %ld to have non-zero size, but check failed.", posDim);
         return false;
     }
     return true;

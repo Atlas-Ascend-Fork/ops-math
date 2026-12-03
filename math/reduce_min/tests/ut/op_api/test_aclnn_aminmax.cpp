@@ -244,3 +244,83 @@ TEST_F(l2_aminmax_test, l2_aminmax_scalar_multi_dim)
     auto invalidUt = OP_API_UT(aclnnAminmax, INPUT(selfDesc, invalidDim, false), OUTPUT(minOutDesc, maxOutDesc));
     EXPECT_EQ(invalidUt.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
 }
+
+// 异常路径，负dim指向首轴且首轴为空
+TEST_F(l2_aminmax_test, l2_aminmax_empty_axis_neg_dim)
+{
+    auto selfDesc = TensorDesc({0, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto minOutDesc = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto maxOutDesc = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dim = IntArrayDesc(vector<int64_t>{-2});
+    bool keepDim = true;
+
+    auto ut = OP_API_UT(aclnnAminmax, INPUT(selfDesc, dim, keepDim), OUTPUT(minOutDesc, maxOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 异常路径，keepDim=false时负dim指向空轴仍被拒绝
+TEST_F(l2_aminmax_test, l2_aminmax_empty_axis_neg_dim_keepdim_false)
+{
+    auto selfDesc = TensorDesc({0, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto minOutDesc = TensorDesc({3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto maxOutDesc = TensorDesc({3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dim = IntArrayDesc(vector<int64_t>{-2});
+    bool keepDim = false;
+
+    auto ut = OP_API_UT(aclnnAminmax, INPUT(selfDesc, dim, keepDim), OUTPUT(minOutDesc, maxOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 异常路径，负dim指向末轴且末轴为空
+TEST_F(l2_aminmax_test, l2_aminmax_empty_axis_neg_dim_last)
+{
+    auto selfDesc = TensorDesc({3, 0}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto minOutDesc = TensorDesc({3, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto maxOutDesc = TensorDesc({3, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dim = IntArrayDesc(vector<int64_t>{-1});
+    bool keepDim = true;
+
+    auto ut = OP_API_UT(aclnnAminmax, INPUT(selfDesc, dim, keepDim), OUTPUT(minOutDesc, maxOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 正常路径，空输入但被归约轴非空时输出为空tensor
+TEST_F(l2_aminmax_test, l2_aminmax_empty_self_non_empty_reduction_axis)
+{
+    auto selfDesc = TensorDesc({0, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto minOutDesc = TensorDesc({0}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto maxOutDesc = TensorDesc({0}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dim = IntArrayDesc(vector<int64_t>{-1});
+    bool keepDim = false;
+
+    auto ut = OP_API_UT(aclnnAminmax, INPUT(selfDesc, dim, keepDim), OUTPUT(minOutDesc, maxOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+}
+
+// 正常路径，标量输入的负dim不触发空轴检查
+TEST_F(l2_aminmax_test, l2_aminmax_scalar_neg_dim1)
+{
+    auto selfDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto minOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto maxOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dim = IntArrayDesc(vector<int64_t>{-1});
+    bool keepDim = false;
+
+    auto ut = OP_API_UT(aclnnAminmax, INPUT(selfDesc, dim, keepDim), OUTPUT(minOutDesc, maxOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+}

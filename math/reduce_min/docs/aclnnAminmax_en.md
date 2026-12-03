@@ -191,7 +191,7 @@ aclrtStream    stream)
         <td>Any axis in dim is out of range.</td>
       </tr>
       <tr>
-        <td>dim contains one element and the shape of self along the dim axis is 0.</td>
+        <td>dim contains one element and the shape of self along the normalized dim axis is 0 (negative dims are converted to non-negative indices first).</td>
       </tr>
       <tr>
         <td>dim does not contain one element and self is an empty tensor.</td>

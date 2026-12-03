@@ -87,7 +87,7 @@ aclnnStatus aclnnAmin(
       <td>dim</td>
       <td>输入</td>
       <td>输入维度。</td>
-      <td>dim=[]表示归约全部维度。非空dim的范围为[-self.dim(), self.dim() - 1]，且元素不能重复。self为0维标量时，dim可以取-1、0或[]，输出shape为[]。self为空Tensor时，接口沿空Tensor路径返回，调用方不应依赖out内容。</td>
+      <td>dim=[]表示归约全部维度。非空dim的范围为[-self.dim(), self.dim() - 1]，且元素不能重复。self为0维标量时，dim可以取-1、0或[]，输出shape为[]。self为空Tensor时，仅当所有归约轴的长度均非0，接口才返回成功并产生空输出。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -178,7 +178,7 @@ aclnnStatus aclnnAmin(
       <td>dim数组中元素重复。</td>
     </tr>
     <tr>
-      <td>显式dim指定的归约轴size为0。dim=[]作用于空self时不执行该逐轴校验。</td>
+      <td>dim指定的归约轴size为0。dim=[]表示归约全部轴，此时任一轴的size为0均返回该错误码。</td>
     </tr>
   </tbody>
   </table>
@@ -232,7 +232,7 @@ aclnnStatus aclnnAmin(
 
 - 确定性计算：
   - aclnnAmin默认确定性实现。
-- `dim=[]`等价于归约全部维度。显式dim指定的归约轴长度为0时返回`ACLNN_ERR_PARAM_INVALID`（161002）；`dim=[]`作用于空self时会沿空Tensor路径返回，调用方不应依赖out内容。
+- `dim=[]`等价于归约全部维度。任一归约轴长度为0时返回`ACLNN_ERR_PARAM_INVALID`（161002）；空self中被归约轴均非0时返回成功，`out`为合法的空Tensor。
 - 当`self`为0维标量时，`dim`合法值为-1、0或[]，`out`的shape必须为[]。
 - 参数表中的ND为唯一支持的物理布局；本接口不单独校验format标记，不得依赖FRACTAL_NZ等非ND物理布局。
 

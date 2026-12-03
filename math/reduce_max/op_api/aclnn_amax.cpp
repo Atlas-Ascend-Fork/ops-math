@@ -135,6 +135,19 @@ static bool CheckDimValid(const aclTensor* self, const aclIntArray* dim)
         selfDimNum = 1;
         isScalar = true;
     }
+    // dim为空表示归约全部轴，需要先检查所有有效归约轴的长度
+    if (dim->Size() == 0) {
+        if (isScalar) {
+            return true;
+        }
+        for (size_t index = 0; index < selfViewShape.GetDimNum(); ++index) {
+            if (selfViewShape.GetDim(index) == 0) {
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected reduction dim %zu to have non-zero size.", index);
+                return false;
+            }
+        }
+        return true;
+    }
     // dim为负时需要转正校验
     bitset<MAX_MASK_LEN> dimMask = bitset<MAX_MASK_LEN>();
 

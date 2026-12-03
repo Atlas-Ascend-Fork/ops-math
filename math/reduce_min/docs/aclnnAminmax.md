@@ -189,7 +189,7 @@ aclrtStream    stream)
         <td>dim中任一元素超出范围。</td>
       </tr>
       <tr>
-        <td>dim个数等于1且self中该dim轴对应的shape为0。</td>
+        <td>dim个数等于1且self中归一化后的dim轴对应shape为0（负dim先转换为非负索引）。</td>
       </tr>
       <tr>
         <td>dim个数不为1且self为空tensor。</td>
