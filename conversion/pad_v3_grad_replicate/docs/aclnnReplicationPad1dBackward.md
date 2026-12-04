@@ -105,7 +105,7 @@ aclnnStatus aclnnReplicationPad1dBackward(
       <td>padding（aclIntArray*）</td>
       <td>输入</td>
       <td>长度为2，数值依次代表左右需要填充的值。</td>
-      <td>padding的两个数值都需小于self最后一维度的数值。</td>
+      <td>padding的左右两个数值不要求小于self最后一维的数值。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>

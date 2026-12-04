@@ -325,3 +325,42 @@ TEST_F(reflection_pad2d_backward_test, case_empty_grad_output_nonzero_grad_input
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
+
+TEST_F(reflection_pad2d_backward_test, case_grad_output_channel_mismatch)
+{
+    auto grad_output_tensor_desc = TensorDesc({1, 2, 4, 4}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(1, 1);
+    auto input_tensor_desc = TensorDesc({1, 1, 2, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto padding_desc = IntArrayDesc(vector<int64_t>{1, 1, 1, 1});
+    auto grad_input_desc = TensorDesc({1, 1, 2, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnReflectionPad2dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
+                        OUTPUT(grad_input_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(reflection_pad2d_backward_test, case_grad_output_batch_mismatch)
+{
+    auto grad_output_tensor_desc = TensorDesc({2, 1, 4, 4}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(1, 1);
+    auto input_tensor_desc = TensorDesc({1, 1, 2, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto padding_desc = IntArrayDesc(vector<int64_t>{1, 1, 1, 1});
+    auto grad_input_desc = TensorDesc({1, 1, 2, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnReflectionPad2dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
+                        OUTPUT(grad_input_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(reflection_pad2d_backward_test, case_grad_output_channel_mismatch_rank3)
+{
+    auto grad_output_tensor_desc = TensorDesc({2, 4, 4}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(1, 1);
+    auto input_tensor_desc = TensorDesc({1, 2, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto padding_desc = IntArrayDesc(vector<int64_t>{1, 1, 1, 1});
+    auto grad_input_desc = TensorDesc({1, 2, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnReflectionPad2dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
+                        OUTPUT(grad_input_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}

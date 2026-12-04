@@ -107,7 +107,7 @@ aclnnStatus aclnnReplicationPad1dBackward(
       <td>padding (aclIntArray*)</td>
       <td>Input</td>
       <td>The length is 2. The values indicate the left and right padding values in sequence.</td>
-      <td>Both values of padding must be less than the size of the last dimension of self.</td>
+      <td>The two padding values (left and right) are not required to be less than the size of the last dimension of self.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>

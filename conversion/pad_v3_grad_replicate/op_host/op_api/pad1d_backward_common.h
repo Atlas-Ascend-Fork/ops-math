@@ -106,6 +106,15 @@ static bool Pad1dBwdCheckShapeCommon(const aclTensor* gradOutput, const aclTenso
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "padding length should be 2, but got %lu.", padding->Size()),
              return false);
 
+    if (!gradOutput->IsEmpty() && !self->IsEmpty() && !gradInput->IsEmpty()) {
+        for (size_t i = 0; i + 1 < selfDimnum; ++i) {
+            OP_CHECK(gradOutput->GetViewShape().GetDim(i) == self->GetViewShape().GetDim(i),
+                     OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradOutput dim %zu should be %ld, but got %ld.", i,
+                             self->GetViewShape().GetDim(i), gradOutput->GetViewShape().GetDim(i)),
+                     return false);
+        }
+    }
+
     // check the last dim value of gradOutput. 0, 1 are indexes
     OP_CHECK(gradOutput->GetViewShape().GetDim(selfDimnum - 1) ==
                  self->GetViewShape().GetDim(selfDimnum - 1) + (*padding)[0] + (*padding)[1],

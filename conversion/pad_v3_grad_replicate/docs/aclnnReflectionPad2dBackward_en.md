@@ -176,7 +176,7 @@ aclnnStatus aclnnReflectionPad2dBackward(
       <td>The input shape of gradOutput, self, padding, or gradInput is beyond the supported range.</td>
     </tr>
     <tr>
-      <td>self is an empty tensor and the values of the last three dimensions of self contain 0.</td>
+      <td>self is an empty tensor and a dimension other than the first dimension has a value of 0 (H/W dimensions for 3D input and C/H/W dimensions for 4D input).</td>
     </tr>
     <tr>
       <td>The size of padding is not 4.</td>

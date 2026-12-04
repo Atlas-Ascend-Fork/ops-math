@@ -143,6 +143,15 @@ static bool CheckShape(const aclTensor* gradOutput, const aclTensor* self, const
                  return false);
     }
 
+    if (!gradOutput->IsEmpty() && !self->IsEmpty() && !gradInput->IsEmpty()) {
+        for (size_t i = 0; i + 2 < selfDimnum; ++i) {
+            OP_CHECK(gradOutput->GetViewShape().GetDim(i) == self->GetViewShape().GetDim(i),
+                     OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradOutput dim %zu should be %ld, but got %ld.", i,
+                             self->GetViewShape().GetDim(i), gradOutput->GetViewShape().GetDim(i)),
+                     return false);
+        }
+    }
+
     // check the last 2 dim value of out. 0, 1, 2, 3 are indexes
     OP_CHECK(gradOutput->GetViewShape().GetDim(selfDimnum - 2) ==
                      self->GetViewShape().GetDim(selfDimnum - 2) + (*padding)[2] + (*padding)[3] &&
