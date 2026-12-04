@@ -119,10 +119,10 @@ __aicore__ inline void TransposeImpl(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
         op.Process();
         return;
     } else if (TILING_KEY_IS(TK_N_LAST_SMALL)) { // 10014: 普通/关联入口统一紧凑 TilingData
-        GET_TILING_DATA_WITH_STRUCT(TransposeNLastSmallTilingData, tilingData, tiling);
+        GET_TILING_DATA_PTR_WITH_STRUCT(TransposeNLastSmallTilingData, tilingDataPtr, tiling);
         AscendC::InitSocState();
         TransposeNLastSmall op;
-        op.Init(x, y, &tilingData);
+        op.Init(x, y, tilingDataPtr);
         op.Process();
         return;
     }

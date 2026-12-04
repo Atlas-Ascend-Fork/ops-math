@@ -201,10 +201,10 @@ extern "C" __aicore__ inline void TransposeNLastProcess(GM_ADDR x, GM_ADDR y, GM
  */
 extern "C" __aicore__ inline void TransposeNLastSmallProcess(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
 {
-    GET_TILING_DATA_WITH_STRUCT(TransposeNLastSmallTilingData, tilingData, tiling);
+    GET_TILING_DATA_PTR_WITH_STRUCT(TransposeNLastSmallTilingData, tilingDataPtr, tiling);
     AscendC::InitSocState();
     Transpose::TransposeNLastSmall op;
-    op.Init(x, y, &tilingData);
+    op.Init(x, y, tilingDataPtr);
     op.Process();
 }
 

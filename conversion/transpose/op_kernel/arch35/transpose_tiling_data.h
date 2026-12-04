@@ -118,7 +118,7 @@ struct TransposeNLastTilingData {
 };
 
 /**
- * @brief TK_N_LAST_SMALL(10014) 三/四维尾轴不变统一搬运 Tiling 数据（72B）
+ * @brief TK_N_LAST_SMALL(10014) 三/四维尾轴不变统一搬运 Tiling 数据（80B）
  *
  * 普通入口与关联算子入口统一使用。
  */
@@ -126,29 +126,29 @@ struct TransposeNLastSmallTilingData {
     static constexpr uint32_t MAX_BLOCK_COUNT = 4095;
     static constexpr uint32_t MAX_BLOCK_BYTES = (uint32_t{1} << 21) - 1;
 
-    uint32_t rowBytes;
-    uint32_t srcTileStride;
-    uint32_t dstTileStride;
-    uint32_t outDstStrideBytes;
-    // 单块输出的UB循环步长；为0时使用分块流程。
-    uint32_t srcLoopStrideBytes;
-    uint32_t tailSrcBytes;
-    uint32_t bTiles;
-    uint32_t cTiles;
-    uint32_t tileBytes;
-    // 第二块UB缓冲区的偏移，单块时为0。
-    uint32_t bufferOffset;
-    uint32_t blocksPerCore;
-    uint32_t aTiles;
-    // 三维时为0；四维按最外层输入轴拆平面，后两个步长仅四维读取。
-    uint32_t srcOuterStride;
-    uint32_t dstOuterStride;
-    uint32_t dstAStride;
-    uint16_t tileA;
-    uint16_t tailA;
-    uint16_t tileB;
-    uint16_t tailB;
-    uint16_t extraBlocks;
+    uint32_t rowBytes;      ///< 最末连续轴单行字节数（reducedInShape[dim-1] * eleLenInBytes）
+    uint32_t srcTileStride; ///< A 维单个主 tile 在输入 GM 中的字节跨步（tileA * b * rowBytes）
+    uint32_t dstTileStride; ///< A 维单个主 tile 在输出 GM 中的字节跨步（tileA * dstStrides[a]）
+    uint32_t outDstStrideBytes; ///< 输出 GM 中 B 维相邻行的 DataCopyPad dstStride 字节数（dstStrides[b] - rowBytes）
+    uint32_t srcLoopStrideBytes; ///< 单块模式下输出侧 A 维 UB 循环步长字节数（b * rowBytes）；为 0 时走分块双缓冲路径
+    uint32_t tailSrcBytes;  ///< 单块模式下尾核输入源总字节数（tailA * b * rowBytes）
+    uint32_t bTiles;        ///< B 维切分后的 tile 数
+    uint32_t cTiles;        ///< 最末连续轴（C 维）按 tileBytes 切分后的 tile 数
+    uint32_t tileBytes;     ///< 分块模式下单次搬运的 C 维行片段字节数（单块模式等于 rowBytes）
+    uint32_t bufferOffset;  ///< 分块双缓冲第二块 UB 缓冲区的起始字节偏移；单块模式为 0
+    uint32_t blocksPerCore; ///< 每个 AI Core 基础分配的 tile 数（totalTiles / usedCoreNum）
+    uint32_t aTiles;        ///< A 维切分后的 tile 数
+    uint32_t srcOuterStride; ///< 四维最外层输入轴相邻平面的输入 GM 字节跨步（a * b * rowBytes）；三维时为 0
+    uint32_t dstOuterStride; ///< 四维最外层输入轴相邻平面的输出 GM 字节跨步；三维时为 0
+    uint32_t dstAStride;     ///< 四维 A 维相邻元素在输出 GM 中的字节跨步；三维时为 0
+    uint16_t tileA;          ///< A 维单个主 tile 的长度
+    uint16_t tailA;          ///< A 维尾 tile 的长度
+    uint16_t tileB;          ///< B 维单个主 tile 的长度
+    uint16_t tailB;          ///< B 维尾 tile 的长度
+    uint16_t extraBlocks;    ///< 前 extraBlocks 个 AI Core 各自多分配 1 个 tile（totalTiles % usedCoreNum）
+    uint32_t outerTiles;     ///< 四维最外层输入轴（outer 维）切分后的 tile 数；三维时为 1
+    uint16_t tileOuter;      ///< 单个主 tile 打包的 outer 平面数；三维或未打包时为 1
+    uint16_t tailOuter;      ///< outer 维尾 tile 打包的平面数；三维或未打包时为 1
 };
 
 /**
