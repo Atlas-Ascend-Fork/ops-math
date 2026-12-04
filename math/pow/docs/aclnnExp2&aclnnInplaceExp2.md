@@ -371,6 +371,9 @@ aclnnStatus aclnnInplaceExp2(
 
 - 确定性计算：
   - aclnnExp2&aclnnInplaceExp2默认确定性实现。
+- 计算精度约束：
+  - `aclnnExp2`：计算结果经数据类型转换后写入`out`，转换源为`self`的计算类型：FLOAT16、FLOAT、DOUBLE按其自身类型计算，BFLOAT16、BOOL和整型转换为FLOAT后计算。扩大`out`的数据类型不改变计算类型，无法恢复计算过程中产生的上溢或下溢。
+  - `aclnnInplaceExp2`：写回使用`selfRef`的数据类型；FLOAT16、FLOAT、DOUBLE按`selfRef`的数据类型计算，BFLOAT16转换为FLOAT后计算，结果再转换为BFLOAT16写回。
 
 ## 调用示例
 

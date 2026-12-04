@@ -373,6 +373,9 @@ aclnnStatus aclnnInplaceExp2(
 
 - Deterministic computation:
   - aclnnExp2&aclnnInplaceExp2 defaults to a deterministic implementation.
+- Computation precision constraint:
+  - `aclnnExp2`: The computation result is converted to the data type of `out` after computation. The conversion source is the computation type of `self`: FLOAT16, FLOAT, and DOUBLE are computed in their own type, while BFLOAT16, BOOL, and integer types are converted to FLOAT before computation. Widening the data type of `out` does not change the computation type and cannot recover overflow or underflow that occurred during computation.
+  - `aclnnInplaceExp2`: Write-back uses the data type of `selfRef`. FLOAT16, FLOAT, and DOUBLE are computed in the data type of `selfRef`; BFLOAT16 is converted to FLOAT for computation, and the result is then converted back to BFLOAT16 for write-back.
 
 ## Example
 
