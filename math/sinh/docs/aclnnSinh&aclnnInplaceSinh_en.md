@@ -14,7 +14,7 @@
 - <term>Atlas A2 products</term>: Supported
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2 inference products</term>: not supported
+- <term>Atlas 200I/500 A2 inference products</term>: Supported
 <!-- end id4 -->
 <!-- npu="310p" id5 -->
 - <term>Atlas inference products</term>: Supported
@@ -324,9 +324,12 @@ aclnnStatus aclnnInplaceSinh(
       <td>The input selfRef is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="1">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="1">161002</td>
+      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="2">161002</td>
       <td>The data type of selfRef is not in the supported range.</td>
+    </tr>
+    <tr>
+      <td>The dimension of selfRef is greater than 8.</td>
     </tr>
   </tbody>
   </table>
