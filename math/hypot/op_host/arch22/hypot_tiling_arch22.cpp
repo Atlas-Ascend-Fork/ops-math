@@ -522,8 +522,8 @@ static ge::graphStatus HypotTilingArch22(gert::TilingContext* tilingContext)
     const ge::DataType outputDtype = outputDesc->GetDataType();
     OP_CHECK_IF(outputDtype != ge::DataType::DT_FLOAT && outputDtype != ge::DataType::DT_FLOAT16 &&
                     outputDtype != ge::DataType::DT_BF16,
-                OP_LOGE_WITH_INVALID_INPUT_DTYPE("Hypot", "out", std::to_string(static_cast<int>(outputDtype)),
-                                                 "float32, float16, bfloat16"),
+                OP_LOGE_FOR_INVALID_DTYPE("Hypot", "out", std::to_string(static_cast<int>(outputDtype)),
+                                          "float32, float16, bfloat16"),
                 return ge::GRAPH_FAILED);
     // same-dtype launch: inputs and output share one dtype (mixed always promotes to a FP32 output)
     const bool sameDtype = inputDtype1 == inputDtype2 && inputDtype1 == outputDtype;
