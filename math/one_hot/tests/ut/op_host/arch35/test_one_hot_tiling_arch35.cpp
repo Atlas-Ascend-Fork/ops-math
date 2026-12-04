@@ -221,3 +221,28 @@ TEST_F(OneHotTilingTest, test4_tiling)
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+
+// axis attr is missing: AnalyzeAttrs must return false so tiling fails instead of using an uninitialized axis
+TEST_F(OneHotTilingTest, test_tiling_missing_axis_attr)
+{
+    optiling::OneHotCompileInfo compileInfo;
+    compileInfo.core_num = 8;
+    compileInfo.ub_size = 262144;
+    compileInfo.is_regbase_soc_version = false;
+
+    int32_t depth = 10;
+
+    gert::TilingContextPara tilingContextPara("OneHot",
+                                              {
+                                                  {{{4, 3, 4}, {4, 3, 4}}, ge::DT_INT32, ge::FORMAT_ND, true, nullptr},
+                                                  {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &depth},
+                                                  {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, nullptr},
+                                                  {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, nullptr},
+                                              },
+                                              {
+                                                  {{{4, 3, 4, 10}, {4, 3, 4, 10}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {}, &compileInfo);
+
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}

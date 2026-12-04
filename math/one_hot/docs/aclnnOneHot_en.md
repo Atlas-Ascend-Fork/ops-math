@@ -102,7 +102,7 @@ aclnnStatus aclnnOneHot(
       <td>numClasses (int)</td>
       <td>Input</td>
       <td>Indicates the number of classes.</td>
-      <td><ul><li>When self is an empty tensor, numClasses must be greater than 0;</li><li>When self is not an empty tensor, numClasses must be greater than or equal to 0.</li><li>If numClasses is 0, an empty tensor is returned.</li><li>If self contains elements greater than numClasses, these elements are encoded entirely as offValue.</li></ul></td>
+      <td><ul><li>When self is an empty tensor, numClasses must be greater than 0;</li><li>When self is not an empty tensor, numClasses must be greater than or equal to 0.</li><li>If numClasses is 0, an empty tensor is returned.</li><li>If self contains elements greater than or equal to numClasses, or less than 0, these elements are encoded entirely as offValue.</li></ul></td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnOneHot(
       <td>onValue (aclTensor*)</td>
       <td>Input</td>
       <td>Indicates the fill value for index positions, that is, onValue in the formula.</td>
-      <td><ul><li>Only the first element value is used for computation.</li><li>The data type must be the same as that of out.</li></ul></td>
+      <td><ul><li>Only the first element value is used for computation.</li><li>The data type must be the same as that of out.</li><li>Empty tensors are not supported, and each dimension must be greater than 0. This check is skipped when self is an empty tensor or numClasses is 0.</li></ul></td>
       <td>FLOAT16, FLOAT, INT8, UINT8, INT32, INT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnOneHot(
       <td>offValue (aclTensor*)</td>
       <td>Input</td>
       <td>Fill value for non-index positions, corresponding to offValue in the formula.</td>
-      <td><ul><li>Only the first element value is used for computation.</li><li>The data type is the same as that of out.</li></ul></td>
+      <td><ul><li>Only the first element value is used for computation.</li><li>The data type is the same as that of out.</li><li>Empty tensors are not supported, and each dimension must be greater than 0. This check is skipped when self is an empty tensor or numClasses is 0.</li></ul></td>
       <td>FLOAT16, FLOAT, INT8, UINT8, INT32, INT64</td>
       <td>ND</td>
       <td>1-8</td>

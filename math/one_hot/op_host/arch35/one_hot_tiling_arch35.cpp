@@ -184,21 +184,19 @@ uint64_t OneHotTilingBase::GetTilingKey() const { return isUsedUbInit_ ? TILING_
 bool OneHotTilingBase::AnalyzeDtypeAndFormat()
 {
     auto indicesTypePtr = context_->GetInputDesc(INPUT_X_IDX);
-    OP_CHECK_IF(indicesTypePtr == nullptr, OP_LOGE(context_, "Input x's desc is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(indicesTypePtr == nullptr, OP_LOGE(context_, "Input x's desc is nullptr."), return false);
     indicesType = indicesTypePtr->GetDataType();
     auto depthTypePtr = context_->GetInputDesc(INPUT_DEPTH_IDX);
-    OP_CHECK_IF(depthTypePtr == nullptr, OP_LOGE(context_, "Input depth's desc is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(depthTypePtr == nullptr, OP_LOGE(context_, "Input depth's desc is nullptr."), return false);
     depthType = depthTypePtr->GetDataType();
     auto onValueTypePtr = context_->GetInputDesc(INPUT_ON_VALUE_IDX);
-    OP_CHECK_IF(onValueTypePtr == nullptr, OP_LOGE(context_, "Input on_value's desc is nullptr."),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(onValueTypePtr == nullptr, OP_LOGE(context_, "Input on_value's desc is nullptr."), return false);
     onValueType = onValueTypePtr->GetDataType();
     auto offValueTypePtr = context_->GetInputDesc(INPUT_OFF_VALUE_IDX);
-    OP_CHECK_IF(offValueTypePtr == nullptr, OP_LOGE(context_, "Input off_value's desc is nullptr."),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(offValueTypePtr == nullptr, OP_LOGE(context_, "Input off_value's desc is nullptr."), return false);
     offValueType = offValueTypePtr->GetDataType();
     auto outputPtr = context_->GetOutputDesc(OUTPUT_IDX);
-    OP_CHECK_IF(outputPtr == nullptr, OP_LOGE(context_, "Output's desc is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(outputPtr == nullptr, OP_LOGE(context_, "Output's desc is nullptr."), return false);
     outputType = outputPtr->GetDataType();
     OP_CHECK_IF(indicesType != ge::DT_INT32 && indicesType != ge::DT_INT64 && indicesType != ge::DT_UINT8,
                 OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "x", Ops::Base::ToString(indicesType).c_str(),
@@ -228,9 +226,9 @@ bool OneHotTilingBase::AnalyzeDtypeAndFormat()
 bool OneHotTilingBase::AnalyzeAttrs()
 {
     auto attrs = context_->GetAttrs();
-    OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
+    OP_CHECK_IF(attrs == nullptr, OP_LOGE(context_, "attrs is nullptr!"), return false);
     const auto axis = attrs->GetAttrPointer<int32_t>(ATTR_AXIS_IDX);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, axis);
+    OP_CHECK_IF(axis == nullptr, OP_LOGE(context_, "axis is nullptr!"), return false);
     axis_ = *axis;
 
     if (axis_ > static_cast<int32_t>(inputOriginShape.GetDimNum()) || (axis_ < 0 && axis_ != -1)) {
@@ -249,7 +247,7 @@ bool OneHotTilingBase::AnalyzeAttrs()
 bool OneHotTilingBase::AnalyzeInputs()
 {
     auto indicesShapePtr = context_->GetInputShape(INPUT_X_IDX);
-    OP_CHECK_IF(indicesShapePtr == nullptr, OP_LOGE(context_, "Input x's shape is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(indicesShapePtr == nullptr, OP_LOGE(context_, "Input x's shape is nullptr."), return false);
     auto depthTypePtr = context_->GetInputDesc(INPUT_DEPTH_IDX);
     auto depthDType = depthTypePtr->GetDataType();
     auto depthTensor = context_->GetInputTensor(INPUT_DEPTH_IDX);
@@ -272,16 +270,15 @@ bool OneHotTilingBase::AnalyzeInputs()
     }
     auto depthShapePtr = context_->GetInputShape(INPUT_DEPTH_IDX);
     OP_CHECK_IF(depthShapePtr == nullptr, OP_LOGE(context_->GetNodeName(), "Input depth's shape is nullptr."),
-                return ge::GRAPH_FAILED);
+                return false);
     auto onValueShapePtr = context_->GetInputShape(INPUT_ON_VALUE_IDX);
     OP_CHECK_IF(onValueShapePtr == nullptr, OP_LOGE(context_->GetNodeName(), "Input on_value's shape is nullptr."),
-                return ge::GRAPH_FAILED);
+                return false);
     auto offValueShapePtr = context_->GetInputShape(INPUT_OFF_VALUE_IDX);
     OP_CHECK_IF(offValueShapePtr == nullptr, OP_LOGE(context_->GetNodeName(), "Input off_value's shape is nullptr."),
-                return ge::GRAPH_FAILED);
+                return false);
     auto outShapePtr = context_->GetOutputShape(OUTPUT_IDX);
-    OP_CHECK_IF(outShapePtr == nullptr, OP_LOGE(context_->GetNodeName(), "Output's shape is nullptr."),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(outShapePtr == nullptr, OP_LOGE(context_->GetNodeName(), "Output's shape is nullptr."), return false);
     inputOriginShape = Ops::Base::EnsureNotScalar(indicesShapePtr->GetOriginShape());
     OP_CHECK_IF(
         (inputOriginShape.GetDimNum() > X_MAX_DIM_CNT),
