@@ -12,6 +12,7 @@
 #include <fstream>
 #include <string.h>
 #include <stdint.h>
+#include <cstring>
 #include <vector>
 #include <string>
 #include <map>
@@ -163,12 +164,18 @@ int32_t GenOnesData(vector<int64_t> shapes, Tensor& input_tensor, TensorDesc& in
     return SUCCESS;
 }
 
-int32_t WriteDataToFile(string bin_file, uint64_t data_size, uint8_t* inputData)
+int32_t WriteDataToFile(const string& path, size_t size, const uint8_t* data)
 {
-    FILE* fp;
-    fp = fopen(bin_file.c_str(), "w");
-    fwrite(inputData, sizeof(uint8_t), data_size, fp);
-    fclose(fp);
+    FILE* fp = fopen(path.c_str(), "wb");
+    if (fp == nullptr) {
+        perror(path.c_str());
+        return FAILED;
+    }
+    size_t written = fwrite(data, 1, size, fp);
+    if (fclose(fp) != 0 || written != size) {
+        fprintf(stderr, "Failed to write %s\n", path.c_str());
+        return FAILED;
+    }
     return SUCCESS;
 }
 
@@ -191,7 +198,7 @@ int CreateOppInGraph(DataType inDtype, std::vector<ge::Tensor>& input, std::vect
     return SUCCESS;
 }
 
-int main(int argc, char* argv[])
+int main()
 {
     const char* graph_name = "tc_ge_irrun_test";
     Graph graph(graph_name);
@@ -208,9 +215,6 @@ int main(int argc, char* argv[])
 
     std::vector<Operator> inputs{};
     std::vector<Operator> outputs{};
-
-    std::cout << argv[1] << std::endl;
-    char* endptr;
 
     DataType inDtype = DT_FLOAT;
     std::cout << inDtype << std::endl;
@@ -267,7 +271,11 @@ int main(int argc, char* argv[])
         int64_t input_shape = input[i].GetTensorDesc().GetShape().GetShapeSize();
         std::cout << "this is " << i << "th input, input shape size =" << input_shape << std::endl;
         uint32_t data_size = input_shape * GetDataTypeSize(input[i].GetTensorDesc().GetDataType());
-        WriteDataToFile((const char*)input_file.c_str(), data_size, input_data_i);
+        if (WriteDataToFile(input_file, data_size, input_data_i) != SUCCESS) {
+            delete session;
+            GEFinalize();
+            return FAILED;
+        }
     }
 
     int output_num = output.size();
@@ -277,11 +285,22 @@ int main(int argc, char* argv[])
         uint8_t* output_data_i = output[i].GetData();
         int64_t output_shape = output[i].GetTensorDesc().GetShape().GetShapeSize();
         std::cout << "this is " << i << "th output, output shape size =" << output_shape << std::endl;
-        uint32_t data_size = output_shape * GetDataTypeSize(output[i].GetTensorDesc().GetDataType());
-        WriteDataToFile((const char*)output_file.c_str(), data_size, output_data_i);
-        uint8_t* resultData = (uint8_t*)output_data_i;
-        for (int64_t j = 0; j < output_shape; j++) {
-            LOG_PRINT("result[%ld] is: %u\n", j, resultData[j]);
+        const size_t data_size = output[i].GetSize();
+        if (WriteDataToFile(output_file, data_size, output_data_i) != SUCCESS) {
+            delete session;
+            GEFinalize();
+            return FAILED;
+        }
+        if (output[i].GetTensorDesc().GetDataType() == DT_FLOAT) {
+            for (size_t j = 0; j < data_size / sizeof(float); ++j) {
+                float value;
+                std::memcpy(&value, output_data_i + j * sizeof(float), sizeof(value));
+                LOG_PRINT("result[%zu] is: %g\n", j, value);
+            }
+        } else {
+            for (size_t j = 0; j < data_size; ++j) {
+                LOG_PRINT("result byte[%zu] is: 0x%02x\n", j, static_cast<unsigned int>(output_data_i[j]));
+            }
         }
     }
 
@@ -292,6 +311,7 @@ int main(int argc, char* argv[])
     std::string warning_str(warning_msg.GetString());
     std::cout << "Warning message: " << warning_str << std::endl;
     printf("%s - INFO - [XIR]: Start to finalize ir graph session\n", GetTime().c_str());
+    delete session;
     ret = ge::GEFinalize();
     if (ret != SUCCESS) {
         printf("%s - ERROR - [XIR]: Finalize ir graph session failed\n", GetTime().c_str());

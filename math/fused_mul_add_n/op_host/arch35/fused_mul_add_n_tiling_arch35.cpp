@@ -163,7 +163,7 @@ ge::graphStatus FusedMulAddNTiling::DoOpTiling()
 
     if (shapeX3.GetShapeSize() != 1) {
         OP_LOGE_FOR_INVALID_SHAPESIZE(context_->GetNodeName(), "x3", std::to_string(shapeX3.GetShapeSize()).c_str(),
-                                      "1D");
+                                      "1");
         return ge::GRAPH_FAILED;
     }
     ElewiseTilingParams elewiseTilingParams;

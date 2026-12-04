@@ -21,7 +21,7 @@
 namespace ge {
 
 /**
-* @brief Confuse broadcast, addn and mul.
+* @brief Computes y = x1 * x3[0] + x2, where x3 contains one element.
 
 * @par Inputs:
 * Three inputs, including:
