@@ -28,12 +28,13 @@ def clip_by_value_golden(x, clip_value_min, clip_value_max, **kwargs):
     Returns:
         Output tensor
     """
-    if "bfloat16" in str(x.dtype):
+    original_dtype = x.dtype
+    if "bfloat16" in str(original_dtype):
         x = x.astype("float32")
         clip_value_min = clip_value_min.astype("float32")
         clip_value_max = clip_value_max.astype("float32")
     min_ = np.minimum(x, clip_value_max)
     res = np.maximum(min_, clip_value_min)
-    if "bfloat16" in str(x.dtype):
-        return res.astype(x.dtype, copy=False)
+    if "bfloat16" in str(original_dtype):
+        return res.astype(original_dtype, copy=False)
     return res
