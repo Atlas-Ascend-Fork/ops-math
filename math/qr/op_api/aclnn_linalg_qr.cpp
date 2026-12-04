@@ -102,6 +102,10 @@ static aclnnStatus CheckParams(const aclTensor* self, int64_t mode, const aclTen
     // 1. 检查参数是否为空指针
     CHECK_RET(CheckNotNull(self, Q, R), ACLNN_ERR_PARAM_NULLPTR);
 
+    OP_CHECK(mode >= REDUCE_REDUCED && mode <= REDUCE_R,
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Mode must be 0 (reduced), 1 (complete), or 2 (r), but got %ld.", mode),
+             return ACLNN_ERR_PARAM_INVALID);
+
     // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
     CHECK_RET(CheckDtypeValid(self, Q, R), ACLNN_ERR_PARAM_INVALID);
 

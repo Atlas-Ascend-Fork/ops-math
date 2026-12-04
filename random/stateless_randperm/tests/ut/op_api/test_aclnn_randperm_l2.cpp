@@ -19,14 +19,8 @@ using namespace std;
 
 class l2_randperm_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "l2_randperm SetUp" << std::endl;
-    }
-    static void TearDownTestCase()
-    {
-        std::cout << "l2_randperm TearDown" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "l2_randperm SetUp" << std::endl; }
+    static void TearDownTestCase() { std::cout << "l2_randperm TearDown" << std::endl; }
 };
 
 // float_ND 场景
@@ -47,4 +41,11 @@ TEST_F(l2_randperm_test, case_float_ND_001)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+TEST_F(l2_randperm_test, case_null_output)
+{
+    uint64_t workspaceSize = 0;
+    aclOpExecutor* executor = nullptr;
+    auto ret = aclnnRandpermGetWorkspaceSize(3, 0, 0, nullptr, &workspaceSize, &executor);
+    EXPECT_EQ(ret, ACLNN_ERR_PARAM_NULLPTR);
 }

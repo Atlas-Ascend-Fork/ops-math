@@ -68,7 +68,7 @@ static bool CheckDtypeValid(const aclTensor* out)
 
 static aclnnStatus CheckParams(int64_t n, aclTensor* out)
 {
-    CHECK_RET(CheckNotNull(out), ACLNN_ERR_INNER_NULLPTR);
+    CHECK_RET(CheckNotNull(out), ACLNN_ERR_PARAM_NULLPTR);
 
     CHECK_RET(CheckDtypeValid(out), ACLNN_ERR_PARAM_INVALID);
 

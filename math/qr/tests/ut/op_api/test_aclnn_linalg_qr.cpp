@@ -108,6 +108,19 @@ TEST_F(l2_linalg_qr_test, case_empty_other)
     }
 }
 
+TEST_F(l2_linalg_qr_test, case_invalid_mode)
+{
+    auto selfDesc = TensorDesc({3, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto qDesc = TensorDesc({3, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto rDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    for (int64_t mode : {-1, 3, 100}) {
+        auto ut = OP_API_UT(aclnnLinalgQr, INPUT(selfDesc, mode), OUTPUT(qDesc, rDesc));
+        uint64_t workspaceSize = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID) << "mode=" << mode;
+    }
+}
+
 // check nullptr
 TEST_F(l2_linalg_qr_test, case_nullptr)
 {
