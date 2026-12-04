@@ -10,6 +10,8 @@
 
 #include "round_aicpu.h"
 
+#include <cmath>
+
 #include "unsupported/Eigen/CXX11/Tensor"
 #include "aicpu/math_aicpu_register.h"
 #include "cpu_kernel_utils.h"
@@ -21,33 +23,27 @@
 namespace {
 const char* const kRound = "Round";
 
-bool IsValueEqualForDouble(double a, double b)
-{
-    bool has_inf = std::isinf(a) || std::isinf(b);
-    bool has_nan = std::isnan(a) || std::isnan(b);
-    if (has_inf || has_nan) {
-        return a == b;
-    }
-    constexpr double epsilon = 1e-14;
-    return std::abs(a - b) <= epsilon * std::max(std::abs(a), std::abs(b));
-}
-
 template <typename T>
 inline auto DoCompute(const T& x) -> const T
 {
+    constexpr bool use_exact_comparison = std::is_same<T, float>::value || std::is_same<T, double>::value;
     T roundval = Eigen::numext::floor(x);
     const T fraction = x - roundval;
     const T point_five = T(.5);
-    bool is_point_five = std::is_same<T, double>::value ? IsValueEqualForDouble(fraction, point_five) :
-                                                          aicpu::IsValueEqual<T>(fraction, point_five);
+    bool is_point_five = use_exact_comparison ? (fraction == point_five) : aicpu::IsValueEqual<T>(fraction, point_five);
     if (fraction > point_five) {
         roundval += T(1.0);
     } else if (is_point_five) {
         const T nearest_even_int = roundval - T(2) * Eigen::numext::floor(point_five * x);
-        bool is_odd = std::is_same<T, double>::value ? IsValueEqualForDouble(nearest_even_int, T(1)) :
-                                                       aicpu::IsValueEqual<T>(nearest_even_int, T(1));
+        bool is_odd = use_exact_comparison ? (nearest_even_int == T(1)) :
+                                             aicpu::IsValueEqual<T>(nearest_even_int, T(1));
         if (is_odd) {
             roundval += T(1);
+        }
+    }
+    if constexpr (use_exact_comparison) {
+        if (roundval == T(0)) {
+            roundval = std::copysign(T(0), x);
         }
     }
     return roundval;

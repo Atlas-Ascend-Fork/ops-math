@@ -82,9 +82,8 @@ TEST_F(TEST_ROUND_UT, Input_DT_UINT64_Error)
 }
 
 template <typename T1, typename T2>
-void RunRoundKernel(
-    vector<DataType> data_types, vector<vector<int64_t>>& shapes, int64_t decimals, const T1* input1_data,
-    const T2* output_exp_data)
+void RunRoundKernel(vector<DataType> data_types, vector<vector<int64_t>>& shapes, int64_t decimals,
+                    const T1* input1_data, const T2* output_exp_data, bool check_zero_sign = false)
 {
     uint64_t input1_size = CalTotalElements(shapes, 0);
     T1* input1 = new T1[input1_size];
@@ -107,6 +106,14 @@ void RunRoundKernel(
 
     bool compare = CompareResult(output, output_exp, output_size);
     EXPECT_EQ(compare, true);
+    if (check_zero_sign) {
+        for (uint64_t i = 0; i < output_size; ++i) {
+            if (output_exp[i] == T2(0)) {
+                EXPECT_EQ(output[i], T2(0)) << "index " << i;
+                EXPECT_EQ(std::signbit(output[i]), std::signbit(output_exp[i])) << "index " << i;
+            }
+        }
+    }
     delete[] input1;
     delete[] output;
     delete[] output_exp;
@@ -161,4 +168,47 @@ TEST_F(TEST_ROUND_UT, DATA_IS_POINT_FIVE)
     vector<void*> datas = {(void*)input, (void*)output1};
     CREATE_NODEDEF(shapes, data_types, datas, 1);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+}
+
+TEST_F(TEST_ROUND_UT, FloatValuesAroundHalf)
+{
+    vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
+    vector<vector<int64_t>> shapes = {{6}, {6}};
+    const float input[] = {std::nextafter(3.5f, 3.0f),   3.5f,  std::nextafter(3.5f, 4.0f),
+                           std::nextafter(-2.5f, -3.0f), -2.5f, std::nextafter(-2.5f, -2.0f)};
+    const float expected[] = {3.0f, 4.0f, 4.0f, -3.0f, -2.0f, -2.0f};
+    RunRoundKernel<float, float>(data_types, shapes, 0, input, expected);
+}
+
+TEST_F(TEST_ROUND_UT, DoubleValuesAroundHalf)
+{
+    vector<DataType> data_types = {DT_DOUBLE, DT_DOUBLE};
+    vector<vector<int64_t>> shapes = {{6}, {6}};
+    const double input[] = {std::nextafter(1.5, 1.0),   1.5,  std::nextafter(1.5, 2.0),
+                            std::nextafter(-0.5, -1.0), -0.5, std::nextafter(-0.5, 0.0)};
+    const double expected[] = {1.0, 2.0, 2.0, -1.0, -0.0, -0.0};
+    RunRoundKernel<double, double>(data_types, shapes, 0, input, expected, true);
+}
+
+TEST_F(TEST_ROUND_UT, FloatPreservesZeroSign)
+{
+    vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
+    vector<vector<int64_t>> shapes = {{6}, {6}};
+    const float input[] = {-0.5f, std::nextafter(-0.5f, 0.0f), -0.0f, 0.0f, 0.25f, 0.5f};
+    const float expected[] = {-0.0f, -0.0f, -0.0f, 0.0f, 0.0f, 0.0f};
+    RunRoundKernel<float, float>(data_types, shapes, 0, input, expected, true);
+}
+
+TEST_F(TEST_ROUND_UT, DoubleValuesAroundHalfAfterScaling)
+{
+    vector<DataType> data_types = {DT_DOUBLE, DT_DOUBLE};
+    vector<vector<int64_t>> positive_shapes = {{1}, {1}};
+    const double positive_input[] = {0.00015};
+    const double positive_expected[] = {0.0001};
+    RunRoundKernel<double, double>(data_types, positive_shapes, 4, positive_input, positive_expected);
+
+    vector<vector<int64_t>> negative_shapes = {{3}, {3}};
+    const double negative_input[] = {std::nextafter(15.0, 10.0), 15.0, std::nextafter(15.0, 20.0)};
+    const double negative_expected[] = {10.0, 20.0, 20.0};
+    RunRoundKernel<double, double>(data_types, negative_shapes, -1, negative_input, negative_expected);
 }
