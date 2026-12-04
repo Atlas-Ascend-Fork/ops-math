@@ -97,7 +97,7 @@ aclnnStatus aclnnBincount(
       <td>Input tensor.</td>
       <td>Must be non-negative integers.</td>
       <td>INT8, INT16, INT32, INT64, UINT8</td>
-      <td>1-dim ND</td>
+      <td>1D ND</td>
       <td>-</td>
       <td>√</td>
     </tr>

@@ -20,7 +20,7 @@ English | [简体中文](./README.md)
 - Computation formula:
 
 $$
-out_i = {(x_i == x_j ?\ 0 : 1)}.to(y_dtype) \ j = i - 1
+out_i = \operatorname{cast}_{y\_dtype}\left(\begin{cases}0, & x_i = x_{i-1} \\ 1, & x_i \ne x_{i-1}\end{cases}\right), \quad i > 0
 $$
 
 - First element: $out_0 = 0$. The first element has no preceding adjacent element to compare with, so it always outputs 0.
