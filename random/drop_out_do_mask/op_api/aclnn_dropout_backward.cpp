@@ -107,9 +107,9 @@ static bool CheckShape(const aclTensor* gradOutput, const aclTensor* mask, const
 
     int64_t gradSize = gradOutput->GetViewShape().GetShapeSize();
     int64_t maskSize = mask->GetViewShape().GetShapeSize();
-    int64_t needMaskSizde = (gradSize + BIT_NUMBER - 1) / BIT_NUMBER * BIT_NUMBER / UINT8_BIT_NUMBER;
-    if (maskSize != needMaskSizde) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Size of maskOut has to be %ld, but current is %ld.", needMaskSizde, maskSize);
+    int64_t needMaskSize = (gradSize + BIT_NUMBER - 1) / BIT_NUMBER * BIT_NUMBER / UINT8_BIT_NUMBER;
+    if (maskSize != needMaskSize) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Size of maskOut has to be %ld, but current is %ld.", needMaskSize, maskSize);
         return false;
     }
     return true;

@@ -16,139 +16,197 @@
 using namespace std;
 
 class l2_dropout_do_mask_test : public testing::Test {
- protected:
-  static void SetUpTestCase() {
-    cout << "dropout_do_mask_test SetUp" << endl;
-  }
+protected:
+    static void SetUpTestCase() { cout << "dropout_do_mask_test SetUp" << endl; }
 
-  static void TearDownTestCase() {
-    cout << "dropout_do_mask_test TearDown" << endl;
-  }
+    static void TearDownTestCase() { cout << "dropout_do_mask_test TearDown" << endl; }
 };
 
-static inline int64_t ComputeByteSizeAlign(const vector<int64_t>& shape) {
-  int64_t num = 1;
-  for (size_t i = 0; i < shape.size(); i++) {
-    num *= shape[i];
-  }
-  return (num + 128 - 1) / 128 * 128 / 8;
+static inline int64_t ComputeByteSizeAlign(const vector<int64_t>& shape)
+{
+    int64_t num = 1;
+    for (size_t i = 0; i < shape.size(); i++) {
+        num *= shape[i];
+    }
+    return (num + 128 - 1) / 128 * 128 / 8;
 }
 
 // check dtype can cast
-TEST_F(l2_dropout_do_mask_test, case_001) {
-  const vector<int64_t> shape = {2, 16, 1, 3};
-  auto input_desc = TensorDesc(shape, ACL_FLOAT16, ACL_FORMAT_ND);
-  double p = 1;
+TEST_F(l2_dropout_do_mask_test, case_001)
+{
+    const vector<int64_t> shape = {2, 16, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT16, ACL_FORMAT_ND);
+    double p = 1;
 
-  auto out_desc = TensorDesc(shape, ACL_INT32, ACL_FORMAT_ND);
-  auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc(shape, ACL_INT32, ACL_FORMAT_ND);
+    auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
 
-  auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
+    auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
 
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 // check dtype valid
-TEST_F(l2_dropout_do_mask_test, case_002) {
-  const vector<int64_t> shape = {2, 16, 1, 3};
-  auto input_desc = TensorDesc(shape, ACL_INT32, ACL_FORMAT_ND);
-  double p = 1;
+TEST_F(l2_dropout_do_mask_test, case_002)
+{
+    const vector<int64_t> shape = {2, 16, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_INT32, ACL_FORMAT_ND);
+    double p = 1;
 
-  auto out_desc = TensorDesc(input_desc);
-  auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
 
-  auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
+    auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
 
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 // check dtype valid
-TEST_F(l2_dropout_do_mask_test, case_003) {
-  const vector<int64_t> shape = {2, 16, 1, 3};
-  auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND);
-  double p = 1;
+TEST_F(l2_dropout_do_mask_test, case_003)
+{
+    const vector<int64_t> shape = {2, 16, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND);
+    double p = 1;
 
-  auto out_desc = TensorDesc(input_desc);
-  auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_FLOAT, ACL_FORMAT_ND);
 
-  auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
+    auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
 
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 // check p
-TEST_F(l2_dropout_do_mask_test, case_004) {
-  const vector<int64_t> shape = {2, 1, 3};
-  auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_NCL);
-  double p = 1.5;
+TEST_F(l2_dropout_do_mask_test, case_004)
+{
+    const vector<int64_t> shape = {2, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_NCL);
+    double p = 1.5;
 
-  auto out_desc = TensorDesc(input_desc);
-  auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
 
-  auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
+    auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
 
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 // check shape
-TEST_F(l2_dropout_do_mask_test, case_005) {
-  const vector<int64_t> shape = {2, 1, 3};
-  auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_NCL);
-  double p = 0.5;
+TEST_F(l2_dropout_do_mask_test, case_005)
+{
+    const vector<int64_t> shape = {2, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_NCL);
+    double p = 0.5;
 
-  auto out_desc = TensorDesc(input_desc);
-  auto mask_desc = TensorDesc({8}, ACL_UINT8, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({8}, ACL_UINT8, ACL_FORMAT_ND);
 
-  auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
+    auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
 
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 // check shape
-TEST_F(l2_dropout_do_mask_test, case_006) {
-  const vector<int64_t> shape = {2, 1, 3};
-  auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_NCL);
-  double p = 0.5;
+TEST_F(l2_dropout_do_mask_test, case_006)
+{
+    const vector<int64_t> shape = {2, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_NCL);
+    double p = 0.5;
 
-  auto out_desc = TensorDesc({2, 3, 1}, ACL_FLOAT, ACL_FORMAT_NCL);
-  auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({2, 3, 1}, ACL_FLOAT, ACL_FORMAT_NCL);
+    auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
 
-  auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
+    auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
 
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 // check shape
-TEST_F(l2_dropout_do_mask_test, case_007) {
-  const vector<int64_t> shape = {2, 9, 3, 4, 5, 6, 7, 8, 10};
-  auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_NCL);
-  double p = 0.3;
+TEST_F(l2_dropout_do_mask_test, case_007)
+{
+    const vector<int64_t> shape = {2, 9, 3, 4, 5, 6, 7, 8, 10};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_NCL);
+    double p = 0.3;
 
-  auto out_desc = TensorDesc(input_desc);
-  auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
 
-  auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
+    auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
 
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// mask empty while self is not: early-return no-op, out is left untouched
+TEST_F(l2_dropout_do_mask_test, case_008)
+{
+    const vector<int64_t> shape = {2, 16, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND);
+    double p = 0.5;
+
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({0}, ACL_UINT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// mask element count is one byte short of align(numel,128)/8
+TEST_F(l2_dropout_do_mask_test, case_009)
+{
+    const vector<int64_t> shape = {2, 16, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND);
+    double p = 0.5;
+
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({15}, ACL_UINT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// mask element count exceeds align(numel,128)/8: size must match exactly
+TEST_F(l2_dropout_do_mask_test, case_010)
+{
+    const vector<int64_t> shape = {2, 16, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND);
+    double p = 0.5;
+
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({32}, ACL_UINT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnDropoutDoMask, INPUT(input_desc, mask_desc, p), OUTPUT(out_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
