@@ -83,7 +83,7 @@ aclnnStatus aclnnArange(
       <td>start</td>
       <td>输入</td>
       <td>获取值的范围的起始位置。</td>
-      <td>需要满足在step大于0时输入的start小于end，或者step小于0时输入的start大于end。</td>
+      <td>step大于0时，start必须小于等于end。step小于0时，start必须大于等于end。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -93,7 +93,7 @@ aclnnStatus aclnnArange(
       <td>end</td>
       <td>输入</td>
       <td>获取值的范围的结束位置。</td>
-      <td>需要满足在step大于0时输入的start小于end，或者step小于0时输入的start大于end。</td>
+      <td>step大于0时，start必须小于等于end。step小于0时，start必须大于等于end。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -103,7 +103,7 @@ aclnnStatus aclnnArange(
       <td>step</td>
       <td>输入</td>
       <td>获取值的步长。</td>
-      <td>需要满足step不等于0。bool类型独立进行运算，只支持true。</td>
+      <td>step必须不等于0。step为BOOL类型时仅支持true。当start等于end时，序列长度为0，out应为空张量（例如shape为[0]）。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -170,12 +170,15 @@ aclnnStatus aclnnArange(
       <td>传入的start、end、step或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>start、end、step或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>start、end、step不满足range的运算逻辑，即在step大于0时输入的start大于end，或者step小于0时输入的start小于end。</td>
+      <td>step大于0时start大于end，或者step小于0时start小于end。</td>
+    </tr>
+    <tr>
+      <td>step等于0。</td>
     </tr>
   </tbody>
   </table>

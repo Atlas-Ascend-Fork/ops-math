@@ -43,27 +43,27 @@ English | [简体中文](./README.md)
       <td>start</td>
       <td>Input</td>
       <td>Start position of the range for obtaining values.</td>
-      <td>BFLOAT16, FLOAT16, FLOAT, INT32, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT, INT32, INT64, DOUBLE</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>limit</td>
       <td>Input</td>
       <td>End position of the range for obtaining values.</td>
-      <td>INT32, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT, INT32, INT64, DOUBLE</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>delta</td>
       <td>Input</td>
       <td>Step length for obtaining values.</td>
-      <td>FLOAT16, FLOAT, INT8, UINT8, INT32, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT, INT32, INT64, DOUBLE</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>is_closed</td>
       <td>Input Attribute</td>
-      <td>Specifies whether limit is included to form a closed interval.</td>
+      <td>Specifies whether limit is included to form a closed interval. The default value is false.</td>
       <td>BOOL</td>
       <td>ND</td>
     </tr>
@@ -71,7 +71,7 @@ English | [简体中文](./README.md)
       <td>y</td>
       <td>Output</td>
       <td>Output of the increasing sequence.</td>
-      <td>FLOAT16, FLOAT, INT8, UINT8, INT32, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT, INT32, INT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>

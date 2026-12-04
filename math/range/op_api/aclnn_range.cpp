@@ -174,7 +174,7 @@ inline static aclnnStatus CheckParamsLogic(const aclScalar* start, const aclScal
 {
     size_t dim_num = out->GetViewShape().GetDimNum();
     OP_CHECK(dim_num != 0,
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected out to be a 1D tensor, but got %zu dimension(s).", dim_num),
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected out to at least 1D, but got %zu dimension(s).", dim_num),
              return ACLNN_ERR_PARAM_INVALID);
     if (CheckStepCorrect(start, end, step, out) == ACLNN_ERR_PARAM_INVALID) {
         return ACLNN_ERR_PARAM_INVALID;
