@@ -457,7 +457,7 @@ aclnnStatus aclnnInplaceBernoulli(
 
 Sample code is as follows for reference only. For the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-aclnnBernoulli
+aclnnBernoulli:
 
 ```Cpp
 #include <iostream>
@@ -602,7 +602,7 @@ int main() {
 }
 ```
 
-aclnnInplaceBernoulli
+aclnnInplaceBernoulli:
 
 ```Cpp
 #include <iostream>

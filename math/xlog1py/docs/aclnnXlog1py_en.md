@@ -25,20 +25,21 @@
 
 ## Function
 
-- Description: Computes x * log(1 + y). The result is 0 when x == 0.
+- Description: Computes x * log(1 + y). If y is NaN, the result is NaN; otherwise, the result is 0 when x == 0.
 
 - Formula:
 
 $$
 z_i =
 \begin{cases}
-0,                                & x_i = 0 \\
-x_i \cdot \log(1 + y_i),          & x_i \neq 0
+y_i, & \operatorname{isnan}(y_i) \\
+0, & x_i = 0 \text{ and } \neg\operatorname{isnan}(y_i) \\
+x_i \cdot \log(1 + y_i),          & x_i \neq 0 \text{ and } \neg\operatorname{isnan}(y_i)
 \end{cases}
 $$
 
 - x and y support broadcasting, and the output shape is the maximum shape after broadcasting.
-- If y is NaN, the output is the original value of y.
+- If y is NaN, the output is the original value of y. This rule takes precedence over the x == 0 rule, so x == 0 and y is NaN produces NaN.
 
 ## Function Prototype
 
@@ -111,7 +112,7 @@ aclnnStatus aclnnXlog1py(
       <td>z</td>
       <td>Output</td>
       <td>Represents the calculation result, corresponding to z in the formula.</td>
-      <td>The shape must be the broadcast shape of x and y.</td>
+      <td>The shape must be the broadcast shape of x and y. const applies to the aclTensor descriptor and does not prevent writes to its Device data buffer.</td>
       <td>The data type must be the same as that of x.</td>
       <td>ND</td>
       <td>0-8</td>
@@ -236,6 +237,13 @@ aclnnStatus aclnnXlog1py(
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
+// Demonstrates the two-phase API with FLOAT inputs: equal shapes, broadcasting, and x == 0 (including y is NaN).
+// Output: z = x * log1p(y); y is NaN takes precedence, otherwise x == 0 produces 0.
+// Success: relative error (absolute error near zero) <= 0.001 and matching NaNs; expected PASS=3  FAIL=0.
+#include <algorithm>
+#include <cstdio>
+#include <limits>
+#include <string>
 #include <iostream>
 #include <vector>
 #include <cmath>
@@ -259,7 +267,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
     return size;
 }
 
-// Broadcast index: map flat index in output to flat index in input
+// Map output flat index flat in outShape to the corresponding flat index in broadcast input inShape.
 static int64_t BroadcastIdx(int64_t flat, const std::vector<int64_t>& inShape,
                              const std::vector<int64_t>& outShape)
 {
@@ -281,6 +289,7 @@ static int64_t BroadcastIdx(int64_t flat, const std::vector<int64_t>& inShape,
     return outIdx;
 }
 
+// Return CPU reference values for x/shapeX and y/shapeY broadcast to outShape; y is NaN takes precedence.
 std::vector<float> ComputeGolden(
     const std::vector<float>& x, const std::vector<int64_t>& shapeX,
     const std::vector<float>& y, const std::vector<int64_t>& shapeY,
@@ -292,7 +301,9 @@ std::vector<float> ComputeGolden(
         int64_t ix = BroadcastIdx(i, shapeX, outShape);
         int64_t iy = BroadcastIdx(i, shapeY, outShape);
         float fx = x[ix], fy = y[iy];
-        if (fx == 0.0f) {
+        if (std::isnan(fy)) {
+            result[i] = fy;
+        } else if (fx == 0.0f) {
             result[i] = 0.0f;
         } else {
             result[i] = fx * std::log1p(fy);
@@ -312,6 +323,8 @@ int Init(int32_t deviceId, aclrtStream* stream)
     return 0;
 }
 
+// Copy hostData with shape to the Device and create a contiguous tensor of dataType.
+// Return resources through deviceAddr/tensor for the caller to release; return 0 on success or -1 on failure.
 template<typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape,
                     void** deviceAddr, aclDataType dataType, aclTensor** tensor)
@@ -396,6 +409,13 @@ int RunXlog1py(const std::vector<int64_t>& shapeX, const std::vector<float>& dat
     for (int64_t i = 0; i < outSize; i++) {
         float g = golden[i];
         float r = npuResult[i];
+        if (!std::isfinite(g) || !std::isfinite(r)) {
+            if (!((std::isnan(g) && std::isnan(r)) || g == r)) {
+                LOG_PRINT("  [FAIL][%s][%ld] golden=%.6f npu=%.6f", tag.c_str(), i, g, r);
+                pass = false;
+            }
+            continue;
+        }
         double mere = (std::fabs(g) > 1e-6) ?
             std::fabs(r - g) / std::fabs(g) : std::fabs(r - g);
         if (mere > 0.001) {
@@ -440,11 +460,14 @@ int main()
         if (RunXlog1py(shapeX, x, shapeY, y, "broadcast", stream) == 0) numPass++; else numFail++;
     }
 
-    // Test 3: x == 0 boundary case
+    // Test 3: x == 0 boundary and NaN precedence (for zero and nonzero x)
     {
         std::vector<int64_t> shape = {1, 1, 8, 8};
         std::vector<float> x(64, 0.0f);
         std::vector<float> y(64, 100.0f);
+        y[0] = std::numeric_limits<float>::quiet_NaN();
+        y[1] = std::numeric_limits<float>::quiet_NaN();
+        x[1] = 2.0f;
         if (RunXlog1py(shape, x, shape, y, "x_eq_0", stream) == 0) numPass++; else numFail++;
     }
 

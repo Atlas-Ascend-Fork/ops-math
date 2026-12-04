@@ -126,7 +126,7 @@ aclnnStatus aclnnDropoutV3Tensor(
       <td>offsetTensor</td>
       <td>Input</td>
       <td>Offset for random numbers, passed in the form of a tensor, affecting the position of the generated random number sequence.</td>
-      <td>The dimension is 1 and the number of elements is 1. Value constraint: offset % 4 == 0, for example, 0, 4, 8 .... If the constraint is not met, the precision cannot be aligned with that of the competitor.</td>
+      <td>The dimension is 1 and the number of elements is 1. The sum of offset and the value in offsetTensor must satisfy (offset + offsetTensor) % 4 == 0. For example, when offset is 0, offsetTensor can contain 0, 4, 8, etc. If this constraint is not met, the generated random sequence may not match that of the reference implementation.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -167,7 +167,7 @@ aclnnStatus aclnnDropoutV3Tensor(
       <td>Output</td>
       <td>Returns the workspace size to be allocated on the Device.</td>
       <td>-</td>
-      <td>INT64</td>
+      <td>UINT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -283,7 +283,7 @@ aclnnStatus aclnnDropoutV3Tensor(
 
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```c++
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -352,31 +352,31 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
   // 2. Construct input and output. Custom construction is required based on the API.
-  std::vector<int64_t> selfShape = {4, 2};
+  std::vector<int64_t> inputShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   std::vector<int64_t> maskOutShape = {16};
   std::vector<int64_t> seedShape = {1};
   std::vector<int64_t> offsetShape = {1};
-  void* selfDeviceAddr = nullptr;
+  void* inputDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
   void* maskOutDeviceAddr = nullptr;
   void* seedDeviceAddr = nullptr;
   void* offsetDeviceAddr = nullptr;
-  aclTensor* self = nullptr;
+  aclTensor* input = nullptr;
   aclTensor* optionalNoiseShape = nullptr;
   aclTensor* out = nullptr;
   aclTensor* maskOut = nullptr;
   aclTensor* seedTensor = nullptr;
   aclTensor* offsetTensor = nullptr;
-  std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
+  std::vector<float> inputHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   std::vector<float> outHostData(8, 0);
   std::vector<uint8_t> maskOutHostData(16, 0);
   std::vector<int64_t> seedHostData = {1234};
   std::vector<int64_t> offsetHostData = {0};
   double p = 0.5;
   int64_t offset = 0;
-  // Create the self aclTensor.
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
+  // Create the input aclTensor.
+  ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_FLOAT, &input);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
@@ -395,7 +395,7 @@ int main() {
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnDropoutV3Tensor.
-  ret = aclnnDropoutV3TensorGetWorkspaceSize(self, optionalNoiseShape, p, seedTensor, offsetTensor, offset, out,
+  ret = aclnnDropoutV3TensorGetWorkspaceSize(input, optionalNoiseShape, p, seedTensor, offsetTensor, offset, out,
                                              maskOut, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnDropoutV3TensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // Allocate device memory based on the workspaceSize computed by the first-phase API.
@@ -422,8 +422,8 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it based on the definition of the specific API.
-  aclDestroyTensor(self);
+  // 6. Release aclTensor. Modify it based on the definition of the specific API.
+  aclDestroyTensor(input);
   aclDestroyTensor(optionalNoiseShape);
   aclDestroyTensor(out);
   aclDestroyTensor(maskOut);
@@ -431,7 +431,7 @@ int main() {
   aclDestroyTensor(offsetTensor);
 
   // 7. Release device resources. Modify it based on the definition of the specific API.
-  aclrtFree(selfDeviceAddr);
+  aclrtFree(inputDeviceAddr);
   aclrtFree(outDeviceAddr);
   aclrtFree(maskOutDeviceAddr);
   aclrtFree(seedDeviceAddr);

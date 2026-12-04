@@ -12,10 +12,16 @@
  * @file test_aclnn_xlog1py.cpp
  * @brief aclnn xlog1py 算子 NPU 调用示例
  *
- * 算子: z = x * log1p(y), x==0 -> z=0
+ * 算子: z = x * log1p(y)，y为NaN时优先输出NaN，否则x为0时输出0。
+ * 四组FLOAT用例覆盖同shape、broadcast、x为0（含y为NaN）及标量broadcast。
+ * 与CPU参考值比较，误差阈值为0.001，NaN需匹配；预期PASS=4  FAIL=0。
  * 支持 broadcast, FLOAT16/FLOAT/BF16
  */
 
+#include <algorithm>
+#include <cstdio>
+#include <limits>
+#include <string>
 #include <iostream>
 #include <memory>
 #include <type_traits>
@@ -46,7 +52,7 @@ using StreamPtr = std::unique_ptr<std::remove_pointer<aclrtStream>::type, declty
 using DeviceMemPtr = std::unique_ptr<void, decltype(&aclrtFree)>;
 using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
 
-// Broadcast index: map flat index in output to flat index in input
+// Map output flat index flat in outShape to the corresponding flat index in broadcast input inShape.
 static int64_t BroadcastIdx(int64_t flat, const std::vector<int64_t>& inShape, const std::vector<int64_t>& outShape)
 {
     int inRank = (int)inShape.size();
@@ -68,6 +74,7 @@ static int64_t BroadcastIdx(int64_t flat, const std::vector<int64_t>& inShape, c
     return outIdx;
 }
 
+// Return CPU reference values for x/shapeX and y/shapeY broadcast to outShape; y is NaN takes precedence.
 std::vector<float> ComputeGolden(const std::vector<float>& x, const std::vector<int64_t>& shapeX,
                                  const std::vector<float>& y, const std::vector<int64_t>& shapeY,
                                  const std::vector<int64_t>& outShape)
@@ -78,7 +85,9 @@ std::vector<float> ComputeGolden(const std::vector<float>& x, const std::vector<
         int64_t ix = BroadcastIdx(i, shapeX, outShape);
         int64_t iy = BroadcastIdx(i, shapeY, outShape);
         float fx = x[ix], fy = y[iy];
-        if (fx == 0.0f) {
+        if (std::isnan(fy)) {
+            result[i] = fy;
+        } else if (fx == 0.0f) {
             result[i] = 0.0f;
         } else {
             result[i] = fx * std::log1p(fy);
@@ -97,6 +106,13 @@ bool CompareResult(const std::vector<float>& golden, const std::vector<T>& npuRe
     for (int64_t i = 0; i < n; i++) {
         float g = golden[i];
         float r = static_cast<float>(npuResult[i]);
+        if (!std::isfinite(g) || !std::isfinite(r)) {
+            if (!((std::isnan(g) && std::isnan(r)) || g == r)) {
+                LOG_PRINT("  [FAIL][%s][%ld] golden=%.6f npu=%.6f", tag.c_str(), i, g, r);
+                allPass = false;
+            }
+            continue;
+        }
         double mere = 0.0;
         if (std::fabs(g) > 1e-6) {
             mere = std::fabs(static_cast<double>(r - g)) / std::fabs(static_cast<double>(g));
@@ -131,6 +147,8 @@ int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet
     return 0;
 }
 
+// Copy hostData with shape to the Device and create a contiguous tensor of dataType.
+// deviceAddr/tensor take ownership of the resources; return 0 on success or -1 on failure.
 template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, aclDataType dataType,
                     DeviceMemPtr& deviceAddr, TensorPtr& tensor)
@@ -275,11 +293,14 @@ int main()
             numFail++;
     }
 
-    // Test 3: x == 0 boundary case
+    // Test 3: x == 0 boundary and NaN precedence (for zero and nonzero x)
     {
         std::vector<int64_t> shape = {1, 1, 8, 8};
         std::vector<float> x(64, 0.0f);
         std::vector<float> y(64, 100.0f);
+        y[0] = std::numeric_limits<float>::quiet_NaN();
+        y[1] = std::numeric_limits<float>::quiet_NaN();
+        x[1] = 2.0f;
         if (RunXlog1py(shape, x, shape, y, "x_eq_0", stream) == 0)
             numPass++;
         else

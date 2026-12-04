@@ -126,7 +126,7 @@ aclnnStatus aclnnDropoutV3Tensor(
       <td>offsetTensor</td>
       <td>输入</td>
       <td>随机数的偏移量，以Tensor形式传入，影响生成的随机数序列的位置。</td>
-      <td>维度为1，元素个数为1；取值约束：offset % 4 == 0，例如可以取0、4、8……，不满足约束会导致精度无法与竞品对齐。</td>
+      <td>维度为1，元素个数为1；offset与offsetTensor中的值之和需满足(offset + offsetTensor) % 4 == 0。例如，当offset为0时，offsetTensor中的值可以取0、4、8……，不满足约束会导致生成的随机数序列无法与竞品对齐。</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -167,7 +167,7 @@ aclnnStatus aclnnDropoutV3Tensor(
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
-      <td>INT64</td>
+      <td>UINT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -283,7 +283,7 @@ aclnnStatus aclnnDropoutV3Tensor(
 
 示例代码如下，仅供参考，具体编译和运行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```c++
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -352,23 +352,23 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
   // 2. 构造输入与输出，需要根据API的接口自定义构造
-  std::vector<int64_t> selfShape = {4, 2};
+  std::vector<int64_t> inputShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   std::vector<int64_t> maskOutShape = {16};
   std::vector<int64_t> seedShape = {1};
   std::vector<int64_t> offsetShape = {1};
-  void* selfDeviceAddr = nullptr;
+  void* inputDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
   void* maskOutDeviceAddr = nullptr;
   void* seedDeviceAddr = nullptr;
   void* offsetDeviceAddr = nullptr;
-  aclTensor* self = nullptr;
+  aclTensor* input = nullptr;
   aclTensor* optionalNoiseShape = nullptr;
   aclTensor* out = nullptr;
   aclTensor* maskOut = nullptr;
   aclTensor* seedTensor = nullptr;
   aclTensor* offsetTensor = nullptr;
-  std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
+  std::vector<float> inputHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   std::vector<float> outHostData(8, 0);
   std::vector<uint8_t> maskOutHostData(16, 0);
   std::vector<int64_t> seedHostData = {1234};
@@ -376,7 +376,7 @@ int main() {
   double p = 0.5;
   int64_t offset = 0;
   // 创建self aclTensor
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
+  ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_FLOAT, &input);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
@@ -395,7 +395,7 @@ int main() {
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnDropoutV3Tensor第一段接口
-  ret = aclnnDropoutV3TensorGetWorkspaceSize(self, optionalNoiseShape, p, seedTensor, offsetTensor, offset, out,
+  ret = aclnnDropoutV3TensorGetWorkspaceSize(input, optionalNoiseShape, p, seedTensor, offsetTensor, offset, out,
                                              maskOut, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnDropoutV3TensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // 根据第一段接口计算出的workspaceSize申请device内存
@@ -422,8 +422,8 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
-  aclDestroyTensor(self);
+  // 6. 释放aclTensor，需要根据具体API的接口定义修改
+  aclDestroyTensor(input);
   aclDestroyTensor(optionalNoiseShape);
   aclDestroyTensor(out);
   aclDestroyTensor(maskOut);
@@ -431,7 +431,7 @@ int main() {
   aclDestroyTensor(offsetTensor);
 
   // 7. 释放device资源，需要根据具体API的接口定义修改
-  aclrtFree(selfDeviceAddr);
+  aclrtFree(inputDeviceAddr);
   aclrtFree(outDeviceAddr);
   aclrtFree(maskOutDeviceAddr);
   aclrtFree(seedDeviceAddr);

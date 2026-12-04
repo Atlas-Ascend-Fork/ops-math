@@ -36,7 +36,7 @@
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnDropoutV3GetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnDropoutV3" API to perform the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutV3GetWorkspaceSize(
   const aclTensor* input,
   const aclTensor* optionalNoiseShape,
@@ -49,7 +49,7 @@ aclnnStatus aclnnDropoutV3GetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnDropoutV3(
   void          *workspace,
   uint64_t       workspaceSize,
@@ -158,7 +158,7 @@ aclnnStatus aclnnDropoutV3(
       <td>Output</td>
       <td>Returns the workspace size to be allocated on the Device.</td>
       <td>-</td>
-      <td>INT64</td>
+      <td>UINT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -271,7 +271,7 @@ aclnnStatus aclnnDropoutV3(
 
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```c++
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -396,7 +396,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it based on the definition of the specific API.
+  // 6. Release aclTensor. Modify it based on the definition of the specific API.
   aclDestroyTensor(self);
   aclDestroyTensor(optionalNoiseShape);
   aclDestroyTensor(out);
