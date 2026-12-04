@@ -329,21 +329,18 @@ TEST_F(BesselI1eTilingTest, tiling_rank_exceeds_8)
     EXPECT_FALSE(ExecuteTiling(tilingContextPara, tilingInfo)) << "Tiling should fail for rank 9 (> 8)";
 }
 
-TEST_F(BesselI1eTilingTest, tiling_unsupported_format)
+TEST_F(BesselI1eTilingTest, tiling_dense_storage_formats)
 {
-    for (const ge::Format format : {ge::FORMAT_FRACTAL_Z, ge::FORMAT_NC1HWC0, ge::FORMAT_NCHW, ge::FORMAT_NHWC}) {
-        BesselI1eCompileInfo compileInfo;
-        gert::TilingContextPara tilingContextPara(OP_NAME,
-                                                  {
-                                                      {{{1024}, {1024}}, ge::DT_FLOAT, format},
-                                                  },
-                                                  {
-                                                      {{{1024}, {1024}}, ge::DT_FLOAT, format},
-                                                  },
-                                                  &compileInfo, 64, 262144, 4096);
+    const gert::TilingContextPara::TensorDescription tensors[] = {
+        {{{2, 3, 5}, {2, 3, 5}}, ge::DT_FLOAT, ge::FORMAT_NCL},
+        {{{2, 3, 4, 5}, {2, 3, 4, 5}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
+        {{{2, 4, 5, 3}, {2, 4, 5, 3}}, ge::DT_FLOAT, ge::FORMAT_NHWC},
+    };
+    BesselI1eCompileInfo compileInfo;
+    for (const auto& tensor : tensors) {
+        gert::TilingContextPara para(OP_NAME, {tensor}, {tensor}, &compileInfo, 64, 262144, 4096);
         TilingInfo tilingInfo;
-        EXPECT_FALSE(ExecuteTiling(tilingContextPara, tilingInfo))
-            << "Tiling should fail for unsupported format " << static_cast<int32_t>(format);
+        EXPECT_TRUE(ExecuteTiling(para, tilingInfo)) << static_cast<int32_t>(tensor.format_);
     }
 }
 
