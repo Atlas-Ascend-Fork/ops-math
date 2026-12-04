@@ -54,13 +54,16 @@ namespace Transpose {
 template <typename T>
 __aicore__ inline void TransposeImpl(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
 {
+    // 策略只关心元素字节宽度，统一归一化为同宽整型再实例化，避免内核内
+    // make_char4/make_short4/make_int4 对非整型 DTYPE_X 做数值 cast 破坏精度。
+    using T_ = TransposeByteType<T>;
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY); // 纯 Vector 核任务
     REGISTER_NONE_TILING;
 
     if (TILING_KEY_IS(TK_TENSOR_MOVE)) { // 10000: 普通/关联入口统一紧凑 TilingData
         GET_TILING_DATA_PTR_WITH_STRUCT(TransposeTensorMoveTilingData, data, tiling);
         AscendC::InitSocState();
-        TransposeTensorMove<T> op;
+        TransposeTensorMove<T_> op;
         op.Init(x, y, data);
         op.Process();
         return;
@@ -68,21 +71,21 @@ __aicore__ inline void TransposeImpl(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
     } else if (TILING_KEY_IS(TK_SMALL_SHAPE_2D)) { // 10012: 2D perm=[1,0] UB 4x4 SIMT
         GET_TILING_DATA_PTR_WITH_STRUCT(TransposeSmallShape2DTilingData, tilingDataPtr, tiling);
         AscendC::InitSocState();
-        TransposeSmallShape2D<T> op;
+        TransposeSmallShape2D<T_> op;
         op.Init(x, y, tilingDataPtr);
         op.Process();
         return;
     } else if (TILING_KEY_IS(TK_SMALL_SHAPE_23D)) { // 10011: 普通/关联入口统一二/三维 24B 精简 TilingData
         GET_TILING_DATA_PTR_WITH_STRUCT(TransposeSmallShape23DTilingData, tilingDataPtr, tiling);
         AscendC::InitSocState();
-        TransposeSmallShape23D<T> op;
+        TransposeSmallShape23D<T_> op;
         op.Init(x, y, tilingDataPtr);
         op.Process();
         return;
     } else if (TILING_KEY_IS(TK_SMALL_SHAPE)) { // 10001: 普通/关联入口统一 4-8D 精简 TilingData
         GET_TILING_DATA_PTR_WITH_STRUCT(TransposeSmallShape48DTilingData, tilingDataPtr, tiling);
         AscendC::InitSocState();
-        TransposeSmallShape<T> op;
+        TransposeSmallShape<T_> op;
         op.Init(x, y, tilingDataPtr);
         op.Process();
         return;
@@ -90,28 +93,28 @@ __aicore__ inline void TransposeImpl(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
     } else if (TILING_KEY_IS(TK_NDDMA_CUT_1)) { // 10002: 普通/关联入口统一紧凑 TilingData
         GET_TILING_DATA_WITH_STRUCT(TransposeNddmaCut1TilingData, tilingData, tiling);
         AscendC::InitSocState();
-        TransposeNddmaCut1<T> op;
+        TransposeNddmaCut1<T_> op;
         op.Init(x, y, &tilingData);
         op.Process();
         return;
     } else if (TILING_KEY_IS(TK_NDDMA_CUT_2)) { // 10003: 普通/关联入口统一紧凑 TilingData
         GET_TILING_DATA_WITH_STRUCT(TransposeNddmaCut2TilingData, tilingData, tiling);
         AscendC::InitSocState();
-        TransposeNddmaCut2<T> op;
+        TransposeNddmaCut2<T_> op;
         op.Init(x, y, &tilingData);
         op.Process();
         return;
     } else if (TILING_KEY_IS(TK_NDDMA_BIG_DIM)) { // 10005: 普通/关联入口统一紧凑 TilingData，静态 Tensor 无需 TPipe
         GET_TILING_DATA_WITH_STRUCT(TransposeNddmaBigDimTilingData, tilingData, tiling);
         AscendC::InitSocState();
-        TransposeNddmaBigDim<T> op;
+        TransposeNddmaBigDim<T_> op;
         op.Init(x, y, &tilingData);
         op.Process();
         return;
     } else if (TILING_KEY_IS(TK_N_LAST)) { // 10004: 普通/关联入口统一紧凑 TilingData
         GET_TILING_DATA_WITH_STRUCT(TransposeNLastTilingData, tilingData, tiling);
         AscendC::InitSocState();
-        TransposeNLast<T> op;
+        TransposeNLast<T_> op;
         op.Init(x, y, &tilingData);
         op.Process();
         return;
