@@ -214,7 +214,8 @@ aclnnStatus aclnnLogSumExpGetWorkspaceSize(const aclTensor* self, const aclIntAr
         // 空tensor填充-INFINITY
         ret = FillScalar(out, -INFINITY, uniqueExecutor.get());
         CHECK_RET(ret == ACLNN_SUCCESS, ret);
-        *workspaceSize = 0UL;
+        // Fill中间结果在out非连续时需从workspace分配，必须真实统计workspace大小
+        *workspaceSize = uniqueExecutor->GetWorkspaceSize();
         uniqueExecutor.ReleaseTo(executor);
         return ret;
     }
