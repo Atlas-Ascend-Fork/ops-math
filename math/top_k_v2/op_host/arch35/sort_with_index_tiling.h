@@ -24,7 +24,6 @@
 
 namespace optiling {
 namespace sortWithIndex {
-constexpr size_t WORK_SPACE_SIZE = 16777216; // 16 * 1024 * 1024;
 const uint32_t BIN_NUM = 256;
 const uint32_t TILE_DATA_NUM = 4096;
 const uint32_t UB_CONST_INT32 = 4096; // 输出idx为int32时kernel侧需要的固定ub大小

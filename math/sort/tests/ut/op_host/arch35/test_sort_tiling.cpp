@@ -27,7 +27,6 @@ protected:
 };
 
 namespace {
-constexpr size_t WORK_SPACE_SIZE = 16777216;
 optiling::SortCompileInfo g_compileInfo = {64, 1, 0, 4};
 
 gert::TilingContextPara MakeSortTilingContext(const gert::StorageShape& storageShape, ge::DataType xDtype,
@@ -57,7 +56,7 @@ TEST_F(SortTilingTest, test_sort_merge_sort_fp32_basic_2x1024)
     auto tilingContextPara = MakeSortTilingContext({{2, 1024}, {2, 1024}}, ge::DT_FLOAT, ge::DT_INT64);
 
     uint64_t expectTilingKey = 256;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -66,7 +65,7 @@ TEST_F(SortTilingTest, test_sort_merge_sort_fp32_1d_512)
     auto tilingContextPara = MakeSortTilingContext({{512}, {512}}, ge::DT_FLOAT, ge::DT_INT64);
 
     uint64_t expectTilingKey = 256;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -75,7 +74,7 @@ TEST_F(SortTilingTest, test_sort_merge_sort_bf16_32x1024)
     auto tilingContextPara = MakeSortTilingContext({{32, 1024}, {32, 1024}}, ge::DT_BF16, ge::DT_INT64);
 
     uint64_t expectTilingKey = 256;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -84,7 +83,7 @@ TEST_F(SortTilingTest, test_sort_merge_sort_fp32_3d_8x16x1024)
     auto tilingContextPara = MakeSortTilingContext({{8, 16, 1024}, {8, 16, 1024}}, ge::DT_FLOAT, ge::DT_INT64);
 
     uint64_t expectTilingKey = 256;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -93,7 +92,7 @@ TEST_F(SortTilingTest, test_sort_merge_sort_fp32_outidx_int32_2x1024)
     auto tilingContextPara = MakeSortTilingContext({{2, 1024}, {2, 1024}}, ge::DT_FLOAT, ge::DT_INT32);
 
     uint64_t expectTilingKey = 256;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -102,7 +101,7 @@ TEST_F(SortTilingTest, test_sort_merge_sort_fp32_desc_2x1024)
     auto tilingContextPara = MakeSortTilingContext({{2, 1024}, {2, 1024}}, ge::DT_FLOAT, ge::DT_INT64, -1, true);
 
     uint64_t expectTilingKey = 65792;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -111,7 +110,7 @@ TEST_F(SortTilingTest, test_sort_merge_sort32_small_axis_fp32_2x32)
     auto tilingContextPara = MakeSortTilingContext({{2, 32}, {2, 32}}, ge::DT_FLOAT, ge::DT_INT64);
 
     uint64_t expectTilingKey = 264;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -120,7 +119,7 @@ TEST_F(SortTilingTest, test_sort_axis_one_copy_fp32_outidx_int64_4096x1)
     auto tilingContextPara = MakeSortTilingContext({{4096, 1}, {4096, 1}}, ge::DT_FLOAT, ge::DT_INT64, 1);
 
     uint64_t expectTilingKey = 263;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -129,7 +128,7 @@ TEST_F(SortTilingTest, test_sort_axis_one_copy_int8_outidx_int32_desc_8192x1)
     auto tilingContextPara = MakeSortTilingContext({{8192, 1}, {8192, 1}}, ge::DT_INT8, ge::DT_INT32, 1, true);
 
     uint64_t expectTilingKey = 65799;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -138,7 +137,7 @@ TEST_F(SortTilingTest, test_sort_merge_sort_fp32_boundary_4096)
     auto tilingContextPara = MakeSortTilingContext({{2, 4096}, {2, 4096}}, ge::DT_FLOAT, ge::DT_INT64);
 
     uint64_t expectTilingKey = 256;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -147,7 +146,8 @@ TEST_F(SortTilingTest, test_sort_merge_big_size_fp32_boundary_4097)
     auto tilingContextPara = MakeSortTilingContext({{2, 4097}, {2, 4097}}, ge::DT_FLOAT, ge::DT_INT64);
 
     uint64_t expectTilingKey = 268;
-    std::vector<size_t> expectWorkspaces = {16941096};
+    constexpr size_t expectedWorkspaceBytes = 163880;
+    std::vector<size_t> expectWorkspaces = {expectedWorkspaceBytes};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -156,7 +156,8 @@ TEST_F(SortTilingTest, test_sort_merge_intra_core_precedes_radix_one_core_fp32_1
     auto tilingContextPara = MakeSortTilingContext({{128, 8192}, {128, 8192}}, ge::DT_FLOAT, ge::DT_INT64);
 
     uint64_t expectTilingKey = 260;
-    std::vector<size_t> expectWorkspaces = {25165824};
+    constexpr size_t expectedWorkspaceBytes = 8388608;
+    std::vector<size_t> expectWorkspaces = {expectedWorkspaceBytes};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -190,7 +191,8 @@ TEST_F(SortTilingTest, test_sort_prefers_row_parallel_merge_over_multi_round_mer
     EXPECT_EQ(tilingData->numTileDataSize, 4096U);
     EXPECT_EQ(tilingData->unsortedDimParallel, 33U);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], 34078720);
+    constexpr size_t expectedWorkspaceBytes = 17301504;
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], expectedWorkspaceBytes);
 }
 
 TEST_F(SortTilingTest, test_sort_keeps_row_parallel_merge_across_multi_round_plan_boundary)
@@ -212,7 +214,8 @@ TEST_F(SortTilingTest, test_sort_merge_intra_core_fp32_64x16384)
     auto tilingContextPara = MakeSortTilingContext({{64, 16384}, {64, 16384}}, ge::DT_FLOAT, ge::DT_INT64);
 
     uint64_t expectTilingKey = 260;
-    std::vector<size_t> expectWorkspaces = {33554432};
+    constexpr size_t expectedWorkspaceBytes = 16777216;
+    std::vector<size_t> expectWorkspaces = {expectedWorkspaceBytes};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -221,7 +224,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_insertion_int64_outidx_int64_256x12)
     auto tilingContextPara = MakeSortTilingContext({{256, 12}, {256, 12}}, ge::DT_INT64, ge::DT_INT64);
 
     uint64_t expectTilingKey = 261;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -230,7 +233,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_insertion_int64_outidx_int64_desc_44
     auto tilingContextPara = MakeSortTilingContext({{448, 12}, {448, 12}}, ge::DT_INT64, ge::DT_INT64, -1, true);
 
     uint64_t expectTilingKey = 65797;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -239,7 +242,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_insertion_fp16_boundary_3072x8)
     auto tilingContextPara = MakeSortTilingContext({{3072, 8}, {3072, 8}}, ge::DT_FLOAT16, ge::DT_INT32);
 
     uint64_t expectTilingKey = 261;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -248,7 +251,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_insertion_bf16_boundary_1024x4)
     auto tilingContextPara = MakeSortTilingContext({{1024, 4}, {1024, 4}}, ge::DT_BF16, ge::DT_INT32);
 
     uint64_t expectTilingKey = 261;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -257,7 +260,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_insertion_int32_boundary_256x11)
     auto tilingContextPara = MakeSortTilingContext({{256, 11}, {256, 11}}, ge::DT_INT32, ge::DT_INT32);
 
     uint64_t expectTilingKey = 261;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -266,7 +269,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_insertion_uint32_boundary_256x11)
     auto tilingContextPara = MakeSortTilingContext({{256, 11}, {256, 11}}, ge::DT_UINT32, ge::DT_INT32);
 
     uint64_t expectTilingKey = 261;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -275,7 +278,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_two_stage_int32_boundary_256x13)
     auto tilingContextPara = MakeSortTilingContext({{256, 13}, {256, 13}}, ge::DT_INT32, ge::DT_INT32);
 
     uint64_t expectTilingKey = 262;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -284,7 +287,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_two_stage_fp16_boundary_4096x54)
     auto tilingContextPara = MakeSortTilingContext({{4096, 54}, {4096, 54}}, ge::DT_FLOAT16, ge::DT_INT32);
 
     uint64_t expectTilingKey = 262;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -293,7 +296,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_two_stage_uint64_boundary_512x128)
     auto tilingContextPara = MakeSortTilingContext({{512, 128}, {512, 128}}, ge::DT_UINT64, ge::DT_INT64);
 
     uint64_t expectTilingKey = 262;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -302,7 +305,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_two_stage_uint16_boundary_1024x192)
     auto tilingContextPara = MakeSortTilingContext({{1024, 192}, {1024, 192}}, ge::DT_UINT16, ge::DT_INT32);
 
     uint64_t expectTilingKey = 262;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -311,7 +314,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_two_stage_rank_inverse_int64_outidx_
     auto tilingContextPara = MakeSortTilingContext({{4096, 16}, {4096, 16}}, ge::DT_INT64, ge::DT_INT32);
 
     uint64_t expectTilingKey = 262;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -320,7 +323,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_two_stage_rank_inverse_int64_outidx_
     auto tilingContextPara = MakeSortTilingContext({{4096, 16}, {4096, 16}}, ge::DT_INT64, ge::DT_INT64, -1, true);
 
     uint64_t expectTilingKey = 65798;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -329,7 +332,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_two_stage_no_rank_inverse_int8_outid
     auto tilingContextPara = MakeSortTilingContext({{1024, 96}, {1024, 96}}, ge::DT_INT8, ge::DT_INT32);
 
     uint64_t expectTilingKey = 262;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -351,7 +354,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_two_stage_uint8_7524x127_balances_ba
     EXPECT_EQ(tilingData->lastAxisNum, 127);
     EXPECT_EQ(tilingData->unsortedDimNum, 7524);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_small_axis_fallback_radix_one_core_int8_outidx_int32_768x96)
@@ -359,7 +362,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_fallback_radix_one_core_int8_outidx_
     auto tilingContextPara = MakeSortTilingContext({{768, 96}, {768, 96}}, ge::DT_INT8, ge::DT_INT32);
 
     uint64_t expectTilingKey = 257;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -368,7 +371,7 @@ TEST_F(SortTilingTest, test_sort_small_axis_fallback_radix_one_core_int64_outidx
     auto tilingContextPara = MakeSortTilingContext({{2, 16}, {2, 16}}, ge::DT_INT64, ge::DT_INT64);
 
     uint64_t expectTilingKey = 257;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -378,7 +381,7 @@ TEST_F(SortTilingTest, test_sort_large_batch_falls_back_when_small_axis_batching
     auto tilingContextPara = MakeSortTilingContext({{largeBatch, 512}, {largeBatch, 512}}, ge::DT_INT64, ge::DT_INT64);
 
     uint64_t expectTilingKey = 257;
-    std::vector<size_t> expectWorkspaces = {WORK_SPACE_SIZE};
+    std::vector<size_t> expectWorkspaces = {0U};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -402,7 +405,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_insertion_fp32_uses_no_tran
     EXPECT_EQ(tilingData->keyParams3, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 1);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_two_stage_int32_uses_no_transpose)
@@ -420,7 +423,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_two_stage_int32_uses_no_tra
     EXPECT_EQ(tilingData->keyParams3, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 8);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_with_unit_inner_uses_contiguous_batching)
@@ -436,7 +439,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_with_unit_inner_uses_contig
     EXPECT_GT(tilingData->keyParams0, 1);
     EXPECT_EQ(tilingData->keyParams3, 0);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_groups_complete_outer_slices)
@@ -455,7 +458,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_groups_complete_outer_slice
     EXPECT_EQ(tilingData->keyParams3, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 1);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_compact_index_groups_at_least_three_outer_slices)
@@ -489,7 +492,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_int32_desc_uses_no_transpos
     EXPECT_EQ(tilingData->innerChunk, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 17);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_fp32_unaligned_axis_uses_no_transpose)
@@ -507,7 +510,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_fp32_unaligned_axis_uses_no
     EXPECT_EQ(tilingData->valueAxisBytes, 288);
     EXPECT_EQ(tilingData->indexAxisBytes, 160);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_fp32_sort32_uses_wide_inner_tile)
@@ -539,7 +542,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_uint16_uses_no_transpose)
     EXPECT_EQ(tilingData->innerChunk, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 9);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_uint8_inner_smaller_than_preferred_chunk)
@@ -555,7 +558,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_uint8_inner_smaller_than_pr
     EXPECT_EQ(tilingData->innerChunk, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 3);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_uint8_axis2048_uses_no_transpose)
@@ -571,7 +574,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_uint8_axis2048_uses_no_tran
     EXPECT_EQ(tilingData->innerChunk, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 1);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_rejects_non_last_uint8_axis2049_for_no_transpose)
@@ -596,7 +599,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_uint16_axis2048_uses_no_tra
     EXPECT_EQ(tilingData->valueAxisBytes, 4096);
     EXPECT_EQ(tilingData->indexAxisBytes, 8192);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_rejects_non_last_uint16_axis2049_for_no_transpose)
@@ -618,7 +621,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_fp16_axis1840_uses_radix)
     const auto* tilingData = reinterpret_cast<const SortRegBaseTilingData*>(tilingInfo.tilingData.get());
     EXPECT_GT(tilingData->innerChunk, 1);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_bf16_uses_merge_no_transpose)
@@ -634,7 +637,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_bf16_uses_merge_no_transpos
     EXPECT_EQ(tilingData->innerChunk, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 32);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_bf16_axis1840_uses_radix)
@@ -650,7 +653,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_bf16_axis1840_uses_radix)
     EXPECT_EQ(tilingData->innerChunk, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 1);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_int64_uses_no_transpose)
@@ -666,7 +669,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_int64_uses_no_transpose)
     EXPECT_EQ(tilingData->innerChunk, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 32);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_uint64_uses_no_transpose)
@@ -682,7 +685,7 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_uint64_uses_no_transpose)
     EXPECT_EQ(tilingData->innerChunk, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 32);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
-    EXPECT_EQ(tilingInfo.workspaceSizes[0], WORK_SPACE_SIZE);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
 }
 
 TEST_F(SortTilingTest, test_sort_rejects_non_last_axis_above_no_transpose_threshold)

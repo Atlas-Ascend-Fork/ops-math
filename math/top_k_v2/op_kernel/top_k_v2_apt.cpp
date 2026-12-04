@@ -501,17 +501,10 @@ __aicore__ inline void GenerateTopKScalarGroup(GM_ADDR x, GM_ADDR values, GM_ADD
     static_cast<void>((TryGenerateTopKScalarN<T, I, FirstN + Ns>(x, values, indices, data) || ...));
 }
 
-extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM_ADDR indices, GM_ADDR workspace,
-                                               GM_ADDR tiling)
+extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM_ADDR indices,
+                                               GM_ADDR globalWorkGm, GM_ADDR tiling)
 {
-    if (workspace == nullptr) {
-        return;
-    }
-    SetSysWorkspace(workspace);
-    GM_ADDR globalWorkGm = GetUserWorkspace(workspace);
-    if (globalWorkGm == nullptr) {
-        return;
-    }
+    globalWorkGm = GetSysWorkSpacePtr();
 
 #if ORIG_DTYPE_X == DT_INT8 || ORIG_DTYPE_X == DT_UINT8 || ORIG_DTYPE_X == DT_INT16 || ORIG_DTYPE_X == DT_UINT16 || \
     ORIG_DTYPE_X == DT_FLOAT16 || ORIG_DTYPE_X == DT_BF16

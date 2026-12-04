@@ -11,15 +11,12 @@
 #ifndef SORT_TILING_COMMON_H
 #define SORT_TILING_COMMON_H
 
-#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <limits>
 
-#include "graph/graph.h"
-#include "graph/utils/type_utils.h"
-#include "tiling/sort/sort_tiling_intf.h"
-#include "util/math_util.h"
+#include "graph/types.h"
 
 namespace gert {
 class Shape;
@@ -31,7 +28,6 @@ namespace optiling {
 // =============================================================================
 // General constants
 // =============================================================================
-constexpr size_t WORK_SPACE_SIZE = 16 * 1024 * 1024;
 constexpr uint32_t BIN_NUM = 256;                      // 直方图一次处理256B
 constexpr uint32_t SMALL_TILE_DATA_NUM = 1024;         // 测试数据得出一次至少处理1024，sort性能比较好
 constexpr uint32_t SIMT_UB = 32768;                    // 预留了32k给simt使用
