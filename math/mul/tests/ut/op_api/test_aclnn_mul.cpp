@@ -17,8 +17,32 @@
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
+#include "opdev/platform.h"
 
 using namespace std;
+
+class NpuArchGuard {
+public:
+    explicit NpuArchGuard(NpuArch arch)
+        : originArch_(op::GetCurrentPlatformInfo().GetCurNpuArch()),
+          originSoc_(op::GetCurrentPlatformInfo().GetSocVersion())
+    {
+        op::SetPlatformNpuArch(arch);
+    }
+
+    ~NpuArchGuard()
+    {
+        op::SetPlatformNpuArch(originArch_);
+        op::SetPlatformSocVersion(originSoc_);
+    }
+
+    NpuArchGuard(const NpuArchGuard&) = delete;
+    NpuArchGuard& operator=(const NpuArchGuard&) = delete;
+
+private:
+    NpuArch originArch_;
+    op::SocVersion originSoc_;
+};
 
 class l2_mul_test : public testing::Test {
 protected:
@@ -206,4 +230,56 @@ TEST_F(l2_mul_test, case_wb_miss_zero_stride_broadcast)
     auto ut = OP_API_UT(aclnnMul, INPUT(self_desc, other_desc), OUTPUT(out_desc));
     uint64_t workspace_size = 0;
     EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}
+
+TEST_F(l2_mul_test, case_promote_dtype_cast_failed_regbase)
+{
+    NpuArchGuard npuArchGuard(NpuArch::DAV_3510);
+    ASSERT_TRUE(op::GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_3510);
+    auto self_tensor_desc = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto other_tensor_desc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_tensor_desc = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnMul, INPUT(self_tensor_desc, other_tensor_desc), OUTPUT(out_tensor_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_mul_test, case_inplace_promote_dtype_cast_failed_regbase)
+{
+    NpuArchGuard npuArchGuard(NpuArch::DAV_3510);
+    ASSERT_TRUE(op::GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_3510);
+    auto self_ref_tensor_desc = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND);
+    auto other_tensor_desc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceMul, INPUT(self_ref_tensor_desc, other_tensor_desc), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_mul_test, case_npu_arch_guard_restore)
+{
+    const NpuArch originArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    const op::SocVersion originSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910_93);
+    const NpuArch baseArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    const op::SocVersion baseSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    ASSERT_TRUE(baseArch == NpuArch::DAV_2201);
+    ASSERT_TRUE(baseSoc == op::SocVersion::ASCEND910_93);
+
+    {
+        NpuArchGuard npuArchGuard(NpuArch::DAV_3510);
+        ASSERT_TRUE(op::GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_3510);
+        ASSERT_TRUE(op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND950);
+    }
+    EXPECT_TRUE(op::GetCurrentPlatformInfo().GetCurNpuArch() == baseArch);
+    EXPECT_TRUE(op::GetCurrentPlatformInfo().GetSocVersion() == baseSoc);
+
+    op::SetPlatformNpuArch(originArch);
+    op::SetPlatformSocVersion(originSoc);
 }
