@@ -36,3 +36,14 @@
 > a<sub>9,0</sub> , a<sub>9,1</sub> , a<sub>9,2</sub> , a<sub>9,3</sub> , a<sub>9,4</sub> , a<sub>9,5</sub> , a<sub>9,6</sub> , a<sub>9,7</sub> , a<sub>9,8</sub> , a<sub>9,9</sub>
 
 即该Tensor排布如上文网格中的加粗位置。这个完整的Tensor在存储排布上是不连续的，strides描述Tensor维度上相邻两个元素的间隔，如果在维度1上的stride为2，该维度上间隔1个元素；如果在维度0上的stride为20，那么相邻的元素间隔20个元素，即非连续。offset表示这个Tensor的首元素相对addr的偏移。
+
+## 参数说明
+
+一个Tensor由\(shape, strides, offset\)及存储起始地址addr共同描述：
+
+| 参数 | 说明 |
+| --- | --- |
+| shape | Tensor的逻辑形状（即aclTensor的ViewShape），表示各维度的长度，为非负整数。 |
+| strides | Tensor各维度上相邻两个元素的访问步长，以元素个数为单位（非字节），为非负整数。 |
+| offset | Tensor首元素相对存储起始地址addr的偏移，以元素个数为单位（非字节），为非负整数。 |
+| addr | Tensor数据在Device侧的存储起始地址，由aclCreateTensor的tensorData参数传入，要求32字节对齐。 |

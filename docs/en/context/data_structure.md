@@ -10,56 +10,56 @@ Note that you can create these basic data structures through the "[public APIs](
 
   A structure defined by the framework for managing and storing tensor data (such as vectors, matrices, and other multi-dimensional data). This object can be created through the **aclCreateTensor** interface.
 
-  ```bash
-  typedef struct aclTensor aclTensor
+  ```c
+  typedef struct aclTensor aclTensor;
   ```
 
 - **aclScalar**
 
   A framework-defined structure for managing and storing scalar data (i.e., a single numeric value). The object can be created through the **aclCreateScalar** interface.
 
-  ```bash
-  typedef struct aclScalar aclScalar
+  ```c
+  typedef struct aclScalar aclScalar;
   ```
 
 - **aclIntArray**
 
   A framework-defined array structure for managing and storing integer data. The object can be created through the **aclCreateIntArray** interface.
 
-  ```bash
-  typedef struct aclIntArray aclIntArray
+  ```c
+  typedef struct aclIntArray aclIntArray;
   ```
 
 - **aclFloatArray**
 
   An array structure defined by the framework for managing and storing float32 data. This object can be created through the **aclCreateFloatArray** interface.
 
-  ```bash
-  typedef struct aclFloatArray aclFloatArray
+  ```c
+  typedef struct aclFloatArray aclFloatArray;
   ```
 
 - **aclBoolArray**
 
   An array structure defined by the framework for managing and storing Boolean data. This object can be created through the **aclCreateBoolArray** interface.
 
-  ```bash
-  typedef struct aclBoolArray aclBoolArray
+  ```c
+  typedef struct aclBoolArray aclBoolArray;
   ```
 
 - **aclTensorList**
 
   An array structure defined by the framework for managing and storing multiple tensor data. This object can be created through the **aclCreateTensorList** interface.
 
-  ```bash
-  typedef struct aclTensorList aclTensorList
+  ```c
+  typedef struct aclTensorList aclTensorList;
   ```
 
 - **aclScalarList**
 
   An array structure defined by the framework for managing and storing scalar data. This object can be created through the **aclCreateScalarList** interface.
 
-  ```bash
-  typedef struct aclScalarList aclScalarList
+  ```c
+  typedef struct aclScalarList aclScalarList;
   ```
 
 - **aclOpExecutor**
@@ -68,14 +68,14 @@ Note that you can create these basic data structures through the "[public APIs](
 
   Typically, when calling the one-stage operator interface aclxxXxxGetWorkspaceSize, the framework automatically creates an aclOpExecutor; after calling the two-phase API aclxxXxx, the object is automatically released.
 
-  ```bash
-  typedef struct aclOpExecutor aclOpExecutor
+  ```c
+  typedef struct aclOpExecutor aclOpExecutor;
   ```
 
 - **aclrtStream**
 
   A stream processing data structure defined by the framework, used to manage and maintain the execution order of some asynchronous operations.
 
-  ```bash
-  typedef void *aclrtStream
+  ```c
+  typedef void *aclrtStream;
   ```
