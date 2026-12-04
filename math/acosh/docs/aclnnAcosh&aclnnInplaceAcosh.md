@@ -362,6 +362,10 @@ aclnnStatus aclnnInplaceAcosh(
 - 确定性计算：
   - aclnnAcosh&aclnnInplaceAcosh默认确定性实现。
 - 输入值域：实数输入的值域为[1, +∞)，值域外（x<1）的输入输出NaN。
+- 数据类型转换与精度：
+  - self与out数据类型允许不一致，但self的数据类型必须能转换（Cast）到out的数据类型，否则第一段接口返回161002。
+  - 中间计算类型由self的数据类型决定：self为INT8、INT16、INT32、INT64、UINT8、BOOL时，先转换为FLOAT32（out为DOUBLE时先转换为DOUBLE）再计算；self为FLOAT16、FLOAT、BFLOAT16、DOUBLE、COMPLEX64、COMPLEX128时，按自身数据类型参与计算。
+  - 计算结果最终Cast到out的数据类型输出。由低精度self转换到高精度out（如FLOAT16 self、FLOAT out）不会提升计算精度，结果仍保留self数据类型的舍入误差；需要高精度结果时，请先将self转换为高精度数据类型再调用本接口。
 
 ## 调用示例
 

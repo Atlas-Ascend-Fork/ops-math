@@ -363,6 +363,11 @@ aclnnStatus aclnnInplaceAcosh(
 
 - Deterministic computation:
   - aclnnAcosh and aclnnInplaceAcosh default to a deterministic implementation.
+- Input value range: The value range of real-number inputs is [1, +∞). Inputs outside the range (x<1) output NaN.
+- Data type conversion and precision:
+  - The data types of self and out can be different, but the data type of self must be convertible (Cast) to that of out. Otherwise, the first-phase API returns 161002.
+  - The intermediate computation type is determined by the data type of self: if self is INT8, INT16, INT32, INT64, UINT8, or BOOL, it is first converted to FLOAT32 (to DOUBLE if out is of the DOUBLE type) before computation; if self is FLOAT16, FLOAT, BFLOAT16, DOUBLE, COMPLEX64, or COMPLEX128, it participates in the computation as its own data type.
+  - The computation result is finally cast to the data type of out. Converting a low-precision self to a high-precision out (for example, FLOAT16 self with FLOAT out) does not improve the computation precision, and the result still retains the rounding error of the self data type. To obtain a high-precision result, convert self to a high-precision data type before calling this API.
 
 ## Example
 
