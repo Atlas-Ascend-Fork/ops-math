@@ -788,3 +788,33 @@ TEST_F(l2_add_test, Ascend910B2_case_int32_float_inf_alpha_invalid)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+// aclnnAdds int32 + int64 alpha(2^24+1)：alpha 不能被 float32 精确表示，仍应成功建图
+TEST_F(l2_add_test, Ascend910B2_case_adds_int32_alpha_2_24_plus_1)
+{
+    auto self_desc = TensorDesc({4}, ACL_INT32, ACL_FORMAT_ND);
+    auto other_desc = ScalarDesc(static_cast<int64_t>(1));
+    auto alpha_desc = ScalarDesc(static_cast<int64_t>(16777217));
+    auto out_desc = TensorDesc({4}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAdds, INPUT(self_desc, other_desc, alpha_desc), OUTPUT(out_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// aclnnAdd int32 张量 + int32 张量，alpha(2^24+1)：与 aclnnAdds 同根因
+TEST_F(l2_add_test, Ascend910B2_case_add_int32_alpha_large)
+{
+    auto self_desc = TensorDesc({4}, ACL_INT32, ACL_FORMAT_ND);
+    auto other_desc = TensorDesc({4}, ACL_INT32, ACL_FORMAT_ND);
+    auto alpha_desc = ScalarDesc(static_cast<int64_t>(16777217));
+    auto out_desc = TensorDesc({4}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAdd, INPUT(self_desc, other_desc, alpha_desc), OUTPUT(out_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}

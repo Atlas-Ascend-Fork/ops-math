@@ -312,6 +312,20 @@ static bool IsSupportAxpyV2(const DataType promoteType)
     return false;
 }
 
+static inline bool IsAxpyAlphaExact(const op::DataType promoteType, const aclScalar* alpha)
+{
+    if (IsRegBase()) {
+        return true;
+    }
+    if (promoteType != op::DataType::DT_INT32 || !IsIntegralType(alpha->GetDataType(), true)) {
+        return true;
+    }
+    if (alpha->CheckOverflows<int32_t>()) {
+        return true;
+    }
+    return static_cast<double>(alpha->ToFloat()) == static_cast<double>(alpha->ToInt32());
+}
+
 inline static bool isAddMixDtypeSupport(const aclTensor* self, const aclTensor* other)
 {
     return (self->GetDataType() == DataType::DT_FLOAT16 && other->GetDataType() == DataType::DT_FLOAT) ||
@@ -406,7 +420,7 @@ aclnnStatus aclnnAddGetWorkspaceSize(const aclTensor* self, const aclTensor* oth
 
                 addOpOut = l0op::Add(selfCasted, otherCasted, uniqueExecutor.get());
             }
-        } else if (IsSupportAxpy(promoteType)) {
+        } else if (IsSupportAxpy(promoteType) && IsAxpyAlphaExact(promoteType, alpha)) {
             // 固定写法，将输入self转换成连续的tensor
             auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
             CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -613,7 +627,7 @@ aclnnStatus aclnnAddsGetWorkspaceSize(const aclTensor* self, const aclScalar* ot
     // alpha为1时不需要Mul
     if (IsEqualToOne(promoteType, alpha)) {
         addOpOut = l0op::Add(selfProcessed, otherTensor, uniqueExecutor.get());
-    } else if (IsSupportAxpy(promoteType)) {
+    } else if (IsSupportAxpy(promoteType) && IsAxpyAlphaExact(promoteType, alpha)) {
         addOpOut = l0op::Axpy(selfProcessed, otherTensor, alpha->ToFloat(), uniqueExecutor.get());
     } else if (IsSupportAxpyV2(promoteType)) {
         auto alphaTensor = uniqueExecutor.get()->ConvertToTensor(alpha, promoteType);
