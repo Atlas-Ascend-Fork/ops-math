@@ -12,7 +12,7 @@
 - <term>Atlas A2系列产品</term>：支持
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2推理产品</term>：不支持
+- <term>Atlas 200I/500 A2推理产品</term>：支持
 <!-- end id4 -->
 <!-- npu="310p" id5 -->
 - <term>Atlas推理系列产品</term>：支持
@@ -324,9 +324,12 @@ aclnnStatus aclnnInplaceSinh(
       <td>传入的selfRef是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="1">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="1">161002</td>
+      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="2">161002</td>
       <td>selfRef的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>selfRef的维数大于8。</td>
     </tr>
   </tbody>
   </table>
