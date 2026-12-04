@@ -39,7 +39,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnStatelessExponentialTensorGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnStatelessExponentialTensor"接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnStatelessExponentialTensorGetWorkspaceSize(
   aclTensor*       self,
   const aclTensor* seedTensor,
@@ -50,7 +50,7 @@ aclnnStatus aclnnStatelessExponentialTensorGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnStatelessExponentialTensor(
   void          *workspace,
   uint64_t       workspaceSize,
@@ -108,7 +108,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <td>offsetTensor</td>
       <td>输入</td>
       <td>随机数生成器的偏移量，以Tensor形式传入，影响生成的随机数序列的位置。</td>
-      <td>维度为1，元素个数为1，取值约束：offset % 4 == 0，例如可以取0、4、8……，不满足约束会导致精度无法对标竞品。</td>
+      <td>维度为1，元素个数为1；offset与offsetTensor中的值之和需满足(offset + offsetTensor) % 4 == 0。例如，当offset为0时，offsetTensor中的值可以取0、4、8……，不满足约束会导致生成的随机数序列无法与竞品对齐。</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
-      <td>INT64</td>
+      <td>UINT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -252,7 +252,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
 
 示例代码如下，仅供参考，具体编译和运行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```c++
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -378,7 +378,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6. 释放aclTensor，需要根据具体API的接口定义修改
   aclDestroyTensor(self);
   aclDestroyTensor(seedTensor);
   aclDestroyTensor(offsetTensor);

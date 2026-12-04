@@ -50,7 +50,7 @@ aclnnStatus aclnnSimThreadExponentialGetWorkspaceSize(
 ```cpp
 aclnnStatus aclnnSimThreadExponential(
   void              *workspace,
-  uint64_t           workspace_size,
+  uint64_t           workspaceSize,
   aclOpExecutor     *executor,
   aclrtStream  stream)
 ```
@@ -362,7 +362,7 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition.
+    // 6. Release aclTensor. Modify the code based on the specific API definition.
     aclDestroyTensor(selfRef);
 
     // 7. Release device resources. Modify the code based on the specific API definition.

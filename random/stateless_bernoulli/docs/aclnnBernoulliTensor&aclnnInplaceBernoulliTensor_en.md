@@ -131,7 +131,7 @@ aclnnStatus aclnnInplaceBernoulliTensor(
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
-      <td>√</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>offset</td>
@@ -305,7 +305,7 @@ aclnnStatus aclnnInplaceBernoulliTensor(
     <tr>
       <td>prob</td>
       <td>Input</td>
-      <td>prob in the formula, an aclTensor on the Host side.</td>
+      <td>prob in the formula, an aclTensor on the Device side.</td>
       <td><ul><li>Satisfies 0≤prob≤1.</li></ul></td>
       <td>FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>ND</td>
@@ -580,7 +580,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify them based on the specific API definition.
+  // 6. Release aclTensor. Modify them based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(prob);
   aclDestroyTensor(out);

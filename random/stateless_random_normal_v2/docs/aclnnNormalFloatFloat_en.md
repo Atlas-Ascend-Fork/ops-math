@@ -354,7 +354,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the actual API definition.
+  // 6. Release aclTensor. Modify the code based on the actual API definition.
   aclDestroyTensor(out);
 
   // 7. Release device resources. Modify the code based on the actual API definition.

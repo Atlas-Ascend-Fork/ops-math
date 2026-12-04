@@ -39,7 +39,7 @@
 
 Each operator is split into a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnStatelessExponentialTensorGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnStatelessExponentialTensor" API to perform the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnStatelessExponentialTensorGetWorkspaceSize(
   aclTensor*       self,
   const aclTensor* seedTensor,
@@ -50,7 +50,7 @@ aclnnStatus aclnnStatelessExponentialTensorGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnStatelessExponentialTensor(
   void          *workspace,
   uint64_t       workspaceSize,
@@ -108,7 +108,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <td>offsetTensor</td>
       <td>Input</td>
       <td>Offset of the random number generator, passed in the form of a tensor, affecting the position of the generated random number sequence.</td>
-      <td>The dimension is 1 and the number of elements is 1. Value constraint: offset % 4 == 0, for example, 0, 4, 8 .... If the constraint is not met, the precision cannot match that of the competitor.</td>
+      <td>The dimension is 1 and the number of elements is 1. The sum of offset and the value in offsetTensor must satisfy (offset + offsetTensor) % 4 == 0. For example, when offset is 0, offsetTensor can contain 0, 4, 8, etc. If this constraint is not met, the generated random sequence may not match that of the reference implementation.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <td>Output</td>
       <td>Returns the workspace size to be allocated on the Device.</td>
       <td>-</td>
-      <td>INT64</td>
+      <td>UINT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -252,7 +252,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
 
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```c++
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -378,7 +378,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it based on the definition of the specific API.
+  // 6. Release aclTensor. Modify it based on the definition of the specific API.
   aclDestroyTensor(self);
   aclDestroyTensor(seedTensor);
   aclDestroyTensor(offsetTensor);

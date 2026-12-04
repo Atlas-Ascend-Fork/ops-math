@@ -23,20 +23,21 @@
 
 ## 功能说明
 
-- 接口功能：计算x * log(1 + y)，当x == 0时结果为0。
+- 接口功能：计算x * log(1 + y)。当y为NaN时输出NaN；否则，当x == 0时结果为0。
 
 - 计算公式：
 
 $$
 z_i =
 \begin{cases}
-0, & x_i = 0 \\
-x_i \cdot \log(1 + y_i),          & x_i \neq 0
+y_i, & \operatorname{isnan}(y_i) \\
+0, & x_i = 0 \text{ and } \neg\operatorname{isnan}(y_i) \\
+x_i \cdot \log(1 + y_i),          & x_i \neq 0 \text{ and } \neg\operatorname{isnan}(y_i)
 \end{cases}
 $$
 
 - x与y支持broadcast，输出shape为broadcast后的shape。
-- y为NaN时输出y原值。
+- y为NaN时输出y原值，该规则优先于x == 0时输出0的规则（即x为0且y为NaN时，输出NaN）。
 
 ## 函数原型
 
@@ -109,7 +110,7 @@ aclnnStatus aclnnXlog1py(
       <td>z</td>
       <td>输出</td>
       <td>表示计算结果，对应公式中z。</td>
-      <td>shape需为x与y broadcast后的shape。</td>
+      <td>shape需为x与y broadcast后的shape。const修饰aclTensor描述符，不限制写入其指向的Device数据内存。</td>
       <td>数据类型与x保持一致。</td>
       <td>ND</td>
       <td>0-8</td>
@@ -234,6 +235,13 @@ aclnnStatus aclnnXlog1py(
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
 ```Cpp
+// 示例用途：演示FLOAT输入的两段式接口调用，覆盖同shape、broadcast及x为0（含y为NaN）的用例。
+// 输入输出：z = x * log1p(y)；y为NaN时优先输出NaN，否则x为0时输出0。
+// 成功判据：有限值的相对误差（golden接近0时为绝对误差）不超过0.001，NaN需匹配；预期PASS=3  FAIL=0。
+#include <algorithm>
+#include <cstdio>
+#include <limits>
+#include <string>
 #include <iostream>
 #include <vector>
 #include <cmath>
@@ -257,7 +265,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
     return size;
 }
 
-// Broadcast index: map flat index in output to flat index in input
+// 将输出中的扁平索引flat按outShape广播规则映射到inShape，返回输入的扁平索引。
 static int64_t BroadcastIdx(int64_t flat, const std::vector<int64_t>& inShape,
                              const std::vector<int64_t>& outShape)
 {
@@ -279,6 +287,7 @@ static int64_t BroadcastIdx(int64_t flat, const std::vector<int64_t>& inShape,
     return outIdx;
 }
 
+// 输入x、y及其shape和广播后的outShape，返回CPU侧参考结果；y为NaN的规则优先。
 std::vector<float> ComputeGolden(
     const std::vector<float>& x, const std::vector<int64_t>& shapeX,
     const std::vector<float>& y, const std::vector<int64_t>& shapeY,
@@ -290,7 +299,9 @@ std::vector<float> ComputeGolden(
         int64_t ix = BroadcastIdx(i, shapeX, outShape);
         int64_t iy = BroadcastIdx(i, shapeY, outShape);
         float fx = x[ix], fy = y[iy];
-        if (fx == 0.0f) {
+        if (std::isnan(fy)) {
+            result[i] = fy;
+        } else if (fx == 0.0f) {
             result[i] = 0.0f;
         } else {
             result[i] = fx * std::log1p(fy);
@@ -310,6 +321,8 @@ int Init(int32_t deviceId, aclrtStream* stream)
     return 0;
 }
 
+// 将hostData按shape拷贝到Device并创建dataType类型的连续Tensor。
+// deviceAddr和tensor返回申请的资源，由调用方释放；成功返回0，失败返回-1。
 template<typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape,
                     void** deviceAddr, aclDataType dataType, aclTensor** tensor)
@@ -394,6 +407,13 @@ int RunXlog1py(const std::vector<int64_t>& shapeX, const std::vector<float>& dat
     for (int64_t i = 0; i < outSize; i++) {
         float g = golden[i];
         float r = npuResult[i];
+        if (!std::isfinite(g) || !std::isfinite(r)) {
+            if (!((std::isnan(g) && std::isnan(r)) || g == r)) {
+                LOG_PRINT("  [FAIL][%s][%ld] golden=%.6f npu=%.6f", tag.c_str(), i, g, r);
+                pass = false;
+            }
+            continue;
+        }
         double mere = (std::fabs(g) > 1e-6) ?
             std::fabs(r - g) / std::fabs(g) : std::fabs(r - g);
         if (mere > 0.001) {
@@ -438,11 +458,14 @@ int main()
         if (RunXlog1py(shapeX, x, shapeY, y, "broadcast", stream) == 0) numPass++; else numFail++;
     }
 
-    // Test 3: x == 0 boundary case
+    // Test 3: x == 0 boundary and NaN precedence (for zero and nonzero x)
     {
         std::vector<int64_t> shape = {1, 1, 8, 8};
         std::vector<float> x(64, 0.0f);
         std::vector<float> y(64, 100.0f);
+        y[0] = std::numeric_limits<float>::quiet_NaN();
+        y[1] = std::numeric_limits<float>::quiet_NaN();
+        x[1] = 2.0f;
         if (RunXlog1py(shape, x, shape, y, "x_eq_0", stream) == 0) numPass++; else numFail++;
     }
 
