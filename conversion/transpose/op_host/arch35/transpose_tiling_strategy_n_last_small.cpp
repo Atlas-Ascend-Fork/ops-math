@@ -13,7 +13,7 @@
  * \brief TK_N_LAST_SMALL(10014) 策略类实现
  *
  * 普通入口与关联入口统一：3/4 维、尾轴不变、尾维>=32、总字节<= int32 max（约 2GiB）即命中，
- * 写 72B TransposeNLastSmallTilingData（不再做 5 维扩展）。
+ * 写 80B TransposeNLastSmallTilingData（不再做 5 维扩展）。
  * 与 N_LAST(10004) 完全独立，10004 的分核/因子回溯/退轴逻辑不在此处。
  */
 
@@ -35,6 +35,12 @@ static constexpr int64_t N_LAST_SMALL_BUFFER_NUM = 2;              ///< 双缓�
 static constexpr int64_t N_LAST_SMALL_BYTES_MARGIN = 1;            ///< 总字节上界预留，避免边界溢出
 static constexpr int64_t N_LAST_SMALL_PARALLELISM_FACTOR = 2; ///< 每核至少 2 个 block 才认为并行度足够
 static constexpr int64_t N_LAST_SMALL_SINGLE_TILE_COUNT = 1;  ///< 单块模式的 tile 数
+static constexpr int64_t N_LAST_SMALL_BALANCE_MAX_WAVES = 8;  ///< 浅波次内做跨核负载均衡
+static constexpr int64_t N_LAST_SMALL_MIN_BALANCE_BYTES = 16 * 1024; ///< 负载均衡拆分后单 tile 最小字节数
+static constexpr int64_t N_LAST_SMALL_MIN_OVERLAP_BYTES = 32 * 1024; ///< 双缓冲流水细分后单 tile 最小字节数
+static constexpr int64_t N_LAST_SMALL_OVERLAP_MIN_WAVES = 4;         ///< 浅波次双缓冲流水目标波次下限
+static constexpr int64_t N_LAST_SMALL_EXTRA_WAVE_GAIN_NUM = 95;  ///< 跨波次细分需至少降低 5% 最慢核负载
+static constexpr int64_t N_LAST_SMALL_EXTRA_WAVE_GAIN_DEN = 100; ///< 跨波次收益分母
 } // namespace
 
 /**
@@ -46,7 +52,7 @@ bool TransposeNLastSmallStrategy::IsSupport() const
            !shapeInfo_.isLastAxisTranspose &&
            shapeInfo_.reducedInShape[shapeInfo_.dim - 1] >= N_LAST_SMALL_MOVEALIGN_LAST_MIN_ELE &&
            shapeInfo_.totalVolumeActual <=
-               (N_LAST_SMALL_MAX_BYTES - N_LAST_SMALL_BYTES_MARGIN) / shapeInfo_.eleLenInBytes;
+               (N_LAST_SMALL_MAX_BYTES - N_LAST_SMALL_BYTES_MARGIN) / std::max<int64_t>(shapeInfo_.eleLenInBytes, 1);
 }
 
 namespace {
@@ -72,7 +78,9 @@ void TransposeNLastSmallStrategy::CollectNLastSmallShape(NLastSmallSplit& split)
     int64_t stride = shapeInfo_.eleLenInBytes;
     for (int64_t i = shapeInfo_.dim - 1; i >= 0; --i) {
         const int64_t axis = shapeInfo_.reducedPerm[i];
-        split.dstStrides[axis] = stride;
+        if (axis >= 0 && axis < static_cast<int64_t>(N_LAST_SMALL_MAX_DIM_NUM)) {
+            split.dstStrides[axis] = stride;
+        }
         stride *= shapeInfo_.reducedInShape[axis];
     }
 }
@@ -88,7 +96,8 @@ void TransposeNLastSmallStrategy::DecideNLastSmallBlock(NLastSmallSplit& split) 
     split.singleCores = Ops::Base::CeilDiv(split.a, split.mainA);
     const bool enoughParallelism = split.singleCores * N_LAST_SMALL_PARALLELISM_FACTOR >= split.targetCores ||
                                    split.bytes <= split.singleCores * N_LAST_SMALL_BYTES_PER_CORE;
-    split.singleBlock = !split.fourDim && enoughParallelism && split.rowBytes % ubBlockSize_ == 0 &&
+    const int64_t safeUbBlock = std::max<int64_t>(ubBlockSize_, 1);
+    split.singleBlock = !split.fourDim && enoughParallelism && split.rowBytes % safeUbBlock == 0 &&
                         split.mainA * split.b * split.rowBytes <= ubSize_ &&
                         split.mainA * split.b * split.rowBytes <= TransposeNLastSmallTilingData::MAX_BLOCK_BYTES &&
                         split.b <= TransposeNLastSmallTilingData::MAX_BLOCK_COUNT &&
@@ -101,7 +110,8 @@ void TransposeNLastSmallStrategy::DecideNLastSmallBlock(NLastSmallSplit& split) 
  */
 void TransposeNLastSmallStrategy::CalcNLastSmallTileConfig(NLastSmallSplit& split)
 {
-    // 默认单 tile 配置；非单块时再按 UB 预算重新切 tileA/tileB/tileBytes。
+    // 默认单 tile 配置；非单块时再按 UB 预算重新切 tileOuter/tileA/tileB/tileBytes。
+    tileOuter_ = N_LAST_SMALL_SINGLE_TILE_COUNT;
     tileA_ = static_cast<uint16_t>(split.mainA);
     tileB_ = static_cast<uint16_t>(split.b);
     tileBytes_ = static_cast<uint32_t>(split.rowBytes);
@@ -112,14 +122,79 @@ void TransposeNLastSmallStrategy::CalcNLastSmallTileConfig(NLastSmallSplit& spli
         CalcNLastSmallMultiBlockTile(split);
     }
 
+    split.outerTiles = Ops::Base::CeilDiv(split.outer, static_cast<int64_t>(tileOuter_));
     split.aTiles = Ops::Base::CeilDiv(split.a, static_cast<int64_t>(tileA_));
-    split.totalTiles = split.outer * split.aTiles * static_cast<int64_t>(bTiles_) * static_cast<int64_t>(cTiles_);
+    split.totalTiles = split.outerTiles * split.aTiles * static_cast<int64_t>(bTiles_) * static_cast<int64_t>(cTiles_);
     split.cores = std::min(coreNum_, split.totalTiles);
+    split.tailOuter = split.outer - (split.outerTiles - 1) * static_cast<int64_t>(tileOuter_);
     split.tailA = split.a - (split.aTiles - 1) * static_cast<int64_t>(tileA_);
 }
 
 /**
- * @brief 非单块模式：按 UB 预算切 tileA/tileB/tileBytes
+ * @brief 单轴有界浅波次均衡与双缓冲流水细分搜索
+ */
+int64_t TransposeNLastSmallStrategy::BalanceNLastSmallAxis(const NLastSmallBalanceArg& arg) const
+{
+    const int64_t safeCoreNum = std::max<int64_t>(coreNum_, 1);
+    const int64_t safeUnitBytes = std::max<int64_t>(arg.unitBytes, 1);
+    const int64_t maxCandWaves = std::max(N_LAST_SMALL_BALANCE_MAX_WAVES, arg.baseWaves * N_LAST_SMALL_BUFFER_NUM);
+    const int64_t minFactor = std::max<int64_t>(1, Ops::Base::CeilDiv(N_LAST_SMALL_MIN_BALANCE_BYTES, safeUnitBytes));
+    int64_t bestFactor = arg.factor;
+    int64_t bestWaves = arg.baseWaves;
+    int64_t bestWork = arg.baseWaves * arg.factor;
+    for (int64_t candFactor = arg.factor - 1; candFactor >= minFactor; --candFactor) {
+        const int64_t actualTiles = Ops::Base::CeilDiv(arg.dim, candFactor) * arg.otherTiles;
+        const int64_t candWaves = Ops::Base::CeilDiv(actualTiles, safeCoreNum);
+        if (candWaves > maxCandWaves) {
+            break;
+        }
+        const int64_t candWork = candWaves * candFactor;
+        const bool betterOverlap = arg.allowOverlapSplit && bestWaves <= N_LAST_SMALL_BUFFER_NUM &&
+                                   candWaves >= N_LAST_SMALL_OVERLAP_MIN_WAVES && candWork == bestWork &&
+                                   candFactor * arg.unitBytes >= N_LAST_SMALL_MIN_OVERLAP_BYTES;
+        const bool improved = (candWaves <= arg.baseWaves) ? (candWork < bestWork) :
+                                                             (candWork * N_LAST_SMALL_EXTRA_WAVE_GAIN_DEN <=
+                                                              bestWork * N_LAST_SMALL_EXTRA_WAVE_GAIN_NUM);
+        if (improved || betterOverlap) {
+            bestWork = candWork;
+            bestWaves = candWaves;
+            bestFactor = candFactor;
+        }
+    }
+    return bestFactor;
+}
+
+/**
+ * @brief 浅波次且余数造成尾波热点时，选择主切分轴并在有界波次内细分以降低最慢核负载
+ */
+void TransposeNLastSmallStrategy::BalanceNLastSmallMultiBlockWaves(const NLastSmallSplit& split, int64_t& outerFactor,
+                                                                   int64_t& aFactor, int64_t& bFactor,
+                                                                   int64_t cTiles) const
+{
+    const int64_t oTiles = Ops::Base::CeilDiv(split.outer, outerFactor);
+    const int64_t aTiles = Ops::Base::CeilDiv(split.a, aFactor);
+    const int64_t bTiles = Ops::Base::CeilDiv(split.b, bFactor);
+    const int64_t safeCoreNum = std::max<int64_t>(coreNum_, 1);
+    const int64_t totalTiles = oTiles * aTiles * bTiles * cTiles;
+    const int64_t waves = Ops::Base::CeilDiv(totalTiles, safeCoreNum);
+    if (totalTiles <= safeCoreNum || totalTiles % safeCoreNum == 0 || waves > N_LAST_SMALL_BALANCE_MAX_WAVES) {
+        return;
+    }
+
+    if (outerFactor > 1) {
+        outerFactor = BalanceNLastSmallAxis({split.outer, outerFactor, aTiles * bTiles * cTiles,
+                                             aFactor * bFactor * static_cast<int64_t>(tileBytes_), waves, true});
+    } else if (cTiles == 1 && bTiles == 1 && aFactor > 1) {
+        aFactor = BalanceNLastSmallAxis(
+            {split.a, aFactor, oTiles, bFactor * static_cast<int64_t>(tileBytes_), waves, false});
+    } else if (cTiles == 1 && bTiles > 1 && aFactor == 1) {
+        bFactor = BalanceNLastSmallAxis(
+            {split.b, bFactor, oTiles * aTiles, static_cast<int64_t>(tileBytes_), waves, false});
+    }
+}
+
+/**
+ * @brief 非单块模式：按 UB 预算切 tileOuter/tileA/tileB/tileBytes 并平衡多核波次
  */
 void TransposeNLastSmallStrategy::CalcNLastSmallMultiBlockTile(const NLastSmallSplit& split)
 {
@@ -136,11 +211,36 @@ void TransposeNLastSmallStrategy::CalcNLastSmallMultiBlockTile(const NLastSmallS
                                                 1);
     const int64_t maxRows = std::max<int64_t>(
         std::min(tileBudget / rowStride, static_cast<int64_t>(TransposeNLastSmallTilingData::MAX_BLOCK_COUNT)), 1);
-    tileB_ = static_cast<uint16_t>(std::max<int64_t>(std::min<int64_t>(split.b, maxRows), 1));
-    tileA_ = static_cast<uint16_t>(
-        std::max<int64_t>(std::min<int64_t>(split.a, maxRows / static_cast<int64_t>(tileB_)), 1));
+    int64_t bFactor = std::max<int64_t>(std::min<int64_t>(split.b, maxRows), 1);
+    int64_t aFactor = std::max<int64_t>(std::min<int64_t>(split.a, maxRows / bFactor), 1);
+    int64_t outerFactor = 1;
+    if (split.fourDim && tileBytes_ == split.rowBytes && aFactor == split.a && bFactor == split.b) {
+        outerFactor = std::max<int64_t>(
+            std::min<int64_t>(split.outer, maxRows / std::max<int64_t>(aFactor * bFactor, 1)), 1);
+    }
+
+    // 先把各被切分轴等分为均匀主块，减少小尾块引起的核间波次抖动。
+    const int64_t oTiles = Ops::Base::CeilDiv(split.outer, outerFactor);
+    const int64_t aTiles = Ops::Base::CeilDiv(split.a, aFactor);
+    const int64_t bTiles = Ops::Base::CeilDiv(split.b, bFactor);
+    const int64_t cTiles = Ops::Base::CeilDiv(split.rowBytes, static_cast<int64_t>(tileBytes_));
+    if (oTiles > 1) {
+        outerFactor = Ops::Base::CeilDiv(split.outer, oTiles);
+    }
+    if (aTiles > 1) {
+        aFactor = Ops::Base::CeilDiv(split.a, aTiles);
+    }
+    if (bTiles > 1) {
+        bFactor = Ops::Base::CeilDiv(split.b, bTiles);
+    }
+
+    BalanceNLastSmallMultiBlockWaves(split, outerFactor, aFactor, bFactor, cTiles);
+
+    tileOuter_ = static_cast<uint16_t>(std::max<int64_t>(outerFactor, 1));
+    tileA_ = static_cast<uint16_t>(std::max<int64_t>(aFactor, 1));
+    tileB_ = static_cast<uint16_t>(std::max<int64_t>(bFactor, 1));
     bTiles_ = static_cast<uint32_t>(Ops::Base::CeilDiv(split.b, static_cast<int64_t>(tileB_)));
-    cTiles_ = static_cast<uint32_t>(Ops::Base::CeilDiv(split.rowBytes, static_cast<int64_t>(tileBytes_)));
+    cTiles_ = static_cast<uint32_t>(cTiles);
 }
 
 /**
@@ -165,6 +265,8 @@ void TransposeNLastSmallStrategy::StoreNLastSmallTilingDataFields(const NLastSma
     srcOuterStride_ = static_cast<uint32_t>(split.fourDim ? split.a * split.b * split.rowBytes : 0);
     dstOuterStride_ = static_cast<uint32_t>(split.fourDim ? split.dstStrides[0] : 0);
     dstAStride_ = static_cast<uint32_t>(split.fourDim ? split.dstStrides[split.firstAxis] : 0);
+    outerTiles_ = static_cast<uint32_t>(split.outerTiles);
+    tailOuter_ = static_cast<uint16_t>(split.tailOuter);
 }
 
 /**
@@ -181,7 +283,7 @@ TilingStatus TransposeNLastSmallStrategy::DoExecute()
 }
 
 /**
- * @brief 填写 10014 消费的注册 TilingData 字段（72B TransposeNLastSmallTilingData）
+ * @brief 填写 10014 消费的注册 TilingData 字段（80B TransposeNLastSmallTilingData）
  */
 bool TransposeNLastSmallStrategy::SetTilingData()
 {
@@ -211,6 +313,9 @@ bool TransposeNLastSmallStrategy::SetTilingData()
     data->srcOuterStride = srcOuterStride_;
     data->dstOuterStride = dstOuterStride_;
     data->dstAStride = dstAStride_;
+    data->outerTiles = outerTiles_;
+    data->tileOuter = tileOuter_;
+    data->tailOuter = tailOuter_;
     return true;
 }
 
@@ -222,10 +327,12 @@ void TransposeNLastSmallStrategy::LogTilingData()
                 i, shapeInfo_.reducedInShape[i], i, shapeInfo_.reducedOutShape[i], i, shapeInfo_.reducedPerm[i]);
     }
     OP_LOGI(context_->GetNodeName(),
-            "NLastSmall tilingData is rowBytes:%u, srcTileStride:%u, tileA:%u, tileB:%u, coreNum:%u, "
-            "aTiles:%u, bTiles:%u, cTiles:%u, bufferOffset:%u, Tiling4Transpose ends.",
-            rowBytes_, srcTileStride_, static_cast<unsigned>(tileA_), static_cast<unsigned>(tileB_),
-            static_cast<unsigned>(usedCoreNum_), aTiles_, bTiles_, cTiles_, bufferOffset_);
+            "NLastSmall tilingData is rowBytes:%u, srcTileStride:%u, tileOuter:%u, tailOuter:%u, "
+            "tileA:%u, tileB:%u, coreNum:%u, outerTiles:%u, aTiles:%u, bTiles:%u, cTiles:%u, "
+            "bufferOffset:%u, Tiling4Transpose ends.",
+            rowBytes_, srcTileStride_, static_cast<unsigned>(tileOuter_), static_cast<unsigned>(tailOuter_),
+            static_cast<unsigned>(tileA_), static_cast<unsigned>(tileB_), static_cast<unsigned>(usedCoreNum_),
+            outerTiles_, aTiles_, bTiles_, cTiles_, bufferOffset_);
 }
 
 } // namespace optiling

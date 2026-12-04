@@ -15,7 +15,7 @@
  * 适用场景：3/4 维、尾轴不转置、尾维元素数 >= 32（连续行搬移）且总字节 <= int32 max（约 2GiB）。
  *   - IsSupport()：dim==3||dim==4 && !isLastAxisTranspose && reducedInShape[dim-1] >= 32
  *     && totalVolumeActual <= (int32 max - 1) / eleLenInBytes；
- *   - DoExecute()：tilingKey=10014，写 72B TransposeNLastSmallTilingData。
+ *   - DoExecute()：tilingKey=10014，写 80B TransposeNLastSmallTilingData。
  */
 
 #ifndef AIR_CXX_RUNTIME_V2_OP_IMPL_TRANSPOSE_TILING_STRATEGY_N_LAST_SMALL_H
@@ -64,19 +64,36 @@ private:
         int64_t mainA = 0;
         int64_t singleCores = 0;
         int64_t aTiles = 0;
+        int64_t outerTiles = 0;
         int64_t totalTiles = 0;
         int64_t cores = 0;
         int64_t tailA = 0;
+        int64_t tailOuter = 0;
         std::array<int64_t, N_LAST_SMALL_MAX_DIM_NUM> dstStrides{}; ///< 各输入轴的源跨步（元素）
     };
 
-    void CollectNLastSmallShape(NLastSmallSplit& split) const;          ///< 阶段1：shape/行字节/步长
-    void DecideNLastSmallBlock(NLastSmallSplit& split) const;           ///< 阶段2：核数/主块/单块判定
-    void CalcNLastSmallTileConfig(NLastSmallSplit& split);              ///< 阶段3：tile/尾块/核分配
-    void CalcNLastSmallMultiBlockTile(const NLastSmallSplit& split);    ///< 非单块模式的 UB 切分
-    void StoreNLastSmallTilingDataFields(const NLastSmallSplit& split); ///< 阶段4：落到类成员
+    /**
+     * @brief 浅波次单轴负载均衡搜索参数
+     */
+    struct NLastSmallBalanceArg {
+        int64_t dim = 0;
+        int64_t factor = 1;
+        int64_t otherTiles = 1;
+        int64_t unitBytes = 0;
+        int64_t baseWaves = 1;
+        bool allowOverlapSplit = false;
+    };
 
-    // 10014 72B 结构字段（逐字段回填，避免整结构赋值）
+    void CollectNLastSmallShape(NLastSmallSplit& split) const;       ///< 阶段1：shape/行字节/步长
+    void DecideNLastSmallBlock(NLastSmallSplit& split) const;        ///< 阶段2：核数/主块/单块判定
+    void CalcNLastSmallTileConfig(NLastSmallSplit& split);           ///< 阶段3：tile/尾块/核分配
+    void CalcNLastSmallMultiBlockTile(const NLastSmallSplit& split); ///< 非单块模式的 UB 切分
+    void BalanceNLastSmallMultiBlockWaves(const NLastSmallSplit& split, int64_t& outerFactor, int64_t& aFactor,
+                                          int64_t& bFactor, int64_t cTiles) const; ///< 浅波次跨核负载均衡分流
+    int64_t BalanceNLastSmallAxis(const NLastSmallBalanceArg& arg) const;          ///< 单轴有界波次均衡搜索
+    void StoreNLastSmallTilingDataFields(const NLastSmallSplit& split);            ///< 阶段4：落到类成员
+
+    // 10014 80B 结构字段（逐字段回填，避免整结构赋值）
     uint32_t rowBytes_ = 0;           ///< 单行字节数
     uint32_t srcTileStride_ = 0;      ///< 单 tile 源跨步字节
     uint32_t dstTileStride_ = 0;      ///< 单 tile 目标跨步字节
@@ -98,6 +115,9 @@ private:
     uint32_t srcOuterStride_ = 0;     ///< 四维源外层跨步字节
     uint32_t dstOuterStride_ = 0;     ///< 四维目标外层跨步字节
     uint32_t dstAStride_ = 0;         ///< 四维目标 A 维跨步字节
+    uint32_t outerTiles_ = 0;         ///< outer 维 tile 数
+    uint16_t tileOuter_ = 1;          ///< 单 tile 打包 outer 平面数
+    uint16_t tailOuter_ = 1;          ///< outer 维尾块平面数
 };
 
 } // namespace optiling
