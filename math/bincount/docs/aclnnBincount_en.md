@@ -319,7 +319,6 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
     std::vector<int64_t> selfShape = {8};
-    std::vector<int64_t> maxOutShape = {1};
 
     void* selfDeviceAddr = nullptr;
     aclTensor* self = nullptr;
