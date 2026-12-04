@@ -102,9 +102,7 @@ int main()
     auto ret = Init(deviceId, stream, initialized, deviceSet);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 先调max计算self中的最大元素值，然后与minlength计算输出tensorsize
     std::vector<int64_t> selfShape = {8};
-    std::vector<int64_t> maxOutShape = {1};
 
     DeviceMemPtr selfDeviceAddr(nullptr, &aclrtFree);
     TensorPtr self(nullptr, &aclDestroyTensor);
