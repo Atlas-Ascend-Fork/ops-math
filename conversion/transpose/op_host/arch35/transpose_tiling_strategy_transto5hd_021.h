@@ -43,6 +43,7 @@ private:
     static constexpr int64_t DIM_TWO = 2;
     static constexpr int64_t DIM_FIVE = 5;
     static constexpr int64_t DIM_EIGHT = 8;
+    static constexpr int64_t DIM_INDEX_W = 2;                                   ///< reducedInShape 中 W 维下标
     static constexpr int64_t HW_ALIGN = 16;                                     ///< HW 对齐单位
     static constexpr int64_t HW_MIN_PRODUCT = 448;                              ///< HW 最小乘积阈值
     static constexpr int64_t SMALL_SHAPE_BYTES_THRES_HOLD_DAV_5102_021 = 70000; ///< DAV_5102 021 阈值：70KB

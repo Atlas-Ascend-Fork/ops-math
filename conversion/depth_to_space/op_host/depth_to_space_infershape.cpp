@@ -21,6 +21,10 @@ using namespace ge;
 namespace ops {
 namespace {
 constexpr size_t SUPPORTED_DIM_NUM = 4;
+constexpr size_t DIM_IDX_0 = 0; ///< 输出第 0 维下标（N）
+constexpr size_t DIM_IDX_1 = 1; ///< 输出第 1 维下标（NCHW 为 C，NHWC 为 H）
+constexpr size_t DIM_IDX_2 = 2; ///< 输出第 2 维下标（NCHW 为 H，NHWC 为 W）
+constexpr size_t DIM_IDX_3 = 3; ///< 输出第 3 维下标（NCHW 为 W，NHWC 为 C）
 constexpr int64_t MIN_BLOCK_SIZE = 2;
 constexpr size_t ATTR_INDEX_BLOCK_SIZE = 0;
 constexpr size_t ATTR_INDEX_MODE = 1;
@@ -78,7 +82,7 @@ static ge::graphStatus InferShape4DepthToSpace(gert::InferShapeContext* context)
 
     // verify 并入：C 维可被 block_size * block_size 整除（仅 NCHW/NHWC 校验，-1 维跳过）
     if (std::string(data_format) != "NC1HWC0") {
-        const size_t c_dim_idx = is_nchw ? 1U : 3U;
+        const size_t c_dim_idx = is_nchw ? DIM_IDX_1 : DIM_IDX_3;
         const int64_t c_dim = x_shape->GetDim(c_dim_idx);
         OP_CHECK_IF(c_dim != -1 && (c_dim % block_area) != 0,
                     OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "x", std::to_string(c_dim).c_str(),
@@ -88,17 +92,17 @@ static ge::graphStatus InferShape4DepthToSpace(gert::InferShapeContext* context)
 
     // shape 计算：-1 维透传，其余维照算；输出固定 4 维（对齐 RT1.0 行为）
     y_shape->SetDimNum(SUPPORTED_DIM_NUM);
-    y_shape->SetDim(0, x_shape->GetDim(0));
+    y_shape->SetDim(DIM_IDX_0, x_shape->GetDim(DIM_IDX_0));
     if (is_nchw) {
         // NCHW: out = (N, C / b^2, H * b, W * b)
-        y_shape->SetDim(1, x_shape->GetDim(1) == -1 ? -1 : x_shape->GetDim(1) / block_area);
-        y_shape->SetDim(2, x_shape->GetDim(2) == -1 ? -1 : x_shape->GetDim(2) * block_size);
-        y_shape->SetDim(3, x_shape->GetDim(3) == -1 ? -1 : x_shape->GetDim(3) * block_size);
+        y_shape->SetDim(DIM_IDX_1, x_shape->GetDim(DIM_IDX_1) == -1 ? -1 : x_shape->GetDim(DIM_IDX_1) / block_area);
+        y_shape->SetDim(DIM_IDX_2, x_shape->GetDim(DIM_IDX_2) == -1 ? -1 : x_shape->GetDim(DIM_IDX_2) * block_size);
+        y_shape->SetDim(DIM_IDX_3, x_shape->GetDim(DIM_IDX_3) == -1 ? -1 : x_shape->GetDim(DIM_IDX_3) * block_size);
     } else {
         // NHWC 及其他: out = (N, H * b, W * b, C / b^2)
-        y_shape->SetDim(1, x_shape->GetDim(1) == -1 ? -1 : x_shape->GetDim(1) * block_size);
-        y_shape->SetDim(2, x_shape->GetDim(2) == -1 ? -1 : x_shape->GetDim(2) * block_size);
-        y_shape->SetDim(3, x_shape->GetDim(3) == -1 ? -1 : x_shape->GetDim(3) / block_area);
+        y_shape->SetDim(DIM_IDX_1, x_shape->GetDim(DIM_IDX_1) == -1 ? -1 : x_shape->GetDim(DIM_IDX_1) * block_size);
+        y_shape->SetDim(DIM_IDX_2, x_shape->GetDim(DIM_IDX_2) == -1 ? -1 : x_shape->GetDim(DIM_IDX_2) * block_size);
+        y_shape->SetDim(DIM_IDX_3, x_shape->GetDim(DIM_IDX_3) == -1 ? -1 : x_shape->GetDim(DIM_IDX_3) / block_area);
     }
     return ge::GRAPH_SUCCESS;
 }

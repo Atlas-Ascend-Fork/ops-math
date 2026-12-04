@@ -13,7 +13,6 @@
  * \brief rint def
  */
 
-#include <cstdint>
 #include "register/op_def_registry.h"
 #include "op_common/op_host/util/op_arch_helper.h"
 

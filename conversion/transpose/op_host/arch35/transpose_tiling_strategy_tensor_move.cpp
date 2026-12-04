@@ -58,6 +58,10 @@ TilingStatus TransposeTensorMoveStrategy::DoExecute()
     const uint64_t alignedTileElements = Ops::Base::CeilAlign(Ops::Base::CeilDiv(perCoreElements, rounds),
                                                               alignElements);
     const uint64_t tileElements = std::clamp(alignedTileElements, minTileElements, maxTileElements);
+    if (tileElements == 0) {
+        OP_LOGE(context_->GetNodeName(), "Invalid tile elements for TensorMove.");
+        return TilingStatus::FAILURE;
+    }
     const uint64_t fullBlocks = totalElements / tileElements;
     const uint64_t tail = totalElements % tileElements;
     const uint64_t copyBlocks = fullBlocks + (tail != 0);

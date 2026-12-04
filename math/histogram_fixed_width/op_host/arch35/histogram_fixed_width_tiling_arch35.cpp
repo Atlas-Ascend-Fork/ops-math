@@ -125,7 +125,6 @@ ge::graphStatus HistogramFixedWidthTiling::ParamCheck()
     auto inputDesc = context_->GetInputDesc(HFW_INPUT_IDX_X);
     OP_CHECK_NULL_WITH_CONTEXT(context_, inputDesc);
     ge::DataType xDtype = inputDesc->GetDataType();
-
     if (xDtype != ge::DT_FLOAT && xDtype != ge::DT_INT32 && xDtype != ge::DT_INT64 && xDtype != ge::DT_FLOAT16) {
         OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
             context_->GetNodeName(), "x", Ops::Base::ToString(xDtype).c_str(),

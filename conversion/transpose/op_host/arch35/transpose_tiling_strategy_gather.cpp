@@ -505,14 +505,14 @@ void TransposeGatherStrategy::CompactUbAxes(const int64_t (&tmpInAxes)[TP_GATHER
     int8_t inIdx = 0;
     int8_t outIdx = 0;
     for (int8_t j = 0; j < TP_GATHER_MAX_AXIS_NUM; ++j) {
-        if (tmpOutAxes[j] != 0) {
+        if (tmpOutAxes[j] != 0 && outIdx < Transpose::TP_GATHER_UB_MAX_DIM_NUM) {
             ubSplitInfo_.outUbAxes[outIdx] = static_cast<int32_t>(tmpOutAxes[j]);
             // do like [5,2,3,0] -> [3,1,2,0]
             ubSplitInfo_.ubPerm[outIdx] = static_cast<int8_t>(
                 std::distance(allUbPerm_.begin(), allUbPerm_.find(tmpOutPerm[j])));
             ++outIdx;
         }
-        if (tmpInAxes[j] != 0) {
+        if (tmpInAxes[j] != 0 && inIdx < Transpose::TP_GATHER_UB_MAX_DIM_NUM) {
             ubSplitInfo_.inUbAxes[inIdx++] = static_cast<int32_t>(tmpInAxes[j]);
         }
     }

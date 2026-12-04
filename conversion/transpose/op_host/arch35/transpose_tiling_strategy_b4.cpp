@@ -639,6 +639,9 @@ bool B4DualCutAxisSeeker::CutTwoAxis(uint32_t ubAxisSet, int64_t remainNums, std
 // True when axisIdx is the last axis or the axis transposed to last position.
 bool B4DualCutAxisSeeker::NeedEvenDim(int32_t axisIdx) const
 {
+    if (dimNums_ <= 0) {
+        return false;
+    }
     int32_t lastAxis = dimNums_ - 1;
     int32_t transposedLastAxis = static_cast<int32_t>(perm_[lastAxis]);
     return (axisIdx == lastAxis) || (axisIdx == transposedLastAxis);
@@ -1028,7 +1031,7 @@ void B4DualCutAxisSeeker::ComputeBlockTiling(int32_t coreNum)
         totalOuter *= a.dim;
     }
     dimsPerCore_ = static_cast<int32_t>(Ops::Base::CeilDiv(totalOuter, static_cast<int64_t>(coreNum)));
-    useCoreNum_ = static_cast<int32_t>((totalOuter + dimsPerCore_ - 1) / dimsPerCore_);
+    useCoreNum_ = static_cast<int32_t>(Ops::Base::CeilDiv(totalOuter, static_cast<int64_t>(dimsPerCore_)));
     dimsPerCoreTail_ = static_cast<int32_t>(totalOuter - static_cast<int64_t>(useCoreNum_ - 1) * dimsPerCore_);
 }
 

@@ -39,6 +39,9 @@ struct CircularPadCompileInfo {
 };
 
 static constexpr size_t PAIR = 2;
+static constexpr int64_t NATIVE_PAD_NUM_2D = 4; ///< 原生 2D paddings 元素数 [left,right,top,bottom]
+static constexpr int64_t NATIVE_PAD_NUM_3D = 6; ///< 原生 3D paddings 元素数（另含 front,back）
+static constexpr size_t DIM_INDEX_D = 2;        ///< 空间维数组下标：W=0, H=1, D=2
 
 // 混合正负场景 SIMT 分支所需的几何参数（tiling 尾部追加下发）
 struct CircularPadLegacyInfo {
@@ -98,19 +101,19 @@ static ge::graphStatus ValidateCircularPadInputs(gert::TilingContext* context, C
 
     const gert::Tensor* padTensor = context->GetInputTensor(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, padTensor);
-    size_t padNum = padTensor->GetShapeSize();
-    bool expanded = (padNum == PAIR * rank);
+    const int64_t padNum = padTensor->GetShapeSize();
+    bool expanded = (padNum == static_cast<int64_t>(PAIR * rank));
     bool is3D = false;
     if (expanded) {
         // aclnn 展开格式：2*rank，rank>=4 视为 3D
         is3D = (rank >= 4);
     } else {
-        OP_CHECK_IF(padNum != 4 && padNum != 6,
+        OP_CHECK_IF(padNum != NATIVE_PAD_NUM_2D && padNum != NATIVE_PAD_NUM_3D,
                     OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
                         context->GetNodeName(), "paddings", std::to_string(padNum).c_str(),
                         "paddings size must be 4 or 6 (native) or 2*rank (aclnn expanded)"),
                     return ge::GRAPH_FAILED);
-        is3D = (padNum == 6);
+        is3D = (padNum == NATIVE_PAD_NUM_3D);
         if (is3D) {
             OP_CHECK_IF(
                 rank < 4,
@@ -212,16 +215,16 @@ static ge::graphStatus CircularPadTiling(gert::TilingContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, legacy);
     legacy->inputW = info.inSize[0];
     legacy->inputH = info.inSize[1];
-    legacy->inputL = info.is3D ? info.inSize[2] : 0;
+    legacy->inputL = info.is3D ? info.inSize[DIM_INDEX_D] : 0;
     legacy->outputW = info.outSize[0];
     legacy->outputH = info.outSize[1];
-    legacy->outputL = info.is3D ? info.outSize[2] : 0;
+    legacy->outputL = info.is3D ? info.outSize[DIM_INDEX_D] : 0;
     legacy->left = info.padFront[0];
     legacy->right = info.padBack[0];
     legacy->top = info.padFront[1];
     legacy->bottom = info.padBack[1];
-    legacy->front = info.is3D ? info.padFront[2] : 0;
-    legacy->back = info.is3D ? info.padBack[2] : 0;
+    legacy->front = info.is3D ? info.padFront[DIM_INDEX_D] : 0;
+    legacy->back = info.is3D ? info.padBack[DIM_INDEX_D] : 0;
     legacy->totalInputElements = info.totalIn;
     legacy->totalOutputElements = info.totalOut;
     legacy->needCoreNum = static_cast<int64_t>(context->GetBlockDim());

@@ -13,10 +13,10 @@
  * \brief
  */
 
-#include "ascendc/host_api/tiling/template_argument.h"
-
 #ifndef OPS_MATH_ERFC_STRUCT_H_
 #define OPS_MATH_ERFC_STRUCT_H_
+
+#include "ascendc/host_api/tiling/template_argument.h"
 
 namespace ErfcOp {
 
