@@ -72,8 +72,6 @@ def reduce_std_v2_update_golden(
     # unbiased -> correction conversion (align with def.cpp semantics)
     if unbiased is False or unbiased == 0:
         correction = 0
-    elif unbiased is True or unbiased == 1:
-        correction = 1
 
     torch_version = torch.__version__
     if version.parse(torch_version) < version.parse("2.0.0"):
