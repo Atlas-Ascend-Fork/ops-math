@@ -11,10 +11,9 @@
 # ----------------------------------------------------------------------------
 import torch
 
-__golden__ = {
-    "aclnn": {
-        "aclnnSinh": "aclnn_sinh_golden",
-    }
+__spec__ = {
+    "aclnnSinh": "SinhAclnnSpec",
+    "aclnnInplaceSinh": "SinhAclnnInplaceSpec",
 }
 
 
@@ -25,3 +24,31 @@ def aclnn_sinh_golden(self, out=None, **kwargs):
     All the input Tensors are torch.Tensor.
     """
     return [torch.sinh(self)]
+
+
+def aclnn_sinh_inplace_golden(selfRef, **kwargs):
+    """
+    Aclnn golden for aclnnInplaceSinh.
+    Parameters follow @aclnnInplaceSinhGetWorkspaceSize without workspaceSize & executor.
+    The expected content of selfRef after the call is sinh(selfRef); computed on a
+    copy so the input tensor used by later execution is not polluted.
+    """
+    return [selfRef.clone().sinh_()]
+
+
+class SinhAclnnSpec:
+    golden = staticmethod(aclnn_sinh_golden)
+    tolerance = {
+        "float16": {"standard": "cross_check", "level": "L2"},
+        "bfloat16": {"standard": "cross_check", "level": "L2"},
+        "float32": {"standard": "cross_check", "level": "L2"},
+    }
+
+
+class SinhAclnnInplaceSpec:
+    golden = staticmethod(aclnn_sinh_inplace_golden)
+    tolerance = {
+        "float16": {"standard": "cross_check", "level": "L2"},
+        "bfloat16": {"standard": "cross_check", "level": "L2"},
+        "float32": {"standard": "cross_check", "level": "L2"},
+    }

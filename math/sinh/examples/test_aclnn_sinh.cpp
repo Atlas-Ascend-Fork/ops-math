@@ -84,7 +84,10 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     return 0;
 }
 
-int ExecuteSinh(aclTensor* self, aclTensor* out, aclrtStream stream)
+// workspace 通过出参交由调用方持有：两段式接口的异步任务在
+// aclrtSynchronizeStream 返回前仍可能访问 workspace，其生命周期必须
+// 覆盖到同步之后；函数局部 DeviceMemPtr 会在返回时提前释放。
+int ExecuteSinh(aclTensor* self, aclTensor* out, aclrtStream stream, DeviceMemPtr& workspaceAddr)
 {
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
@@ -92,7 +95,6 @@ int ExecuteSinh(aclTensor* self, aclTensor* out, aclrtStream stream)
     if (ret != ACL_SUCCESS)
         return ret;
 
-    DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
     if (workspaceSize > static_cast<uint64_t>(0)) {
         void* rawWorkspaceAddr = nullptr;
         ret = aclrtMalloc(&rawWorkspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -105,7 +107,7 @@ int ExecuteSinh(aclTensor* self, aclTensor* out, aclrtStream stream)
     return ret;
 }
 
-int ExecuteInplaceSinh(aclTensor* self, aclrtStream stream)
+int ExecuteInplaceSinh(aclTensor* self, aclrtStream stream, DeviceMemPtr& workspaceAddr)
 {
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
@@ -113,7 +115,6 @@ int ExecuteInplaceSinh(aclTensor* self, aclrtStream stream)
     if (ret != ACL_SUCCESS)
         return ret;
 
-    DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
     if (workspaceSize > static_cast<uint64_t>(0)) {
         void* rawWorkspaceAddr = nullptr;
         ret = aclrtMalloc(&rawWorkspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -199,10 +200,14 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create tensors failed. ERROR: %d\n", ret); return ret);
 
     // 3. Execute sinh operations
-    ret = ExecuteSinh(self.get(), out.get(), stream.get());
+    // workspace 由 main 持有，main 结束时释放，晚于 aclrtSynchronizeStream。
+    DeviceMemPtr sinhWorkspace(nullptr, &aclrtFree);
+    DeviceMemPtr inplaceWorkspace(nullptr, &aclrtFree);
+
+    ret = ExecuteSinh(self.get(), out.get(), stream.get(), sinhWorkspace);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("ExecuteSinh failed. ERROR: %d\n", ret); return ret);
 
-    ret = ExecuteInplaceSinh(self.get(), stream.get());
+    ret = ExecuteInplaceSinh(self.get(), stream.get(), inplaceWorkspace);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("ExecuteInplaceSinh failed. ERROR: %d\n", ret); return ret);
 
     // 4. Synchronize stream

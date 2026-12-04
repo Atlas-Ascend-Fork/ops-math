@@ -39,147 +39,375 @@ __simd_vf__ inline void SinhVF(__ubuf__ T* dst, __ubuf__ T* src, uint32_t count,
     constexpr uint32_t kInf = kF32 ? 0x7f800000u : (kF16 ? 0x7c00u : 0x7f80u);
     constexpr uint32_t kVL = AscendC::VECTOR_REG_WIDTH / sizeof(float);
 
-    uint32_t remaining = count;
-    R::RegTensor<uint32_t> raw, absBits, signBits, constantBits, safeBits, resultBits;
-    R::RegTensor<uint16_t> raw16;
-    R::RegTensor<T> narrowOut;
-    R::RegTensor<int32_t> j;
-    R::RegTensor<float> a, smallA, largeA, zero, one, q, p, c;
-    R::RegTensor<float> small, large, jf, r, e, u, w;
-    R::MaskReg active, tiny, aboveTiny, belowGuard, mathMask;
-    R::MaskReg smallMask, largeMask, highMask, specialMask;
-    for (uint16_t loop = 0; loop < vfLoops; ++loop) {
-        const uint32_t base = static_cast<uint32_t>(loop) * kVL;
-        active = R::UpdateMask<float>(remaining);
-        if constexpr (kF32) {
-            R::LoadAlign<uint32_t, R::LoadDist::DIST_NORM>(raw, reinterpret_cast<__ubuf__ uint32_t*>(src + base));
-        } else {
-            R::LoadAlign<uint16_t, R::LoadDist::DIST_UNPACK_B16>(raw16,
+    if constexpr (kF32) {
+        uint32_t remaining = count;
+        R::RegTensor<uint32_t> raw, absBits, signBits, constantBits, safeBits, resultBits;
+        R::RegTensor<uint16_t> raw16;
+        R::RegTensor<T> narrowOut;
+        R::RegTensor<int32_t> j;
+        R::RegTensor<int32_t> loExp, loBase;
+        R::RegTensor<float> a, smallA, largeA, zero, one, q, p, c;
+        R::RegTensor<float> small, large, jf, r, e, u, w;
+        R::MaskReg active, tiny, aboveTiny, belowGuard, mathMask;
+        R::MaskReg smallMask, largeMask, highMask, specialMask;
+        for (uint16_t loop = 0; loop < vfLoops; ++loop) {
+            const uint32_t base = static_cast<uint32_t>(loop) * kVL;
+            active = R::UpdateMask<float>(remaining);
+            if constexpr (kF32) {
+                R::LoadAlign<uint32_t, R::LoadDist::DIST_NORM>(raw, reinterpret_cast<__ubuf__ uint32_t*>(src + base));
+            } else {
+                R::LoadAlign<uint16_t, R::LoadDist::DIST_UNPACK_B16>(raw16,
+                                                                     reinterpret_cast<__ubuf__ uint16_t*>(src + base));
+                R::Cast<uint32_t, uint16_t, kWiden>(raw, raw16, active);
+            }
+            R::Duplicate(constantBits, kAbs, active);
+            R::And(absBits, raw, constantBits, active);
+            R::Duplicate(constantBits, kSign, active);
+            R::And(signBits, raw, constantBits, active);
+            if constexpr (!kF32) {
+                R::ShiftLefts(signBits, signBits, int16_t{16}, active);
+            }
+            // Classify original narrow bits before floating conversion can flush subnormals.
+            R::Compares<uint32_t, AscendC::CMPMODE::LE>(tiny, absBits, kTiny, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::GT>(aboveTiny, absBits, kTiny, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::LT>(belowGuard, absBits, kGuard, active);
+            R::And(mathMask, aboveTiny, belowGuard, active);
+            if constexpr (kF32) {
+                R::Compares<uint32_t, AscendC::CMPMODE::LT>(smallMask, absBits, kOne, mathMask);
+                R::Compares<uint32_t, AscendC::CMPMODE::GE>(largeMask, absBits, kOne, mathMask);
+            }
+            R::Compares<uint32_t, AscendC::CMPMODE::GE>(highMask, absBits, kGuard, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::GE>(specialMask, absBits, kInf, active);
+            R::Duplicate(constantBits, kOne, active);
+            R::Select(safeBits, absBits, constantBits, mathMask);
+            if constexpr (kF32) {
+                a = reinterpret_cast<R::RegTensor<float>&>(safeBits);
+            } else {
+                R::Cast<float, T, kWiden>(a, reinterpret_cast<R::RegTensor<T>&>(safeBits), active);
+            }
+            if constexpr (kF32) {
+                R::Duplicate(zero, 0.0f, active);
+                R::Duplicate(one, 1.0f, active);
+                // Both arithmetic chains execute, so inactive inputs must remain finite and safe.
+                R::Select(smallA, a, zero, smallMask);
+                R::Select(largeA, a, one, largeMask);
+
+                R::Mul(q, smallA, smallA, active);
+                R::Duplicate(p, 0x1.7a15b4p-19f, active);
+                R::Duplicate(c, 0x1.9ffe92p-13f, active);
+                R::MulAddDst(c, p, q, active);
+                R::Duplicate(p, 0x1.111134p-7f, active);
+                R::MulAddDst(p, c, q, active);
+                R::Duplicate(c, 0x1.555556p-3f, active);
+                R::MulAddDst(c, p, q, active);
+                R::Mul(p, c, q, active);
+                small = smallA;
+                R::MulAddDst(small, p, smallA, active);
+
+                // Nearest-integer reduction keeps the exponential remainder within ln(2)/2.
+                R::Muls(q, largeA, 0x1.715476p+0f, active);
+                R::Cast<int32_t, float, kF2I>(j, q, active);
+                R::Cast<float, int32_t, kI2F>(jf, j, active);
+                r = largeA;
+                R::Duplicate(c, -0x1.62e430p-1f, active);
+                R::MulAddDst(r, jf, c, active);
+                p = r;
+                R::Duplicate(c, 0x1.05c610p-29f, active);
+                R::MulAddDst(r, jf, c, active);
+                R::Adds(j, j, int32_t{125}, active);
+                R::ShiftLefts(j, j, int16_t{23}, active);
+                // Recover the remainder rounding error before evaluating exp(r + e).
+                R::Sub(e, p, r, active);
+                R::MulAddDst(e, jf, c, active);
+                // The square residual and two sum residuals preserve the exponential low part.
+                R::Mul(q, r, r, active);
+                R::Muls(w, q, -1.0f, active);
+                R::MulAddDst(w, r, r, active);
+                // Degree-eight Taylor tail: r^3 * (1/6 + r/24 + ... + r^5/40320).
+                R::Duplicate(p, 0x1.a01a02p-16f, active);
+                R::Duplicate(c, 0x1.a01a02p-13f, active);
+                R::MulAddDst(c, p, r, active);
+                p = c;
+                R::Duplicate(c, 0x1.6c16c2p-10f, active);
+                R::MulAddDst(c, p, r, active);
+                p = c;
+                R::Duplicate(c, 0x1.111112p-7f, active);
+                R::MulAddDst(c, p, r, active);
+                p = c;
+                R::Duplicate(c, 0x1.555556p-5f, active);
+                R::MulAddDst(c, p, r, active);
+                p = c;
+                R::Duplicate(c, 0x1.555556p-3f, active);
+                R::MulAddDst(c, p, r, active);
+                p = c;
+                R::Add(u, one, r, active);
+                R::Sub(c, u, one, active);
+                R::Sub(c, r, c, active);
+                R::Mul(p, p, r, active);
+                R::MulAddDst(c, p, q, active);
+                R::Muls(q, q, 0.5f, active);
+                R::Add(p, q, c, active);
+                R::Sub(q, q, p, active);
+                R::Add(c, q, c, active);
+                R::Add(q, u, p, active);
+                R::Sub(u, u, q, active);
+                R::Add(u, u, p, active);
+                R::Duplicate(p, 0.5f, active);
+                R::MulAddDst(c, p, w, active);
+                R::MulAddDst(c, q, e, active);
+                R::Add(c, u, c, active);
+                // Keep exp(a)/4 split until the final FMA; neither part forms exp(a).
+                R::Mul(u, q, reinterpret_cast<R::RegTensor<float>&>(j), active);
+                R::Mul(p, c, reinterpret_cast<R::RegTensor<float>&>(j), active);
+                R::Add(q, u, p, active);
+                R::Duplicate(c, 0.125f, active);
+                R::Div<float, &kDivMode>(w, c, q, active);
+                R::Muls(large, w, -1.0f, active);
+                R::Duplicate(c, 2.0f, active);
+                R::MulAddDst(large, c, p, active);
+                R::MulAddDst(large, c, u, active);
+
+                R::Select(p, small, large, smallMask);
+            } else {
+                // Single-band Cody-Waite reduction with an even/odd split:
+                //   j = round(|x|*log2e), r = |x| - j*ln2 (hi + lo),
+                //   E ~ cosh(r) = 1 + q*(1/2 + q/24), O ~ sinh(r) = r*(1 + q*(1/6 + q/120)),
+                //   sinh(|x|) = 2*(2^(j-2)*(E+O) - 2^(-j-2)*(E-O)).
+                // The lo scale exponent (125 - j) is clamped at zero so j > 125
+                // cannot shift into negative-inf bit patterns.
+                R::Muls(q, a, 0x1.715476p+0f, active);
+                R::Cast<int32_t, float, kF2I>(j, q, active);
+                R::Cast<float, int32_t, kI2F>(jf, j, active);
+                r = a;
+                R::Duplicate(c, -0x1.62e430p-1f, active);
+                R::MulAddDst(r, jf, c, active);
+                R::Duplicate(c, 0x1.05c610p-29f, active);
+                R::MulAddDst(r, jf, c, active);
+                R::Mul(q, r, r, active);
+                R::Duplicate(p, 0x1.555556p-5f, active);
+                R::Duplicate(c, 0x1p-1f, active);
+                R::MulAddDst(c, p, q, active);
+                R::Duplicate(e, 1.0f, active);
+                R::MulAddDst(e, q, c, active);
+                R::Duplicate(p, 0x1.111111p-7f, active);
+                R::Duplicate(c, 0x1.555556p-3f, active);
+                R::MulAddDst(c, p, q, active);
+                R::Duplicate(u, 1.0f, active);
+                R::MulAddDst(u, c, q, active);
+                R::Mul(u, u, r, active);
+                R::Duplicate(loBase, int32_t{125}, active);
+                R::Sub(loExp, loBase, j, active);
+                R::Duplicate(loBase, int32_t{0}, active);
+                R::Max(loExp, loExp, loBase, active);
+                R::ShiftLefts(loExp, loExp, int16_t{23}, active);
+                R::Adds(j, j, int32_t{125}, active);
+                R::ShiftLefts(j, j, int16_t{23}, active);
+                R::Add(p, e, u, active);
+                R::Sub(c, e, u, active);
+                R::Mul(p, p, reinterpret_cast<R::RegTensor<float>&>(j), active);
+                R::Mul(c, c, reinterpret_cast<R::RegTensor<float>&>(loExp), active);
+                R::Sub(p, p, c, active);
+                R::Muls(p, p, 2.0f, active);
+            }
+            resultBits = reinterpret_cast<R::RegTensor<uint32_t>&>(p);
+            R::Duplicate(constantBits, uint32_t{0x7f800000u}, active);
+            R::Select(resultBits, constantBits, resultBits, highMask);
+            R::Or(resultBits, resultBits, signBits, active);
+            if constexpr (!kF32) {
+                R::Cast<T, float, kNarrow>(narrowOut, reinterpret_cast<R::RegTensor<float>&>(resultBits), active);
+                resultBits = reinterpret_cast<R::RegTensor<uint32_t>&>(narrowOut);
+            }
+            // Restore raw tiny/special bits after output rounding, including signed zero.
+            R::Select(resultBits, raw, resultBits, tiny);
+            R::Select(resultBits, raw, resultBits, specialMask);
+            if constexpr (kF32) {
+                R::StoreAlign<uint32_t, R::StoreDist::DIST_NORM_B32>(reinterpret_cast<__ubuf__ uint32_t*>(dst + base),
+                                                                     resultBits, active);
+            } else {
+                R::StoreAlign<uint16_t, R::StoreDist::DIST_PACK_B32>(
+                    reinterpret_cast<__ubuf__ uint16_t*>(dst + base),
+                    reinterpret_cast<R::RegTensor<uint16_t>&>(resultBits), active);
+            }
+        }
+    } else {
+        // Narrow (fp16/bf16) fast path, latency-hiding form: two independent
+        // 64-lane groups are processed per iteration with their op chains
+        // spliced stage-by-stage so the vector pipe always has an independent
+        // instruction ready while the paired chain waits on operand latency.
+        // The math is the validated single-band Cody-Waite even/odd split:
+        //   j = round(|x|*log2e), r = |x| - j*ln2_hi, q = r*r,
+        //   E ~ cosh(r) = 1 + q*(1/2 + q/24), O ~ sinh(r) = r*(1 + q*(1/6 + q/120)),
+        //   sinh(|x|) = 2*(2^(j-2)*(E+O) - 2^(-j-2)*(E-O)).
+        // Mask boundaries (tiny/guard/inf) match the reference semantics.
+        R::RegTensor<uint32_t> rawA, rawB, absA, absB, signA, signB, resA, resB;
+        R::RegTensor<uint16_t> raw16A, raw16B;
+        R::RegTensor<T> narrowA, narrowB;
+        R::RegTensor<int32_t> jA, jB, loExpA, loExpB, loBase125, zeroI;
+        R::RegTensor<float> aA, aB, qA, qB, jfA, jfB, rA, rB, eA, eB, uA, uB, pA, pB, cA, cB, oneF, ln2HiNeg, cHalf,
+            cSixth, c24, c120;
+        R::RegTensor<uint32_t> absMask, signMask, infBits;
+        R::MaskReg active, tinyA, tinyB, highA, highB, specA, specB;
+        R::Duplicate(absMask, kAbs);
+        R::Duplicate(signMask, kSign);
+        R::Duplicate(infBits, uint32_t{0x7f800000u});
+        R::Duplicate(oneF, 1.0f);
+        R::Duplicate(ln2HiNeg, -0x1.62e430p-1f);
+        R::Duplicate(cHalf, 0x1p-1f);
+        R::Duplicate(cSixth, 0x1.555556p-3f);
+        R::Duplicate(c24, 0x1.555556p-5f);
+        R::Duplicate(c120, 0x1.111111p-7f);
+        R::Duplicate(loBase125, int32_t{125});
+        R::Duplicate(zeroI, int32_t{0});
+        // remaining never changes inside the loop, so the lane mask is invariant.
+        active = R::UpdateMask<float>(count);
+        const uint16_t pairLoops = static_cast<uint16_t>(vfLoops >> 1);
+        for (uint16_t pr = 0; pr < pairLoops; ++pr) {
+            const uint32_t baseA = static_cast<uint32_t>(pr) * (2u * kVL);
+            const uint32_t baseB = baseA + kVL;
+            R::LoadAlign<uint16_t, R::LoadDist::DIST_UNPACK_B16>(raw16A,
+                                                                 reinterpret_cast<__ubuf__ uint16_t*>(src + baseA));
+            R::LoadAlign<uint16_t, R::LoadDist::DIST_UNPACK_B16>(raw16B,
+                                                                 reinterpret_cast<__ubuf__ uint16_t*>(src + baseB));
+            R::Cast<uint32_t, uint16_t, kWiden>(rawA, raw16A, active);
+            R::Cast<uint32_t, uint16_t, kWiden>(rawB, raw16B, active);
+            R::And(absA, rawA, absMask, active);
+            R::And(absB, rawB, absMask, active);
+            R::And(signA, rawA, signMask, active);
+            R::And(signB, rawB, signMask, active);
+            R::ShiftLefts(signA, signA, int16_t{16}, active);
+            R::ShiftLefts(signB, signB, int16_t{16}, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::LE>(tinyA, absA, kTiny, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::LE>(tinyB, absB, kTiny, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::GE>(highA, absA, kGuard, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::GE>(highB, absB, kGuard, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::GE>(specA, absA, kInf, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::GE>(specB, absB, kInf, active);
+            // Non-math lanes feed the poly garbage that the tail selects overwrite.
+            R::Cast<float, T, kWiden>(aA, reinterpret_cast<R::RegTensor<T>&>(absA), active);
+            R::Cast<float, T, kWiden>(aB, reinterpret_cast<R::RegTensor<T>&>(absB), active);
+            R::Muls(qA, aA, 0x1.715476p+0f, active);
+            R::Muls(qB, aB, 0x1.715476p+0f, active);
+            R::Cast<int32_t, float, kF2I>(jA, qA, active);
+            R::Cast<int32_t, float, kF2I>(jB, qB, active);
+            R::Cast<float, int32_t, kI2F>(jfA, jA, active);
+            R::Cast<float, int32_t, kI2F>(jfB, jB, active);
+            rA = aA;
+            rB = aB;
+            R::MulAddDst(rA, jfA, ln2HiNeg, active);
+            R::MulAddDst(rB, jfB, ln2HiNeg, active);
+            R::Mul(qA, rA, rA, active);
+            R::Mul(qB, rB, rB, active);
+            R::Duplicate(cA, 0x1p-1f, active);
+            R::Duplicate(cB, 0x1p-1f, active);
+            R::MulAddDst(cA, c24, qA, active);
+            R::MulAddDst(cB, c24, qB, active);
+            R::Duplicate(eA, 1.0f, active);
+            R::Duplicate(eB, 1.0f, active);
+            R::MulAddDst(eA, qA, cA, active);
+            R::MulAddDst(eB, qB, cB, active);
+            R::Duplicate(cA, 0x1.555556p-3f, active);
+            R::Duplicate(cB, 0x1.555556p-3f, active);
+            R::MulAddDst(cA, c120, qA, active);
+            R::MulAddDst(cB, c120, qB, active);
+            R::Duplicate(uA, 1.0f, active);
+            R::Duplicate(uB, 1.0f, active);
+            R::MulAddDst(uA, cA, qA, active);
+            R::MulAddDst(uB, cB, qB, active);
+            R::Mul(uA, uA, rA, active);
+            R::Mul(uB, uB, rB, active);
+            // The lo scale exponent (125 - j) is clamped at zero so j > 125
+            // cannot shift into negative-inf bit patterns.
+            R::Sub(loExpA, loBase125, jA, active);
+            R::Sub(loExpB, loBase125, jB, active);
+            R::Max(loExpA, loExpA, zeroI, active);
+            R::Max(loExpB, loExpB, zeroI, active);
+            R::ShiftLefts(loExpA, loExpA, int16_t{23}, active);
+            R::ShiftLefts(loExpB, loExpB, int16_t{23}, active);
+            R::Adds(jA, jA, int32_t{125}, active);
+            R::Adds(jB, jB, int32_t{125}, active);
+            R::ShiftLefts(jA, jA, int16_t{23}, active);
+            R::ShiftLefts(jB, jB, int16_t{23}, active);
+            R::Add(pA, eA, uA, active);
+            R::Add(pB, eB, uB, active);
+            R::Sub(cA, eA, uA, active);
+            R::Sub(cB, eB, uB, active);
+            R::Mul(pA, pA, reinterpret_cast<R::RegTensor<float>&>(jA), active);
+            R::Mul(pB, pB, reinterpret_cast<R::RegTensor<float>&>(jB), active);
+            R::Mul(cA, cA, reinterpret_cast<R::RegTensor<float>&>(loExpA), active);
+            R::Mul(cB, cB, reinterpret_cast<R::RegTensor<float>&>(loExpB), active);
+            R::Sub(pA, pA, cA, active);
+            R::Sub(pB, pB, cB, active);
+            R::Muls(pA, pA, 2.0f, active);
+            R::Muls(pB, pB, 2.0f, active);
+            resA = reinterpret_cast<R::RegTensor<uint32_t>&>(pA);
+            resB = reinterpret_cast<R::RegTensor<uint32_t>&>(pB);
+            R::Select(resA, infBits, resA, highA);
+            R::Select(resB, infBits, resB, highB);
+            R::Or(resA, resA, signA, active);
+            R::Or(resB, resB, signB, active);
+            R::Cast<T, float, kNarrow>(narrowA, reinterpret_cast<R::RegTensor<float>&>(resA), active);
+            R::Cast<T, float, kNarrow>(narrowB, reinterpret_cast<R::RegTensor<float>&>(resB), active);
+            resA = reinterpret_cast<R::RegTensor<uint32_t>&>(narrowA);
+            resB = reinterpret_cast<R::RegTensor<uint32_t>&>(narrowB);
+            // Restore raw tiny/special bits after output rounding, including signed zero.
+            R::Select(resA, rawA, resA, tinyA);
+            R::Select(resB, rawB, resB, tinyB);
+            R::Select(resA, rawA, resA, specA);
+            R::Select(resB, rawB, resB, specB);
+            R::StoreAlign<uint16_t, R::StoreDist::DIST_PACK_B32>(reinterpret_cast<__ubuf__ uint16_t*>(dst + baseA),
+                                                                 reinterpret_cast<R::RegTensor<uint16_t>&>(resA),
+                                                                 active);
+            R::StoreAlign<uint16_t, R::StoreDist::DIST_PACK_B32>(reinterpret_cast<__ubuf__ uint16_t*>(dst + baseB),
+                                                                 reinterpret_cast<R::RegTensor<uint16_t>&>(resB),
+                                                                 active);
+        }
+        if ((vfLoops & 1u) != 0u) {
+            const uint32_t base = static_cast<uint32_t>(vfLoops - 1u) * kVL;
+            R::LoadAlign<uint16_t, R::LoadDist::DIST_UNPACK_B16>(raw16A,
                                                                  reinterpret_cast<__ubuf__ uint16_t*>(src + base));
-            R::Cast<uint32_t, uint16_t, kWiden>(raw, raw16, active);
-        }
-        R::Duplicate(constantBits, kAbs, active);
-        R::And(absBits, raw, constantBits, active);
-        R::Duplicate(constantBits, kSign, active);
-        R::And(signBits, raw, constantBits, active);
-        if constexpr (!kF32) {
-            R::ShiftLefts(signBits, signBits, int16_t{16}, active);
-        }
-        // Classify original narrow bits before floating conversion can flush subnormals.
-        R::Compares<uint32_t, AscendC::CMPMODE::LE>(tiny, absBits, kTiny, active);
-        R::Compares<uint32_t, AscendC::CMPMODE::GT>(aboveTiny, absBits, kTiny, active);
-        R::Compares<uint32_t, AscendC::CMPMODE::LT>(belowGuard, absBits, kGuard, active);
-        R::And(mathMask, aboveTiny, belowGuard, active);
-        R::Compares<uint32_t, AscendC::CMPMODE::LT>(smallMask, absBits, kOne, mathMask);
-        R::Compares<uint32_t, AscendC::CMPMODE::GE>(largeMask, absBits, kOne, mathMask);
-        R::Compares<uint32_t, AscendC::CMPMODE::GE>(highMask, absBits, kGuard, active);
-        R::Compares<uint32_t, AscendC::CMPMODE::GE>(specialMask, absBits, kInf, active);
-        R::Duplicate(constantBits, kOne, active);
-        R::Select(safeBits, absBits, constantBits, mathMask);
-        if constexpr (kF32) {
-            a = reinterpret_cast<R::RegTensor<float>&>(safeBits);
-        } else {
-            R::Cast<float, T, kWiden>(a, reinterpret_cast<R::RegTensor<T>&>(safeBits), active);
-        }
-        R::Duplicate(zero, 0.0f, active);
-        R::Duplicate(one, 1.0f, active);
-        // Both arithmetic chains execute, so inactive inputs must remain finite and safe.
-        R::Select(smallA, a, zero, smallMask);
-        R::Select(largeA, a, one, largeMask);
-
-        R::Mul(q, smallA, smallA, active);
-        R::Duplicate(p, 0x1.7a15b4p-19f, active);
-        R::Duplicate(c, 0x1.9ffe92p-13f, active);
-        R::MulAddDst(c, p, q, active);
-        R::Duplicate(p, 0x1.111134p-7f, active);
-        R::MulAddDst(p, c, q, active);
-        R::Duplicate(c, 0x1.555556p-3f, active);
-        R::MulAddDst(c, p, q, active);
-        R::Mul(p, c, q, active);
-        small = smallA;
-        R::MulAddDst(small, p, smallA, active);
-
-        // Nearest-integer reduction keeps the exponential remainder within ln(2)/2.
-        R::Muls(q, largeA, 0x1.715476p+0f, active);
-        R::Cast<int32_t, float, kF2I>(j, q, active);
-        R::Cast<float, int32_t, kI2F>(jf, j, active);
-        r = largeA;
-        R::Duplicate(c, -0x1.62e430p-1f, active);
-        R::MulAddDst(r, jf, c, active);
-        p = r;
-        R::Duplicate(c, 0x1.05c610p-29f, active);
-        R::MulAddDst(r, jf, c, active);
-        R::Adds(j, j, int32_t{125}, active);
-        R::ShiftLefts(j, j, int16_t{23}, active);
-        // Recover the remainder rounding error before evaluating exp(r + e).
-        R::Sub(e, p, r, active);
-        R::MulAddDst(e, jf, c, active);
-        // The square residual and two sum residuals preserve the exponential low part.
-        R::Mul(q, r, r, active);
-        R::Muls(w, q, -1.0f, active);
-        R::MulAddDst(w, r, r, active);
-        // Degree-eight Taylor tail: r^3 * (1/6 + r/24 + ... + r^5/40320).
-        R::Duplicate(p, 0x1.a01a02p-16f, active);
-        R::Duplicate(c, 0x1.a01a02p-13f, active);
-        R::MulAddDst(c, p, r, active);
-        p = c;
-        R::Duplicate(c, 0x1.6c16c2p-10f, active);
-        R::MulAddDst(c, p, r, active);
-        p = c;
-        R::Duplicate(c, 0x1.111112p-7f, active);
-        R::MulAddDst(c, p, r, active);
-        p = c;
-        R::Duplicate(c, 0x1.555556p-5f, active);
-        R::MulAddDst(c, p, r, active);
-        p = c;
-        R::Duplicate(c, 0x1.555556p-3f, active);
-        R::MulAddDst(c, p, r, active);
-        p = c;
-        R::Add(u, one, r, active);
-        R::Sub(c, u, one, active);
-        R::Sub(c, r, c, active);
-        R::Mul(p, p, r, active);
-        R::MulAddDst(c, p, q, active);
-        R::Muls(q, q, 0.5f, active);
-        R::Add(p, q, c, active);
-        R::Sub(q, q, p, active);
-        R::Add(c, q, c, active);
-        R::Add(q, u, p, active);
-        R::Sub(u, u, q, active);
-        R::Add(u, u, p, active);
-        R::Duplicate(p, 0.5f, active);
-        R::MulAddDst(c, p, w, active);
-        R::MulAddDst(c, q, e, active);
-        R::Add(c, u, c, active);
-        // Keep exp(a)/4 split until the final FMA; neither part forms exp(a).
-        R::Mul(u, q, reinterpret_cast<R::RegTensor<float>&>(j), active);
-        R::Mul(p, c, reinterpret_cast<R::RegTensor<float>&>(j), active);
-        R::Add(q, u, p, active);
-        R::Duplicate(c, 0.125f, active);
-        R::Div<float, &kDivMode>(w, c, q, active);
-        R::Muls(large, w, -1.0f, active);
-        R::Duplicate(c, 2.0f, active);
-        R::MulAddDst(large, c, p, active);
-        R::MulAddDst(large, c, u, active);
-
-        R::Select(p, small, large, smallMask);
-        resultBits = reinterpret_cast<R::RegTensor<uint32_t>&>(p);
-        R::Duplicate(constantBits, uint32_t{0x7f800000u}, active);
-        R::Select(resultBits, constantBits, resultBits, highMask);
-        R::Or(resultBits, resultBits, signBits, active);
-        if constexpr (!kF32) {
-            R::Cast<T, float, kNarrow>(narrowOut, reinterpret_cast<R::RegTensor<float>&>(resultBits), active);
-            resultBits = reinterpret_cast<R::RegTensor<uint32_t>&>(narrowOut);
-        }
-        // Restore raw tiny/special bits after output rounding, including signed zero.
-        R::Select(resultBits, raw, resultBits, tiny);
-        R::Select(resultBits, raw, resultBits, specialMask);
-        if constexpr (kF32) {
-            R::StoreAlign<uint32_t, R::StoreDist::DIST_NORM_B32>(reinterpret_cast<__ubuf__ uint32_t*>(dst + base),
-                                                                 resultBits, active);
-        } else {
+            R::Cast<uint32_t, uint16_t, kWiden>(rawA, raw16A, active);
+            R::And(absA, rawA, absMask, active);
+            R::And(signA, rawA, signMask, active);
+            R::ShiftLefts(signA, signA, int16_t{16}, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::LE>(tinyA, absA, kTiny, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::GE>(highA, absA, kGuard, active);
+            R::Compares<uint32_t, AscendC::CMPMODE::GE>(specA, absA, kInf, active);
+            R::Cast<float, T, kWiden>(aA, reinterpret_cast<R::RegTensor<T>&>(absA), active);
+            R::Muls(qA, aA, 0x1.715476p+0f, active);
+            R::Cast<int32_t, float, kF2I>(jA, qA, active);
+            R::Cast<float, int32_t, kI2F>(jfA, jA, active);
+            rA = aA;
+            R::MulAddDst(rA, jfA, ln2HiNeg, active);
+            R::Mul(qA, rA, rA, active);
+            R::Duplicate(cA, 0x1p-1f, active);
+            R::MulAddDst(cA, c24, qA, active);
+            R::Duplicate(eA, 1.0f, active);
+            R::MulAddDst(eA, qA, cA, active);
+            R::Duplicate(cA, 0x1.555556p-3f, active);
+            R::MulAddDst(cA, c120, qA, active);
+            R::Duplicate(uA, 1.0f, active);
+            R::MulAddDst(uA, cA, qA, active);
+            R::Mul(uA, uA, rA, active);
+            R::Sub(loExpA, loBase125, jA, active);
+            R::Max(loExpA, loExpA, zeroI, active);
+            R::ShiftLefts(loExpA, loExpA, int16_t{23}, active);
+            R::Adds(jA, jA, int32_t{125}, active);
+            R::ShiftLefts(jA, jA, int16_t{23}, active);
+            R::Add(pA, eA, uA, active);
+            R::Sub(cA, eA, uA, active);
+            R::Mul(pA, pA, reinterpret_cast<R::RegTensor<float>&>(jA), active);
+            R::Mul(cA, cA, reinterpret_cast<R::RegTensor<float>&>(loExpA), active);
+            R::Sub(pA, pA, cA, active);
+            R::Muls(pA, pA, 2.0f, active);
+            resA = reinterpret_cast<R::RegTensor<uint32_t>&>(pA);
+            R::Select(resA, infBits, resA, highA);
+            R::Or(resA, resA, signA, active);
+            R::Cast<T, float, kNarrow>(narrowA, reinterpret_cast<R::RegTensor<float>&>(resA), active);
+            resA = reinterpret_cast<R::RegTensor<uint32_t>&>(narrowA);
+            R::Select(resA, rawA, resA, tinyA);
+            R::Select(resA, rawA, resA, specA);
             R::StoreAlign<uint16_t, R::StoreDist::DIST_PACK_B32>(reinterpret_cast<__ubuf__ uint16_t*>(dst + base),
-                                                                 reinterpret_cast<R::RegTensor<uint16_t>&>(resultBits),
+                                                                 reinterpret_cast<R::RegTensor<uint16_t>&>(resA),
                                                                  active);
         }
     }
