@@ -363,13 +363,16 @@ __aicore__ inline void TransposeNddmaCut2<T>::ProcessMain(int64_t loopidxStart, 
 
     int64_t srcLoopNumArray[TP_NDDMA_MAX_DIM_NUM] = {0};
     int64_t srcLoopShapeSizeArray[TP_NDDMA_MAX_DIM_NUM] = {0};
-    GetMainLoopAddressOffset(true, srcLoopNumArray, srcLoopShapeSizeArray, tiling_->expandedInputShape,
-                             tiling_->inUbMainSrcShape);
+    GetMainLoopAddressOffset(true, static_cast<int64_t*>(srcLoopNumArray), static_cast<int64_t*>(srcLoopShapeSizeArray),
+                             static_cast<const int64_t*>(tiling_->expandedInputShape),
+                             static_cast<const int64_t*>(tiling_->inUbMainSrcShape));
 
     int64_t dstLoopNumArray[TP_NDDMA_MAX_DIM_NUM] = {0};
     int64_t dstLoopShapeSizeArray[TP_NDDMA_MAX_DIM_NUM] = {0};
-    GetMainLoopAddressOffset(false, dstLoopNumArray, dstLoopShapeSizeArray, tiling_->expandedOutputShape,
-                             tiling_->inUbMainDstShape);
+    GetMainLoopAddressOffset(false, static_cast<int64_t*>(dstLoopNumArray),
+                             static_cast<int64_t*>(dstLoopShapeSizeArray),
+                             static_cast<const int64_t*>(tiling_->expandedOutputShape),
+                             static_cast<const int64_t*>(tiling_->inUbMainDstShape));
 
     // multicore cycle align main blocks
     for (int64_t loopidx = loopidxStart; loopidx <= loopidxEnd; loopidx++) {

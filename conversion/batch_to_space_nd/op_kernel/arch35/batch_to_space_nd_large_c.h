@@ -515,8 +515,9 @@ private:
     __aicore__ inline void DoCopyInAxisHForTile(const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex,
                                                 uint32_t curUbFactor)
     {
-        if (curUbFactor == 0)
+        if (curUbFactor == 0) {
             return;
+        }
 
         uint64_t instrideBSW = instrideBS[rank_ - AXIS_OFFSET_W];
         uint64_t instrideBSH = instrideBS[rank_ - AXIS_OFFSET_H];

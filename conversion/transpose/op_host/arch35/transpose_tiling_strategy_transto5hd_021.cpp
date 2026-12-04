@@ -71,7 +71,7 @@ void TransposeTransTo5HD021Strategy::CalcBasicInfo()
     basicInfo_.AvailableUbSize = ubSize_ / TRANSTO5HD021_NUM_TWO / TRANSTO5HD021_BUFFER_NUM;
     basicInfo_.NLen = shapeInfo_.reducedInShape[0];
     basicInfo_.HLen = shapeInfo_.reducedInShape[1];
-    basicInfo_.WLen = shapeInfo_.reducedInShape[2];
+    basicInfo_.WLen = shapeInfo_.reducedInShape[DIM_INDEX_W];
     basicInfo_.BlockElem = (shapeInfo_.eleLenInBytes == B8_BYTES)  ? TRANSTO5HD021_BLOCKELEM_8BIT :
                            (shapeInfo_.eleLenInBytes == B32_BYTES) ? TRANSTO5HD021_BLOCKELEM_32BIT :
                                                                      TRANSTO5HD021_BLOCKELEM_16BIT;
