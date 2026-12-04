@@ -468,6 +468,47 @@ TEST_F(TensorRedirectTilingTest, tiling_fp16_16777217_ub_upper_bound_multi_loop)
     EXPECT_GT(td->blockFactor, 1) << "必须多循环，否则未覆盖 double buffer 第 2 档";
 }
 
+// int32 索引容量上界两侧（2147483646/2147483647）：成功路径见证满核 + 多循环 + 非对齐尾块。
+// 纯 host 侧 tiling 计算不分配真实内存，用于锁定 int32 单维上界的派生参数正确性。
+TEST_F(TensorRedirectTilingTest, tiling_fp16_numel_int32_boundary_success)
+{
+    const int64_t numels[] = {2147483646, 2147483647};
+    for (int64_t numel : numels) {
+        gert::StorageShape shape = {{numel}, {numel}};
+        TilingInfo info;
+        ASSERT_TRUE(SafeExecuteTiling(MakePara(shape, ge::DT_FLOAT16), info)) << "numel=" << numel;
+        CheckCommonInvariants(info, numel, 2);
+
+        const auto* td = AsTilingData(info);
+        EXPECT_EQ(td->ubFactor, MAX_UB_FP16) << "numel=" << numel;
+        EXPECT_EQ(td->usedCoreNum, PLAT_CORE_NUM) << "满核";
+        EXPECT_GT(td->blockFactor, 1) << "每核多轮循环";
+        EXPECT_EQ(td->blockFactor, 529) << "numel=" << numel;
+        EXPECT_EQ(td->tailBlockFactor, 499) << "numel=" << numel;
+        EXPECT_EQ(td->tailBlockTailUbFactor, numel - 2147481600) << "2046/2047 非对齐尾块";
+    }
+}
+
+// 4G 元素边界两侧及恰好 2^32（4294967295/4294967296/4294967297）：numel 超出 uint32 但
+// usedCoreNum/blockDim 仍受 uint32 界约束，TilingData 各字段必须保持 int64 精度不回绕。
+TEST_F(TensorRedirectTilingTest, tiling_fp16_numel_4g_boundary_success)
+{
+    const int64_t numels[] = {4294967295, 4294967296, 4294967297};
+    for (int64_t numel : numels) {
+        gert::StorageShape shape = {{numel}, {numel}};
+        TilingInfo info;
+        ASSERT_TRUE(SafeExecuteTiling(MakePara(shape, ge::DT_FLOAT16), info)) << "numel=" << numel;
+        CheckCommonInvariants(info, numel, 2);
+
+        const auto* td = AsTilingData(info);
+        EXPECT_EQ(td->ubFactor, MAX_UB_FP16) << "numel=" << numel;
+        EXPECT_EQ(td->usedCoreNum, PLAT_CORE_NUM) << "满核";
+        EXPECT_EQ(td->blockFactor, 1058) << "numel=" << numel;
+        EXPECT_EQ(td->tailBlockFactor, 997) << "numel=" << numel;
+        EXPECT_EQ(td->tailBlockTailUbFactor, numel - 4294963200) << "4095/4096/4097 非对齐尾块";
+    }
+}
+
 // 100% UB 门槛边界
 TEST_F(TensorRedirectTilingTest, tiling_fp16_ub_full_threshold_exact)
 {

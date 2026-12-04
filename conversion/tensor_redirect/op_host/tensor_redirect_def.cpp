@@ -38,13 +38,15 @@ public:
         OpAICoreConfig aicoreConfig;
         aicoreConfig
             .DynamicCompileStaticFlag(true) // GE 静态 shape
-            .DynamicFormatFlag(false)       // 仅 ND
+            .DynamicFormatFlag(false)       // 注册存储格式固定为 ND，不参与动态格式协商
             .DynamicRankSupportFlag(true)   // dynamic rank
             .DynamicShapeSupportFlag(true)  // 动态 shape
             .NeedCheckSupportFlag(false)
             // 恒等拷贝语义要求逐 bit 相等（含负零/NaN payload/非规格化数），
             // 不允许 allow_mix_precision 下把 FP32 节点降为 FP16
             .PrecisionReduceFlag(false)
+            // 逐 bit 拷贝不解释数据逻辑格式：存储格式固定 ND（DynamicFormatFlag），
+            // 计算语义与逻辑格式无关，故 op.pattern 声明为 formatAgnostic，二者不矛盾
             .ExtendCfgInfo("op.pattern", "formatAgnostic")
             .ExtendCfgInfo("opFile.value", "tensor_redirect");
         opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_3510, aicoreConfig);
