@@ -104,6 +104,7 @@ aclnnStatus aclnnInplaceLtTensor(
       <td>输入张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -119,6 +120,7 @@ aclnnStatus aclnnInplaceLtTensor(
       <td>输入张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -134,6 +136,7 @@ aclnnStatus aclnnInplaceLtTensor(
       <td>输出张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>shape与self、other broadcast之后的shape一致。</li>
           <li>数据类型要求为BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
         </ul>
@@ -287,6 +290,7 @@ aclnnStatus aclnnInplaceLtTensor(
       <td>输入|输出张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
           <li>broadcast后的shape需要与selfRef的shape一致。</li>
@@ -303,6 +307,7 @@ aclnnStatus aclnnInplaceLtTensor(
       <td>输入张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
           <li>broadcast后的shape需要与selfRef的shape一致。</li>
@@ -426,6 +431,7 @@ aclnnStatus aclnnInplaceLtTensor(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
+
 
 - 确定性计算：
   - aclnnLtTensor&aclnnInplaceLtTensor默认确定性实现。

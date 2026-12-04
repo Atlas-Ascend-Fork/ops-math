@@ -83,7 +83,7 @@ aclnnStatus aclnnClamp(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，需要进行限制的张量，即公式中的x<sub>i</sub>。</td>
-      <td>-</td>
+      <td><ul><li>支持空Tensor。</li></ul></td>
       <td>FLOAT16、FLOAT、FLOAT64、INT8、UINT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -113,7 +113,7 @@ aclnnStatus aclnnClamp(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor，shape和self保持一致。</td>
-      <td>-</td>
+      <td><ul><li>支持空Tensor。</li></ul></td>
       <td>FLOAT16、FLOAT、FLOAT64、INT8、UINT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>与self保持一致</td>
@@ -233,6 +233,7 @@ aclnnStatus aclnnClamp(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
+
 
 - 确定性计算：
   - aclnnClamp默认确定性实现。

@@ -82,7 +82,7 @@ aclnnStatus aclnnMinimum(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>第一个输入张量。</td>
-      <td>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -92,7 +92,7 @@ aclnnStatus aclnnMinimum(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>第二个输入张量。</td>
-      <td>数据类型与self的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与self的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -102,7 +102,7 @@ aclnnStatus aclnnMinimum(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量。</td>
-      <td>数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other broadcast之后的shape。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other broadcast之后的shape。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -224,6 +224,7 @@ aclnnStatus aclnnMinimum(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
+
 
 - 确定性计算：
   - aclnnMinimum默认确定性实现。

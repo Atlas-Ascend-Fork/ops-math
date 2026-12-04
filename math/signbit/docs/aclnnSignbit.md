@@ -81,7 +81,7 @@ aclnnStatus aclnnSignbit(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor。</td>
-      <td>-</td>
+      <td><ul><li>支持空Tensor。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、DOUBLE</td>
       <td>ND</td>
       <td>不支持8维以上</td>
@@ -91,7 +91,7 @@ aclnnStatus aclnnSignbit(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor。</td>
-      <td>-</td>
+      <td><ul><li>支持空Tensor。</li></ul></td>
       <td>BOOL类型或者Cast支持Bool转换的数据类型</td>
       <td>ND</td>
       <td>与self一致</td>
@@ -207,6 +207,7 @@ aclnnStatus aclnnSignbit(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
+
 
 - 确定性计算：
   - aclnnSignbit默认确定性实现。

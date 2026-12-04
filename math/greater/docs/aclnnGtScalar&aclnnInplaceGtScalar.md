@@ -99,7 +99,7 @@ aclnnStatus aclnnInplaceGtScalar(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>参与Greater大小比较计算的输入张量，公式中的self。</td>
-      <td>-</td>
+      <td><ul><li>支持空Tensor。</li></ul></td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -119,7 +119,7 @@ aclnnStatus aclnnInplaceGtScalar(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>Tensor与Scalar值比较大小后的输出，公式中的输出out。</td>
-      <td>数据类型需要是BOOL可转换的数据类型。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要是BOOL可转换的数据类型。</li></ul></td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>0-8</td>
@@ -265,7 +265,7 @@ aclnnStatus aclnnInplaceGtScalar(
       <td>selfRef（aclTensor*）</td>
       <td>输入输出</td>
       <td>参与Greater大小比较计算的输入张量，同时也是Greater比较后的输出，公式中的self和out。</td>
-      <td>-</td>
+      <td><ul><li>支持空Tensor。</li></ul></td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>

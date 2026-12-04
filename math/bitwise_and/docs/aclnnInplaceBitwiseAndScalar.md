@@ -80,7 +80,7 @@ aclnnStatus aclnnInplaceBitwiseAndScalar(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>公式中的selfRef。</td>
-      <td>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，且需要是推导之后可转换的数据类型。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，且需要是推导之后可转换的数据类型。</li></ul></td>
       <td>INT16、UINT16、INT32、INT64、INT8、UINT8、UINT32、UINT64、BOOL</td>
       <td>ND</td>
       <td>0-8</td>

@@ -103,7 +103,7 @@ aclnnStatus aclnnInplaceClampMax(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>需要进行限制的Tensor，即公式中的x<sub>i</sub>。</td>
-      <td>数据类型与clipValueMax的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与clipValueMax的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnInplaceClampMax(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出限制后的Tensor，即公式中的y<sub>i</sub>。</td>
-      <td>shape和self保持一致，且数据类型需要是self、clipValueMax可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape和self保持一致，且数据类型需要是self、clipValueMax可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>与self保持一致</td>
@@ -275,7 +275,7 @@ aclnnStatus aclnnInplaceClampMax(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>需要进行限制的Tensor，即公式中的x<sub>i</sub>。</td>
-      <td>数据类型与clipValueMax的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与clipValueMax的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>

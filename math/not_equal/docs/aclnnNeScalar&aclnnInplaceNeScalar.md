@@ -104,7 +104,7 @@ aclnnStatus aclnnInplaceNeScalar(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的self。</td>
-      <td>支持非连续。</td>
+      <td><ul><li>支持空Tensor。</li><li>支持非连续。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -124,7 +124,7 @@ aclnnStatus aclnnInplaceNeScalar(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>out的数据类型需要是BOOL可转换的数据类型。</td>
+      <td><ul><li>支持空Tensor。</li><li>out的数据类型需要是BOOL可转换的数据类型。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT64、UINT32、UINT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -276,7 +276,7 @@ aclnnStatus aclnnInplaceNeScalar(
       <td>selfRef（aclTensor*）</td>
       <td>输入输出</td>
       <td>公式中的selfRef。</td>
-      <td>支持非连续。</td>
+      <td><ul><li>支持空Tensor。</li><li>支持非连续。</li></ul></td>
       <td>DOUBLE、FLOAT16、BFLOAT16、FLOAT、INT32、INT64、UINT64、INT8、UINT8、INT16、BOOL、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>0-8</td>

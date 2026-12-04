@@ -170,3 +170,30 @@ TEST_F(l2_bitwise_or_test, case_bitwise_or_tensor_mismatched_shape)
     uint64_t workspace_size = 0;
     EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
 }
+
+// Empty self/other/out with consistent shapes: early-exit returns SUCCESS and workspaceSize is 0.
+TEST_F(l2_bitwise_or_test, case_bitwise_or_tensor_empty)
+{
+    auto self_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND, {}, 0, {});
+    auto other_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND, {}, 0, {});
+    auto out_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnBitwiseOrTensor, INPUT(self_desc, other_desc), OUTPUT(out_desc));
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspace_size, 0u);
+}
+
+// Empty selfRef/other with consistent shapes: early-exit returns SUCCESS and workspaceSize is 0.
+TEST_F(l2_bitwise_or_test, case_inplace_bitwise_or_tensor_empty)
+{
+    auto self_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND, {}, 0, {});
+    auto other_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND, {}, 0, {});
+
+    auto ut = OP_API_UT(aclnnInplaceBitwiseOrTensor, INPUT(self_desc, other_desc), OUTPUT());
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspace_size, 0u);
+}

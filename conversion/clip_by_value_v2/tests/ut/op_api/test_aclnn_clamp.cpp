@@ -97,3 +97,18 @@ TEST_F(l2_clamp_test, case_self_uncast_out)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+// Empty self: early-exit returns SUCCESS and workspaceSize is 0.
+TEST_F(l2_clamp_test, case_empty_tensor)
+{
+    auto self_desc = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND, {}, 0, {});
+    auto clip_value_min = ScalarDesc(0.0f);
+    auto clip_value_max = ScalarDesc(1.0f);
+    auto out_desc = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnClamp, INPUT(self_desc, clip_value_min, clip_value_max), OUTPUT(out_desc));
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspace_size, 0u);
+}

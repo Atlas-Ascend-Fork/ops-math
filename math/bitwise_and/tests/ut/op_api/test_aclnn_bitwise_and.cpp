@@ -369,3 +369,44 @@ TEST_F(l2_bitwise_and_test, case_bitwise_and_tensor_mismatched_shape)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+// Empty self/other with consistent shapes: early-exit returns SUCCESS and workspaceSize is 0.
+TEST_F(l2_bitwise_and_test, case_bitwise_and_tensor_empty)
+{
+    auto self_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND, {}, 0, {});
+    auto other_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND, {}, 0, {});
+    auto out_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnBitwiseAndTensor, INPUT(self_desc, other_desc), OUTPUT(out_desc));
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspace_size, 0u);
+}
+
+// Empty input: early-exit returns SUCCESS and workspaceSize is 0.
+TEST_F(l2_bitwise_and_test, case_bitwise_and_scalar_empty)
+{
+    auto self_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND, {}, 0, {});
+    auto other_desc = ScalarDesc(3);
+    auto out_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnBitwiseAndScalar, INPUT(self_desc, other_desc), OUTPUT(out_desc));
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspace_size, 0u);
+}
+
+// Empty input: early-exit returns SUCCESS and workspaceSize is 0.
+TEST_F(l2_bitwise_and_test, case_inplace_bitwise_and_tensor_empty)
+{
+    auto self_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND, {}, 0, {});
+    auto other_desc = TensorDesc({2, 0}, ACL_INT32, ACL_FORMAT_ND, {}, 0, {});
+
+    auto ut = OP_API_UT(aclnnInplaceBitwiseAndTensor, INPUT(self_desc, other_desc), OUTPUT());
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspace_size, 0u);
+}
