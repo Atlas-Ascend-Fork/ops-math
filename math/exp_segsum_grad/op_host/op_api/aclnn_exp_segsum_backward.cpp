@@ -74,14 +74,16 @@ static bool CheckShape(const aclTensor* gradOutput, const aclTensor* gradSelf, a
         return false;
     }
     if (gradOutputDimNum != gradSelfDimNum) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected dimNum of gradOutput equals to dimNum of gradSelf,\
-            but got gradOutput(%zu), gradSelf(%zu).",
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "gradOutput and gradSelf must have the same rank, "
+                "but got gradOutput(%zu), gradSelf(%zu).",
                 gradOutputDimNum, gradSelfDimNum);
         return false;
     }
     if (gradOutputDimNum != gradInputDimNum + 1) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected dimNum of gradInput is 1 small than dimNum of gradOutput,\
-            but got gradInput(%zu), gradOutput(%zu).",
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "gradInput rank must be one less than gradOutput rank, "
+                "but got gradInput(%zu), gradOutput(%zu).",
                 gradInputDimNum, gradOutputDimNum);
         return false;
     }
@@ -103,8 +105,8 @@ static bool CheckShape(const aclTensor* gradOutput, const aclTensor* gradSelf, a
     for (size_t dim = 0; dim < gradOutputDimNum - 1; dim++) {
         if (gradOutputShape.GetDim(dim) != gradInputShape.GetDim(dim)) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                    "It is expected size of gradInput equals to size of gradOutput at index %zu ,\
-              but got gradInput: %s, gradOutput: %s.",
+                    "gradInput and gradOutput must have the same size at dimension %zu, "
+                    "but got gradInput: %s, gradOutput: %s.",
                     dim, op::ToString(gradInputShape).GetString(), op::ToString(gradOutputShape).GetString());
             return false;
         }
