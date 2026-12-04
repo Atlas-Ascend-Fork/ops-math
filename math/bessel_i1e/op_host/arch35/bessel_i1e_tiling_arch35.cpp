@@ -105,21 +105,11 @@ static ge::graphStatus GetShapeAttrsInfo(const gert::TilingContext* context, int
         OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x");
         return ge::GRAPH_FAILED;
     }
-    OP_CHECK_IF(
-        inputDesc->GetStorageFormat() != ge::FORMAT_ND,
-        OP_LOGE_FOR_INVALID_FORMAT(context->GetNodeName(), "x",
-                                   std::to_string(static_cast<int32_t>(inputDesc->GetStorageFormat())).c_str(), "ND"),
-        return ge::GRAPH_FAILED);
     auto outputDesc = context->GetOutputDesc(0);
     if (outputDesc == nullptr) {
         OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y");
         return ge::GRAPH_FAILED;
     }
-    OP_CHECK_IF(
-        outputDesc->GetStorageFormat() != ge::FORMAT_ND,
-        OP_LOGE_FOR_INVALID_FORMAT(context->GetNodeName(), "y",
-                                   std::to_string(static_cast<int32_t>(outputDesc->GetStorageFormat())).c_str(), "ND"),
-        return ge::GRAPH_FAILED);
     *dataType = inputDesc->GetDataType();
     OP_CHECK_IF(supportedDtype.count(*dataType) == 0,
                 OP_LOGE_FOR_INVALID_DTYPE(context->GetNodeName(), "x", Ops::Base::ToString(*dataType).c_str(),
