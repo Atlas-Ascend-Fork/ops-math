@@ -246,7 +246,10 @@ void StrideSliceTiling::CalcUbSplitInfo()
     if (isSliceGather_) { // lastInputDim < 128B  lastOutputDim < 64B
         uint64_t calOutputSize = Ops::Base::CeilAlign(lastTwoOutputDim_ * lastOneOutputDim_ * xDtypeSize_, BLOCK_SIZE);
         uint64_t calInputSize = Ops::Base::CeilAlign(lastTwoOutputDim_ * lastOneInputDim_ * xDtypeSize_, BLOCK_SIZE);
-        uint64_t halfUbSize = static_cast<uint64_t>((ubSize_ - INIT_INDEX_SIZE - cacheLineSize_) / DOUBLE_BUFFER);
+        // 保护：kernel 的 outQue 为双缓冲且每块额外补偿 1 个 cacheLine，预算须扣 2 个 cacheLine
+        // 否则 2*(ubSizeInput+ubSizeOutput)+2*VL 最多会超出 ubSize_ 一个 cacheLine。
+        uint64_t halfUbSize = static_cast<uint64_t>((ubSize_ - INIT_INDEX_SIZE - DOUBLE_BUFFER * cacheLineSize_) /
+                                                    DOUBLE_BUFFER);
         if (calOutputSize + calInputSize < halfUbSize) {
             // ub切分轴至少在-3轴
             ubSizeInput_ = static_cast<int64_t>(halfUbSize * calInputSize / (calOutputSize + calInputSize) /
