@@ -1,6 +1,6 @@
 # aclnnChannelShuffle
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:42:57.354Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:39:41.597Z pushedAt=2026-11-25T07:56:49.769Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Divides the channels (the fixed dimension 1, 0-based, with length C) of an (N, C, *) tensor into groups groups, reorders the channels within each group, and then merges all channels for output, while keeping the shape of the output tensor consistent with that of the input tensor.
+Divide the (N, C, *) tensor into groups along the channel dimension (fixed as dimension 1, subscript starts from 0, length C), then rearrange the channels in each channel group, and finally merge all channels for output while keeping the output tensor shape consistent with the input tensor.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnChannelShuffleGetWorkspaceSize" API to obtain the workspace size required for computation and an executor containing the computation process of the operator, and then call the "aclnnChannelShuffle" API to perform the computation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnChannelShuffleGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnChannelShuffle" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnChannelShuffleGetWorkspaceSize(
@@ -64,70 +64,70 @@ aclnnStatus aclnnChannelShuffle(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input tensor.</td>
-      <td class="tg-0pky">The data dimension is greater than 2, and more than 7 dimensions are not supported.</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">3-7</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>Input tensor.</td>
+      <td>The data dimension is greater than 2 and does not support 7 dimensions or above.</td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
+      <td>ND</td>
+      <td>3-7</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0lax">groups (int64_t)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Specifies the number of groups into which the channel dimension (dimension 1, 0-based) of input self is divided.</td>
-      <td class="tg-0lax">The value must be greater than 0 and divisible by the channel dimension length C of self.</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>groups (int64_t)</td>
+      <td>Input</td>
+      <td>Indicates the number of groups into which the channel dimension (dimension 1, subscript starts from 0) of the input self is divided.</td>
+      <td>The value must be greater than 0 and can be divisible by the channel dimension length C of self.</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">out (aclTensor*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Output tensor.</td>
-      <td class="tg-0pky">The dimensions must be greater than 2, and more than 7 dimensions are not supported.</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">3-7</td>
-      <td class="tg-0pky">√</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Output tensor.</td>
+      <td>The data dimension is greater than 2 and does not support 7 dimensions or above.</td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
+      <td>ND</td>
+      <td>3-7</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0lax">workspaceSize (uint64_t*)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Returns the workspace size that needs to be allocated on the Device side.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">executor (aclOpExecutor**)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Returns the op executor containing the operator computation flow.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
   <!-- npu="910" id7 -->
-  - <term>Atlas training products</term>: BFLOAT16 is not supported.
+  - <term>Atlas training products</term>: The data type does not support BFLOAT16.
   <!-- end id7 -->
 
 - **Return value**
@@ -142,29 +142,29 @@ aclnnStatus aclnnChannelShuffle(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Return Value</th>
-      <th class="tg-0pky">Error Code</th>
-      <th class="tg-0pky">Description</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
+      <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
-      <td class="tg-0pky">161001</td>
-      <td class="tg-0pky">Parameters self and out are null pointers.</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>The parameters self and out are null pointers.</td>
     </tr>
     <tr>
-      <td class="tg-0pky" rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky" rowspan="4">161002</td>
-      <td class="tg-0pky">The data type of out is inconsistent with that of self.</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
+      <td>The data type of the parameter out is inconsistent with self.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">There is a shape inconsistency between parameters self and out.</td>
+      <td>The shapes of the parameters self and out are inconsistent.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The number of dimensions of parameters self and out is greater than 7 or less than 3.</td>
+      <td>The number of dimensions of the parameters self and out is greater than 7 or less than 3.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The value of parameter groups is less than or equal to 0 or cannot be divided evenly by the channel dimension length C of self.</td>
+      <td>The value of the parameter groups is less than or equal to 0 or cannot be divisible by the channel dimension length C of self.</td>
     </tr>
   </tbody>
   </table>
@@ -187,22 +187,22 @@ aclnnStatus aclnnChannelShuffle(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device side.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnChannelShuffleGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnChannelShuffleGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor that contains the operator computation process.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream where the task is executed.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -216,11 +216,11 @@ aclnnStatus aclnnChannelShuffle(
 - Deterministic computation:
   - aclnnChannelShuffle defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -247,7 +247,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -261,7 +261,7 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device side.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
   // Call aclrtMemcpy to copy host-side data to the device-side memory.
@@ -274,21 +274,21 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct inputs and outputs, which need to be custom-built based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {1, 4, 2, 2};
   std::vector<int64_t> outShape = {1, 4, 2, 2};
   void* selfDeviceAddr = nullptr;
@@ -304,7 +304,7 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Change it to the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   int64_t groups = 2;
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
@@ -321,11 +321,11 @@ int main() {
   ret = aclnnChannelShuffle(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnChannelShuffle failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait until the task is complete.
+  // 4. (Boilerplate) Synchronously wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result in device memory to the host side. Modify the code as required by the specific API definition.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -335,11 +335,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code as required by the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify the code as required by the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

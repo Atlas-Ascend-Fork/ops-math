@@ -1,6 +1,6 @@
 # aclnnDiag
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:14:28.255Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:38:25.553Z pushedAt=2026-11-25T07:56:49.756Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,12 +25,12 @@
 
 ## Function
 
-  If the input is a vector (one-dimensional vector), a two-dimensional matrix tensor is returned, in which the elements of self are the diagonal;
+  If the input is a vector (one-dimensional vector), a two-dimensional matrix tensor is returned, in which the elements of self are the diagonal.
   If the input is a two-dimensional tensor, the output is a one-dimensional vector whose values are the diagonal elements of the input matrix specified by diagonal.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First, call the "aclnnDiagGetWorkspaceSize" API to obtain the workspace size required for the computation and an executor that contains the operator computation process. Then, call the "aclnnDiag" API to perform the computation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnDiagGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnDiag" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnDiagGetWorkspaceSize(
@@ -65,67 +65,75 @@ aclnnStatus aclnnDiag(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimensions (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Tensor filled to the diagonal.</td>
-      <td class="tg-0pky">The maximum dimension of self cannot exceed 2.</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1, 2</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>Represents the tensor filled into the diagonal.</td>
+      <td><ul><li>The maximum dimension of self cannot exceed 2.</li><li>Empty tensor support: supported. When self is an empty tensor, if diagonal is 0, the output is an empty tensor; if |diagonal|&gt;0, the output is an all-zero matrix of (|diagonal|, |diagonal|).</li></ul></td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, BFLOAT16.</td>
+      <td>ND</td>
+      <td>1, 2</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">diagonal (int64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">The diagonal input in the formula.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">√</td>
+      <td>diagonal (int64_t)</td>
+      <td>Input</td>
+      <td>Corresponds to the diagonal input in the logical expression.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">out (aclTensor*)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Output tensor</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">Same as self.</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">1, 2</td>
-      <td class="tg-0lax">√</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Output tensor</td>
+      <td>-</td>
+      <td>Same as self</td>
+      <td>ND</td>
+      <td>1, 2</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be allocated on the Device side.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor, which contains the operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>(aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
+
+- Data type differences:
+<!-- npu="910" id7 -->
+  - Atlas training products: BFLOAT16 is not supported.
+<!-- end id7 -->
+<!-- npu="310p" id8 -->
+  - Atlas inference products: BFLOAT16 is not supported.
+<!-- end id8 -->
 
 - **Return value**
 
@@ -139,26 +147,26 @@ aclnnStatus aclnnDiag(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Return Value</th>
-      <th class="tg-0pky">Error Code</th>
-      <th class="tg-0pky">Description</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
+      <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
-      <td class="tg-0pky">161001</td>
-      <td class="tg-0pky">self or out is a null pointer.</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>The passed self or out is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky" rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky" rowspan="3">161002</td>
-      <td class="tg-0pky">The data types of self and out are not within the supported range.</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
+      <td>The data type of self and out is not within the supported range.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The data type of diagonal is not within the supported range.</td>
+      <td>The dimension of self is not within the supported range (1 or 2 dimensions).</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The shape of out does not match the actual output shape.</td>
+      <td>The shape of out does not match the actual output shape.</td>
     </tr>
   </tbody>
   </table>
@@ -187,17 +195,17 @@ aclnnStatus aclnnDiag(
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device side, obtained by calling the first-phase API aclnnDiagGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnDiagGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator calculation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -210,14 +218,14 @@ aclnnStatus aclnnDiag(
 
 - Deterministic computation:
   - aclnnDiag defaults to a deterministic implementation.
-- Input constraints
+- Input constraints:
   - If the input is two-dimensional, the value of diagonal must meet -(m-1) <= diagonal <= (n-1), where (m,n) is the shape of the input.
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For details about the compilation and execution procedures, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -244,7 +252,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -258,34 +266,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device side.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to the device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
   // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
-  for (int64_t i = static_cast<int64_t>(shape.size()) - 2; i >= 0; i--) {
+  for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Device/stream initialization. For details, see the ACL API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {2, 2};
   std::vector<int64_t> outShape = {2};
   void* selfDeviceAddr = nullptr;
@@ -303,13 +311,13 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Change it to the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnDiag.
   ret = aclnnDiagGetWorkspaceSize(self, diagonalVal, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnDiagGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -319,11 +327,11 @@ int main() {
   ret = aclnnDiag(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnDiag failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronously wait for task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value, and copy the result from device memory to the host side. Change it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -333,11 +341,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor. Change it based on the specific API definition.
+  // 6. Release aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release the Device resources. Change it based on the specific API definition.
+  // 7. Release Device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

@@ -1,6 +1,6 @@
 # aclnnTril&aclnnInplaceTril
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:46:04.429Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:41:04.787Z pushedAt=2026-11-25T07:56:49.789Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,13 +25,13 @@
 
 ## Function
 
-- Operator function: Zeros out the upper-right portion of the last two dimensions (counted from left to right by shape) of the input self Tensor along the diagonal. The diagonal parameter can be positive or negative, and defaults to zero. A positive value shifts the main diagonal toward the upper-right direction, and a negative value shifts it toward the lower-left direction.
+- Description: Zeros out the upper-right portion of the last two dimensions (counted from left to right by shape) of the input self Tensor along the diagonal. The diagonal parameter can be positive or negative, and defaults to zero. A positive value shifts the main diagonal toward the upper-right direction, and a negative value shifts it toward the lower-left direction.
 - Formula: In the following, i denotes the index for iterating over the second-to-last dimension (i is the row index), j denotes the index for iterating over the last dimension (j is the column index), and d denotes diagonal. In the 2D coordinate plot corresponding to (i, j), i+d==j indicates that the element lies on the diagonal.
 
-    $
+    $$
     On and to the lower-left of the diagonal, i.e., i+d>=j, retain the original value: out_{i, j} = self_{i, j}\\
     To the upper-right of the diagonal, i.e., i+d<j, set to zero (excluding the diagonal): out_{i, j} = 0
-    $
+    $$
 
 - Example:
 
@@ -43,12 +43,12 @@
     With diagonal set to -1, the result of tril(self, diagonal=-1) is:
     $\begin{bmatrix} [0&0&0] \\ [1&0&0] \\ [3&4&0] \end{bmatrix}$.
 
-## Function Prototype
+## Prototype
 
 - aclnnTril and aclnnInplaceTril implement the same function. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
   - aclnnTril: Create a new output tensor object to store the computation result.
   - aclnnInplaceTril: No need to create a new output tensor object. The computation result is stored directly in the memory of the input tensor.
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnTrilGetWorkspaceSize" or "aclnnInplaceTrilGetWorkspaceSize" to obtain the input parameters and calculate the required workspace size based on the computation flow, and then call "aclnnTril" or "aclnnInplaceTril" to execute the computation.
+- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnTrilGetWorkspaceSize" or "aclnnInplaceTrilGetWorkspaceSize" API to obtain the input parameters and calculate the required workspace size based on the computation process. Then call the "aclnnTril" or "aclnnInplaceTril" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnTrilGetWorkspaceSize(
@@ -104,14 +104,14 @@ aclnnStatus aclnnInplaceTril(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimension (shape)</th>
+      <th>Shape</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Represents the target tensor to be converted, corresponding to self in the formula.</td>
+      <td>Indicates the target tensor to be converted, which is self in the formula.</td>
       <td>-</td>
       <td>DOUBLE, FLOAT, FLOAT16, INT16, INT32, INT64, INT8, UINT16, UINT32, UINT64, UINT8, BOOL, BFLOAT16, COMPLEX32, COMPLEX64</td>
       <td>ND</td>
@@ -121,7 +121,7 @@ aclnnStatus aclnnInplaceTril(
     <tr>
       <td>diagonal (int64_t)</td>
       <td>Input</td>
-      <td>Position of the diagonal.</td>
+      <td>The diagonal position.</td>
       <td>-</td>
       <td>int64_t</td>
       <td>-</td>
@@ -130,18 +130,18 @@ aclnnStatus aclnnInplaceTril(
     </tr>
     <tr>
       <td>out (aclTensor*)</td>
-      <td>Input</td>
-      <td>Output tensor.</td>
+      <td>Output</td>
+      <td>Indicates the output tensor.</td>
       <td>-</td>
       <td>DOUBLE, FLOAT, FLOAT16, INT16, INT32, INT64, INT8, UINT16, UINT32, UINT64, UINT8, BOOL, BFLOAT16, COMPLEX32, COMPLEX64</td>
       <td>-</td>
       <td>2-8</td>
-      <td>-</td>
+      <td>√</td>
     </tr>
       <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output parameter</td>
-      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -151,7 +151,7 @@ aclnnStatus aclnnInplaceTril(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output parameter</td>
-      <td>Returns the op executor, containing the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -161,10 +161,10 @@ aclnnStatus aclnnInplaceTril(
   </tbody></table>
 
   <!-- npu="950" id7 -->
-  - <term>Ascend 950PR&950DT products</term>: COMPLEX32 and COMPLEX64 are supported only on these products.
+  - <term>Ascend 950PR&950DT products</term>: COMPLEX32 and COMPLEX64 are supported only on this product.
   <!-- end id7 -->
   <!-- npu="910,310p" id8 -->
-  - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id8 -->
 
 - **Return Value**
@@ -187,27 +187,24 @@ aclnnStatus aclnnInplaceTril(
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>self or out is a null pointer.</td>
+        <td>The passed-in self or out is a null pointer.</td>
       </tr>
       <tr>
-        <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="6">161002</td>
-        <td>The data types of self and out are not within the supported range.</td>
+        <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="5">161002</td>
+        <td>The data type of self and out is not in the supported range.</td>
       </tr>
       <tr>
-        <td>The data types of self and out are inconsistent.</td>
+        <td>The data type of self and out is inconsistent.</td>
       </tr>
       <tr>
-        <td>The shapes of self and out are inconsistent.</td>
+        <td>The shape of self and out is inconsistent.</td>
       </tr>
       <tr>
-        <td>The shapes of self and out are inconsistent.</td>
+        <td>The data format of self and out is inconsistent.</td>
       </tr>
       <tr>
-        <td>The data formats of self and out are inconsistent.</td>
-      </tr>
-      <tr>
-        <td>The number of dimensions of self is greater than 8 or less than 2.</td>
+        <td>The dimension of self is greater than 8, or less than 2.</td>
       </tr>
     </tbody>
     </table>
@@ -230,22 +227,22 @@ aclnnStatus aclnnInplaceTril(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>The workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by calling the first-phase API aclnnTrilGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnTrilGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>The Stream specified for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -275,14 +272,14 @@ aclnnStatus aclnnInplaceTril(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
-      <th>Non-contiguous tensor</th>
+      <th>Shape</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>selfRef (aclTensor*)</td>
       <td>Input</td>
-      <td>Target tensor to be converted, corresponding to self in the formula.</td>
+      <td>Indicates the target tensor to be converted, which is self in the formula.</td>
       <td>-</td>
       <td>DOUBLE, FLOAT, FLOAT16, INT16, INT32, INT64, INT8, UINT16, UINT32, UINT64, UINT8, BOOL, BFLOAT16, COMPLEX32, COMPLEX64</td>
       <td>ND</td>
@@ -292,7 +289,7 @@ aclnnStatus aclnnInplaceTril(
     <tr>
       <td>diagonal (int64_t)</td>
       <td>Input</td>
-      <td>Position of the diagonal.</td>
+      <td>The diagonal position.</td>
       <td>-</td>
       <td>int64_t</td>
       <td>-</td>
@@ -301,8 +298,8 @@ aclnnStatus aclnnInplaceTril(
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
-      <td>output parameter</td>
-      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>Output parameter</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -311,8 +308,8 @@ aclnnStatus aclnnInplaceTril(
     </tr>
     <tr>
       <td>executor (aclOpExecutor**)</td>
-      <td>output parameter</td>
-      <td>Returns the executor, which contains the operator computation flow.</td>
+      <td>Output parameter</td>
+      <td>Returns the op executor, which contains the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -322,10 +319,10 @@ aclnnStatus aclnnInplaceTril(
     </tbody></table>
 
   <!-- npu="950" id9 -->
-  - <term>Ascend 950PR&950DT products</term>: COMPLEX32 and COMPLEX64 are supported only on these products.
+  - <term>Ascend 950PR&950DT products</term>: COMPLEX32 and COMPLEX64 are supported only on this product.
   <!-- end id9 -->
   <!-- npu="910,310p" id10 -->
-  - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id10 -->
 
 - **Return Value**
@@ -348,12 +345,12 @@ aclnnStatus aclnnInplaceTril(
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>The input selfRef is a null pointer.</td>
+        <td>The passed-in selfRef is a null pointer.</td>
       </tr>
       <tr>
         <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
         <td rowspan="2">161002</td>
-        <td>The data type of selfRef is not supported.</td>
+        <td>The data type of selfRef is not in the supported range.</td>
       </tr>
       <tr>
         <td>The dimension of self is greater than 8, or less than 2 and not 0.</td>
@@ -379,22 +376,22 @@ aclnnStatus aclnnInplaceTril(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Memory address of the workspace allocated on the device.</td>
+      <td>The workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the device, obtained by the first-phase API aclnnInplaceTrilGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceTrilGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, which contains the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream where the task is executed.</td>
+      <td>The Stream specified for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -405,14 +402,12 @@ aclnnStatus aclnnInplaceTril(
 
 ## Constraints
 
-- Empty Tensor: if self has 2 to 8 dimensions and any dimension is 0 (numel==0), the API returns success without modifying out; the content of out is the caller's responsibility (for aclnnInplaceTril, out is selfRef). A 1-D empty tensor (for example, shape [0]) does not meet the lower rank bound and returns 161002.
-- Data format: only ND is supported, and the caller must ensure that both self and out are ND; the current implementation only checks whether the data formats of self and out are consistent, and does not explicitly reject non-ND formats.
 - Deterministic computation:
   - aclnnTril&aclnnInplaceTril default to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include "acl/acl.h"
@@ -441,7 +436,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-    // Boilerplate for resource initialization
+    // Boilerplate. Initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -469,21 +464,21 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call aclCreateTensor to create aclTensor.
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
 }
 
 int main() {
-    // 1. Boilerplate for device/stream initialization. For details, see the acl API manual.
-    // Fill in deviceId based on the actual device.
+    // 1. Boilerplate. Initialize device/stream. Refer to the acl API manual.
+    // Fill in deviceId based on your actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    // Handle check as needed.
+    // Handle check based on your needs.
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-    // 2. Construct the inputs and outputs according to the API definition.
+    // 2. Construct input and output based on the API definition.
     std::vector<int64_t> selfShape = {3, 3};
     std::vector<int64_t> outShape = {3, 3};
 
@@ -496,14 +491,14 @@ int main() {
     std::vector<int> outHostData ={1, 2, 3, 4, 5, 6, 7, 8, 9};
     int diagonal = 0;
 
-    // Create the self aclTensor.
+    // Create self aclTensor.
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_INT32, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the out aclTensor.
+    // Create out aclTensor.
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT32, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. Call the CANN operator library API. Change it to the specific API.
+    // 3. Call the CANN operator library API. Modify it to the specific API.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // Call the first-phase API of aclnnTril.
@@ -534,10 +529,10 @@ int main() {
     ret = aclnnInplaceTril(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceTril failed. ERROR: %d\n", ret); return ret);
 
-    // 4. Boilerplate. Synchronously wait for the task execution to complete.
+    // 4. Boilerplate. Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // 5. Obtain the output value and copy the result from the device side to the host side. Change them based on the specific API definition.
+    // 5. Obtain the output value. Copy the result from device-side memory to the host side. Modify it based on the specific API definition.
     auto size = GetShapeSize(outShape);
     std::vector<int> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(int),
@@ -557,11 +552,11 @@ int main() {
       LOG_PRINT("inplaceResult[%ld] is: %d\n", i, inplaceResultData[i]);
     }
 
-    // 6. Release aclTensor and aclScalar. Change them based on the specific API definition.
+    // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
     aclDestroyTensor(self);
     aclDestroyTensor(out);
 
-    // 7. Release device resources, and modify the code based on the definition of the specific API.
+    // 7. Release device resources. Modify it based on the specific API definition.
     aclrtFree(selfDeviceAddr);
     aclrtFree(outDeviceAddr);
     if (workspaceSize > 0) {

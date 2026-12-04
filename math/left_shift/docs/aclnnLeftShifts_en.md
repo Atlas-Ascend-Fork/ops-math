@@ -1,6 +1,6 @@
 # aclnnLeftShifts
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:20:44.487Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:45:33.012Z pushedAt=2026-11-25T07:56:49.837Z nl=2 -->
 
 ## Applicable Products
 
@@ -32,9 +32,9 @@ $$
 out_{i} = self_{i}<<shiftBits
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnLeftShiftsGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call "aclnnLeftShifts" to execute the computation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnLeftShiftsGetWorkspaceSize" to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call "aclnnLeftShifts" to execute the computation.
 
 ```c++
 aclnnStatus aclnnLeftShiftsGetWorkspaceSize(
@@ -75,15 +75,15 @@ aclnnStatus aclnnLeftShifts(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions</th>
-      <th>Non-Contiguous Tensor</th>
+      <th>Dimension</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self</td>
       <td>Input</td>
-      <td>Tensor to perform bitwise left shift. It corresponds to self in the formula.</td>
-      <td>Empty tensors are supported.<br>The data type of this tensor and the data type of shiftBits must conform to the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" class="md-link">deduction relationship</a>).</td>
+      <td>Tensor to be bitwise left-shifted, which is self in the formula.</td>
+      <td>Empty tensor is supported.<br>The data type and the data type of shiftBits must satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" class="md-link">deduction relationship</a>).</td>
       <td>INT8, INT16, INT32, INT64,<br>UINT8, UINT16, UINT32, UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -92,8 +92,8 @@ aclnnStatus aclnnLeftShifts(
     <tr>
       <td>shiftBits</td>
       <td>Input</td>
-      <td>Scalar for the left shift operand. It corresponds to shiftBits in the formula.</td>
-      <td>The data type and the data type of self must comply with the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" class="md-link">deduction relationship</a>).</td>
+      <td>Scalar of the left shift operand, which is shiftBits in the formula.</td>
+      <td>The data type and the data type of self must satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" class="md-link">deduction relationship</a>).</td>
       <td>INT8, INT16, INT32, INT64,<br>UINT8, UINT16, UINT32, UINT64</td>
       <td>-</td>
       <td>-</td>
@@ -102,8 +102,8 @@ aclnnStatus aclnnLeftShifts(
     <tr>
       <td>out</td>
       <td>Output</td>
-      <td>Output tensor, out in the formula.</td>
-      <td>The shape must be the same as that of self.</td>
+      <td>Output tensor, which is out in the formula.</td>
+      <td>The shape must be consistent with self.</td>
       <td>INT8, INT16, INT32, INT64,<br>UINT8, UINT16, UINT32, UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnLeftShifts(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnLeftShifts(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -153,21 +153,21 @@ aclnnStatus aclnnLeftShifts(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, shiftBits, or out is a null pointer.</td>
+      <td>self, shiftBits, or out contains a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type or data format of self, shiftBits, or out is not within the supported range.</td>
+      <td>The data type or data format of self, shiftBits, or out is not in the supported range.</td>
     </tr>
     <tr>
       <td>The data type of self or shiftBits does not support type deduction.</td>
     </tr>
     <tr>
-      <td>The dimension of self is greater than 8.</td>
+      <td>The data dimension of self is greater than 8.</td>
     </tr>
     <tr>
-      <td>The shape of self is inconsistent with that of out.</td>
+      <td>The shape of self is inconsistent with the shape of out.</td>
     </tr>
   </tbody>
   </table>
@@ -191,22 +191,22 @@ aclnnStatus aclnnLeftShifts(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnLeftShiftsGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnLeftShiftsGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which includes the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for task execution.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -220,17 +220,27 @@ aclnnStatus aclnnLeftShifts(
 - Deterministic computation:
   - aclnnLeftShifts defaults to a deterministic implementation.
 
-- Accuracy is guaranteed only when the value of shiftBits is less than the bit width of the data type deduced from self and shiftBits.
+- Precision is guaranteed to be error-free only when the value of shiftBits is less than the bit width of the data type after mutual deduction of self and shiftBits.
 
-<!-- npu="910b" id9 -->
-- On Atlas A2 series products, broadcasting of int16 or uint16 self/shiftBits is limited by the internal BroadcastTo operator: the number of non-mergeable dimensions must not exceed 5. For example, when self is [2,1,2,1,2,1] and out is [2,2,2,2,2,2], the broadcast is not supported and the call fails (aclrtSynchronizeStream returns 507018).
-<!-- end id9 -->
+- When shiftBits is negative or not less than the bit width of the data type after mutual deduction of self and shiftBits, the output is 0.
 
-## Example
+- Broadcast description:
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+  <!-- npu="950" id7 -->
+  - <term>Ascend 950PR&950DT products</term>: The LeftShift kernel natively supports broadcast. No BroadcastTo operator is inserted inside the API.
+  <!-- end id7 -->
+  <!-- npu="A3,910b" id8 -->
+  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>: The API explicitly calls BroadcastTo inside to broadcast the input to the shape of out before computation.
+  <!-- end id8 -->
+  <!-- npu="910b" id9 -->
+  - Limited by the BroadcastTo operator implementation inside the API, on <term>Atlas A2 products</term>, when self or shiftBits is int16 or uint16, the number of non-mergeable dimensions during broadcast cannot exceed 5. For example, when self is [2,1,2,1,2,1] and out is [2,2,2,2,2,2], after merging adjacent dimensions there are still 6 dimensions. This broadcast use case is not supported, and the call fails (507018 is returned during synchronization).
+  <!-- end id9 -->
 
-```Cpp
+## Examples
+
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -259,7 +269,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-    // Boilerplate for resource initialization
+    // Boilerplate: initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -278,17 +288,17 @@ int CreateAclTensor(
     // Call aclrtMalloc to allocate device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-    // Call aclrtMemcpy to copy host-side data to device-side memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of the contiguous tensor.
+    // Compute the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call aclCreateTensor to create aclTensor.
     *tensor = aclCreateTensor(
         shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
         *deviceAddr);
@@ -297,14 +307,14 @@ int CreateAclTensor(
 
 int main()
 {
-    // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-    // Set deviceId based on the actual device.
+    // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+    // Fill in deviceId according to the actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the inputs and outputs. Custom construction is required based on the API.
+    // 2. Construct input and output. Customize the construction according to the API.
     std::vector<int64_t> selfShape = {1, 4};
     std::vector<int64_t> outShape = {1, 4};
     void* selfDeviceAddr = nullptr;
@@ -316,22 +326,22 @@ int main()
     std::vector<int64_t> outHostData = {0, 0, 0, 0};
     int64_t shiftBitsValue = 2;
 
-    // Create the self aclTensor.
+    // Create self aclTensor.
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_INT64, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the shiftBits aclScalar.
+    // Create shiftBits aclScalar.
     shiftBits = aclCreateScalar(&shiftBitsValue, aclDataType::ACL_INT64);
-    // Create the out aclTensor.
+    // Create out aclTensor.
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT64, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. Call the CANN operator library API. Replace it with the actual API name.
+    // 3. Call the CANN operator library API. Modify it to the specific API name.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // Call the first-phase API aclnnLeftShiftsGetWorkspaceSize.
     ret = aclnnLeftShiftsGetWorkspaceSize(self, shiftBits, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLeftShiftsGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+    // Allocate device memory according to the workspaceSize computed by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -341,11 +351,11 @@ int main()
     ret = aclnnLeftShifts(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLeftShifts failed. ERROR: %d\n", ret); return ret);
 
-    // 4. (Boilerplate) Synchronize and wait until the task execution is complete.
+    // 4. (Boilerplate) Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output value and copy the result from the device to the host. Modify it based on the definition of the specific API.
+    // 5. Obtain the output value. Copy the result from the device-side memory to the host side. Modify it according to the specific API definition.
     auto size = GetShapeSize(outShape);
     std::vector<int64_t> resultData(size, 0);
     ret = aclrtMemcpy(
@@ -356,7 +366,7 @@ int main()
         LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor and aclScalar. Modify it based on the definition of the specific API.
+    // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
     aclDestroyTensor(self);
     aclDestroyScalar(shiftBits);
     aclDestroyTensor(out);

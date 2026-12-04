@@ -1,6 +1,6 @@
 # aclnnSum
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:56:37.302Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:41:40.213Z pushedAt=2026-11-25T07:56:49.792Z nl=2 -->
 
 ## Applicable Products
 
@@ -14,7 +14,7 @@
 - <term>Atlas A2 products</term>: Supported
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2 inference products</term>: Not supported
+- <term>Atlas 200I/500 A2 inference products</term>: Supported
 <!-- end id4 -->
 <!-- npu="310p" id5 -->
 - <term>Atlas inference products</term>: Supported
@@ -25,7 +25,7 @@
 
 ## Function
 
-- Description: Performs an element-wise sum on each tensor in the input tensors list and writes the result to out. Each input tensor is expanded to the output shape based on the broadcast relationship before computation.
+- Description: Performs element-wise summation on each tensor in the input tensor list and writes the result to out. Each input tensor is broadcast to the output shape based on the broadcast relationship before the computation.
 
 - Formula:
 
@@ -33,11 +33,11 @@ $$
 out = \sum_{i=0}^{N-1} \operatorname{broadcast}(tensors_i)
 $$
 
-Here, $N$ is the length of the tensors list, $tensors_i$ is the $i$-th input tensor in the list, and $\operatorname{broadcast}$ indicates broadcasting the input tensor to the shape of out.
+Where $N$ is the length of the tensors list, $tensors_i$ is the $i$-th input tensor in the list, and $\operatorname{broadcast}$ indicates broadcasting the input tensor to the shape of out.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnSumGetWorkspaceSize" API to obtain the workspace size required for computation and the executor containing the computation process of the operator, and then call the "aclnnSum" API to perform the computation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnSumGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation flow. Then call the "aclnnSum" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnSumGetWorkspaceSize(
@@ -84,8 +84,8 @@ aclnnStatus aclnnSum(
     <tr>
       <td>tensors (aclTensorList*)</td>
       <td>Input</td>
-      <td>List of input tensors to be summed. tensors<sub>i</sub> in the formula indicates the i-th tensor in the list.</td>
-      <td>Must be the same data type as out. The shape of each tensor in tensors must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with out.</td>
+      <td>The input tensor list to be summed. tensors<sub>i</sub> in the formula indicates the i-th tensor in the list.</td>
+      <td>Must match the data type of out. The shape of each tensor in tensors must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with out. Supports null tensors (shape containing a 0 axis).</td>
       <td>FLOAT16, FLOAT, INT8, INT32, UINT8</td>
       <td>ND</td>
       <td>Not greater than 8</td>
@@ -94,8 +94,8 @@ aclnnStatus aclnnSum(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Sum result tensor, which is out in the formula.</td>
-      <td>Must be the same data type as tensors. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with the shape of each tensor in tensors.</td>
+      <td>The summation result tensor, out in the formula.</td>
+      <td>Must match the data type of tensors. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with the shape of each tensor in tensors. Supports null tensors (shape containing a 0 axis, in which case the output is a null tensor).</td>
       <td>FLOAT, FLOAT16, INT8, INT32, UINT8</td>
       <td>ND</td>
       <td>-</td>
@@ -112,9 +112,9 @@ aclnnStatus aclnnSum(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor(aclOpExecutor**)</td>
+      <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -125,7 +125,7 @@ aclnnStatus aclnnSum(
 
 - **Return value**
 
-  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, refer to [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -142,20 +142,29 @@ aclnnStatus aclnnSum(
     </tr></thead>
   <tbody>
     <tr>
-      <td>ACLNN_ERR_PARAM_NULLPTR</td>
-      <td>161001</td>
+      <td rowspan="2">ACLNN_ERR_PARAM_NULLPTR</td>
+      <td rowspan="2">161001</td>
       <td>When the passed tensors or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
-      <td>The data type of a tensor in the tensors list or of out is not within the supported range.</td>
+      <td>When a null pointer element exists in the tensors list.</td>
+    </tr>
+    <tr>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
+      <td>The data type of a tensor in the tensors list or out is not in the supported range.</td>
     </tr>
     <tr>
       <td>The data types of the tensors list and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>The shapes of tensors and out do not meet the broadcast rules, or the shape after broadcast is inconsistent with out.</td>
+      <td>An empty TensorList is passed (tensors->Size()==0).</td>
+    </tr>
+    <tr>
+      <td>The shapes of tensors and out do not satisfy the broadcast rule, or the broadcast shape is inconsistent with out.</td>
+    </tr>
+    <tr>
+      <td>The dimension of the tensors list or out is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -179,38 +188,38 @@ aclnnStatus aclnnSum(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device side.</td>
+      <td>The workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnSumGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnSumGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator computation process.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>The stream that executes the task.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**
 
-  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, refer to [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
-- deterministic computation:
+- Deterministic computation:
   - aclnnSum defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The sample code below is for reference only. For details about the compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, refer to [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -239,7 +248,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -253,33 +262,33 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API reference.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct inputs and outputs based on the API.
+  // 2. Construct input and output. Custom construction is required based on the API definition.
   std::vector<int64_t> selfShape1 = {2, 3};
   std::vector<int64_t> selfShape2 = {2, 3};
   std::vector<int64_t> outShape = {2, 3};
@@ -298,20 +307,20 @@ int main() {
   // Create input2 aclTensor.
   ret = CreateAclTensor(input2HostData, selfShape2, &input2DeviceAddr, aclDataType::ACL_FLOAT, &input2);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create an aclTensorList.
+  // Create aclTensorList.
   std::vector<aclTensor*> tmp{input1, input2};
   aclTensorList* tensorList = aclCreateTensorList(tmp.data(), tmp.size());
-  // Create the out aclTensor.
+  // Create out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnSum.
   ret = aclnnSumGetWorkspaceSize(tensorList, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSumGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -321,11 +330,11 @@ int main() {
   ret = aclnnSum(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSum failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for the task to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device side to the host side. Modify it based on the definition of the specific API.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> outData(size, 0);
   ret = aclrtMemcpy(outData.data(), outData.size() * sizeof(outData[0]), outDeviceAddr,
@@ -335,11 +344,11 @@ int main() {
     LOG_PRINT("out result[%ld] is: %f\n", i, outData[i]);
   }
 
-  // 6. Release the aclTensor and aclScalar. Modify it based on the definition of the specific API.
+  // 6. Release aclTensor and aclScalar. Modify based on the specific API definition.
   aclDestroyTensorList(tensorList);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify it based on the definition of the specific API.
+  // 7. Release device resources. Modify based on the specific API definition.
   aclrtFree(input1DeviceAddr);
   aclrtFree(input2DeviceAddr);
   aclrtFree(outDeviceAddr);

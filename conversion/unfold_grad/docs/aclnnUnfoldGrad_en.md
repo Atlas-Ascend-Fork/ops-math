@@ -1,6 +1,6 @@
 # aclnnUnfoldGrad
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:46:16.817Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:40:48.360Z pushedAt=2026-11-25T07:56:49.782Z nl=2 -->
 
 ## Applicable Products
 
@@ -54,9 +54,9 @@
   tensor([1., 2., 3., 4., 5., 6., 0.])
   ```
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnUnfoldGradGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor containing the operator computation process. Then, call the "aclnnUnfoldGrad" API to perform the computation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnUnfoldGradGetWorkspaceSize" to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call "aclnnUnfoldGrad" to perform the computation.
 
 ```cpp
 aclnnStatus aclnnUnfoldGradGetWorkspaceSize(
@@ -94,95 +94,95 @@ aclnnStatus aclnnUnfoldGrad(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">gradOut (aclTensor *)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Indicates the gradient of the Unfold forward output, whose shape is the shape of the Unfold forward output.</td>
-      <td class="tg-0pky">The shape is (..., (sizedim-size)/step+1, size). The dim-th dimension of gradOut must be equal to (inputSizes[dim]-size)/step+1, and the size of gradOut must be equal to the size of inputSizes plus 1.</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
-      <td class="tg-0pky">-</td>
+      <td>gradOut (aclTensor *)</td>
+      <td>Input</td>
+      <td>Indicates the gradient of the Unfold forward output, whose shape is the shape of the Unfold forward output.</td>
+      <td>The shape is (..., (sizedim-size)/step+1, size). The dim-th dimension of gradOut must be equal to (inputSizes[dim]-size)/step+1. The last dimension size of gradOut must be equal to size. The size of gradOut must be equal to the size of inputSizes plus 1.</td>
+      <td>FLOAT, FLOAT16, BFLOAT16</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">inputSizes (aclIntArray*)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Indicates the shape of the Unfold forward input self.</td>
-      <td class="tg-0lax">The value is (..., sizedim), and the size of inputSizes must be less than or equal to 7 (the rank of gradOut is 1-8 and must be equal to the size of inputSizes plus 1).</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>inputSizes (aclIntArray*)</td>
+      <td>Input</td>
+      <td>Indicates the shape of the Unfold forward input self.</td>
+      <td>The value is (..., sizedim). The size of inputSizes is less than or equal to 7 (the rank of gradOut is 1-8, and the rank of gradOut equals the size of inputSizes plus 1).</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">dim (int64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Indicates the dimension where unfolding occurs, that is, dim in the formula.</td>
-      <td class="tg-0pky">dim supports only len(inputSizes)-1 or len(inputSizes)-2.</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>dim (int64_t)</td>
+      <td>Input</td>
+      <td>Indicates the dimension where the unfolding occurs, which is dim in the formula.</td>
+      <td>dim is greater than or equal to 0 and less than len(inputSizes).</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">size (int64_t)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Size of each slice after unfolding, corresponding to size in the formula.</td>
-      <td class="tg-0lax"><ul><li>size must be greater than 0 and less than or equal to the dim-th dimension of inputSizes.</li><li>If dim is equal to len(inputSizes)-1, size is less than or equal to 49088 for the fp32 data type and less than or equal to 32720 for the fp16 data type.</li><li>If dim is equal to len(inputSizes)-2, size is less than or equal to 88 for the fp32 data type, and step and size are less than or equal to 72 for the fp16 data type.</li></ul></td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>size (int64_t)</td>
+      <td>Input</td>
+      <td>Indicates the size of each slice to be unfolded, which is size in the formula.</td>
+      <td>size must satisfy that size is greater than 0 and size is less than or equal to the dim-th dimension of inputSizes.</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">step (int64_t)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Indicates the stride between each slice, which is the step in the formula.</td>
-      <td class="tg-0lax"><ul><li>step must be greater than 0.</li><li>When dim is equal to len(inputSizes)-1, for the fp32 data type, size is less than or equal to 49088. For the fp16 data type, size is less than or equal to 32720.</li><li>When dim is equal to len(inputSizes)-2, for the fp32 data type, size is less than or equal to 88. For the fp16 data type, step and size are less than or equal to 72.</li></ul></td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>step (int64_t)</td>
+      <td>Input</td>
+      <td>Indicates the stride between slices, which is step in the formula.</td>
+      <td>step must satisfy that step is greater than 0.</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">gradIn (aclTensor *)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Represents the corresponding gradient of Unfold.</td>
-      <td class="tg-0lax">The shape is inputSizes.</td>
-      <td class="tg-0lax">Same as gradOut</td>
-      <td class="tg-0lax">ND (the format of gradIn is not validated; non-ND formats are treated as ND)</td>
-      <td class="tg-0lax">1-8</td>
-      <td class="tg-0lax">-</td>
+      <td>gradIn (aclTensor *)</td>
+      <td>Output</td>
+      <td>Indicates the corresponding gradient of Unfold.</td>
+      <td>The shape is inputSizes.</td>
+      <td>Same as gradOut</td>
+      <td>ND (the format of gradIn is not validated; non-ND formats are treated as ND)</td>
+      <td>1-8</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">workspaceSize (uint64_t*)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Returns the size of the workspace to be applied for on the Device.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">executor (aclOpExecutor**)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Returns the op executor, which contains the operator computation flow.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
@@ -198,40 +198,40 @@ aclnnStatus aclnnUnfoldGrad(
     </colgroup>
     <thead>
       <tr>
-        <th class="tg-0pky">Return Value</th>
-        <th class="tg-0pky">Error Code</th>
-        <th class="tg-0pky">Description</th>
+        <th>Return Value</th>
+        <th>Error Code</th>
+        <th>Description</th>
       </tr></thead>
     <tbody>
       <tr>
-        <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
-        <td class="tg-0pky">161001</td>
-        <td class="tg-0pky">gradOut, gradIn, or inputSizes is a null pointer.</td>
+        <td>ACLNN_ERR_PARAM_NULLPTR</td>
+        <td>161001</td>
+        <td>gradOut, gradIn, or inputSizes is a null pointer.</td>
       </tr>
       <tr>
-        <td class="tg-0pky" rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-        <td class="tg-0pky" rowspan="4">161002</td>
-        <td class="tg-0pky">The data type of the input or output is not within the supported range, or the data format of gradOut is FRACTAL_NZ, or dim is less than 0 or greater than or equal to len(inputSizes).</td>
+        <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="4">161002</td>
+        <td>The data type of the input or output is not in the supported range, or the data format of gradOut is FRACTAL_NZ, or dim is less than 0 or greater than or equal to len(inputSizes).</td>
       </tr>
       <tr>
-        <td class="tg-0lax">The number of dimensions of gradOut is not equal to the number of elements in inputSizes plus 1.</td>
+        <td>The number of dimensions of gradOut is not equal to the number of elements of inputSizes plus 1.</td>
       </tr>
       <tr>
-        <td class="tg-0lax">size is less than or equal to 0.</td>
+        <td>size is less than or equal to 0.</td>
       </tr>
       <tr>
-        <td class="tg-0lax">step is less than or equal to 0.</td>
+        <td>step is less than or equal to 0.</td>
       </tr>
       <tr>
-        <td class="tg-0lax" rowspan="3">ACLNN_ERR_INNER_NULLPTR</td>
-        <td class="tg-0lax" rowspan="3">561103</td>
-        <td class="tg-0lax">The dim-th dimension of gradOut is not equal to (inputSizes[dim]-size)/step+1.</td>
+        <td rowspan="3">ACLNN_ERR_INNER_NULLPTR</td>
+        <td rowspan="3">561103</td>
+        <td>The dim-th dimension of gradOut is not equal to (inputSizes[dim]-size)/step+1.</td>
       </tr>
       <tr>
-        <td class="tg-0lax">size is greater than the dim-th dimension of inputSizes.</td>
+        <td>size is greater than the dim-th dimension of inputSizes.</td>
       </tr>
       <tr>
-        <td class="tg-0lax">The data type of gradIn is inconsistent with that of gradOut.</td>
+        <td>The data type of gradIn is inconsistent with that of gradOut.</td>
       </tr>
     </tbody>
     </table>
@@ -254,22 +254,22 @@ aclnnStatus aclnnUnfoldGrad(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the device, obtained by the first-phase API aclnnUnfoldGradGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnUnfoldGradGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -285,17 +285,16 @@ aclnnStatus aclnnUnfoldGrad(
 
 1. The shape of gradOut meets the following constraints:
     - The dim-th dimension of gradOut equals (inputSizes[dim] - size) / step + 1.
+    - The last dimension size of gradOut is equal to size.
     - The size of gradOut equals the size of inputSizes plus 1.
 2. Requirements for dim, size, and step:
     - size is greater than 0 and less than or equal to the dim-th dimension of inputSizes.
     - step is greater than 0.
-    - dim equals len(inputSizes)-1 or len(inputSizes)-2 axis.
-    - When dim equals len(inputSizes)-1, for fp32 data type, step and size are greater than 49088. For fp16 data type, step and size are greater than 32720.
-    - When dim equals len(inputSizes) - 2, for the fp32 data type, step and size are greater than 88. For the fp16 data type, step and size are greater than 72.
+    - dim is greater than or equal to 0 and less than len(inputSizes).
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -324,7 +323,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate: resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -338,34 +337,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to the device-side memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Calculate the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Perform custom construction based on the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> gradOutShape = {3, 2, 3};
   std::vector<int64_t> gradInShape = {8, 2};
 
@@ -378,23 +377,23 @@ int main() {
   std::vector<int64_t> inputSizesData = {8, 2};
   std::vector<float> gradInHostData(16, 0);
 
-  // Create the gradOut aclTensor.
+  // Create gradOut aclTensor.
   ret = CreateAclTensor(gradOutHostData, gradOutShape, &gradOutDeviceAddr, aclDataType::ACL_FLOAT, &gradOut);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the gradIn aclTensor.
+  // Create gradIn aclTensor.
   ret = CreateAclTensor(gradInHostData, gradInShape, &gradInDeviceAddr, aclDataType::ACL_FLOAT, &gradIn);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create an aclIntArray.
+  // Create aclIntArray.
   auto inputSizes = aclCreateIntArray(inputSizesData.data(), 2);
   CHECK_RET(inputSizes != nullptr, return ret);
 
-  // 3. Call the CANN operator library APIs. Replace them with the specific API names.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnUnfoldGrad.
   ret = aclnnUnfoldGradGetWorkspaceSize(gradOut, inputSizes, 0, 3, 2, gradIn, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnUnfoldGradGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Allocate device memory according to the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -404,11 +403,11 @@ int main() {
   ret = aclnnUnfoldGrad(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnUnfoldGrad failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Wait for task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output values. Copy the results from the device side to the host side. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(gradInShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), gradInDeviceAddr,
@@ -418,12 +417,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclIntArray. Modify it based on the specific API definition.
+  // 6. Release aclTensor and aclIntArray. Modify it according to the specific API definition.
   aclDestroyTensor(gradOut);
   aclDestroyIntArray(inputSizes);
   aclDestroyTensor(gradIn);
 
-  // 7. Release device resources. Modify it based on the specific API definition.
+  // 7. Release device resources. Modify it according to the specific API definition.
   aclrtFree(gradOutDeviceAddr);
   aclrtFree(gradInDeviceAddr);
   if (workspaceSize > 0) {

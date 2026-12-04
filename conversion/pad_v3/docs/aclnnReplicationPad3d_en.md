@@ -179,8 +179,8 @@ aclnnStatus aclnnReplicationPad3d(
       <td>The input self, padding, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>The data type or data format of self or out is not within the supported range.</td>
     </tr>
     <tr>
@@ -191,9 +191,6 @@ aclnnStatus aclnnReplicationPad3d(
     </tr>
     <tr>
       <td>self or out is an empty tensor, and any of the last three dimensions of self is 0.</td>
-    </tr>
-    <tr>
-      <td>A padding value is greater than or equal to the value of the corresponding dimension of self.</td>
     </tr>
     <tr>
       <td>The values of the last three dimensions of out are not equal to the values of the last three dimensions of self plus the corresponding padding.</td>

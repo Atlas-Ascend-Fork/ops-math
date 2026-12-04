@@ -1,6 +1,6 @@
 # PermuteFusionPass
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-10-12T17:03:49.766Z pushedAt=2026-10-13T01:47:29.754Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:39:48.771Z pushedAt=2026-11-25T07:56:49.772Z nl=2 -->
 
 ## Fusion Pattern
 
@@ -14,24 +14,24 @@ Permute is replaced with the TransposeD operator. The dimension permutation attr
 The supported platforms are as follows:
 <!-- end id14 -->
 <!-- npu="A3" id7 -->
-<term>Atlas A3 products</term>
+Atlas A3 products
 <!-- end id7 -->
 <!-- npu="910b" id8 -->
-<term>Atlas A2 products</term>
+Atlas A2 products
 <!-- end id8 -->
 <!-- npu="310b" id9 -->
-<term>Atlas 200I/500 A2 inference products</term>
+Atlas 200I/500 A2 inference products
 <!-- end id9 -->
 <!-- npu="310p" id10 -->
-<term>Atlas inference products</term>
+Atlas inference products
 <!-- end id10 -->
 <!-- npu="910" id11 -->
-<term>Atlas training products</term>
+Atlas training products
 <!-- end id11 -->
 
 The graph structures before and after fusion are as follows:
 
-![](../../../docs/en/figures/PermuteFusionPass_1.png)
+![PermuteFusionPass_1](../../../docs/en/figures/PermuteFusionPass_1.png)
 <!-- end id16 -->
 
 <!-- npu="950" id15 -->
@@ -43,12 +43,12 @@ Supported products are as follows:
 <!-- end id13 -->
 
 <!-- npu="950" id12 -->
-<term>Ascend 950PR&950DT products</term>
+Ascend 950PR&950DT products
 <!-- end id12 -->
 
 The graph structures before and after fusion are as follows:
 
-![](../../../docs/en/figures/PermuteFusionPass_2.png)
+![PermuteFusionPass_2](../../../docs/en/figures/PermuteFusionPass_2.png)
 <!-- end id15 -->
 
 The dimension permutation order of the Permute operator is preferentially read from the `perm` attribute. If the attribute does not exist, the `order` attribute is read. The shape and dtype of the output after replacement are the same as those of the original Permute output.
@@ -63,25 +63,25 @@ The dimension permutation order of the Permute operator is preferentially read f
 ## Applicable Products
 
 <!-- npu="310b" id1 -->
-<term>Atlas 200I/500 A2 inference products</term>
+Atlas 200I/500 A2 inference products
 <!-- end id1 -->
 
 <!-- npu="310p" id2 -->
-<term>Atlas inference products</term>
+Atlas inference products
 <!-- end id2 -->
 
 <!-- npu="910" id3 -->
-<term>Atlas training products</term>
+Atlas training products
 <!-- end id3 -->
 
 <!-- npu="910b" id4 -->
-<term>Atlas A2 products</term>
+Atlas A2 products
 <!-- end id4 -->
 
 <!-- npu="A3" id5 -->
-<term>Atlas A3 products</term>
+Atlas A3 products
 <!-- end id5 -->
 
 <!-- npu="950" id6 -->
-<term>Ascend 950PR&950DT products</term>
+Ascend 950PR&950DT products
 <!-- end id6 -->

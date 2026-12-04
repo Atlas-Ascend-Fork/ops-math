@@ -1,6 +1,6 @@
 # aclnnNpuFormatCast
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:24:45.321Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:40:25.873Z pushedAt=2026-11-25T07:56:49.777Z nl=2 -->
 
 ## Applicable Products
 
@@ -29,29 +29,34 @@
 
   <!-- npu="950" id7 -->
   - <term>Ascend 950PR&950DT products</term>:
-    - Completes the conversion from the ND [data format](../../../docs/en/context/data_format.md) to the FRACTAL_NZ [data format](../../../docs/en/context/data_format.md) with a specified C0 size. C0 is the size of the last dimension of the FRACTAL_NZ [data format](../../../docs/en/context/data_format.md) and is determined by `additionalDtype`.
-    - Completes the conversion from the FRACTAL_NZ [data format](../../../docs/en/context/data_format.md) with a specified C0 size to the ND [data format](../../../docs/en/context/data_format.md). The supported NZ formats include: FRACTAL_NZ, FRACTAL_NZ_C0_2, FRACTAL_NZ_C0_4, FRACTAL_NZ_C0_16, and FRACTAL_NZ_C0_32.
+    - Completes the conversion from ND [data format](../../../docs/en/context/data_format.md) to FRACTAL_NZ [data format](../../../docs/en/context/data_format.md) with a specified C0 size. C0 is the size of the last dimension of the FRACTAL_NZ [data format](../../../docs/en/context/data_format.md), and is determined by `additionalDtype`.
+    - Completes the conversion from FRACTAL_NZ [data format](../../../docs/en/context/data_format.md) with a specified C0 size to ND [data format](../../../docs/en/context/data_format.md). The supported NZ formats include FRACTAL_NZ, FRACTAL_NZ_C0_2, FRACTAL_NZ_C0_4, FRACTAL_NZ_C0_16, and FRACTAL_NZ_C0_32.
     - When the data type of srcTensor is FLOAT8_E8M0, the format of srcTensor is ND/NCL/NCHW, and dstFormat is FRACTAL_NZ, conversion of the MX scale to the Ascend-affine storage shape is supported.
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
-  - x1 is INT8, x2 is INT8, x1Scale is FLOAT32, and x2Scale is FLOAT32.
-    - Implements the conversion between ND←→[NZ](../../../docs/en/context/data_format.md), NCL←→[NZ](../../../docs/en/context/data_format.md), NCHW←→[NZ](../../../docs/en/context/data_format.md), and NCDHW←→[NZ](../../../docs/en/context/data_format.md). C0 is the size of the last dimension of the [NZ](../../../docs/en/context/data_format.md) data format. Calculation method: C0 = 32B / `ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype))`.
-    - Implements the conversion between NCDHW←→[NDC1HWC0](../../../docs/en/context/data_format.md), NCDHW←→[FRACTAL_Z_3D](../../../docs/en/context/data_format.md), NCHW←→[NC1HWC0](../../../docs/en/context/data_format.md), NHWC←→[NC1HWC0](../../../docs/en/context/data_format.md), NCHW←→[FRACTAL_Z](../../../docs/en/context/data_format.md), HWCN←→[FRACTAL_Z](../../../docs/en/context/data_format.md), NDHWC←→[NDC1HWC0](../../../docs/en/context/data_format.md), and DHWCN←→[FRACTAL_Z_3D](../../../docs/en/context/data_format.md). C0 is strongly related to the microarchitecture, and its value equals the size of the cube unit, for example, 16. C1 is obtained by splitting the C dimension by C0: C1=C/C0. If the result is not evenly divisible, the last portion of data is padded to C0. Calculation method: C0 = 32B / `ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype))` (for example, the enumeration value of additionalDtype for FP16 is 1, and the size of the corresponding FP16 data is 2 Byte).
+  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>:
+    - Completes the conversion functions of ND←→[NZ](../../../docs/en/context/data_format.md), NCL←→[NZ](../../../docs/en/context/data_format.md), NCHW←→[NZ](../../../docs/en/context/data_format.md), and NCDHW←→[NZ](../../../docs/en/context/data_format.md). C0 is the size of the last dimension of the [NZ](../../../docs/en/context/data_format.md) data format. Calculation method: C0 = 32Byte / `ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype))`.
+    - Completes the conversion functions of NCDHW←→[NDC1HWC0](../../../docs/en/context/data_format.md), NCDHW←→[FRACTAL_Z_3D](../../../docs/en/context/data_format.md), NCHW←→[NC1HWC0](../../../docs/en/context/data_format.md), NHWC←→[NC1HWC0](../../../docs/en/context/data_format.md), NCHW←→[FRACTAL_Z](../../../docs/en/context/data_format.md), HWCN←→[FRACTAL_Z](../../../docs/en/context/data_format.md), NDHWC←→[NDC1HWC0](../../../docs/en/context/data_format.md), and DHWCN←→[FRACTAL_Z_3D](../../../docs/en/context/data_format.md). C0 is strongly related to the microarchitecture and equals the size of the cube unit, for example, 16. C1 is obtained by splitting the C dimension by C0: C1=C/C0. If the result is not divisible, the last portion of data must be padded to C0. Calculation method: C0 = 32Byte / `ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype))` (for example, the enumeration value of FP16 additionalDtype is 1, and the corresponding FP16 data is 2 Byte).
   <!-- end id8 -->
 
 - **Calculation Process**:
 
   `aclnnNpuFormatCastCalculateSizeAndFormat` calculates the shape and actual data format of the destination tensor dstTensor after conversion based on the source tensor srcTensor, the data type `additionalDtype`, and the data format dstFormat of the destination tensor. This information is used to construct dstTensor. Then, call `aclnnNpuFormatCast` to convert srcTensor into the destination tensor dstTensor with the actual data format.
 
-## Function Prototype
+- **ND→FRACTAL_NZ storage layout**: Let the last two dimensions of the view shape be `[..., M, N]` (the leading dimensions remain unchanged). `C0` is determined by `additionalDtype` (see the C0 table below; `-1` indicates using the source type). The inner two axes are fixed `16` (M direction) and `C0` (N direction), and cannot be written as two `C0`. For types outside the table or when `actualFormat` has a `C0_xx` suffix, use the last dimension of the storage shape returned by `aclnnNpuFormatCastCalculateSizeAndFormat`.
+  - storage shape: `[..., ceil(N/C0), ceil(M/16), 16, C0]`
+  - Valid elements: `NZ[..., n1, m1, m0, n0] = ND[..., 16*m1+m0, C0*n1+n0]` (only when `16*m1+m0 < M` and `C0*n1+n0 < N`). The padding area generated by misalignment is not included in correctness determination.
+  - Example (FP16, `C0=16`): `4×4`/`16×16` → `[1,1,16,16]`, `17×17` → `[2,2,16,16]`. The FLOAT8_E8M0 MX scale scenario does not apply to this general formula.
 
-Call `aclnnNpuFormatCastCalculateSizeAndFormat` first to calculate the shape and actual data format of dstTensor, and then call the [two-phase API](../../../docs/en/context/two_phase_api.md). For the two-phase API, first call the `aclnnNpuFormatCastGetWorkspaceSize` API to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the `aclnnNpuFormatCast` API to execute the computation.
+## Prototype
+
+You must first call `aclnnNpuFormatCastCalculateSizeAndFormat` to calculate the shape and actual data format of dstTensor, and then call the [two-phase API](../../../docs/en/context/two_phase_api.md). For the two-phase API, first call `aclnnNpuFormatCastGetWorkspaceSize` to obtain the workspace size required for the calculation and the executor that includes the operator calculation process, and then call `aclnnNpuFormatCast` to execute the calculation.
 
 ```c++
 aclnnStatus aclnnNpuFormatCastCalculateSizeAndFormat(
     const aclTensor* srcTensor,
     const int        dstFormat,
-    const int        additionalDtype,
+    int               additionalDtype,
     int64_t**        dstShape,
     uint64_t*        dstShapeSize,
     int*             actualFormat)
@@ -104,9 +109,9 @@ aclnnStatus aclnnNpuFormatCast(
         <tr>
             <td>srcTensor (aclTensor*)</td>
             <td>Input</td>
-            <td>Source tensor of the conversion.</td>
+            <td>Source tensor to be converted.</td>
             <td>-</td>
-            <td>INT8 (2), UINT8 (4), INT32 (3), UINT32 (8), FLOAT (0), FLOAT16 (1), BFLOAT16 (27), FLOAT8_E4M3FN<sup>2</sup> (36), FLOAT4_E2M1<sup>2</sup> (40), FLOAT4_E1M2<sup>2</sup> (41), HIFLOAT8<sup>2</sup> (34)</td>
+            <td>INT8 (2), UINT8 (4), INT32 (3), UINT32 (8), FLOAT (0), FLOAT16 (1), BFLOAT16 (27), FLOAT8_E4M3FN<sup>2</sup> (36), FLOAT4_E2M1<sup>2</sup> (40), FLOAT4_E1M2<sup>2</sup> (41), HIFLOAT8<sup>2</sup> (34), FLOAT8_E8M0<sup>2</sup> (37)</td>
             <td>ACL_FORMAT_ND (2), ACL_FORMAT_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FORMAT_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
             <td>2-6</td>
             <td>-</td>
@@ -114,7 +119,7 @@ aclnnStatus aclnnNpuFormatCast(
         <tr>
             <td>dstFormat (int)</td>
             <td>Input</td>
-            <td>Enumeration value corresponding to the data format of the output tensor. The value in parentheses in Instruction is the corresponding enumeration value, which is the actual input.</td>
+            <td>Enumeration value corresponding to the data format of the output tensor. The content in parentheses in the instruction is the corresponding enumeration value, and the actual input is the corresponding enumeration value.</td>
             <td>ACL_FORMAT_ND (2), ACL_FORMAT_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FORMAT_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
             <td>INT64</td>
             <td>-</td>
@@ -124,9 +129,9 @@ aclnnStatus aclnnNpuFormatCast(
         <tr>
             <td>additionalDtype (int)</td>
             <td>Input</td>
-            <td>Basic data type used to infer the C0 size when converting to a private data format. Each specific data type corresponds to an enumeration value. The content in parentheses in the Instruction indicates the corresponding enumeration value, and the actual input is this enumeration value.</td>
+            <td>Basic data type used to infer the C0 size when converting to a private data format. The content in parentheses in the instruction is the corresponding enumeration value, and the actual input is the corresponding enumeration value.</td>
             <td>If -1 is passed, additionalDtype defaults to the data type of srcTensor.</td>
-            <td>INT8 (2), UINT8 (4), INT32 (3), UINT32 (8), FLOAT (0), FLOAT16 (1), BFLOAT16 (27), FLOAT8_E4M3FN<sup>2</sup> (36), FLOAT4_E2M1<sup>2</sup> (40), HIFLOAT8<sup>2</sup> (34), -1</td>
+            <td>INT8 (2), UINT8 (4), INT32 (3), UINT32 (8), FLOAT (0), FLOAT16 (1), BFLOAT16 (27), FLOAT8_E4M3FN<sup>2</sup> (36), FLOAT4_E2M1<sup>2</sup> (40), HIFLOAT8<sup>2</sup> (34), FLOAT8_E8M0<sup>2</sup> (37), -1</td>
             <td>-</td>
             <td>-</td>
             <td>-</td>
@@ -134,7 +139,7 @@ aclnnStatus aclnnNpuFormatCast(
         <tr>
             <td>dstShape (int64_t**)</td>
             <td>Output</td>
-            <td>Pointer used to output the shape array of dstTensor. The memory pointed to by this pointer is allocated by this API and released by the caller.</td>
+            <td>Pointer to the shape array used to output dstTensor. The memory pointed to by this pointer is applied for by this API and released by the caller.</td>
             <td>-</td>
             <td>None</td>
             <td>None</td>
@@ -142,9 +147,9 @@ aclnnStatus aclnnNpuFormatCast(
             <td>-</td>
         </tr>
         <tr>
-            <td>dstShapeSize(uint64_t*)</td>
+            <td>dstShapeSize (uint64_t*)</td>
             <td>Output</td>
-            <td>Pointer used to output the size of the shape array of dstTensor.</td>
+            <td>Pointer to the size of the shape array used to output dstTensor.</td>
             <td>-</td>
             <td>None</td>
             <td>None</td>
@@ -152,10 +157,10 @@ aclnnStatus aclnnNpuFormatCast(
             <td>-</td>
         </tr>
         <tr>
-            <td>actualFormat(int*)</td>
+            <td>actualFormat (int*)</td>
             <td>Output</td>
-            <td>Pointer for outputting the actual data format of dstTensor.</td>
-            <td>The value in parentheses indicates the corresponding enumeration value.</td>
+            <td>Pointer used to output the actual data format of dstTensor.</td>
+            <td>The content in parentheses is the corresponding enumeration value.</td>
             <td>None</td>
             <td>ACL_FORMAT_ND (2), ACL_FORMAT_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FORMAT_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
             <td>None</td>
@@ -165,10 +170,10 @@ aclnnStatus aclnnNpuFormatCast(
     </table>
 
   <!-- npu="950" id9 -->
-  - <term>Ascend 950PR&950DT products</term>: In the data type column of the preceding table, superscript "1" indicates the data types or data formats not supported by the corresponding series.
+  - <term>Ascend 950PR&950DT products</term>: Superscript "1" in the data type column of the preceding table indicates data types or data formats not supported by this series.
   <!-- end id9 -->
   <!-- npu="A3,910b" id10 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: In the data type column of the preceding table, superscript "2" indicates the data types or data formats not supported by the corresponding series.
+  - <term>Atlas A2 products</term> and <term>Atlas A3 products</term>: Superscript "2" in the data type column of the preceding table indicates data types or data formats not supported by these series.
   <!-- end id10 -->
 
 - **Return value**
@@ -189,26 +194,26 @@ aclnnStatus aclnnNpuFormatCast(
       <tr>
         <td rowspan="1"> ACLNN_ERR_PARAM_NULLPTR </td>
         <td rowspan="1"> 161001 </td>
-        <td>srcTensor is a null pointer.</td>
+        <td>The passed-in srcTensor is a null pointer.</td>
       </tr>
       <tr>
         <td rowspan="4"> ACLNN_ERR_PARAM_INVALID </td>
         <td rowspan="4"> 161002 </td>
-        <td>The data format of srcTensor is out of the specified range.</td>
+        <td>The data format of srcTensor is not within the specific range.</td>
       </tr>
       <tr>
-        <td>The data format of dstFormat is out of the specified range.</td>
+        <td>The data format of dstFormat is not within the specific range.</td>
       </tr>
       <tr>
-        <td>The data type of additionalDtype is not within the specified range.</td>
+        <td>The data type of additionalDtype is not within the specific range.</td>
       </tr>
       <tr>
-        <td>The number of dimensions of the view shape of srcTensor is not within the range of [2, 6].</td>
+        <td>The view shape dimension of srcTensor is not within the range [2, 6].</td>
       </tr>
       <tr>
         <td rowspan="2"> ACLNN_ERR_RUNTIME_ERROR </td>
         <td rowspan="2"> 361001 </td>
-        <td>The product model is not supported.</td>
+        <td>The product model does not support it.</td>
       </tr>
       <tr>
         <td>The conversion format is not supported.</td>
@@ -236,38 +241,38 @@ aclnnStatus aclnnNpuFormatCast(
           <th>Parameter</th>
           <th>Input/Output</th>
           <th>Description</th>
-          <td>Instruction</td>
+          <th>Instruction</th>
           <th>Data Type</th>
           <th>Data Format</th>
-          <th>Dimensions (shape)</th>
-          <td>Non-contiguous Tensor</td>
+          <th>Dimension (shape)</th>
+          <th>Non-contiguous Tensor</th>
       </tr>
   </thead>
   <tbody>
         <tr>
             <td>srcTensor (aclTensor*)</td>
             <td>Input</td>
-            <td>Input tensor. The input data supports only contiguous tensors.</td>
-            <td>The values in brackets are the corresponding enumeration values.</td>
-            <td>INT8(2), UINT8(4), INT32(3), UINT32(8), FLOAT(0), FLOAT16(1), BFLOAT16(27), FLOAT8_E4M3FN<sup>2</sup>(36), FLOAT4_E2M1<sup>2</sup>(40), FLOAT4_E1M2<sup>2</sup>(41), HIFLOAT8<sup>2</sup>(34)</td>
-            <td>ND, NZ, NCDHW, NDC1HWC0, FRACTAL_Z_3D, NCL<sup>2</sup></td>
+            <td>Input tensor. The input data only supports contiguous tensors.</td>
+            <td>The content in parentheses is the corresponding enumeration value.</td>
+            <td>INT8 (2), UINT8 (4), INT32 (3), UINT32 (8), FLOAT (0), FLOAT16 (1), BFLOAT16 (27), FLOAT8_E4M3FN<sup>2</sup> (36), FLOAT4_E2M1<sup>2</sup> (40), FLOAT4_E1M2<sup>2</sup> (41), HIFLOAT8<sup>2</sup> (34), FLOAT8_E8M0<sup>2</sup> (37)</td>
+            <td>ND, NZ, NCDHW, NDC1HWC0, FRACTAL_Z_3D, NCL<sup>2</sup>, NCHW<sup>1</sup></td>
             <td>2-6</td>
             <td>-</td>
         </tr>
         <tr>
             <td>dstTensor (aclTensor*)</td>
             <td>Input</td>
-            <td>Destination tensor after conversion. Only contiguous tensors are supported.</td>
-            <td>The corresponding enumeration values are given in brackets.</td>
-            <td>INT8(2), UINT8(4), INT32(3), UINT32(8), FLOAT(0), FLOAT16(1), BFLOAT16(27), FLOAT8_E4M3FN<sup>2</sup>(36), FLOAT4_E2M1<sup>2</sup>(40), HIFLOAT8<sup>2</sup>(34)</td>
-            <td>ACL_FORMAT_ND(2), ACL_FORMAT_NZ(29), ACL_FORMAT_NCL(47), ACL_FORMAT_NCHW<sup>1</sup>(0), ACL_FORMAT_NHWC<sup>1</sup>(1), ACL_FORMAT_HWCN<sup>1</sup>(16), ACL_FORMAT_NCDHW<sup>1</sup>(30), ACL_FORMAT_NDHWC<sup>1</sup>(27), ACL_FORMAT_DHWCN<sup>1</sup>(31), ACL_FORMAT_NDC1HWC0<sup>1</sup>(32), ACL_FORMAT_FRACTAL_Z_3D<sup>1</sup>(33), ACL_FORMAT_NC1HWC0<sup>1</sup>(3), ACL_FORMAT_FRACTAL_Z<sup>1</sup>(4).</td>
+            <td>Target tensor after conversion. Only contiguous tensors are supported.</td>
+            <td>The content in parentheses is the corresponding enumeration value.</td>
+            <td>INT8 (2), UINT8 (4), INT32 (3), UINT32 (8), FLOAT (0), FLOAT16 (1), BFLOAT16 (27), FLOAT8_E4M3FN<sup>2</sup> (36), FLOAT4_E2M1<sup>2</sup> (40), HIFLOAT8<sup>2</sup> (34), FLOAT8_E8M0<sup>2</sup> (37)</td>
+            <td>ACL_FORMAT_ND (2), ACL_FORMAT_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FORMAT_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
             <td>4-8</td>
             <td>-</td>
         </tr>
         <tr>
-            <td>workspaceSize(uint64_t*)</td>
+            <td>workspaceSize (uint64_t*)</td>
             <td>Input</td>
-            <td>Size of the workspace to be requested on the Device.</td>
+            <td>Size of the workspace to be applied for on the Device side.</td>
             <td>-</td>
             <td>None</td>
             <td>None</td>
@@ -277,7 +282,7 @@ aclnnStatus aclnnNpuFormatCast(
         <tr>
             <td>executor (aclOpExecutor**)</td>
             <td>Input</td>
-            <td>Op executor that contains the operator computation process.</td>
+            <td>Operator executor that includes the operator calculation process.</td>
             <td>-</td>
             <td>None</td>
             <td>None</td>
@@ -288,10 +293,10 @@ aclnnStatus aclnnNpuFormatCast(
     </table>
 
   <!-- npu="950" id11 -->
-  - <term>Ascend 950PR&950DT products</term>: Superscript "1" in the data type column of the table above indicates data types or data formats not supported by the series.
+  - <term>Ascend 950PR&950DT products</term>: Superscript "1" in the data type column of the preceding table indicates data types or data formats not supported by this series.
   <!-- end id11 -->
   <!-- npu="A3,910b" id12 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: Superscript "2" in the data type column of the table above indicates data types or data formats not supported by the series.
+  - <term>Atlas A2 products</term> and <term>Atlas A3 products</term>: Superscript "2" in the data type column of the preceding table indicates data types or data formats not supported by these series.
   <!-- end id12 -->
 
 - **Return value**
@@ -312,35 +317,35 @@ aclnnStatus aclnnNpuFormatCast(
       <tr>
         <td rowspan="1"> ACLNN_ERR_PARAM_NULLPTR </td>
         <td rowspan="1"> 161001 </td>
-        <td>The input srcTensor or dstTensor is a null pointer.</td>
+        <td>The passed-in srcTensor and dstTensor are null pointers.</td>
       </tr>
       <tr>
         <td rowspan="4"> ACLNN_ERR_PARAM_INVALID </td>
         <td rowspan="4"> 161002 </td>
-        <td>The data type or data format of srcTensor is not in the supported range.</td>
+        <td>The data type and data format of srcTensor are not within the supported range.</td>
       </tr>
       <tr>
-        <td>The data type or data format of dstTensor is not in the supported range.</td>
+        <td>The data type and data format of dstTensor are not within the supported range.</td>
       </tr>
       <tr>
-        <td>srcTensor or dstTensor is a non-contiguous tensor.</td>
+        <td>Non-contiguous tensors are passed in for srcTensor and dstTensor.</td>
       </tr>
       <tr>
-        <td>The view shape dimension of srcTensor is not in the range of [2, 6], or the storage shape dimension of dstTensor is not in the range of [4, 8].<sup>2</sup></td>
+        <td>The view shape dimension of srcTensor is not within the range [2, 6], and the storage shape dimension of dstTensor is not within the range [4, 8].<sup>2</sup></td>
       </tr>
       <tr>
         <td rowspan="1"> ACLNN_ERR_RUNTIME_ERROR </td>
         <td rowspan="1"> 361001 </td>
-        <td>The product model is not supported.</td>
+        <td>The product model does not support it.</td>
       </tr>
     </tbody>
   </table>
 
   <!-- npu="950" id13 -->
-  - <term>Ascend 950PR&950DT products</term>: The superscript "1" in the data type column of the preceding table indicates the interception type not supported by this series.
+  - <term>Ascend 950PR&950DT products</term>: Superscript "1" in the data type column of the preceding table indicates data types or data formats not supported by this series.
   <!-- end id13 -->
   <!-- npu="A3,910b" id14 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: The superscript "2" in the data type column of the preceding table indicates the intercepted types that are not supported by the series.
+  - <term>Atlas A2 products</term> and <term>Atlas A3 products</term>: Superscript "2" in the data type column of the preceding table indicates data types or data formats not supported by these series.
   <!-- end id14 -->
 
 ## aclnnNpuFormatCast
@@ -362,22 +367,22 @@ aclnnStatus aclnnNpuFormatCast(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>The workspace memory address allocated on the device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>The size of the workspace memory allocated on the device, obtained by calling the first-phase API aclnnNpuFormatCastGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnNpuFormatCastGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, which contains the operator computation flow.</td>
+      <td>Operator executor that includes the operator calculation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -398,7 +403,7 @@ aclnnStatus aclnnNpuFormatCast(
 
   - aclnnNpuFormatCastCalculateSizeAndFormat API:
 
-      | srcTensor | srcTensor [Data Format](../../../docs/en/context/data_format.md) | dstFormat | additionalDtype              | actualFormat                    |
+      | srcTensor | srcTensor[data format](../../../docs/en/context/data_format.md) | dstFormat | additionalDtype              | actualFormat                    |
       | --------- | -------------------------------------------------------- | --------- | ---------------------------- | ------------------------------- |
       | INT8      | ACL_FORMAT_ND(2) | ACL_FORMAT_FRACTAL_NZ(29) | ACL_INT8(2)                  | ACL_FORMAT_FRACTAL_NZ(29)       |
       | INT32     | ACL_FORMAT_ND(2) | ACL_FORMAT_FRACTAL_NZ(29) | ACL_FLOAT16(1), ACL_BF16(27) | ACL_FORMAT_FRACTAL_NZ_C0_16(50) |
@@ -481,14 +486,14 @@ aclnnStatus aclnnNpuFormatCast(
       | ACL_FLOAT8_E4M3FN(36)    | 32 |
       | ACL_HIFLOAT8(34)    | 32 |
 
-  - FLOAT8_E8M0 special scenarios:
+  - FLOAT8_E8M0 special scenario:
     - When the data type of srcTensor is FLOAT8_E8M0, the format of srcTensor is ND/NCL/NCHW, and dstFormat is FRACTAL_NZ, only 3-dimensional or 4-dimensional scale inputs are supported. The storage shapes after conversion are `(ceil(N/16), ceil(K/64), 16, 2)` or `(g, ceil(N/16), ceil(K/64), 16, 2)`, respectively.
     - The capability of converting FLOAT8_E8M0 scale to the Ascend-affine storage shape does not support graph mode. Only the single-operator mode and direct aclnn call scenario are supported.
 
   - Currently unsupported special scenarios:
     - When the data type of srcTensor is the same as additionalDtype, the format of srcTensor is ND, and the type is FLOAT16 or BFLOAT16, if the dimensions are represented as [k, n], the scenario where k is 1 is not yet supported.
-    - It is not supported to perform any operation that modifies the tensor, such as contiguous, pad, and slice, after calling this API to convert to the Ascend-affine [data format](../../../docs/en/context/data_format.md) FRACTAL_NZ;
-    - When the shape of any of the last two dimensions of srcTensor is 1, it is also not allowed to perform any operation that modifies the tensor, including transpose, after converting to the Ascend-affine [data format](../../../docs/en/context/data_format.md) FRACTAL_NZ.
+    - After calling this API to convert to the Ascend-friendly [data format](../../../docs/en/context/data_format.md) FRACTAL_NZ, performing any operation that can modify the tensor, such as contiguous, pad, and slice, is not supported.
+    - When either of the last two dimensions of the srcTensor shape equals 1, converting to the Ascend-friendly [data format](../../../docs/en/context/data_format.md) FRACTAL_NZ and then performing any operation that modifies the tensor, including transpose, is not allowed.
   </details>
   <!-- end id15 -->
 
@@ -545,24 +550,24 @@ aclnnStatus aclnnNpuFormatCast(
 
       | srcTensor Base Type | C0 |
       | --------------- | -- |
-      | ACL_FLOAT(0)、ACL_INT32(3)、ACL_UINT32(8)     | 8 |
-      | ACL_FLOAT16(1)、ACL_BF16(27)  | 16 |
-      | ACL_INT8(2)、ACL_UINT8(4)、ACL_HIFLOAT8(34)    | 32 |
+      | ACL_FLOAT(0), ACL_INT32(3), ACL_UINT32(8)     | 8 |
+      | ACL_FLOAT16(1), ACL_BF16(27)  | 16 |
+      | ACL_INT8(2), ACL_UINT8(4), ACL_HIFLOAT8(34)    | 32 |
 
   - Currently unsupported special scenarios:
-    - After calling this API to convert to the Ascend-affinity [data format](../../../docs/en/context/data_format.md) FRACTAL_NZ, operations that can modify the tensor, such as contiguous, pad, and slice, are not supported;
-    - After converting to the Ascend-affinity [data format](../../../docs/en/context/data_format.md) FRACTAL_NZ, any operation that modifies the tensor, including transpose, is not allowed.
+    - After calling this API to convert to the Ascend-friendly [data format](../../../docs/en/context/data_format.md) FRACTAL_NZ, performing any operation that can modify the tensor, such as contiguous, pad, and slice, is not supported.
+    - Converting to the Ascend-friendly [data format](../../../docs/en/context/data_format.md) FRACTAL_NZ and then performing any operation that modifies the tensor, including transpose, is not allowed.
   </details>
   <!-- end id16 -->
 
-## Example
+## Examples
 
 <!-- npu="950" id17 -->
 - <term>Ascend 950PR&950DT products</term>:
 
-  The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+  The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-  ```Cpp
+  ```cpp
   #include <iostream>
   #include <vector>
   #include "acl/acl.h"
@@ -596,7 +601,7 @@ aclnnStatus aclnnNpuFormatCast(
   extern "C" aclnnStatus aclnnNpuFormatCast(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
 
   int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate: resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -610,10 +615,10 @@ aclnnStatus aclnnNpuFormatCast(
   int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                       aclDataType dataType, aclTensor** tensor) {
       auto size = GetShapeSize(shape) * sizeof(T);
-      // Call aclrtMalloc to allocate device-side memory.
+      // Call aclrtMalloc to allocate Device-side memory.
       auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-      // Call aclrtMemcpy to copy host-side data to device-side memory.
+      // Call aclrtMemcpy to copy data from the host side to the Device-side memory.
       ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -633,10 +638,10 @@ aclnnStatus aclnnNpuFormatCast(
   int CreateAclTensorWithFormat(const std::vector<T>& hostData, const std::vector<int64_t>& shape, int64_t** storageShape, uint64_t* storageShapeSize, void** deviceAddr,
                                 aclDataType dataType, aclTensor** tensor, aclFormat format) {
       auto size = hostData.size() * sizeof(T);
-      // Call aclrtMalloc to allocate memory on the device.
+      // Call aclrtMalloc to allocate Device-side memory.
       auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-      // Call aclrtMemcpy to copy data from the host to the device memory.
+      // Call aclrtMemcpy to copy data from the host side to the Device-side memory.
       ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -652,14 +657,14 @@ aclnnStatus aclnnNpuFormatCast(
   }
 
   int main() {
-      // 1. (Boilerplate) Initialize device/stream. For details, see the acl API documentation.
-      // Set deviceId based on the actual device.
+      // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+      // Fill in deviceId according to your actual device.
       int32_t deviceId = 0;
       aclrtStream stream;
       auto ret = Init(deviceId, &stream);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-      // 2. Construct the input and output. Customize the construction based on the API.
+      // 2. Construct the input and output. Custom construction is required based on the API.
       int64_t k = 64;
       int64_t n = 128;
       int64_t srcDim0 = k;
@@ -686,7 +691,7 @@ aclnnStatus aclnnNpuFormatCast(
       uint64_t dstShapeSize = 0;
       int actualFormat;
 
-      // Create src  aclTensor.
+      // Create the src aclTensor.
       ret = CreateAclTensor(srcHostData, srcShape, &srcDeviceAddr, srcDtype, &srcTensor);
       CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -695,32 +700,32 @@ aclnnStatus aclnnNpuFormatCast(
       aclOpExecutor* executor;
       void* workspaceAddr = nullptr;
 
-      // Calculate the shape and format of the target tensor
+      // Calculate the shape and format of the target tensor.
       ret = aclnnNpuFormatCastCalculateSizeAndFormat(srcTensor, 29, additionalDtype, &dstShape, &dstShapeSize, &actualFormat);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnNpuFormatCastCalculateSizeAndFormat failed. ERROR: %d\n", ret); return ret);
 
       ret = CreateAclTensorWithFormat(dstTensorHostData, srcShape, &dstShape, &dstShapeSize, &dstDeviceAddr, srcDtype, &dstTensor, static_cast<aclFormat>(actualFormat));
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensorWithFormat failed. ERROR: %d\n", ret); return ret);
 
-      // Call the first-phase API aclnnNpuFormatCastGetWorkspaceSize
+      // Call the first-phase API aclnnNpuFormatCastGetWorkspaceSize.
       ret = aclnnNpuFormatCastGetWorkspaceSize(srcTensor, dstTensor, &workspaceSize, &executor);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnNpuFormatCastGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-      // Allocate device memory based on the workspaceSize calculated by the first-phase API
+      // Allocate Device memory based on the workspaceSize calculated by the first-phase API.
 
       if (workspaceSize > 0) {
           ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
           CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
       }
 
-      // Call the second-phase API aclnnNpuFormatCast
+      // Call the second-phase API aclnnNpuFormatCast.
       ret = aclnnNpuFormatCast(workspaceAddr, workspaceSize, executor, stream);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnNpuFormatCast failed. ERROR: %d\n", ret); return ret);
 
-      // 4. (boilerplate) Synchronize and wait for the task execution to complete
+      // 4. (Boilerplate) Synchronously wait for the task to complete.
       ret = aclrtSynchronizeStream(stream);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-      // 5. Obtain the output value and copy the result from device memory to the host
+      // 5. Obtain the output value and copy the result on the Device-side memory to the host side.
       auto size = 1;
       for (size_t i = 0; i < dstShapeSize; i++) {
           size *= dstShape[i];
@@ -734,12 +739,12 @@ aclnnStatus aclnnNpuFormatCast(
           LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
       }
 
-      // 6. Release dstShape, aclTensor, and aclScalar
+      // 6. Release dstShape, aclTensor, and aclScalar.
       delete[] dstShape;
       aclDestroyTensor(srcTensor);
       aclDestroyTensor(dstTensor);
 
-      // 7. Release device resources
+      // 7. Release Device resources.
       aclrtFree(srcDeviceAddr);
       aclrtFree(dstDeviceAddr);
 
@@ -755,12 +760,14 @@ aclnnStatus aclnnNpuFormatCast(
 <!-- end id17 -->
 
 <!-- npu="A3,910b" id18 -->
-- x1 is INT8, x2 is INT8, x1Scale is FLOAT32, and x2Scale is FLOAT32.
+- <term>Atlas A3 products</term>, <term>Atlas A2 products</term>:
 
-  The sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+  The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
   ```c++
+  #include <cstddef>
   #include <iostream>
+  #include <limits>
   #include <vector>
   #include "acl/acl.h"
   #include "aclnnop/aclnn_npu_format_cast.h"
@@ -793,7 +800,7 @@ aclnnStatus aclnnNpuFormatCast(
   extern "C" aclnnStatus aclnnNpuFormatCast(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
 
   int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization
+  // Boilerplate: resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -807,10 +814,10 @@ aclnnStatus aclnnNpuFormatCast(
   int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                       aclDataType dataType, aclTensor** tensor) {
       auto size = GetShapeSize(shape) * sizeof(T);
-      // Call aclrtMalloc to apply for device-side memory.
+      // Call aclrtMalloc to allocate Device-side memory.
       auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-      // Call aclrtMemcpy to copy host-side data to device-side memory.
+      // Call aclrtMemcpy to copy data from the host side to the Device-side memory.
       ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -820,7 +827,7 @@ aclnnStatus aclnnNpuFormatCast(
           strides[i] = shape[i + 1] * strides[i + 1];
       }
 
-      // Call the aclCreateTensor API to create an aclTensor.
+      // Call aclCreateTensor to create an aclTensor.
       // Modify the format of src here.
       *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_NCDHW,
                                   shape.data(), shape.size(), *deviceAddr);
@@ -831,10 +838,10 @@ aclnnStatus aclnnNpuFormatCast(
   int CreateAclTensorWithFormat(const std::vector<T>& hostData, const std::vector<int64_t>& shape, int64_t** storageShape, uint64_t* storageShapeSize, void** deviceAddr,
                                 aclDataType dataType, aclTensor** tensor, aclFormat format) {
       auto size = hostData.size() * sizeof(T);
-      // Call aclrtMalloc to apply for device-side memory.
+      // Call aclrtMalloc to allocate Device-side memory.
       auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-      // Call aclrtMemcpy to copy host-side data to device-side memory.
+      // Call aclrtMemcpy to copy data from the host side to the Device-side memory.
       ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -850,8 +857,8 @@ aclnnStatus aclnnNpuFormatCast(
   }
 
   int main() {
-      // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-      // Set deviceId based on the actual device.
+      // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+      // Fill in deviceId according to your actual device.
       int32_t deviceId = 0;
       aclrtStream stream;
       auto ret = Init(deviceId, &stream);
@@ -884,7 +891,7 @@ aclnnStatus aclnnNpuFormatCast(
               for (int d = 0; d < D; ++d) {
                   for (int h = 0; h < H; ++h) {
                       for (int w = 0; w < W; ++w) {
-                          // Arranged in row-major order. Compute the linear index.
+                          // Arrange in row-major order and calculate the linear index.
                           int index = (((n * C + c) * D + d) * H + h) * W + w;
                           srcHostData[index] = num;
                           num++;
@@ -894,13 +901,11 @@ aclnnStatus aclnnNpuFormatCast(
           }
       }
 
-      std::vector<int32_t> dstTensorHostData(N * C * D * H * W, 1);
-
       int64_t* dstShape = nullptr;
       uint64_t dstShapeSize = 0;
       int actualFormat;
 
-      // Create src  aclTensor.
+      // Create the src aclTensor.
       ret = CreateAclTensor(srcHostData, srcShape, &srcDeviceAddr, srcDtype, &srcTensor);
       CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -909,9 +914,11 @@ aclnnStatus aclnnNpuFormatCast(
       aclOpExecutor* executor;
       void* workspaceAddr = nullptr;
       std::cout << "init actualFormat = " << actualFormat << std::endl;
-      // Compute the shape and format of the target tensor.
+      // Calculate the shape and format of the target tensor.
       ret = aclnnNpuFormatCastCalculateSizeAndFormat(srcTensor, dstFormat, additionalDtype, &dstShape, &dstShapeSize, &actualFormat);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnNpuFormatCastCalculateSizeAndFormat failed. ERROR: %d\n", ret); return ret);
+      CHECK_RET(dstShape != nullptr && dstShapeSize > 0,
+                LOG_PRINT("Invalid dstShape.\n"); return ACL_ERROR_INTERNAL_ERROR);
 
       std::cout << "actualFormat = " << actualFormat << std::endl;
       std::cout << "&dstShape = " << &dstShape << std::endl;
@@ -921,13 +928,30 @@ aclnnStatus aclnnNpuFormatCast(
       }
       std::cout << "]" << std::endl;
 
+      std::size_t dstTensorElementCount = 1;
+      for (uint64_t i = 0; i < dstShapeSize; ++i) {
+          CHECK_RET(dstShape[i] > 0,
+                    LOG_PRINT("Invalid dstShape dimension.\n"); return ACL_ERROR_INTERNAL_ERROR);
+          auto dim = static_cast<uint64_t>(dstShape[i]);
+          CHECK_RET(dim <= std::numeric_limits<std::size_t>::max(),
+                    LOG_PRINT("dstShape dimension exceeds size_t.\n"); return ACL_ERROR_INTERNAL_ERROR);
+          auto sizeDim = static_cast<std::size_t>(dim);
+          CHECK_RET(dstTensorElementCount <= std::numeric_limits<std::size_t>::max() / sizeDim,
+                    LOG_PRINT("dstShape element count overflows size_t.\n"); return ACL_ERROR_INTERNAL_ERROR);
+          dstTensorElementCount *= sizeDim;
+      }
+      std::vector<int32_t> dstTensorHostData;
+      CHECK_RET(dstTensorElementCount <= dstTensorHostData.max_size(),
+                LOG_PRINT("dstShape element count exceeds vector max_size.\n"); return ACL_ERROR_INTERNAL_ERROR);
+      dstTensorHostData.assign(dstTensorElementCount, 1);
+
       ret = CreateAclTensorWithFormat(dstTensorHostData, srcShape, &dstShape, &dstShapeSize, &dstDeviceAddr, srcDtype, &dstTensor, static_cast<aclFormat>(actualFormat));
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensorWithFormat failed. ERROR: %d\n", ret); return ret);
 
       // Call the first-phase API aclnnNpuFormatCastGetWorkspaceSize.
       ret = aclnnNpuFormatCastGetWorkspaceSize(srcTensor, dstTensor, &workspaceSize, &executor);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnNpuFormatCastGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-      // Allocate device memory based on the workspaceSize computed by the first-phase API.
+      // Allocate Device memory based on the workspaceSize calculated by the first-phase API.
 
       if (workspaceSize > 0) {
           ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -938,11 +962,11 @@ aclnnStatus aclnnNpuFormatCast(
       ret = aclnnNpuFormatCast(workspaceAddr, workspaceSize, executor, stream);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnNpuFormatCast failed. ERROR: %d\n", ret); return ret);
 
-      // 4. (Boilerplate) Wait synchronously for the task execution to complete.
+      // 4. (Boilerplate) Synchronously wait for the task to complete.
       ret = aclrtSynchronizeStream(stream);
       CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-      // 5. Obtain the output value and copy the result from the device memory to the host memory.
+      // 5. Obtain the output value and copy the result on the Device-side memory to the host side.
       auto size = 1;
       for (size_t i = 0; i < dstShapeSize; i++) {
           size *= dstShape[i];
@@ -961,7 +985,7 @@ aclnnStatus aclnnNpuFormatCast(
       aclDestroyTensor(srcTensor);
       aclDestroyTensor(dstTensor);
 
-      // 7. Release device resources.
+      // 7. Release Device resources.
       aclrtFree(srcDeviceAddr);
       aclrtFree(dstDeviceAddr);
 

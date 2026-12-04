@@ -1,6 +1,6 @@
 # aclnnIsInTensorScalar
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:57:18.456Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:43:53.247Z pushedAt=2026-11-25T07:56:49.818Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Checks whether the elements in element are equal to testElement.
+Checks whether each element in element equals testElement.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md). Call the "aclnnIsInTensorScalarGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnIsInTensorScalar" API to perform the computation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnIsInTensorScalarGetWorkspaceSize" to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call "aclnnIsInTensorScalar" to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnIsInTensorScalarGetWorkspaceSize(
@@ -72,14 +72,14 @@ aclnnStatus aclnnIsInTensorScalar(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>element (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor, the element in the formula.</td>
+      <td>Input tensor, which is element in the formula.</td>
       <td>-</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT8, INT16, INT32, INT64, UINT8</td>
       <td>ND</td>
@@ -89,8 +89,8 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>testElement (aclScalar*)</td>
       <td>Input</td>
-      <td>Input scalar, the testElement in the formula.</td>
-      <td>The data type must comply with the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type deduction rules</a> with the data type of element.</td>
+      <td>Input scalar, which is testElement in the formula.</td>
+      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type deduction rules</a> with the data type of element.</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT8, INT16, INT32, INT64, UINT8</td>
       <td>-</td>
       <td>-</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>assumeUnique (bool)</td>
       <td>Input</td>
-      <td>Indicates whether to assume that element is unique, corresponding to assumeUnique in the formula.</td>
+      <td>Whether to assume element is unique, which is assumeUnique in the formula.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>invert (bool)</td>
       <td>Input</td>
-      <td>Whether to invert, corresponding to invert in the formula.</td>
+      <td>Whether to invert, which is invert in the formula.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -117,19 +117,19 @@ aclnnStatus aclnnIsInTensorScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>out(aclTensor*)</td>
+      <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor, corresponding to out in the formula.</td>
-      <td>Data type: BOOL. The shape is the same as element.</td>
+      <td>Output tensor, which is out in the formula.</td>
+      <td>The data type is BOOL. The shape is the same as element.</td>
       <td>BOOL</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize(uint64_t*)</td>
+      <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be allocated on the device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the OP executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -149,7 +149,7 @@ aclnnStatus aclnnIsInTensorScalar(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term> and <term>Atlas inference products</term>: BFLOAT16 is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -173,15 +173,24 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The passed-in element, testElement, or out is a null pointer.</td>
+      <td>The passed element, testElement, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
-      <td>The data type of element is not within the supported range.</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
+      <td>The data type of element is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of element exceeds 8.</td>
+      <td>The dimension of element exceeds 8.</td>
+    </tr>
+    <tr>
+      <td>The data type of out is not BOOL.</td>
+    </tr>
+    <tr>
+      <td>The shape of out is inconsistent with element.</td>
+    </tr>
+    <tr>
+      <td>The data type of testElement is not in the supported range.</td>
     </tr>
   </tbody></table>
 
@@ -204,17 +213,17 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Memory address of the workspace allocated on the Device.</td>
+      <td>Workspace memory address allocated on the device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the Device, obtained by calling the first-phase API aclnnIsInTensorScalarGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the device side, obtained by the first-phase API aclnnIsInTensorScalarGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the operator computation flow.</td>
+      <td>OP executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
@@ -232,9 +241,9 @@ aclnnStatus aclnnIsInTensorScalar(
 - Deterministic computation:
   - aclnnIsInTensorScalar defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The sample code is for reference only. For details about compilation and execution, see [Compile and Run Sample](../../../docs/en/context/compile_and_run_sample.md).
+The following is a sample for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -265,7 +274,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-  // Boilerplate: resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -284,11 +293,11 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host-side data to device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -298,7 +307,7 @@ int CreateAclTensor(
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(
       shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
       *deviceAddr);
@@ -341,7 +350,7 @@ aclError ExecOpAPI(
 {
   aclOpExecutor* executor;
 
-  // First-phase API
+  // First-phase API.
   auto ret =
       aclnnIsInTensorScalarGetWorkspaceSize(element, testElement, assumeUnique, invert, out, &workspaceSize, &executor);
   CHECK_RET(
@@ -355,7 +364,7 @@ aclError ExecOpAPI(
   }
   *workspaceAddrOut = workspaceAddr;
 
-  // Second-phase API
+  // Second-phase API.
   ret = aclnnIsInTensorScalar(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnIsInTensorScalar failed. ERROR: %d\n", ret); return ret);
 

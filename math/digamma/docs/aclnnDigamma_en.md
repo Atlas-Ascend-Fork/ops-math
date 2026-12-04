@@ -70,13 +70,14 @@ aclnnStatus aclnnDigamma(
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](./../../../docs/en/context/aclnn_return_code.md).
 
-```text
 The first-phase API validates input parameters and reports errors in the following use cases:
-Returns 161001 (ACLNN_ERR_PARAM_NULLPTR): 1. The input tensor or out is a null pointer.
-Returns 161002 (ACLNN_ERR_PARAM_INVALID): 1. The data types and data formats of self and out are not within the supported range.
-                                      2. The shapes, data formats, or data types of self and out are inconsistent.
-                                      3. The number of dimensions of self and out is greater than 8
-```
+
+  | Return Value | Error Code | Description |
+  | --- | --- | --- |
+  | ACLNN_ERR_PARAM_NULLPTR | 161001 | The input tensor or out is a null pointer. |
+  | ACLNN_ERR_PARAM_INVALID | 161002 | The data types and data formats of self and out are not within the supported range. |
+  | ACLNN_ERR_PARAM_INVALID | 161002 | The shapes, data formats, or data types of self and out are inconsistent. |
+  | ACLNN_ERR_PARAM_INVALID | 161002 | The number of dimensions of self and out is greater than 8. |
 
 ## aclnnDigamma
 

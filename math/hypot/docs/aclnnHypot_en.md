@@ -1,5 +1,7 @@
 # aclnnHypot
 
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:44:51.170Z pushedAt=2026-11-25T07:56:49.831Z nl=2 -->
+
 ## Applicable Products
 
 <!-- npu="950" id1 -->
@@ -21,16 +23,16 @@
 - <term>Atlas training products</term>: Not supported
 <!-- end id6 -->
 
-## Description
+## Function
 
-- API function: Computes the length of the hypotenuse (two-dimensional Euclidean norm) of the right triangle corresponding to the two input tensors element by element.
+- Description: Computes the length of the hypotenuse of the right triangle corresponding to two input tensors element-wise (the two-dimensional Euclidean norm).
 - Formula:
 
   $$
   out_i = \sqrt{self_i^{2} + other_i^{2}}
   $$
 
-- Calculation principle: The operator result is $\sqrt{self_i^{2} + other_i^{2}}$, and it must not be distorted by the overflow or underflow of the intermediate results $self_i^{2}$ or $other_i^{2}$. This operator uses a stable transformed computation based on the operand with the larger absolute value:
+- Computation principle: The operator result is $\sqrt{self_i^{2} + other_i^{2}}$, and must not be distorted by overflow or underflow of the intermediate results $self_i^{2}$ and $other_i^{2}$. This operator adopts a stable transformed computation based on the one with the larger absolute value:
 
   $$
   out_i =
@@ -40,11 +42,11 @@
   \end{cases}
   $$
 
-  Here, $self_i$ and $other_i$ are the values of the inputs at the i-th element, $out_i$ is the value of the output at the i-th element, and when $self_i = other_i = 0$, $out_i$ is handled as 0.
+  Here $self_i$ and $other_i$ are the values of the inputs at the $i$-th element position, and $out_i$ is the value of the output at the $i$-th element position. When $self_i = other_i = 0$, it is handled as $out_i = 0$.
 
 ## Prototype
 
-Each operator is split into a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnHypotGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnHypot" API to perform the computation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). The "aclnnHypotGetWorkspaceSize" API must be called first to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then the "aclnnHypot" API is called to perform the computation.
 
 ```Cpp
 aclnnStatus aclnnHypotGetWorkspaceSize(
@@ -86,7 +88,7 @@ aclnnStatus aclnnHypot(
       <th>Data Type</th>
       <th>Data Format</th>
       <th>Dimension (shape)</th>
-      <th>non-contiguous tensor</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
@@ -95,8 +97,8 @@ aclnnStatus aclnnHypot(
       <td>self in the formula.</td>
       <td>
         <ul>
-          <li>Supports empty tensors.</li>
-          <li>The data types of self and other must comply with the data type deduction rules (see the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>).</li>
+          <li>Supports null tensor.</li>
+          <li>The data type of self and the data type of other must satisfy the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</li>
         </ul>
       </td>
@@ -111,8 +113,8 @@ aclnnStatus aclnnHypot(
       <td>other in the formula.</td>
       <td>
         <ul>
-          <li>Supports empty tensors.</li>
-          <li>The data types of self and other must comply with the data type deduction rules (see the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>).</li>
+          <li>Supports null tensor.</li>
+          <li>The data type of other and the data type of self must satisfy the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</li>
         </ul>
       </td>
@@ -127,9 +129,9 @@ aclnnStatus aclnnHypot(
       <td>out in the formula.</td>
       <td>
         <ul>
-          <li>Supports empty tensors.</li>
-          <li>The data type must be convertible from the data type deduced from self and other (see the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>).</li>
-          <li>The shape must be the shape resulting from the broadcast of self and other.</li>
+          <li>Supports null tensor.</li>
+          <li>The data type must be a data type convertible after the deduction of self and other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
+          <li>The shape must be the shape after broadcasting self and other.</li>
         </ul>
       </td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
@@ -140,7 +142,7 @@ aclnnStatus aclnnHypot(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -150,7 +152,7 @@ aclnnStatus aclnnHypot(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -159,11 +161,11 @@ aclnnStatus aclnnHypot(
     </tr>
   </tbody></table>
 
-- **Return Value:**
+- **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
-  The first-phase API validates the input parameters and reports an error in the following scenarios:
+  The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
   <table style="table-layout: fixed; width: 1000px"><colgroup>
   <col style="width: 300px">
@@ -180,7 +182,7 @@ aclnnStatus aclnnHypot(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, other, or out is a null pointer.</td>
+      <td>The passed self, other, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -191,13 +193,13 @@ aclnnStatus aclnnHypot(
       <td>Data type deduction cannot be performed on self and other, or the deduction result is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The deduced data type cannot be converted to the type of the specified output out.</td>
+      <td>The deduced data type cannot be converted to the specified output out type.</td>
     </tr>
     <tr>
-      <td>The number of shape dimensions of self or other is not within the supported range.</td>
+      <td>The shape dimension of self or other is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The shapes of self and other do not satisfy the broadcast rules.</td>
+      <td>The shapes of self and other do not satisfy the broadcast rule.</td>
     </tr>
   </tbody>
   </table>
@@ -221,27 +223,27 @@ aclnnStatus aclnnHypot(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>The workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device. This value is obtained by the first-phase API aclnnHypotGetWorkspaceSize.</td>
+      <td>The workspace size requested on the Device side, obtained by the first-phase API aclnnHypotGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator computation process.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for task execution.</td>
+      <td>The stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
 
-- **Return Value:**
+- **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
@@ -249,30 +251,30 @@ aclnnStatus aclnnHypot(
 
 - Determinism: aclnnHypot defaults to a deterministic implementation.
 - Data type constraint: self, other, and out support only FLOAT, FLOAT16, and BFLOAT16.
-- Data type deduction constraint: The data types of self and other are allowed to be different, and the API deduces the computation type based on the [Deduction Relationship](../../../docs/en/context/deduction_relationship.md).
-- Shape and broadcast constraint: The shapes of self and other must satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md), and the output shape is obtained by taking the larger value of the two inputs dimension by dimension.
-- Dimension constraint: The input supports 0- to 8-dimensional ND tensors, and a 0-dimensional scalar participates in broadcasting.
-- Empty tensor constraint: Empty tensors are supported. The output is an empty tensor of the broadcast shape, and no computation is performed and no error is reported.
-- Non-contiguous tensor constraint: self, other, and out support [non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md).
-- Numeric range and overflow constraint: A stable algorithm based on the larger magnitude is used to avoid premature overflow or underflow caused by squaring during the computation. The output is inf only when the mathematical result itself exceeds the representable range of the output dtype.
-- Special value constraint: The output is always non-negative. The output semantics for various input value combinations are as follows:
+- Data type deduction constraint: The data types of self and other may differ. The API deduces the computation type according to the [deduction relationship](../../../docs/en/context/deduction_relationship.md).
+- Shape and broadcast constraint: The shapes of self and other must satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md). The output shape is the result of taking the larger value of the two inputs in each dimension.
+- Dimension constraint: The inputs support 0-8 dimensional ND tensors. A 0-dimensional scalar participates in broadcasting.
+- Null tensor constraint: Null tensors are supported. The output is a null tensor of the broadcast shape. No computation is performed and no error is reported.
+- Non-contiguous tensor constraint: self, other, and out all support [non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md).
+- Value range and overflow constraint: A stable algorithm based on the larger magnitude is adopted to avoid premature overflow or underflow caused by squaring during computation. The output is inf only when the mathematical result itself exceeds the representable range of the output dtype.
+- Special value constraint: The output is always non-negative. The output semantics for each combination of input values are as follows:
 
-  | self | other | output out | Description |
+  | self | other | Output out | Description |
   |----|----|-------|------|
-  | 0 / ±0 | 0 / ±0 | +0 | When both inputs are zero, positive zero is output, including the case where both inputs are signed zeros. |
-  | ±0 | non-zero value (including ±inf) | abs(other) | Degenerates to the absolute value of the other input. |
-  | non-zero value (including ±inf) | ±0 | abs(self) | Degenerates to the absolute value of the other input. |
-  | ±inf | any value (including NaN) | +inf | inf takes precedence over NaN; inf is still output when the other input is NaN. |
-  | NaN | finite value | NaN | NaN propagates to the output when no inf input is present. |
-  | finite value | finite value | sqrt(self^2 + other^2) | Computed using the stable algorithm, and the result is always ≥ 0. |
+  | 0 / ±0 | 0 / ±0 | +0 | When both inputs are zero, the output is positive zero, including the case where both inputs are signed zeros. |
+  | ±0 | Non-zero value (including ±inf) | abs(other) | Degenerates to the absolute value of the other input. |
+  | Non-zero value (including ±inf) | ±0 | abs(self) | Degenerates to the absolute value of the other input. |
+  | ±inf | Any value (including NaN) | +inf | inf takes precedence over NaN. The output is still inf when the other input is NaN. |
+  | NaN | Finite value | NaN | NaN propagates to the output when there is no inf input. |
+  | Finite value | Finite value | sqrt(self^2 + other^2) | Computed by the stable algorithm. The result is always ≥ 0. |
 
-- Precision constraint: For FLOAT16 and BFLOAT16 inputs, the computation is performed in FLOAT32 in the Kernel and then converted back to the original dtype.
+- Precision constraint: FLOAT16 and BFLOAT16 inputs are computed as FLOAT32 in the kernel and then converted back to the original dtype.
 
 ## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-For the complete compilable and runnable sample, see the `examples/test_aclnn_hypot.cpp` file in the operator directory. The core code is as follows:
+For a complete compilable and runnable example, see the operator directory `examples/test_aclnn_hypot.cpp`. The core code is as follows:
 
 ```Cpp
 /**

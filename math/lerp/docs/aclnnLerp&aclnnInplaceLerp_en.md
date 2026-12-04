@@ -163,6 +163,8 @@ aclnnStatus aclnnInplaceLerp(
     </tr>
   </tbody></table>
 
+  - When any of self, end, weight, and out is a non-contiguous tensor, the number of dimensions of self, end, and weight cannot exceed 8. Otherwise, ACLNN_ERR_PARAM_INVALID (161002) is returned. When all tensors are contiguous, this dimension check allows more than 8 dimensions; a warning is printed when self exceeds 8 dimensions.
+
   <!-- npu="910,310p" id7 -->
   - <term>Atlas inference products</term>, <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
   <!-- end id7 -->
@@ -191,8 +193,8 @@ aclnnStatus aclnnInplaceLerp(
       <td>self, end, weight, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>The data types of self, end, weight, and out are not within the supported range.</td>
     </tr>
     <tr>
@@ -203,6 +205,9 @@ aclnnStatus aclnnInplaceLerp(
     </tr>
     <tr>
       <td>The shape of self, end, and weight after broadcast is inconsistent with the shape of out.</td>
+    </tr>
+    <tr>
+      <td>Any of self, end, weight, and out is a non-contiguous tensor, and any of self, end, and weight exceeds 8 dimensions.</td>
     </tr>
   </tbody>
   </table>
@@ -356,8 +361,8 @@ aclnnStatus aclnnInplaceLerp(
       <td>selfRef, end, and weight are null pointers.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>The data types of selfRef, end, and weight are out of the supported range.</td>
     </tr>
     <tr>
@@ -368,6 +373,9 @@ aclnnStatus aclnnInplaceLerp(
     </tr>
     <tr>
       <td>The shape after broadcasting selfRef, end, and weight is inconsistent with the shape of selfRef.</td>
+    </tr>
+    <tr>
+      <td>Any of selfRef, end, and weight is a non-contiguous tensor, and any of them exceeds 8 dimensions.</td>
     </tr>
   </tbody>
   </table>

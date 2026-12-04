@@ -1,6 +1,6 @@
 # aclnnConstantPadNd
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:23:02.426Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:39:41.218Z pushedAt=2026-11-25T07:56:49.765Z nl=2 -->
 
 ## Applicable Products
 
@@ -55,7 +55,7 @@
     $
 
   - Example 1:
-    (When the pad array length equals twice the number of self dimensions)
+    (Case where the pad array length equals twice the dimension of self)
 
     $$
     \begin{aligned}
@@ -67,7 +67,7 @@
     $$
 
   - Example 2:
-    (When the length of the pad array is less than twice the number of self dimensions)
+    (Case where the pad array length is less than twice the dimension of self)
 
     $$
     \begin{aligned}
@@ -78,9 +78,9 @@
     \end{aligned}
     $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnConstantPadNdGetWorkspaceSize" to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call "aclnnConstantPadNd" to perform the computation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnConstantPadNdGetWorkspaceSize" to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call "aclnnConstantPadNd" to execute the computation.
 
 ```cpp
   aclnnStatus aclnnConstantPadNdGetWorkspaceSize(
@@ -119,10 +119,10 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
       <th>Input/Output</th>
       <th>Description</th>
       <th>Instruction</th>
-      <th>data type</th>
-      <th>data format</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
       <th>Dimension (shape)</th>
-      <th>non-contiguous tensor</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
@@ -138,8 +138,8 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>pad (aclIntArray*)</td>
       <td>Input</td>
-      <td>Dimensions to be padded on each axis of the input.</td>
-      <td>The array length must be even and cannot exceed two dimensions of self.</td>
+      <td>Dimensions to be padded for each axis in the input.</td>
+      <td>The array length must be even and cannot exceed twice the dimension of self.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -148,8 +148,8 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>value (aclScalar*)</td>
       <td>Input</td>
-      <td>Padding value for the padded parts.</td>
-      <td>-</td>
+      <td>Padding value of the padded part.</td>
+      <td>Converted to the self type before padding. The conversion may be lossy.</td>
       <td>FLOAT, FLOAT16, INT32, INT64, INT16, INT8, UINT8, UINT16, UINT32, UINT64, BOOL, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT6_E3M2, FLOAT6_E2M3, FLOAT4_E2M1, FLOAT4_E1M2.</td>
       <td>-</td>
       <td>-</td>
@@ -159,16 +159,16 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>Padded output result.</td>
-      <td>Same as self</td>
+      <td>Output result after padding.</td>
+      <td>Consistent with self.</td>
       <td>ND</td>
-      <td>Same dimensions as self.</td>
+      <td>The dimension is consistent with self.</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be applied for on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -178,7 +178,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor that contains the computation flow of the operator.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -188,10 +188,10 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: data types BFLOAT16, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, and FLOAT4_E1M2 are not supported.
+  - <term>Atlas training products</term> and <term>Atlas inference products</term>: the following data types are not supported: BFLOAT16, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, and FLOAT4_E1M2.
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
-  - <term>Atlas A3 products</term> and <term>Atlas A2 products</term>: data types HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, and FLOAT4_E1M2 are not supported.
+  - <term>Atlas A3 products</term> and <term>Atlas A2 products</term>: the following data types are not supported: HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, and FLOAT4_E1M2.
   <!-- end id8 -->
   - For CANN 9.0.0, when the data type of self is HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, or FLOAT8_E8M0, only the case where all bits of value are 0 is supported.
 
@@ -216,41 +216,38 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>self, pad, value, or out is a null pointer.</td>
+        <td>The passed self, pad, value, or out is a null pointer.</td>
       </tr>
       <tr>
         <td>ACLNN_ERR_INNER_NULLPTR</td>
         <td>561103</td>
-        <td>Operator execution or variable initialization fails.</td>
+        <td>The operator execution failed or variable initialization failed.</td>
       </tr>
       <tr>
-        <td rowspan="10">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="10">161002</td>
-        <td>The data types of self, value, or out are not within the supported range.</td>
+        <td rowspan="9">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="9">161002</td>
+        <td>The data type of self, value, or out is not in the supported range.</td>
       </tr>
       <tr>
-        <td>The data types of self and out are inconsistent.</td>
+        <td>The data type of self is inconsistent with that of out.</td>
       </tr>
       <tr>
-        <td>The data types of self and value do not meet the data type deduction rules.</td>
+        <td>The shape inferred from the shape of self and pad is inconsistent with the shape of out.</td>
       </tr>
       <tr>
-        <td>The shape derived from the shape of self and the input pad is inconsistent with the shape of out.</td>
-      </tr>
-      <tr>
-        <td>The number of elements in pad is not even, or the number of pad elements exceeds twice the number of dimensions of self.</td>
+        <td>The elements in pad are not even or exceed twice the dimension of self.</td>
       </tr>
       <tr>
         <td>The dimension of self or out is greater than 8.</td>
       </tr>
       <tr>
-        <td>Each value in pad must not make the shape of out less than 0. If pad contains positive numbers, the shape of out must not contain 0.</td>
+        <td>Each value in pad cannot make the shape of out less than 0. If pad contains a positive number, the shape of out cannot contain 0.</td>
       </tr>
       <tr>
         <td>When the data format of self is not ND, the data format of out is inconsistent with that of self.</td>
       </tr>
       <tr>
-        <td>When the data type of self is HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, or FLOAT4_E1M2, elements in pad are negative.</td>
+        <td>When the data type of self is HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, or FLOAT4_E1M2, the elements in pad are negative.</td>
       </tr>
       <tr>
         <td>For CANN 9.0.0, when the data type of self is HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, or FLOAT8_E8M0, value is not 0.</td>
@@ -276,22 +273,22 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>The workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>The workspace size allocated on the Device, obtained by the first-phase API aclnnConstantPadNdGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnConstantPadNdGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, which contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -305,11 +302,11 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 - Deterministic computation:
   - aclnnConstantPadNd defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <inttypes.h>
 #include <vector>
@@ -337,7 +334,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -351,16 +348,16 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate memory on the device side.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy data from the host side to the device side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
-  for (int64_t i = static_cast<int64_t>(shape.size()) - 2; i >= 0; i--) {
+  for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
@@ -371,14 +368,14 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize the device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize them based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {3, 3};
   std::vector<int64_t> outShape = {5, 5};
   void* selfDeviceAddr = nullptr;
@@ -404,13 +401,13 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnConstantPadNd.
   ret = aclnnConstantPadNdGetWorkspaceSize(self, pad, value, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnConstantPadNdGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -420,11 +417,11 @@ int main() {
   ret = aclnnConstantPadNd(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnConstantPadNd failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to host memory. Modify it according to the specific API definition.
+  // 5. Obtain the output value. Copy the result from the device side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -434,13 +431,13 @@ int main() {
     LOG_PRINT("result[%" PRId64 "] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor and aclScalar. Modify it according to the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyIntArray(pad);
   aclDestroyScalar(value);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify it according to the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

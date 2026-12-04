@@ -1,6 +1,6 @@
 # aclnnTransformBiasRescaleQkv
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:30:34.430Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:48:25.769Z pushedAt=2026-11-25T07:56:49.874Z nl=2 -->
 
 ## Applicable Products
 
@@ -54,11 +54,11 @@
   - dim_per_head is the dimension of each attention head.
   - q<sub>o</sub>, k<sub>o</sub>, and v<sub>o</sub> are the output elements of the query, key, and value vectors, respectively.
   - q<sub>i</sub>, k<sub>i</sub>, and v<sub>i</sub> are the input elements of the query, key, and value vectors, respectively.
-  - q<sub>bias</sub>, k<sub>bias</sub>, and v<sub>bias</sub> are the input element biases of the query, key, and value vectors, respectively.
+  - q<sub>bias</sub>, k<sub>bias</sub>, and v<sub>bias</sub> are the bias elements of the query, key, and value vectors, respectively.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnTransformBiasRescaleQkvGetWorkspaceSize" API to obtain the input parameters and calculate the workspace size required by the computation flow, and then call the "aclnnTransformBiasRescaleQkv" API to perform the computation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnTransformBiasRescaleQkvGetWorkspaceSize" API to obtain the input parameters and compute the required workspace size according to the computation flow. Then call the "aclnnTransformBiasRescaleQkv" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnTransformBiasRescaleQkvGetWorkspaceSize(
@@ -110,17 +110,17 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <td>qkv (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor, which is q<sub>i</sub>, k<sub>i</sub>, and v<sub>i</sub> in the formula.</td>
-      <td>3D tensor with shape {B,T,3 * num_heads * dim_per_head}. B is the batch size, T is the sequence length, num_heads is the number of attention heads, and dim_per_head is the dimension of each attention head.</td>
+      <td>A three-dimensional tensor with shape {B,T,3 * num_heads * dim_per_head}. B is the batch size, T is the sequence length, num_heads is the number of attention heads, and dim_per_head is the dimension for each attention head.</td>
       <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>3</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>qkvBias(aclTensor*)</td>
+      <td>qkvBias (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor, which is q<sub>bias</sub>, k<sub>bias</sub>, and v<sub>bias</sub> in the formula.</td>
-      <td><ul><li>Shape: {3 * num_heads * dim_per_head} 1D tensor.</li><li>Empty tensors are not supported.</li></ul></td>
+      <td><ul><li>A one-dimensional tensor with shape {3 * num_heads * dim_per_head}.</li><li>Empty tensors are not supported.</li></ul></td>
       <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>1</td>
@@ -129,8 +129,8 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
     <tr>
       <td>numHeads (int64_t)</td>
       <td>Input</td>
-      <td>Number of input heads.</td>
-      <td>The value must be greater than 0.</td>
+      <td>Input number of heads.</td>
+      <td>The value is greater than 0, which is num_heads in the shape of qkv and qkvBias.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -139,37 +139,37 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
      <tr>
       <td>qOut (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor, q<sub>o</sub> in the formula.</td>
-      <td>A 4D tensor with shape {B,num_heads,T,dim_per_head}.</td>
+      <td>Output tensor, which is q<sub>o</sub> in the formula.</td>
+      <td>A four-dimensional tensor with shape {B,num_heads,T,dim_per_head}.</td>
       <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>4</td>
-      <td>√</td>
+      <td>×</td>
     </tr>
     <tr>
       <td>kOut (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor, k<sub>o</sub> in the formula.</td>
-      <td>4D tensor with shape {B,num_heads,T,dim_per_head}.</td>
+      <td>Output tensor, which is k<sub>o</sub> in the formula.</td>
+      <td>A four-dimensional tensor with shape {B,num_heads,T,dim_per_head}.</td>
       <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>4</td>
-      <td>√</td>
+      <td>×</td>
     </tr>
     <tr>
       <td>vOut (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor, v<sub>o</sub> in the formula.</td>
-      <td>4D tensor with shape {B,num_heads,T,dim_per_head}.</td>
+      <td>Output tensor, which is v<sub>o</sub> in the formula.</td>
+      <td>A four-dimensional tensor with shape {B,num_heads,T,dim_per_head}.</td>
       <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>4</td>
-      <td>√</td>
+      <td>×</td>
     </tr>
       <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be applied on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -179,7 +179,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -211,12 +211,32 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input or output is a null pointer.</td>
+      <td>The input and output passed in are null pointers.</td>
     </tr>
     <tr>
-      <td rowspan="1">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="1">161002</td>
-      <td><ul><li>The data type or data format of qkv or qkvBias is not supported.</li><li>The data types of qkv and qkvBias are different.</li><li>The shapes of qkv and qkvBias do not meet the requirements described in Parameters.</li></ul></td>
+      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="2">161002</td>
+      <td>The data type and data format of qkv and qkvBias are not in the supported range.</td>
+    </tr>
+    <tr>
+      <td>The data types of qkv and qkvBias are inconsistent.</td>
+    </tr>
+    <tr>
+      <td rowspan="5">ACLNN_ERR_INNER_TILING_ERROR</td>
+      <td rowspan="5">561002</td>
+      <td>The shapes of qkv and qkvBias do not meet the requirements in Parameters (for example, the dimension of qkv is not 3, or the dimension of qkvBias is not 1).</td>
+    </tr>
+    <tr>
+      <td>numHeads is less than or equal to 0.</td>
+    </tr>
+    <tr>
+      <td>The size of the last dimension of qkv cannot be divided by 3.</td>
+    </tr>
+    <tr>
+      <td>The size of the last dimension of qkv divided by 3 cannot be divided by numHeads.</td>
+    </tr>
+    <tr>
+      <td>The number of elements in qkvBias is not equal to 3 * numHeads * dim_per_head.</td>
     </tr>
   </tbody></table>
 
@@ -239,22 +259,22 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address applied on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device. The value is obtained by the first-phase API aclnnTransformBiasRescaleQkvGetWorkspaceSize.</td>
+      <td>Workspace size applied on the Device side, obtained by the first-phase API aclnnTransformBiasRescaleQkvGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator computation process.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream where the task is executed.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -265,227 +285,228 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
 
 ## Constraints
 
-- deterministic computation:
+- Deterministic computation:
   - aclnnTransformBiasRescaleQkv defaults to a deterministic implementation.
 
 - The data types of the input qkv and qkvBias must be consistent with those of the output qOut, kOut, and vOut.
 - If the input is NaN, the output is also NaN. If the input is Inf, the output is also Inf.
 - If the input is -Inf, the output is also -Inf.
+- The shape of qkv must be three-dimensional {B, T, 3 \* numHeads \* dim_per_head}. The size of the last dimension must be divisible by 3, and after division by 3 it must be divisible by numHeads. The shape of qkvBias must be one-dimensional {3 \* numHeads \* dim_per_head}.
+- The value of numHeads must be greater than 0.
 
-## Example
+## Examples
 
-The sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
+#include <memory>
+#include <type_traits>
 #include <vector>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_transform_bias_rescale_qkv.h"
 
 #define CHECK_RET(cond, return_expr) \
-  do {                               \
-    if (!(cond)) {                   \
-      return_expr;                   \
-    }                                \
-  } while (0)
+    do {                             \
+        if (!(cond)) {               \
+            return_expr;             \
+        }                            \
+    } while (0)
 
-#define LOG_PRINT(message, ...)     \
-  do {                              \
-    printf(message, ##__VA_ARGS__); \
-  } while (0)
+#define LOG_PRINT(message, ...)         \
+    do {                                \
+        printf(message, ##__VA_ARGS__); \
+    } while (0)
 
-int64_t GetShapeSize(const std::vector<int64_t>& shape) {
-  int64_t shapeSize = 1;
-  for (auto i : shape) {
-    shapeSize *= i;
-  }
-  return shapeSize;
+int64_t GetShapeSize(const std::vector<int64_t>& shape)
+{
+    int64_t shapeSize = 1;
+    for (auto i : shape) {
+        shapeSize *= i;
+    }
+    return shapeSize;
 }
 
-void PrintOutResult(std::vector<int64_t> &shape, void** deviceAddr) {
-  auto size = GetShapeSize(shape);
-  std::vector<float> resultData(size, 0);
-  auto ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]),
-                         *deviceAddr, size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
-  for (int64_t i = 0; i < size; i++) {
-    LOG_PRINT("outPut result[%ld] is: %f\n", i, resultData[i]);
-  }
+using StreamPtr = std::unique_ptr<std::remove_pointer<aclrtStream>::type, decltype(&aclrtDestroyStream)>;
+using DeviceMemPtr = std::unique_ptr<void, decltype(&aclrtFree)>;
+using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
+
+void PrintOutResult(std::vector<int64_t>& shape, DeviceMemPtr& deviceAddr)
+{
+    auto size = GetShapeSize(shape);
+    std::vector<float> resultData(size, 0);
+    auto ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), deviceAddr.get(),
+                           size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
+    for (int64_t i = 0; i < size; i++) {
+        LOG_PRINT("outPut result[%ld] is: %f\n", i, resultData[i]);
+    }
 }
 
-void PrintInResult(std::vector<int64_t> &shape, void** deviceAddr) {
-  auto size = GetShapeSize(shape);
-  std::vector<float> resultData(size, 0);
-  auto ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]),
-                         *deviceAddr, size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
-  for (int64_t i = 0; i < size; i++) {
-    LOG_PRINT("input[%ld] is: %f\n", i, resultData[i]);
-  }
+void PrintInResult(std::vector<int64_t>& shape, DeviceMemPtr& deviceAddr)
+{
+    auto size = GetShapeSize(shape);
+    std::vector<float> resultData(size, 0);
+    auto ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), deviceAddr.get(),
+                           size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
+    for (int64_t i = 0; i < size; i++) {
+        LOG_PRINT("input[%ld] is: %f\n", i, resultData[i]);
+    }
 }
 
-int Init(int32_t deviceId, aclrtStream* stream) {
-  // (Fixed writing) Initialize.
-  auto ret = aclInit(nullptr);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
-  ret = aclrtSetDevice(deviceId);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
-  ret = aclrtCreateStream(stream);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
-  return 0;
+int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet)
+{
+    // (Fixed writing) Initialize.
+    auto ret = aclInit(nullptr);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
+    initialized = true;
+    ret = aclrtSetDevice(deviceId);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
+    deviceSet = true;
+    aclrtStream rawStream = nullptr;
+    ret = aclrtCreateStream(&rawStream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
+    stream.reset(rawStream);
+    return 0;
 }
 
 template <typename T>
-int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
-                    aclDataType dataType, aclTensor** tensor) {
-  auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
-  auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy the data on the host to the memory on the device.
-  ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
+int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, aclDataType dataType,
+                    DeviceMemPtr& deviceAddr, TensorPtr& tensor)
+{
+    auto size = GetShapeSize(shape) * sizeof(T);
+    void* rawDeviceAddr = nullptr;
+    // Call aclrtMalloc to allocate memory on the device.
+    auto ret = aclrtMalloc(&rawDeviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
+    deviceAddr.reset(rawDeviceAddr);
+    // Call aclrtMemcpy to copy the data on the host to the memory on the device.
+    ret = aclrtMemcpy(deviceAddr.get(), size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
-  std::vector<int64_t> strides(shape.size(), 1);
-  for (int64_t i = shape.size() - 2; i >= 0; i--) {
-    strides[i] = shape[i + 1] * strides[i + 1];
-  }
+    // Compute the strides of the contiguous tensor.
+    std::vector<int64_t> strides(shape.size(), 1);
+    for (int64_t i = shape.size() - 2; i >= 0; i--) {
+        strides[i] = shape[i + 1] * strides[i + 1];
+    }
 
-  // Call aclCreateTensor to create an aclTensor.
-  *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
-                            shape.data(), shape.size(), *deviceAddr);
-  return 0;
+    // Call aclCreateTensor to create an aclTensor.
+    aclTensor* rawTensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0,
+                                           aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), deviceAddr.get());
+    CHECK_RET(rawTensor != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
+    tensor.reset(rawTensor);
+    return 0;
 }
 
-int main() {
-// 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-// Fill in deviceId based on the actual device.
-int32_t deviceId = 0;
-aclrtStream stream;
-auto ret = Init(deviceId, &stream);
-CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
+int main()
+{
+    // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
+    // Fill in deviceId according to your actual device.
+    int32_t deviceId = 0;
+    bool initialized = false;
+    bool deviceSet = false;
+    std::shared_ptr<void> aclGuard(nullptr, [&](void*) {
+        if (deviceSet) {
+            aclrtResetDevice(deviceId);
+        }
+        if (initialized) {
+            aclFinalize();
+        }
+    });
+    StreamPtr stream(nullptr, &aclrtDestroyStream);
+    auto ret = Init(deviceId, stream, initialized, deviceSet);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-// 2. Construct the input and output as required by the API.
-// qkv
-int64_t B = 3;
-int64_t T = 4;
-int64_t n = 3;
-int64_t d = 16;
-std::vector<int64_t> qkvShape = {B, T, 3 * n * d};
-int qkvCount = B * T * 3 * n * d;
-std::vector<float> qkvHostData(qkvCount, 1);
+    // 2. Construct the input and output. Customize the construction according to the API.
+    // qkv
+    int64_t B = 3;
+    int64_t T = 4;
+    int64_t n = 3;
+    int64_t d = 16;
+    std::vector<int64_t> qkvShape = {B, T, 3 * n * d};
+    int qkvCount = B * T * 3 * n * d;
+    std::vector<float> qkvHostData(qkvCount, 1);
 
-for (int i = 0; i < qkvCount; ++i) {
-    qkvHostData[i] = i * 1.0;
-}
+    for (int i = 0; i < qkvCount; ++i) {
+        qkvHostData[i] = i * 1.0;
+    }
 
-void* qkvDeviceAddr = nullptr;
-aclTensor* qkv = nullptr;
-// Create the input aclTensor.
-ret = CreateAclTensor(qkvHostData, qkvShape, &qkvDeviceAddr, aclDataType::ACL_FLOAT, &qkv);
-CHECK_RET(ret == ACL_SUCCESS, return ret);
+    DeviceMemPtr qkvDeviceAddr(nullptr, &aclrtFree);
+    TensorPtr qkv(nullptr, &aclDestroyTensor);
+    // Create the input aclTensor.
+    ret = CreateAclTensor(qkvHostData, qkvShape, aclDataType::ACL_FLOAT, qkvDeviceAddr, qkv);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-// qkvBias
-std::vector<int64_t> qkvBiasShape = {3 * n * d};
-std::vector<float> qkvBiasHostData(3 * n * d, 0.5);
+    // qkvBias
+    std::vector<int64_t> qkvBiasShape = {3 * n * d};
+    std::vector<float> qkvBiasHostData(3 * n * d, 0.5);
 
-void* qkvBiasDeviceAddr = nullptr;
-aclTensor* qkvBias = nullptr;
-// Create the input aclTensor.
-ret = CreateAclTensor(qkvBiasHostData, qkvBiasShape, &qkvBiasDeviceAddr, aclDataType::ACL_FLOAT, &qkvBias);
-CHECK_RET(ret == ACL_SUCCESS, return ret);
+    DeviceMemPtr qkvBiasDeviceAddr(nullptr, &aclrtFree);
+    TensorPtr qkvBias(nullptr, &aclDestroyTensor);
+    // Create the input aclTensor.
+    ret = CreateAclTensor(qkvBiasHostData, qkvBiasShape, aclDataType::ACL_FLOAT, qkvBiasDeviceAddr, qkvBias);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-std::vector<int64_t> outShape = {B, n, T, d};
-std::vector<float> outHostData(qkvCount / 3, 1);
-aclTensor* outQ = nullptr;
-aclTensor* outK = nullptr;
-aclTensor* outV = nullptr;
-void* outQDeviceAddr = nullptr;
-void* outKDeviceAddr = nullptr;
-void* outVDeviceAddr = nullptr;
+    std::vector<int64_t> outShape = {B, n, T, d};
+    std::vector<float> outHostData(qkvCount / 3, 1);
+    TensorPtr outQ(nullptr, &aclDestroyTensor);
+    TensorPtr outK(nullptr, &aclDestroyTensor);
+    TensorPtr outV(nullptr, &aclDestroyTensor);
+    DeviceMemPtr outQDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr outKDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr outVDeviceAddr(nullptr, &aclrtFree);
 
-// Create the out aclTensor.
-ret = CreateAclTensor(outHostData, outShape, &outQDeviceAddr, aclDataType::ACL_FLOAT, &outQ);
-ret = CreateAclTensor(outHostData, outShape, &outKDeviceAddr, aclDataType::ACL_FLOAT, &outK);
-ret = CreateAclTensor(outHostData, outShape, &outVDeviceAddr, aclDataType::ACL_FLOAT, &outV);
+    // Create the output aclTensor.
+    ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_FLOAT, outQDeviceAddr, outQ);
+    ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_FLOAT, outKDeviceAddr, outK);
+    ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_FLOAT, outVDeviceAddr, outV);
 
-CHECK_RET(ret == ACL_SUCCESS, return ret);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-// 3. Call the CANN operator library API. Replace the API name with the actual one.
-uint64_t workspaceSize = 16 * 1024 * 1024;
-aclOpExecutor* executor;
+    // 3. Call the CANN operator library API. Modify it to the specific API name.
+    uint64_t workspaceSize = 16 * 1024 * 1024;
+    aclOpExecutor* executor;
 
-// LOG_PRINT("qkv input=====");
-// PrintInResult(qkvShape, &qkvDeviceAddr);
+    // LOG_PRINT("qkv input=====");
+    // PrintInResult(qkvShape, &qkvDeviceAddr);
 
-// LOG_PRINT("qkvBias input=====");
-// PrintInResult(qkvBiasShape, &qkvBiasDeviceAddr);
+    // LOG_PRINT("qkvBias input=====");
+    // PrintInResult(qkvBiasShape, &qkvBiasDeviceAddr);
 
-// Call the first-phase API of aclnnTransformBiasRescaleQkv.
-ret = aclnnTransformBiasRescaleQkvGetWorkspaceSize(
-qkv,
-qkvBias,
-n,
-outQ,
-outK,
-outV,
-&workspaceSize,
-&executor);
-CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransformBiasRescaleQkvGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    // Call the first-phase API of aclnnTransformBiasRescaleQkv.
+    ret = aclnnTransformBiasRescaleQkvGetWorkspaceSize(qkv.get(), qkvBias.get(), n, outQ.get(), outK.get(), outV.get(),
+                                                       &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransformBiasRescaleQkvGetWorkspaceSize failed. ERROR: %d\n", ret);
+              return ret);
 
-// Allocate device memory based on the workspaceSize calculated by the first-phase API.
-void* workspaceAddr = nullptr;
-if (workspaceSize > 0) {
-ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
-}
+    // Allocate device memory according to the workspaceSize computed by the first-phase API.
+    DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
+    if (workspaceSize > static_cast<uint64_t>(0)) {
+        void* rawWorkspaceAddr = nullptr;
+        ret = aclrtMalloc(&rawWorkspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
+        workspaceAddr.reset(rawWorkspaceAddr);
+    }
 
-// Call the second-phase API of aclnnTransformBiasRescaleQkv.
-ret = aclnnTransformBiasRescaleQkv(
-workspaceAddr,
-workspaceSize,
-executor,
-stream);
-CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransformBiasRescaleQkv failed. ERROR: %d\n", ret); return ret);
+    // Call the second-phase API of aclnnTransformBiasRescaleQkv.
+    ret = aclnnTransformBiasRescaleQkv(workspaceAddr.get(), workspaceSize, executor, stream.get());
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransformBiasRescaleQkv failed. ERROR: %d\n", ret); return ret);
 
-// 4. (boilerplate) Synchronize and wait for the task execution to complete.
-ret = aclrtSynchronizeStream(stream);
-CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
+    // 4. (Boilerplate) Synchronize and wait for the task execution to finish.
+    ret = aclrtSynchronizeStream(stream.get());
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-// 5.Obtain the values of the output, copy the result from device memory to host memory, and modify it based on the specific API definition.
-LOG_PRINT("q output=====");
-PrintOutResult(outShape, &outQDeviceAddr);
+    // 5. Obtain the output value and copy the result from the device memory to the host side. Modify it according to the API definition.
+    LOG_PRINT("q output=====");
+    PrintOutResult(outShape, outQDeviceAddr);
 
-LOG_PRINT("k output=====");
-PrintOutResult(outShape, &outKDeviceAddr);
+    LOG_PRINT("k output=====");
+    PrintOutResult(outShape, outKDeviceAddr);
 
+    LOG_PRINT("v output=====");
+    PrintOutResult(outShape, outVDeviceAddr);
 
-LOG_PRINT("v output=====");
-PrintOutResult(outShape, &outVDeviceAddr);
-
-// 6.Release aclTensor and modify it based on the specific API definition.
-aclDestroyTensor(qkv);
-aclDestroyTensor(qkvBias);
-aclDestroyTensor(outQ);
-aclDestroyTensor(outK);
-aclDestroyTensor(outV);
-
-// 7.Release device resources and modify it based on the specific API definition.
-aclrtFree(qkvDeviceAddr);
-aclrtFree(qkvBiasDeviceAddr);
-
-aclrtFree(outQDeviceAddr);
-aclrtFree(outKDeviceAddr);
-aclrtFree(outVDeviceAddr);
-
-if (workspaceSize > 0) {
-aclrtFree(workspaceAddr);
-}
-aclrtDestroyStream(stream);
-aclrtResetDevice(deviceId);
-aclFinalize();
-
-return 0;
+    return 0;
 }
 ```
