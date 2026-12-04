@@ -186,10 +186,10 @@ aclnnStatus aclnnGerGetWorkspaceSize(const aclTensor* self, const aclTensor* vec
                       l0op::Mul(selfNd, vec2Casted, uniqueExecutor.get());
     }
 
-    CHECK_RET(calcOut != nullptr, ACLNN_ERR_PARAM_NULLPTR);
+    CHECK_RET(calcOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     auto castOut = l0op::Cast(calcOut, out->GetDataType(), uniqueExecutor.get());
-    CHECK_RET(castOut != nullptr, ACLNN_ERR_PARAM_NULLPTR);
+    CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);

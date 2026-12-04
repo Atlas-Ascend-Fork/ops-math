@@ -118,13 +118,22 @@ bool GerTiling::IsCapable() { return true; }
 bool GerTiling::CheckShapes()
 {
     auto x1StorageShape = context_->GetInputShape(INPUT_IDX_X1);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, x1StorageShape);
+    if (x1StorageShape == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context_->GetNodeName(), "x1");
+        return false;
+    }
     gert::Shape x1Shape_ = EnsureNotScalar(x1StorageShape->GetStorageShape());
     auto x2StorageShape = context_->GetInputShape(INPUT_IDX_X2);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, x2StorageShape);
+    if (x2StorageShape == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context_->GetNodeName(), "x2");
+        return false;
+    }
     gert::Shape x2Shape_ = EnsureNotScalar(x2StorageShape->GetStorageShape());
     auto yStorageShape = context_->GetOutputShape(OUTPUT_IDX_Y);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, yStorageShape);
+    if (yStorageShape == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context_->GetNodeName(), "y");
+        return false;
+    }
     gert::Shape yShape_ = EnsureNotScalar(yStorageShape->GetStorageShape());
     // 校验空tensor
     if (x1Shape_.GetShapeSize() <= 0L || x2Shape_.GetShapeSize() <= 0L || yShape_.GetShapeSize() <= 0L) {
