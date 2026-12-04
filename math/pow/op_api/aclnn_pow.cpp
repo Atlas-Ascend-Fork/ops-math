@@ -28,6 +28,7 @@
 #include "opdev/platform.h"
 #include "opdev/op_log.h"
 #include <cmath>
+#include <cstring>
 
 using namespace op;
 #ifdef __cplusplus
@@ -43,6 +44,11 @@ const float NEGTIVE_ONE_EXP = -1.0;
 const float NEGTIVE_SQUARE_EXP = -2.0;
 
 constexpr float EXP_EPSILON = 1e-6f;
+
+static inline bool IsExactlyEqual(const double value, const double expected)
+{
+    return std::memcmp(&value, &expected, sizeof(double)) == 0;
+}
 
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_INT32,     op::DataType::DT_INT64,      op::DataType::DT_FLOAT16,
@@ -462,7 +468,9 @@ aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(const aclTensor* self, const ac
     CHECK_RET(selfCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     const aclTensor* powOut = nullptr;
-    bool canUseSquare = std::abs(exponent->ToFloat() - SQUARE_EXP) < EXP_EPSILON &&
+    bool isSquareExp = IsRegBase() ? IsExactlyEqual(exponent->ToDouble(), SQUARE_EXP) :
+                                     (std::abs(exponent->ToFloat() - SQUARE_EXP) < EXP_EPSILON);
+    bool canUseSquare = isSquareExp &&
                         (!IsRegBase() || (IsRegBase() && (selfCast->GetDataType() == op::DataType::DT_FLOAT ||
                                                           selfCast->GetDataType() == op::DataType::DT_BF16 ||
                                                           selfCast->GetDataType() == op::DataType::DT_FLOAT16 ||
@@ -612,7 +620,7 @@ aclnnStatus aclnnPowScalarTensorGetWorkspaceSize(const aclScalar* self, const ac
     }
 
     // fill(1) 分支
-    if (IsRegBase() && std::abs(self->ToFloat() - 1.0f) < EXP_EPSILON && !IsComplexType(exponent->GetDataType()) &&
+    if (IsRegBase() && IsExactlyEqual(self->ToDouble(), 1.0) && !IsComplexType(exponent->GetDataType()) &&
         !IsComplexType(out->GetDataType())) {
         CHECK_RET(BuildPowScalarTensorFillOne(out, uniqueExecutor.get()) == ACLNN_SUCCESS, ACLNN_ERR_INNER);
         *workspaceSize = uniqueExecutor->GetWorkspaceSize();
