@@ -8,56 +8,56 @@
 
   框架定义的一种用来管理和存储张量数据的结构（如向量、矩阵等多维度数据），可通过**aclCreateTensor**接口创建该对象。
 
-  ```bash
-  typedef struct aclTensor aclTensor
+  ```c
+  typedef struct aclTensor aclTensor;
   ```
 
 - **aclScalar**
 
   框架定义的一种用来管理和存储标量数据的结构（即单一的数值），可通过**aclCreateScalar**接口创建该对象。
 
-  ```bash
-  typedef struct aclScalar aclScalar
+  ```c
+  typedef struct aclScalar aclScalar;
   ```
 
 - **aclIntArray**
 
   框架定义的一种用来管理和存储整型数据的数组结构，可通过**aclCreateIntArray**接口创建该对象。
 
-  ```bash
-  typedef struct aclIntArray aclIntArray
+  ```c
+  typedef struct aclIntArray aclIntArray;
   ```
 
 - **aclFloatArray**
 
   框架定义的一种用来管理和存储float32型数据的数组结构，可通过**aclCreateFloatArray**接口创建该对象。
 
-  ```bash
-  typedef struct aclFloatArray aclFloatArray
+  ```c
+  typedef struct aclFloatArray aclFloatArray;
   ```
 
 - **aclBoolArray**
 
   框架定义的一种用来管理和存储布尔型数据的数组结构，可通过**aclCreateBoolArray**接口创建该对象。
 
-  ```bash
-  typedef struct aclBoolArray aclBoolArray
+  ```c
+  typedef struct aclBoolArray aclBoolArray;
   ```
 
 - **aclTensorList**
 
   框架定义的一种用来管理和存储多个张量数据的数组结构，可通过**aclCreateTensorList**接口创建该对象。
 
-  ```bash
-  typedef struct aclTensorList aclTensorList
+  ```c
+  typedef struct aclTensorList aclTensorList;
   ```
 
 - **aclScalarList**
 
   框架定义的一种用来管理和存储标量数据的数组结构，可通过**aclCreateScalarList**接口创建该对象。
 
-  ```bash
-  typedef struct aclScalarList aclScalarList
+  ```c
+  typedef struct aclScalarList aclScalarList;
   ```
 
 - **aclOpExecutor**
@@ -66,14 +66,14 @@
 
   通常调用算子一阶段接口aclxxXxxGetWorkspaceSize时，框架会自动创建aclOpExecutor；调用二阶段接口aclxxXxx后会自动释放该对象。
 
-  ```bash
-  typedef struct aclOpExecutor aclOpExecutor
+  ```c
+  typedef struct aclOpExecutor aclOpExecutor;
   ```
 
 - **aclrtStream**
 
   框架定义的一种流处理数据结构，用来管理和维护一些异步操作的执行顺序。
 
-  ```bash
-  typedef void *aclrtStream
+  ```c
+  typedef void *aclrtStream;
   ```
