@@ -20,6 +20,8 @@
 #ifndef TRANSPOSE_BASE_H
 #define TRANSPOSE_BASE_H
 
+#include <type_traits>
+
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
 #include "op_kernel/math_util.h"
@@ -27,6 +29,21 @@
 
 namespace Transpose {
 using namespace AscendC;
+
+/**
+ * @brief 按元素字节宽度把 DTYPE 归一化为同宽整型
+ *
+ * Transpose 各策略模板只按字节搬运、只关心元素宽度，不感知数值语义。但 2D SIMT 策略内部用
+ * make_char4/make_short4/make_int4 打包写入，这些接口形参为整型：若模板参数直接是
+ * fp16/bf16/fp32/fp8 等非整型，会做数值 cast 破坏位模式。因此所有入口在实例化策略前统一
+ * 归一化为同宽整型（含 HIF4/FP4 等 1 字节打包类型归入 int8_t）。
+ */
+template <typename T>
+using TransposeByteType = std::conditional_t<
+    sizeof(T) == sizeof(int8_t), int8_t,
+    std::conditional_t<sizeof(T) == sizeof(int16_t), int16_t,
+                       std::conditional_t<sizeof(T) == sizeof(int32_t), int32_t,
+                                          std::conditional_t<sizeof(T) == sizeof(int64_t), int64_t, int8_t>>>>;
 
 /* 以下常量定义了 Transpose Kernel 侧的核心约束参数 */
 constexpr int64_t BLOCK_SIZE_BYTE = Ops::Base::GetUbBlockSize(); // 硬件 Block 大小

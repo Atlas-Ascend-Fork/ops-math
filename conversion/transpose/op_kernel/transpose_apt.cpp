@@ -54,12 +54,7 @@ using namespace Transpose;
 
 // 按输入元素的字节宽度归一化模板参数：策略模板只按字节搬运，不感知具体数值类型。
 // HIF4/FP4 为 1 字节打包类型，归入 int8_t；其它非 1/2/4/8 字节类型同样按 int8_t 兜底。
-static constexpr auto X_DTYPE_SIZE_ = sizeof(DTYPE_X);
-using DTYPE_X_ = std::conditional_t<
-    X_DTYPE_SIZE_ == sizeof(int8_t), int8_t,
-    std::conditional_t<X_DTYPE_SIZE_ == sizeof(int16_t), int16_t,
-                       std::conditional_t<X_DTYPE_SIZE_ == sizeof(int32_t), int32_t,
-                                          std::conditional_t<X_DTYPE_SIZE_ == sizeof(int64_t), int64_t, int8_t>>>>;
+using DTYPE_X_ = TransposeByteType<DTYPE_X>;
 
 /**
  * @brief TENSOR_MOVE(10000) 策略的 Process 函数

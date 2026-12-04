@@ -25,6 +25,8 @@
 #ifndef TRANSPOSE_SMALL_SHAPE_2D_H
 #define TRANSPOSE_SMALL_SHAPE_2D_H
 
+#include <type_traits>
+
 #include "transpose_base.h"
 #include "simt_api/asc_simt.h"
 
@@ -39,7 +41,7 @@ constexpr uint32_t BUFFER_NUM = 2;    ///< 双缓冲
 /**
  * @brief 一个 chunk 的 4x4 直接 gather 转置（4 线程/子块，无 shfl）
  *
- * @tparam T 元素类型
+ * @tparam T 元素类型，必须是已归一化的同宽整型（见 TransposeByteType），且为 1/2/4/8 字节
  *
  * dim3: x=g(0..3)，y=bc(0..SUB_AXIS-1)，z=br(0..zDim-1)。
  */
@@ -48,6 +50,13 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(SmallShape2D::MAX_THREAD) inline void Transp
     __ubuf__ T* xBase, __ubuf__ T* yBase, uint32_t tileCnt, uint32_t inPitch, uint32_t outPitch, uint32_t tileBase,
     uint32_t cols, uint32_t actRows)
 {
+    // 本 VF 依赖 make_char4/make_short4/make_int4 做位级打包，形参为整型：必须由入口先归一化为
+    // 同宽整型，否则浮点 DTYPE 会被数值 cast 导致精度失败。此处用 static_assert 兜底。
+    static_assert(std::is_integral_v<T>,
+                  "TransposeSmallShape2DVF requires an integral element type normalized by TransposeByteType.");
+    static_assert(sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8,
+                  "TransposeSmallShape2DVF only supports 1/2/4/8-byte element types.");
+
     constexpr uint32_t TILE = 128 / sizeof(T);
     constexpr uint32_t SUB_AXIS = TILE / 4;
 
@@ -73,6 +82,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(SmallShape2D::MAX_THREAD) inline void Transp
         __ubuf__ T* src = xBase + 4u * br * inPitch + colBase;
         __ubuf__ T* dst = yBase + colBase * outPitch + 4u * br;
         for (uint32_t tile = 0; tile < tileCnt && (colBase + tile * TILE) < colLimit; ++tile) {
+            // 模板参数已由入口归一化为同宽整型（见 TransposeByteType），此处 make_*4 不会引入数值 cast。
             T v0 = src[0];
             T v1 = src[inPitch];
             T v2 = src[2u * inPitch];
