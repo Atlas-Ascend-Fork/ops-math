@@ -134,7 +134,7 @@ aclnnStatus aclnnRepeat(
       <td>repeats（aclIntArray*）</td>
       <td>输入</td>
       <td>-</td>
-      <td>表示沿每个维度重复输入Tensor的次数，参数个数不大于8。<br>当前不支持对超过4个维度同时做repeat的场景，详细约束请见约束说明。</td>
+      <td>表示沿每个维度重复输入Tensor的次数，参数个数不大于8。详细约束请见约束说明。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -203,9 +203,9 @@ aclnnStatus aclnnRepeat(
       <td>传入的self或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
-      <td>self和out的数据类型和数据格式不在支持的范围内。</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
+      <td>self和out的数据类型不在支持的范围内。</td>
     </tr>
     <tr>
       <td>self和out的type不匹配。</td>
@@ -223,12 +223,12 @@ aclnnStatus aclnnRepeat(
       <td>repeats的参数个数超过8。</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_INNER_NULLPTR</td>
-      <td rowspan="2">561103</td>
-      <td>Kernel执行失败，中间结果为null。</td>
+      <td>repeats中非1数据的个数超过约束说明中的限制。</td>
     </tr>
     <tr>
-      <td>同时对超过4个维度做repeat。</td>
+      <td>ACLNN_ERR_INNER_NULLPTR</td>
+      <td>561103</td>
+      <td>Kernel执行失败，中间结果为null。</td>
     </tr>
   </tbody>
   </table>
@@ -281,20 +281,28 @@ aclnnStatus aclnnRepeat(
 - 确定性计算：
   - aclnnRepeat默认确定性实现。
 
-repeat功能内部Broadcast的Kernel有最大8维度的限制，暂不支持扩展维度后超过8维的场景，详细如下：
+<!-- npu="A3,910b" id9 -->
+- <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：self和out均为非空Tensor且repeats中不含0时，需满足以下约束：
+
   限制1.当需要对第一根轴进行repeat时，最大支持同时对4个维度进行repeat操作（即repeats的参数非1数据个数不超过4）。
 
   ```text
-   x.repeat(2, 3, 4, 5, 6)  # 不支持，校验报错，第一根轴repeat为2，同时5个非1repeat参数
-   x.repeat(2, 3, 1, 5, 6)  # 支持，第一根轴repeat为2，同时4个非1repeat参数
+   x.repeat(2, 3, 4, 5, 6)  # 不支持，校验报错，第一根轴repeat为2，同时5个非1 repeat参数
+   x.repeat(2, 3, 1, 5, 6)  # 支持，第一根轴repeat为2，同时4个非1 repeat参数
   ```
 
   限制2.当不需要对第一根轴进行repeat时，最大支持同时对3个维度进行repeat操作（即repeats的参数非1数据个数不超过3）。
 
   ```text
-   x.repeat(1, 3, 4, 5, 6)  # 不支持，校验报错，第一根轴为repeat为1，同时4个非1repeat参数
-   x.repeat(1, 3, 1, 5, 6)  # 支持，第一根轴为repeat为1，同时3个非1repeat参数
+   x.repeat(1, 3, 4, 5, 6)  # 不支持，校验报错，第一根轴repeat为1，同时4个非1 repeat参数
+   x.repeat(1, 3, 1, 5, 6)  # 支持，第一根轴repeat为1，同时3个非1 repeat参数
   ```
+
+<!-- end id9 -->
+
+<!-- npu="950" id10 -->
+- <term>Ascend 950PR&950DT系列产品</term>：repeats的参数个数不超过8，各维度均可同时进行repeat操作。
+<!-- end id10 -->
 
 ## 调用示例
 

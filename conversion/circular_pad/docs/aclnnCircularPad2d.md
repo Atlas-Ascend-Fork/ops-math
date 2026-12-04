@@ -231,13 +231,13 @@ aclnnStatus aclnnCircularPad2d(
   - aclnnCircularPad2d默认确定性实现。
 
 <!-- npu="950" id7 -->
-- <term>Ascend 950PR&950DT系列产品</term>：padding可为负：负值表示裁剪，从对应维度边界移除|padding|个元素，裁剪后该维度大小必须大于0；每侧正padding不超过对应维度大小（允许等于）。
+- <term>Ascend 950PR&950DT系列产品</term>：padding可为负：负值表示裁剪，从对应维度边界移除|padding|个元素，裁剪后该维度大小必须大于0；每侧正padding不超过裁剪后对应维度大小（允许等于）。
 <!-- end id7 -->
 <!-- npu="A3,910b" id8 -->
-- <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：padding可为负：负值表示裁剪，裁剪后该维度大小必须大于0；每侧正padding不超过对应维度大小（允许等于）。
+- <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：padding可为负：负值表示裁剪，裁剪后该维度大小必须大于0；每侧正padding不超过裁剪后对应维度大小（允许等于）。
 <!-- end id8 -->
 <!-- npu="A3,910b" id9 -->
-- <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：out的最后一维在不同类型下的大小需满足如下上限约束：INT8为(0, 98304)、FLOAT16/BFLOAT16为(0, 49152)、INT32/FLOAT32为(0, 24576)。
+- <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：当对self的倒数第二维进行填充（`padding[2] > 0`或`padding[3] > 0`）时，out的最后一维大小需满足以下约束：INT8不超过98304，FLOAT16/BFLOAT16不超过49152，INT32/FLOAT32不超过24576。
 <!-- end id9 -->
 <!-- npu="950" id10 -->
 - <term>Ascend 950PR&950DT系列产品</term>：out的最后一维无此上限约束。

@@ -105,7 +105,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>padding（aclIntArray*）</td>
       <td>输入</td>
       <td>正向时填充的维度。</td>
-      <td><ul><li>数据格式长度为4，数值依次代表左右上下需要填充的值。</li><li>padding前两个数值都需小于self最后一维度的大小，后两个数值需小于self倒数第二维度的大小。</li></ul></td>
+      <td><ul><li>数据格式长度为4，数值依次代表左右上下需要填充的值。</li><li>padding前两个数值都需小于self最后一维度的大小，后两个数值需小于self倒数第二维度的大小。</li><li>padding为负值时表示裁剪，其绝对值需小于self对应维度的大小，且裁剪后该维度的大小必须大于0。</li></ul></td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -188,7 +188,7 @@ aclnnStatus aclnnCircularPad2dBackward(
     <tr>
       <td rowspan="1">ACLNN_ERR_INNER_NULLPTR</td>
       <td rowspan="1">561103</td>
-      <td>算子执行失败或变量初始化失败。</td>
+      <td>算子执行失败或变量初始化失败。gradOutput的最后一维大小或padding不满足“约束说明”中对应产品的要求时，也可能返回该错误码。</td>
     </tr>
   </tbody>
   </table>
@@ -241,9 +241,17 @@ aclnnStatus aclnnCircularPad2dBackward(
 - 确定性计算：
   - aclnnCircularPad2dBackward默认确定性实现。
 
-- gradOutput的最后一维在不同类型下的大小需满足如下约束：
-- float16/bfloat16：(0, 16384)
-- float32：(0, 24576)
+<!-- npu="A3,910b" id7 -->
+- <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：
+  - 同一维度一侧的padding为负值、另一侧为正值时，正padding需小于或等于裁剪后该维度的大小。
+  - gradOutput非空时，最后一维在不同数据类型下的大小需满足如下约束：
+    - FLOAT16/BFLOAT16：(0, 16362)
+    - FLOAT32：(0, 24544)
+<!-- end id7 -->
+
+<!-- npu="950" id8 -->
+- <term>Ascend 950PR&950DT系列产品</term>：gradOutput的最后一维无此上限约束。
+<!-- end id8 -->
 
 ## 调用示例
 
