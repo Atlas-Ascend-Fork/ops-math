@@ -1286,12 +1286,40 @@ ge::graphStatus AsStridedTilingClass::NDDMAForAsStrided(AsStridedTilingParam& ti
             uint32_t baseThread = GetThreadNumFromPerBlock(baseParam.mainBlockFactor);
 
             // 第二步：从 b128 开始逐一试探合并, 合并后线程数不变小才接受
+            // pack 合并后 kernel 按合并宽度访问 x/y（as_strided_simt.h outputGmAddr[.] = inputGmAddr[.]），
+            // x 有效读取起点必须按 targetBytes 对齐，否则降级更小档位；storageOffset 整除性已由
+            // TryMergeSimtDtypeTo 校验。x 分配基址由内存分配器保证 >=256B 对齐，tiling 静态可见的
+            // 失配源仅剩 desc 层 view offset（GetInputOffset，单位：元素，运行期折入 GM 基址）；
+            // 不读取数据输入的 device 地址——IN_X 未声明 TilingInputsDataDependency，图编译期
+            // tiling 时该地址未分配/未定义。基址本身不对齐的极端场景（异构导入内存等）由 kernel 侧
+            // SimtStridedCopyElem 运行时守卫兜底（仅性能损失）。
+            // 注：y 的 offset 在 L2(aclnn) 层已折入 device_ptr，tiling 层 GetOutputOffset 恒 0 且无公开
+            // 输出地址接口，y 侧对齐无法在 tiling 判定（框架分配输出基址天然对齐，残余风险见缺陷报告）。
+            auto isPackViewOffsetAligned = [this, &tempTilingParam](uint32_t targetBytes) -> bool {
+                int64_t xOffsetElems = 0;
+                if (context_->InputIsView(IN_X)) {
+                    int64_t off = context_->GetInputOffset(IN_X);
+                    if (off > 0) {
+                        xOffsetElems = off;
+                    }
+                }
+                const uintptr_t xOffBytes = static_cast<uintptr_t>(xOffsetElems) * tempTilingParam.sizeofDtype;
+                if (xOffBytes % targetBytes != 0) {
+                    OP_LOGD(context_, "Simt pack skip B%u: x view offset %ld elems (%lu B) unaligned",
+                            targetBytes * BITS_PER_BYTE, xOffsetElems, static_cast<uint64_t>(xOffBytes));
+                    return false;
+                }
+                return true;
+            };
             bool merged = false;
             constexpr uint32_t MERGE_DTYPES[] = {INPUT_DTYPE_B128, INPUT_DTYPE_B64, INPUT_DTYPE_B32, INPUT_DTYPE_B16};
             constexpr uint32_t MERGE_COUNT = sizeof(MERGE_DTYPES) / sizeof(MERGE_DTYPES[0]);
             for (uint32_t t = 0; t < MERGE_COUNT; t++) {
                 uint32_t targetDtype = MERGE_DTYPES[t];
                 if (targetDtype <= tempTilingParam.sizeofDtype) {
+                    continue;
+                }
+                if (!isPackViewOffsetAligned(targetDtype)) {
                     continue;
                 }
                 AsStridedTilingParam testParam = tempTilingParam;

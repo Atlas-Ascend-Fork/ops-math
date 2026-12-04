@@ -93,6 +93,39 @@ __aicore__ inline void AsStridedSimt<T>::Init(GM_ADDR input, GM_ADDR output, con
     curCoreBaseIndex_ = perCoreElements_ * blockIdx_;
 }
 
+// 合并宽类型元素拷贝：tiling侧合并决策只能保证x侧有效读取起点对齐；y侧实际地址（视图偏移折入GM地址、
+// 上层ViewCopy零拷贝rebind改绑等）对tiling不可见。kernel侧按sizeof(T)对双侧基址自卫检查，
+// 基址对齐则元素地址全部对齐（元素偏移×sizeof(T)必为sizeof(T)的倍数），未对齐时降级逐字节
+// 拷贝，避免宽类型GM访存触发err340。baseAligned 由 SimtStridedBaseAligned 在 VF 调用点
+// 一次性算好传入（单次 VF 调用内基址不变），避免热内层循环重复计算
+template <typename T, typename IndexT>
+__simt_callee__ __aicore__ inline void SimtStridedCopyElem(__gm__ T* inputGmAddr, IndexT inputIdx,
+                                                           __gm__ T* outputGmAddr, IndexT outputIdx, bool baseAligned)
+{
+    static_assert((sizeof(T) & (sizeof(T) - 1U)) == 0U,
+                  "sizeof(T) must be a power of 2 for the low-bit mask alignment check");
+    if (baseAligned) {
+        outputGmAddr[outputIdx] = inputGmAddr[inputIdx];
+        return;
+    }
+    __gm__ uint8_t* dst = reinterpret_cast<__gm__ uint8_t*>(outputGmAddr + outputIdx);
+    const __gm__ uint8_t* src = reinterpret_cast<const __gm__ uint8_t*>(inputGmAddr + inputIdx);
+    for (uint32_t byteIdx = 0; byteIdx < sizeof(T); byteIdx++) {
+        dst[byteIdx] = src[byteIdx];
+    }
+}
+
+// 双侧基址对齐判定（VF 调用点计算一次传入拷贝函数）：基址按位 OR 后做低位掩码，
+// 要求 sizeof(T) 为 2 的幂（static_assert 保证）
+template <typename T>
+__simt_callee__ __aicore__ inline bool SimtStridedBaseAligned(__gm__ T* inputGmAddr, __gm__ T* outputGmAddr)
+{
+    static_assert((sizeof(T) & (sizeof(T) - 1U)) == 0U,
+                  "sizeof(T) must be a power of 2 for the low-bit mask alignment check");
+    const uint64_t addrOr = reinterpret_cast<uint64_t>(inputGmAddr) | reinterpret_cast<uint64_t>(outputGmAddr);
+    return (addrOr & static_cast<uint64_t>(sizeof(T) - 1U)) == 0U;
+}
+
 // IndexT: uint32_t 快路径 / uint64_t 大跨度路径（任一 stride 或输入跨度超过 uint32 上限时切换）
 template <typename T, typename IndexT, uint16_t Dim>
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim1(__gm__ T* inputGmAddr,
@@ -100,12 +133,13 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim1(__gm
                                                                             IndexT outputBasicIndex, IndexT count,
                                                                             IndexT strideArr0)
 {
+    const bool baseAligned = SimtStridedBaseAligned<T>(inputGmAddr, outputGmAddr);
     for (IndexT index = threadIdx.x; index < count; index += blockDim.x) {
         IndexT outputIdx = outputBasicIndex + index;
         IndexT inputDimIdx = outputIdx;
         IndexT inputIdx = strideArr0 * inputDimIdx;
 
-        outputGmAddr[outputIdx] = inputGmAddr[inputIdx];
+        SimtStridedCopyElem<T, IndexT>(inputGmAddr, inputIdx, outputGmAddr, outputIdx, baseAligned);
     }
 }
 
@@ -116,6 +150,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim2(__gm
                                                                             IndexT strideArr0, IndexT strideArr1,
                                                                             IndexT sizeStride0, IndexT m0, IndexT s0)
 {
+    const bool baseAligned = SimtStridedBaseAligned<T>(inputGmAddr, outputGmAddr);
     for (IndexT index = threadIdx.x; index < count; index += blockDim.x) {
         IndexT outputIdx = outputBasicIndex + index;
         IndexT inputCurIdx = outputIdx;
@@ -128,7 +163,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim2(__gm
         inputIdx += strideArr0 * inputDimIdx[0];
         inputIdx += strideArr1 * inputDimIdx[1];
 
-        outputGmAddr[outputIdx] = inputGmAddr[inputIdx];
+        SimtStridedCopyElem<T, IndexT>(inputGmAddr, inputIdx, outputGmAddr, outputIdx, baseAligned);
     }
 }
 
@@ -138,6 +173,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim3(
     IndexT strideArr1, IndexT strideArr2, IndexT sizeStride0, IndexT sizeStride1, IndexT m0, IndexT s0, IndexT m1,
     IndexT s1)
 {
+    const bool baseAligned = SimtStridedBaseAligned<T>(inputGmAddr, outputGmAddr);
     for (IndexT index = threadIdx.x; index < count; index += blockDim.x) {
         IndexT outputIdx = outputBasicIndex + index;
         IndexT inputCurIdx = outputIdx;
@@ -153,7 +189,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim3(
         inputIdx += strideArr1 * inputDimIdx[1];
         inputIdx += strideArr2 * inputDimIdx[2];
 
-        outputGmAddr[outputIdx] = inputGmAddr[inputIdx];
+        SimtStridedCopyElem<T, IndexT>(inputGmAddr, inputIdx, outputGmAddr, outputIdx, baseAligned);
     }
 }
 
@@ -163,6 +199,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim4(
     IndexT strideArr1, IndexT strideArr2, IndexT strideArr3, IndexT sizeStride0, IndexT sizeStride1, IndexT sizeStride2,
     IndexT m0, IndexT s0, IndexT m1, IndexT s1, IndexT m2, IndexT s2)
 {
+    const bool baseAligned = SimtStridedBaseAligned<T>(inputGmAddr, outputGmAddr);
     for (IndexT index = threadIdx.x; index < count; index += blockDim.x) {
         IndexT outputIdx = outputBasicIndex + index;
         IndexT inputCurIdx = outputIdx;
@@ -181,7 +218,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim4(
         inputIdx += strideArr2 * inputDimIdx[2];
         inputIdx += strideArr3 * inputDimIdx[3];
 
-        outputGmAddr[outputIdx] = inputGmAddr[inputIdx];
+        SimtStridedCopyElem<T, IndexT>(inputGmAddr, inputIdx, outputGmAddr, outputIdx, baseAligned);
     }
 }
 
@@ -192,6 +229,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim5(
     IndexT m1, IndexT s1, IndexT m2, IndexT s2, IndexT m3, IndexT s3)
 {
     GET_TILING_DATA_PTR_WITH_STRUCT(AsStridedSimtTilingData, tdGmPtr, tiling);
+    const bool baseAligned = SimtStridedBaseAligned<T>(inputGmAddr, outputGmAddr);
     for (IndexT index = threadIdx.x; index < count; index += blockDim.x) {
         IndexT outputIdx = outputBasicIndex + index;
         IndexT inputCurIdx = outputIdx;
@@ -213,7 +251,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim5(
         inputIdx += strideArr3 * inputDimIdx[3];
         inputIdx += strideArr4 * inputDimIdx[4];
 
-        outputGmAddr[outputIdx] = inputGmAddr[inputIdx];
+        SimtStridedCopyElem<T, IndexT>(inputGmAddr, inputIdx, outputGmAddr, outputIdx, baseAligned);
     }
 }
 
@@ -224,6 +262,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim6(
     IndexT m0, IndexT s0, IndexT m1, IndexT s1, IndexT m2, IndexT s2, IndexT m3, IndexT s3, IndexT m4, IndexT s4)
 {
     GET_TILING_DATA_PTR_WITH_STRUCT(AsStridedSimtTilingData, tdGmPtr, tiling);
+    const bool baseAligned = SimtStridedBaseAligned<T>(inputGmAddr, outputGmAddr);
     for (IndexT index = threadIdx.x; index < count; index += blockDim.x) {
         IndexT outputIdx = outputBasicIndex + index;
         IndexT inputCurIdx = outputIdx;
@@ -248,7 +287,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim6(
         inputIdx += strideArr4 * inputDimIdx[4];
         inputIdx += strideArr5 * inputDimIdx[5];
 
-        outputGmAddr[outputIdx] = inputGmAddr[inputIdx];
+        SimtStridedCopyElem<T, IndexT>(inputGmAddr, inputIdx, outputGmAddr, outputIdx, baseAligned);
     }
 }
 
@@ -260,6 +299,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim7(
     IndexT m4, IndexT s4, IndexT m5, IndexT s5)
 {
     GET_TILING_DATA_PTR_WITH_STRUCT(AsStridedSimtTilingData, tdGmPtr, tiling);
+    const bool baseAligned = SimtStridedBaseAligned<T>(inputGmAddr, outputGmAddr);
     for (IndexT index = threadIdx.x; index < count; index += blockDim.x) {
         IndexT outputIdx = outputBasicIndex + index;
         IndexT inputCurIdx = outputIdx;
@@ -287,7 +327,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim7(
         inputIdx += strideArr5 * inputDimIdx[5];
         inputIdx += strideArr6 * inputDimIdx[6];
 
-        outputGmAddr[outputIdx] = inputGmAddr[inputIdx];
+        SimtStridedCopyElem<T, IndexT>(inputGmAddr, inputIdx, outputGmAddr, outputIdx, baseAligned);
     }
 }
 
@@ -299,6 +339,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim8(
     IndexT s3, IndexT m4, IndexT s4, IndexT m5, IndexT s5, IndexT m6, IndexT s6)
 {
     GET_TILING_DATA_PTR_WITH_STRUCT(AsStridedSimtTilingData, tdGmPtr, tiling);
+    const bool baseAligned = SimtStridedBaseAligned<T>(inputGmAddr, outputGmAddr);
     for (IndexT index = threadIdx.x; index < count; index += blockDim.x) {
         IndexT outputIdx = outputBasicIndex + index;
         IndexT inputCurIdx = outputIdx;
@@ -329,7 +370,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtStridedDim8(
         inputIdx += strideArr6 * inputDimIdx[6];
         inputIdx += strideArr7 * inputDimIdx[7];
 
-        outputGmAddr[outputIdx] = inputGmAddr[inputIdx];
+        SimtStridedCopyElem<T, IndexT>(inputGmAddr, inputIdx, outputGmAddr, outputIdx, baseAligned);
     }
 }
 
