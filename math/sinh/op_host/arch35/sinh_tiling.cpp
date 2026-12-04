@@ -190,18 +190,5 @@ ge::graphStatus TilingFuncSinh(gert::TilingContext* context)
     return FillTilingData(context, totalLength, blockLength, tileLength, static_cast<uint32_t>(blocks));
 }
 
-#if defined(ASCEND_OPTILING_UT)
-// Let unit tests call the real tiler without SDK-private registry headers.
-extern "C" __attribute__((visibility("default"))) ge::graphStatus SinhTilingTestEntry(gert::TilingContext* context)
-{
-    return TilingFuncSinh(context);
-}
-#endif
-
-// The RegBase kernel emits empty compile info and gets platform data at runtime.
-struct SinhCompileInfo {};
-
-static ge::graphStatus TilingParseForSinh(gert::TilingParseContext*) { return ge::GRAPH_SUCCESS; }
-
-IMPL_OP_OPTILING(Sinh).Tiling(TilingFuncSinh).TilingParse<SinhCompileInfo>(TilingParseForSinh);
+IMPL_OP_OPTILING(Sinh).Tiling(TilingFuncSinh);
 } // namespace optiling
