@@ -18,7 +18,7 @@
 - 计算公式：
 
 $$
-out_i = {(x_i == x_j ?\ 0 : 1)}.to(y_dtype) \ j = i - 1
+out_i = \operatorname{cast}_{y\_dtype}\left(\begin{cases}0, & x_i = x_{i-1} \\ 1, & x_i \ne x_{i-1}\end{cases}\right), \quad i > 0
 $$
 
 - 首元素定义：$out_0 = 0$。首元素无前相邻元素可比较，固定输出0。
