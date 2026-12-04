@@ -102,7 +102,7 @@ aclnnStatus aclnnInplaceClampMaxTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入tensor，需要进行限制的张量，即公式中的self<sub>i</sub>。</td>
-      <td>shape可以与max进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与max的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape可以与max进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与max的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnInplaceClampMaxTensor(
       <td>max（aclTensor*）</td>
       <td>输入</td>
       <td>输入tensor，对self的上界进行限制，即公式中的max<sub>i</sub>。</td>
-      <td>shape可以与self进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape可以与self进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td>ND</td>
       <td>1-8</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnInplaceClampMaxTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出tensor，即公式中的out<sub>i</sub>。</td>
-      <td>shape需要是self与max <a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>之后的shape，且数据类型需要是self与max可转换的数据类型。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要是self与max <a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>之后的shape，且数据类型需要是self与max可转换的数据类型。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -271,7 +271,7 @@ aclnnStatus aclnnInplaceClampMaxTensor(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入tensor，需要进行限制的张量，即公式中的self<sub>i</sub>与out<sub>i</sub>。</td>
-      <td>shape可以与max进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与max的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape可以与max进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与max的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -281,7 +281,7 @@ aclnnStatus aclnnInplaceClampMaxTensor(
       <td>max（aclTensor*）</td>
       <td>输入</td>
       <td>输入tensor，对self的上界进行限制，即公式中的max<sub>i</sub>。</td>
-      <td>shape可以与selfRef进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape可以与selfRef进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td>ND</td>
       <td>1-8</td>

@@ -102,7 +102,7 @@ aclnnStatus aclnnInplaceClampMinTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，需要进行限制的张量，即公式中的x<sub>i</sub>。</td>
-      <td>shape可以与clipValueMin进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与clipValueMin的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape可以与clipValueMin进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与clipValueMin的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnInplaceClampMinTensor(
       <td>clipValueMin（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，对self的下界进行限制，即公式中的min_value<sub>i</sub>。</td>
-      <td>shape可以与self进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape可以与self进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td>ND</td>
       <td>1-8</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnInplaceClampMinTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的y<sub>i</sub>。</td>
-      <td>shape是self和clipValueMin<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>的结果，数据类型需要是self、clipValueMin可转换的数据类型。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape是self和clipValueMin<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>的结果，数据类型需要是self、clipValueMin可转换的数据类型。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -264,7 +264,7 @@ aclnnStatus aclnnInplaceClampMinTensor(
       <td>selfRef（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，需要进行限制的张量，即公式中的x<sub>i</sub>。</td>
-      <td>shape可以与clipValueMin进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与clipValueMin的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape可以与clipValueMin进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与clipValueMin的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -274,7 +274,7 @@ aclnnStatus aclnnInplaceClampMinTensor(
       <td>clipValueMin（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，对selfRef的下界进行限制，即公式中的min_value<sub>i</sub>。</td>
-      <td>shape可以与selfRef进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape可以与selfRef进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td>ND</td>
       <td>1-8</td>

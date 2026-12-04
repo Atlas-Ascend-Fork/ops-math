@@ -108,6 +108,7 @@ aclnnStatus aclnnInplaceLogicalAnd(
       <td>输入张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -123,6 +124,7 @@ aclnnStatus aclnnInplaceLogicalAnd(
       <td>要计算与运算的张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -136,7 +138,7 @@ aclnnStatus aclnnInplaceLogicalAnd(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量。</td>
-      <td>shape需要是self与other broadcast之后的shape。</td>
+      <td>        <ul>          <li>支持空Tensor。</li>          <li>shape需要是self与other broadcast之后的shape。</li>        </ul>      </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -277,6 +279,7 @@ aclnnStatus aclnnInplaceLogicalAnd(
       <td>输入|输出张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
           <li>broadcast后的shape与selfRef的shape一致。</li>
@@ -293,6 +296,7 @@ aclnnStatus aclnnInplaceLogicalAnd(
       <td>要计算与运算的张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
           <li>broadcast后的shape与selfRef的shape一致。</li>
@@ -410,6 +414,7 @@ aclnnStatus aclnnInplaceLogicalAnd(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
+
 
 - 确定性计算：
   - aclnnLogicalAnd&aclnnInplaceLogicalAnd默认确定性实现。

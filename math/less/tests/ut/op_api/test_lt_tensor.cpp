@@ -566,3 +566,19 @@ TEST_F(l2_lt_tensor_test, test_lt_tensor_input_cannot_broadcast)
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
     EXPECT_EQ(workspace_size, 5u);
 }
+
+// All-empty self/other/out with consistent shapes: early-exit returns SUCCESS and workspaceSize is 0.
+TEST_F(l2_lt_tensor_test, test_lt_tensor_all_empty)
+{
+    auto tensor_self = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND, {}, 0, {});
+    auto tensor_other = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND, {}, 0, {});
+    auto out_tensor_desc = TensorDesc({2, 0}, ACL_BOOL, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnLtTensor, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspace_size, 0u);
+}

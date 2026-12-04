@@ -104,7 +104,7 @@ aclnnStatus aclnnInplaceBitwiseOrTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，与other进行按位或运算。</td>
-      <td>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -114,7 +114,7 @@ aclnnStatus aclnnInplaceBitwiseOrTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，与self进行按位或运算。</td>
-      <td>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -124,7 +124,7 @@ aclnnStatus aclnnInplaceBitwiseOrTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor，存储计算结果。</td>
-      <td>数据类型需要是self与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。shape是self与other broadcast之后的shape。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要是self与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。shape是self与other broadcast之后的shape。</li></ul></td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64、FLOAT、FLOAT16、DOUBLE、BFLOAT16、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -268,7 +268,7 @@ aclnnStatus aclnnInplaceBitwiseOrTensor(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入输出Tensor，与other进行按位或运算，计算结果存储在selfRef中。</td>
-      <td>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -278,7 +278,7 @@ aclnnStatus aclnnInplaceBitwiseOrTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，与selfRef进行按位或运算。</td>
-      <td>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>不超过8维</td>

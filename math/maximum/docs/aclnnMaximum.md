@@ -83,6 +83,7 @@ aclnnStatus aclnnMaximum(
       <td>公式中的self。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -98,6 +99,7 @@ aclnnStatus aclnnMaximum(
       <td>公式中的other。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -113,6 +115,7 @@ aclnnStatus aclnnMaximum(
       <td>公式中的out。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型需要是self与other推导之后可转换的数据类型。</li>
           <li>shape需要是self与other broadcast之后的shape。</li>
         </ul>

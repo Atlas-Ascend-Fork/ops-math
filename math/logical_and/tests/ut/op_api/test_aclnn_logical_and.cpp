@@ -679,3 +679,18 @@ TEST_F(l2_logical_and_test, complex_truthiness_inplace_issue_3901)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
+
+// Empty selfRef/other with consistent shapes: early-exit returns SUCCESS and workspaceSize is 0.
+TEST_F(l2_logical_and_test, test_inplace_logical_and_empty_tensor)
+{
+    auto tensor_self = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND, {}, 0, {});
+    auto tensor_other = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND, {}, 0, {});
+
+    auto ut = OP_API_UT(aclnnInplaceLogicalAnd, INPUT(tensor_self, tensor_other), OUTPUT());
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspace_size, 0u);
+}

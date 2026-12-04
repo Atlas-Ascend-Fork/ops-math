@@ -105,7 +105,7 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量。</td>
-      <td>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>        <ul>          <li>支持空Tensor。</li>          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>        </ul>      </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -115,7 +115,7 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>要计算或运算的张量。</td>
-      <td>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>        <ul>          <li>支持空Tensor。</li>          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>        </ul>      </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -127,6 +127,7 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>输出张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>shape与self、other broadcast之后的shape一致。</li>
           <li>数据类型要求为BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
         </ul>
@@ -277,6 +278,7 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>输入|输出张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
           <li>broadcast后的shape与selfRef的shape一致。</li>
         </ul>
@@ -290,7 +292,7 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>要计算或运算的张量。</td>
-      <td>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>        <ul>          <li>支持空Tensor。</li>          <li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>        </ul>      </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -406,6 +408,7 @@ aclnnStatus aclnnInplaceLogicalOr(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
+
 
 - 确定性计算：
   - aclnnLogicalOr&aclnnInplaceLogicalOr默认确定性实现。

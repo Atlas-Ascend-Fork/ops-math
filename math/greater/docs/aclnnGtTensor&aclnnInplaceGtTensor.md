@@ -97,7 +97,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>参与Greater大小比较计算的输入张量，公式中的self。</td>
-      <td>-</td>
+      <td><ul><li>支持空Tensor。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -107,7 +107,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>参与Greater大小比较计算的输入张量，公式中的other。</td>
-      <td>Tensor类型，数据类型需要与self满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与self的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td><ul><li>支持空Tensor。</li><li>Tensor类型，数据类型需要与self满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与self的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -117,7 +117,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>比较大小后的输出，公式中的输出out。</td>
-      <td>数据类型需要是BOOL可转换的数据类型。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要是BOOL可转换的数据类型。</li></ul></td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>0-8</td>
@@ -266,7 +266,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>selfRef（aclTensor*）</td>
       <td>输入输出</td>
       <td>参与Greater大小比较计算的输入张量，同时也是Greater比较后的输出，公式中的self和out。</td>
-      <td>-</td>
+      <td><ul><li>支持空Tensor。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -276,7 +276,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>参与Greater大小比较计算的输入张量，公式中的other。</td>
-      <td>Tensor类型，数据类型需要与selfRef的数据类型满足数据类型推导规则。</td>
+      <td><ul><li>支持空Tensor。</li><li>Tensor类型，数据类型需要与selfRef的数据类型满足数据类型推导规则。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
