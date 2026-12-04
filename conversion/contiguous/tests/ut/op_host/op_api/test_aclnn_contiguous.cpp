@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "aclnn_view_copy.h"
+#include "../../../../op_host/op_api/aclnn_view_copy.h"
 
 #include <vector>
 #include <array>
@@ -25,6 +25,10 @@ extern aclnnStatus aclnnContiguousGetWorkspaceSize(const aclTensorList* self, ui
                                                    aclOpExecutor** executor);
 extern aclnnStatus aclnnContiguous(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
                                    const aclrtStream stream);
+extern aclnnStatus aclnnViewCopyGetWorkspaceSize(const aclTensorList* in, const aclTensorList* out,
+                                                 uint64_t* workspaceSize, aclOpExecutor** executor);
+extern aclnnStatus aclnnViewCopy(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
+                                 const aclrtStream stream);
 #ifdef __cplusplus
 }
 #endif
@@ -84,4 +88,62 @@ TEST_F(l2_contiguous_test, test_viewcopy)
     auto aclRet = aclnnViewCopyGetWorkspaceSize(contTensorList, unContTensorList, &workspaceSize, &exe);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
     EXPECT_NE(exe, nullptr);
+}
+
+TEST_F(l2_contiguous_test, test_null_element_in_tensor_list)
+{
+    auto tensor = CreateAclTensor({3, 5, 7, 6}, {210, 42, 1, 7}, 0, {4, 5, 6, 7});
+    tensor->SetViewFormat(static_cast<op::Format>(ACL_FORMAT_NCHW));
+    tensor->SetOriginalFormat(static_cast<op::Format>(ACL_FORMAT_NCHW));
+    tensor->SetStorageFormat(static_cast<op::Format>(ACL_FORMAT_NCHW));
+
+    // 列表元素为必选张量，第 2 个元素为 nullptr 时应在调用 l0op::Contiguous 前返回 ACLNN_ERR_PARAM_NULLPTR，而不是崩溃
+    const aclTensor* tensors[2] = {tensor, nullptr};
+    auto tensor_list = aclCreateTensorList(tensors, 2);
+    ASSERT_NE(tensor_list, nullptr);
+
+    uint64_t workspaceSize = 0U;
+    aclOpExecutor* exe = nullptr;
+    auto aclRet = aclnnContiguousGetWorkspaceSize(tensor_list, &workspaceSize, &exe);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+}
+
+TEST_F(l2_contiguous_test, test_viewcopy_null_in_element_in_tensor_list)
+{
+    auto tensor = CreateAclTensor({4, 5, 6, 7}, {210, 42, 1, 7}, 0, {4, 5, 6, 7});
+    tensor->SetViewFormat(static_cast<op::Format>(ACL_FORMAT_NCHW));
+    tensor->SetOriginalFormat(static_cast<op::Format>(ACL_FORMAT_NCHW));
+    tensor->SetStorageFormat(static_cast<op::Format>(ACL_FORMAT_NCHW));
+
+    const aclTensor* ins[2] = {tensor, nullptr};
+    const aclTensor* outs[2] = {tensor, tensor};
+    auto inList = aclCreateTensorList(ins, 2);
+    auto outList = aclCreateTensorList(outs, 2);
+    ASSERT_NE(inList, nullptr);
+    ASSERT_NE(outList, nullptr);
+
+    uint64_t workspaceSize = 0U;
+    aclOpExecutor* exe = nullptr;
+    auto aclRet = aclnnViewCopyGetWorkspaceSize(inList, outList, &workspaceSize, &exe);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+}
+
+TEST_F(l2_contiguous_test, test_viewcopy_null_out_element_in_tensor_list)
+{
+    auto tensor = CreateAclTensor({4, 5, 6, 7}, {210, 42, 1, 7}, 0, {4, 5, 6, 7});
+    tensor->SetViewFormat(static_cast<op::Format>(ACL_FORMAT_NCHW));
+    tensor->SetOriginalFormat(static_cast<op::Format>(ACL_FORMAT_NCHW));
+    tensor->SetStorageFormat(static_cast<op::Format>(ACL_FORMAT_NCHW));
+
+    const aclTensor* ins[2] = {tensor, tensor};
+    const aclTensor* outs[2] = {tensor, nullptr};
+    auto inList = aclCreateTensorList(ins, 2);
+    auto outList = aclCreateTensorList(outs, 2);
+    ASSERT_NE(inList, nullptr);
+    ASSERT_NE(outList, nullptr);
+
+    uint64_t workspaceSize = 0U;
+    aclOpExecutor* exe = nullptr;
+    auto aclRet = aclnnViewCopyGetWorkspaceSize(inList, outList, &workspaceSize, &exe);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }

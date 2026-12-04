@@ -41,6 +41,8 @@ aclnnStatus aclnnContiguousGetWorkspaceSize(const aclTensorList* self, uint64_t*
     FVector<const aclTensor*> out(count, nullptr);
     FVector<uint64_t> workspaceOffsets(count, 0U);
     for (uint64_t i = 0U; i < count; ++i) {
+        // 列表元素为必选张量，须逐元素判空，避免空指针传入 l0op::Contiguous 导致进程崩溃
+        CHECK_RET((*self)[i] != nullptr, ACLNN_ERR_PARAM_NULLPTR);
         out[i] = l0op::Contiguous((*self)[i], uniqueExecutor.get());
         CHECK_RET(out[i] != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
