@@ -24,7 +24,6 @@ static ge::graphStatus GetShapeTilingFunc(gert::TilingContext* context)
     auto computeNodeInfo = context->GetComputeNodeInfo();
     auto anchorInstanceInfo = computeNodeInfo->GetInputInstanceInfo(0);
     uint32_t inputNum = anchorInstanceInfo->GetInstanceNum();
-
     if (inputNum == 0) {
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "x", "0",
                                               "The value of x must be greater than 0");

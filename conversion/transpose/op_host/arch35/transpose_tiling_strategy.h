@@ -88,10 +88,10 @@ public:
     // 3 参构造（context/platform/opParam，构造签名取通用基类约定）
     TransposeTilingStrategy(gert::TilingContext* context, const TransposePlatformInfo& platform,
                             const TransposeOpParam& opParam);
-    virtual ~TransposeTilingStrategy() = default;
+    ~TransposeTilingStrategy() override = default;
 
     // 准入检查。纯判定、无副作用、不写任何 tiling 结果；返回 false 时调度器尝试下一策略
-    virtual bool IsSupport() const = 0;
+    bool IsSupport() const override = 0;
 
 protected:
     /**
@@ -138,7 +138,7 @@ class TransposeNddmaGroupStrategy : public TransposeTilingStrategy {
 public:
     TransposeNddmaGroupStrategy(gert::TilingContext* context, const TransposePlatformInfo& platform,
                                 const TransposeOpParam& opParam);
-    virtual ~TransposeNddmaGroupStrategy() = default;
+    ~TransposeNddmaGroupStrategy() override = default;
 
 protected:
     // NDDMA 缓冲数：按平台架构推导（DAV_9201/DAV_9202=2，其他=1）

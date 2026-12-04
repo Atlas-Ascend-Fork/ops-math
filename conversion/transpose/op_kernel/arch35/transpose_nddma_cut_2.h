@@ -100,18 +100,17 @@ private:
 
     __aicore__ inline void ParseTilingData();
     __aicore__ inline int64_t FindPermIndex(int64_t j);
-    __aicore__ inline void GetLoopAddressOffsetImpl(bool isSrc, int64_t loopNumArray[], int64_t loopShapeSizeArray[],
-                                                    int64_t cutIndex1, int64_t cutIndex2, const int64_t expandedShape[],
-                                                    const int64_t inUbShape[]);
-    __aicore__ inline void GetMainLoopAddressOffset(bool isSrc, int64_t loopNumArray[], int64_t loopShapeSizeArray[],
-                                                    const int64_t expandedShape[], const int64_t inUbShape[]);
-    __aicore__ inline void GetTailLoopAddressOffset(bool isSrc, int64_t loopNumArray[], int64_t loopShapeSizeArray[],
-                                                    int64_t cutIndex, const int64_t expandedShape[],
-                                                    const int64_t inUbShape[]);
-    __aicore__ inline void GetTailTailLoopAddressOffset(bool isSrc, int64_t loopNumArray[],
-                                                        int64_t loopShapeSizeArray[], int64_t inputCutIndex,
-                                                        int64_t outputCutIndex, const int64_t expandedShape[],
-                                                        const int64_t inUbShape[]);
+    __aicore__ inline void GetLoopAddressOffsetImpl(bool isSrc, int64_t* loopNumArray, int64_t* loopShapeSizeArray,
+                                                    int64_t cutIndex1, int64_t cutIndex2, const int64_t* expandedShape,
+                                                    const int64_t* inUbShape);
+    __aicore__ inline void GetMainLoopAddressOffset(bool isSrc, int64_t* loopNumArray, int64_t* loopShapeSizeArray,
+                                                    const int64_t* expandedShape, const int64_t* inUbShape);
+    __aicore__ inline void GetTailLoopAddressOffset(bool isSrc, int64_t* loopNumArray, int64_t* loopShapeSizeArray,
+                                                    int64_t cutIndex, const int64_t* expandedShape,
+                                                    const int64_t* inUbShape);
+    __aicore__ inline void GetTailTailLoopAddressOffset(bool isSrc, int64_t* loopNumArray, int64_t* loopShapeSizeArray,
+                                                        int64_t inputCutIndex, int64_t outputCutIndex,
+                                                        const int64_t* expandedShape, const int64_t* inUbShape);
     __aicore__ inline NdDmaLoopInfo<TP_NDDMA_MAX_DIM_NUM> SetupLoopInfo(const int64_t inUbSrcShape[],
                                                                         const int64_t inUbDstShape[]);
     __aicore__ inline void ProcessMain(int64_t loopidxStart, int64_t loopidxEnd);
@@ -233,10 +232,10 @@ __aicore__ inline int64_t TransposeNddmaCut2<T>::FindPermIndex(int64_t j)
 }
 
 template <typename T>
-__aicore__ inline void TransposeNddmaCut2<T>::GetLoopAddressOffsetImpl(bool isSrc, int64_t loopNumArray[],
-                                                                       int64_t loopShapeSizeArray[], int64_t cutIndex1,
-                                                                       int64_t cutIndex2, const int64_t expandedShape[],
-                                                                       const int64_t inUbShape[])
+__aicore__ inline void TransposeNddmaCut2<T>::GetLoopAddressOffsetImpl(bool isSrc, int64_t* loopNumArray,
+                                                                       int64_t* loopShapeSizeArray, int64_t cutIndex1,
+                                                                       int64_t cutIndex2, const int64_t* expandedShape,
+                                                                       const int64_t* inUbShape)
 {
     int64_t startIndex = TP_NDDMA_MAX_DIM_NUM - 1;
     for (int64_t i = 0; i < TP_NDDMA_MAX_DIM_NUM; i++) {
@@ -264,27 +263,27 @@ __aicore__ inline void TransposeNddmaCut2<T>::GetLoopAddressOffsetImpl(bool isSr
 }
 
 template <typename T>
-__aicore__ inline void TransposeNddmaCut2<T>::GetMainLoopAddressOffset(bool isSrc, int64_t loopNumArray[],
-                                                                       int64_t loopShapeSizeArray[],
-                                                                       const int64_t expandedShape[],
-                                                                       const int64_t inUbShape[])
+__aicore__ inline void TransposeNddmaCut2<T>::GetMainLoopAddressOffset(bool isSrc, int64_t* loopNumArray,
+                                                                       int64_t* loopShapeSizeArray,
+                                                                       const int64_t* expandedShape,
+                                                                       const int64_t* inUbShape)
 {
     GetLoopAddressOffsetImpl(isSrc, loopNumArray, loopShapeSizeArray, -1, -1, expandedShape, inUbShape);
 }
 
 template <typename T>
-__aicore__ inline void TransposeNddmaCut2<T>::GetTailLoopAddressOffset(bool isSrc, int64_t loopNumArray[],
-                                                                       int64_t loopShapeSizeArray[], int64_t cutIndex,
-                                                                       const int64_t expandedShape[],
-                                                                       const int64_t inUbShape[])
+__aicore__ inline void TransposeNddmaCut2<T>::GetTailLoopAddressOffset(bool isSrc, int64_t* loopNumArray,
+                                                                       int64_t* loopShapeSizeArray, int64_t cutIndex,
+                                                                       const int64_t* expandedShape,
+                                                                       const int64_t* inUbShape)
 {
     GetLoopAddressOffsetImpl(isSrc, loopNumArray, loopShapeSizeArray, cutIndex, -1, expandedShape, inUbShape);
 }
 
 template <typename T>
 __aicore__ inline void TransposeNddmaCut2<T>::GetTailTailLoopAddressOffset(
-    bool isSrc, int64_t loopNumArray[], int64_t loopShapeSizeArray[], int64_t inputCutIndex, int64_t outputCutIndex,
-    const int64_t expandedShape[], const int64_t inUbShape[])
+    bool isSrc, int64_t* loopNumArray, int64_t* loopShapeSizeArray, int64_t inputCutIndex, int64_t outputCutIndex,
+    const int64_t* expandedShape, const int64_t* inUbShape)
 {
     GetLoopAddressOffsetImpl(isSrc, loopNumArray, loopShapeSizeArray, inputCutIndex, outputCutIndex, expandedShape,
                              inUbShape);

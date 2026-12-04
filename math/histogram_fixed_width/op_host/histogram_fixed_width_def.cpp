@@ -39,7 +39,7 @@ public:
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .InitValue(0);
-        this->Attr("dtype").AttrType(OPTIONAL).Int(3);
+        this->Attr("dtype").AttrType(OPTIONAL).Int(static_cast<int64_t>(ge::DT_INT32));
 
         OpAICoreConfig aicoreConfig;
         aicoreConfig.DynamicCompileStaticFlag(true)

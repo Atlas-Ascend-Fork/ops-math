@@ -34,8 +34,8 @@ protected:
 
 private:
     gert::TilingContext* tilingContext;
-    ge::DataType outputDtype;
-    ge::DataType inputDtype;
+    ge::DataType outputDtype = ge::DT_UNDEFINED;
+    ge::DataType inputDtype = ge::DT_UNDEFINED;
 };
 } // namespace optiling
 #endif // OPS_MATH_ERFC_TILING_ARCH35_H

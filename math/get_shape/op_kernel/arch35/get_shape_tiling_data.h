@@ -17,6 +17,9 @@ namespace GetShapeConst {
 constexpr int64_t MAX_TOTAL_DIM = 128;
 constexpr int64_t MAX_DIM_PER_TENSOR = 8;
 constexpr int32_t BUFFER_NUM = 1;
+// 输入 TensorDesc 中 int64 数据布局：下标 3 为维数，下标 4 起为各维长度
+constexpr int64_t TENSOR_DESC_DIM_NUM_IDX = 3;
+constexpr int64_t TENSOR_DESC_DIM_START_IDX = 4;
 } // namespace GetShapeConst
 
 struct GetShapeTilingData {

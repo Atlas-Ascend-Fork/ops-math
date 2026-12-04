@@ -49,12 +49,13 @@
 namespace Transpose {
 
 /* TilingData 数组维度常量，Host / Kernel 侧共享 */
-static constexpr int64_t TP_MAX_AXIS_NUM = 8;         ///< 通用 TilingData 最大轴数
-static constexpr int64_t TP_NDDMA_MAX_DIM_NUM = 5;    ///< NDDMA 5维搬运的最大维度数
-static constexpr int8_t TP_GATHER_MAX_AXIS_NUM = 8;   ///< Gather 路径 block 轴最大数量
-static constexpr int8_t TP_GATHER_UB_MAX_DIM_NUM = 6; ///< Gather 路径 UB 内轴最大数量
-static constexpr int32_t TP_B4_GM_LEN = 8;            ///< B4 双切分 GM 轴最大数量
-static constexpr int32_t TP_B4_UB_LEN = 4;            ///< B4 双切分 UB 轴最大数量
+static constexpr int64_t TP_MAX_AXIS_NUM = 8;            ///< 通用 TilingData 最大轴数
+static constexpr int64_t TP_SMALL_SHAPE_23D_DIM_NUM = 3; ///< SMALL_SHAPE 二/三维实例承接的最大维数
+static constexpr int64_t TP_NDDMA_MAX_DIM_NUM = 5;       ///< NDDMA 5维搬运的最大维度数
+static constexpr int8_t TP_GATHER_MAX_AXIS_NUM = 8;      ///< Gather 路径 block 轴最大数量
+static constexpr int8_t TP_GATHER_UB_MAX_DIM_NUM = 6;    ///< Gather 路径 UB 内轴最大数量
+static constexpr int32_t TP_B4_GM_LEN = 8;               ///< B4 双切分 GM 轴最大数量
+static constexpr int32_t TP_B4_UB_LEN = 4;               ///< B4 双切分 UB 轴最大数量
 
 /**
  * @brief NDDMA_BIG_DIM(10005) 紧凑 Tiling 数据
@@ -407,7 +408,7 @@ struct TransposeSmallShapeTilingData {
 };
 
 // 两个 Kernel 模板各自的 TilingData 具体类型（由上面的模板实例化得到）
-using TransposeSmallShape23DTilingData = TransposeSmallShapeTilingData<3>;               ///< 二/三维 Kernel
+using TransposeSmallShape23DTilingData = TransposeSmallShapeTilingData<TP_SMALL_SHAPE_23D_DIM_NUM>; ///< 二/三维 Kernel
 using TransposeSmallShape48DTilingData = TransposeSmallShapeTilingData<TP_MAX_AXIS_NUM>; ///< 四~八维 Kernel
 static_assert(sizeof(TransposeSmallShape23DTilingData) <= 24, "TransposeSmallShape23DTilingData must be <= 24B");
 

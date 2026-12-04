@@ -22,7 +22,6 @@ constexpr int64_t GET_SHAPE_MAX_DIM_PER_TENSOR = 8;
 static ge::graphStatus InferShapeForGetShape(gert::InferShapeContext* context)
 {
     auto inputNum = context->GetComputeNodeInputNum();
-
     if (inputNum == 0) {
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "x", "0",
                                               "The value of x must be greater than 0");

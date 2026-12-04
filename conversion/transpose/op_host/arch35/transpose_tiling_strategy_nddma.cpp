@@ -55,7 +55,7 @@ void TransposeNddmaStrategy::CalcUBSplitInfo()
 {
     OP_LOGD(context_->GetNodeName(), "Entering CalcUBSplitInfo");
     splitInfo_.ubElement = ubSize_ / GetNddmaBufferNum() / shapeInfo_.eleLenInBytes;
-    splitInfo_.inUbElement = sqrt(splitInfo_.ubElement);
+    splitInfo_.inUbElement = static_cast<int64_t>(std::sqrt(static_cast<double>(splitInfo_.ubElement)));
     DoSplitUB();
 }
 /**
@@ -306,13 +306,15 @@ void TransposeNddmaStrategy::CalcBlockSplitInfoForCutOnce()
     // input and output split the same axis, the split factor is subject to the output
     if (splitInfo_.inCutIndex == shapeInfo_.reducedPerm[splitInfo_.outCutIndex]) {
         splitInfo_.outUbFactor *= splitInfo_.inUbFactor;
-        splitInfo_.outTailFactor = shapeInfo_.reducedOutShape[splitInfo_.outCutIndex] % splitInfo_.outUbFactor;
+        splitInfo_.outTailFactor = shapeInfo_.reducedOutShape[splitInfo_.outCutIndex] %
+                                   std::max<int64_t>(splitInfo_.outUbFactor, 1);
     }
     // input and output split different axis, but output split factor is the whole axis
     if (splitInfo_.outUbFactor == shapeInfo_.reducedOutShape[splitInfo_.outCutIndex]) {
         splitInfo_.outCutIndex = FindOutIndex(splitInfo_.inCutIndex);
         splitInfo_.outUbFactor = splitInfo_.inUbFactor;
-        splitInfo_.outTailFactor = shapeInfo_.reducedOutShape[splitInfo_.outCutIndex] % splitInfo_.outUbFactor;
+        splitInfo_.outTailFactor = shapeInfo_.reducedOutShape[splitInfo_.outCutIndex] %
+                                   std::max<int64_t>(splitInfo_.outUbFactor, 1);
     }
     int64_t outUbAxis = Ops::Base::CeilDiv(shapeInfo_.reducedOutShape[splitInfo_.outCutIndex], splitInfo_.outUbFactor);
     int64_t outUbAxisExceptSplitAxis = 1;

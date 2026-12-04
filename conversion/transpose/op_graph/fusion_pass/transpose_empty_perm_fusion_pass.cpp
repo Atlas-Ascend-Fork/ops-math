@@ -90,16 +90,16 @@ bool BuildReversePermTensor(int64_t rank, DataType dtype, Tensor& outTensor)
         for (int64_t i = 0; i < rank; ++i) {
             values[static_cast<size_t>(i)] = static_cast<int32_t>(rank - 1 - i);
         }
-        return outTensor.SetData(reinterpret_cast<const uint8_t*>(values.data()), values.size() * sizeof(int32_t)) ==
-               GRAPH_SUCCESS;
+        return outTensor.SetData(static_cast<const uint8_t*>(static_cast<const void*>(values.data())),
+                                 values.size() * sizeof(int32_t)) == GRAPH_SUCCESS;
     }
     if (dtype == DT_INT64) {
         std::vector<int64_t> values(static_cast<size_t>(rank));
         for (int64_t i = 0; i < rank; ++i) {
             values[static_cast<size_t>(i)] = rank - 1 - i;
         }
-        return outTensor.SetData(reinterpret_cast<const uint8_t*>(values.data()), values.size() * sizeof(int64_t)) ==
-               GRAPH_SUCCESS;
+        return outTensor.SetData(static_cast<const uint8_t*>(static_cast<const void*>(values.data())),
+                                 values.size() * sizeof(int64_t)) == GRAPH_SUCCESS;
     }
     OP_LOGW(PASS_NAME.c_str(), "Unsupported perm dtype %d for empty perm, skip node.", static_cast<int32_t>(dtype));
     return false;

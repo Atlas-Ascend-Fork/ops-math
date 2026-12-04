@@ -33,8 +33,16 @@ static constexpr int64_t SMALL_SHAPE_2D_PAD_BYTES = 32;             ///< 输出�
 static constexpr int64_t SMALL_SHAPE_2D_ROW_BYTES = SMALL_SHAPE_2D_TILE_BYTES + SMALL_SHAPE_2D_PAD_BYTES;
 static constexpr int64_t SMALL_SHAPE_2D_UB_BUFFER_NUM = 4; ///< UB 缓冲数（x0/x1/y0/y1）
 static constexpr int64_t SMALL_SHAPE_2D_MIN_CORE_NUM = 1;  ///< 至少使用 1 核
+// 准入支持的元素字节数（1/2/4/8B）
+static constexpr int64_t SMALL_SHAPE_2D_DSIZE_2_BYTES = 2;
+static constexpr int64_t SMALL_SHAPE_2D_DSIZE_4_BYTES = 4;
+static constexpr int64_t SMALL_SHAPE_2D_DSIZE_8_BYTES = 8;
 
-inline bool SmallShape2DIsSupportedDsize(int64_t dsize) { return dsize == 1 || dsize == 2 || dsize == 4 || dsize == 8; }
+inline bool SmallShape2DIsSupportedDsize(int64_t dsize)
+{
+    return dsize == 1 || dsize == SMALL_SHAPE_2D_DSIZE_2_BYTES || dsize == SMALL_SHAPE_2D_DSIZE_4_BYTES ||
+           dsize == SMALL_SHAPE_2D_DSIZE_8_BYTES;
+}
 } // namespace
 
 /**
@@ -129,6 +137,9 @@ TilingStatus TransposeSmallShape2DStrategy::CalcChunkCols()
 {
     // 单 buffer 能放下的最大 chunk（chunkCols 为 tile 的整数倍；N<tile 时取 N）
     const int64_t perTileBytes = SMALL_SHAPE_2D_ROW_BYTES * tile_;
+    if (perTileBytes <= 0) {
+        return TilingStatus::FALLBACK;
+    }
     const int64_t chunkTiles = bufBytes_ / perTileBytes;
     if (chunkTiles == 0) {
         return TilingStatus::FALLBACK;

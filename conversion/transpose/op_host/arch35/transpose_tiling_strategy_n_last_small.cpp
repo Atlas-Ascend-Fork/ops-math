@@ -132,11 +132,13 @@ void TransposeNLastSmallStrategy::CalcNLastSmallMultiBlockTile(const NLastSmallS
         std::max(std::min(Ops::Base::CeilAlign(split.rowBytes, ubBlockSize_), N_LAST_SMALL_BYTES_PER_CORE),
                  Ops::Base::CeilAlign(Ops::Base::CeilDiv(split.bytes, split.targetCores), ubBlockSize_)));
     tileBytes_ = static_cast<uint32_t>(std::min<int64_t>(split.rowBytes, tileBudget));
-    const int64_t rowStride = Ops::Base::CeilAlign(static_cast<int64_t>(tileBytes_), ubBlockSize_);
-    const int64_t maxRows = std::min(tileBudget / rowStride,
-                                     static_cast<int64_t>(TransposeNLastSmallTilingData::MAX_BLOCK_COUNT));
-    tileB_ = static_cast<uint16_t>(std::min<int64_t>(split.b, maxRows));
-    tileA_ = static_cast<uint16_t>(std::min<int64_t>(split.a, maxRows / static_cast<int64_t>(tileB_)));
+    const int64_t rowStride = std::max<int64_t>(Ops::Base::CeilAlign(static_cast<int64_t>(tileBytes_), ubBlockSize_),
+                                                1);
+    const int64_t maxRows = std::max<int64_t>(
+        std::min(tileBudget / rowStride, static_cast<int64_t>(TransposeNLastSmallTilingData::MAX_BLOCK_COUNT)), 1);
+    tileB_ = static_cast<uint16_t>(std::max<int64_t>(std::min<int64_t>(split.b, maxRows), 1));
+    tileA_ = static_cast<uint16_t>(
+        std::max<int64_t>(std::min<int64_t>(split.a, maxRows / static_cast<int64_t>(tileB_)), 1));
     bTiles_ = static_cast<uint32_t>(Ops::Base::CeilDiv(split.b, static_cast<int64_t>(tileB_)));
     cTiles_ = static_cast<uint32_t>(Ops::Base::CeilDiv(split.rowBytes, static_cast<int64_t>(tileBytes_)));
 }
@@ -154,9 +156,10 @@ void TransposeNLastSmallStrategy::StoreNLastSmallTilingDataFields(const NLastSma
     srcLoopStrideBytes_ = static_cast<uint32_t>(split.singleBlock ? split.b * split.rowBytes : 0);
     tailSrcBytes_ = static_cast<uint32_t>(split.tailA * split.b * split.rowBytes);
     tailA_ = static_cast<uint16_t>(split.tailA);
-    usedCoreNum_ = static_cast<uint16_t>(split.cores);
-    blocksPerCore_ = static_cast<uint32_t>(split.totalTiles / split.cores);
-    extraBlocks_ = static_cast<uint16_t>(split.totalTiles % split.cores);
+    const int64_t cores = std::max<int64_t>(split.cores, 1);
+    usedCoreNum_ = static_cast<uint16_t>(cores);
+    blocksPerCore_ = static_cast<uint32_t>(split.totalTiles / cores);
+    extraBlocks_ = static_cast<uint16_t>(split.totalTiles % cores);
     tailB_ = static_cast<uint16_t>(split.b - (static_cast<int64_t>(bTiles_) - 1) * static_cast<int64_t>(tileB_));
     aTiles_ = static_cast<uint32_t>(split.aTiles);
     srcOuterStride_ = static_cast<uint32_t>(split.fourDim ? split.a * split.b * split.rowBytes : 0);

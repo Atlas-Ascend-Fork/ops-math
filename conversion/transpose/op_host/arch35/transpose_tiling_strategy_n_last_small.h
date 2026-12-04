@@ -26,6 +26,9 @@
 
 namespace optiling {
 
+// 10014 仅承接三/四维，dstStrides 按最大维数分配
+static constexpr size_t N_LAST_SMALL_MAX_DIM_NUM = 4;
+
 /**
  * @brief TK_N_LAST_SMALL(10014) 策略
  */
@@ -64,7 +67,7 @@ private:
         int64_t totalTiles = 0;
         int64_t cores = 0;
         int64_t tailA = 0;
-        std::array<int64_t, 4> dstStrides{}; ///< 各输入轴的源跨步（元素）
+        std::array<int64_t, N_LAST_SMALL_MAX_DIM_NUM> dstStrides{}; ///< 各输入轴的源跨步（元素）
     };
 
     void CollectNLastSmallShape(NLastSmallSplit& split) const;          ///< 阶段1：shape/行字节/步长

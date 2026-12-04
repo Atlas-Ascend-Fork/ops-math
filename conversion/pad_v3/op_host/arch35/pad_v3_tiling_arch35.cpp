@@ -1226,7 +1226,6 @@ void PadACTiling::GetPaddingsToShape(const gert::Tensor* paddingsTensor)
     OP_LOGD(context_, "Start PadACTiling GetShapeAttrsInfo GetPaddings GetPaddingsToShape.");
     const T* paddingsValue = paddingsTensor->GetData<T>();
     const size_t paddingsNum = paddingsTensor->GetShapeSize();
-
     // CircularPad 原生格式：4/6 个值仅覆盖末 2/3 维 [left,right,top,bottom(,front,back)]。
     // 映射到 W/H/L 维并将前导维补 0；aclnn 展开格式为 2*rank，走下方通用分支。
     if (isCircularPad_ && paddingsNum != PAIR * static_cast<size_t>(dimNum_)) {

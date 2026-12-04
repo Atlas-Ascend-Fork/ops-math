@@ -55,7 +55,7 @@ __aicore__ inline void KernelGetShape::Init(GM_ADDR x, GM_ADDR y, const GetShape
         GlobalTensor<int64_t> xGm;
         xGm.SetGlobalBuffer(xGmPtr);
 
-        int64_t dimNum = xGm.GetValue(3);
+        int64_t dimNum = xGm.GetValue(GetShapeConst::TENSOR_DESC_DIM_NUM_IDX);
         if (dimNum < 0 || dimNum > GetShapeConst::MAX_DIM_PER_TENSOR) {
             inputNum_ = 0;
             totalDimNum_ = 0;
@@ -67,7 +67,8 @@ __aicore__ inline void KernelGetShape::Init(GM_ADDR x, GM_ADDR y, const GetShape
             return;
         }
         for (int64_t d = 0; d < dimNum; ++d) {
-            shapeValues_[totalDimNum_ + d] = static_cast<int32_t>(xGm.GetValue(4 + d));
+            shapeValues_[totalDimNum_ + d] = static_cast<int32_t>(
+                xGm.GetValue(GetShapeConst::TENSOR_DESC_DIM_START_IDX + d));
         }
         totalDimNum_ += dimNum;
     }

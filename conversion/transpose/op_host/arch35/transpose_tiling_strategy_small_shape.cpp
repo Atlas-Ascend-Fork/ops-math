@@ -100,6 +100,12 @@ void TransposeSmallShapeStrategy::CalcBlockSplitInfo()
     }
     const int64_t blkFactor = Ops::Base::CeilDiv(totalElements, coreNum_);
     const int64_t ceilAlignFactor = Ops::Base::CeilAlign(blkFactor, alignElements);
+    if (ceilAlignFactor <= 0) {
+        realCoreNum_ = 1;
+        blkFactor_ = totalElements;
+        blkTailFactor_ = 0;
+        return;
+    }
     realCoreNum_ = Ops::Base::CeilDiv(totalElements, ceilAlignFactor);
     blkFactor_ = ceilAlignFactor;
     blkTailFactor_ = totalElements % ceilAlignFactor;

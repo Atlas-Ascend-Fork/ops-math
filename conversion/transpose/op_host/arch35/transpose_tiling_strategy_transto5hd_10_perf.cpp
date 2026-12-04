@@ -32,6 +32,8 @@ static constexpr int64_t TRANSDATA_MIN_BYTES = 512 * 1024;     ///< DAV_3510 数
 static constexpr int64_t TRANSDATA_MIN_BYTES_LEGACY = 4000000; ///< 其它代际数据量门槛
 // TilingData 中 m/n 为 int32, 准入时拒绝超范围 shape, 避免下发时静默截断
 static constexpr int64_t TRANSDATA_MAX_DIM_ELEMS = std::numeric_limits<int32_t>::max();
+static constexpr int64_t TRANSDATA_POW_OF_TWO_BASE = 2;  ///< tileM 达上限时 tileN 取 2 的幂次的倍增底数
+static constexpr int64_t TRANSDATA_OUT_ELEMS_FACTOR = 2; ///< UB 预算中输出侧按 2 * tileN * (tileM + pad) 计入
 } // namespace
 
 /**
@@ -108,8 +110,8 @@ TilingStatus TransposeTransTo5HD10PerfStrategy::CalcTileGeometry()
     // 小 m 场景则取 UB 预算允许的最大 16 倍数, 用更少的 tile 摊薄固定开销。
     int64_t tileN = TRANSDATA_TILE;
     if (tileM == maxTileM) {
-        while (tileN * 2 <= maxTileN) {
-            tileN *= 2;
+        while (tileN * TRANSDATA_POW_OF_TWO_BASE <= maxTileN) {
+            tileN *= TRANSDATA_POW_OF_TWO_BASE;
         }
     } else {
         tileN = (maxTileN / TRANSDATA_TILE) * TRANSDATA_TILE;
@@ -132,7 +134,7 @@ TilingStatus TransposeTransTo5HD10PerfStrategy::CalcTileGeometry()
             cand = std::min(cand, m_);
             int64_t inElems = cand * (tileN + srcPad);
             int64_t outElems = tileN * (cand + pad);
-            if (inElems + 2 * outElems <= ubBudgetElems) {
+            if (inElems + TRANSDATA_OUT_ELEMS_FACTOR * outElems <= ubBudgetElems) {
                 bestTileM = cand;
                 break;
             }
