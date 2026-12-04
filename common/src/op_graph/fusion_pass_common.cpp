@@ -40,6 +40,11 @@ STUB_REG_PASS("BernoulliFusionPass", fe::BUILT_IN_GRAPH_PASS, 0);
 // HardMaxPass, FORBIDDEN_CLOSE) 一致（禁止用户通过开关关闭该 pass），故与默认 0 的 MulAddNPass 不同
 STUB_REG_PASS("HardMaxPass", fe::BUILT_IN_GRAPH_PASS, 0x01);
 STUB_REG_PASS("ConcatToConcatDFusionPass", fe::BUILT_IN_GRAPH_PASS, 0x01);
+// ASliceConcatV2：attr 0（canndev 原注册 REGISTER_PASS("ASliceConcatV2FusionPass", BUILT_IN_GRAPH_PASS,
+// Concatv2SliceFusionPass) 为 3 参形式，无 FORBIDDEN_CLOSE）；实现由 conversion/concat_v2 的
+// ASliceConcatV2FusionPass 以 kCompatibleInherited 注册提供，且在 OPP 白名单 3510(ascend950) 内。
+// 2026-11-24 该融合规则已从运行时 FE 名单下线，靠本桩重新登记名字后接管生效。
+STUB_REG_PASS("ASliceConcatV2FusionPass", fe::BUILT_IN_GRAPH_PASS, 0);
 // MulAddN：math 侧 Stage=kCompatibleInherited，且在 OPP 白名单 3510(ascend950) 内，登记后生效
 STUB_REG_PASS("MulAddNPass", fe::BUILT_IN_GRAPH_PASS, 0);
 STUB_REG_PASS("TopKFusionPass", fe::BUILT_IN_GRAPH_PASS, 0x04);
