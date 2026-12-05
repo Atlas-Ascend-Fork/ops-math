@@ -61,7 +61,9 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <numeric>
 #include <set>
 #include <string>
 #include <utility>
@@ -123,6 +125,10 @@ constexpr int32_t kInputXIdx = 0;
 constexpr int32_t kInputKIdx = 1;
 constexpr int32_t kOutputValuesIdx = 0;
 constexpr int32_t kOutputIndicesIdx = 1;
+constexpr uint32_t kTopKOutputCount = 2;
+constexpr int32_t kRuntimePermMaxRank = 8;
+constexpr int32_t kIfInputOffset = 1;
+constexpr char kParentNodeIndex[] = "_parent_node_index";
 constexpr int64_t kDefaultDim = -1L;
 // The legacy pass builds a regular assist_seq of 2048 fp16 values [0, 1, ..., 2047]
 // and a tik flavour of 4096 + 4096 fp16 values (values then fp16 rounding gaps).
@@ -562,14 +568,14 @@ bool UpdateNodeInputDescFromNode(GNode& targetNode, int32_t targetInputIndex, co
     return targetNode.UpdateInputDesc(targetInputIndex, sourceDesc) == GRAPH_SUCCESS;
 }
 
-// Build a Transpose node (x + perm const inputs) using CompliantNodeBuilder for the
-// regbase platforms: their operator information library only registers the two-input
-// Transpose (perm as the second input), NOT the attribute-based TransposeD - the same
-// op the legacy pass inserts via AddDynamicTransposeBefore/AfterNode on BigGuard.
-// The perm input is an int64 const tensor, aligned with the legacy Vec2ConstNode.
+// Build a two-input Transpose for RegBase. The perm input is a constant for known rank
+// or a runtime tensor shared by the input and output transposes for unknown rank.
 es::EsTensorHolder BuildTransposeNode(es::EsGraphBuilder& replaceGraphBuilder, const std::string& nodeName,
-                                      GNode inputNode, int32_t inputIndex, const std::vector<int64_t>& permAttr)
+                                      GNode inputNode, int32_t inputIndex, const es::EsTensorHolder& perm)
 {
+    if (perm.GetCTensorHolder() == nullptr) {
+        return es::EsTensorHolder();
+    }
     auto* graph = replaceGraphBuilder.GetCGraphBuilder()->GetGraph();
     auto transposeNode = es::CompliantNodeBuilder(graph)
                              .OpType("Transpose")
@@ -582,16 +588,15 @@ es::EsTensorHolder BuildTransposeNode(es::EsGraphBuilder& replaceGraphBuilder, c
         OP_LOGE_FOR_INVALID_GRAPH_NODE(kPassName.c_str(), "Failed to add edge for Transpose x input");
         return es::EsTensorHolder();
     }
-    auto permConst = replaceGraphBuilder.CreateConst(permAttr, {static_cast<int64_t>(permAttr.size())});
-    if (es::AddEdgeAndUpdatePeerDesc(*graph, *permConst.GetProducer(), permConst.GetProducerOutIndex(), transposeNode,
-                                     1) != GRAPH_SUCCESS) {
+    if (es::AddEdgeAndUpdatePeerDesc(*graph, *perm.GetProducer(), perm.GetProducerOutIndex(), transposeNode, 1) !=
+        GRAPH_SUCCESS) {
         OP_LOGE_FOR_INVALID_GRAPH_NODE(kPassName.c_str(), "Failed to add edge for Transpose perm input");
         return es::EsTensorHolder();
     }
     auto output = replaceGraphBuilder.GetCGraphBuilder()->GetTensorHolderFromNode(transposeNode, 0);
     GNode transposeGNode = *es::EsTensorHolder(output).GetProducer();
     if (!UpdateNodeInputDescFromNode(transposeGNode, 0, inputNode, inputIndex) ||
-        !UpdateNodeInputDesc(transposeGNode, 1, permConst)) {
+        !UpdateNodeInputDesc(transposeGNode, 1, perm)) {
         OP_LOGE_FOR_INVALID_GRAPH_NODE(kPassName.c_str(), "Failed to update Transpose input descs");
         return es::EsTensorHolder();
     }
@@ -607,6 +612,96 @@ es::EsTensorHolder BuildTransposeNode(es::EsGraphBuilder& replaceGraphBuilder, c
         OP_LOGD(kPassName.c_str(), "Failed to set _op_infer_depends on Transpose (non-fatal).");
     }
     return es::EsTensorHolder(output);
+}
+
+// Backfill the input descs and set the output desc for a shape calculation.
+bool UpdateShapeOpDescs(const es::EsTensorHolder& output, const std::vector<int64_t>& dims,
+                        std::initializer_list<es::EsTensorHolder> inputs, DataType dtype = DT_INT32)
+{
+    auto* node = output.GetProducer();
+    if (node == nullptr) {
+        return false;
+    }
+    int32_t inputIndex = 0;
+    for (const auto& input : inputs) {
+        if (!UpdateNodeInputDesc(*node, inputIndex, input)) {
+            return false;
+        }
+        ++inputIndex;
+    }
+    TensorDesc outputDesc(Shape(dims), FORMAT_ND, dtype);
+    outputDesc.SetOriginShape(Shape(dims));
+    return node->UpdateOutputDesc(output.GetProducerOutIndex(), outputDesc) == GRAPH_SUCCESS;
+}
+
+es::EsTensorHolder BuildRuntimePerm(es::EsGraphBuilder& builder, const es::EsTensorHolder& x, int64_t dim)
+{
+    // Precompute the swap permutation for each supported rank. Slice selects the row at runtime.
+    // For an out-of-range axis, fill the row with rank so Transpose rejects the permutation.
+    constexpr int32_t maxRank = kRuntimePermMaxRank;
+    std::vector<int32_t> table((maxRank + 1) * maxRank);
+    for (int32_t rank = 1; rank <= maxRank; ++rank) {
+        const int64_t axis = dim < 0 ? dim + rank : dim;
+        auto row = table.begin() + rank * maxRank;
+        if (axis < 0 || axis >= rank) {
+            std::fill_n(row, rank, rank);
+        } else {
+            std::iota(row, row + rank, 0);
+            std::iter_swap(row + axis, row + rank - 1);
+        }
+    }
+    const auto perms = builder.CreateConst(table, {static_cast<int64_t>(table.size())});
+    const auto rank = es::Rank(x);
+    if (!UpdateShapeOpDescs(rank, {}, {x})) {
+        return {};
+    }
+    // Clamp the row index and length to the table bounds: a rank above maxRank slices the
+    // maxRank row, whose length no longer matches the input rank, so Transpose rejects the
+    // permutation at runtime (the same defense as an out-of-range axis) instead of reading
+    // past the constant table.
+    const auto stride = builder.CreateScalar(maxRank);
+    const auto rowLen = es::Minimum(rank, stride);
+    if (!UpdateShapeOpDescs(rowLen, {}, {rank, stride})) {
+        return {};
+    }
+    const auto offset = es::Mul(rowLen, stride);
+    if (!UpdateShapeOpDescs(offset, {}, {rowLen, stride})) {
+        return {};
+    }
+    // Slice accepts scalar offsets and size for a 1-D input.
+    const auto perm = es::Slice(perms, offset, rowLen);
+    return UpdateShapeOpDescs(perm, {-1}, {perms, offset, rowLen}) ? perm : es::EsTensorHolder{};
+}
+
+// The If condition occupies input 0, before the two branch arguments.
+bool SetIfBranchInputs(const es::EsTensorHolder& x, const es::EsTensorHolder& k)
+{
+    auto* xNode = x.GetProducer();
+    auto* kNode = k.GetProducer();
+    int64_t xParentIndex = kInputXIdx + kIfInputOffset;
+    int64_t kParentIndex = kInputKIdx + kIfInputOffset;
+    return xNode != nullptr && kNode != nullptr && xNode->SetAttr(kParentNodeIndex, xParentIndex) == GRAPH_SUCCESS &&
+           kNode->SetAttr(kParentNodeIndex, kParentIndex) == GRAPH_SUCCESS;
+}
+
+bool SetIfBranchOutputs(Graph* branch, const TensorDesc& valuesDesc, const TensorDesc& indicesDesc)
+{
+    if (branch == nullptr) {
+        return false;
+    }
+    for (auto node : branch->GetDirectNode()) {
+        AscendString type;
+        if (node.GetType(type) == GRAPH_SUCCESS && type == "NetOutput") {
+            // Synchronize both branch output descs before GE connects them to the If outputs.
+            return node.UpdateInputDesc(kOutputValuesIdx, valuesDesc) == GRAPH_SUCCESS &&
+                   node.UpdateInputDesc(kOutputIndicesIdx, indicesDesc) == GRAPH_SUCCESS &&
+                   node.SetInputAttr(kParentNodeIndex, kOutputValuesIdx, es::CreateFrom(int64_t{kOutputValuesIdx})) ==
+                       GRAPH_SUCCESS &&
+                   node.SetInputAttr(kParentNodeIndex, kOutputIndicesIdx, es::CreateFrom(int64_t{kOutputIndicesIdx})) ==
+                       GRAPH_SUCCESS;
+        }
+    }
+    return false;
 }
 
 // Build a TransposeD node (perm as an attribute) using CompliantNodeBuilder for the
@@ -655,12 +750,13 @@ es::EsTensorHolder BuildTransposeDNode(es::EsGraphBuilder& replaceGraphBuilder, 
 // (the legacy pass only rewrites it when the transposes are inserted).
 bool BuildTopKV2Node(es::EsGraphBuilder& builder, const es::EsTensorHolder& x, const es::EsTensorHolder& k, bool sorted,
                      bool largest, int64_t dim, int64_t indicesDtype, bool hasSortPolicy, int64_t sortPolicy,
-                     bool withRegbaseAttrs, es::EsTensorHolder& valuesHolder, es::EsTensorHolder& indicesHolder)
+                     bool withRegbaseAttrs, const char* nodeName, es::EsTensorHolder& valuesHolder,
+                     es::EsTensorHolder& indicesHolder)
 {
     auto* graph = builder.GetCGraphBuilder()->GetGraph();
     es::CompliantNodeBuilder nodeBuilder(graph);
     nodeBuilder.OpType("TopKV2")
-        .Name("topk_v2")
+        .Name(nodeName)
         .IrDefInputs({
             {"x", es::CompliantNodeBuilder::kEsIrInputRequired, ""},
             {"k", es::CompliantNodeBuilder::kEsIrInputRequired, ""},
@@ -703,12 +799,86 @@ bool BuildTopKV2Node(es::EsGraphBuilder& builder, const es::EsTensorHolder& x, c
         builder.GetCGraphBuilder()->GetTensorHolderFromNode(topkV2Node, kOutputValuesIdx));
     indicesHolder = es::EsTensorHolder(
         builder.GetCGraphBuilder()->GetTensorHolderFromNode(topkV2Node, kOutputIndicesIdx));
-    GNode topkV2GNode = *valuesHolder.GetProducer();
+    auto* valuesProducer = valuesHolder.GetProducer();
+    if (valuesProducer == nullptr || indicesHolder.GetProducer() == nullptr) {
+        OP_LOGE_FOR_INVALID_GRAPH_NODE(kPassName.c_str(), "Failed to get TopKV2 output producers");
+        return false;
+    }
+    GNode topkV2GNode = *valuesProducer;
     if (!UpdateNodeInputDesc(topkV2GNode, kInputXIdx, x) || !UpdateNodeInputDesc(topkV2GNode, kInputKIdx, k)) {
         OP_LOGE_FOR_INVALID_GRAPH_NODE(kPassName.c_str(), "Failed to update TopKV2 input descs");
         return false;
     }
     return true;
+}
+
+struct TopKV2Attributes {
+    bool sorted;
+    bool largest;
+    DataType indicesDtype;
+    bool hasSortPolicy;
+    int64_t sortPolicy;
+};
+
+GraphUniqPtr BuildRuntimeAxisIfGraph(GraphUniqPtr transposeGraph, const std::string& nodeName, int64_t dim,
+                                     const TensorDesc& xDesc, const TensorDesc& kDesc, const TopKV2Attributes& attrs,
+                                     const TensorDesc& srcValuesDesc, const TensorDesc& srcIndicesDesc)
+{
+    const auto xDims = xDesc.GetShape().GetDims();
+    const auto kDims = kDesc.GetShape().GetDims();
+    auto lastDimBuilder = es::EsGraphBuilder((nodeName + "_topk_last_dim").c_str());
+    auto lastX = lastDimBuilder.CreateInput(kInputXIdx, "last_dim_x", xDesc.GetDataType(), xDesc.GetFormat(), xDims);
+    auto lastK = lastDimBuilder.CreateInput(kInputKIdx, "last_dim_k", kDesc.GetDataType(), kDesc.GetFormat(), kDims);
+    es::EsTensorHolder lastValues;
+    es::EsTensorHolder lastIndices;
+    if (!SetIfBranchInputs(lastX, lastK) ||
+        !BuildTopKV2Node(lastDimBuilder, lastX, lastK, attrs.sorted, attrs.largest, kDefaultDim,
+                         static_cast<int64_t>(attrs.indicesDtype), attrs.hasSortPolicy, attrs.sortPolicy, true,
+                         "topk_v2_last_dim", lastValues, lastIndices) ||
+        lastValues.GetProducer()->UpdateOutputDesc(kOutputValuesIdx, srcValuesDesc) != GRAPH_SUCCESS ||
+        lastIndices.GetProducer()->UpdateOutputDesc(kOutputIndicesIdx, srcIndicesDesc) != GRAPH_SUCCESS) {
+        OP_LOGE_FOR_INVALID_GRAPH_NODE(nodeName.c_str(), "Failed to build last-dim branch");
+        return nullptr;
+    }
+    auto lastDimGraph = lastDimBuilder.BuildAndReset({lastValues, lastIndices});
+    if (!SetIfBranchOutputs(lastDimGraph.get(), srcValuesDesc, srcIndicesDesc) ||
+        !SetIfBranchOutputs(transposeGraph.get(), srcValuesDesc, srcIndicesDesc)) {
+        OP_LOGE_FOR_INVALID_GRAPH_NODE(nodeName.c_str(), "Failed to set TopKV2 branch outputs");
+        return nullptr;
+    }
+
+    auto ifBuilder = es::EsGraphBuilder("topk_runtime_axis");
+    auto x = ifBuilder.CreateInput(kInputXIdx, "x", xDesc.GetDataType(), xDesc.GetFormat(), xDims);
+    auto k = ifBuilder.CreateInput(kInputKIdx, "k", kDesc.GetDataType(), kDesc.GetFormat(), kDims);
+    const auto rank = es::Rank(x);
+    if (!UpdateShapeOpDescs(rank, {}, {x})) {
+        return nullptr;
+    }
+    // A nonnegative dim is the last axis exactly when rank is dim + 1.
+    const auto lastDimRank = ifBuilder.CreateScalar(static_cast<int32_t>(dim + 1));
+    const auto isLastAxis = es::Equal(rank, lastDimRank);
+    if (!UpdateShapeOpDescs(isLastAxis, {}, {rank, lastDimRank}, DT_BOOL)) {
+        return nullptr;
+    }
+    const auto outputs = es::If(isLastAxis, {x, k}, kTopKOutputCount, std::move(lastDimGraph),
+                                std::move(transposeGraph));
+    if (outputs.size() != kTopKOutputCount || outputs[kOutputValuesIdx].GetProducer() == nullptr) {
+        OP_LOGE_FOR_INVALID_GRAPH_NODE(nodeName.c_str(), "Failed to build TopKV2 If node");
+        return nullptr;
+    }
+    auto& ifNode = *outputs[kOutputValuesIdx].GetProducer();
+    if (!UpdateNodeInputDesc(ifNode, 0, isLastAxis) || !UpdateNodeInputDesc(ifNode, kInputXIdx + kIfInputOffset, x) ||
+        !UpdateNodeInputDesc(ifNode, kInputKIdx + kIfInputOffset, k) ||
+        ifNode.UpdateOutputDesc(kOutputValuesIdx, srcValuesDesc) != GRAPH_SUCCESS ||
+        ifNode.UpdateOutputDesc(kOutputIndicesIdx, srcIndicesDesc) != GRAPH_SUCCESS) {
+        OP_LOGE_FOR_INVALID_GRAPH_NODE(nodeName.c_str(), "Failed to update TopKV2 If descs");
+        return nullptr;
+    }
+    auto ifGraph = ifBuilder.BuildAndReset(outputs);
+    if (ifGraph == nullptr) {
+        OP_LOGE_FOR_INVALID_GRAPH_NODE(nodeName.c_str(), "Failed to build TopKV2 If graph");
+    }
+    return ifGraph;
 }
 
 // Build a TopKD node (x + assist_seq inputs; k/sorted/dim/largest attrs) for the legacy
@@ -927,6 +1097,41 @@ bool GetConstKValue(const GNode& topkNode, int64_t& kValue)
 }
 } // namespace
 
+Status TopKFusionPass::Run(GraphPtr& graph, CustomPassContext& passContext)
+{
+#if GE_COMPILER_VERSION_NUM >= GE_COMPILER_VERSION_910
+    constexpr char sessionGraphIdKey[] = "_session_graph_id";
+    AttrValue sessionGraphId;
+    if (graph == nullptr || graph->GetAttr(sessionGraphIdKey, sessionGraphId) != GRAPH_SUCCESS) {
+        return PatternFusionPass::Run(graph, passContext);
+    }
+    std::set<std::string> existingSubgraphs;
+    for (const auto& subgraph : graph->GetAllSubgraphs()) {
+        AscendString name;
+        if (subgraph->GetName(name) == GRAPH_SUCCESS && name.GetString() != nullptr) {
+            existingSubgraphs.emplace(name.GetString());
+        }
+    }
+    const auto status = PatternFusionPass::Run(graph, passContext);
+    if (status != SUCCESS) {
+        return status;
+    }
+    // GE sets the session graph ID before fusion. Copy it to the new If branches for partitioning.
+    for (const auto& subgraph : graph->GetAllSubgraphs()) {
+        AscendString name;
+        if (subgraph->GetName(name) == GRAPH_SUCCESS && name.GetString() != nullptr &&
+            existingSubgraphs.count(name.GetString()) == 0 &&
+            subgraph->SetAttr(sessionGraphIdKey, sessionGraphId) != GRAPH_SUCCESS) {
+            OP_LOGE_FOR_INVALID_GRAPH_NODE(kPassName.c_str(), "Failed to set session graph ID for TopKV2 If branch");
+            return FAILED;
+        }
+    }
+    return SUCCESS;
+#else
+    return PatternFusionPass::Run(graph, passContext);
+#endif
+}
+
 std::vector<PatternUniqPtr> TopKFusionPass::Patterns()
 {
     OP_LOGD(kPassName.c_str(), "Enter Patterns for TopKFusionPass.");
@@ -961,7 +1166,7 @@ std::vector<PatternUniqPtr> TopKFusionPass::Patterns()
         es::EsTensorHolder valuesHolder;
         es::EsTensorHolder indicesHolder;
         if (!BuildTopKV2Node(graphBuilder, x, k, true, true, kDefaultDim, static_cast<int64_t>(DT_INT32), true, 0, true,
-                             valuesHolder, indicesHolder)) {
+                             "topk_v2", valuesHolder, indicesHolder)) {
             OP_LOGE_FOR_INVALID_GRAPH_NODE(kPassName.c_str(), "Failed to build TopKV2 pattern node");
             return patternGraphs;
         }
@@ -1177,18 +1382,19 @@ bool TopKFusionPass::MeetRequirements(const std::unique_ptr<MatchResult>& matchR
         return false;
     }
 
-    // 6. dim check: normalize negative dim and validate it against the x rank.
-    //    Legacy behaviour: the range check is skipped for unknown-rank shapes
-    //    (dim_aim >= dim_size && !IsUnknownRankShape(dim_info) in the legacy
-    //    pass) - the rank is undecidable there, so the fusion continues.
+    // 6. dim check: defer axis resolution for unknown-rank RegBase TopKV2.
     auto xDims = xDesc.GetShape().GetDims();
+    int64_t dimAim = kDefaultDim;
+    (void)topkNode.GetAttr("dim", dimAim);
+    if (nodeType == "TopKV2" && isRegbase && IsUnknownRankShape(xDims)) {
+        // Only dim=-1 is known to address the last axis at every rank.
+        return dimAim != kDefaultDim || IndicesDtypeNeedsFix(topkNode);
+    }
     const int64_t dimSize = static_cast<int64_t>(xDims.size());
     if (dimSize < 1) {
         OP_LOGD(kPassName.c_str(), "The dim size of input x is invalid, skip.");
         return false;
     }
-    int64_t dimAim = kDefaultDim;
-    (void)topkNode.GetAttr("dim", dimAim);
     if (dimAim < 0) {
         dimAim += dimSize;
     }
@@ -1418,13 +1624,16 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
     int64_t dimAim = kDefaultDim;
     (void)topkNode.GetAttr("dim", dimAim);
     const int64_t srcDimAttr = dimAim;
-    if (dimAim < 0) {
+    const bool dynamicRank = isRegbase && degradeNodeType == "TopKV2" && IsUnknownRankShape(xDims);
+    if (!dynamicRank && dimAim < 0) {
         dimAim += dimSize;
     }
-    const bool isLastDim = (dimAim == dimSize - 1);
+    const bool isLastDim = dynamicRank ? (srcDimAttr == kDefaultDim) : (dimAim == dimSize - 1);
+    const bool checkRuntimeLastDim = GE_COMPILER_VERSION_NUM >= GE_COMPILER_VERSION_910 && dynamicRank &&
+                                     srcDimAttr >= 0 && srcDimAttr < kRuntimePermMaxRank;
     const int64_t targetDim = isLastDim ? srcDimAttr : kDefaultDim;
     std::vector<int64_t> perm;
-    if (!isLastDim) {
+    if (!dynamicRank && !isLastDim) {
         // Legacy second dim check (L844, PARAM_INVALID): reachable only after the
         // unknown-rank exemption in MeetRequirements lets an out-of-range dim
         // through - the legacy pass aborts here before the swap; mirror it to
@@ -1439,30 +1648,53 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
     // the intermediate descs (the legacy pass propagates the range through every
     // manually set desc; it stays empty for fully static shapes).
     std::vector<std::pair<int64_t, int64_t>> xShapeRange;
-    (void)xDesc.GetShapeRange(xShapeRange);
+    if (!dynamicRank) {
+        (void)xDesc.GetShapeRange(xShapeRange);
+    }
 
     // 5. Build the replacement graph. The k Data input is always declared so the
     //    replacement input count matches the match boundary (graph_rewriter
     //    requires equality); on the TopKV2 paths it feeds the fused node, on the
     //    TopKD path k becomes an attr and the Data stays dangling (it is bypassed
     //    during the copy and the source k const becomes isolated, pruned later).
-    auto replaceGraphBuilder = es::EsGraphBuilder("replacement");
-    auto rX = replaceGraphBuilder.CreateInput(kInputXIdx, "x", inputDtypes[0], inputFormats[0], xDims);
-    auto rK = replaceGraphBuilder.CreateInput(kInputKIdx, "k", inputDtypes[1], inputFormats[1],
-                                              inputShapes[1].GetDims());
+    const std::string nodeName = checkRuntimeLastDim ? GetMatchedNodeName(topkNode) : "";
+    const std::string replacementName = checkRuntimeLastDim ? nodeName + "_topk_transpose" : "replacement";
+    auto replaceGraphBuilder = es::EsGraphBuilder(replacementName.c_str());
+    auto rX = replaceGraphBuilder.CreateInput(kInputXIdx, checkRuntimeLastDim ? "transpose_x" : "x", inputDtypes[0],
+                                              inputFormats[0], xDims);
+    auto rK = replaceGraphBuilder.CreateInput(kInputKIdx, checkRuntimeLastDim ? "transpose_k" : "k", inputDtypes[1],
+                                              inputFormats[1], inputShapes[1].GetDims());
 
+    if (checkRuntimeLastDim && !SetIfBranchInputs(rX, rK)) {
+        OP_LOGE_FOR_INVALID_GRAPH_NODE(GetMatchedNodeName(topkNode).c_str(), "Failed to map transpose branch inputs");
+        return nullptr;
+    }
+
+    es::EsTensorHolder runtimePerm;
+    if (dynamicRank && !isLastDim) {
+        runtimePerm = BuildRuntimePerm(replaceGraphBuilder, rX, srcDimAttr);
+        if (runtimePerm.GetCTensorHolder() == nullptr) {
+            OP_LOGE_FOR_INVALID_GRAPH_NODE(GetMatchedNodeName(topkNode).c_str(), "Failed to build runtime permutation");
+            return nullptr;
+        }
+    }
+    auto transposePerm = [&]() {
+        return dynamicRank ? runtimePerm : replaceGraphBuilder.CreateConst(perm, {static_cast<int64_t>(perm.size())});
+    };
     // 5.1 Optional input-side transpose: swap dimAim with the last dim. regbase
-    //     uses the two-input Transpose (x + perm const, the only transposition op
+    //     uses the two-input Transpose (x + perm, the only transposition op
     //     in its op_info); legacy uses the attribute-based TransposeD. All
     //     intermediate descs are set manually (no full-graph infershape).
     es::EsTensorHolder fusedInput = rX;
     std::vector<int64_t> fusedInputDims = xDims;
     if (!isLastDim) {
-        SwapLastDim(fusedInputDims, dimAim);
+        if (!dynamicRank) {
+            SwapLastDim(fusedInputDims, dimAim);
+        }
         es::EsTensorHolder transIn;
         if (isRegbase) {
             transIn = BuildTransposeNode(replaceGraphBuilder, "transpose_in", *rX.GetProducer(),
-                                         rX.GetProducerOutIndex(), perm);
+                                         rX.GetProducerOutIndex(), transposePerm());
         } else {
             transIn = BuildTransposeDNode(replaceGraphBuilder, "transpose_d_in", *rX.GetProducer(),
                                           rX.GetProducerOutIndex(), perm);
@@ -1477,7 +1709,7 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
         transInDesc.SetOriginShape(Shape(fusedInputDims));
         // Swapped shape range, same as the legacy SetShapeRange on the input transpose.
         std::vector<std::pair<int64_t, int64_t>> transInRange = xShapeRange;
-        if (transInRange.size() == static_cast<size_t>(dimSize)) {
+        if (!dynamicRank && transInRange.size() == static_cast<size_t>(dimSize)) {
             std::swap(transInRange[static_cast<size_t>(dimAim)], transInRange.back());
         }
         (void)transInDesc.SetShapeRange(transInRange);
@@ -1553,8 +1785,8 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
         // kernel runs on the IR default); the legacy IR has neither attr
         // (attr.list = sorted,dim,largest).
         if (!BuildTopKV2Node(replaceGraphBuilder, fusedInput, rK, sorted, largest, targetDim,
-                             static_cast<int64_t>(fusedIndicesDtype), hasSortPolicy, sortPolicy, isRegbase, fusedValues,
-                             fusedIndices)) {
+                             static_cast<int64_t>(fusedIndicesDtype), hasSortPolicy, sortPolicy, isRegbase, "topk_v2",
+                             fusedValues, fusedIndices)) {
             OP_LOGE_FOR_INVALID_GRAPH_NODE(GetMatchedNodeName(topkNode).c_str(), "Failed to build TopKV2 node");
             return nullptr;
         }
@@ -1594,7 +1826,7 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
     // replaced by k. For a const k the value is known; for a dynamic k the source
     // TopK output's dimAim-th dim is exactly k (kept as-is, possibly -1).
     std::vector<int64_t> fusedOutDims = fusedInputDims;
-    if (!fusedOutDims.empty()) {
+    if (!dynamicRank && !fusedOutDims.empty()) {
         if (isKConst) {
             fusedOutDims.back() = kValue;
         } else {
@@ -1623,7 +1855,7 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
     fusedValuesDesc.SetShape(Shape(fusedOutDims));
     fusedValuesDesc.SetOriginShape(Shape(fusedOutDims));
     std::vector<std::pair<int64_t, int64_t>> fusedShapeRange = xShapeRange;
-    if (fusedShapeRange.size() == static_cast<size_t>(dimSize)) {
+    if (!dynamicRank && fusedShapeRange.size() == static_cast<size_t>(dimSize)) {
         if (!isLastDim) {
             std::swap(fusedShapeRange[static_cast<size_t>(dimAim)], fusedShapeRange.back());
         }
@@ -1672,7 +1904,7 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
             if (isRegbase) {
                 transOutValues = BuildTransposeNode(replaceGraphBuilder, "transpose_out_values",
                                                     *fusedValues.GetProducer(), fusedValues.GetProducerOutIndex(),
-                                                    perm);
+                                                    transposePerm());
             } else {
                 transOutValues = BuildTransposeDNode(replaceGraphBuilder, "transpose_d_out_values",
                                                      *fusedValues.GetProducer(), fusedValues.GetProducerOutIndex(),
@@ -1689,7 +1921,7 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
             if (isRegbase) {
                 transOutIndices = BuildTransposeNode(replaceGraphBuilder, "transpose_out_indices",
                                                      *fusedIndices.GetProducer(), fusedIndices.GetProducerOutIndex(),
-                                                     perm);
+                                                     transposePerm());
             } else {
                 transOutIndices = BuildTransposeDNode(replaceGraphBuilder, "transpose_d_out_indices",
                                                       *fusedIndices.GetProducer(), fusedIndices.GetProducerOutIndex(),
@@ -1705,8 +1937,7 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
     }
 
     // 6. Restore the output descs of the source TopK node on the final output
-    //    nodes BEFORE BuildAndReset (the graph is finalized by BuildAndReset and
-    //    must not be modified afterwards), so the fused subgraph keeps identical
+    //    nodes before BuildAndReset, so the fused subgraph keeps identical
     //    output shape/dtype. Only the outputs that actually went through an
     //    output-side transpose (i.e. the real external outputs) get the source
     //    desc restored: an unconsumed output without its transpose keeps the
@@ -1754,6 +1985,17 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
     if (replaceGraph == nullptr) {
         OP_LOGE_FOR_INVALID_GRAPH_NODE(GetMatchedNodeName(topkNode).c_str(), "Failed to build replacement graph");
         return nullptr;
+    }
+
+    if (checkRuntimeLastDim) {
+        const TopKV2Attributes topkAttrs{sorted, largest, fusedIndicesDtype, hasSortPolicy, sortPolicy};
+        const TensorDesc ifXDesc(inputShapes[kInputXIdx], inputFormats[kInputXIdx], inputDtypes[kInputXIdx]);
+        const TensorDesc ifKDesc(inputShapes[kInputKIdx], inputFormats[kInputKIdx], inputDtypes[kInputKIdx]);
+        replaceGraph = BuildRuntimeAxisIfGraph(std::move(replaceGraph), nodeName, srcDimAttr, ifXDesc, ifKDesc,
+                                               topkAttrs, srcValuesDesc, srcIndicesDesc);
+        if (replaceGraph == nullptr) {
+            return nullptr;
+        }
     }
 
     OP_LOGI(kPassName.c_str(), "TopKFusionPass fusion success.");

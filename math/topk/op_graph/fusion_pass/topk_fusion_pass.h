@@ -34,6 +34,9 @@ using namespace fusion;
  *  3. x dtype must be float16/float/bfloat16, sorted must be true, otherwise no fusion.
  */
 class __attribute__((visibility("default"))) TopKFusionPass : public PatternFusionPass {
+public:
+    ge::Status Run(ge::GraphPtr& graph, ge::CustomPassContext& passContext) override;
+
 protected:
     std::vector<PatternUniqPtr> Patterns() override;
 

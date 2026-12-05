@@ -659,6 +659,19 @@ def top_k_v2_compare(
     compare_context,
 ):
     attrs = compare_context.attributes
+    if compare_context.input_tensors is None:
+        # GEIR can release its inputs before comparison.
+        if not attrs.get("sorted", True):
+            raise ValueError("Unsorted TopKV2 comparison requires the original inputs")
+        results = []
+        for actual, reference in (
+            (npu_values, golden_values),
+            (npu_indices, golden_indices),
+        ):
+            actual, reference = _as_tensor(actual), _as_tensor(reference)
+            match = actual.dtype == reference.dtype and torch.equal(actual, reference)
+            results.append({"pass": match, "precision": 100.0 if match else 0.0})
+        return results
     x = _as_tensor(compare_context.input_tensors[0])
     if isinstance(x, torch.Tensor):
         x = x.detach().cpu()
