@@ -78,6 +78,9 @@ private:
                                         std::conditional_t<std::is_same_v<T, uint8_t>, uint16_t, int16_t>, T>;
     static constexpr uint32_t VL_ELEMS_R = VL_SIZE / sizeof(RT);
     static constexpr uint32_t VL_ELEMS_C = VL_SIZE / sizeof(CastType);
+    // Gather按VL_ELEMS_C元素步进读取索引，若该步进字节数非VL整数倍（如int64时索引为16字节、VL为32字节），
+    // 对齐加载会触发非对齐访问，需改用非对齐加载
+    static constexpr bool NEED_IDX_UNALIGN = (VL_ELEMS_C * sizeof(RT)) % VL_SIZE != 0;
 
 public:
     __aicore__ inline KernelPadMirrWithNormalWidth(TPipe* pipe, const PadACTilingData* tilingData)
@@ -452,7 +455,13 @@ private:
             AscendC::Reg::RegTensor<T> dataT;
 
             for (uint16_t i = 0; i < padVLNum; i++) {
-                AscendC::Reg::LoadAlign(idxTmp, idxAddr + i * VL_ELEMS_C);
+                if constexpr (NEED_IDX_UNALIGN) {
+                    AscendC::Reg::UnalignRegForLoad idxUreg;
+                    AscendC::Reg::LoadUnAlignPre(idxUreg, idxAddr + i * VL_ELEMS_C);
+                    AscendC::Reg::LoadUnAlign(idxTmp, idxUreg, idxAddr + i * VL_ELEMS_C);
+                } else {
+                    AscendC::Reg::LoadAlign(idxTmp, idxAddr + i * VL_ELEMS_C);
+                }
                 AscendC::Reg::Gather((Reg::RegTensor<CastType>&)dataTmp, srcAddr, (Reg::RegTensor<IdxType>&)idxTmp,
                                      maskAll);
                 if constexpr (sizeof(T) != 1) {
@@ -463,7 +472,13 @@ private:
                 }
             }
             for (uint16_t i = 0; i < padBLNum; i++) {
-                AscendC::Reg::LoadAlign(idxTmp, idxAddr + padVLNum * VL_ELEMS_C);
+                if constexpr (NEED_IDX_UNALIGN) {
+                    AscendC::Reg::UnalignRegForLoad idxUreg;
+                    AscendC::Reg::LoadUnAlignPre(idxUreg, idxAddr + padVLNum * VL_ELEMS_C);
+                    AscendC::Reg::LoadUnAlign(idxTmp, idxUreg, idxAddr + padVLNum * VL_ELEMS_C);
+                } else {
+                    AscendC::Reg::LoadAlign(idxTmp, idxAddr + padVLNum * VL_ELEMS_C);
+                }
                 AscendC::Reg::Gather((Reg::RegTensor<CastType>&)dataTmp, srcAddr, (Reg::RegTensor<IdxType>&)idxTmp,
                                      endMask);
                 if constexpr (sizeof(T) != 1) {
