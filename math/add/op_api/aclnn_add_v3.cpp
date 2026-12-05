@@ -137,8 +137,78 @@ static bool CheckShape(const aclTensor* self, const aclTensor* out)
     return true;
 }
 
+// 标量按 wrapped number 语义参与推导：不按自身位宽取精度，浮点归一到 FLOAT、复数归一到 COMPLEX64
+static op::DataType GetScalarDefaultDtype(const op::DataType input)
+{
+    if (IsComplexType(input)) {
+        return op::DataType::DT_COMPLEX64;
+    } else if (IsFloatingType(input)) {
+        return op::DataType::DT_FLOAT;
+    }
+    return input;
+}
+
+// 实数与复数组合时的计算精度：b16/f32 取 C64，f64 取 C128
+// complex32 结果的 opmath 为 complex<float>，因此 f16 组合按 C64 计算而非 C32
+static op::DataType InnerTypeToComplexType(const op::DataType input)
+{
+    switch (input) {
+        case op::DataType::DT_BF16:
+            return op::DataType::DT_COMPLEX64;
+        case op::DataType::DT_FLOAT16:
+            return op::DataType::DT_COMPLEX64;
+        case op::DataType::DT_FLOAT:
+            return op::DataType::DT_COMPLEX64;
+        case op::DataType::DT_DOUBLE:
+            return op::DataType::DT_COMPLEX128;
+        case op::DataType::DT_COMPLEX32:
+        case op::DataType::DT_COMPLEX64:
+        case op::DataType::DT_COMPLEX128:
+            return input;
+        default:
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Unknown Complex ScalarType for [%s]", ToString(input).GetString());
+            return op::DataType::DT_UNDEFINED;
+    }
+}
+
+static op::DataType CombineCategoriesWithComplex(const op::DataType higher, const op::DataType lower)
+{
+    if (IsComplexType(higher)) {
+        return higher;
+    } else if (IsComplexType(lower)) {
+        return IsFloatingType(higher) ? InnerTypeToComplexType(higher) : lower;
+    } else if (IsFloatingType(higher)) {
+        return higher;
+    }
+    if (IsFloatingType(lower)) {
+        return lower;
+    }
+    if (higher == op::DataType::DT_BOOL) {
+        return op::PromoteType(higher, lower);
+    }
+    if (higher != op::DataType::DT_UNDEFINED) {
+        return higher;
+    }
+    return lower;
+}
+
 static DataType PromoteTypeScalar(const aclScalar* self, const aclTensor* other, const aclTensor* out)
 {
+    if (IsRegBase()) {
+        // 标量按 wrapped number 语义参与推导：浮点归一到 FLOAT、复数归一到 COMPLEX64、整型/BOOL 不提升
+        auto scalarType = GetScalarDefaultDtype(self->GetDataType());
+        auto otherType = other->GetDataType();
+        if (IsComplexType(scalarType) || IsComplexType(otherType)) {
+            return CombineCategoriesWithComplex(otherType, scalarType);
+        }
+        if (IsFloatingType(otherType)) {
+            return op::DataType::DT_FLOAT;
+        }
+        if (IsFloatingType(scalarType)) {
+            return op::DataType::DT_FLOAT;
+        }
+        return otherType;
+    }
     if (IsComplexType(other->GetDataType()) || IsComplexType(self->GetDataType())) {
         return op::PromoteType(other->GetDataType(), self->GetDataType());
     }
