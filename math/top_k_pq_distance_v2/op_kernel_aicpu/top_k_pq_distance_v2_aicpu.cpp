@@ -55,9 +55,8 @@ uint32_t TopKPQDistanceV2CpuKernel::Compute(CpuKernelContext& ctx)
             res = DoCompute<int32_t>(ctx);
             break;
         default:
-            KERNEL_LOG_ERROR(
-                "[%s] input pq_distance only support type[DT_FLOAT16, DT_FLOAT, DT_INT32], but got type[%s].",
-                kTopKPQDistanceV2, DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR("[%s] Input pq_distance supports only DT_FLOAT16, DT_FLOAT, and DT_INT32, but got [%s].",
+                             kTopKPQDistanceV2, DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     if (res != KERNEL_STATUS_OK) {
@@ -176,8 +175,7 @@ uint32_t TopKPQDistanceV2CpuKernel::CheckDataType(const CpuKernelContext& ctx) c
                        DTypeStr(topk_distance_type).c_str(), DTypeStr(pq_distance_type).c_str())
     DataType topk_index_type = ctx.Output(kTopkIndexOutputIndex)->GetDataType();
     KERNEL_CHECK_FALSE((topk_index_type == DT_INT32), KERNEL_STATUS_PARAM_INVALID,
-                       "Output topk_index only support type[DT_INT32], but got type[%s].",
-                       DTypeStr(topk_index_type).c_str())
+                       "Output topk_index supports only DT_INT32, but got [%s].", DTypeStr(topk_index_type).c_str())
 
     KERNEL_CHECK_NULLPTR(ctx.Input(kPqDistanceInputIndex)->GetData(), KERNEL_STATUS_PARAM_INVALID,
                          "Get input pq_distance data failed.")

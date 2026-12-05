@@ -31,10 +31,11 @@ uint32_t InvertPermutation::Compute(CpuKernelContext& ctx)
                         "InvertPermutation check input and output number failed.");
     Tensor* x = ctx.Input(0);
     int32_t dims = x->GetTensorShape()->GetDims();
-    KERNEL_CHECK_FALSE((dims == 1), KERNEL_STATUS_PARAM_INVALID, "InvertPermutation input dim need 1D, but get %d.",
-                       dims);
+    KERNEL_CHECK_FALSE((dims == 1), KERNEL_STATUS_PARAM_INVALID,
+                       "InvertPermutation input must have rank 1, but got %d.", dims);
     int64_t num = x->NumElements();
-    KERNEL_CHECK_FALSE((num >= 0), KERNEL_STATUS_INNER_ERROR, "InvertPermutation get the num of input elements faild.");
+    KERNEL_CHECK_FALSE((num >= 0), KERNEL_STATUS_INNER_ERROR,
+                       "InvertPermutation failed to get the input element count.");
 
     auto data_type = x->GetDataType();
     switch (data_type) {
@@ -43,7 +44,7 @@ uint32_t InvertPermutation::Compute(CpuKernelContext& ctx)
         case (DT_INT64):
             return InvertPermutationCompute<int64_t>(x, num, ctx);
         default:
-            KERNEL_LOG_ERROR("InvertPermutation kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR("InvertPermutation does not support input data type [%s].", DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
 }
@@ -63,7 +64,8 @@ uint32_t InvertPermutation::InvertPermutationCompute(Tensor* x, int64_t num, Cpu
             KERNEL_CHECK_FALSE((data_ith >= 0 && data_ith < static_cast<T>(total)), KERNEL_STATUS_PARAM_INVALID,
                                "%ld is not between 0 and %zu.", static_cast<int64_t>(data_ith), total);
             KERNEL_CHECK_FALSE((y_addrs[data_ith] == -1), KERNEL_STATUS_PARAM_INVALID,
-                               "%ld is duplicated in the input.", static_cast<int64_t>(data_ith));
+                               "Duplicate input value %ld found during serial inversion.",
+                               static_cast<int64_t>(data_ith));
             y_addrs[data_ith] = i;
         }
     } else {
@@ -76,7 +78,8 @@ uint32_t InvertPermutation::InvertPermutationCompute(Tensor* x, int64_t num, Cpu
                 KERNEL_CHECK_FALSE((data_ith >= 0 && data_ith < static_cast<T>(num)), KERNEL_STATUS_PARAM_INVALID,
                                    "%ld is not between 0 and %ld.", static_cast<int64_t>(data_ith), num);
                 KERNEL_CHECK_FALSE((y_addrs[data_ith] == -1), KERNEL_STATUS_PARAM_INVALID,
-                                   "%ld is duplicated in the input.", static_cast<int64_t>(data_ith));
+                                   "Duplicate input value %ld found during parallel inversion.",
+                                   static_cast<int64_t>(data_ith));
                 y_addrs[data_ith] = i;
             }
             return KERNEL_STATUS_OK;

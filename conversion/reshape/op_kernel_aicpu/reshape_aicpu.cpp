@@ -35,7 +35,7 @@ uint32_t ReshapeCpuKernel::Compute(CpuKernelContext& ctx)
     int64_t input_size = static_cast<int64_t>(ctx.Input(0)->GetDataSize());
     int64_t output_size = static_cast<int64_t>(ctx.Output(0)->GetDataSize());
     if (output_size != input_size) {
-        KERNEL_LOG_WARN("[%s] output size [%ld] not match input size [%ld].", kReshape, output_size, input_size);
+        KERNEL_LOG_WARN("[%s] output size [%ld] does not match input size [%ld].", kReshape, output_size, input_size);
         return KERNEL_STATUS_PARAM_INVALID;
     }
 

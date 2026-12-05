@@ -156,7 +156,7 @@ uint32_t ConjugateTranspose::Compute(CpuKernelContext& ctx)
         CONJUGATETRANSPOSE_COMPUTE_CASE(DT_UINT32, std::uint32_t, ctx)
         CONJUGATETRANSPOSE_COMPUTE_CASE(DT_UINT64, std::uint64_t, ctx)
         default:
-            KERNEL_LOG_ERROR("ConjugateTranspose kernel data type [%s] not support.", DTypeStr(x_type).c_str());
+            KERNEL_LOG_ERROR("ConjugateTranspose does not support input x data type [%s].", DTypeStr(x_type).c_str());
             return static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
     }
 

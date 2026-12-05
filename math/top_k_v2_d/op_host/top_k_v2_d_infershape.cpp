@@ -15,6 +15,7 @@
 #include "register/op_impl_registry.h"
 #include "exe_graph/runtime/infer_datatype_context.h"
 #include "util/shape_util.h"
+#include <cinttypes>
 #include <string>
 
 #include "log/log.h"
@@ -45,7 +46,9 @@ static bool InferShapeForTopKV2DCommon(gert::InferShapeContext* context, int64_t
             sorted_axis += dim_size;
         }
         if (sorted_axis >= static_cast<int64_t>(dim_size)) {
-            OP_LOGE(context->GetNodeName(), "Dim is out of shape size.");
+            OP_LOGE(context->GetNodeName(),
+                    "Axis [%" PRId64 "] normalizes to [%" PRId64 "], which must be less than input x rank [%zu].", *dim,
+                    sorted_axis, dim_size);
             return GRAPH_FAILED;
         }
     }

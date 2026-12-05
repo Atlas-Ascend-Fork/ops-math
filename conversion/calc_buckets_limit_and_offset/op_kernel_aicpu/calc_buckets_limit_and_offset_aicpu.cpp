@@ -25,9 +25,9 @@ namespace aicpu {
 uint32_t CalcBucketsLimitAndOffsetCpuKernel::InitParams(const CpuKernelContext& ctx)
 {
     KERNEL_CHECK_FALSE((ctx.GetInputsSize() == kInputNum), KERNEL_STATUS_PARAM_INVALID,
-                       "%s op need has %u inputs, but got %u inputs", kOpName, kInputNum, ctx.GetInputsSize());
+                       "%s requires %u inputs, but got %u.", kOpName, kInputNum, ctx.GetInputsSize());
     KERNEL_CHECK_FALSE((ctx.GetOutputsSize() == kOutputNum), KERNEL_STATUS_PARAM_INVALID,
-                       "%s op need has %u outputs, but got %u outputs", kOpName, kOutputNum, ctx.GetOutputsSize());
+                       "%s requires %u outputs, but got %u.", kOpName, kOutputNum, ctx.GetOutputsSize());
     for (uint32_t i = 0; i < kInputNum; ++i) {
         auto input = ctx.Input(i);
         int64_t num_elements = input->NumElements();

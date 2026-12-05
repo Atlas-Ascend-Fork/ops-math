@@ -43,7 +43,7 @@ void RangeSliceWrite(int64_t start, int64_t end, const aicpu::Tensor* x, const a
     int64_t x_offset = (row_offset + start) * x_col_num + col_offset;
     T* x_start = x_data + x_offset;
     int64_t x_left_size = static_cast<int64_t>(x->GetDataSize()) - x_offset * static_cast<int64_t>(sizeof(T));
-    KERNEL_LOG_INFO("Slice write begin, x data offset[%ld], x col num[%ld],"
+    KERNEL_LOG_INFO("Slice write begin, x data offset[%ld], x col num[%ld], "
                     "value offset[%ld], value col num[%ld], start[%ld], end[%ld]",
                     x_offset, x_col_num, value_offset, value_col_num, start, end);
     for (int64_t i = start; i < end; ++i) {

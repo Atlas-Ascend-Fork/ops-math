@@ -83,22 +83,22 @@ inline uint32_t ExtraCheckZeta(const CpuKernelContext& ctx)
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (ctx.Input(0)->GetDataType() != ctx.Input(1)->GetDataType()) {
-        KERNEL_LOG_ERROR("The data type of the first input [%s] need be the same as the second input [%s].",
+        KERNEL_LOG_ERROR("The data type of input[0] [%s] must match the data type of input[1] [%s].",
                          DTypeStr(ctx.Input(0)->GetDataType()).c_str(), DTypeStr(ctx.Input(1)->GetDataType()).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (ctx.Input(0)->GetDataType() != ctx.Output(0)->GetDataType()) {
-        KERNEL_LOG_ERROR("The data type of the input [%s] need be the same as the output [%s].",
+        KERNEL_LOG_ERROR("The data type of input[0] [%s] must match the data type of output[0] [%s].",
                          DTypeStr(ctx.Input(0)->GetDataType()).c_str(), DTypeStr(ctx.Output(0)->GetDataType()).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (ctx.Input(0)->GetDataSize() != ctx.Input(1)->GetDataSize()) {
-        KERNEL_LOG_ERROR("The data size of the first input [%lu] need be the same as the second input [%lu].",
+        KERNEL_LOG_ERROR("The data size of input[0] [%lu bytes] must match the data size of input[1] [%lu bytes].",
                          ctx.Input(0)->GetDataSize(), ctx.Input(1)->GetDataSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (ctx.Input(0)->GetDataSize() != ctx.Output(0)->GetDataSize()) {
-        KERNEL_LOG_ERROR("The data size of the input [%lu] need be the same as the output [%lu].",
+        KERNEL_LOG_ERROR("The data size of input[0] [%lu bytes] must match the data size of output[0] [%lu bytes].",
                          ctx.Input(0)->GetDataSize(), ctx.Output(0)->GetDataSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }

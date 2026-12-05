@@ -45,7 +45,7 @@ uint32_t Conj::Compute(CpuKernelContext& ctx)
         CONJ_COMPUTE_CASE(DT_COMPLEX64, std::complex<float>, ctx)
         CONJ_COMPUTE_CASE(DT_COMPLEX128, std::complex<double>, ctx)
         default:
-            KERNEL_LOG_ERROR("Conj kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR("Conj does not support input data type [%s].", DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     return KERNEL_STATUS_OK;

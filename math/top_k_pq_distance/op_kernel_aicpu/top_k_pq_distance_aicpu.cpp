@@ -10,6 +10,7 @@
 
 #include "top_k_pq_distance_aicpu.h"
 
+#include <cinttypes>
 #include <securec.h>
 
 #include "aicpu/math_aicpu_register.h"
@@ -43,8 +44,7 @@ uint32_t TopKPQDistanceCpuKernel::Compute(CpuKernelContext& ctx)
             res = DoCompute<float>(ctx);
             break;
         default:
-            KERNEL_LOG_ERROR("TopKPQDistance input pq_distance only support type[DT_FLOAT16, "
-                             "DT_FLOAT], but got type[%s]",
+            KERNEL_LOG_ERROR("TopKPQDistance input pq_distance only supports DT_FLOAT16 and DT_FLOAT, but got [%s].",
                              DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
@@ -136,12 +136,17 @@ uint32_t TopKPQDistanceCpuKernel::ProcessResult(const CpuKernelContext& ctx, con
     Tensor* topk_ivf = ctx.Output(1);
     Tensor* topk_index = ctx.Output(2);
 
-    if (topk_distance->GetDataSize() < static_cast<uint64_t>(sizeof(T) * k_) ||
-        topk_ivf->GetDataSize() < static_cast<uint64_t>(sizeof(int32_t) * k_) ||
-        topk_index->GetDataSize() < static_cast<uint64_t>(sizeof(int32_t) * k_)) {
-        KERNEL_LOG_ERROR("outputs data size error");
-        return KERNEL_STATUS_PARAM_INVALID;
-    }
+    const uint64_t distance_min_bytes = sizeof(T) * k_;
+    const uint64_t index_min_bytes = sizeof(int32_t) * k_;
+    KERNEL_CHECK_FALSE(topk_distance->GetDataSize() >= distance_min_bytes, KERNEL_STATUS_PARAM_INVALID,
+                       "[%s] Output topk_distance has [%" PRIu64 "] bytes and requires at least [%" PRIu64 "].",
+                       kTopKPQDistance, topk_distance->GetDataSize(), distance_min_bytes);
+    KERNEL_CHECK_FALSE(topk_ivf->GetDataSize() >= index_min_bytes, KERNEL_STATUS_PARAM_INVALID,
+                       "[%s] Output topk_ivf has [%" PRIu64 "] bytes and requires at least [%" PRIu64 "].",
+                       kTopKPQDistance, topk_ivf->GetDataSize(), index_min_bytes);
+    KERNEL_CHECK_FALSE(topk_index->GetDataSize() >= index_min_bytes, KERNEL_STATUS_PARAM_INVALID,
+                       "[%s] Output topk_index has [%" PRIu64 "] bytes and requires at least [%" PRIu64 "].",
+                       kTopKPQDistance, topk_index->GetDataSize(), index_min_bytes);
 
     T* topk_distance_ptr = static_cast<T*>(topk_distance->GetData());
     int32_t* topk_ivf_ptr = static_cast<int32_t*>(topk_ivf->GetData());
