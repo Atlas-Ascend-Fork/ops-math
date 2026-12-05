@@ -167,7 +167,7 @@ aclnnStatus aclnnTanhBackward(
       <td>gradOutput、output和gradInput数据类型不同。</td>
     </tr>
     <tr>
-      <td>gradOutput、output和gradInput的shape不同。</td>
+      <td>gradOutput和output的shape不满足<a href="../../../docs/zh/context/broadcast_relationship.md">broadcast关系</a>。</td>
     </tr>
   </tbody>
   </table>

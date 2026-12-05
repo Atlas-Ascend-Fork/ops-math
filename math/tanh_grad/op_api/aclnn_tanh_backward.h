@@ -35,7 +35,7 @@ extern "C" {
  * ```
  *
  * @param [in] gradOutput: npu device侧的aclTensor，数据类型支持FLOAT、BFLOAT16、FLOAT16、DOUBLE，
- * 且数据类型与output一致,shape与output相同。支持[非连续的Tensor](#非连续Tensor说明)，数据格式支持ND。
+ * 且数据类型与output一致，shape需与output满足broadcast关系。支持[非连续的Tensor](#非连续Tensor说明)，数据格式支持ND。
  * @param [in] output: npu device侧的aclTensor，数据类型支持FLOAT、BFLOAT16、FLOAT16、DOUBLE。
  * 支持[非连续的Tensor](#非连续Tensor说明)，数据格式支持ND。
  * @param [out] gradInput: npu device侧的aclTensor，数据类型支持FLOAT、BFLOAT16、FLOAT16、DOUBLE。
