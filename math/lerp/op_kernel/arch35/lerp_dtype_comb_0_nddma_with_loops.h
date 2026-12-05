@@ -167,8 +167,11 @@ private:
                 AscendC::Reg::Cast<float, bfloat16_t, castTrait0>(vreg4, vreg3, preg0);
                 AscendC::Reg::Sub<float, AscendC::Reg::MaskMergeMode::ZEROING>(vreg5, vreg2, vreg4, preg0);
                 AscendC::Reg::MulAddDst<float, AscendC::Reg::MaskMergeMode::ZEROING>(vreg4, vreg0, vreg5, preg0);
-                AscendC::Reg::Sub<float, AscendC::Reg::MaskMergeMode::ZEROING>(vreg7, vreg0, vreg6, preg0);
-                AscendC::Reg::MulAddDst<float, AscendC::Reg::MaskMergeMode::ZEROING>(vreg2, vreg7, vreg5, preg0);
+                AscendC::Reg::Sub<float, AscendC::Reg::MaskMergeMode::ZEROING>(vreg7, vreg6, vreg0, preg0);
+                AscendC::Reg::Muls<float, float, AscendC::Reg::MaskMergeMode::ZEROING>(vregAbsWeight, vreg5,
+                                                                                       static_cast<float>(-1.0), preg0);
+                AscendC::Reg::MulAddDst<float, AscendC::Reg::MaskMergeMode::ZEROING>(vreg2, vreg7, vregAbsWeight,
+                                                                                     preg0);
                 AscendC::Reg::Select<float>(vreg8, vreg4, vreg2, preg73);
                 AscendC::Reg::Cast<bfloat16_t, float, castTrait1>(vreg9, vreg8, preg0);
                 AscendC::Reg::StoreAlign<bfloat16_t, AscendC::Reg::StoreDist::DIST_PACK_B32>(

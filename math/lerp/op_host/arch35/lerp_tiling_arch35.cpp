@@ -45,8 +45,12 @@ ge::graphStatus LerpTiling::GetPlatformInfo()
     } else {
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
         coreNum = ascendcPlatform.GetCoreNumAiv();
-        uint64_t ubSizePlatForm;
+        uint64_t ubSizePlatForm = 0;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
+        OP_CHECK_IF((coreNum <= 0 || ubSizePlatForm == 0),
+                    OP_LOGE(context_->GetNodeName(), "coreNum or ubSize is invalid, coreNum: %lld, ubSize: %llu",
+                            static_cast<long long>(coreNum), static_cast<unsigned long long>(ubSizePlatForm)),
+                    return ge::GRAPH_FAILED);
         ubSize = ubSizePlatForm;
     }
     return ge::GRAPH_SUCCESS;
