@@ -19,10 +19,12 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
         # ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/accumulate_nv2_infershape.cpp
         # ${elewise_common_tiling_files}
         )
-    # 使用AddOpTestCase
-    # param1：算子名称，以kernel方式命名
-    # param2：soc版本，多个以分号分隔，例如："ascend950PR_99;AscendB1"
-    # param3：自定义编译选项，一般填写测试的一种典型数据类型组合，不需要则传入空字符串，例如："-DDTYPE_X=float"，多个使用空格分隔，例如："-DDTYPE_X=float -DDTYPE_Y=float"
-    # param4：该算子依赖的所有tiling源码文件
-    AddOpTestCase(accumulate_nv2 "ascend910b" "-DDTYPE_X=float -DDTYPE_Y=float" "${accumulate_nv2_tiling_files}")
+    # Select the experimental kernel for the Ascend910B1 test.
+    AddOpsTestCase(
+        OP_NAME accumulate_nv2
+        SOC_VERSION ascend910b
+        OTHER_COMPILE_OPTIONS "-DDTYPE_X=float -DDTYPE_Y=float"
+        KERNEL_SRC_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../../../op_kernel/accumulate_nv2.cpp"
+        TILING_SRC_FILES ${accumulate_nv2_tiling_files}
+    )
 endif()

@@ -484,7 +484,7 @@ endfunction()
 
 function(AddOpsTestCase)
   set(options OPTION_RESERVED)
-  set(oneValueArgs OP_NAME OTHER_COMPILE_OPTIONS)
+  set(oneValueArgs OP_NAME OTHER_COMPILE_OPTIONS KERNEL_SRC_FILE)
   set(multiValueArgs SOC_VERSION TILING_SRC_FILES UT_SRC_FILES)
   cmake_parse_arguments(MODULE "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
   # check if the case should be executed according to soc
@@ -499,11 +499,6 @@ function(AddOpsTestCase)
     return()
   endif()
 
-  # find kernel file
-  file(
-    GLOB KernelFile
-    "${PROJECT_SOURCE_DIR}/*/${MODULE_OP_NAME}/op_kernel/${MODULE_OP_NAME}.cpp")
-
   # standardize opType
   set(opType "")
   string(REPLACE "_" ";" opTypeTemp "${MODULE_OP_NAME}")
@@ -517,7 +512,7 @@ function(AddOpsTestCase)
 
   # check KERNEL_SRC_LIST for custom kernel entry file
   set(kernel_src_from_cmake "")
-  if(DEFINED KERNEL_SRC_LIST)
+  if(NOT MODULE_KERNEL_SRC_FILE AND DEFINED KERNEL_SRC_LIST)
     foreach(item IN LISTS KERNEL_SRC_LIST)
       string(REGEX MATCH "^${opType} ${ASCEND_COMPUTE_UNIT} (.+)" matched "${item}")
       if(matched AND CMAKE_MATCH_1)
@@ -532,10 +527,16 @@ function(AddOpsTestCase)
     endforeach()
   endif()
 
-  if(kernel_src_from_cmake)
+  if(MODULE_KERNEL_SRC_FILE)
+    set(KernelFile "${MODULE_KERNEL_SRC_FILE}")
+  elseif(kernel_src_from_cmake)
     file(
       GLOB KernelFile
       "${PROJECT_SOURCE_DIR}/*/${MODULE_OP_NAME}/op_kernel/**/${kernel_src_from_cmake}.cpp")
+  else()
+    file(
+      GLOB KernelFile
+      "${PROJECT_SOURCE_DIR}/*/${MODULE_OP_NAME}/op_kernel/${MODULE_OP_NAME}.cpp")
   endif()
 
   # standardize tiling files

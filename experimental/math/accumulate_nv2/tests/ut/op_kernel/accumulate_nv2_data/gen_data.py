@@ -10,13 +10,14 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 import sys
-import os
 import re
+from pathlib import Path
+
 import numpy as np
 
 
 def parse_str_to_shape_list(shape_str):
-    shape_str = shape_str.strip('(').strip(')')
+    shape_str = shape_str.strip("(").strip(")")
     shape_list = [int(x) for x in shape_str.split(",")]
     return np.array(shape_list)
 
@@ -31,27 +32,34 @@ def gen_data_and_golden(shape_str, d_type="float32"):
     }
     np_type = d_type_dict[d_type]
     shape = parse_str_to_shape_list(shape_str)
-    size = np.prod(shape)
-    
+
     input_x = np.random.uniform(-10, 10, shape).astype(np_type)
     golden = np.zeros(shape[1:]).astype(np_type)
     for i in range(shape[0]):
+        output = Path(f"{d_type}_input_accumulate_nv2_x{i + 1}.bin")
+        output.unlink(missing_ok=True)
+        with output.open("xb") as stream:
+            input_x[i].tofile(stream)
         if d_type in ["float32", "int32"]:
-            input_x[i].astype(np_type).tofile(f"{d_type}_input_accumulate_nv2_x{i + 1}.bin")
             golden = input_x[i] + golden
         elif d_type in ["int8", "uint8"]:
-            input_x[i].astype(np_type).tofile(f"{d_type}_input_accumulate_nv2_x{i + 1}.bin")
             golden = input_x[i].astype(np.float16) + golden.astype(np.float16)
         else:
-            input_x[i].astype(np_type).tofile(f"{d_type}_input_accumulate_nv2_x{i  + 1}.bin")
             golden = input_x[i].astype(np.float32) + golden.astype(np.float32)
-    golden.astype(np_type).tofile(f"{d_type}_golden_accumulate_nv2.bin")
+    output = Path(f"{d_type}_golden_accumulate_nv2.bin")
+    output.unlink(missing_ok=True)
+    with output.open("xb") as stream:
+        golden.astype(np_type).tofile(stream)
+
+    shard_name = re.compile(rf"{d_type}_input_accumulate_nv2_x([1-9][0-9]*)\.bin")
+    for path in Path(".").iterdir():
+        match = shard_name.fullmatch(path.name)
+        if match and int(match[1]) > shape[0] and (path.is_symlink() or path.is_file()):
+            path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         print("Param num must be 3.")
         exit(1)
-    # 清理bin文件
-    os.system("rm -rf *.bin")
     gen_data_and_golden(sys.argv[1], sys.argv[2])
