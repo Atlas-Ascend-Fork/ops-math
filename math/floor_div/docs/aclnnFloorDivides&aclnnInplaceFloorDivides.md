@@ -102,7 +102,7 @@ aclnnStatus aclnnInplaceFloorDivides(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的self。</td>
-      <td>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</td>
+      <td>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。<br>支持空Tensor。参数校验通过后，空Tensor输入使workspaceSize为0，不下发设备计算。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnInplaceFloorDivides(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other broadcast之后的shape。</td>
+      <td>数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other broadcast之后的shape。<br>空Tensor输入时，out的shape应为相应的空结果shape。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、UINT16、UINT32、UINT64、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -183,7 +183,7 @@ aclnnStatus aclnnInplaceFloorDivides(
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>self和other的数据类型和数据格式不在支持的范围之内。</td>
+      <td>self和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>self和other不满足数据类型推导规则。</td>
@@ -269,8 +269,8 @@ aclnnStatus aclnnInplaceFloorDivides(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>输入输出tensor。</td>
-      <td>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</td>
+      <td>被除数Tensor，向下取整除法的结果原地写回selfRef。</td>
+      <td>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。<br>支持空Tensor。参数校验通过后，空Tensor输入使workspaceSize为0，不下发设备计算。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -341,7 +341,7 @@ aclnnStatus aclnnInplaceFloorDivides(
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>selfRef和other的数据类型和数据格式不在支持的范围之内。</td>
+      <td>selfRef和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>selfRef和other不满足数据类型推导规则。</td>
