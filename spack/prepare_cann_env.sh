@@ -88,13 +88,22 @@ create_spack_env_and_activate() {
     local spack_dir="$SPACK_INSTALL_DIR/spack"
     local env_name="$ENV_NAME"
     local dir_environment="$spack_dir/var/spack/environments/$env_name"
-    local spack_buitin_repo="$SPACK_INSTALL_DIR/.spack/package_repos/ughgqqd/spack-repo-index.yaml"
+    local spack_builtin_repo
 
     echo "🔧 正在创建 Spack 环境：$env_name"
 
-    # 如果因网络问题下载仓库失败会导致生成空目录，导致第二次git clone失败，检测仓库目录是否为空，如果为空则删除
-    if [ ! -d "$spack_buitin_repo" ]; then
-        rm -rf "$SPACK_INSTALL_DIR/.spack/package_repos"
+    # Resolve the effective Spack configuration without fetching repositories.
+    # The module form avoids initializing the repository being repaired.
+    if ! spack_builtin_repo=$(PYTHONPATH="$script_dir${PYTHONPATH:+:$PYTHONPATH}" spack python -m resolve_builtin_repo); then
+        echo "⚠️ 无法解析 Spack 内置仓库目录，跳过清理" >&2
+        spack_builtin_repo=""
+    fi
+
+    # 仅清理下载失败后留下的空目录，保留其他仓库和非空目录中的数据
+    if [ -n "$spack_builtin_repo" ] && [ -d "$spack_builtin_repo" ] && [ ! -f "$spack_builtin_repo/spack-repo-index.yaml" ]; then
+        if ! rmdir "$spack_builtin_repo"; then
+            echo "⚠️ 无法移除不完整的仓库目录，请检查：$spack_builtin_repo" >&2
+        fi
     fi
 
     # 使用 spack.yaml 配置文件创建环境
