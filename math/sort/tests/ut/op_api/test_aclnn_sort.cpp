@@ -395,6 +395,18 @@ TEST_F(l2_sort_test, l2_sort_test_17)
     // ut.TestPrecision();
 }
 
+TEST_F(l2_sort_test, axis_length_one_casts_values_to_output_dtype)
+{
+    const vector<int64_t> shape = {4, 1};
+    auto self = TensorDesc(shape, ACL_INT32, ACL_FORMAT_ND, {2, 1}, 1, {4, 2});
+    auto values = TensorDesc(shape, ACL_INT8, ACL_FORMAT_ND);
+    auto indices = TensorDesc(shape, ACL_INT64, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSort, INPUT(self, false, -1, false), OUTPUT(values, indices));
+    uint64_t workspace_size = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}
+
 ///////////////////////////////////////
 /////     dim, descending参数      /////
 ///////////////////////////////////////

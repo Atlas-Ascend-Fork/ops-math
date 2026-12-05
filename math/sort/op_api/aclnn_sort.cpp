@@ -492,8 +492,10 @@ aclnnStatus aclnnSortGetWorkspaceSize(const aclTensor* self, bool stable, int64_
         // self 如果非连续，需要转换
         auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        auto viewCopyValues = l0op::ViewCopy(selfContiguous, valuesOut, uniqueExecutor.get());
-        CHECK_RET(viewCopyValues != nullptr, ACLNN_ERR_PARAM_NULLPTR);
+        auto valuesCast = l0op::Cast(selfContiguous, valuesOut->GetDataType(), uniqueExecutor.get());
+        CHECK_RET(valuesCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto viewCopyValues = l0op::ViewCopy(valuesCast, valuesOut, uniqueExecutor.get());
+        CHECK_RET(viewCopyValues != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto zeroTensor = GetTensorWithValueZero(indicesOut, uniqueExecutor.get());
         CHECK_RET(zeroTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
         *workspaceSize = uniqueExecutor->GetWorkspaceSize();
