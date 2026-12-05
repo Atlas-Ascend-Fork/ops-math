@@ -10,30 +10,26 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-import numpy as np
+
+__golden__ = {"kernel": {"power": "power_golden"}}
 
 
-__golden__ = {
-    "kernel": {
-        "power": "power_golden"
-    }
-}
-
-
-def power_golden(x, power: float = 1.0, scale: float = 1.0, shift: float = 0.0, **kwargs):
-    '''
+def power_golden(
+    x, power: float = 1.0, scale: float = 1.0, shift: float = 0.0, **kwargs
+):
+    """
     Kernel golden for power.
     All the parameters follow @power_def.cpp without outputs.
     All the input Tensors are numpy.ndarray.
     kwargs may contain: short_soc_version, input_ori_shapes, output_ori_shapes,
         input_formats, output_formats, input_ori_formats, output_ori_formats,
         input_dtypes, output_dtypes.
-    '''
+    """
     input_dtype = x.dtype
-    
-    if "bfloat16" in str(input_dtype):
+
+    if input_dtype.name in ("float16", "bfloat16"):
         x = x.astype("float32")
         res = (x * scale + shift) ** power
         return res.astype(input_dtype, copy=False)
-    
+
     return (x * scale + shift) ** power
