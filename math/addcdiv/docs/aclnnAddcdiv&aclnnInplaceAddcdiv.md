@@ -108,13 +108,14 @@
       <td>公式中的self。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -123,13 +124,14 @@
       <td>公式中的输入tensor1。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -138,13 +140,14 @@
       <td>公式中的输入tensor2。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -163,13 +166,14 @@
       <td>公式中的输出out。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>数据类型是self与tensor1、tensor2推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
           <li>out与self、tensor1、tensor2 broadcast之后的tensor的shape一致。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -225,7 +229,7 @@
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>self和tensor1、tensor2的数据类型和数据格式不在支持的范围之内。</td>
+      <td>self和tensor1、tensor2的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>self和tensor1、tensor2无法做数据类型推导。</td>
@@ -234,7 +238,7 @@
       <td>推导出的数据类型无法转换为指定输出out的类型。</td>
     </tr>
     <tr>
-      <td>self或tensor1、tensor2的shape超过8维。</td>
+      <td>self、tensor1、tensor2或out的shape超过8维。</td>
     </tr>
     <tr>
       <td>self和tensor1、tensor2的shape不满足broadcast关系。</td>
@@ -320,6 +324,7 @@
       <td>公式中的self与out。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的数据类型可以转换为selfRef的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>selfRef与tensor1和tensor2 broadcast之后的tensor的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
@@ -327,7 +332,7 @@
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64
       </td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -336,13 +341,14 @@
       <td>公式中的输入tensor1。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>tensor1与tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -351,13 +357,14 @@
       <td>公式中的输入tensor2。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
           <li>tensor1与tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -424,7 +431,7 @@
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>selfRef和tensor1、tensor2的数据类型和数据格式不在支持的范围之内。</td>
+      <td>selfRef和tensor1、tensor2的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>selfRef和tensor1、tensor2无法做数据类型推导。</td>
@@ -433,7 +440,7 @@
       <td>推导出的数据类型无法转换为指定输出selfRef的类型。</td>
     </tr>
     <tr>
-      <td>selfRef和tensor1、tensor2的shape超过8维。</td>
+      <td>selfRef、tensor1、tensor2的shape超过8维。</td>
     </tr>
     <tr>
       <td>selfRef和tensor1、tensor2的shape不满足broadcast关系。</td>
