@@ -57,6 +57,7 @@ public:
     static constexpr uint32_t VL_BYTES = 256;
     static constexpr uint32_t REP_F32 = VL_BYTES / sizeof(float); // = 64
     static constexpr uint16_t REP_F32_U16 = static_cast<uint16_t>(REP_F32);
+    static constexpr int32_t OUT_QUE_BUF_NUM = 2; // outQue_ 双缓冲
 
     __aicore__ inline ReduceStdWithMeanEmptyKernel() {}
 
@@ -73,7 +74,7 @@ public:
 
         yGm_.SetGlobalBuffer(reinterpret_cast<__gm__ D_T*>(y));
         // 仅 outBuf：N_post_alive=0, N_out=1, N_tmp=0；postReduceUbSize = CeilAlign(aUbFactor × dtSize, blockSize)
-        pipe_.InitBuffer(outQue_, /*bufNum=*/2, td->postReduceUbSize);
+        pipe_.InitBuffer(outQue_, OUT_QUE_BUF_NUM, td->postReduceUbSize);
     }
 
     __aicore__ inline void Process()
@@ -167,7 +168,7 @@ private:
     // ─── GM + UB ───
     GlobalTensor<D_T> yGm_;
     TPipe pipe_;
-    TQue<QuePosition::VECOUT, 2> outQue_;
+    TQue<QuePosition::VECOUT, OUT_QUE_BUF_NUM> outQue_;
 };
 
 } // namespace NsReduceStdWithMean

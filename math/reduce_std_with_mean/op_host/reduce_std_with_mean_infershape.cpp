@@ -66,7 +66,6 @@ static bool LoadDimFromAttr(const gert::RuntimeAttrs* attrs, int64_t xRank, std:
 {
     const auto* dimVec = attrs->GetListInt(ATTR_DIM_IDX);
     const int64_t dimNum = (dimVec == nullptr) ? 0 : static_cast<int64_t>(dimVec->GetSize());
-
     if (dimNum == 0) {
         axesOut.resize(static_cast<size_t>(xRank));
         for (int64_t i = 0; i < xRank; ++i) {
@@ -129,33 +128,121 @@ static ge::graphStatus HandleScalarInput(gert::InferShapeContext* context, const
     return GRAPH_SUCCESS;
 }
 
-static ge::graphStatus InferShape4ReduceStdWithMean(gert::InferShapeContext* context)
+// [FR-08] mean shape 与 x 一致性校验（unknown rank 时跳过）
+static ge::graphStatus CheckMeanShape(gert::InferShapeContext* context, const gert::Shape& xShape,
+                                      const gert::Shape& meanShape)
 {
-    OP_LOGD(context->GetNodeName(), "Begin InferShape4ReduceStdWithMean");
+    if (IsUnknownRank(xShape) || meanShape == xShape) {
+        return GRAPH_SUCCESS;
+    }
+    OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
+        context->GetNodeName(), "x, mean",
+        (Ops::Base::ToString(xShape) + ", " + Ops::Base::ToString(meanShape)).c_str(),
+        "mean shape must be identical to x shape");
+    return GRAPH_FAILED;
+}
 
-    const gert::Shape* xShape = context->GetInputShape(INPUT_X_IDX);
+// [FR-08] correction 须为非负整数（README 约束）
+static ge::graphStatus CheckCorrectionAttr(gert::InferShapeContext* context, const gert::RuntimeAttrs* attrs)
+{
+    const auto* corr = attrs->GetInt(ATTR_CORRECTION_IDX);
+    if (corr != nullptr && *corr < 0) {
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "correction", std::to_string(*corr).c_str(),
+                                              "correction must be non-negative");
+        return GRAPH_FAILED;
+    }
+    return GRAPH_SUCCESS;
+}
+
+// [FR-08] rank=0 时 dim 仅允许空（默认全归约）或 [0]/[-1]（唯一合法轴）
+static ge::graphStatus CheckScalarDimAttr(gert::InferShapeContext* context, const gert::RuntimeAttrs* attrs)
+{
+    const auto* dimVec = attrs->GetListInt(ATTR_DIM_IDX);
+    const int64_t dimNum = (dimVec == nullptr) ? 0 : static_cast<int64_t>(dimVec->GetSize());
+    if (dimNum == 0) {
+        return GRAPH_SUCCESS;
+    }
+    const int64_t* dimData = dimVec->GetData();
+    for (int64_t di = 0; di < dimNum; ++di) {
+        if (dimData[di] != 0 && dimData[di] != -1) {
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "dim", std::to_string(dimData[di]).c_str(),
+                                                  "dim must be 0 or -1 when input rank is 0");
+            return GRAPH_FAILED;
+        }
+    }
+    return GRAPH_SUCCESS;
+}
+
+static ge::graphStatus HandleScalarRank(gert::InferShapeContext* context, const gert::Shape* xShape,
+                                        gert::Shape* yShape)
+{
+    auto attrs = context->GetAttrs();
+    if (attrs == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "attrs");
+        return ge::GRAPH_FAILED;
+    }
+    if (CheckScalarDimAttr(context, attrs) != GRAPH_SUCCESS) {
+        return GRAPH_FAILED;
+    }
+    if (CheckCorrectionAttr(context, attrs) != GRAPH_SUCCESS) {
+        return GRAPH_FAILED;
+    }
+    return HandleScalarInput(context, xShape, yShape);
+}
+
+// 计算输出 shape：keepDim=false 删除 reduce 轴；keepDim=true 置 1
+// （axes 已归一化、无重复、无越界；全轴归约且 keepDim=false → 标量 0-D）
+static void ComputeOutputShape(const gert::Shape& xShape, const std::vector<int64_t>& axes, bool keepDim,
+                               gert::Shape* yShape)
+{
+    bool isReduce[MAX_SUPPORTED_RANK] = {}; // xRank<=MAX_SUPPORTED_RANK 已由调用方守卫保证
+    for (int64_t a : axes) {
+        isReduce[static_cast<size_t>(a)] = true;
+    }
+    yShape->SetDimNum(0);
+    for (int64_t i = 0; i < static_cast<int64_t>(xShape.GetDimNum()); ++i) {
+        if (isReduce[static_cast<size_t>(i)]) {
+            if (keepDim) {
+                yShape->AppendDim(1);
+            }
+        } else {
+            yShape->AppendDim(xShape.GetDim(static_cast<size_t>(i)));
+        }
+    }
+}
+
+static ge::graphStatus GetInOutShapes(gert::InferShapeContext* context, const gert::Shape*& xShape,
+                                      const gert::Shape*& meanShape, gert::Shape*& yShape)
+{
+    xShape = context->GetInputShape(INPUT_X_IDX);
     if (xShape == nullptr) {
         OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x");
         return ge::GRAPH_FAILED;
     }
-    // [FR-08] mean 的 shape 须与 x 完全一致（README 约束）
-    const gert::Shape* meanShape = context->GetInputShape(INPUT_MEAN_IDX);
+    meanShape = context->GetInputShape(INPUT_MEAN_IDX);
     if (meanShape == nullptr) {
         OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "mean");
         return ge::GRAPH_FAILED;
     }
-    gert::Shape* yShape = context->GetOutputShape(OUTPUT_Y_IDX);
+    yShape = context->GetOutputShape(OUTPUT_Y_IDX);
     if (yShape == nullptr) {
         OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y");
         return ge::GRAPH_FAILED;
     }
+    return GRAPH_SUCCESS;
+}
 
-    // [FR-08] mean shape 与 x 一致性校验（unknown rank 时跳过）
-    if (!IsUnknownRank(*xShape) && *meanShape != *xShape) {
-        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
-            context->GetNodeName(), "x, mean",
-            (Ops::Base::ToString(*xShape) + ", " + Ops::Base::ToString(*meanShape)).c_str(),
-            "mean shape must be identical to x shape");
+static ge::graphStatus InferShape4ReduceStdWithMean(gert::InferShapeContext* context)
+{
+    OP_LOGD(context->GetNodeName(), "Begin InferShape4ReduceStdWithMean");
+
+    const gert::Shape* xShape = nullptr;
+    const gert::Shape* meanShape = nullptr;
+    gert::Shape* yShape = nullptr;
+    if (GetInOutShapes(context, xShape, meanShape, yShape) != GRAPH_SUCCESS) {
+        return GRAPH_FAILED;
+    }
+    if (CheckMeanShape(context, *xShape, *meanShape) != GRAPH_SUCCESS) {
         return GRAPH_FAILED;
     }
 
@@ -166,7 +253,6 @@ static ge::graphStatus InferShape4ReduceStdWithMean(gert::InferShapeContext* con
         return GRAPH_SUCCESS;
     }
     const int64_t xRank = static_cast<int64_t>(xShape->GetDimNum());
-
     // 1.5) rank 上界守卫：xRank 来自外部 shape，后续 isReduce[MAX_SUPPORTED_RANK] 按其索引访问，
     //      必须先拦截 rank>MAX_SUPPORTED_RANK，避免栈数组越界读写
     //      （与 L2 aclnn 路径 OP_CHECK_MAX_DIM 对齐）。
@@ -178,33 +264,7 @@ static ge::graphStatus InferShape4ReduceStdWithMean(gert::InferShapeContext* con
 
     // 2) scalar (0-D) input
     if (xRank == 0) {
-        // [FR-08] rank=0 时 dim 仅允许空（默认全归约）或 [0]/[-1]（唯一合法轴）
-        auto attrs0 = context->GetAttrs();
-        if (attrs0 == nullptr) {
-            OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "attrs");
-            return ge::GRAPH_FAILED;
-        }
-        const auto* dimVec0 = attrs0->GetListInt(ATTR_DIM_IDX);
-        const int64_t dimNum0 = (dimVec0 == nullptr) ? 0 : static_cast<int64_t>(dimVec0->GetSize());
-        if (dimNum0 > 0) {
-            const int64_t* dimData0 = dimVec0->GetData();
-            for (int64_t di = 0; di < dimNum0; ++di) {
-                if (dimData0[di] != 0 && dimData0[di] != -1) {
-                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "dim",
-                                                          std::to_string(dimData0[di]).c_str(),
-                                                          "dim must be 0 or -1 when input rank is 0");
-                    return GRAPH_FAILED;
-                }
-            }
-        }
-        // [FR-08] correction 须为非负整数（README 约束）
-        const auto* corr = attrs0->GetInt(ATTR_CORRECTION_IDX);
-        if (corr != nullptr && *corr < 0) {
-            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "correction", std::to_string(*corr).c_str(),
-                                                  "correction must be non-negative");
-            return GRAPH_FAILED;
-        }
-        return HandleScalarInput(context, xShape, yShape);
+        return HandleScalarRank(context, xShape, yShape);
     }
 
     // 3) 读取属性 dim / keepdim
@@ -214,12 +274,7 @@ static ge::graphStatus InferShape4ReduceStdWithMean(gert::InferShapeContext* con
         return ge::GRAPH_FAILED;
     }
     const bool keepDim = ReadKeepDim(attrs);
-
-    // [FR-08] correction 须为非负整数（README 约束）
-    const auto* corrAttr = attrs->GetInt(ATTR_CORRECTION_IDX);
-    if (corrAttr != nullptr && *corrAttr < 0) {
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "correction", std::to_string(*corrAttr).c_str(),
-                                              "correction must be non-negative");
+    if (CheckCorrectionAttr(context, attrs) != GRAPH_SUCCESS) {
         return GRAPH_FAILED;
     }
 
@@ -231,23 +286,8 @@ static ge::graphStatus InferShape4ReduceStdWithMean(gert::InferShapeContext* con
         return GRAPH_FAILED;
     }
 
-    // 4) 计算输出 shape：keepDim=false 删除 reduce 轴；
-    //    keepDim=true 置 1（axes 已归一化、无重复、无越界）
-    bool isReduce[MAX_SUPPORTED_RANK] = {}; // xRank<=MAX_SUPPORTED_RANK 已由上方守卫保证
-    for (int64_t a : axes) {
-        isReduce[static_cast<size_t>(a)] = true;
-    }
-    yShape->SetDimNum(0);
-    for (int64_t i = 0; i < xRank; ++i) {
-        if (isReduce[static_cast<size_t>(i)]) {
-            if (keepDim) {
-                yShape->AppendDim(1);
-            }
-        } else {
-            yShape->AppendDim(xShape->GetDim(static_cast<size_t>(i)));
-        }
-    }
-    // 全轴归约且 keepDim=false → 标量（0-D，DimNum=0）
+    // 4) 计算输出 shape
+    ComputeOutputShape(*xShape, axes, keepDim, yShape);
     OP_LOGD(context->GetNodeName(), "End InferShape: keepDim=%d, xRank=%ld, dim.size=%zu, outDim=%zu",
             static_cast<int>(keepDim), xRank, axes.size(), yShape->GetDimNum());
     return GRAPH_SUCCESS;

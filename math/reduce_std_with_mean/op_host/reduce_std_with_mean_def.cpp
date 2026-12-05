@@ -22,6 +22,10 @@
 
 namespace ops {
 
+namespace {
+constexpr float EPSILON_DEFAULT = 0.001f;
+} // namespace
+
 class ReduceStdWithMean : public OpDef {
 public:
     explicit ReduceStdWithMean(const char* name) : OpDef(name)
@@ -50,7 +54,7 @@ public:
         this->Attr("unbiased").AttrType(OPTIONAL).Bool(true);
         this->Attr("keepdim").AttrType(OPTIONAL).Bool(false);
         this->Attr("invert").AttrType(OPTIONAL).Bool(false);
-        this->Attr("epsilon").AttrType(OPTIONAL).Float(0.001);
+        this->Attr("epsilon").AttrType(OPTIONAL).Float(EPSILON_DEFAULT);
         this->Attr("correction").AttrType(OPTIONAL).Int(1);
 
         OpAICoreConfig aicoreConfig;

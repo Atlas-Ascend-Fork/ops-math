@@ -26,6 +26,7 @@
  */
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <set>
@@ -61,6 +62,9 @@ static constexpr int64_t CORRECTION_DEFAULT = 1;
 // pattern 上限
 static constexpr int32_t MIN_AXIS_NUM = 2;
 static constexpr int32_t MAX_AXIS_NUM = MAX_PATTERN_RANK;
+static constexpr int32_t AXIS_PATTERN_PERIOD = 2;    // A/R 轴严格交替周期
+static constexpr int64_t BISECTION_BASE = 2;         // 二分归约树倍数
+static constexpr int64_t GROUP_CORE_NUM_DIVISOR = 2; // group 触发阈值 coreNum/2
 
 // 最大支持 rank，与 infershape MAX_SUPPORTED_RANK / L2 aclnn ACLNN_MAX_SHAPE_RANK 一致。
 static constexpr int64_t MAX_SUPPORTED_RANK = 8;
@@ -179,6 +183,47 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, ReduceStdWi
     return ge::GRAPH_SUCCESS;
 }
 
+static ge::graphStatus CheckMeanInput(gert::TilingContext* context, const ReduceStdWithMeanCtx& ctx,
+                                      const gert::Shape& xS, size_t rank)
+{
+    // mean dtype 校验：须与 x dtype 一致（kernel 以 x stride 同偏移搬运 mean）
+    auto meanDesc = context->GetInputDesc(INPUT_MEAN_IDX);
+    if (meanDesc == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "mean");
+        return ge::GRAPH_FAILED;
+    }
+    const ge::DataType meanDtype = meanDesc->GetDataType();
+    if (meanDtype != ctx.xDtype) {
+        OP_LOGE_FOR_INVALID_DTYPE(context->GetNodeName(), "mean",
+                                  ge::TypeUtils::DataTypeToSerialString(meanDtype).c_str(),
+                                  ge::TypeUtils::DataTypeToSerialString(ctx.xDtype).c_str());
+        return ge::GRAPH_FAILED;
+    }
+
+    // mean shape 校验：须与 x shape 完全一致（mean 已由上层广播到 x 形状）
+    auto meanShapePtr = context->GetInputShape(INPUT_MEAN_IDX);
+    if (meanShapePtr == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "mean");
+        return ge::GRAPH_FAILED;
+    }
+    const gert::Shape& meanS = meanShapePtr->GetStorageShape();
+    if (meanS.GetDimNum() != xS.GetDimNum()) {
+        OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "mean", std::to_string(meanS.GetDimNum()).c_str(),
+                                     std::to_string(xS.GetDimNum()).c_str());
+        return ge::GRAPH_FAILED;
+    }
+    for (size_t i = 0; i < rank; ++i) {
+        if (meanS.GetDim(i) != xS.GetDim(i)) {
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                context->GetNodeName(), "mean", std::to_string(meanS.GetDim(i)).c_str(),
+                "the shape of mean must be identical to x (mean should be broadcast to x shape); dim[" +
+                    std::to_string(i) + "] of x is " + std::to_string(xS.GetDim(i)));
+            return ge::GRAPH_FAILED;
+        }
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
 static ge::graphStatus GetShapeAndDtype(gert::TilingContext* context, ReduceStdWithMeanCtx& ctx)
 {
     auto xShapePtr = context->GetInputShape(INPUT_X_IDX);
@@ -188,7 +233,6 @@ static ge::graphStatus GetShapeAndDtype(gert::TilingContext* context, ReduceStdW
     }
     const gert::Shape& xS = xShapePtr->GetStorageShape();
     const size_t rank = xS.GetDimNum();
-
     // rank 上界校验：与 infershape / L2 aclnn 的 MAX_SUPPORTED_RANK 对齐
     if (static_cast<int64_t>(rank) > MAX_SUPPORTED_RANK) {
         OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "x", std::to_string(rank).c_str(),
@@ -225,44 +269,7 @@ static ge::graphStatus GetShapeAndDtype(gert::TilingContext* context, ReduceStdW
         return ge::GRAPH_FAILED;
     }
     ctx.dtypeSize = static_cast<int64_t>(ge::GetSizeByDataType(ctx.xDtype));
-
-    // mean dtype 校验：须与 x dtype 一致（kernel 以 x stride 同偏移搬运 mean）
-    auto meanDesc = context->GetInputDesc(INPUT_MEAN_IDX);
-    if (meanDesc == nullptr) {
-        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "mean");
-        return ge::GRAPH_FAILED;
-    }
-    const ge::DataType meanDtype = meanDesc->GetDataType();
-    if (meanDtype != ctx.xDtype) {
-        OP_LOGE_FOR_INVALID_DTYPE(context->GetNodeName(), "mean",
-                                  ge::TypeUtils::DataTypeToSerialString(meanDtype).c_str(),
-                                  ge::TypeUtils::DataTypeToSerialString(ctx.xDtype).c_str());
-        return ge::GRAPH_FAILED;
-    }
-
-    // mean shape 校验：须与 x shape 完全一致（mean 已由上层广播到 x 形状）
-    auto meanShapePtr = context->GetInputShape(INPUT_MEAN_IDX);
-    if (meanShapePtr == nullptr) {
-        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "mean");
-        return ge::GRAPH_FAILED;
-    }
-    const gert::Shape& meanS = meanShapePtr->GetStorageShape();
-    if (meanS.GetDimNum() != xS.GetDimNum()) {
-        OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "mean", std::to_string(meanS.GetDimNum()).c_str(),
-                                     std::to_string(xS.GetDimNum()).c_str());
-        return ge::GRAPH_FAILED;
-    }
-    for (size_t i = 0; i < rank; ++i) {
-        if (meanS.GetDim(i) != xS.GetDim(i)) {
-            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-                context->GetNodeName(), "mean", std::to_string(meanS.GetDim(i)).c_str(),
-                "the shape of mean must be identical to x (mean should be broadcast to x shape); dim[" +
-                    std::to_string(i) + "] of x is " + std::to_string(xS.GetDim(i)));
-            return ge::GRAPH_FAILED;
-        }
-    }
-
-    return ge::GRAPH_SUCCESS;
+    return CheckMeanInput(context, ctx, xS, rank);
 }
 
 // ───────────────────────────────────────
@@ -444,7 +451,6 @@ static void PadRIfPureA(ReduceStdWithMeanCtx& ctx)
 //   ∃ A 轴 axisShape==0 → EMPTY_A
 //   ∃ R 轴 axisShape==0 且 ∀ A 轴 axisShape>0 → EMPTY_R（aTotal = ∏ A axisShape；空 A 集合 → 1）
 //   其它 → NORMAL
-//
 // 触发后由 ComputeEmpty*Tiling 单独填 tilingdata，跳过整套 normal 路径。
 // ───────────────────────────────────────
 static void ClassifyEmptyTensor(ReduceStdWithMeanCtx& ctx)
@@ -495,13 +501,13 @@ static ge::graphStatus PreprocessPattern(gert::TilingContext* context, ReduceStd
 
     // pattern 必形如 A R A R … 严格交替、由 A 起头
     for (int32_t i = 0; i < ctx.axisNum; ++i) {
-        const bool wantR = (i % 2 == 1);
+        const bool wantR = (i % AXIS_PATTERN_PERIOD == 1);
         OP_CHECK_IF(ctx.isReduceAxis[static_cast<size_t>(i)] != wantR,
                     OP_LOGE(context, "axis[%d] type mismatch after preprocessing (isR=%d, want=%d)", i,
                             static_cast<int>(ctx.isReduceAxis[i]), static_cast<int>(wantR)),
                     return ge::GRAPH_FAILED);
     }
-    ctx.isTailR = (ctx.axisNum % 2 == 0);
+    ctx.isTailR = (ctx.axisNum % AXIS_PATTERN_PERIOD == 0);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -509,11 +515,11 @@ static ge::graphStatus PreprocessPattern(gert::TilingContext* context, ReduceStd
 // 4) Axis stride（按 element）—— 给 kernel 算 GM offset 用
 //    stride[i] = ∏_{j > i} axisShape[j]
 // ───────────────────────────────────────
-static void ComputeAxisStrides(ReduceStdWithMeanCtx& ctx, int64_t outStride[])
+static void ComputeAxisStrides(const ReduceStdWithMeanCtx& ctx, std::array<int64_t, MAX_PATTERN_RANK>& outStride)
 {
     int64_t acc = 1;
     for (int32_t i = ctx.axisNum - 1; i >= 0; --i) {
-        outStride[i] = acc;
+        outStride[static_cast<size_t>(i)] = acc;
         acc *= ctx.axisShape[static_cast<size_t>(i)];
     }
 }
@@ -551,6 +557,44 @@ static int32_t PrevSameTypeAxis(const ReduceStdWithMeanCtx& ctx, int32_t from, b
     return -1;
 }
 
+// ∏ 所有 A 轴 axisShape（输出元素总数）
+static int64_t ProductOfAAxes(const ReduceStdWithMeanCtx& ctx)
+{
+    int64_t prod = 1;
+    for (int32_t i = 0; i < ctx.axisNum; ++i) {
+        if (!ctx.isReduceAxis[static_cast<size_t>(i)]) {
+            prod *= ctx.axisShape[static_cast<size_t>(i)];
+        }
+    }
+    return prod;
+}
+
+// 从最内 A 向外 climb：每格把该层 A 整根吸进 inner bundle；
+//   tail A 时最内 A 是 burst 尾轴，按 block 对齐累乘到 innerAProdAlign。
+static void ClimbInnerA(ReduceStdWithMeanCtx& ctx, int64_t targetA, int32_t lastA, int64_t bsAElem)
+{
+    ctx.innerAProd = 1;
+    ctx.innerAProdAlign = 1;
+    ctx.aSplitAxisIdx = lastA;
+    while (true) {
+        const int64_t aSize = ctx.axisShape[static_cast<size_t>(ctx.aSplitAxisIdx)];
+        if (aSize * ctx.innerAProdAlign >= targetA) {
+            break;
+        }
+        const int32_t prev = PrevSameTypeAxis(ctx, ctx.aSplitAxisIdx, /*wantR=*/false);
+        if (prev < 0) {
+            break;
+        }
+        if (ctx.aSplitAxisIdx == lastA && !ctx.isTailR) {
+            ctx.innerAProdAlign *= (aSize + bsAElem - 1) / bsAElem * bsAElem;
+        } else {
+            ctx.innerAProdAlign *= aSize;
+        }
+        ctx.innerAProd *= aSize;
+        ctx.aSplitAxisIdx = prev;
+    }
+}
+
 // ───────────────────────────────────────
 // 5) UB 切分 Step 1：定 aSplitAxisIdx 与 aUbFactor
 // ───────────────────────────────────────
@@ -563,12 +607,7 @@ static void ComputeAUbFactor(ReduceStdWithMeanCtx& ctx)
     int64_t atmp = 0;
     if (ctx.isTailR) {
         // 偶数轴 pattern：tail R，下界保证多核分得动
-        int64_t totalA = 1;
-        for (int32_t i = 0; i < ctx.axisNum; ++i) {
-            if (!ctx.isReduceAxis[static_cast<size_t>(i)]) {
-                totalA *= ctx.axisShape[static_cast<size_t>(i)];
-            }
-        }
+        const int64_t totalA = ProductOfAAxes(ctx);
         atmp = std::min(maxInnerAInitElem, (totalA + ctx.coreNum - 1) / ctx.coreNum);
         atmp = std::max<int64_t>(atmp, 1);
     } else {
@@ -576,31 +615,8 @@ static void ComputeAUbFactor(ReduceStdWithMeanCtx& ctx)
     }
 
     // 5.1.2 从最内 A 向外 climb
-    //   每 climb 一格，把该层 A 整根吸进 inner bundle（innerAProd × axisShape, innerAProdAlign × ...）
-    //   tail A 时最内 A 是 burst 尾轴，按 block 对齐累乘到 innerAProdAlign。
-    ctx.innerAProd = 1;
-    ctx.innerAProdAlign = 1;
-    ctx.aSplitAxisIdx = lastA;
     const int64_t bsAElem = ctx.blockSize / ctx.dtypeSize;
-
-    while (true) {
-        const int64_t aSize = ctx.axisShape[static_cast<size_t>(ctx.aSplitAxisIdx)];
-        if (aSize * ctx.innerAProdAlign >= atmp) {
-            break;
-        }
-        const int32_t prev = PrevSameTypeAxis(ctx, ctx.aSplitAxisIdx, /*wantR=*/false);
-        if (prev < 0) {
-            break;
-        }
-        // 整根纳入 inner bundle
-        if (ctx.aSplitAxisIdx == lastA && !ctx.isTailR) {
-            ctx.innerAProdAlign *= (aSize + bsAElem - 1) / bsAElem * bsAElem;
-        } else {
-            ctx.innerAProdAlign *= aSize;
-        }
-        ctx.innerAProd *= aSize;
-        ctx.aSplitAxisIdx = prev;
-    }
+    ClimbInnerA(ctx, atmp, lastA, bsAElem);
 
     const int64_t aSize = ctx.axisShape[static_cast<size_t>(ctx.aSplitAxisIdx)];
     ctx.aUbFactor = std::min((atmp + ctx.innerAProdAlign - 1) / ctx.innerAProdAlign, aSize);
@@ -617,7 +633,6 @@ static void ComputeAUbFactor(ReduceStdWithMeanCtx& ctx)
 
 // ───────────────────────────────────────
 // 6) UB 切分 Step 2：定 rSplitAxisIdx 与 rUbFactor（基于 UB 预算反解）
-//
 //    bytesPerRElem = (DB × N_pre_reuse + N_pre_parallel) × sizeof(D_T) + 2 × sizeof(fp32)
 //    outBytes      = N_out × sizeof(D_T) × aUnit
 //    r_i_max       = (ubAvailable − outBytes) / (aUnit × bytesPerRElem)
@@ -639,23 +654,12 @@ static int64_t ComputeRiMax(const ReduceStdWithMeanCtx& ctx)
     return numer / (aUnit * bytesPerRElem);
 }
 
-static ge::graphStatus ComputeRUbFactor(gert::TilingContext* context, ReduceStdWithMeanCtx& ctx)
+// 从最内 R 向外 climb，把整根 R 轴吸进 inner bundle
+static void ClimbInnerR(ReduceStdWithMeanCtx& ctx, int32_t lastR, int64_t rIMax, int64_t bsAElem)
 {
-    const int32_t lastR = LastRAxisIdx(ctx);
-    OP_CHECK_IF(lastR < 0, OP_LOGE(context, "no R axis after preprocessing"), return ge::GRAPH_FAILED);
-
-    const int64_t rIMax = ComputeRiMax(ctx);
-    OP_CHECK_IF(rIMax < 1,
-                OP_LOGE(context, "r_i_max < 1 (UB cannot hold one R element): aUFA=%ld iAPA=%ld", ctx.aUbFactorAlign,
-                        ctx.innerAProdAlign),
-                return ge::GRAPH_FAILED);
-
-    // 从最内 R 向外 climb
     ctx.innerRProd = 1;
     ctx.innerRProdAlign = 1;
     ctx.rSplitAxisIdx = lastR;
-    const int64_t bsAElem = ctx.blockSize / ctx.dtypeSize;
-
     while (true) {
         const int64_t rSize = ctx.axisShape[static_cast<size_t>(ctx.rSplitAxisIdx)];
         if (rSize * ctx.innerRProdAlign > rIMax) {
@@ -673,7 +677,50 @@ static ge::graphStatus ComputeRUbFactor(gert::TilingContext* context, ReduceStdW
         ctx.innerRProd *= rSize;
         ctx.rSplitAxisIdx = prev;
     }
+}
 
+// [FR-05] 补位后 UB 用量校验：rUbFactorAlign 可因 CeilAlign 超出预算。
+//   预算按有效 R 反解（ComputeRiMax），但 kernel 实际按 padded R 分配 UB；
+//   超出时将 rUbFactor 与 rUbFactorAlign 同步降至 block 对齐的预算上限内。
+static ge::graphStatus ClampRUbToBudget(gert::TilingContext* context, ReduceStdWithMeanCtx& ctx, int64_t bsAElem)
+{
+    const int64_t aUnit = ctx.aUbFactorAlign * ctx.innerAProdAlign;
+    const int64_t bytesPerRElem = (DB_FACTOR * N_PRE_REUSE + N_PRE_PARALLEL) * ctx.dtypeSize +
+                                  TMP_BUF_COPIES * FP32_BYTES;
+    const int64_t outBytes = N_OUT * ctx.dtypeSize * aUnit;
+    const int64_t ubAvailable = ctx.ubSize - CACHE_BUF_BYTES - outBytes;
+    if (aUnit <= 0 || bytesPerRElem <= 0 || ubAvailable <= 0) {
+        return ge::GRAPH_SUCCESS;
+    }
+    const int64_t maxPadded = ubAvailable / (aUnit * ctx.innerRProdAlign * bytesPerRElem);
+    const int64_t maxAligned = maxPadded / bsAElem * bsAElem;
+    if (maxAligned > 0) {
+        if (ctx.rUbFactorAlign > maxAligned) {
+            OP_LOGI(context, "UB budget cap: rUbFactorAlign %ld -> %ld (bsAElem=%ld)", ctx.rUbFactorAlign, maxAligned,
+                    bsAElem);
+            ctx.rUbFactor = maxAligned;
+            ctx.rUbFactorAlign = maxAligned;
+        }
+        return ge::GRAPH_SUCCESS;
+    }
+    // [评审修复] 连一个 block 对齐的 R tile 都放不下：tail-R burst 行宽必须 block
+    //   对齐（CeilAlign 后 rUbFactorAlign ≥ bsAElem），无法继续限缩；此时若仍超出
+    //   预算须显式报 tiling 错误，否则 ComputeUbSizes 按补齐尺寸分配超预算 UB，
+    //   设备侧 UB 越界。注：当前平台 aUnit 受 atmp ≤ cacheLine/dtypeSize 约束、
+    //   rIMax ≥ bsAElem 恒成立，该分支为受限 UB 环境（如 UT faker 小 UB）下的
+    //   防御性收口。
+    OP_CHECK_IF(ctx.rUbFactorAlign > maxPadded,
+                OP_LOGE(context,
+                        "UB budget cannot hold one block-aligned R tile: rUbFactorAlign=%ld, "
+                        "maxPadded=%ld, bsAElem=%ld, aUnit=%ld",
+                        ctx.rUbFactorAlign, maxPadded, bsAElem, aUnit),
+                return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus ApplyRUbFactor(gert::TilingContext* context, ReduceStdWithMeanCtx& ctx, int32_t lastR,
+                                      int64_t rIMax, int64_t bsAElem)
+{
     const int64_t rAxisSize = ctx.axisShape[static_cast<size_t>(ctx.rSplitAxisIdx)];
     ctx.rUbFactor = std::min(rIMax / ctx.innerRProdAlign, rAxisSize);
     ctx.rUbFactor = std::max<int64_t>(ctx.rUbFactor, 1);
@@ -695,43 +742,23 @@ static ge::graphStatus ComputeRUbFactor(gert::TilingContext* context, ReduceStdW
     } else {
         ctx.rUbFactorAlign = ctx.rUbFactor;
     }
+    return ClampRUbToBudget(context, ctx, bsAElem);
+}
 
-    // [FR-05] 补位后 UB 用量校验：rUbFactorAlign 可因 CeilAlign 超出预算。
-    //   预算按有效 R 反解（ComputeRiMax），但 kernel 实际按 padded R 分配 UB；
-    //   超出时将 rUbFactor 与 rUbFactorAlign 同步降至 block 对齐的预算上限内。
-    {
-        const int64_t aUnit = ctx.aUbFactorAlign * ctx.innerAProdAlign;
-        const int64_t bytesPerRElem = (DB_FACTOR * N_PRE_REUSE + N_PRE_PARALLEL) * ctx.dtypeSize +
-                                      TMP_BUF_COPIES * FP32_BYTES;
-        const int64_t outBytes = N_OUT * ctx.dtypeSize * aUnit;
-        const int64_t ubAvailable = ctx.ubSize - CACHE_BUF_BYTES - outBytes;
-        if (aUnit > 0 && bytesPerRElem > 0 && ubAvailable > 0) {
-            const int64_t maxPadded = ubAvailable / (aUnit * ctx.innerRProdAlign * bytesPerRElem);
-            const int64_t maxAligned = maxPadded / bsAElem * bsAElem;
-            if (maxAligned > 0) {
-                if (ctx.rUbFactorAlign > maxAligned) {
-                    OP_LOGI(context, "UB budget cap: rUbFactorAlign %ld -> %ld (bsAElem=%ld)", ctx.rUbFactorAlign,
-                            maxAligned, bsAElem);
-                    ctx.rUbFactor = maxAligned;
-                    ctx.rUbFactorAlign = maxAligned;
-                }
-            } else {
-                // [评审修复] 连一个 block 对齐的 R tile 都放不下：tail-R burst 行宽必须 block
-                //   对齐（CeilAlign 后 rUbFactorAlign ≥ bsAElem），无法继续限缩；此时若仍超出
-                //   预算须显式报 tiling 错误，否则 ComputeUbSizes 按补齐尺寸分配超预算 UB，
-                //   设备侧 UB 越界。注：当前平台 aUnit 受 atmp ≤ cacheLine/dtypeSize 约束、
-                //   rIMax ≥ bsAElem 恒成立，该分支为受限 UB 环境（如 UT faker 小 UB）下的
-                //   防御性收口。
-                OP_CHECK_IF(ctx.rUbFactorAlign > maxPadded,
-                            OP_LOGE(context,
-                                    "UB budget cannot hold one block-aligned R tile: rUbFactorAlign=%ld, "
-                                    "maxPadded=%ld, bsAElem=%ld, aUnit=%ld",
-                                    ctx.rUbFactorAlign, maxPadded, bsAElem, aUnit),
-                            return ge::GRAPH_FAILED);
-            }
-        }
-    }
-    return ge::GRAPH_SUCCESS;
+static ge::graphStatus ComputeRUbFactor(gert::TilingContext* context, ReduceStdWithMeanCtx& ctx)
+{
+    const int32_t lastR = LastRAxisIdx(ctx);
+    OP_CHECK_IF(lastR < 0, OP_LOGE(context, "no R axis after preprocessing"), return ge::GRAPH_FAILED);
+
+    const int64_t rIMax = ComputeRiMax(ctx);
+    OP_CHECK_IF(rIMax < 1,
+                OP_LOGE(context, "r_i_max < 1 (UB cannot hold one R element): aUFA=%ld iAPA=%ld", ctx.aUbFactorAlign,
+                        ctx.innerAProdAlign),
+                return ge::GRAPH_FAILED);
+
+    const int64_t bsAElem = ctx.blockSize / ctx.dtypeSize;
+    ClimbInnerR(ctx, lastR, rIMax, bsAElem);
+    return ApplyRUbFactor(context, ctx, lastR, rIMax, bsAElem);
 }
 
 // ───────────────────────────────────────
@@ -768,61 +795,15 @@ static int64_t SolveAFromUbBudget(const ReduceStdWithMeanCtx& ctx)
     return ubAvailable / coeff;
 }
 
-static ge::graphStatus ExpandAIfRFullyLoaded(gert::TilingContext* context, ReduceStdWithMeanCtx& ctx)
+// FloorAlign 仅在「切在最内 A 且 tail A」（即 aSplit 在 burst 尾轴）时需要 block 对齐
+//   其余情况 aUbFactorAlign 是中间维度，无 block 对齐约束
+static ge::graphStatus FinalizeAFromClimb(gert::TilingContext* context, ReduceStdWithMeanCtx& ctx, int64_t atmpNew,
+                                          int64_t bsAElem)
 {
-    if (!RIsFullyLoaded(ctx)) {
-        return ge::GRAPH_SUCCESS;
-    }
-
-    // R 全载 → 用 UB 剩余预算反解新的 aTotal 上界（aTotal = aUbFactorAlign × innerAProdAlign）
-    int64_t totalA = 1;
-    for (int32_t i = 0; i < ctx.axisNum; ++i) {
-        if (!ctx.isReduceAxis[static_cast<size_t>(i)]) {
-            totalA *= ctx.axisShape[static_cast<size_t>(i)];
-        }
-    }
-    // cacheBuf 硬约束：
-    //   cacheCount × aTotal × sizeof(float) ≤ cacheBufUbSize
-    // R 全载是进入本函数的前提（RIsFullyLoaded），此时 cacheCount = 1（rLoopCnt=1 → log2(1)+1=1）
-    // 因此 aTotal ≤ cacheBufUbSize / sizeof(float)，直接卡在 atmpNew 上
-    const int64_t cacheLaneLimit = CACHE_BUF_BYTES / FP32_BYTES;
-    int64_t atmpNew = std::min(SolveAFromUbBudget(ctx), totalA);
-    atmpNew = std::min(atmpNew, cacheLaneLimit);
-    const int64_t curATotal = ctx.aUbFactorAlign * ctx.innerAProdAlign;
-    if (atmpNew <= curATotal) {
-        return ge::GRAPH_SUCCESS;
-    }
-
-    // 重做 climb：从最内 A 向外吸
-    const int32_t lastA = LastAAxisIdx(ctx);
-    const int64_t bsAElem = ctx.blockSize / ctx.dtypeSize;
-    ctx.innerAProd = 1;
-    ctx.innerAProdAlign = 1;
-    ctx.aSplitAxisIdx = lastA;
-    while (true) {
-        const int64_t aSize = ctx.axisShape[static_cast<size_t>(ctx.aSplitAxisIdx)];
-        if (aSize * ctx.innerAProdAlign >= atmpNew) {
-            break;
-        }
-        const int32_t prev = PrevSameTypeAxis(ctx, ctx.aSplitAxisIdx, /*wantR=*/false);
-        if (prev < 0) {
-            break;
-        }
-        if (ctx.aSplitAxisIdx == lastA && !ctx.isTailR) {
-            ctx.innerAProdAlign *= (aSize + bsAElem - 1) / bsAElem * bsAElem;
-        } else {
-            ctx.innerAProdAlign *= aSize;
-        }
-        ctx.innerAProd *= aSize;
-        ctx.aSplitAxisIdx = prev;
-    }
-
-    // FloorAlign 仅在「切在最内 A 且 tail A」（即 aSplit 在 burst 尾轴）时需要 block 对齐
-    //   其余情况 aUbFactorAlign 是中间维度，无 block 对齐约束
     const int64_t aSize = ctx.axisShape[static_cast<size_t>(ctx.aSplitAxisIdx)];
     const int64_t aTotalUb = std::min(atmpNew / ctx.innerAProdAlign, aSize);
-    const int32_t lastAIdx = LastAAxisIdx(ctx);
-    if (!ctx.isTailR && ctx.aSplitAxisIdx == lastAIdx) {
+    const int32_t lastA = LastAAxisIdx(ctx);
+    if (!ctx.isTailR && ctx.aSplitAxisIdx == lastA) {
         const int64_t aFloor = aTotalUb / bsAElem * bsAElem;
         OP_CHECK_IF(
             aFloor == 0,
@@ -837,6 +818,32 @@ static ge::graphStatus ExpandAIfRFullyLoaded(gert::TilingContext* context, Reduc
     return ge::GRAPH_SUCCESS;
 }
 
+static ge::graphStatus ExpandAIfRFullyLoaded(gert::TilingContext* context, ReduceStdWithMeanCtx& ctx)
+{
+    if (!RIsFullyLoaded(ctx)) {
+        return ge::GRAPH_SUCCESS;
+    }
+
+    // R 全载 → 用 UB 剩余预算反解新的 aTotal 上界（aTotal = aUbFactorAlign × innerAProdAlign）
+    const int64_t totalA = ProductOfAAxes(ctx);
+    // cacheBuf 硬约束：cacheCount × aTotal × sizeof(float) ≤ cacheBufUbSize。
+    // R 全载是进入本函数的前提（RIsFullyLoaded），此时 cacheCount = 1（rLoopCnt=1 → log2(1)+1=1）
+    // 因此 aTotal ≤ cacheBufUbSize / sizeof(float)，直接卡在 atmpNew 上。
+    const int64_t cacheLaneLimit = CACHE_BUF_BYTES / FP32_BYTES;
+    int64_t atmpNew = std::min(SolveAFromUbBudget(ctx), totalA);
+    atmpNew = std::min(atmpNew, cacheLaneLimit);
+    const int64_t curATotal = ctx.aUbFactorAlign * ctx.innerAProdAlign;
+    if (atmpNew <= curATotal) {
+        return ge::GRAPH_SUCCESS;
+    }
+
+    // 重做 climb：从最内 A 向外吸
+    const int32_t lastA = LastAAxisIdx(ctx);
+    const int64_t bsAElem = ctx.blockSize / ctx.dtypeSize;
+    ClimbInnerA(ctx, atmpNew, lastA, bsAElem);
+    return FinalizeAFromClimb(context, ctx, atmpNew, bsAElem);
+}
+
 // ───────────────────────────────────────
 // 8) 多核切分（fused aLoop）：把 aSplit 左侧所有 A 整根 + aSplit 的 outer chunk 数
 //    fuse 成一根线性计数 aLoopCntTotal，按 coreNum 均衡分到大小核。
@@ -844,7 +851,7 @@ static ge::graphStatus ExpandAIfRFullyLoaded(gert::TilingContext* context, Reduc
 static void ComputeFusedALoopSplit(ReduceStdWithMeanCtx& ctx)
 {
     int64_t outerAProd = 1;
-    for (int32_t i = 0; i < ctx.aSplitAxisIdx; i += 2) { // 严格 A R A R...，A 轴在偶位
+    for (int32_t i = 0; i < ctx.aSplitAxisIdx; i += AXIS_PATTERN_PERIOD) { // 严格 A R A R...，A 轴在偶位
         outerAProd *= ctx.axisShape[static_cast<size_t>(i)];
     }
     const int64_t aSplitAxisSize = ctx.axisShape[static_cast<size_t>(ctx.aSplitAxisIdx)];
@@ -893,7 +900,7 @@ static void ComputeUbSizes(ReduceStdWithMeanCtx& ctx)
 // ───────────────────────────────────────
 static bool ShouldUseGroup(const ReduceStdWithMeanCtx& ctx)
 {
-    if (ctx.aLoopCntTotal > ctx.coreNum / 2) {
+    if (ctx.aLoopCntTotal > ctx.coreNum / GROUP_CORE_NUM_DIVISOR) {
         return false;
     }
     if (ctx.rLoopCntTotal <= 1) {
@@ -927,8 +934,8 @@ static void ComputeGroupSplit(ReduceStdWithMeanCtx& ctx)
     //   超出时回退 normal 模板（normal 有自身的容量守卫）。
     const int64_t rPerCore = (ctx.rLoopCntTotal + ctx.rGroupCnt - 1) / ctx.rGroupCnt;
     int64_t bisectionPos = 1;
-    while (bisectionPos * 2 <= rPerCore) {
-        bisectionPos *= 2;
+    while (bisectionPos * BISECTION_BASE <= rPerCore) {
+        bisectionPos *= BISECTION_BASE;
     }
     const int64_t cacheCount = (bisectionPos > 1) ? (63 - __builtin_clzll(static_cast<uint64_t>(bisectionPos))) + 1 : 1;
     const int64_t laneN = ctx.aUbFactorAlign * ctx.innerAProdAlign;
@@ -955,12 +962,7 @@ static ge::graphStatus SetWorkspaceSize(gert::TilingContext* context, const Redu
     size_t usrSize = 0;
     size_t libApiSize = 0;
     if (ctx.isGroup) {
-        int64_t aTotal = 1;
-        for (int32_t i = 0; i < ctx.axisNum; ++i) {
-            if (!ctx.isReduceAxis[static_cast<size_t>(i)]) {
-                aTotal *= ctx.axisShape[static_cast<size_t>(i)];
-            }
-        }
+        const int64_t aTotal = ProductOfAAxes(ctx);
         usrSize = static_cast<size_t>(ctx.rGroupCnt) * static_cast<size_t>(aTotal) * sizeof(float);
         // [FR-02] group 模板须在 ws[0] 预留 lib API 系统空间（GetLibApiWorkSpaceSize）：
         //   实测仅含 usrSize 时 runtime 传递的 workspace 指针不可访问（设备侧 trap，VEC_ERROR），
@@ -980,24 +982,13 @@ static ge::graphStatus SetWorkspaceSize(gert::TilingContext* context, const Redu
 // ───────────────────────────────────────
 // 12) 填 tilingdata + 打日志
 // ───────────────────────────────────────
-static ge::graphStatus FillAndLogTilingData(gert::TilingContext* context, const ReduceStdWithMeanCtx& ctx)
+static void FillTilingDataFromCtx(ReduceStdWithMeanTilingData* td, const ReduceStdWithMeanCtx& ctx,
+                                  const std::array<int64_t, MAX_PATTERN_RANK>& axisStride)
 {
-    ReduceStdWithMeanTilingData* td = context->GetTilingData<ReduceStdWithMeanTilingData>();
-    if (td == nullptr) {
-        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "tilingData");
-        return ge::GRAPH_FAILED;
-    }
-    OP_CHECK_IF(memset_s(td, sizeof(ReduceStdWithMeanTilingData), 0, sizeof(ReduceStdWithMeanTilingData)) != EOK,
-                OP_LOGE(context, "memset tilingdata error"), return ge::GRAPH_FAILED);
-
-    int64_t axisStride[MAX_PATTERN_RANK] = {0};
-    ReduceStdWithMeanCtx tmpForStride = ctx;
-    ComputeAxisStrides(tmpForStride, axisStride);
-
     td->axisNum = ctx.axisNum;
     for (int32_t i = 0; i < MAX_PATTERN_RANK; ++i) {
         td->axisShape[i] = (i < ctx.axisNum) ? ctx.axisShape[static_cast<size_t>(i)] : 1;
-        td->axisStride[i] = (i < ctx.axisNum) ? axisStride[i] : 0;
+        td->axisStride[i] = (i < ctx.axisNum) ? axisStride[static_cast<size_t>(i)] : 0;
     }
     td->aLoopCntTotal = ctx.aLoopCntTotal;
     td->aSplitChunkCnt = ctx.aSplitChunkCnt;
@@ -1028,7 +1019,11 @@ static ge::graphStatus FillAndLogTilingData(gert::TilingContext* context, const 
     td->epsilon = ctx.epsilon;
     td->invN = ctx.invN;
     td->invDenomStd = ctx.invDenomStd;
+}
 
+static void LogTilingData(gert::TilingContext* context, const ReduceStdWithMeanCtx& ctx,
+                          const ReduceStdWithMeanTilingData* td)
+{
     OP_LOGI(context, "ReduceStdWithMean post-op: invert=%u correction=%ld N=%ld invN=%e invDenomStd=%e", ctx.invert,
             ctx.correction, ctx.totalN, ctx.invN, ctx.invDenomStd);
     OP_LOGI(context, "ReduceStdWithMean tiling: dtype=%d axisNum=%d isTailR=%d usedCoreNum=%d isGroup=%d",
@@ -1051,12 +1046,27 @@ static ge::graphStatus FillAndLogTilingData(gert::TilingContext* context, const 
     if (ctx.isGroup) {
         OP_LOGI(context, "  group: rGroupCnt=%ld usedCoreNum=%d", td->rGroupCnt, td->usedCoreNum);
     }
+}
+
+static ge::graphStatus FillAndLogTilingData(gert::TilingContext* context, const ReduceStdWithMeanCtx& ctx)
+{
+    ReduceStdWithMeanTilingData* td = context->GetTilingData<ReduceStdWithMeanTilingData>();
+    if (td == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "tilingData");
+        return ge::GRAPH_FAILED;
+    }
+    OP_CHECK_IF(memset_s(td, sizeof(ReduceStdWithMeanTilingData), 0, sizeof(ReduceStdWithMeanTilingData)) != EOK,
+                OP_LOGE(context, "memset tilingdata error"), return ge::GRAPH_FAILED);
+
+    std::array<int64_t, MAX_PATTERN_RANK> axisStride{};
+    ComputeAxisStrides(ctx, axisStride);
+    FillTilingDataFromCtx(td, ctx, axisStride);
+    LogTilingData(context, ctx, td);
     return ge::GRAPH_SUCCESS;
 }
 
 // ───────────────────────────────────────
 // 11) 空 tensor 模板 tiling 计算
-//
 // EMPTY_A：output 是空 tensor，usedCoreNum=0、kernel 早退；TilingData 其余字段填 0、不读。
 // EMPTY_R：每 output entry = sqrt(0) = 0；按规则算 aUbFactor + 多核切分，
 //          把 aTotal 放进 axisShape[0]，N_tmp=0（本算子退化为直接写 D_T outBuf）。
