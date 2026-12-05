@@ -104,6 +104,8 @@ private:
 
     // ─── CopyIn（两输入：x + mean）───
     __aicore__ inline int32_t BuildUBAxes(int64_t aLen, int64_t rLen, UBAxisDesc out[]);
+    __aicore__ inline int32_t BuildUBAxesTailR(int64_t aLen, int64_t rLen, UBAxisDesc out[]);
+    __aicore__ inline int32_t BuildUBAxesTailA(int64_t aLen, int64_t rLen, UBAxisDesc out[]);
     __aicore__ inline void DoCopyInTile(int64_t baseGmOff, int64_t aLen, int64_t rLen,
                                         AscendC::LocalTensor<D_T>& xLocal, AscendC::LocalTensor<D_T>& meanLocal);
 
@@ -524,100 +526,118 @@ template <typename DType, bool isTailR>
 __aicore__ inline int32_t ReduceStdWithMeanKernel<DType, isTailR>::BuildUBAxes(int64_t aLen, int64_t rLen,
                                                                                UBAxisDesc out[])
 {
+    if constexpr (isTailR) {
+        return BuildUBAxesTailR(aLen, rLen, out);
+    } else {
+        return BuildUBAxesTailA(aLen, rLen, out);
+    }
+}
+
+template <typename DType, bool isTailR>
+__aicore__ inline int32_t ReduceStdWithMeanKernel<DType, isTailR>::BuildUBAxesTailR(int64_t aLen, int64_t rLen,
+                                                                                    UBAxisDesc out[])
+{
     int32_t k = 0;
-    const int32_t lastA = LastAAxis();
     const int32_t lastR = LastRAxis();
     const int64_t bsElem = static_cast<int64_t>(BLOCK_BYTES) / static_cast<int64_t>(sizeof(D_T));
 
-    if constexpr (isTailR) {
-        // 内 bundle = R bundle（innermost first：从大 idx 到 rSplit）
-        for (int32_t i = axisNum_ - 1; i >= rSplit_; --i) {
-            if (i % 2 != 1) {
-                continue;
-            }
-            int64_t actual;
-            int64_t padded;
-            if (i == rSplit_) {
-                actual = rLen;
-                padded = rUbFactorAlign_; // tail-R + rSplit==lastR: CeilAlign；
-                                          // tail-R + rSplit!=lastR: = rUbFactor（rSplit 是外层 R）
-            } else if (i == lastR) {
-                actual = axisShape_[i];
-                padded = (actual + bsElem - 1) / bsElem * bsElem; // 内层 LastR 行宽 block-align
-            } else {
-                actual = axisShape_[i];
-                padded = actual;
-            }
-            out[k].gmIdx = i;
-            out[k].ubSize = actual;
-            out[k].paddedSize = padded;
-            out[k].gmStride = axisStride_[i];
-            ++k;
+    // 内 bundle = R bundle（innermost first：从大 idx 到 rSplit）
+    for (int32_t i = axisNum_ - 1; i >= rSplit_; --i) {
+        if (i % 2 != 1) {
+            continue;
         }
-        // 外 bundle = A bundle（tail-R 下 LastA 无 burst-tail 对齐）
-        for (int32_t i = axisNum_ - 1; i >= aSplit_; --i) {
-            if (i % 2 != 0) {
-                continue;
-            }
-            int64_t actual;
-            int64_t padded;
-            if (i == aSplit_) {
-                actual = aLen;
-                padded = aUbFactor_; // tail-R: aUbFactorAlign == aUbFactor
-            } else {
-                actual = axisShape_[i];
-                padded = actual;
-            }
-            out[k].gmIdx = i;
-            out[k].ubSize = actual;
-            out[k].paddedSize = padded;
-            out[k].gmStride = axisStride_[i];
-            ++k;
+        int64_t actual;
+        int64_t padded;
+        if (i == rSplit_) {
+            actual = rLen;
+            padded = rUbFactorAlign_; // tail-R + rSplit==lastR: CeilAlign；
+                                      // tail-R + rSplit!=lastR: = rUbFactor（rSplit 是外层 R）
+        } else if (i == lastR) {
+            actual = axisShape_[i];
+            padded = (actual + bsElem - 1) / bsElem * bsElem; // 内层 LastR 行宽 block-align
+        } else {
+            actual = axisShape_[i];
+            padded = actual;
         }
-    } else {
-        // 内 bundle = A bundle（innermost first：从大 idx 到 aSplit）
-        for (int32_t i = axisNum_ - 1; i >= aSplit_; --i) {
-            if (i % 2 != 0) {
-                continue;
-            }
-            int64_t actual;
-            int64_t padded;
-            if (i == aSplit_) {
-                actual = aLen;
-                padded = (i == lastA) ? aUbFactorAlign_ : aUbFactor_; // tail-A 下若 aSplit==LastA, 用 align 版
-            } else if (i == lastA) {
-                actual = axisShape_[i];
-                padded = (actual + bsElem - 1) / bsElem * bsElem; // 内层 LastA 行宽 block-align
-            } else {
-                actual = axisShape_[i];
-                padded = actual;
-            }
-            out[k].gmIdx = i;
-            out[k].ubSize = actual;
-            out[k].paddedSize = padded;
-            out[k].gmStride = axisStride_[i];
-            ++k;
+        out[k].gmIdx = i;
+        out[k].ubSize = actual;
+        out[k].paddedSize = padded;
+        out[k].gmStride = axisStride_[i];
+        ++k;
+    }
+    // 外 bundle = A bundle（tail-R 下 LastA 无 burst-tail 对齐）
+    for (int32_t i = axisNum_ - 1; i >= aSplit_; --i) {
+        if (i % 2 != 0) {
+            continue;
         }
-        // 外 bundle = R bundle（tail-A 下 LastR 无 burst-tail 对齐）
-        for (int32_t i = axisNum_ - 1; i >= rSplit_; --i) {
-            if (i % 2 != 1) {
-                continue;
-            }
-            int64_t actual;
-            int64_t padded;
-            if (i == rSplit_) {
-                actual = rLen;
-                padded = rUbFactorAlign_; // tail-A 下 = rUbFactor（rSplit 不是 burst tail）
-            } else {
-                actual = axisShape_[i];
-                padded = actual;
-            }
-            out[k].gmIdx = i;
-            out[k].ubSize = actual;
-            out[k].paddedSize = padded;
-            out[k].gmStride = axisStride_[i];
-            ++k;
+        int64_t actual;
+        int64_t padded;
+        if (i == aSplit_) {
+            actual = aLen;
+            padded = aUbFactor_; // tail-R: aUbFactorAlign == aUbFactor
+        } else {
+            actual = axisShape_[i];
+            padded = actual;
         }
+        out[k].gmIdx = i;
+        out[k].ubSize = actual;
+        out[k].paddedSize = padded;
+        out[k].gmStride = axisStride_[i];
+        ++k;
+    }
+    return k;
+}
+
+template <typename DType, bool isTailR>
+__aicore__ inline int32_t ReduceStdWithMeanKernel<DType, isTailR>::BuildUBAxesTailA(int64_t aLen, int64_t rLen,
+                                                                                    UBAxisDesc out[])
+{
+    int32_t k = 0;
+    const int32_t lastA = LastAAxis();
+    const int64_t bsElem = static_cast<int64_t>(BLOCK_BYTES) / static_cast<int64_t>(sizeof(D_T));
+
+    // 内 bundle = A bundle（innermost first：从大 idx 到 aSplit）
+    for (int32_t i = axisNum_ - 1; i >= aSplit_; --i) {
+        if (i % 2 != 0) {
+            continue;
+        }
+        int64_t actual;
+        int64_t padded;
+        if (i == aSplit_) {
+            actual = aLen;
+            padded = (i == lastA) ? aUbFactorAlign_ : aUbFactor_; // tail-A 下若 aSplit==LastA, 用 align 版
+        } else if (i == lastA) {
+            actual = axisShape_[i];
+            padded = (actual + bsElem - 1) / bsElem * bsElem; // 内层 LastA 行宽 block-align
+        } else {
+            actual = axisShape_[i];
+            padded = actual;
+        }
+        out[k].gmIdx = i;
+        out[k].ubSize = actual;
+        out[k].paddedSize = padded;
+        out[k].gmStride = axisStride_[i];
+        ++k;
+    }
+    // 外 bundle = R bundle（tail-A 下 LastR 无 burst-tail 对齐）
+    for (int32_t i = axisNum_ - 1; i >= rSplit_; --i) {
+        if (i % 2 != 1) {
+            continue;
+        }
+        int64_t actual;
+        int64_t padded;
+        if (i == rSplit_) {
+            actual = rLen;
+            padded = rUbFactorAlign_; // tail-A 下 = rUbFactor（rSplit 不是 burst tail）
+        } else {
+            actual = axisShape_[i];
+            padded = actual;
+        }
+        out[k].gmIdx = i;
+        out[k].ubSize = actual;
+        out[k].paddedSize = padded;
+        out[k].gmStride = axisStride_[i];
+        ++k;
     }
     return k;
 }

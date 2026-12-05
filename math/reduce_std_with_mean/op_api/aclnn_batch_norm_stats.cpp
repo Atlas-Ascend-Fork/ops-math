@@ -68,6 +68,74 @@ static aclnnStatus ProcessEmptyTensorWithValue(aclTensor* src, float initValue, 
     return ACLNN_SUCCESS;
 }
 
+static aclnnStatus ProcessEmptyBatchNormStats(aclTensor* mean, aclTensor* invstd, uint64_t* workspaceSize,
+                                              UniqueExecutor& uniqueExecutor, aclOpExecutor** executor)
+{
+    auto ret = ProcessEmptyTensorWithValue(mean, 0, uniqueExecutor.get());
+    CHECK_RET(ret == ACLNN_SUCCESS, ret);
+    ret = ProcessEmptyTensorWithValue(invstd, std::numeric_limits<float>::quiet_NaN(), uniqueExecutor.get());
+    CHECK_RET(ret == ACLNN_SUCCESS, ret);
+    *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+    uniqueExecutor.ReleaseTo(executor);
+    return ACLNN_SUCCESS;
+}
+
+static aclnnStatus BuildAxesExcludingChannel(const aclTensor* input, aclOpExecutor* executor, aclIntArray*& axes)
+{
+    FVector<int64_t> dimIndexNoC;
+    op::Shape shapeIn = input->GetViewShape();
+    for (size_t idx = 0; idx < shapeIn.GetDimNum(); idx++) {
+        if (idx != 1) {
+            dimIndexNoC.push_back(static_cast<int64_t>(idx));
+        }
+    }
+    axes = executor->AllocIntArray(dimIndexNoC.data(), dimIndexNoC.size());
+    CHECK_RET(axes != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    return ACLNN_SUCCESS;
+}
+
+static aclnnStatus BuildBroadcastShape(const aclTensor* input, aclOpExecutor* executor, aclIntArray*& shape)
+{
+    FVector<int64_t> dimAll;
+    op::Shape shapeIn = input->GetViewShape();
+    for (size_t idx = 0; idx < shapeIn.GetDimNum(); idx++) {
+        dimAll.push_back(shapeIn.GetDim(idx));
+    }
+    shape = executor->AllocIntArray(dimAll.data(), dimAll.size());
+    CHECK_RET(shape != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    return ACLNN_SUCCESS;
+}
+
+static aclnnStatus RunLegacyBatchNormStats(const aclTensor* reformat, const aclTensor* input, aclIntArray* axes,
+                                           double eps, aclTensor* mean, aclTensor* invstd,
+                                           UniqueExecutor& uniqueExecutor)
+{
+    auto reduceMeanResult = l0op::ReduceMean(reformat, axes, false, uniqueExecutor.get());
+    CHECK_RET(reduceMeanResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    auto viewCopyMean = l0op::ViewCopy(reduceMeanResult, mean, uniqueExecutor.get());
+    CHECK_RET(viewCopyMean != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    auto unsqueeze = l0op::UnsqueezeNd(reduceMeanResult, axes, uniqueExecutor.get());
+    CHECK_RET(unsqueeze != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    aclIntArray* shape = nullptr;
+    auto ret = BuildBroadcastShape(input, uniqueExecutor.get(), shape);
+    CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
+    auto broadcast = l0op::BroadcastTo(unsqueeze, shape, uniqueExecutor.get());
+    CHECK_RET(broadcast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    int64_t correction = 0;
+    auto reduceStdWithMeanResult = l0op::ReduceStdWithMean(reformat, broadcast, axes, correction, false, true,
+                                                           static_cast<float>(eps), uniqueExecutor.get());
+    CHECK_RET(reduceStdWithMeanResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    auto viewCopyInvstd = l0op::ViewCopy(reduceStdWithMeanResult, invstd, uniqueExecutor.get());
+    CHECK_RET(viewCopyInvstd != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    return ACLNN_SUCCESS;
+}
+
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT,
                                                                        op::DataType::DT_FLOAT16};
 
@@ -196,13 +264,7 @@ aclnnStatus aclnnBatchNormStatsGetWorkspaceSize(const aclTensor* input, double e
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     if (input != nullptr && input->IsEmpty()) {
-        ret = ProcessEmptyTensorWithValue(mean, 0, uniqueExecutor.get());
-        CHECK_RET(ret == ACLNN_SUCCESS, ret);
-        ret = ProcessEmptyTensorWithValue(invstd, std::numeric_limits<float>::quiet_NaN(), uniqueExecutor.get());
-        CHECK_RET(ret == ACLNN_SUCCESS, ret);
-        *workspaceSize = uniqueExecutor->GetWorkspaceSize();
-        uniqueExecutor.ReleaseTo(executor);
-        return ACLNN_SUCCESS;
+        return ProcessEmptyBatchNormStats(mean, invstd, workspaceSize, uniqueExecutor, executor);
     }
 
     auto contiguous = l0op::Contiguous(input, uniqueExecutor.get());
@@ -214,42 +276,16 @@ aclnnStatus aclnnBatchNormStatsGetWorkspaceSize(const aclTensor* input, double e
     auto reformat = l0op::ReFormat(castOut, Format::FORMAT_ND);
     CHECK_RET(reformat != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    FVector<int64_t> dimIndexNoC;
-    FVector<int64_t> dimAll;
-    op::Shape shapeIn = input->GetViewShape();
-    for (size_t idx = 0; idx < shapeIn.GetDimNum(); idx++) {
-        if (idx != 1) {
-            dimIndexNoC.push_back(static_cast<int64_t>(idx));
-        }
-        dimAll.push_back(shapeIn.GetDim(idx));
-    }
-    aclIntArray* axes = uniqueExecutor.get()->AllocIntArray(dimIndexNoC.data(), dimIndexNoC.size());
-    CHECK_RET(axes != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    aclIntArray* axes = nullptr;
+    ret = BuildAxesExcludingChannel(input, uniqueExecutor.get(), axes);
+    CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     if (IsRegBase()) {
         return aclnnBatchNormStatsImplUnify(reformat, axes, eps, mean, invstd, workspaceSize, uniqueExecutor, executor);
     }
 
-    auto reduceMeanResult = l0op::ReduceMean(reformat, axes, false, uniqueExecutor.get());
-    CHECK_RET(reduceMeanResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    auto viewCopyMean = l0op::ViewCopy(reduceMeanResult, mean, uniqueExecutor.get());
-    CHECK_RET(viewCopyMean != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    auto unsqueeze = l0op::UnsqueezeNd(reduceMeanResult, axes, uniqueExecutor.get());
-    CHECK_RET(unsqueeze != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    aclIntArray* shape = uniqueExecutor.get()->AllocIntArray(dimAll.data(), dimAll.size());
-    auto broadcast = l0op::BroadcastTo(unsqueeze, shape, uniqueExecutor.get());
-    CHECK_RET(broadcast != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    int64_t correction = 0;
-    auto reduceStdWithMeanResult = l0op::ReduceStdWithMean(reformat, broadcast, axes, correction, false, true,
-                                                           static_cast<float>(eps), uniqueExecutor.get());
-    CHECK_RET(reduceStdWithMeanResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    auto viewCopyInvstd = l0op::ViewCopy(reduceStdWithMeanResult, invstd, uniqueExecutor.get());
-    CHECK_RET(viewCopyInvstd != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    ret = RunLegacyBatchNormStats(reformat, input, axes, eps, mean, invstd, uniqueExecutor);
+    CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     *workspaceSize = uniqueExecutor->GetWorkspaceSize();
     uniqueExecutor.ReleaseTo(executor);
