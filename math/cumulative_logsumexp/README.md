@@ -38,7 +38,7 @@ $$
     <tr>
       <td>x</td>
       <td>输入</td>
-      <td>输入Tensor。shape支持1-6维，指定axis维度长度必须大于0。</td>
+      <td>输入Tensor。shape支持1-8维，指定axis维度长度必须大于0。</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
     </tr>

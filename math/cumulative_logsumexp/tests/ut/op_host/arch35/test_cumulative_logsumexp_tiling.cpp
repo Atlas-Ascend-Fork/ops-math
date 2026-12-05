@@ -176,14 +176,14 @@ TEST_F(CumulativeLogsumexpTiling, axis_out_of_range_failed)
                  {{"param_name", "axis"}, {"incorrect_value", "2"}, {"reason", "axis must be in range [-2, 1]."}});
 }
 
-TEST_F(CumulativeLogsumexpTiling, rejects_rank_seven_and_multi_element_axis)
+TEST_F(CumulativeLogsumexpTiling, rejects_rank_nine_and_multi_element_axis)
 {
     int32_t axisValues[2] = {0, 1};
     int64_t compileInfo = 0;
     for (bool invalidRank : {false, true}) {
-        const gert::StorageShape xShape = invalidRank ?
-                                              gert::StorageShape({1, 2, 3, 3, 3, 2, 2}, {1, 2, 3, 3, 3, 2, 2}) :
-                                              gert::StorageShape({5, 7}, {5, 7});
+        const gert::StorageShape xShape = invalidRank ? gert::StorageShape({1, 1, 1, 1, 1, 1, 1, 1, 1},
+                                                                           {1, 1, 1, 1, 1, 1, 1, 1, 1}) :
+                                                        gert::StorageShape({5, 7}, {5, 7});
         const gert::StorageShape axisShape = invalidRank ? gert::StorageShape({1}, {1}) : gert::StorageShape({2}, {2});
         gert::TilingContextPara params(
             "CumulativeLogsumexp",
@@ -194,4 +194,30 @@ TEST_F(CumulativeLogsumexpTiling, rejects_rank_seven_and_multi_element_axis)
             &compileInfo);
         ExecuteTestCase(params, ge::GRAPH_FAILED, 0, std::vector<size_t>{});
     }
+}
+
+// rank 8 为 FORMAT_ND 允许的正边界，tiling 应接受并正确计算。
+TEST_F(CumulativeLogsumexpTiling, accepts_rank_eight)
+{
+    int32_t axisValue = 0;
+    int64_t compileInfo = 0;
+    gert::TilingContextPara tilingContextPara(
+        "CumulativeLogsumexp",
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &axisValue},
+        },
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+        },
+        {
+            gert::TilingContextPara::OpAttr("exclusive", Ops::Math::AnyValue::CreateFrom<bool>(false)),
+            gert::TilingContextPara::OpAttr("reverse", Ops::Math::AnyValue::CreateFrom<bool>(false)),
+        },
+        &compileInfo, 8);
+
+    uint64_t expectTilingKey = GET_TPL_TILING_KEY(CUMULATIVE_LOGSUMEXP_TPL_SCH_MODE_FLOAT16);
+    std::string expectTilingData = "1 1 1 1 0 0 ";
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

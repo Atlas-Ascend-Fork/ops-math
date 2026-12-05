@@ -22,7 +22,7 @@
 namespace optiling {
 constexpr size_t INPUT_X_INDEX = 0;
 constexpr size_t INPUT_AXIS_INDEX = 1;
-constexpr size_t MAX_X_RANK = 6;
+constexpr size_t MAX_X_RANK = 8;
 constexpr size_t ATTR_EXCLUSIVE_INDEX = 0;
 constexpr size_t ATTR_REVERSE_INDEX = 1;
 constexpr uint32_t WS_SYS_SIZE = 0U;
@@ -98,7 +98,7 @@ static ge::graphStatus ParseShapeAndAttrs(gert::TilingContext* context, Cumulati
     size_t dimNum = xShape.GetDimNum();
     OP_CHECK_IF(dimNum == 0 || dimNum > MAX_X_RANK,
                 OP_LOGE_FOR_INVALID_SHAPE(context->GetNodeName(), "x", Ops::Base::ToString(xShape).c_str(),
-                                          "x rank must be in range [1, 6]."),
+                                          "x rank must be in range [1, 8]."),
                 return ge::GRAPH_FAILED);
 
     int64_t axis = 0;
