@@ -26,7 +26,7 @@ namespace ge {
 
 *@par Inputs
 *One input, including:
-* x: An ND or 5HD tensor. Supports 1D ~ 8D. Must be one of the following types:
+* x: An ND or 5HD tensor. Supports 0D ~ 8D. Must be one of the following types:
 * bfloat16, int32, int16, int64, float16, float32, complex32, complex64.
 *
 *@par Outputs
