@@ -23,14 +23,8 @@ using namespace std;
 
 class l2_confusion_transpose_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "l2_confusion_transpose_test Setup" << std::endl;
-    }
-    static void TearDownTestCase()
-    {
-        std::cout << "l2_confusion_transpose_test TearDown" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "l2_confusion_transpose_test Setup" << std::endl; }
+    static void TearDownTestCase() { std::cout << "l2_confusion_transpose_test TearDown" << std::endl; }
 };
 
 // 测试所有支持的类型, transpose_first=true
@@ -47,10 +41,9 @@ TEST_F(l2_confusion_transpose_test, ascend950_float16_transpose_first)
     bool transpose_first = true;
     auto out_desc = TensorDesc(out_shape, ACL_FLOAT16, ACL_FORMAT_ND).Precision(0.00001, 0.00001);
 
-    auto ut = OP_API_UT(
-        aclnnConfusionTranspose,                               // host api第二段接口名称
-        INPUT(x_desc, perm_desc, shape_desc, transpose_first), // host api输入
-        OUTPUT(out_desc));
+    auto ut = OP_API_UT(aclnnConfusionTranspose,                               // host api第二段接口名称
+                        INPUT(x_desc, perm_desc, shape_desc, transpose_first), // host api输入
+                        OUTPUT(out_desc));
 
     // SAMPLE: only test GetWorkspaceSize
     uint64_t workspace_size = 0;
@@ -75,10 +68,9 @@ TEST_F(l2_confusion_transpose_test, ascend950_empty_input)
     auto out_desc = TensorDesc(out_shape, ACL_FLOAT16, ACL_FORMAT_ND);
     bool transpose_first = true;
 
-    auto ut = OP_API_UT(
-        aclnnConfusionTranspose,                               // host api第二段接口名称
-        INPUT(x_desc, perm_desc, shape_desc, transpose_first), // host api输入
-        OUTPUT(out_desc));
+    auto ut = OP_API_UT(aclnnConfusionTranspose,                               // host api第二段接口名称
+                        INPUT(x_desc, perm_desc, shape_desc, transpose_first), // host api输入
+                        OUTPUT(out_desc));
 
     // SAMPLE: only test GetWorkspaceSize
     uint64_t workspace_size = 0;
@@ -87,4 +79,17 @@ TEST_F(l2_confusion_transpose_test, ascend950_empty_input)
     if (curSoc == SocVersion::ASCEND950) {
         EXPECT_EQ(aclRet, ACL_SUCCESS);
     }
+}
+
+TEST_F(l2_confusion_transpose_test, rejects_unsupported_dtype)
+{
+    const vector<int64_t> shape = {2, 3};
+    const vector<int64_t> perm = {1, 0};
+    auto xDesc = TensorDesc(shape, ACL_BOOL, ACL_FORMAT_ND);
+    auto outDesc = TensorDesc(shape, ACL_BOOL, ACL_FORMAT_ND);
+    auto permDesc = IntArrayDesc(perm);
+    auto shapeDesc = IntArrayDesc(shape);
+    auto ut = OP_API_UT(aclnnConfusionTranspose, INPUT(xDesc, permDesc, shapeDesc, true), OUTPUT(outDesc));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
 }

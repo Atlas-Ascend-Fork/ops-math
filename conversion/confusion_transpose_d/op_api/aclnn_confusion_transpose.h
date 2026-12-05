@@ -17,12 +17,12 @@
 extern "C" {
 #endif
 
-aclnnStatus aclnnConfusionTransposeGetWorkspaceSize(
-    const aclTensor* x, const aclIntArray* perm, const aclIntArray* shape, bool transpose_first, aclTensor* out,
-    uint64_t* workspaceSize, aclOpExecutor** executor);
+aclnnStatus aclnnConfusionTransposeGetWorkspaceSize(const aclTensor* x, const aclIntArray* perm,
+                                                    const aclIntArray* shape, bool transpose_first, aclTensor* out,
+                                                    uint64_t* workspaceSize, aclOpExecutor** executor);
 
-aclnnStatus aclnnConfusionTranspose(
-    void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
+aclnnStatus aclnnConfusionTranspose(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
+                                    aclrtStream stream);
 
 #ifdef __cplusplus
 }

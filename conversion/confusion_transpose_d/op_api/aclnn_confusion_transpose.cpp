@@ -78,6 +78,7 @@ aclnnStatus aclnnConfusionTransposeGetWorkspaceSize(const aclTensor* x, const ac
     // 非连续转连续
     if (x->GetStorageFormat() != Format::FORMAT_FRACTAL_NZ) {
         x = l0op::Contiguous(x, uniqueExecutor.get());
+        CHECK_RET(x != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
 
     // out非连续时使用连续的临时Tensor接收计算结果

@@ -15,6 +15,8 @@
 
 #include <cstdint>
 #include <iostream>
+#include <map>
+#include "err_mgr.h"
 #include <vector>
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
@@ -120,6 +122,7 @@ TEST_F(ConfusionTransposeDTilingTest, ConfusionTransposeDTiling_Transpose_First)
     EXPECT_EQ(data->blkTailFactor, 80U);
 }
 
+// Only the repeated axis is invalid.
 TEST_F(ConfusionTransposeDTilingTest, ConfusionTransposeDTiling_Fail_01)
 {
     // compile info
@@ -131,13 +134,13 @@ TEST_F(ConfusionTransposeDTilingTest, ConfusionTransposeDTiling_Fail_01)
     gert::TilingContextPara tilingContextPara(
         "ConfusionTransposeD",
         {
-            {{{21, 27, 16, 16}, {21, 27, 16, 16}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1, 2, 3, 1}, {1, 2, 3, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {
-            {{{3, 189, 16, 16}, {3, 189, 16, 16}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
-        {gert::TilingContextPara::OpAttr("perm", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({1, 1})),
-         gert::TilingContextPara::OpAttr("shape", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({3024, 48})),
+        {gert::TilingContextPara::OpAttr("perm", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({0, 1, 1, 3})),
+         gert::TilingContextPara::OpAttr("shape", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({2, 3})),
          gert::TilingContextPara::OpAttr("transpose_first", Ops::Math::AnyValue::CreateFrom<bool>(true))},
         &compileInfo);
 
@@ -172,6 +175,7 @@ TEST_F(ConfusionTransposeDTilingTest, ConfusionTransposeDTiling_Fail_02)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, expectTilingKey, expectWorkspaces);
 }
 
+// The output follows perm, but reshape changes the element count.
 TEST_F(ConfusionTransposeDTilingTest, ConfusionTransposeDTiling_Fail_03)
 {
     // compile info
@@ -186,7 +190,7 @@ TEST_F(ConfusionTransposeDTilingTest, ConfusionTransposeDTiling_Fail_03)
             {{{21, 27, 14, 6}, {21, 27, 14, 6}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {
-            {{{162, 14, 21}, {162, 14, 21}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{162, 13, 21}, {162, 13, 21}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {gert::TilingContextPara::OpAttr("perm", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({1, 2, 0})),
          gert::TilingContextPara::OpAttr("shape", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({21, 162, 13})),
@@ -222,4 +226,68 @@ TEST_F(ConfusionTransposeDTilingTest, ConfusionTransposeDTiling_Fail_04)
     uint64_t expectTilingKey = 10001;
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(ConfusionTransposeDTilingTest, validates_each_constraint_independently)
+{
+    optiling::TransposeCompilerInfo compileInfo{};
+    auto run = [&](const char* name, const std::vector<int64_t>& perm, std::initializer_list<int64_t> out,
+                   bool transposeFirst, bool valid) {
+        SCOPED_TRACE(name);
+        const std::initializer_list<int64_t> x{2, 3};
+        gert::TilingContextPara context("ConfusionTransposeD", {{{x, x}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                        {{{out, out}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                        {{"perm", Ops::Math::AnyValue::CreateFrom(perm)},
+                                         {"shape", Ops::Math::AnyValue::CreateFrom(std::vector<int64_t>{2, 3})},
+                                         {"transpose_first", Ops::Math::AnyValue::CreateFrom(transposeFirst)}},
+                                        &compileInfo);
+        TilingInfo info;
+        EXPECT_EQ(ExecuteTiling(context, info), valid);
+    };
+    run("reshape first", {1, 0}, {3, 2}, false, true);
+    run("transpose first", {1, 0}, {2, 3}, true, true);
+    run("permutation length", {0}, {2, 3}, true, false);
+}
+
+TEST_F(ConfusionTransposeDTilingTest, checks_attribute_list_lengths)
+{
+    ASSERT_EQ(error_message::ErrMgrInit(error_message::ErrorMessageMode::PROCESS_MODE), 0);
+    optiling::TransposeCompilerInfo compileInfo{};
+    const gert::StorageShape tensorShape = {{1, 1, 1, 1, 1, 1, 2, 3}, {1, 1, 1, 1, 1, 1, 2, 3}};
+    auto run = [&](const std::vector<int64_t>& perm, const std::vector<int64_t>& shape) {
+        gert::TilingContextPara context("ConfusionTransposeD", {{tensorShape, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                        {{tensorShape, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                        {{"perm", Ops::Math::AnyValue::CreateFrom(perm)},
+                                         {"shape", Ops::Math::AnyValue::CreateFrom(shape)},
+                                         {"transpose_first", Ops::Math::AnyValue::CreateFrom(false)}},
+                                        &compileInfo);
+        TilingInfo info;
+        return ExecuteTiling(context, info);
+    };
+    const std::vector<int64_t> perm{0, 1, 2, 3, 4, 5, 6, 7};
+    const std::vector<int64_t> shape{1, 1, 1, 1, 1, 1, 2, 3};
+    EXPECT_TRUE(run(perm, shape));
+    EXPECT_FALSE(run({}, shape));
+    EXPECT_FALSE(run(perm, {}));
+    for (const std::string name : {"perm", "shape"}) {
+        SCOPED_TRACE(name);
+        auto longAttr = name == "perm" ? perm : shape;
+        longAttr.push_back(name == "perm" ? 8 : 1);
+        error_message::GetErrMgrRawErrorMessages();
+        ASSERT_FALSE(name == "perm" ? run(longAttr, shape) : run(perm, longAttr));
+        const auto errors = error_message::GetErrMgrRawErrorMessages();
+        ASSERT_EQ(errors.size(), 1U);
+        ASSERT_NE(errors[0].error_id, nullptr);
+        EXPECT_STREQ(errors[0].error_id.get(), "EZ0026");
+        std::map<std::string, std::string> args;
+        ASSERT_EQ(errors[0].args_key.size(), errors[0].args_value.size());
+        for (size_t i = 0; i < errors[0].args_key.size(); ++i) {
+            ASSERT_NE(errors[0].args_key[i], nullptr);
+            ASSERT_NE(errors[0].args_value[i], nullptr);
+            args[errors[0].args_key[i].get()] = errors[0].args_value[i].get();
+        }
+        EXPECT_EQ(args["param_name"], "len(" + name + ")");
+        EXPECT_EQ(args["incorrect_value"], "9");
+        EXPECT_EQ(args["reason"], "At most 8 axes are supported");
+    }
 }

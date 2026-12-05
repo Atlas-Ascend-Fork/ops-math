@@ -8,9 +8,14 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <map>
+#include <memory>
 #include <gtest/gtest.h>
 
 #include "any_value.h"
+#include "base/context_builder/op_tiling_parse_context_builder.h"
+#include "base/registry/op_impl_space_registry_v2.h"
+#include "platform/platform_infos_def.h"
 #include "infershape_case_executor.h"
 #include "infershape_context_faker.h"
 
@@ -84,4 +89,39 @@ TEST(ConfusionTransposeDInferShapeTest, unknown_rank_input_passed_through)
             {"transpose_first", Ops::Math::AnyValue::CreateFrom(false)},
         });
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, {{-2}});
+}
+
+TEST(ConfusionTransposeDTilingParseTest, parse_propagates_invalid_platform_resources)
+{
+    auto registry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    ASSERT_NE(registry, nullptr);
+    const auto* impl = registry->GetOpImpl("ConfusionTransposeD");
+    ASSERT_NE(impl, nullptr);
+    if (impl->tiling == nullptr && impl->tiling_parse == nullptr) {
+        GTEST_SKIP() << "ConfusionTransposeD has no tiling implementation for this target";
+    }
+    ASSERT_NE(impl->tiling_parse, nullptr);
+    ASSERT_NE(impl->compile_info_creator, nullptr);
+    ASSERT_NE(impl->compile_info_deleter, nullptr);
+    std::unique_ptr<void, decltype(impl->compile_info_deleter)> compileInfo(impl->compile_info_creator(),
+                                                                            impl->compile_info_deleter);
+    ASSERT_NE(compileInfo.get(), nullptr);
+    fe::PlatFormInfos platform;
+    ASSERT_TRUE(platform.Init());
+    std::map<std::string, std::string> soc{{"ai_core_cnt", "8"}, {"core_type_list", "AICore"}};
+    platform.SetPlatformRes("SoCInfo", soc);
+    platform.SetCoreNumByCoreType("AICore");
+    for (const auto ubSize : {"262144", "0"}) {
+        std::map<std::string, std::string> spec{{"ub_size", ubSize}};
+        platform.SetPlatformRes("AICoreSpec", spec);
+        gert::OpTilingParseContextBuilder builder;
+        builder.OpType("ConfusionTransposeD").OpName("ConfusionTransposeD").IONum(1, 1);
+        builder.InputTensorDesc(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND);
+        builder.OutputTensorDesc(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND);
+        builder.CompiledInfo(compileInfo.get()).CompiledJson("{}").PlatformInfo(&platform);
+        auto holder = builder.Build();
+        ASSERT_NE(holder.GetContext(), nullptr);
+        EXPECT_EQ(impl->tiling_parse(reinterpret_cast<gert::KernelContext*>(holder.GetContext())),
+                  std::string(ubSize) == "0" ? ge::GRAPH_FAILED : ge::GRAPH_SUCCESS);
+    }
 }

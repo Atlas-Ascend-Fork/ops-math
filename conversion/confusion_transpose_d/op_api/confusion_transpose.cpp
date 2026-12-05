@@ -22,16 +22,15 @@ using namespace op;
 namespace l0op {
 OP_TYPE_REGISTER(ConfusionTransposeD);
 
-const aclTensor* ConfusionTransposeD(
-    const aclTensor* x, const aclIntArray* perm, const aclIntArray* shape, bool transpose_first, aclTensor* out,
-    aclOpExecutor* executor)
+const aclTensor* ConfusionTransposeD(const aclTensor* x, const aclIntArray* perm, const aclIntArray* shape,
+                                     bool transpose_first, aclTensor* out, aclOpExecutor* executor)
 {
     L0_DFX(ConfusionTransposeD);
     static internal::AicpuTaskSpace space("CacheVerification");
-    auto ret = ADD_TO_LAUNCHER_LIST_AICORE(
-        ConfusionTransposeD, OP_INPUT(x), OP_OUTPUT(out), OP_ATTR(perm, shape, transpose_first));
-    OP_CHECK(
-        (ret == ACLNN_SUCCESS), OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ConfusionTransposeD launch failed."), return nullptr);
+    auto ret = ADD_TO_LAUNCHER_LIST_AICORE(ConfusionTransposeD, OP_INPUT(x), OP_OUTPUT(out),
+                                           OP_ATTR(perm, shape, transpose_first));
+    OP_CHECK((ret == ACLNN_SUCCESS), OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ConfusionTransposeD launch failed."),
+             return nullptr);
     return out;
 }
 } // namespace l0op

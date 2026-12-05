@@ -95,11 +95,11 @@ aclnnStatus aclnnConfusionTranspose(
       <td class="tg-0pky">x (aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input tensor, corresponding to x in the formula.</td>
-      <td class="tg-0pky">Empty tensors are supported.</td>
+      <td class="tg-0pky">When x is empty and basic parameter validation succeeds, the first phase returns a workspace size of zero.</td>
       <td class="tg-0pky">INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64, FLOAT16, FLOAT, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">1-8</td>
-      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">√</td>
     </tr>
     <tr>
       <td class="tg-0pky">perm (aclIntArray*)</td>
@@ -115,7 +115,7 @@ aclnnStatus aclnnConfusionTranspose(
       <td class="tg-0lax">shape (aclIntArray*)</td>
       <td class="tg-0lax">Input</td>
       <td class="tg-0lax">Size of the shape after reshaping, corresponding to shape in the formula.</td>
-      <td class="tg-0lax">The product of all dimensions in shape must equal the total number of elements in input tensor x.</td>
+      <td class="tg-0lax">Provide 1 to 8 dimensions whose product equals the number of elements in x.</td>
       <td class="tg-0lax">INT64</td>
       <td class="tg-0lax">-</td>
       <td class="tg-0lax">-</td>
@@ -135,10 +135,10 @@ aclnnStatus aclnnConfusionTranspose(
       <td class="tg-0lax">out (aclTensor*)</td>
       <td class="tg-0lax">Output</td>
       <td class="tg-0lax">The computation result after reshape and transpose.</td>
-      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">Allocate out with shape equal to the shape attribute when transpose_first is true. Otherwise, dimension i of out is shape[perm[i]]. When x is empty, out can be an empty tensor.</td>
       <td class="tg-0lax">Same as input x</td>
       <td class="tg-0lax">Same as input x</td>
-      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">1-8</td>
       <td class="tg-0lax">√</td>
     </tr>
     <tr>
@@ -184,17 +184,17 @@ aclnnStatus aclnnConfusionTranspose(
     <tr>
       <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
       <td class="tg-0pky">161001</td>
-      <td class="tg-0pky">x or out is a null pointer.</td>
+      <td class="tg-0pky">At least one of x, perm, shape, or out is a null pointer.</td>
     </tr>
     <tr>
       <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
       <td class="tg-0pky">161002</td>
-      <td class="tg-0pky">The data types of x and out are not within the supported range.</td>
+      <td class="tg-0pky">The data types of x and out are unsupported or differ.</td>
     </tr>
     <tr>
       <td class="tg-0lax">ACLNN_ERR_INNER_NULLPTR</td>
       <td class="tg-0lax">561103</td>
-      <td class="tg-0lax">Internal API validation error. Usually caused by input data or attribute specifications out of the supported range, or input/output shapes not meeting the requirements in Parameters.</td>
+      <td class="tg-0lax">An internal tensor operation failed, such as making the input contiguous.</td>
     </tr>
   </tbody>
   </table>
@@ -350,13 +350,13 @@ int main() {
   aclIntArray* perm = nullptr;
   std::vector<int64_t> permData = {1, 0};
   perm = aclCreateIntArray(permData.data(), permData.size());
-  CHECK_RET(perm != nullptr, return ret);
+  CHECK_RET(perm != nullptr, return ACL_ERROR_INVALID_PARAM);
 
   // Create shape.
   aclIntArray* shape = nullptr;
   std::vector<int64_t> shapeData = {2, 4};
   shape = aclCreateIntArray(shapeData.data(), shapeData.size());
-  CHECK_RET(shape != nullptr, return ret);
+  CHECK_RET(shape != nullptr, return ACL_ERROR_INVALID_PARAM);
 
   // Create transposeFirst.
   bool transposeFirst = true;
@@ -399,6 +399,8 @@ int main() {
   // 6. Release aclTensor. Modify as required by the specific API definition.
   aclDestroyTensor(x);
   aclDestroyTensor(out);
+  aclDestroyIntArray(perm);
+  aclDestroyIntArray(shape);
 
   // 7. Release device resources. Modify as required by the specific API definition.
   aclrtFree(xDeviceAddr);

@@ -29,12 +29,12 @@
 
 - 计算公式：
 
-  1. transposeFirst为False时：
+  1. transpose_first为False时：
 
      $$
      y=transpose(reshape(x,shape),perm)
      $$
-  2. transposeFirst为True时：
+  2. transpose_first为True时：
 
      $$
      y=reshape(transpose(x,perm),shape)
@@ -93,11 +93,11 @@ aclnnStatus aclnnConfusionTranspose(
       <td>x（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，对应公式中的x。</td>
-      <td>支持空Tensor。</td>
+      <td>x为空张量且基本参数校验通过时，第一阶段返回零工作区。</td>
       <td>INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64、FLOAT16、FLOAT、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
-      <td>-</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>perm（aclIntArray*）</td>
@@ -113,7 +113,7 @@ aclnnStatus aclnnConfusionTranspose(
       <td>shape（aclIntArray*）</td>
       <td>输入</td>
       <td>reshape后的shape大小，对应公式中的shape。</td>
-      <td>shape中的所有维度乘积必须等于输入张量x的元素总数。</td>
+      <td>长度为1至8，各维长度的乘积必须等于x的元素数。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -133,10 +133,10 @@ aclnnStatus aclnnConfusionTranspose(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>表示reshape和transpose之后的计算结果。</td>
-      <td>-</td>
+      <td>调用者按结果形状创建out。x为空Tensor时，out支持空Tensor。transpose_first为true时，out的形状为shape。为false时，out的第i维长度为shape[perm[i]]。</td>
       <td>与输入x保持一致</td>
       <td>与输入x保持一致</td>
-      <td>-</td>
+      <td>1-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -182,17 +182,17 @@ aclnnStatus aclnnConfusionTranspose(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的x或out是空指针。</td>
+      <td>x、perm、shape、out中至少有一个为空指针。</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
-      <td>传入的x、out的数据类型不在支持的范围之内。</td>
+      <td>x或out的数据类型不受支持，或两者的数据类型不一致。</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_INNER_NULLPTR</td>
       <td>561103</td>
-      <td>API内部校验错误，通常由于输入数据或属性的规格不在支持的范围之内/输入和输出的shape不满足参数说明中的要求。</td>
+      <td>内部Tensor操作失败，例如输入连续化失败。</td>
     </tr>
   </tbody>
   </table>
@@ -348,13 +348,13 @@ int main() {
   aclIntArray* perm = nullptr;
   std::vector<int64_t> permData = {1, 0};
   perm = aclCreateIntArray(permData.data(), permData.size());
-  CHECK_RET(perm != nullptr, return ret);
+  CHECK_RET(perm != nullptr, return ACL_ERROR_INVALID_PARAM);
 
   // 创建shape
   aclIntArray* shape = nullptr;
   std::vector<int64_t> shapeData = {2, 4};
   shape = aclCreateIntArray(shapeData.data(), shapeData.size());
-  CHECK_RET(shape != nullptr, return ret);
+  CHECK_RET(shape != nullptr, return ACL_ERROR_INVALID_PARAM);
 
   // 创建transposeFirst
   bool transposeFirst = true;
@@ -397,6 +397,8 @@ int main() {
   // 6.释放aclTensor，需要根据具体API的接口定义修改
   aclDestroyTensor(x);
   aclDestroyTensor(out);
+  aclDestroyIntArray(perm);
+  aclDestroyIntArray(shape);
 
   // 7.释放device资源，需要根据具体API的接口定义修改
   aclrtFree(xDeviceAddr);

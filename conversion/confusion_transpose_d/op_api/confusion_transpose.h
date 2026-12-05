@@ -14,9 +14,8 @@
 #include "opdev/op_executor.h"
 
 namespace l0op {
-const aclTensor* ConfusionTransposeD(
-    const aclTensor* x, const aclIntArray* perm, const aclIntArray* shape, bool transpose_first, aclTensor* out,
-    aclOpExecutor* executor);
+const aclTensor* ConfusionTransposeD(const aclTensor* x, const aclIntArray* perm, const aclIntArray* shape,
+                                     bool transpose_first, aclTensor* out, aclOpExecutor* executor);
 }
 
 #endif // OP_API_INC_LEVEL0_CONFUSION_TRANSPOSE_H_

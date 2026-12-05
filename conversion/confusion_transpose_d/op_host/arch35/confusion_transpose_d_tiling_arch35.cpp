@@ -53,6 +53,11 @@ ge::graphStatus ConfusionTransposeDTiling::GetParameters()
 
     auto permPtr = attrs->GetListInt(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, permPtr);
+    if (permPtr->GetSize() > MAX_DIM_ND) {
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(tilingContext_->GetNodeName(), "len(perm)",
+                                              std::to_string(permPtr->GetSize()), "At most 8 axes are supported");
+        return ge::GRAPH_FAILED;
+    }
     paramInfo_.perm.SetDimNum(permPtr->GetSize());
     for (int64_t i = 0; i < int64_t(paramInfo_.perm.GetDimNum()); i++) {
         paramInfo_.perm[i] = permPtr->GetData()[i];
@@ -60,6 +65,11 @@ ge::graphStatus ConfusionTransposeDTiling::GetParameters()
 
     auto shapePtr = attrs->GetListInt(1);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, shapePtr);
+    if (shapePtr->GetSize() > MAX_DIM_ND) {
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(tilingContext_->GetNodeName(), "len(shape)",
+                                              std::to_string(shapePtr->GetSize()), "At most 8 axes are supported");
+        return ge::GRAPH_FAILED;
+    }
     paramInfo_.shape.SetDimNum(shapePtr->GetSize());
     for (int64_t i = 0; i < int64_t(paramInfo_.shape.GetDimNum()); i++) {
         paramInfo_.shape[i] = shapePtr->GetData()[i];
@@ -285,7 +295,7 @@ ge::graphStatus ConfusionTransposeDTilingForAscendC(gert::TilingContext* context
     ConfusionTransposeDTiling tilingObject(context);
 
     OP_CHECK_IF(tilingObject.ParametersVerifying() != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(), "ConfusionTransposeDTiling failed to verify params!"),
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "ConfusionTransposeDTiling failed to verify params!"),
                 return ge::GRAPH_FAILED);
 
     // construct an equivalent Transpose inputShapeInfo
@@ -367,8 +377,7 @@ static ge::graphStatus TilingPrepareForConfusionTransposeD(gert::TilingParseCont
     OP_LOGD(context->GetNodeName(), "Enter TilingPrepareForConfusionTransposeD.");
     auto ci = context->GetCompiledInfo<TransposeCompilerInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, ci);
-    TilingPrepareConfusionTransposeDForAscendC(context);
-    return ge::GRAPH_SUCCESS;
+    return TilingPrepareConfusionTransposeDForAscendC(context);
 }
 
 IMPL_OP_OPTILING(ConfusionTransposeD)
