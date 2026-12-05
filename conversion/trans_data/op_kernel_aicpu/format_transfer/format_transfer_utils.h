@@ -101,11 +101,9 @@ T Ceil(T n1, T n2)
 }
 
 /**
- * Convert the data format, and put the converted format and length in the
- * result
+ * Convert the data format according to 'args'
  * @param args
- * @param result
- * @return
+ * @return status code of format conversion
  */
 uint32_t TransFormat(const TransArgs& args);
 } // namespace formats

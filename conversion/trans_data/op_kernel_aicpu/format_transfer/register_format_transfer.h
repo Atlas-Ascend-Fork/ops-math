@@ -63,8 +63,7 @@ public:
 /**
  * Build a FormatTransfer according to 'args'
  * @param args
- * @param result
- * @return
+ * @return shared pointer to the constructed FormatTransfer
  */
 std::shared_ptr<FormatTransfer> BuildFormatTransfer(const TransArgs& args);
 
