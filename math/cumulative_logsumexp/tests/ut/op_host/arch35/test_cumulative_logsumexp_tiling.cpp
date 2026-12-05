@@ -175,3 +175,23 @@ TEST_F(CumulativeLogsumexpTiling, axis_out_of_range_failed)
     CheckRootRaw("EZ0026",
                  {{"param_name", "axis"}, {"incorrect_value", "2"}, {"reason", "axis must be in range [-2, 1]."}});
 }
+
+TEST_F(CumulativeLogsumexpTiling, rejects_rank_seven_and_multi_element_axis)
+{
+    int32_t axisValues[2] = {0, 1};
+    int64_t compileInfo = 0;
+    for (bool invalidRank : {false, true}) {
+        const gert::StorageShape xShape = invalidRank ?
+                                              gert::StorageShape({1, 2, 3, 3, 3, 2, 2}, {1, 2, 3, 3, 3, 2, 2}) :
+                                              gert::StorageShape({5, 7}, {5, 7});
+        const gert::StorageShape axisShape = invalidRank ? gert::StorageShape({1}, {1}) : gert::StorageShape({2}, {2});
+        gert::TilingContextPara params(
+            "CumulativeLogsumexp",
+            {{xShape, ge::DT_FLOAT16, ge::FORMAT_ND}, {axisShape, ge::DT_INT32, ge::FORMAT_ND, true, axisValues}},
+            {{xShape, ge::DT_FLOAT16, ge::FORMAT_ND}},
+            {gert::TilingContextPara::OpAttr("exclusive", Ops::Math::AnyValue::CreateFrom<bool>(false)),
+             gert::TilingContextPara::OpAttr("reverse", Ops::Math::AnyValue::CreateFrom<bool>(false))},
+            &compileInfo);
+        ExecuteTestCase(params, ge::GRAPH_FAILED, 0, std::vector<size_t>{});
+    }
+}

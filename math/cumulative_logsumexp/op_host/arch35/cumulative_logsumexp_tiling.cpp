@@ -22,6 +22,7 @@
 namespace optiling {
 constexpr size_t INPUT_X_INDEX = 0;
 constexpr size_t INPUT_AXIS_INDEX = 1;
+constexpr size_t MAX_X_RANK = 6;
 constexpr size_t ATTR_EXCLUSIVE_INDEX = 0;
 constexpr size_t ATTR_REVERSE_INDEX = 1;
 constexpr uint32_t WS_SYS_SIZE = 0U;
@@ -58,6 +59,11 @@ static ge::graphStatus GetAxisValue(gert::TilingContext* context, int64_t& axis)
                                                       "axis must be a compile-time constant scalar."),
                 return ge::GRAPH_FAILED);
 
+    const auto& axisShape = axisTensor->GetOriginShape();
+    OP_CHECK_IF(axisShape.GetDimNum() != 0 && !(axisShape.GetDimNum() == 1 && axisShape.GetDim(0) == 1),
+                OP_LOGE_FOR_INVALID_SHAPE(context->GetNodeName(), "axis", Ops::Base::ToString(axisShape).c_str(),
+                                          "axis must be a scalar."),
+                return ge::GRAPH_FAILED);
     ge::DataType axisType = axisTensor->GetDataType();
     switch (axisType) {
         case ge::DT_INT16:
@@ -88,9 +94,11 @@ static ge::graphStatus ParseShapeAndAttrs(gert::TilingContext* context, Cumulati
 
     auto xShapeInfo = context->GetInputShape(INPUT_X_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context, xShapeInfo);
-    const gert::Shape& xShape = Ops::Base::EnsureNotScalar(xShapeInfo->GetStorageShape());
+    const gert::Shape& xShape = xShapeInfo->GetOriginShape();
     size_t dimNum = xShape.GetDimNum();
-    OP_CHECK_IF(dimNum == 0, OP_LOGE_FOR_INVALID_SHAPE(context->GetNodeName(), "x", "scalar", "x must not be scalar."),
+    OP_CHECK_IF(dimNum == 0 || dimNum > MAX_X_RANK,
+                OP_LOGE_FOR_INVALID_SHAPE(context->GetNodeName(), "x", Ops::Base::ToString(xShape).c_str(),
+                                          "x rank must be in range [1, 6]."),
                 return ge::GRAPH_FAILED);
 
     int64_t axis = 0;
