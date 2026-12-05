@@ -16,6 +16,8 @@
 
 #include "get_dynamic_dims_aicpu.h"
 
+#include <cinttypes>
+
 #include "aicpu/math_aicpu_register.h"
 #include "cpu_types.h"
 #include "log.h"
@@ -32,8 +34,10 @@ const std::vector<std::string> kDynamicDimsAttr = {"N", "shape_info"};
 namespace aicpu {
 uint32_t GetDynamicDimsCpuKernel::Compute(CpuKernelContext& ctx)
 {
-    KERNEL_HANDLE_ERROR(NormalCheck(ctx, kDynamicInput, kGetDynamicDimsOutputNum, kDynamicDimsAttr),
-                        "[%s] check params failed.", kGetDynamicDims);
+    KERNEL_HANDLE_ERROR(
+        NormalCheck(ctx, kDynamicInput, kGetDynamicDimsOutputNum, kDynamicDimsAttr),
+        "[%s] Failed to validate dynamic inputs, output count, or required attributes N and shape_info.",
+        kGetDynamicDims);
 
     Tensor* output_tensor = ctx.Output(0);
     KERNEL_CHECK_NULLPTR(output_tensor, KERNEL_STATUS_PARAM_INVALID, "[%s] get output[0] failed.", kGetDynamicDims);
@@ -72,9 +76,10 @@ uint32_t GetDynamicDimsCpuKernel::DoCompute(const CpuKernelContext& ctx) const
 
     uint32_t inputs_size = ctx.GetInputsSize();
     KERNEL_CHECK_FALSE((inputs_size == count), KERNEL_STATUS_PARAM_INVALID,
-                       "[%s] inputs size [%u] is not match attr N [%ld].", kGetDynamicDims, inputs_size, count);
+                       "[%s] Input count [%u] does not match attribute N [%" PRId64 "].", kGetDynamicDims, inputs_size,
+                       count);
     KERNEL_CHECK_FALSE((inputs_size == shape_infos.size()), KERNEL_STATUS_PARAM_INVALID,
-                       "[%s] inputs size [%u] is not match shape_infos size [%zu].", kGetDynamicDims, inputs_size,
+                       "[%s] Input count [%u] does not match shape_infos count [%zu].", kGetDynamicDims, inputs_size,
                        shape_infos.size());
 
     std::vector<std::vector<T>> input_shapes;
@@ -86,7 +91,7 @@ uint32_t GetDynamicDimsCpuKernel::DoCompute(const CpuKernelContext& ctx) const
         KERNEL_LOG_INFO("[%s] get input[%u]'s shape [%s].", kGetDynamicDims, i,
                         VectorToString(input_shapes[i]).c_str());
         KERNEL_CHECK_FALSE((input_shapes[i].size() == shape_infos[i].size()), KERNEL_STATUS_PARAM_INVALID,
-                           "[%s] input[%u] rank [%zu] is not match shape_infos[%u] rank [%zu].", kGetDynamicDims, i,
+                           "[%s] input[%u] rank [%zu] does not match shape_infos[%u] rank [%zu].", kGetDynamicDims, i,
                            input_shapes[i].size(), i, shape_infos[i].size());
 
         for (size_t j = 0; j < input_shapes[i].size(); ++j) {
@@ -124,7 +129,9 @@ uint32_t GetDynamicDimsCpuKernel::GetShapeInfos(const std::vector<int64_t>& shap
         KERNEL_CHECK_FALSE((rank >= 0), KERNEL_STATUS_PARAM_INVALID, "[%s] shape_info rank [%ld] must be non-negative.",
                            kGetDynamicDims, rank);
         KERNEL_CHECK_FALSE((i + static_cast<size_t>(rank) <= shape_info.size()), KERNEL_STATUS_PARAM_INVALID,
-                           "[%s] shape_info is incomplete, rank [%ld].", kGetDynamicDims, rank);
+                           "[%s] Incomplete shape_info: offset [%zu], total entries [%zu], required dimension entries "
+                           "[%" PRId64 "], remaining entries [%zu].",
+                           kGetDynamicDims, i, shape_info.size(), rank, shape_info.size() - i);
         std::vector<int64_t> shape;
         for (int64_t j = 0; j < rank; ++j) {
             shape.push_back(shape_info[i++]);
@@ -140,7 +147,8 @@ uint32_t GetDynamicDimsCpuKernel::GetInputShapes(const CpuKernelContext& ctx,
 {
     for (uint32_t i = 0; i < ctx.GetInputsSize(); ++i) {
         Tensor* input_tensor = ctx.Input(i);
-        KERNEL_CHECK_NULLPTR(input_tensor, KERNEL_STATUS_INNER_ERROR, "[%s] get input[%u] failed.", kGetDynamicDims, i);
+        KERNEL_CHECK_NULLPTR(input_tensor, KERNEL_STATUS_INNER_ERROR,
+                             "[%s] Failed to get input[%u] while reading shape values.", kGetDynamicDims, i);
         int64_t input_size = input_tensor->NumElements();
         T* input_data = static_cast<T*>(input_tensor->GetData());
         KERNEL_CHECK_NULLPTR(input_data, KERNEL_STATUS_INNER_ERROR, "[%s] get input[%u] data failed.", kGetDynamicDims,

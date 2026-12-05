@@ -11,6 +11,7 @@
 #include "prod_env_mat_a_calc_rij_aicpu.h"
 
 #include <algorithm>
+#include <cinttypes>
 #include <vector>
 
 #include "cpu_kernel_utils.h"
@@ -96,8 +97,10 @@ uint32_t ProdEnvMatACalcRijCpuKernel::GetInputAndCheck(const CpuKernelContext& c
                        "Dim of natoms should be 1, but is [%d].", natoms_dims)
     KERNEL_CHECK_FALSE((mesh_dims == kMeshDimNum), KERNEL_STATUS_PARAM_INVALID, "Dim of mesh should be 1, but is [%d].",
                        mesh_dims)
-    KERNEL_CHECK_FALSE((natoms_tensor->GetTensorShape()->GetDimSize(0) >= kMinNatomsNum), KERNEL_STATUS_PARAM_INVALID,
-                       "Number of atoms should be larger than (or equal to) 3.")
+    const int64_t natoms_size = natoms_tensor->GetTensorShape()->GetDimSize(0);
+    KERNEL_CHECK_FALSE((natoms_size >= kMinNatomsNum), KERNEL_STATUS_PARAM_INVALID,
+                       "[%s] natoms dim[0] is [%" PRId64 "], but must be at least [%d].", kProdEnvMatACalcRij,
+                       natoms_size, kMinNatomsNum)
 
     // check input type
     DataType coord_type = coord_tensor->GetDataType();
@@ -114,12 +117,19 @@ uint32_t ProdEnvMatACalcRijCpuKernel::GetInputAndCheck(const CpuKernelContext& c
     KERNEL_CHECK_NULLPTR(natoms, KERNEL_STATUS_PARAM_INVALID, "Get input natoms data failed.")
     int32_t nall = natoms[1];
     int32_t nsamples = coord_tensor->GetTensorShape()->GetDimSize(0);
-    KERNEL_CHECK_FALSE((nsamples == type_tensor->GetTensorShape()->GetDimSize(0)), KERNEL_STATUS_PARAM_INVALID,
-                       "Number of samples should match between coord and type.")
-    KERNEL_CHECK_FALSE((nall * kCoordinateXyzNum == coord_tensor->GetTensorShape()->GetDimSize(1)),
-                       KERNEL_STATUS_PARAM_INVALID, "Number of coord should match.")
-    KERNEL_CHECK_FALSE((nall == type_tensor->GetTensorShape()->GetDimSize(1)), KERNEL_STATUS_PARAM_INVALID,
-                       "Number of type should match.")
+    const int64_t type_samples = type_tensor->GetTensorShape()->GetDimSize(0);
+    KERNEL_CHECK_FALSE((nsamples == type_samples), KERNEL_STATUS_PARAM_INVALID,
+                       "[%s] type dim[0] is [%" PRId64 "], but must match the coord sample count [%d].",
+                       kProdEnvMatACalcRij, type_samples, nsamples)
+    const int32_t expected_coord_size = nall * kCoordinateXyzNum;
+    const int64_t coord_size = coord_tensor->GetTensorShape()->GetDimSize(1);
+    KERNEL_CHECK_FALSE((expected_coord_size == coord_size), KERNEL_STATUS_PARAM_INVALID,
+                       "[%s] coord dim[1] is [%" PRId64 "], but must equal natoms[1] [%d] times [%d] = [%d].",
+                       kProdEnvMatACalcRij, coord_size, nall, kCoordinateXyzNum, expected_coord_size)
+    const int64_t type_size = type_tensor->GetTensorShape()->GetDimSize(1);
+    KERNEL_CHECK_FALSE((nall == type_size), KERNEL_STATUS_PARAM_INVALID,
+                       "[%s] type dim[1] is [%" PRId64 "], but must equal natoms[1] [%d].", kProdEnvMatACalcRij,
+                       type_size, nall)
     return KERNEL_STATUS_OK;
 }
 

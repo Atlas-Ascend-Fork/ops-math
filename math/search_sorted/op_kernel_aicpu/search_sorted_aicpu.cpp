@@ -119,7 +119,8 @@ KernelStatus SearchSortedKernel::GetInputAndCheck(const CpuKernelContext& ctx)
     sorter_t_ = ctx.Input(2); // 2 is for sorter
     if (sorter_t_ != nullptr) {
         if (sorter_t_->GetDataType() != DT_INT64) {
-            KERNEL_LOG_ERROR("sorter type muse be DT_INT64, but got %s", DTypeStr(sorter_t_->GetDataType()).c_str());
+            KERNEL_LOG_ERROR("sorter data type must be DT_INT64, but got [%s].",
+                             DTypeStr(sorter_t_->GetDataType()).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
         }
         if (sorter_t_->NumElements() != sequence_t_->NumElements()) {
@@ -157,8 +158,8 @@ KernelStatus SearchSortedKernel::GetInputAndCheck(const CpuKernelContext& ctx)
     }
 
     if (output_t_->NumElements() != values_t_->NumElements()) {
-        KERNEL_LOG_ERROR("The output size should be same with values size, but got output "
-                         "numelements is [%ld], values output numelements is [%ld]",
+        KERNEL_LOG_ERROR("The output tensor and the values input tensor must have the same number of elements, "
+                         "but their element counts are [%ld] and [%ld], respectively.",
                          output_t_->NumElements(), values_t_->NumElements());
         return KERNEL_STATUS_PARAM_INVALID;
     }

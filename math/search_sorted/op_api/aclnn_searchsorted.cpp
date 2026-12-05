@@ -226,10 +226,8 @@ aclnnStatus aclnnSearchSortedsGetWorkspaceSize(const aclTensor* sortedSequence, 
         float selfValue = self->ToFloat();
         selfTensor = uniqueExecutor.get()->ConvertToTensor(&selfValue, 1, sortedSequence->GetDataType());
     } catch (std::invalid_argument& e) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "Exception when convert to tensor. exception is %s."
-                "Convert to tensor failed. not support sortedSequence data type[%s].",
-                e.what(), op::ToString(sortedSequence->GetDataType()).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Failed to convert self to a tensor with sortedSequence data type [%s]: %s",
+                op::ToString(sortedSequence->GetDataType()).GetString(), e.what());
         return ACLNN_ERR_PARAM_INVALID;
     }
     CHECK_RET(selfTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
