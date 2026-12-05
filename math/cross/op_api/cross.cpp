@@ -113,6 +113,13 @@ const aclTensor* Cross(const aclTensor* self, const aclTensor* other, int64_t di
     if (IsV2AiCoreSupport(self)) {
         return CrossV2AiCore(self, other, dim, crossOut, executor);
     } else if (IsAiCoreSupport(self)) {
+        if (!IsRegBase() && broadcastShape.GetShapeSize() > static_cast<int64_t>(INT32_MAX)) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "The number of elements (%ld) of the broadcasted shape exceeds INT32_MAX (%ld) supported by the "
+                    "legacy AICore Cross implementation.",
+                    broadcastShape.GetShapeSize(), static_cast<int64_t>(INT32_MAX));
+            return nullptr;
+        }
         return CrossAiCore(self, other, dim, crossOut, executor);
     } else {
         return CrossAiCpu(self, other, dim, crossOut, executor);
