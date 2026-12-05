@@ -73,7 +73,7 @@ English | [简体中文](./README.md)
 - Only the x2 side is checked. `x2 = -0` also enters the zero branch (IEEE-754 `-0 == 0`). When `x2 != 0`, all IEEE behaviors are preserved as in normal multiplication (NaN / Inf propagate normally).
 - The numbers of dimensions of x1 and x2 do not exceed 8. Within this range, NumPy broadcast is supported (including scalars, single-dimension broadcast, and cross-rank broadcast), and dynamic shape and dynamic rank are supported. The number of dimensions determined at runtime must also satisfy the preceding upper limit.
 - <term>Ascend 950PR&950DT products</term>:
-  - In GE graph mode, empty tensors that satisfy the broadcast relationship are supported. The output keeps the shape after broadcasting, with 0 elements.
+  - Empty tensors that satisfy the broadcast relationship are supported. The output keeps the shape after broadcasting, with 0 elements.
 
 ## Implementation
 

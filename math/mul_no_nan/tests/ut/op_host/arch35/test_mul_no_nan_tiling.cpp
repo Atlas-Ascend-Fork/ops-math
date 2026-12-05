@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "../../../../op_host/arch35/mul_no_nan_tiling_arch35.h"
+#include "math/mul_no_nan/op_kernel/arch35/mul_no_nan_struct.h"
+#include "op_host/math_tiling_templates_registry.h"
 #include <iostream>
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
@@ -268,5 +270,38 @@ TEST_F(MulNoNanTilingTest, x2_dim_num_over_8_failed)
             {{{2, 1, 1, 1, 1, 1, 1, 1, 2}, {2, 1, 1, 1, 1, 1, 1, 1, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         &compileInfo);
+    ExecuteTestCaseForEle(para, ge::GRAPH_FAILED, false, 0, false, "", {});
+}
+
+// Case: empty tensors (0 elements) take the zero-work tiling path and succeed.
+// The zero-work path bypasses BroadcastBaseTiling, so its key (0) and all-zero data are stable.
+TEST_F(MulNoNanTilingTest, empty_tensor_fp32)
+{
+    optiling::MulNoNanCompileInfo compileInfo = {false, 64, 245760};
+    gert::TilingContextPara para("MulNoNan",
+                                 {
+                                     {{{0}, {0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                     {{{0}, {0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                 },
+                                 {
+                                     {{{0}, {0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                 },
+                                 &compileInfo);
+    ExecuteTestCaseForEle(para, ge::GRAPH_SUCCESS, true, GET_TPL_TILING_KEY(1), true, "0 0 0 0 0 0 0 0 0 0 0 ", {0});
+}
+
+// Case: an empty tensor with an unsupported dtype is still rejected by the dtype whitelist.
+TEST_F(MulNoNanTilingTest, empty_tensor_unsupported_dtype_rejected)
+{
+    optiling::MulNoNanCompileInfo compileInfo = {false, 64, 245760};
+    gert::TilingContextPara para("MulNoNan",
+                                 {
+                                     {{{0}, {0}}, ge::DT_DOUBLE, ge::FORMAT_ND},
+                                     {{{0}, {0}}, ge::DT_DOUBLE, ge::FORMAT_ND},
+                                 },
+                                 {
+                                     {{{0}, {0}}, ge::DT_DOUBLE, ge::FORMAT_ND},
+                                 },
+                                 &compileInfo);
     ExecuteTestCaseForEle(para, ge::GRAPH_FAILED, false, 0, false, "", {});
 }

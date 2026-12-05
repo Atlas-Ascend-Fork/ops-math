@@ -86,6 +86,41 @@ ge::graphStatus MulNoNanTiling::DoOpTiling()
         return ge::GRAPH_FAILED;
     }
 
+    // Reject unsupported dtypes before the empty-tensor shortcut so an empty tensor never bypasses the whitelist.
+    OP_CHECK_IF(
+        x1Dtype != ge::DT_FLOAT && x1Dtype != ge::DT_INT32 && x1Dtype != ge::DT_FLOAT16 && x1Dtype != ge::DT_BF16,
+        OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "x1", ge::TypeUtils::DataTypeToSerialString(x1Dtype).c_str(),
+                                  "float16, float32, int32, bfloat16"),
+        return ge::GRAPH_FAILED);
+
+    // Empty tensor (empty in, empty out): when the output has 0 elements, emit all-zero tiling data with
+    // 1 core so the kernel exits immediately (blockFormer=0). Runs only after the dtype whitelist.
+    auto outputShape = context_->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outputShape);
+    if (outputShape->GetStorageShape().GetShapeSize() == 0) {
+        using EmptyTilingData = Ops::Base::BroadcastBaseTilingData<MulNoNanOp::MulNoNan<float>::OpDag>;
+        auto rawTilingData = context_->GetRawTilingData();
+        OP_CHECK_NULL_WITH_CONTEXT(context_, rawTilingData);
+        auto rawTilingPtr = static_cast<uint8_t*>(rawTilingData->GetData());
+        OP_CHECK_NULL_WITH_CONTEXT(context_, rawTilingPtr);
+        OP_CHECK_IF(
+            rawTilingData->GetCapacity() < sizeof(EmptyTilingData),
+            OP_LOGE(context_->GetNodeName(), "Tiling data capacity %zu is smaller than the empty tiling structure %zu.",
+                    rawTilingData->GetCapacity(), sizeof(EmptyTilingData)),
+            return ge::GRAPH_FAILED);
+        for (size_t i = 0; i < sizeof(EmptyTilingData); ++i) {
+            rawTilingPtr[i] = 0;
+        }
+        rawTilingData->SetDataSize(sizeof(EmptyTilingData));
+        size_t* workspaces = context_->GetWorkspaceSizes(1);
+        if (workspaces != nullptr) {
+            workspaces[0] = 0;
+        }
+        context_->SetBlockDim(1);
+        tilingKey = GET_TPL_TILING_KEY(1); // schMode=1, exits on all-zero tiling data
+        return ge::GRAPH_SUCCESS;
+    }
+
     ge::graphStatus ret = ge::GRAPH_SUCCESS;
     if (x1Dtype == ge::DT_FLOAT) {
         Ops::Base::BroadcastBaseTiling<MulNoNanOp::MulNoNan<float>::OpDag> brcBaseTiling(context_);
