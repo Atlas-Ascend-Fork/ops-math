@@ -17,6 +17,16 @@
 #define CONFUSION_MATRIX_SIMT_BASE_H
 
 #include "confusion_matrix_tiling_data.h"
+#include <type_traits>
+#include "simt_api/asc_fp16.h"
+
+// 值域守卫：labels/predictions 须落在 [0, numClasses) 内，越界样本按 A2 TBE（canndev
+// confusion_matrix.py if_scope）语义安全丢弃，不参与累加。四种调度策略统一走此判定，
+// 避免裸原子写到 y 之外（正向越界写穿 y 尾部、负值负偏移写头部触发 VEC_ERROR）。
+__simt_callee__ __aicore__ inline bool IsValidIndex(int64_t label, int64_t prediction, int64_t numClasses)
+{
+    return label >= 0 && label < numClasses && prediction >= 0 && prediction < numClasses;
+}
 
 namespace ConfusionMatrixSimt {
 using namespace AscendC;
@@ -31,7 +41,20 @@ constexpr int32_t WEIGHT_ONE = 1;
 
 constexpr uint32_t THREAD_NUM = 1024;
 
-template <typename LABEL_TYPE, typename Y_TYPE>
+// fp16 输出时内部以 float 累加：fp16 直接累加在单桶计数 >2048 处因 tie-to-even 停滞（2048+1.0→2048），
+// 而 4096 等结果在 fp16 中本可精确表示；weights 极值累加亦不再溢出 inf。累加结果末端 cast 回 fp16。
+// 其余输出类型 ACC_TYPE == Y_TYPE，代码路径与原来完全一致。
+template <typename Y_TYPE, typename ACC_TYPE>
+__simt_callee__ __aicore__ inline ACC_TYPE ToAcc(Y_TYPE w)
+{
+    if constexpr (std::is_same<ACC_TYPE, Y_TYPE>::value) {
+        return w;
+    } else {
+        return __half2float(w);
+    }
+}
+
+template <typename LABEL_TYPE, typename PREDICTION_TYPE, typename Y_TYPE>
 class ConfusionMatrixSimtBase {
 public:
     __aicore__ inline ConfusionMatrixSimtBase(){};
@@ -44,7 +67,7 @@ protected:
 
 protected:
     GlobalTensor<LABEL_TYPE> labelsGm_;
-    GlobalTensor<LABEL_TYPE> predictionsGm_;
+    GlobalTensor<PREDICTION_TYPE> predictionsGm_;
     GlobalTensor<Y_TYPE> weightsGm_;
     GlobalTensor<Y_TYPE> yGm_;
 
@@ -64,15 +87,15 @@ protected:
     int64_t batchUbBufSize_ = 0;
 };
 
-template <typename LABEL_TYPE, typename Y_TYPE>
-__aicore__ inline void ConfusionMatrixSimtBase<LABEL_TYPE, Y_TYPE>::BaseInit(
+template <typename LABEL_TYPE, typename PREDICTION_TYPE, typename Y_TYPE>
+__aicore__ inline void ConfusionMatrixSimtBase<LABEL_TYPE, PREDICTION_TYPE, Y_TYPE>::BaseInit(
     GM_ADDR labels, GM_ADDR predictions, GM_ADDR weights, GM_ADDR y,
     const ConfusionMatrixTilingData* __restrict tilingData, TPipe* tPipe, bool isWeightEmpty)
 {
     ParseTilingData(tilingData);
     isWeightEmpty_ = isWeightEmpty;
     labelsGm_.SetGlobalBuffer(reinterpret_cast<__gm__ LABEL_TYPE*>(labels));
-    predictionsGm_.SetGlobalBuffer(reinterpret_cast<__gm__ LABEL_TYPE*>(predictions));
+    predictionsGm_.SetGlobalBuffer(reinterpret_cast<__gm__ PREDICTION_TYPE*>(predictions));
     if (!isWeightEmpty_) {
         weightsGm_.SetGlobalBuffer(reinterpret_cast<__gm__ Y_TYPE*>(weights));
     }
@@ -81,8 +104,8 @@ __aicore__ inline void ConfusionMatrixSimtBase<LABEL_TYPE, Y_TYPE>::BaseInit(
     blockIdx_ = static_cast<int32_t>(GetBlockIdx());
 }
 
-template <typename LABEL_TYPE, typename Y_TYPE>
-__aicore__ inline void ConfusionMatrixSimtBase<LABEL_TYPE, Y_TYPE>::ParseTilingData(
+template <typename LABEL_TYPE, typename PREDICTION_TYPE, typename Y_TYPE>
+__aicore__ inline void ConfusionMatrixSimtBase<LABEL_TYPE, PREDICTION_TYPE, Y_TYPE>::ParseTilingData(
     const ConfusionMatrixTilingData* __restrict tilingData)
 {
     numClasses_ = tilingData->numClasses;

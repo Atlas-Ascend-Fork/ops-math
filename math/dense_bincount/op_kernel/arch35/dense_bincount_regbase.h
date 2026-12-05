@@ -543,18 +543,35 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void TiledDeterministicHi
         // distant scratch word with a plain store: an atomic RMW next to the
         // counter can merge the whole cache line and corrupt the barrier.
         witnessScratch[0] = witness;
+        // Release must be per-thread: each thread issued its own scatter
+        // atomics, and a leader-only fence would publish only the leader's.
+        asc_threadfence();
         asc_syncthreads();
         if (threadIdx.x == 0U) {
-            asc_threadfence();
             (void)asc_atomic_add(barrier, 1ULL);
         }
+        // Only one thread per core polls the counter: with 72 cores x 1024
+        // threads all issuing atomic reads on the same GM word, the hardware
+        // atomic unit saturates and the spin never observes progress (a livelock
+        // that pinned int32 2D multi-tile cases). The leader spins; the rest of
+        // the core waits on the execution barrier instead.
         const uint64_t scatterTarget = (++phase) * coreNum;
-        while (asc_atomic_add(barrier, 0ULL) < scatterTarget) {
+        if (threadIdx.x == 0U) {
+            while (asc_atomic_add(barrier, 0ULL) < scatterTarget) {
+            }
         }
+        asc_syncthreads();
+        // Every thread must acquire for itself: only the leader observed the
+        // counter, so the followers would otherwise go on reading slots with a
+        // cache view from before the other cores' scatter landed.
+        asc_threadfence();
         __gm__ float* tileOutput = output + tileStart;
         uint64_t resetWitness = 0ULL;
         for (int64_t index = first; index < tileBins; index += stride) {
-            const uint64_t flags = histogram[index].words[12];
+            // Atomic load bypasses the per-core cache: a plain load can return
+            // a flags word cached before another core's scatter OR landed, which
+            // skips the slot here and lets its value leak into the next tile.
+            const uint64_t flags = asc_atomic_add(&histogram[index].words[12], 0ULL);
             if ((flags & 8U) == 0U) {
                 continue;
             }
@@ -596,14 +613,18 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void TiledDeterministicHi
         // words land in the distant scratch so the exchanges retire before the
         // next tile's scatter touches the slots.
         witnessScratch[1] = resetWitness;
+        asc_threadfence();
         asc_syncthreads();
         if (threadIdx.x == 0U) {
-            asc_threadfence();
             (void)asc_atomic_add(barrier, 1ULL);
         }
         const uint64_t finalizeTarget = (++phase) * coreNum;
-        while (asc_atomic_add(barrier, 0ULL) < finalizeTarget) {
+        if (threadIdx.x == 0U) {
+            while (asc_atomic_add(barrier, 0ULL) < finalizeTarget) {
+            }
         }
+        asc_syncthreads();
+        asc_threadfence();
     }
 }
 

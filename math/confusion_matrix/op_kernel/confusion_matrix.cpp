@@ -49,6 +49,7 @@ __global__ __aicore__ void confusion_matrix(GM_ADDR labels, GM_ADDR predictions,
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
 
     using LABEL_TYPE = DTYPE_LABELS;
+    using PREDICTION_TYPE = DTYPE_PREDICTIONS; // 与 labels 独立，对齐 TF/A2 语义（各自 cast 到整型做索引）
 
     AscendC::TPipe tPipe;
 
@@ -67,11 +68,11 @@ __global__ __aicore__ void confusion_matrix(GM_ADDR labels, GM_ADDR predictions,
     if constexpr (outputDtype == TPL_OUTPUT_DTYPE_INT8 || outputDtype == TPL_OUTPUT_DTYPE_UINT8) {
         if (schId == TPL_SCH_ID_DETERMINE) {
             if (outputDtype == TPL_OUTPUT_DTYPE_INT8) {
-                ConfusionMatrixSimt::ConfusionMatrixDetermine<LABEL_TYPE, int8_t> op;
+                ConfusionMatrixSimt::ConfusionMatrixDetermine<LABEL_TYPE, PREDICTION_TYPE, int8_t> op;
                 op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
                 op.Process();
             } else {
-                ConfusionMatrixSimt::ConfusionMatrixDetermine<LABEL_TYPE, uint8_t> op;
+                ConfusionMatrixSimt::ConfusionMatrixDetermine<LABEL_TYPE, PREDICTION_TYPE, uint8_t> op;
                 op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
                 op.Process();
             }
@@ -79,68 +80,72 @@ __global__ __aicore__ void confusion_matrix(GM_ADDR labels, GM_ADDR predictions,
     } else {
         // FULL_LOAD
         if (schId == TPL_SCH_ID_FULL_LOAD && outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
-            ConfusionMatrixSimt::ConfusionMatrixSimtFullLoad<LABEL_TYPE, float> op;
+            ConfusionMatrixSimt::ConfusionMatrixSimtFullLoad<LABEL_TYPE, PREDICTION_TYPE, float> op;
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }
         if (schId == TPL_SCH_ID_FULL_LOAD && outputDtype == TPL_OUTPUT_DTYPE_INT32) {
-            ConfusionMatrixSimt::ConfusionMatrixSimtFullLoad<LABEL_TYPE, int32_t> op;
+            ConfusionMatrixSimt::ConfusionMatrixSimtFullLoad<LABEL_TYPE, PREDICTION_TYPE, int32_t> op;
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }
         if (schId == TPL_SCH_ID_FULL_LOAD && outputDtype == TPL_OUTPUT_DTYPE_FLOAT16) {
-            ConfusionMatrixSimt::ConfusionMatrixSimtFullLoad<LABEL_TYPE, half> op;
+            ConfusionMatrixSimt::ConfusionMatrixSimtFullLoad<LABEL_TYPE, PREDICTION_TYPE, half, float>
+                op; // fp16 以 float 累加
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }
 
         // BATCH_LOAD
         if (schId == TPL_SCH_ID_BATCH_LOAD && outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
-            ConfusionMatrixSimt::ConfusionMatrixSimtBatchLoad<LABEL_TYPE, float> op;
+            ConfusionMatrixSimt::ConfusionMatrixSimtBatchLoad<LABEL_TYPE, PREDICTION_TYPE, float> op;
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }
         if (schId == TPL_SCH_ID_BATCH_LOAD && outputDtype == TPL_OUTPUT_DTYPE_INT32) {
-            ConfusionMatrixSimt::ConfusionMatrixSimtBatchLoad<LABEL_TYPE, int32_t> op;
+            ConfusionMatrixSimt::ConfusionMatrixSimtBatchLoad<LABEL_TYPE, PREDICTION_TYPE, int32_t> op;
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }
         if (schId == TPL_SCH_ID_BATCH_LOAD && outputDtype == TPL_OUTPUT_DTYPE_FLOAT16) {
-            ConfusionMatrixSimt::ConfusionMatrixSimtBatchLoad<LABEL_TYPE, half> op;
+            ConfusionMatrixSimt::ConfusionMatrixSimtBatchLoad<LABEL_TYPE, PREDICTION_TYPE, half, float>
+                op; // fp16 以 float 累加
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }
 
         // NOT_FULL_LOAD (GM)
         if (schId == TPL_SCH_ID_NOT_FULL_LOAD && outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
-            ConfusionMatrixSimt::ConfusionMatrixSimtNotFullLoadGm<LABEL_TYPE, float> op;
+            ConfusionMatrixSimt::ConfusionMatrixSimtNotFullLoadGm<LABEL_TYPE, PREDICTION_TYPE, float> op;
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }
         if (schId == TPL_SCH_ID_NOT_FULL_LOAD && outputDtype == TPL_OUTPUT_DTYPE_INT32) {
-            ConfusionMatrixSimt::ConfusionMatrixSimtNotFullLoadGm<LABEL_TYPE, int32_t> op;
+            ConfusionMatrixSimt::ConfusionMatrixSimtNotFullLoadGm<LABEL_TYPE, PREDICTION_TYPE, int32_t> op;
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }
         if (schId == TPL_SCH_ID_NOT_FULL_LOAD && outputDtype == TPL_OUTPUT_DTYPE_FLOAT16) {
-            ConfusionMatrixSimt::ConfusionMatrixSimtNotFullLoadGm<LABEL_TYPE, half> op;
+            ConfusionMatrixSimt::ConfusionMatrixSimtNotFullLoadGm<LABEL_TYPE, PREDICTION_TYPE, half>
+                op; // tiling 已保证 fp16 不选此策略（GM 原子加无法用 float 缓冲）
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }
 
         // DETERMINE
         if (schId == TPL_SCH_ID_DETERMINE && outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
-            ConfusionMatrixSimt::ConfusionMatrixDetermine<LABEL_TYPE, float> op;
+            ConfusionMatrixSimt::ConfusionMatrixDetermine<LABEL_TYPE, PREDICTION_TYPE, float> op;
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }
         if (schId == TPL_SCH_ID_DETERMINE && outputDtype == TPL_OUTPUT_DTYPE_INT32) {
-            ConfusionMatrixSimt::ConfusionMatrixDetermine<LABEL_TYPE, int32_t> op;
+            ConfusionMatrixSimt::ConfusionMatrixDetermine<LABEL_TYPE, PREDICTION_TYPE, int32_t> op;
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }
         if (schId == TPL_SCH_ID_DETERMINE && outputDtype == TPL_OUTPUT_DTYPE_FLOAT16) {
-            ConfusionMatrixSimt::ConfusionMatrixDetermine<LABEL_TYPE, half> op;
+            ConfusionMatrixSimt::ConfusionMatrixDetermine<LABEL_TYPE, PREDICTION_TYPE, half, float>
+                op; // fp16 以 float 累加
             op.Init(labels, predictions, weights, y, tilingData, &tPipe, isWeightEmpty);
             op.Process();
         }

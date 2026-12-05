@@ -76,6 +76,9 @@ static ge::graphStatus InferDataTypeDenseBincount(gert::InferDataTypeContext* co
         weightsDtype != ge::DT_FLOAT,
         OP_LOGE_FOR_INVALID_DTYPE(context->GetNodeName(), "weights", Ops::Base::ToString(weightsDtype), "float32"),
         return ge::GRAPH_FAILED);
+    // The prototype keeps the upstream CANNDEV dtype set for graph compatibility,
+    // while the OpDef restricts weights to float32; InferDataType therefore always
+    // yields float32 and the other declared types are rejected at tiling.
     return context->SetOutputDataType(0, ge::DT_FLOAT);
 }
 IMPL_OP(DenseBincount).InferDataType(InferDataTypeDenseBincount);

@@ -106,22 +106,31 @@ def _compute(labels, predictions, weights, **kwargs):
     高精度真值；两方比对跟随算子声明精度。int8/uint8 输出用 int32 中间累加再
     cast 回（加法环同态下与窄整型累加等价，规避 torch 窄整型 scatter_add 的
     中间量行为差异）。
+    越界样本（labels/predictions 不在 [0, num_classes) 内）安全丢弃，不参与累加，
+    与算子契约及 A2 TBE（if_scope 区间判定）一致；不过滤会使 scatter_add_ 索引
+    越界崩溃，导致 kernel 正确却 GOLDEN_FAILURE。
     """
     num_classes = _attr(kwargs, "num_classes", 0)
     num_classes = _normalize(num_classes)
 
     labels_int = labels.to(torch.int64)
     preds_int = predictions.to(torch.int64)
-    flat_index = labels_int * num_classes + preds_int
+    valid = (
+        (labels_int >= 0)
+        & (labels_int < num_classes)
+        & (preds_int >= 0)
+        & (preds_int < num_classes)
+    )
+    flat_index = labels_int[valid] * num_classes + preds_int[valid]
 
     compute_dtype, final_dtype = _resolve_compute_dtype(**kwargs)
 
     y_flat = torch.zeros(num_classes * num_classes, dtype=compute_dtype)
     if weights is not None and weights.numel() > 0:
-        y_flat.scatter_add_(0, flat_index, weights.to(compute_dtype))
+        y_flat.scatter_add_(0, flat_index, weights.to(compute_dtype)[valid])
     else:
         y_flat.scatter_add_(
-            0, flat_index, torch.ones(labels_int.shape[0], dtype=compute_dtype)
+            0, flat_index, torch.ones(flat_index.shape[0], dtype=compute_dtype)
         )
 
     if compute_dtype != final_dtype:
@@ -147,13 +156,18 @@ class _Compose:
 
     def __call__(self, labels, predictions, weights, **kwargs):
         nc = self.num_classes
-        flat_index = labels.to(torch.int64) * nc + predictions.to(torch.int64)
+        labels_int = labels.to(torch.int64)
+        preds_int = predictions.to(torch.int64)
+        valid = (
+            (labels_int >= 0) & (labels_int < nc) & (preds_int >= 0) & (preds_int < nc)
+        )  # 越界丢弃，与 _compute 一致
+        flat_index = labels_int[valid] * nc + preds_int[valid]
         compute_dtype = self.out_dtype
         if compute_dtype in (torch.int8, torch.uint8):
             compute_dtype = torch.int32
         y_flat = torch.zeros(nc * nc, dtype=compute_dtype, device=labels.device)
         if weights is not None and weights.numel() > 0:
-            y_flat.scatter_add_(0, flat_index, weights.to(compute_dtype))
+            y_flat.scatter_add_(0, flat_index, weights.to(compute_dtype)[valid])
         else:
             y_flat.scatter_add_(
                 0,

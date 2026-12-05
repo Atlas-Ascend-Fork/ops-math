@@ -36,6 +36,8 @@ TEST_F(confusion_matrix, confusion_matrix_infershape_test1)
         {
             gert::InfershapeContextPara::OpAttr("num_classes",
                                                 Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(5))),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("float32"))),
         },
         {1, 1, 1}, {1});
     std::vector<std::vector<int64_t>> expectOutputShape = {
@@ -59,6 +61,8 @@ TEST_F(confusion_matrix, confusion_matrix_infershape_test2)
         {
             gert::InfershapeContextPara::OpAttr("num_classes",
                                                 Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(10))),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("float32"))),
         });
     std::vector<std::vector<int64_t>> expectOutputShape = {
         {10, 10},
@@ -81,6 +85,8 @@ TEST_F(confusion_matrix, confusion_matrix_infershape_test3)
         {
             gert::InfershapeContextPara::OpAttr("num_classes",
                                                 Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(50))),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("float16"))),
         });
     std::vector<std::vector<int64_t>> expectOutputShape = {
         {50, 50},
@@ -104,6 +110,8 @@ TEST_F(confusion_matrix, confusion_matrix_infershape_unknown_rank)
         {
             gert::InfershapeContextPara::OpAttr("num_classes",
                                                 Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(5))),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("float32"))),
         });
     std::vector<std::vector<int64_t>> expectOutputShape = {
         {-2},
@@ -127,6 +135,8 @@ TEST_F(confusion_matrix, confusion_matrix_infershape_unknown_shape)
         {
             gert::InfershapeContextPara::OpAttr("num_classes",
                                                 Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(5))),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("float32"))),
         });
     std::vector<std::vector<int64_t>> expectOutputShape = {
         {5, 5},
@@ -150,6 +160,8 @@ TEST_F(confusion_matrix, confusion_matrix_infershape_shape_mismatch)
         {
             gert::InfershapeContextPara::OpAttr("num_classes",
                                                 Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(5))),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("float32"))),
         });
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
 }
@@ -170,6 +182,8 @@ TEST_F(confusion_matrix, confusion_matrix_infershape_rank2_rejected)
         {
             gert::InfershapeContextPara::OpAttr("num_classes",
                                                 Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(5))),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("float32"))),
         });
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
 }
@@ -190,7 +204,78 @@ TEST_F(confusion_matrix, confusion_matrix_infershape_weights_shape_mismatch)
         {
             gert::InfershapeContextPara::OpAttr("num_classes",
                                                 Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(5))),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("float32"))),
         },
         {1, 1, 1}, {1});
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
+}
+
+TEST_F(confusion_matrix, confusion_matrix_infershape_weights_dtype_mismatch_rejected)
+{
+    // weights 非空且 dtype(float32) 与 dtype 属性(int32) 不一致：Host 段 InferShape 应拒绝，不依赖 tiling 兜底
+    gert::InfershapeContextPara infershapeContextPara(
+        "ConfusionMatrix",
+        {
+            gert::InfershapeContextPara::TensorDescription({{100}, {100}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::InfershapeContextPara::TensorDescription({{100}, {100}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::InfershapeContextPara::TensorDescription({{100}, {100}}, ge::DT_FLOAT, ge::FORMAT_ND),
+        },
+        {
+            gert::InfershapeContextPara::TensorDescription({{5, 5}, {5, 5}}, ge::DT_INT32, ge::FORMAT_ND),
+        },
+        {
+            gert::InfershapeContextPara::OpAttr("num_classes",
+                                                Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(5))),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("int32"))),
+        },
+        {1, 1, 1}, {1});
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
+}
+
+TEST_F(confusion_matrix, confusion_matrix_infershape_weights_dtype_match_accepted)
+{
+    // weights 非空且 dtype 与 dtype 属性一致：放行，输出 [num_classes, num_classes]
+    gert::InfershapeContextPara infershapeContextPara(
+        "ConfusionMatrix",
+        {
+            gert::InfershapeContextPara::TensorDescription({{100}, {100}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::InfershapeContextPara::TensorDescription({{100}, {100}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::InfershapeContextPara::TensorDescription({{100}, {100}}, ge::DT_FLOAT16, ge::FORMAT_ND),
+        },
+        {
+            gert::InfershapeContextPara::TensorDescription({{5, 5}, {5, 5}}, ge::DT_FLOAT16, ge::FORMAT_ND),
+        },
+        {
+            gert::InfershapeContextPara::OpAttr("num_classes",
+                                                Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(5))),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("float16"))),
+        },
+        {1, 1, 1}, {1});
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, {{5, 5}});
+}
+
+TEST_F(confusion_matrix, confusion_matrix_infershape_empty_weights_dtype_exempt)
+{
+    // N=0：weights 为空张量，dtype 与 dtype 属性不一致也应豁免（空 weights 任意 dtype 合法）
+    gert::InfershapeContextPara infershapeContextPara(
+        "ConfusionMatrix",
+        {
+            gert::InfershapeContextPara::TensorDescription({{0}, {0}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::InfershapeContextPara::TensorDescription({{0}, {0}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::InfershapeContextPara::TensorDescription({{0}, {0}}, ge::DT_FLOAT, ge::FORMAT_ND),
+        },
+        {
+            gert::InfershapeContextPara::TensorDescription({{5, 5}, {5, 5}}, ge::DT_INT32, ge::FORMAT_ND),
+        },
+        {
+            gert::InfershapeContextPara::OpAttr("num_classes",
+                                                Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(5))),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("int32"))),
+        },
+        {1, 1, 1}, {1});
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, {{5, 5}});
 }

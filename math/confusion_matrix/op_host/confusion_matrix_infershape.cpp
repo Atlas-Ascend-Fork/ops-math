@@ -16,12 +16,14 @@
 #include "log/log.h"
 #include "register/op_impl_registry.h"
 #include "util/shape_util.h"
+#include "confusion_matrix_dtype_util.h"
 
 #include <string>
 
 using namespace ge;
 namespace ops {
 static constexpr size_t kAttrIndexNumClasses = 0U;
+static constexpr size_t kAttrIndexDtype = 1U;
 static constexpr size_t kInputIndexLabels = 0U;
 static constexpr size_t kInputIndexPredictions = 1U;
 static constexpr size_t kInputIndexWeights = 2U;
@@ -33,6 +35,37 @@ static constexpr size_t kOutputDim0 = 0U;
 static constexpr size_t kOutputDim1 = 1U;
 static constexpr size_t kInputDimNum = 1U;
 static constexpr size_t kInputDim0 = 0U;
+
+static ge::graphStatus CheckWeightsDtypeConsistency(gert::InferShapeContext* context)
+{
+    const gert::CompileTimeTensorDesc* weightsDesc = context->GetOptionalInputDesc(kInputIndexWeights);
+    const gert::Shape* weightsShape = context->GetOptionalInputShape(kInputIndexWeights);
+    if (weightsDesc == nullptr || weightsShape == nullptr || Ops::Base::IsUnknownRank(*weightsShape)) {
+        return ge::GRAPH_SUCCESS; // 空 weights / 形状未知：豁免，交由 tiling 按实际 shape 复核
+    }
+    const gert::CompileTimeTensorDesc* labelsDesc = context->GetInputDesc(kInputIndexLabels);
+    const gert::Shape* labelsShape = context->GetInputShape(kInputIndexLabels);
+    OP_CHECK_NULL_WITH_CONTEXT(context, labelsDesc);
+    OP_CHECK_NULL_WITH_CONTEXT(context, labelsShape);
+    const int64_t weightsDim = weightsShape->GetDim(kInputDim0);
+    const int64_t labelsDim = labelsShape->GetDim(kInputDim0);
+    if (weightsDim == 0 && labelsDim == 0) {
+        return ge::GRAPH_SUCCESS; // N=0：weights 为空张量，任意 dtype 均合法
+    }
+    auto attrs = context->GetAttrs();
+    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
+    const char* dtypeStr = attrs->GetAttrPointer<char>(kAttrIndexDtype);
+    OP_CHECK_NULL_WITH_CONTEXT(context, dtypeStr);
+    const ge::DataType expectDtype = confusion_matrix::DTypeAttrToDataType(dtypeStr);
+    const ge::DataType weightsDtype = weightsDesc->GetDataType();
+    OP_CHECK_IF(expectDtype != ge::DT_UNDEFINED && weightsDtype != ge::DT_UNDEFINED && weightsDtype != expectDtype,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context->GetNodeName(), "weights",
+                    (confusion_matrix::DTypeToName(weightsDtype) + " and " + std::string(dtypeStr)).c_str(),
+                    "The dtype of weights must be the same as the output dtype (dtype attribute) when provided."),
+                return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
 
 static ge::graphStatus InferShapeForConfusionMatrix(gert::InferShapeContext* context)
 {
@@ -101,6 +134,13 @@ static ge::graphStatus InferShapeForConfusionMatrix(gert::InferShapeContext* con
                         (std::to_string(weightsDim) + " and " + std::to_string(labelsDim)).c_str(),
                         "The shape of weights must be the same as labels when provided."),
                     return ge::GRAPH_FAILED);
+    }
+
+    // 公开契约 R4：weights 非空时其 dtype 必须与 dtype 属性指定的输出 dtype 一致。
+    // 该关系在 InferShape 可同时访问 weights 描述与 dtype 属性，此处前置拦截，
+    // 不依赖 tiling CheckDtype 兜底；空 weights（desc 为空或 shape 未知）豁免。
+    if (CheckWeightsDtypeConsistency(context) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
     }
 
     yShape->SetDimNum(kOutputDimNum);

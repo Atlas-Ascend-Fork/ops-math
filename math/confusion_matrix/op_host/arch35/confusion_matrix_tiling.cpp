@@ -23,6 +23,7 @@
 #include "op_host/tiling_base_util.h"
 #include "log/log.h"
 #include "confusion_matrix_tiling.h"
+#include "../confusion_matrix_dtype_util.h"
 #include "util/math_util.h"
 #include "util/const_util.h"
 
@@ -125,24 +126,16 @@ ge::graphStatus ConfusionMatrixTiling::CheckDtype()
     OP_CHECK_IF(std::find(supportedInputDtypes.begin(), supportedInputDtypes.end(), labelsInputDtype) ==
                     supportedInputDtypes.end(),
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-                    context_->GetNodeName(), "labels", std::to_string(static_cast<int>(labelsInputDtype)).c_str(),
+                    context_->GetNodeName(), "labels", ops::confusion_matrix::DTypeToName(labelsInputDtype).c_str(),
                     "labels dtype must be one of: float32, float16, int32, int8, uint8."),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         std::find(supportedInputDtypes.begin(), supportedInputDtypes.end(), predictionsInputDtype) ==
             supportedInputDtypes.end(),
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-            context_->GetNodeName(), "predictions", std::to_string(static_cast<int>(predictionsInputDtype)).c_str(),
+            context_->GetNodeName(), "predictions", ops::confusion_matrix::DTypeToName(predictionsInputDtype).c_str(),
             "predictions dtype must be one of: float32, float16, int32, int8, uint8."),
         return ge::GRAPH_FAILED);
-    OP_CHECK_IF(labelsInputDtype != predictionsInputDtype,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "labels/predictions",
-                                                      (std::to_string(static_cast<int>(labelsInputDtype)) + " and " +
-                                                       std::to_string(static_cast<int>(predictionsInputDtype)))
-                                                          .c_str(),
-                                                      "The dtypes of labels and predictions must be the same."),
-                return ge::GRAPH_FAILED);
-
     const char* dtypePtr = attrs->GetAttrPointer<char>(ATTR_IDX_DTYPE);
     OP_CHECK_NULL_WITH_CONTEXT(context_, dtypePtr);
     std::string dtypeStr(dtypePtr);
@@ -194,8 +187,8 @@ ge::graphStatus ConfusionMatrixTiling::CheckDtype()
             OP_CHECK_IF(weightsDtype != expectedOutputDtype,
                         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
                             context_->GetNodeName(), "weights",
-                            (std::to_string(static_cast<int>(weightsDtype)) + " and " +
-                             std::to_string(static_cast<int>(expectedOutputDtype)))
+                            (ops::confusion_matrix::DTypeToName(weightsDtype) + " and " +
+                             ops::confusion_matrix::DTypeToName(expectedOutputDtype).c_str())
                                 .c_str(),
                             "The dtype of weights must be the same as the output dtype when weights is not empty."),
                         return ge::GRAPH_FAILED);
@@ -247,7 +240,10 @@ inline bool ConfusionMatrixTiling::IsMatchSimtBatchLoadMode()
 ge::graphStatus ConfusionMatrixTiling::ComputeTilingStrategy()
 {
     OP_LOGD(context_->GetNodeName(), "ComputeTilingStrategy enter.");
-    ubNumCanUse_ = static_cast<int64_t>(ubSize_ / sizeOfOutputDtype_);
+    // fp16 输出在 UB 内以 float 累加，写出前 cast 回 fp16：UB 需同时容纳累加（4B）与输出（2B）两个缓冲
+    const int64_t sizePerElem = (outputDtype_ == OUTPUT_DTYPE_FLOAT16) ? (SIZE_DTYPE_FLOAT + SIZE_DTYPE_FLOAT16) :
+                                                                         sizeOfOutputDtype_;
+    ubNumCanUse_ = static_cast<int64_t>(ubSize_ / sizePerElem);
 
     // For int8/uint8 output, asc_atomic_add does not support these types.
     // Force DETERMINE mode which uses direct += on disjoint output ranges
@@ -257,11 +253,13 @@ ge::graphStatus ConfusionMatrixTiling::ComputeTilingStrategy()
         return ComputeTilingSimtDetermine();
     }
 
+    // fp16 输出不走 GM 直接原子加（该路径按输出类型窄累加，无法保证精度），统一走 UB 分环累加
+    const bool forceBatchLoad = (outputDtype_ == OUTPUT_DTYPE_FLOAT16);
     if (outputSize_ < ubNumCanUse_) {
         schId_ = SCH_ID_SIMT_FULL_LOAD;
-    } else if (IsMatchSimtBatchLoadMode()) {
+    } else if (forceBatchLoad || IsMatchSimtBatchLoadMode()) {
         ubLoopNum_ = Ops::Base::CeilDiv(outputSize_, ubNumCanUse_);
-        if (ubLoopNum_ <= MAX_UB_LOOP_FOR_BATCH) {
+        if (forceBatchLoad || ubLoopNum_ <= MAX_UB_LOOP_FOR_BATCH) {
             schId_ = SCH_ID_SIMT_BATCH_LOAD;
         } else {
             schId_ = SCH_ID_SIMT_NOT_FULL_LOAD;
@@ -355,7 +353,8 @@ ge::graphStatus ConfusionMatrixTiling::SetTilingData()
     context_->SetScheduleMode(1); // SyncAll need set
     size_t* workspaces = context_->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
-    workspaces[0] = WORK_SPACE_SIZE;
+    // 四种调度策略均在 UB / 输出 GM 上直接原子累加，不使用用户 workspace（对齐 cross/cumsum/polar 惯例）
+    workspaces[0] = 0;
     PrintTilingData();
     return ge::GRAPH_SUCCESS;
 }

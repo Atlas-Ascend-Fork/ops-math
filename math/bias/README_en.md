@@ -96,6 +96,24 @@ The derivation rules of `broadcast(bias)` are as follows:
 
 - The ND and NC1HWC0 data formats are supported (NC1HWC0 is supported for 4D inputs), as well as inputs and outputs of the same data type among FLOAT, FLOAT16, and BFLOAT16; mixed data types are not supported.
 - After attribute-based derivation, each dimension of `bias` must be 1, or the same as the corresponding dimension of `x`.
+- `x` supports 0 to 8 dimensions, and the rank of `bias` must not exceed the rank of `x`.
+- Dynamic shape is supported: a dimension of -1 in `x` or `bias` means the dimension is unknown, and -2 means the rank is unknown. During shape inference, -1 and -2 are propagated as-is and the output shape equals the shape of `x`; `bias` and `x` are not compared dimension by dimension on unknown dimensions, and the actual values are validated at the tiling stage with the concrete shapes.
+
+### Exception Validation
+
+| Violated Condition | Validation Stage | Error Behavior |
+| :----------------- | :--------------- | :------------- |
+| Required input `x`, `bias` or output `y` is missing | Host shape / dtype inference | Returns `GRAPH_FAILED` and logs a null pointer error |
+| The data type of `x` is not FLOAT, FLOAT16 or BFLOAT16 | Host dtype inference; Host Tiling | Returns `GRAPH_FAILED`, reported as `EZ0019` with a dtype validation log |
+| The data types of `x` and `bias` differ | Host dtype inference; Host Tiling | Returns `GRAPH_FAILED`, reported as `EZ0021` with a dtype validation log |
+| The rank of `x` is greater than 8 | Host shape inference; Host Tiling | Returns `GRAPH_FAILED`, reported as `EZ0011` with a dimension validation log |
+| `axis` is not within `[-rank(x), rank(x)-1]` | Host shape inference; Host Tiling | Returns `GRAPH_FAILED`, reported as `EZ0024` with an attribute validation log |
+| `num_axes` is less than -1 | Host shape inference; Host Tiling | Returns `GRAPH_FAILED`, reported as `EZ0024` with an attribute validation log |
+| `axis + num_axes` exceeds `rank(x)` | Host shape inference; Host Tiling | Returns `GRAPH_FAILED`, reported as `EZ0024` with an attribute validation log |
+| The rank of `bias` does not match the result derived from `axis`, `num_axes` and `bias_from_blob` | Host shape inference; Host Tiling | Returns `GRAPH_FAILED`, reported as `EZ0011` with a shape validation log |
+| After attribute-based broadcasting, a dimension of `bias` is neither 1 nor equal to the corresponding dimension of `x` | Host shape inference; Host Tiling | Returns `GRAPH_FAILED`, reported as `EZ0009` with a shape validation log |
+
+> Note: When `x` or `bias` contains -1 (unknown dimension) or -2 (unknown rank), Host shape inference skips the shape and attribute checks above, and they are performed at the Host Tiling stage with the concrete shapes. Error codes are wrapped by the graph compilation or runtime framework; some integration paths may only return `GRAPH_FAILED` and keep the detailed log.
 
 ## Invocation Description
 

@@ -492,6 +492,26 @@ TEST(DenseBincountTiling, binary_row_private_histogram_is_selected_when_full_out
     EXPECT_EQ(result.key, SCH_MODE_ND_BINARY_WEIGHT);
     EXPECT_EQ(result.privateHistElems, 1024U);
     EXPECT_EQ(result.privateHistMode, 2U);
+
+    // The row-private branch needs rows <= usedCoreNum and a per-row histogram
+    // that is cheap to write back while the full histogram is not. Lock two more
+    // shapes onto it so the ST cases covering ProcessBinaryRowHistogram keep
+    // reaching that kernel path if the bounds are ever retuned.
+    rowPrivate.inputShape = {16, 512};
+    rowPrivate.weightsShape = {16, 512};
+    rowPrivate.size = 1024;
+    auto wide = RunTiling(rowPrivate);
+    ASSERT_EQ(wide.status, ge::GRAPH_SUCCESS);
+    EXPECT_EQ(wide.privateHistMode, 2U);
+    EXPECT_EQ(wide.privateHistElems, 1024U);
+
+    rowPrivate.inputShape = {4, 4096};
+    rowPrivate.weightsShape = {4, 4096};
+    rowPrivate.size = 4096;
+    auto largeM = RunTiling(rowPrivate);
+    ASSERT_EQ(largeM.status, ge::GRAPH_SUCCESS);
+    EXPECT_EQ(largeM.privateHistMode, 2U);
+    EXPECT_EQ(largeM.privateHistElems, 4096U);
 }
 
 TEST(DenseBincountTiling, large_1d_output_uses_bounded_tiled_histogram)
