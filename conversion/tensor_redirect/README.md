@@ -74,6 +74,6 @@ $$
 
 | 调用方式 | 调用样例 | 说明 |
 | :--- | :--- | :--- |
-| GE图模式 | [test_geir_tensor_redirect](./examples/test_geir_tensor_redirect.cpp) | 通过[算子IR](./op_graph/tensor_redirect_proto.h)构图方式调用TensorRedirect算子。 |
+| GE图模式 | [test_geir_tensor_redirect](./examples/test_geir_tensor_redirect.cpp) | 通过[算子IR](./op_graph/tensor_redirect_proto.h)构图方式调用TensorRedirect算子，参见《[算子调用](../../docs/zh/invocation/quick_op_invocation.md)》完成算子编译和验证。 |
 
 本算子不提供同名ACLNN接口，仅支持上表的GE图模式调用。

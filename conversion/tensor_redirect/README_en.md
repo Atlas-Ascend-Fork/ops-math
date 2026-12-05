@@ -76,6 +76,6 @@ where $i$ traverses all elements of $x$.
 
 | Invocation Method | Invocation Sample | Description |
 | :--- | :--- | :--- |
-| GE graph mode | [test_geir_tensor_redirect](./examples/test_geir_tensor_redirect.cpp) | Invokes the TensorRedirect operator by building a graph through the [operator IR](./op_graph/tensor_redirect_proto.h). |
+| GE graph mode | [test_geir_tensor_redirect](./examples/test_geir_tensor_redirect.cpp) | Invokes the TensorRedirect operator by building a graph through the [operator IR](./op_graph/tensor_redirect_proto.h). For operator compilation and verification, see [*Operator Invocation*](../../docs/zh/invocation/quick_op_invocation.md). |
 
 This operator does not provide an ACLNN API with the same name, and supports only the GE graph-mode invocation in the preceding table.
