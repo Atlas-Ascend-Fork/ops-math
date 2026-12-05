@@ -45,17 +45,32 @@ __simt_callee__ __aicore__ inline void StoreFromFloat(__gm__ T* output, int64_t 
     }
 }
 
-__simt_callee__ __aicore__ inline float LogAddExp(float lhs, float rhs)
+// Keep one maximum term implicit. The remaining exponentials are summed in
+// linear space so that small contributions survive long scans.
+struct LogSumExpState {
+    float maximum;
+    float remainder;
+    float correction;
+};
+
+__simt_callee__ __aicore__ inline float Accumulate(LogSumExpState& state, float value)
 {
-    if ((lhs != lhs) || (rhs != rhs)) {
-        return lhs + rhs;
+    if (state.maximum != state.maximum || value != value) {
+        state.maximum += value;
+        return state.maximum;
     }
-    float maxVal = fmaxf(lhs, rhs);
-    float minVal = fminf(lhs, rhs);
-    if (isinf(maxVal)) {
-        return maxVal;
+    if (value > state.maximum) {
+        float scale = expf(state.maximum - value);
+        state.remainder = ((state.remainder - state.correction) * scale) + scale;
+        state.correction = 0.0f;
+        state.maximum = value;
+    } else if (!isinf(state.maximum)) {
+        float term = expf(value - state.maximum) - state.correction;
+        float next = state.remainder + term;
+        state.correction = (next - state.remainder) - term;
+        state.remainder = next;
     }
-    return maxVal + log1pf(expf(minVal - maxVal));
+    return state.maximum + log1pf(state.remainder);
 }
 
 template <typename T>
@@ -78,17 +93,18 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void CumulativeLogsumexpK
         int64_t outerIdx = vecId / innerNum;
         int64_t innerIdx = vecId % innerNum;
         int64_t base = outerIdx * axisNum * innerNum + innerIdx;
+        LogSumExpState state{negInf, 0.0f, 0.0f};
         float acc = negInf;
         if (reverse != 0) {
             for (int64_t i = axisNum - 1; i >= 0; --i) {
                 float prev = acc;
-                acc = LogAddExp(acc, LoadAsFloat<T>(x, base + i * innerNum));
+                acc = Accumulate(state, LoadAsFloat<T>(x, base + i * innerNum));
                 StoreFromFloat<T>(y, base + i * innerNum, exclusive != 0 ? prev : acc);
             }
         } else {
             for (int64_t i = 0; i < axisNum; ++i) {
                 float prev = acc;
-                acc = LogAddExp(acc, LoadAsFloat<T>(x, base + i * innerNum));
+                acc = Accumulate(state, LoadAsFloat<T>(x, base + i * innerNum));
                 StoreFromFloat<T>(y, base + i * innerNum, exclusive != 0 ? prev : acc);
             }
         }

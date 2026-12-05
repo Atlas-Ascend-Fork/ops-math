@@ -11,11 +11,11 @@
 # ----------------------------------------------------------------------------
 
 import numpy as np
-import torch
 import hashlib
 
 __spec__ = {
     "cumulative_logsumexp": "CumulativeLogsumexpKernelSpec",
+    "tf.math.cumulative_logsumexp": "CumulativeLogsumexpTensorFlowSpec",
 }
 
 __golden__ = {
@@ -92,13 +92,15 @@ def _normalize_axis(axis, rank):
 
 
 def _compute_torch_logcumsumexp(tensor, axis, exclusive=False, reverse=False):
+    import torch
+
     if reverse:
         tensor = torch.flip(tensor, dims=(axis,))
     result = torch.logcumsumexp(tensor, dim=axis)
-    if exclusive:
+    if exclusive and result.shape[axis] > 0:
         first_shape = list(result.shape)
         first_shape[axis] = 1
-        first = torch.full(first_shape, -float("inf"), dtype=result.dtype)
+        first = result.new_full(first_shape, -float("inf"))
         tail = result.narrow(axis, 0, result.shape[axis] - 1)
         result = torch.cat((first, tail), dim=axis)
     if reverse:
@@ -107,6 +109,8 @@ def _compute_torch_logcumsumexp(tensor, axis, exclusive=False, reverse=False):
 
 
 def _torch_logcumsumexp(x, axis, exclusive, reverse):
+    import torch
+
     tensor = torch.from_numpy(np.ascontiguousarray(x))
     result = _compute_torch_logcumsumexp(tensor, axis, exclusive, reverse)
     return result.numpy()
@@ -149,6 +153,8 @@ class CumulativeLogsumexpKernelSpec:
     """kernel + geir shared spec. The golden entry receives and returns numpy arrays."""
 
     def golden(x, axis, **kwargs):
+        import torch
+
         tensor = torch.from_numpy(np.ascontiguousarray(x))
         outs = _compute(tensor, axis, **kwargs)
         output_dtype = _output_dtype(kwargs, 0, str(np.asarray(x).dtype))
@@ -158,6 +164,17 @@ class CumulativeLogsumexpKernelSpec:
     tolerance = {
         "float32": {"standard": "cross_check", "level": "L1"},
         "float16": {"standard": "cross_check", "level": "L1"},
+    }
+
+
+class CumulativeLogsumexpTensorFlowSpec:
+    golden = "tf.math.cumulative_logsumexp"
+    third_party = {"tf": "tf.math.cumulative_logsumexp"}
+    # An explicit cross_check criterion lets TTK promote the CPU reference even
+    # when the TF CSV does not declare an output tensor slot.
+    tolerance = {
+        "float16": {"standard": "cross_check", "level": "L1"},
+        "float32": {"standard": "cross_check", "level": "L1"},
     }
 
 
