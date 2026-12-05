@@ -40,7 +40,7 @@ When `exclusive` is `false`, $S_i$ includes the current position; when `exclusiv
     <tr>
       <td>x</td>
       <td>Input</td>
-      <td>Input Tensor. The shape supports 1 to 6 dimensions, and the length of the dimension specified by axis must be greater than 0.</td>
+      <td>Input Tensor. The shape supports 1 to 8 dimensions, and the length of the dimension specified by axis must be greater than 0.</td>
       <td>FLOAT, FLOAT16</td>
       <td>ND</td>
     </tr>

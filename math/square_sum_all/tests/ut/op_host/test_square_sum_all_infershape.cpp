@@ -33,12 +33,20 @@ gert::StorageShape MakeStorageShape(const std::vector<int64_t>& dimensions)
     return storageShape;
 }
 
-gert::InfershapeContextPara MakeContext(const std::vector<int64_t>& x1Shape, const std::vector<int64_t>& x2Shape)
+struct MakeContextOptions {
+    ge::DataType x1Dtype = ge::DT_FLOAT;
+    ge::DataType x2Dtype = ge::DT_FLOAT;
+    ge::Format x1Format = ge::FORMAT_ND;
+    ge::Format x2Format = ge::FORMAT_ND;
+};
+
+gert::InfershapeContextPara MakeContext(const std::vector<int64_t>& x1Shape, const std::vector<int64_t>& x2Shape,
+                                        const MakeContextOptions& options = {})
 {
     using TensorDescription = gert::InfershapeContextPara::TensorDescription;
     const std::vector<TensorDescription> inputs = {
-        {MakeStorageShape(x1Shape), ge::DT_FLOAT, ge::FORMAT_ND},
-        {MakeStorageShape(x2Shape), ge::DT_FLOAT, ge::FORMAT_ND},
+        {MakeStorageShape(x1Shape), options.x1Dtype, options.x1Format},
+        {MakeStorageShape(x2Shape), options.x2Dtype, options.x2Format},
     };
     const std::vector<TensorDescription> outputs = {
         {MakeStorageShape({}), ge::DT_FLOAT, ge::FORMAT_ND},
@@ -114,5 +122,56 @@ TEST_F(SquareSumAllInfershapeTest, RejectsEmptyTensor)
 TEST_F(SquareSumAllInfershapeTest, RejectsInvalidNegativeDimension)
 {
     auto context = MakeContext({-3, 4}, {-3, 4});
+    ExecuteTestCase(context, ge::GRAPH_FAILED, ShapeList{});
+}
+
+// Host 推理链应直接拒绝非 FLOAT 输入 dtype，而非把输出无条件写成 DT_FLOAT。
+TEST_F(SquareSumAllInfershapeTest, RejectsNonFloatInputDtype)
+{
+    for (const ge::DataType dtype : {ge::DT_FLOAT16, ge::DT_BF16, ge::DT_BOOL}) {
+        MakeContextOptions options;
+        options.x1Dtype = dtype;
+        auto context = MakeContext({2, 3}, {2, 3}, options);
+        ExecuteTestCase(context, ge::GRAPH_FAILED, ShapeList{});
+
+        options.x1Dtype = ge::DT_FLOAT;
+        options.x2Dtype = dtype;
+        context = MakeContext({2, 3}, {2, 3}, options);
+        ExecuteTestCase(context, ge::GRAPH_FAILED, ShapeList{});
+    }
+}
+
+// NCHW/NHWC 输入的 rank 必须为 4（README 产品差异说明）。
+TEST_F(SquareSumAllInfershapeTest, RejectsNchwInputWithNonFourDimensionalShape)
+{
+    MakeContextOptions options;
+    options.x1Format = ge::FORMAT_NCHW;
+    options.x2Format = ge::FORMAT_NCHW;
+    auto context = MakeContext({2, 3, 4}, {2, 3, 4}, options);
+    ExecuteTestCase(context, ge::GRAPH_FAILED, ShapeList{});
+}
+
+TEST_F(SquareSumAllInfershapeTest, RejectsNhwcInputWithNonFourDimensionalShape)
+{
+    MakeContextOptions options;
+    options.x1Format = ge::FORMAT_NHWC;
+    options.x2Format = ge::FORMAT_NHWC;
+    auto context = MakeContext({2, 3, 4}, {2, 3, 4}, options);
+    ExecuteTestCase(context, ge::GRAPH_FAILED, ShapeList{});
+}
+
+TEST_F(SquareSumAllInfershapeTest, AcceptsNchwInputWithFourDimensionalShape)
+{
+    MakeContextOptions options;
+    options.x1Format = ge::FORMAT_NCHW;
+    options.x2Format = ge::FORMAT_NCHW;
+    auto context = MakeContext({2, 3, 4, 5}, {2, 3, 4, 5}, options);
+    ExecuteTestCase(context, ge::GRAPH_SUCCESS, ShapeList{{}, {}});
+}
+
+// 未知 rank（{-2}）输入跳过自身校验，但另一输入的可见 rank 越界仍须被拒绝。
+TEST_F(SquareSumAllInfershapeTest, RejectsUnknownRankBesideVisibleRankNine)
+{
+    auto context = MakeContext({-2}, {1, 1, 1, 1, 1, 1, 1, 1, 1});
     ExecuteTestCase(context, ge::GRAPH_FAILED, ShapeList{});
 }

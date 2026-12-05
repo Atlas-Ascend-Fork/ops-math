@@ -80,3 +80,34 @@ TEST_F(CumulativeLogsumexpInferShape, dynamic_rank2_shape_passthrough)
     };
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
+
+// x 不支持标量输入（rank 0 拒绝）。
+TEST_F(CumulativeLogsumexpInferShape, rejects_scalar_input)
+{
+    int32_t axisValue = 0;
+    gert::InfershapeContextPara infershapeContextPara("CumulativeLogsumexp",
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &axisValue},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
+}
+
+// rank 超过 FORMAT_ND 上限 8 拒绝。
+TEST_F(CumulativeLogsumexpInferShape, rejects_rank_nine)
+{
+    int32_t axisValue = 0;
+    gert::InfershapeContextPara infershapeContextPara(
+        "CumulativeLogsumexp",
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &axisValue},
+        },
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
+}
