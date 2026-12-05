@@ -23,7 +23,6 @@
 
 namespace optiling {
 
-constexpr size_t WORK_SPACE_SIZE = static_cast<size_t>(16 * 1024 * 1024);
 constexpr uint64_t DIM_0 = 0;
 constexpr uint64_t DIM_1 = 1;
 constexpr uint64_t DIM_2 = 2;

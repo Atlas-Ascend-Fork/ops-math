@@ -14,6 +14,7 @@
  */
 
 #include "register/op_impl_registry.h"
+#include "../op_host/confusion_matrix_dtype_util.h"
 #include "log/log.h"
 
 #include <string>
@@ -26,32 +27,6 @@ static constexpr size_t kInputIndexPredictions = 1U;
 static constexpr size_t kInputIndexWeights = 2U;
 static constexpr size_t kOutputIndexY = 0U;
 
-static const char* DTypeToSerialString(ge::DataType dtype)
-{
-    switch (dtype) {
-        case ge::DT_FLOAT:
-            return "float32";
-        case ge::DT_INT32:
-            return "int32";
-        case ge::DT_INT8:
-            return "int8";
-        case ge::DT_FLOAT16:
-            return "float16";
-        case ge::DT_UINT8:
-            return "uint8";
-        case ge::DT_UNDEFINED:
-            return "undefined";
-        default:
-            return "unsupported";
-    }
-}
-
-static bool IsSupportedInputDtype(ge::DataType dtype)
-{
-    return dtype == ge::DT_FLOAT || dtype == ge::DT_INT32 || dtype == ge::DT_INT8 || dtype == ge::DT_FLOAT16 ||
-           dtype == ge::DT_UINT8;
-}
-
 static ge::graphStatus InferDataTypeForConfusionMatrix(gert::InferDataTypeContext* context)
 {
     OP_LOGI(context->GetNodeName(), "***runtime2.0 inferDtype***");
@@ -63,19 +38,8 @@ static ge::graphStatus InferDataTypeForConfusionMatrix(gert::InferDataTypeContex
     const char* dtypeStr = attrs->GetAttrPointer<char>(kAttrIndexDtype);
     OP_CHECK_NULL_WITH_CONTEXT(context, dtypeStr);
 
-    ge::DataType outputDtype = ge::DT_FLOAT;
-    std::string dtypeString(dtypeStr);
-    if (dtypeString == "float32") {
-        outputDtype = ge::DT_FLOAT;
-    } else if (dtypeString == "int32") {
-        outputDtype = ge::DT_INT32;
-    } else if (dtypeString == "int8") {
-        outputDtype = ge::DT_INT8;
-    } else if (dtypeString == "float16") {
-        outputDtype = ge::DT_FLOAT16;
-    } else if (dtypeString == "uint8") {
-        outputDtype = ge::DT_UINT8;
-    } else {
+    ge::DataType outputDtype = confusion_matrix::DTypeAttrToDataType(dtypeStr);
+    if (outputDtype == ge::DT_UNDEFINED) {
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "dtype", dtypeStr,
                                               "dtype must be one of: float32, int32, int8, float16, uint8.");
         return ge::GRAPH_FAILED;
@@ -86,24 +50,16 @@ static ge::graphStatus InferDataTypeForConfusionMatrix(gert::InferDataTypeContex
     //  由 tiling CheckDtype 在可获取 shape 处校验，避免误拒空 weights 合法组合）
     ge::DataType labelsDtype = context->GetInputDataType(kInputIndexLabels);
     ge::DataType predictionsDtype = context->GetInputDataType(kInputIndexPredictions);
-    OP_CHECK_IF(
-        !IsSupportedInputDtype(labelsDtype),
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "labels", DTypeToSerialString(labelsDtype),
-                                              "labels dtype must be one of: float32, int32, int8, float16, uint8."),
-        return ge::GRAPH_FAILED);
-    OP_CHECK_IF(!IsSupportedInputDtype(predictionsDtype),
+    OP_CHECK_IF(!confusion_matrix::IsSupportedDtype(labelsDtype),
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-                    context->GetNodeName(), "predictions", DTypeToSerialString(predictionsDtype),
+                    context->GetNodeName(), "labels", confusion_matrix::DTypeToName(labelsDtype).c_str(),
+                    "labels dtype must be one of: float32, int32, int8, float16, uint8."),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(!confusion_matrix::IsSupportedDtype(predictionsDtype),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context->GetNodeName(), "predictions", confusion_matrix::DTypeToName(predictionsDtype).c_str(),
                     "predictions dtype must be one of: float32, int32, int8, float16, uint8."),
                 return ge::GRAPH_FAILED);
-    OP_CHECK_IF(labelsDtype != predictionsDtype,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "labels/predictions",
-                                                      (std::string(DTypeToSerialString(labelsDtype)) + " and " +
-                                                       std::string(DTypeToSerialString(predictionsDtype)))
-                                                          .c_str(),
-                                                      "The dtypes of labels and predictions must be the same."),
-                return ge::GRAPH_FAILED);
-
     context->SetOutputDataType(kOutputIndexY, outputDtype);
     OP_LOGI(context->GetNodeName(), "End to do InferDataTypeForConfusionMatrix");
     return ge::GRAPH_SUCCESS;

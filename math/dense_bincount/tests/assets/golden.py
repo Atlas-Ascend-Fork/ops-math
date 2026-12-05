@@ -186,48 +186,63 @@ def _to_numpy(value):
     return np.ascontiguousarray(value)
 
 
-def _tensorflow_golden(input_tensor, size_tensor, weights_tensor, binary_output=False):
-    """TensorFlow composition matching the A2/A3 DenseBincount contract."""
-    import tensorflow as tf
+def _numpy_golden(input_tensor, size_tensor, weights_tensor, binary_output=False):
+    """Pure-numpy reference matching the DenseBincount contract.
 
-    input_tensor = tf.convert_to_tensor(_to_numpy(input_tensor))
-    size_tensor = tf.reshape(tf.convert_to_tensor(_to_numpy(size_tensor)), [])
-    weights_tensor = tf.convert_to_tensor(_to_numpy(weights_tensor), dtype=tf.float32)
-    size = int(size_tensor.numpy())
-    rank = input_tensor.shape.rank
+    Replaces the previous TensorFlow composition: importing tensorflow in a
+    process that already loaded torch (the TTK kernel worker) crashes on
+    libstdc++ weak-symbol merging, which took the whole kernel pathway down.
+    The semantics below mirror the kernel exactly: 1D negatives are dropped,
+    2D negatives wrap to earlier rows with truncating quotient/remainder and
+    a -1 adjustment when the remainder is non-zero.
+    """
+    input_np = _to_numpy(input_tensor)
+    size_np = _to_numpy(size_tensor)
+    weights_np = _to_numpy(weights_tensor).astype(np.float32)
+    size = int(size_np.reshape(-1)[0])
+    rank = input_np.ndim
     if rank not in (1, 2):
         raise ValueError(f"DenseBincount input rank must be 1 or 2, got {rank}")
-    rows = 1 if rank == 1 else int(input_tensor.shape[0])
+    rows = 1 if rank == 1 else int(input_np.shape[0])
     output_shape = (size,) if rank == 1 else (rows, size)
     if size <= 0:
         return [np.zeros(output_shape, dtype=np.float32)]
 
-    bins = tf.cast(tf.reshape(input_tensor, [-1]), tf.int64)
+    bins = input_np.reshape(-1).astype(np.int64)
     if rank == 1:
-        mapped_rows = tf.zeros_like(bins)
+        mapped_rows = np.zeros_like(bins)
     else:
-        cols = int(input_tensor.shape[1])
-        mapped_rows = tf.range(tf.size(bins), dtype=tf.int64) // cols
+        cols = int(input_np.shape[1])
+        mapped_rows = np.arange(bins.size, dtype=np.int64) // cols
         negative = bins < 0
-        mapped_rows += tf.where(negative, tf.math.floordiv(bins, size), 0)
-        bins = tf.where(negative, tf.math.floormod(bins, size), bins)
+        # C-style truncating division, exactly like the kernel: numpy // and %
+        # are floor-based and would wrap -1 to the wrong row.
+        quotient = np.trunc(bins / size).astype(np.int64)
+        remainder = bins - quotient * size
+        adjustment = (remainder != 0).astype(np.int64)
+        mapped_rows = mapped_rows + np.where(negative, quotient - adjustment, 0)
+        bins = np.where(negative, np.where(remainder == 0, 0, remainder + size), bins)
 
     valid = (bins >= 0) & (bins < size) & (mapped_rows >= 0) & (mapped_rows < rows)
     linear_indices = mapped_rows[valid] * size + bins[valid]
-    if _bool_attr(binary_output) or int(tf.size(weights_tensor)) == 0:
-        values = tf.ones(tf.size(linear_indices), dtype=tf.float32)
+    output = np.zeros(rows * size, dtype=np.float64)
+    if _bool_attr(binary_output) or weights_np.size == 0:
+        np.add.at(output, linear_indices, 1.0)
     else:
-        values = tf.boolean_mask(tf.reshape(weights_tensor, [-1]), valid)
-    output = tf.scatter_nd(tf.expand_dims(linear_indices, 1), values, [rows * size])
+        np.add.at(
+            output, linear_indices, weights_np.reshape(-1)[valid].astype(np.float64)
+        )
     if _bool_attr(binary_output):
-        output = tf.cast(output != 0.0, tf.float32)
-    return [tf.reshape(output, output_shape).numpy()]
+        output = (output != 0.0).astype(np.float32)
+    else:
+        output = output.astype(np.float32)
+    return [output.reshape(output_shape)]
 
 
 class DenseBincountKernelSpec:
     def golden(*inputs, **kwargs):
         input_tensor, size_tensor, weights_tensor = inputs
-        return _tensorflow_golden(
+        return _numpy_golden(
             input_tensor,
             size_tensor,
             weights_tensor,

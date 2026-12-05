@@ -52,7 +52,7 @@ TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_float32_with_weights)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 65536;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -74,7 +74,7 @@ TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_float32_no_weights)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 0;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -96,7 +96,7 @@ TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_int32_with_weights)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 65792;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -118,7 +118,7 @@ TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_int32_no_weights)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 256;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -140,7 +140,7 @@ TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_float16_with_weights)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 66048;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -162,7 +162,7 @@ TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_int8_no_weights)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 771;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -184,7 +184,7 @@ TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_uint8_with_weights)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 66563;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -208,7 +208,7 @@ TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_empty_weights_dtype_ex
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 0;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -236,7 +236,7 @@ TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_weights_dtype_mismatch
 }
 
 // labels/predictions dtype 不一致 -> tiling 门禁独立拒绝（门禁独立性 INFER-EXC-001）
-TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_input_dtype_mismatch)
+TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_input_dtype_independent_accepted)
 {
     optiling::AscendCConfusionMatrixCompileInfo compileInfo = {64, 262144};
     gert::TilingContextPara tilingContextPara("ConfusionMatrix",
@@ -253,9 +253,9 @@ TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_input_dtype_mismatch)
                                                   MakeDtypeAttr("int32"),
                                               },
                                               &compileInfo);
-    uint64_t expectTilingKey = 0;
+    uint64_t expectTilingKey = 256;
     std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, expectTilingKey, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
 // labels 为不支持的 dtype（bfloat16）-> tiling 门禁独立拒绝
@@ -299,6 +299,6 @@ TEST_F(ConfusionMatrixTilingTest, confusion_matrix_tiling_large_num_classes)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 65538;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }

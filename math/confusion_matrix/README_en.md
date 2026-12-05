@@ -59,7 +59,7 @@ English | [简体中文](./README.md)
     <tr>
       <td>predictions</td>
       <td>Input</td>
-      <td>Predicted labels, a 1-dimensional tensor, whose shape and dtype are the same as those of labels.</td>
+      <td>Predicted labels, a 1-dimensional tensor, whose shape is the same as that of labels, and the dtype can differ from that of labels.</td>
       <td>INT8, INT32, UINT8, FLOAT16, FLOAT</td>
       <td>ND</td>
     </tr>
@@ -96,12 +96,13 @@ English | [简体中文](./README.md)
 ## Constraint Description
 
 - The shapes of labels and predictions must be the same.
-- The dtypes of labels and predictions must be the same.
+- The dtypes of labels and predictions are independent of each other (consistent with the TensorFlow semantics; each is converted to an integer index internally). The precompiled kernels cover the 25 combinations where labels and predictions share the same dtype and weights and the output share the same dtype.
 - When weights is not empty, its shape must be the same as that of labels, and its dtype must be the same as the dtype of the output y (that is, the dtype attribute).
-- The values in labels and predictions must be in the range [0, num_classes).
+- The values in labels and predictions must be in the range [0, num_classes); out-of-range samples are safely discarded following the TensorFlow semantics (not accumulated, no error is reported).
 - The value range of num_classes is [1, 4096].
 - labels and predictions are 1-dimensional tensors, and the supported data types are FLOAT, FLOAT16, INT32, INT8, and UINT8.
 - Accuracy constraint: when the output is FLOAT16, the count is accurate within the exact integer representation range of fp16 (≤2048); if the count of a single bucket exceeds this range, precision loss occurs (accumulation is performed at the output precision). For scenarios with large counts, it is recommended to use float32 or int32 for the output.
+- FLOAT16 acceptance criteria: cases with a per-cell count <= 2048 are compared bit-exactly / within tolerance; cases with a count > 2048 must not be judged against a higher-precision golden (consistent with the declared behavior) and are used only for functional connectivity, or compared with FLOAT32/INT32 output instead. When labels/predictions are carried in FLOAT16, their values must not exceed 2047 (the largest integer exactly representable in FLOAT16); otherwise rounding may yield num_classes and go out of range.
 
 ## Invocation Description
 

@@ -17,51 +17,60 @@
 #define CONFUSION_MATRIX_DETERMINE_H
 
 #include "confusion_matrix_tiling_data.h"
+#include "simt_api/asc_simt.h"
 
 namespace ConfusionMatrixSimt {
 using namespace AscendC;
 
-template <typename LABEL_TYPE, typename Y_TYPE>
+template <typename LABEL_TYPE, typename PREDICTION_TYPE, typename Y_TYPE, typename ACC_TYPE>
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void DetermineSimtCompute(
-    __gm__ LABEL_TYPE* labelsGmAddr, __gm__ LABEL_TYPE* predictionsGmAddr, __gm__ Y_TYPE* yGmAddr,
+    __gm__ LABEL_TYPE* labelsGmAddr, __gm__ PREDICTION_TYPE* predictionsGmAddr, __gm__ Y_TYPE* yGmAddr,
     const int64_t binsHeadIndex, const int64_t binsDataLength, const int64_t inputSize, const int64_t numClasses)
 {
     for (int64_t index = static_cast<int64_t>(Simt::GetThreadIdx()); index < binsDataLength;
          index += static_cast<int64_t>(Simt::GetThreadNum<0>())) {
-        yGmAddr[binsHeadIndex + index] = static_cast<Y_TYPE>(0);
+        ACC_TYPE acc = static_cast<ACC_TYPE>(0);
         for (int64_t inputIndex = 0; inputIndex < inputSize; inputIndex++) {
             int64_t label = static_cast<int64_t>(labelsGmAddr[inputIndex]);
             int64_t prediction = static_cast<int64_t>(predictionsGmAddr[inputIndex]);
+            if (!IsValidIndex(label, prediction, numClasses)) {
+                continue;
+            }
             int64_t offset = label * numClasses + prediction;
             if (offset == binsHeadIndex + index) {
-                yGmAddr[binsHeadIndex + index] += static_cast<Y_TYPE>(WEIGHT_ONE);
+                acc += static_cast<ACC_TYPE>(WEIGHT_ONE);
             }
         }
+        yGmAddr[binsHeadIndex + index] = static_cast<Y_TYPE>(acc);
     }
 }
 
-template <typename LABEL_TYPE, typename Y_TYPE>
+template <typename LABEL_TYPE, typename PREDICTION_TYPE, typename Y_TYPE, typename ACC_TYPE>
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void DetermineSimtComputeWithWeight(
-    __gm__ LABEL_TYPE* labelsGmAddr, __gm__ LABEL_TYPE* predictionsGmAddr, __gm__ Y_TYPE* weightsGmAddr,
+    __gm__ LABEL_TYPE* labelsGmAddr, __gm__ PREDICTION_TYPE* predictionsGmAddr, __gm__ Y_TYPE* weightsGmAddr,
     __gm__ Y_TYPE* yGmAddr, const int64_t binsHeadIndex, const int64_t binsDataLength, const int64_t inputSize,
     const int64_t numClasses)
 {
     for (int64_t index = static_cast<int64_t>(Simt::GetThreadIdx()); index < binsDataLength;
          index += static_cast<int64_t>(Simt::GetThreadNum<0>())) {
-        yGmAddr[binsHeadIndex + index] = static_cast<Y_TYPE>(0);
+        ACC_TYPE acc = static_cast<ACC_TYPE>(0);
         for (int64_t inputIndex = 0; inputIndex < inputSize; inputIndex++) {
             int64_t label = static_cast<int64_t>(labelsGmAddr[inputIndex]);
             int64_t prediction = static_cast<int64_t>(predictionsGmAddr[inputIndex]);
+            if (!IsValidIndex(label, prediction, numClasses)) {
+                continue;
+            }
             int64_t offset = label * numClasses + prediction;
             if (offset == binsHeadIndex + index) {
-                yGmAddr[binsHeadIndex + index] += weightsGmAddr[inputIndex];
+                acc += ToAcc<Y_TYPE, ACC_TYPE>(weightsGmAddr[inputIndex]);
             }
         }
+        yGmAddr[binsHeadIndex + index] = static_cast<Y_TYPE>(acc);
     }
 }
 
-template <typename LABEL_TYPE, typename Y_TYPE>
-class ConfusionMatrixDetermine : public ConfusionMatrixSimtBase<LABEL_TYPE, Y_TYPE> {
+template <typename LABEL_TYPE, typename PREDICTION_TYPE, typename Y_TYPE, typename ACC_TYPE = Y_TYPE>
+class ConfusionMatrixDetermine : public ConfusionMatrixSimtBase<LABEL_TYPE, PREDICTION_TYPE, Y_TYPE> {
 public:
     __aicore__ inline ConfusionMatrixDetermine(){};
     __aicore__ inline void Init(GM_ADDR labels, GM_ADDR predictions, GM_ADDR weights, GM_ADDR y,
@@ -78,8 +87,8 @@ private:
     int64_t binsTailLength_ = 0;
 };
 
-template <typename LABEL_TYPE, typename Y_TYPE>
-__aicore__ inline void ConfusionMatrixDetermine<LABEL_TYPE, Y_TYPE>::Init(
+template <typename LABEL_TYPE, typename PREDICTION_TYPE, typename Y_TYPE, typename ACC_TYPE>
+__aicore__ inline void ConfusionMatrixDetermine<LABEL_TYPE, PREDICTION_TYPE, Y_TYPE, ACC_TYPE>::Init(
     GM_ADDR labels, GM_ADDR predictions, GM_ADDR weights, GM_ADDR y,
     const ConfusionMatrixTilingData* __restrict tilingData, TPipe* tPipe, bool isWeightEmpty)
 {
@@ -89,8 +98,8 @@ __aicore__ inline void ConfusionMatrixDetermine<LABEL_TYPE, Y_TYPE>::Init(
     binsTailLength_ = tilingData->binsTailLength;
 }
 
-template <typename LABEL_TYPE, typename Y_TYPE>
-__aicore__ inline void ConfusionMatrixDetermine<LABEL_TYPE, Y_TYPE>::Process()
+template <typename LABEL_TYPE, typename PREDICTION_TYPE, typename Y_TYPE, typename ACC_TYPE>
+__aicore__ inline void ConfusionMatrixDetermine<LABEL_TYPE, PREDICTION_TYPE, Y_TYPE, ACC_TYPE>::Process()
 {
     if (this->blockIdx_ >= GetBlockNum()) {
         return;
@@ -101,24 +110,24 @@ __aicore__ inline void ConfusionMatrixDetermine<LABEL_TYPE, Y_TYPE>::Process()
     }
 }
 
-template <typename LABEL_TYPE, typename Y_TYPE>
-__aicore__ inline void ConfusionMatrixDetermine<LABEL_TYPE, Y_TYPE>::Compute()
+template <typename LABEL_TYPE, typename PREDICTION_TYPE, typename Y_TYPE, typename ACC_TYPE>
+__aicore__ inline void ConfusionMatrixDetermine<LABEL_TYPE, PREDICTION_TYPE, Y_TYPE, ACC_TYPE>::Compute()
 {
     __gm__ LABEL_TYPE* labelsGmAddr = (__gm__ LABEL_TYPE*)this->labelsGm_.GetPhyAddr();
-    __gm__ LABEL_TYPE* predictionsGmAddr = (__gm__ LABEL_TYPE*)this->predictionsGm_.GetPhyAddr();
+    __gm__ PREDICTION_TYPE* predictionsGmAddr = (__gm__ PREDICTION_TYPE*)this->predictionsGm_.GetPhyAddr();
     __gm__ Y_TYPE* yGmAddr = (__gm__ Y_TYPE*)this->yGm_.GetPhyAddr();
     int64_t binsHeadIndex = this->blockIdx_ * binsFormerLength_;
     int64_t binsDataLength = (this->blockIdx_ == needBinsCoreNum_ - 1) ? binsTailLength_ : binsFormerLength_;
 
     if (this->isWeightEmpty_) {
-        Simt::VF_CALL<DetermineSimtCompute<LABEL_TYPE, Y_TYPE>>(Simt::Dim3{THREAD_NUM}, labelsGmAddr, predictionsGmAddr,
-                                                                yGmAddr, binsHeadIndex, binsDataLength,
-                                                                this->inputSize_, this->numClasses_);
+        asc_vf_call<DetermineSimtCompute<LABEL_TYPE, PREDICTION_TYPE, Y_TYPE, ACC_TYPE>>(
+            dim3{THREAD_NUM}, labelsGmAddr, predictionsGmAddr, yGmAddr, binsHeadIndex, binsDataLength, this->inputSize_,
+            this->numClasses_);
     } else {
         __gm__ Y_TYPE* weightsGmAddr = (__gm__ Y_TYPE*)this->weightsGm_.GetPhyAddr();
-        Simt::VF_CALL<DetermineSimtComputeWithWeight<LABEL_TYPE, Y_TYPE>>(
-            Simt::Dim3{THREAD_NUM}, labelsGmAddr, predictionsGmAddr, weightsGmAddr, yGmAddr, binsHeadIndex,
-            binsDataLength, this->inputSize_, this->numClasses_);
+        asc_vf_call<DetermineSimtComputeWithWeight<LABEL_TYPE, PREDICTION_TYPE, Y_TYPE, ACC_TYPE>>(
+            dim3{THREAD_NUM}, labelsGmAddr, predictionsGmAddr, weightsGmAddr, yGmAddr, binsHeadIndex, binsDataLength,
+            this->inputSize_, this->numClasses_);
     }
 }
 

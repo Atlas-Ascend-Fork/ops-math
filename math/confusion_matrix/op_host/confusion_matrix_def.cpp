@@ -17,36 +17,45 @@
 
 namespace ops {
 
-static const std::vector<ge::DataType> labelsPredictionsDtypes = {
+// 对齐 A2：labels/predictions/weights 各自接受 5 种 dtype，校验层不要求 labels 与 predictions 同型
+// （与 A2 proto / TBE params_check 一致）；binary 清单与 A2 ops-info ini 相同为 25 组
+// （labels==predictions 同型 × weights==output 同型，5×5），异型组合构图合法但无预编译 binary。
+static const std::vector<ge::DataType> labelsDtypes = {
     ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_FLOAT,
     ge::DT_FLOAT,   ge::DT_FLOAT,   ge::DT_FLOAT,   ge::DT_INT32,   ge::DT_INT32,   ge::DT_INT32, ge::DT_INT32,
     ge::DT_INT32,   ge::DT_INT8,    ge::DT_INT8,    ge::DT_INT8,    ge::DT_INT8,    ge::DT_INT8,  ge::DT_UINT8,
-    ge::DT_UINT8,   ge::DT_UINT8,   ge::DT_UINT8,   ge::DT_UINT8};
+    ge::DT_UINT8,   ge::DT_UINT8,   ge::DT_UINT8,   ge::DT_UINT8,
+};
+
+static const std::vector<ge::DataType> predictionsDtypes = {
+    ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_FLOAT,
+    ge::DT_FLOAT,   ge::DT_FLOAT,   ge::DT_FLOAT,   ge::DT_INT32,   ge::DT_INT32,   ge::DT_INT32, ge::DT_INT32,
+    ge::DT_INT32,   ge::DT_INT8,    ge::DT_INT8,    ge::DT_INT8,    ge::DT_INT8,    ge::DT_INT8,  ge::DT_UINT8,
+    ge::DT_UINT8,   ge::DT_UINT8,   ge::DT_UINT8,   ge::DT_UINT8,
+};
 
 static const std::vector<ge::DataType> weightsOutputDtypes = {
     ge::DT_FLOAT16, ge::DT_FLOAT,   ge::DT_INT32, ge::DT_INT8,    ge::DT_UINT8, ge::DT_FLOAT16, ge::DT_FLOAT,
     ge::DT_INT32,   ge::DT_INT8,    ge::DT_UINT8, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_INT32,   ge::DT_INT8,
     ge::DT_UINT8,   ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_INT32,   ge::DT_INT8,  ge::DT_UINT8,   ge::DT_FLOAT16,
-    ge::DT_FLOAT,   ge::DT_INT32,   ge::DT_INT8,  ge::DT_UINT8};
+    ge::DT_FLOAT,   ge::DT_INT32,   ge::DT_INT8,  ge::DT_UINT8,
+};
 
 static const std::vector<ge::Format> kFormats = {
     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
-    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+};
 
 class ConfusionMatrix : public OpDef {
 public:
     explicit ConfusionMatrix(const char* name) : OpDef(name)
     {
-        this->Input("labels")
-            .ParamType(REQUIRED)
-            .DataType(labelsPredictionsDtypes)
-            .Format(kFormats)
-            .UnknownShapeFormat(kFormats);
+        this->Input("labels").ParamType(REQUIRED).DataType(labelsDtypes).Format(kFormats).UnknownShapeFormat(kFormats);
         this->Input("predictions")
             .ParamType(REQUIRED)
-            .DataType(labelsPredictionsDtypes)
+            .DataType(predictionsDtypes)
             .Format(kFormats)
             .UnknownShapeFormat(kFormats);
         this->Input("weights")

@@ -151,10 +151,13 @@ int32_t GenOnesData(vector<int64_t> shapes, Tensor& input_tensor, TensorDesc& in
             default:
                 printf("%s - ERROR - [XIR]: GenOnesData unsupported dtype %d\n", GetTime().c_str(),
                        static_cast<int32_t>(data_type));
+                delete[] pData;
                 return FAILED;
         }
     }
+    // Tensor(desc, data, len) 构造时拷贝数据，pData 在此即可释放，避免泄漏
     input_tensor = Tensor(input_tensor_desc, pData, data_len);
+    delete[] pData;
     return SUCCESS;
 }
 
@@ -223,6 +226,7 @@ int main(int argc, char* argv[])
     ret = CreateOppInGraph(inDtype, input, inputs, outputs, graph);
     if (ret != SUCCESS) {
         printf("%s - ERROR - [XIR]: Create ir session using build options failed\n", GetTime().c_str());
+        ge::GEFinalize();
         return FAILED;
     }
 
@@ -236,6 +240,7 @@ int main(int argc, char* argv[])
 
     if (session == nullptr) {
         printf("%s - ERROR - [XIR]: Create ir session using build options failed\n", GetTime().c_str());
+        ge::GEFinalize();
         return FAILED;
     }
     printf("%s - INFO - [XIR]: Create ir session using build options success\n", GetTime().c_str());
@@ -270,7 +275,12 @@ int main(int argc, char* argv[])
         uint8_t* input_data_i = input[i].GetData();
         int64_t input_shape = input[i].GetTensorDesc().GetShape().GetShapeSize();
         uint32_t data_size = input_shape * GetDataTypeSize(input[i].GetTensorDesc().GetDataType());
-        WriteDataToFile((const char*)input_file.c_str(), data_size, input_data_i);
+        if (WriteDataToFile((const char*)input_file.c_str(), data_size, input_data_i) != SUCCESS) {
+            printf("%s - ERROR - [XIR]: Write input data to %s failed\n", GetTime().c_str(), input_file.c_str());
+            delete session;
+            ge::GEFinalize();
+            return FAILED;
+        }
     }
 
     int output_num = output.size();
@@ -280,10 +290,17 @@ int main(int argc, char* argv[])
         uint8_t* output_data_i = output[i].GetData();
         int64_t output_shape = output[i].GetTensorDesc().GetShape().GetShapeSize();
         uint32_t data_size = output_shape * GetDataTypeSize(output[i].GetTensorDesc().GetDataType());
-        WriteDataToFile((const char*)output_file.c_str(), data_size, output_data_i);
+        if (WriteDataToFile((const char*)output_file.c_str(), data_size, output_data_i) != SUCCESS) {
+            printf("%s - ERROR - [XIR]: Write output data to %s failed\n", GetTime().c_str(), output_file.c_str());
+            delete session;
+            ge::GEFinalize();
+            return FAILED;
+        }
     }
 
-    printf("%s - INFO - [XIR]: Precision is ok\n", GetTime().c_str());
+    // 本样例仅构图执行并 dump 输入输出数据，不做参考比对
+    printf("%s - INFO - [XIR]: Graph run and data dump completed (no precision check in this demo)\n",
+           GetTime().c_str());
     printf("%s - INFO - [XIR]: Start to finalize ir graph session\n", GetTime().c_str());
     delete session;
     ret = ge::GEFinalize();

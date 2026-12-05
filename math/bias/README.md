@@ -94,6 +94,24 @@ $$y_i = x_i + bias_i$$
 
 - 支持 ND 和 NC1HWC0 数据格式（4D输入时支持NC1HWC0），以及 FLOAT、FLOAT16、BFLOAT16 同数据类型输入输出；不支持混合数据类型。
 - `bias` 经过属性推导后的每个维度必须为1，或与`x`的对应维度相同。
+- `x` 支持 0~8 维，`bias` 的维度数不超过 `x` 的维度数。
+- 支持动态 shape：`x`、`bias` 的维度取 -1 表示该维未知，取 -2 表示 rank 未知。shape 推理阶段 `-1`、`-2` 原样透传，输出 shape 与 `x` 相同；`bias` 与 `x` 在未知维度上不做逐维比对，具体取值在 tiling 阶段按实际 shape 校验。
+
+### 异常校验
+
+| 违反条件 | 校验阶段 | 错误表现 |
+| :------- | :------- | :------- |
+| 缺少必选输入 `x`、`bias` 或输出 `y` | Host shape / dtype 推理 | 返回 `GRAPH_FAILED`，记录空指针日志 |
+| `x` 的数据类型不在 FLOAT、FLOAT16、BFLOAT16 之内 | Host dtype 推理；Host Tiling | 返回 `GRAPH_FAILED`，呈现 `EZ0019` 并记录 dtype 校验日志 |
+| `x` 与 `bias` 的数据类型不一致 | Host dtype 推理；Host Tiling | 返回 `GRAPH_FAILED`，呈现 `EZ0021` 并记录 dtype 校验日志 |
+| `x` 的维度数大于 8 | Host shape 推理；Host Tiling | 返回 `GRAPH_FAILED`，呈现 `EZ0011` 并记录维度校验日志 |
+| `axis` 不在 `[-rank(x), rank(x)-1]` 内 | Host shape 推理；Host Tiling | 返回 `GRAPH_FAILED`，呈现 `EZ0024` 并记录属性校验日志 |
+| `num_axes` 小于 -1 | Host shape 推理；Host Tiling | 返回 `GRAPH_FAILED`，呈现 `EZ0024` 并记录属性校验日志 |
+| `axis + num_axes` 超过 `rank(x)` | Host shape 推理；Host Tiling | 返回 `GRAPH_FAILED`，呈现 `EZ0024` 并记录属性校验日志 |
+| `bias` 的维度数与 `axis`、`num_axes`、`bias_from_blob` 的推导结果不一致 | Host shape 推理；Host Tiling | 返回 `GRAPH_FAILED`，呈现 `EZ0011` 并记录 shape 校验日志 |
+| `bias` 按属性广播后存在既不为 1 也不等于 `x` 对应维度的维度 | Host shape 推理；Host Tiling | 返回 `GRAPH_FAILED`，呈现 `EZ0009` 并记录 shape 校验日志 |
+
+> 说明：`x`、`bias` 含 -1（维度未知）或 -2（rank 未知）时，Host shape 推理不做上述 shape 与属性比对，相关校验在 Host Tiling 阶段按实际 shape 执行。错误码由图编译或运行框架对校验失败进行封装，不同集成通路可能只返回 `GRAPH_FAILED` 并保留具体日志。
 
 ## 调用说明
 
