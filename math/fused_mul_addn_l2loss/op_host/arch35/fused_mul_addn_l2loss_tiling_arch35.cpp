@@ -25,10 +25,10 @@ using namespace optiling;
 
 // asc_opc 编译需要注册 tiling 结构体（字段与 op_kernel 侧 plain struct 二进制一致）
 BEGIN_TILING_DATA_DEF(FusedMulAddNL2lossTilingDataDef)
-TILING_DATA_FIELD_DEF(uint64_t, totalElements);
-TILING_DATA_FIELD_DEF(uint64_t, coreElements);
-TILING_DATA_FIELD_DEF(uint64_t, tailCoreElements);
-TILING_DATA_FIELD_DEF(uint64_t, ubTileSize);
+TILING_DATA_FIELD_DEF(int64_t, totalElements);
+TILING_DATA_FIELD_DEF(int64_t, coreElements);
+TILING_DATA_FIELD_DEF(int64_t, tailCoreElements);
+TILING_DATA_FIELD_DEF(int64_t, ubTileSize);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(FusedMulAddNL2loss, FusedMulAddNL2lossTilingDataDef)
@@ -101,6 +101,11 @@ ge::graphStatus FusedMulAddNL2lossTiling::DoTiling()
     auto inputX1Shape = context_->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context_, inputX1Shape);
     auto shapeX1 = inputX1Shape->GetStorageShape();
+    // ND 合法 rank 0..8，rank-9 拒绝（与 InferShape kMaxNdrRank=8 对齐；kernel 路径不经过 GE InferShape，须在此校验）
+    int64_t x1Rank = static_cast<int64_t>(shapeX1.GetDimNum());
+    OP_CHECK_IF(x1Rank > 8,
+                OP_LOGE_FOR_INVALID_SHAPEDIM(context_->GetNodeName(), "x1", std::to_string(x1Rank).c_str(), "0..8"),
+                return ge::GRAPH_FAILED);
     int64_t totalN = shapeX1.GetShapeSize();
     OP_CHECK_IF(totalN <= 0,
                 OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context_->GetNodeName(), "x1", std::to_string(totalN).c_str(),
@@ -127,7 +132,8 @@ ge::graphStatus FusedMulAddNL2lossTiling::DoTiling()
         OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context_->GetNodeName(), "x3", std::to_string(totalX3).c_str(),
                                                   "The shape size of x3 must be non-negative"),
         return ge::GRAPH_FAILED);
-    OP_CHECK_IF(totalX3 > 0 && totalX3 != 1,
+    // 空 x3（totalX3==0）同样拒绝：kernel Init 无条件读 x3[0]，0 元素张量会越界 GM 读
+    OP_CHECK_IF(totalX3 != 1,
                 OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
                     context_->GetNodeName(), "x3", std::to_string(totalX3).c_str(), "must be a single-element tensor"),
                 return ge::GRAPH_FAILED);

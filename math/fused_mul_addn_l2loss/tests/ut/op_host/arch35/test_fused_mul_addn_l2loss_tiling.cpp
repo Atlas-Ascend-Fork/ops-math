@@ -177,3 +177,40 @@ TEST_F(FusedMulAddNL2lossTilingTest, test_tiling_fp32_2x4x4)
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+
+// 负向：空 x3（totalX3==0）应被 tiling 拒绝（kernel 无条件读 x3[0]，0 元素张量会越界 GM 读）
+TEST_F(FusedMulAddNL2lossTilingTest, test_tiling_empty_x3_rejected)
+{
+    optiling::FusedMulAddNL2lossCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara("FusedMulAddNL2loss",
+                                              {
+                                                  {{{1024}, {1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1024}, {1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{0}, {0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{1024}, {1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// 负向：x1 rank-9（9 维）应被 tiling 拒绝（ND 合法 rank 0..8，对齐 InferShape）
+TEST_F(FusedMulAddNL2lossTilingTest, test_tiling_rank9_rejected)
+{
+    optiling::FusedMulAddNL2lossCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara(
+        "FusedMulAddNL2loss",
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
