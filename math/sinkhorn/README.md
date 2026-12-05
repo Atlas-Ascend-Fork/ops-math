@@ -79,4 +79,3 @@
 | 调用方式 | 样例代码 | 说明 |
 |---------|------|------|
 | aclnn API | [test_aclnn_sinkhorn](examples/test_aclnn_sinkhorn.cpp) | 通过[aclnnSinkhorn](docs/aclnnSinkhorn.md)接口方式调用Sinkhorn算子。|
-| GEIR图模式 | - | Sinkhorn支持GEIR图模式。|

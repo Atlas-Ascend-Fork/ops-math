@@ -142,6 +142,20 @@ inline static aclnnStatus CheckParams(const aclTensor* cost, const aclTensor* p)
     return ACLNN_SUCCESS;
 }
 
+// A5 kernel 对 FLOAT16/BF16 输入以 FP32 内部计算、输出在寄存器内 RINT 写出，与"先 Cast 到 FLOAT 再算、
+// 结果再 Cast 回低精度"的数值路径一致；p 连续且 dtype 与 cost 一致时由 kernel 直接写 p，
+// 省去输入/输出两次 Cast kernel（A2/A3 的 FP16 kernel 为半精度内部计算，不走此路径）。
+static bool CanSinkhornWriteLowPrecisionDirectly(const aclTensor* costContiguous, const aclTensor* p)
+{
+    if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND950) {
+        return false;
+    }
+    if (costContiguous->GetDataType() != p->GetDataType()) {
+        return false;
+    }
+    return IsContiguous(p);
+}
+
 aclnnStatus aclnnSinkhornGetWorkspaceSize(const aclTensor* cost, const aclScalar* tol, aclTensor* p,
                                           uint64_t* workspaceSize, aclOpExecutor** executor)
 {
@@ -167,6 +181,9 @@ aclnnStatus aclnnSinkhornGetWorkspaceSize(const aclTensor* cost, const aclScalar
     CHECK_RET(costContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     if (costContiguous->GetDataType() == DataType::DT_FLOAT) {
+        const aclTensor* result = l0op::Sinkhorn(costContiguous, tol, p, uniqueExecutor.get());
+        CHECK_RET(result != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    } else if (CanSinkhornWriteLowPrecisionDirectly(costContiguous, p)) {
         const aclTensor* result = l0op::Sinkhorn(costContiguous, tol, p, uniqueExecutor.get());
         CHECK_RET(result != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {

@@ -27,17 +27,16 @@ constexpr static uint32_t ROW_BLOCK_SIZE = 32;
 constexpr static uint32_t MAX_TILE_ROW = 127 * 32; // 数据复制时，blockCount最大为4095，向下对齐到 127 * 32
 constexpr static uint32_t WORKSPACE_HEADER_SIZE = 64; // 64B对齐
 constexpr static uint32_t CACHE_LINE_SIZE = 64;
-constexpr static uint32_t CPU_SUM_GROUP_SIZE = 16;
 constexpr static uint32_t NARROW_COL_THRESHOLD = 16;
 constexpr static uint32_t NARROW_COL_ROWS_PER_CORE = 512;
+constexpr static uint32_t WIDE_MIN_TILE_ROW = 16; // 宽列路径每核至少处理的行数（1 个 16 行组）
 constexpr static uint32_t IO_DIM = 2;
 constexpr static uint64_t MAX_COST_COL = 4168;
 constexpr static uint32_t BATCH_MODE_SCHEDULE = 1; // SetScheduleMode 调度模式：全核 batch 启动，配合 kernel 侧 SyncAll
-constexpr static uint32_t WORKSPACE_BLOCK_NUM = 1; // GetWorkspaceSizes 申请的 workspace 块数
-constexpr static uint64_t ARCH35_LOAD_PADDING_ELEMENTS = 64;
-constexpr static uint64_t D0_QUEUE_COUNT = 4;
-constexpr static uint64_t D1_QUEUE_COUNT = 5;
-constexpr static uint64_t CPU_SUM_SCRATCH_ELEMENTS = 256;
+constexpr static uint32_t WORKSPACE_BLOCK_NUM = 1;           // GetWorkspaceSizes 申请的 workspace 块数
+constexpr static uint64_t ARCH35_LOAD_PADDING_ELEMENTS = 64; // VF 整 64 lane 读入的尾部 padding
+constexpr static uint64_t WIDE_D1_BUFFER_COUNT = 7;          // 5 个 d1 队列 + lvl1/accCore 两个部分和累加器
+constexpr static uint64_t D1_PARTIAL_SLOT_ELEMS = 16; // 每核部分和槽的 64B 对齐粒度（float 元素数）
 
 uint64_t AlignUp(uint64_t value, uint64_t alignment) { return (value + alignment - 1) / alignment * alignment; }
 
@@ -59,13 +58,21 @@ bool CheckedAdd(uint64_t lhs, uint64_t rhs, uint64_t& result)
     return true;
 }
 
+// 宽列路径 UB 预算（与 kernel 侧 InitWideUB 逐字对应）：
+//   costIn  (tileRows*colAligned + 64) fp32 | costOut tileRows*colAligned fp32 | d0Tile (tileRows + 64) fp32
+//   7 个 (colAligned + 64) fp32：d1In/d1Old/d1Out/d1Out2/d1Out3 队列 + lvl1/accCore 部分和累加器
 uint64_t CalculateUbBytes(uint64_t tileRows, uint64_t colAligned)
 {
     const uint64_t costBytes = (2 * tileRows * colAligned + ARCH35_LOAD_PADDING_ELEMENTS) * sizeof(float);
-    const uint64_t d0Elements = (tileRows > CPU_SUM_GROUP_SIZE) ? tileRows : CPU_SUM_GROUP_SIZE;
-    const uint64_t d0Bytes = D0_QUEUE_COUNT * AlignUp(d0Elements * sizeof(float), ROW_BLOCK_SIZE);
-    const uint64_t d1Bytes = D1_QUEUE_COUNT * colAligned * sizeof(float);
-    return costBytes + d0Bytes + d1Bytes + CPU_SUM_SCRATCH_ELEMENTS * sizeof(float);
+    const uint64_t d0TileBytes = AlignUp((tileRows + ARCH35_LOAD_PADDING_ELEMENTS) * sizeof(float), ROW_BLOCK_SIZE);
+    const uint64_t d1Bytes = WIDE_D1_BUFFER_COUNT *
+                             AlignUp((colAligned + ARCH35_LOAD_PADDING_ELEMENTS) * sizeof(float), ROW_BLOCK_SIZE);
+    return costBytes + d0TileBytes + d1Bytes;
+}
+
+uint64_t D1PartialSlotElems(uint64_t col)
+{
+    return (col + D1_PARTIAL_SLOT_ELEMS - 1) / D1_PARTIAL_SLOT_ELEMS * D1_PARTIAL_SLOT_ELEMS;
 }
 } // namespace
 
@@ -221,16 +228,17 @@ ge::graphStatus SinkhornTilingArch35::Init()
 
     uint64_t usableUbSize = static_cast<uint64_t>(ubSize * UB_USAGE);
     const uint64_t fixedBytes = ARCH35_LOAD_PADDING_ELEMENTS * sizeof(float) +
-                                D0_QUEUE_COUNT * AlignUp(CPU_SUM_GROUP_SIZE * sizeof(float), ROW_BLOCK_SIZE) +
-                                D1_QUEUE_COUNT * totalColAligned * sizeof(float) +
-                                CPU_SUM_SCRATCH_ELEMENTS * sizeof(float);
+                                AlignUp(ARCH35_LOAD_PADDING_ELEMENTS * sizeof(float), ROW_BLOCK_SIZE) +
+                                WIDE_D1_BUFFER_COUNT *
+                                    AlignUp((totalColAligned + ARCH35_LOAD_PADDING_ELEMENTS) * sizeof(float),
+                                            ROW_BLOCK_SIZE);
     if (usableUbSize <= fixedBytes) {
         OP_LOGE_WITHOUT_REPORT(tilingContext, "UB size %lu is too small for col %lu.",
                                static_cast<unsigned long>(usableUbSize), static_cast<unsigned long>(totalCol));
         return ge::GRAPH_FAILED;
     }
 
-    tileRow = (usableUbSize - fixedBytes) / (2 * totalColAligned * sizeof(float) + D0_QUEUE_COUNT * sizeof(float));
+    tileRow = (usableUbSize - fixedBytes) / (2 * totalColAligned * sizeof(float) + sizeof(float));
     while (tileRow > 0 && CalculateUbBytes(tileRow, totalColAligned) > usableUbSize) {
         --tileRow;
     }
@@ -246,6 +254,14 @@ ge::graphStatus SinkhornTilingArch35::Init()
     // 保护处理， 数据复制时，blockCount最大为4095，向下对齐到 127 * 32
     if (tileRow > MAX_TILE_ROW) {
         tileRow = MAX_TILE_ROW;
+    }
+    if (totalCol >= NARROW_COL_THRESHOLD) {
+        // 宽列路径逐行走寄存器链，单核开销与行数线性，按核均分行数以用满 AIV 核
+        const uint64_t rowsPerCore = (totalRow + aivNum - 1) / aivNum;
+        const uint64_t targetTileRow = (rowsPerCore > WIDE_MIN_TILE_ROW) ? rowsPerCore : WIDE_MIN_TILE_ROW;
+        if (tileRow > targetTileRow) {
+            tileRow = targetTileRow;
+        }
     }
 
     tileLength = tileRow * totalCol;
@@ -302,27 +318,27 @@ inline ge::graphStatus SinkhornTilingArch35::InitTiling()
 
 ge::graphStatus SinkhornTilingArch35::InitWS()
 {
+    // 分区（均 64B 对齐）：header | d0 | 各核 d1 部分和 | d1 | exp(cost)
+    // 部分和区起点/长度必须 64B 对齐：窄列路径每核用标量写 + DCCI 落地自己的 64B 槽，
+    // write-back 的 dirty line 不能覆盖相邻核的槽（与 kernel 侧 InitWS 逐字对应）。
     uint64_t workspaceBytes = WORKSPACE_HEADER_SIZE;
-    uint64_t bytes = 0;
-    uint64_t elements = 0;
-    const uint64_t sumGroupCount = totalRow / CPU_SUM_GROUP_SIZE + (totalRow % CPU_SUM_GROUP_SIZE != 0);
-    if (!CheckedMul(totalRow, sizeof(float), bytes) || !CheckedAdd(workspaceBytes, bytes, workspaceBytes) ||
-        !CheckedMul(sumGroupCount, totalCol, elements) || !CheckedMul(elements, sizeof(float), bytes) ||
-        !CheckedAdd(workspaceBytes, bytes, workspaceBytes) || !CheckedMul(totalCol, sizeof(float), bytes) ||
-        !CheckedAdd(workspaceBytes, bytes, workspaceBytes) || !CheckedMul(totalRow, totalCol, elements) ||
-        !CheckedMul(elements, sizeof(float), bytes) || !CheckedAdd(workspaceBytes, bytes, workspaceBytes)) {
+    const uint64_t d0Bytes = AlignUp(totalRow * sizeof(float), CACHE_LINE_SIZE);
+    const uint64_t sumElems = numBlocks * D1PartialSlotElems(totalCol);
+    const uint64_t sumBytes = AlignUp(sumElems * sizeof(float), CACHE_LINE_SIZE);
+    const uint64_t d1Bytes = totalCol * sizeof(float);
+    const uint64_t pBytes = totalRow * totalCol * sizeof(float);
+    if (!CheckedAdd(workspaceBytes, d0Bytes, workspaceBytes) || !CheckedAdd(workspaceBytes, sumBytes, workspaceBytes) ||
+        !CheckedAdd(workspaceBytes, d1Bytes, workspaceBytes) || !CheckedAdd(workspaceBytes, pBytes, workspaceBytes)) {
         OP_LOGE_WITHOUT_REPORT(tilingContext, "workspace size calculation overflows for cost shape (%lu, %lu).",
                                static_cast<unsigned long>(totalRow), static_cast<unsigned long>(totalCol));
         return ge::GRAPH_FAILED;
     }
-    if (totalRow > 0 && totalCol > 0) {
-        if (workspaceBytes > std::numeric_limits<uint64_t>::max() - (CACHE_LINE_SIZE - 1)) {
-            OP_LOGE_WITHOUT_REPORT(tilingContext, "workspace alignment overflows for cost shape (%lu, %lu).",
-                                   static_cast<unsigned long>(totalRow), static_cast<unsigned long>(totalCol));
-            return ge::GRAPH_FAILED;
-        }
-        workspaceBytes = AlignUp(workspaceBytes, CACHE_LINE_SIZE);
+    if (workspaceBytes > std::numeric_limits<uint64_t>::max() - (CACHE_LINE_SIZE - 1)) {
+        OP_LOGE_WITHOUT_REPORT(tilingContext, "workspace alignment overflows for cost shape (%lu, %lu).",
+                               static_cast<unsigned long>(totalRow), static_cast<unsigned long>(totalCol));
+        return ge::GRAPH_FAILED;
     }
+    workspaceBytes = AlignUp(workspaceBytes, CACHE_LINE_SIZE);
     if (workspaceBytes > std::numeric_limits<size_t>::max()) {
         OP_LOGE_WITHOUT_REPORT(tilingContext, "workspace size does not fit size_t for cost shape (%lu, %lu).",
                                static_cast<unsigned long>(totalRow), static_cast<unsigned long>(totalCol));

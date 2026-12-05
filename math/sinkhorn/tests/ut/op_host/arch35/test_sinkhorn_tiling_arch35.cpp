@@ -59,8 +59,8 @@ TEST_F(SinkhornTilingArch35, sinkhorn_tiling_parse)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "1 48 96 1 48 96 0 0 0 0 0 0 2680 5360 48 2 8 953267991 ";
-    std::vector<size_t> expectWorkspaces = {16777920};
+    string expectTilingData = "1 48 96 1 48 96 0 0 0 0 0 0 3136 6272 48 2 8 953267991 ";
+    std::vector<size_t> expectWorkspaces = {16777984};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -68,14 +68,13 @@ TEST_F(SinkhornTilingArch35, sinkhorn_tiling_one_by_one_workspace_is_cacheline_a
 {
     const std::vector<std::tuple<ge::DataType, uint64_t>> cases = {
         {ge::DT_FLOAT, 0}, {ge::DT_FLOAT16, 1}, {ge::DT_BF16, 27}};
-    const std::string expectedTilingData = "1 1 1 1 1 1 0 0 0 0 0 0 2680 2680 1 1 8 953267991 ";
+    const std::string expectedTilingData = "1 1 1 1 1 1 0 0 0 0 0 0 3136 3136 1 1 8 953267991 ";
     for (const auto& [dtype, expectedKey] : cases) {
         optiling::SinkhornCompileInfo compileInfo = {72, 16 * 1024 * 1024, 253952};
         gert::TilingContextPara tilingContextPara(
             "Sinkhorn", {{{{1, 1}, {1, 1}}, dtype, ge::FORMAT_ND}}, {{{{1, 1}, {1, 1}}, dtype, ge::FORMAT_ND}},
             {gert::TilingContextPara::OpAttr("tol", Ops::Math::AnyValue::CreateFrom<float>(0.0001))}, &compileInfo);
-        ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectedKey, expectedTilingData,
-                        {16 * 1024 * 1024 + 128});
+        ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectedKey, expectedTilingData, {16777472});
     }
 }
 
@@ -96,7 +95,7 @@ TEST_F(SinkhornTilingArch35, sinkhorn_tiling_empty_row)
         &compileInfo);
     uint64_t expectTilingKey = 0;
     string expectTilingData = "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 2 0 953267991 ";
-    std::vector<size_t> expectWorkspaces = {16777288};
+    std::vector<size_t> expectWorkspaces = {16777408};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -122,7 +121,7 @@ TEST_F(SinkhornTilingArch35, sinkhorn_tiling_all_float_tol_values_accepted)
                 gert::TilingContextPara::OpAttr("tol", Ops::Math::AnyValue::CreateFrom<float>(tol)),
             },
             &compileInfo);
-        ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16 * 1024 * 1024 + 192});
+        ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16777536});
     }
 }
 
@@ -131,7 +130,7 @@ TEST_F(SinkhornTilingArch35, sinkhorn_tiling_default_tol_accepted)
     optiling::SinkhornCompileInfo compileInfo = {72, 16 * 1024 * 1024, 253952};
     gert::TilingContextPara tilingContextPara("Sinkhorn", {{{{8, 2}, {8, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
                                               {{{{8, 2}, {8, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}}, {}, &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16 * 1024 * 1024 + 192});
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16777536});
 }
 
 TEST_F(SinkhornTilingArch35, sinkhorn_tiling_zero_aiv_rejected)
@@ -168,7 +167,7 @@ TEST_F(SinkhornTilingArch35, sinkhorn_tiling_ge_direct_col_4097_accepted)
         "Sinkhorn", {{{{2, 4097}, {2, 4097}}, ge::DT_FLOAT, ge::FORMAT_ND}},
         {{{{2, 4097}, {2, 4097}}, ge::DT_FLOAT, ge::FORMAT_ND}},
         {gert::TilingContextPara::OpAttr("tol", Ops::Math::AnyValue::CreateFrom<float>(0.0001))}, &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16842880});
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16843008});
 }
 
 TEST_F(SinkhornTilingArch35, sinkhorn_tiling_row_above_10000_accepted)
@@ -178,7 +177,7 @@ TEST_F(SinkhornTilingArch35, sinkhorn_tiling_row_above_10000_accepted)
         "Sinkhorn", {{{{10001, 2}, {10001, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
         {{{{10001, 2}, {10001, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
         {gert::TilingContextPara::OpAttr("tol", Ops::Math::AnyValue::CreateFrom<float>(0.0001))}, &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16902336});
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16898688});
 }
 
 TEST_F(SinkhornTilingArch35, sinkhorn_tiling_insufficient_ub_rejected)
@@ -228,7 +227,7 @@ TEST_F(SinkhornTilingArch35, sinkhorn_tiling_data_capacity_boundary)
         if (capacity < 144U) {
             ExecuteTestCase(para, ge::GRAPH_FAILED, 0, "", {});
         } else {
-            ExecuteTestCase(para, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16 * 1024 * 1024 + 192});
+            ExecuteTestCase(para, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16777536});
         }
     }
 }
