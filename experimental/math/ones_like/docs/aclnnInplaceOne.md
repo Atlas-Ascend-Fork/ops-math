@@ -16,7 +16,7 @@
 
 ```Cpp
 aclnnStatus aclnnInplaceOneGetWorkspaceSize(
-  const aclTensor *self,
+  const aclTensor *selfRef,
   uint64_t        *workspaceSize,
   aclOpExecutor  **executor)
 ```
@@ -56,7 +56,7 @@ aclnnStatus aclnnInplaceOne(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>selfRef</td>
       <td>输入/输出</td>
       <td>输入/输出张量，数据类型和数据格式在支持的范围之内。</td>
       <td>无</td>
@@ -114,13 +114,13 @@ aclnnStatus aclnnInplaceOne(
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>self的数据类型和数据格式不在支持的范围之内。</td>
+      <td>selfRef的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>self的数据维度超过了8维。</td>
+      <td>selfRef的数据维度超过了8维。</td>
     </tr>
     <tr>
-      <td>self的数据形状不一致。</td>
+      <td>selfRef的数据形状不一致。</td>
     </tr>
   </tbody></table>
 
