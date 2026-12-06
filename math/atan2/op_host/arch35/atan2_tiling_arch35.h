@@ -51,6 +51,6 @@ private:
                     const ge::DataType& outputDtype) const;
 };
 
-}  // namespace optiling
+} // namespace optiling
 
-#endif // OPS_BUILD_IN_OP_TILING_RUNTIME_ADD_TILING_H
+#endif // OPS_BUILD_IN_OP_TILING_RUNTIME_ATAN2_TILING_H

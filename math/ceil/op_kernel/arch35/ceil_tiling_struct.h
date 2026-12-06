@@ -19,4 +19,4 @@ struct CeilTilingData {
 };
 
 } // namespace CeilNs
-#endif // CEIL_FILL_STRUCT_H
+#endif // CEIL_TILING_STRUCT_H

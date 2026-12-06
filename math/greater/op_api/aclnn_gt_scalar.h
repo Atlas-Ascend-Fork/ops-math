@@ -79,4 +79,4 @@ ACLNN_API aclnnStatus aclnnInplaceGtScalar(void* workspace, uint64_t workspaceSi
 }
 #endif
 
-#endif // OP_API_INC_GTTENSOR_H_
+#endif // OP_API_INC_GTSCALAR_H_

@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef OP_API_INC_CAT_H_
-#define OP_API_INC_CAT_H_
+#ifndef OP_API_INC_CHUNK_CAT_H_
+#define OP_API_INC_CHUNK_CAT_H_
 
 #include "aclnn/aclnn_base.h"
 #include "aclnn_util.h"
@@ -21,15 +21,14 @@ extern "C" {
  * @brief aclnnChunkCat的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnn_ops_infer
  */
-ACLNN_API aclnnStatus aclnnChunkCatGetWorkspaceSize(
-    const aclTensorList* tensors, int64_t dim, int64_t numChunks, aclTensor* out,
-    uint64_t* workspaceSize, aclOpExecutor** executor);
+ACLNN_API aclnnStatus aclnnChunkCatGetWorkspaceSize(const aclTensorList* tensors, int64_t dim, int64_t numChunks,
+                                                    aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor);
 
 /**
  * @brief aclnnChunkCat的第二段接口，用于执行计算。
  */
-ACLNN_API aclnnStatus
-aclnnChunkCat(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
+ACLNN_API aclnnStatus aclnnChunkCat(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
+                                    aclrtStream stream);
 
 #ifdef __cplusplus
 }

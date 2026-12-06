@@ -1,5 +1,5 @@
 /**
-* Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -31,17 +31,13 @@ namespace ge {
 * @li values_float: float values to be set, the default value is 0.0. \n
 */
 REG_OP(MemSetV2)
-    .DYNAMIC_INPUT(
-        x, TensorType(
-               {DT_FLOAT, DT_FLOAT16, DT_BF16, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_UINT8, DT_UINT16, DT_UINT32,
-                DT_UINT64, DT_BOOL}))
-    .DYNAMIC_OUTPUT(
-        x, TensorType(
-               {DT_FLOAT, DT_FLOAT16, DT_BF16, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_UINT8, DT_UINT16, DT_UINT32,
-                DT_UINT64, DT_BOOL}))
+    .DYNAMIC_INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_UINT8,
+                                  DT_UINT16, DT_UINT32, DT_UINT64, DT_BOOL}))
+    .DYNAMIC_OUTPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_UINT8,
+                                   DT_UINT16, DT_UINT32, DT_UINT64, DT_BOOL}))
     .ATTR(values_int, ListInt, {})
     .ATTR(values_float, ListFloat, {})
     .OP_END_FACTORY_REG(MemSetV2)
 
 } // namespace ge
-#endif // OPS_BUILT_IN_OP_PROTO_INC_EXPERIMENT_OPS_H_
+#endif // OPS_BUILT_IN_OP_PROTO_INC_MEM_SET_V2_H_
