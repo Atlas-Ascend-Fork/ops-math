@@ -100,7 +100,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待进行Fmod计算的入参，公式中的self。</td>
-      <td>-</td>
+      <td>self与other的数据类型需满足数据类型推导规则，且推导后的计算类型必须在本接口支持的数据类型范围内。<br>支持空Tensor。参数检查通过后，任一Tensor输入为空时，workspaceSize为0，不下发设备计算。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
@@ -110,7 +110,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>待进行Fmod计算的入参，公式中的other。</td>
-      <td>-</td>
+      <td>self与other的数据类型需满足数据类型推导规则，且推导后的计算类型必须在本接口支持的数据类型范围内。<br>支持空Tensor。参数检查通过后，任一Tensor输入为空时，workspaceSize为0，不下发设备计算。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
@@ -120,7 +120,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>待进行Fmod计算的出参，公式中的out。</td>
-      <td>数据类型需要是self与other推导之后<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">可转换的数据类型</a>。shape需要是self与other broadcast之后的shape。</td>
+      <td>数据类型需要是self与other推导之后<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">可转换的数据类型</a>。shape需要是self与other broadcast之后的shape。<br>空Tensor输入时，out的shape仍需为对应的空广播结果。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
@@ -265,21 +265,21 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>selfRef（aclTensor*）</td>
       <td>输入</td>
       <td>待进行Fmod计算的入参/出参，公式中的self/out。</td>
-      <td>-</td>
+      <td>selfRef与other的数据类型需满足数据类型推导规则，且推导后的计算类型必须在本接口支持的数据类型范围内。<br>支持空Tensor。参数检查通过后，任一Tensor输入为空时，workspaceSize为0，不下发设备计算。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>-</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>待进行Fmod计算的入参，公式中的other。</td>
-      <td>-</td>
+      <td>selfRef与other的数据类型需满足数据类型推导规则，且推导后的计算类型必须在本接口支持的数据类型范围内。<br>支持空Tensor。参数检查通过后，任一Tensor输入为空时，workspaceSize为0，不下发设备计算。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>-</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize（uint64_t*）</td>
