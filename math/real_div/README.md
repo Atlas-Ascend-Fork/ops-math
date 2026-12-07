@@ -64,6 +64,23 @@
     </tr>
   </tbody></table>
 
+### 数据类型范围说明
+
+上述参数表列出[算子IR](./op_graph/real_div_proto.h)定义的类型集合，不表示各产品的AICore实现支持其中的全部类型，也不表示类型可以任意组合。
+
+本仓当前[OpDef](./op_host/real_div_def.cpp)在DAV_3510架构上的输入、输出类型按同一位置配对，登记的ND格式组合如下：
+
+| x1 | x2 | y |
+| --- | --- | --- |
+| BF16 | BF16 | BF16 |
+| FLOAT16 | FLOAT16 | FLOAT16 |
+| FLOAT | FLOAT | FLOAT |
+| INT32 | INT32 | INT32 |
+| BOOL | BOOL | FLOAT |
+| INT32 | INT32 | FLOAT |
+
+图模式由框架依据目标产品及已安装算子包选择实现；构图时不能仅凭IR类型集合推断上述AICore组合之外的执行能力。本说明不改变其他产品或接口的类型支持范围。ACLNN接口的类型转换与支持范围请查阅对应接口文档。
+
 ## 调用说明
 
 | 调用方式 | 样例代码                                             | 说明                                                                                         |

@@ -66,6 +66,23 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
+### Data Type Range
+
+The parameter table above lists the type sets defined by the [operator IR](./op_graph/real_div_proto.h). It does not mean that each product's AICore implementation supports every listed type or arbitrary combinations of those types.
+
+In the current [OpDef](./op_host/real_div_def.cpp), input and output types for DAV_3510 are paired by position. The registered ND-format combinations are:
+
+| x1 | x2 | y |
+| --- | --- | --- |
+| BF16 | BF16 | BF16 |
+| FLOAT16 | FLOAT16 | FLOAT16 |
+| FLOAT | FLOAT | FLOAT |
+| INT32 | INT32 | INT32 |
+| BOOL | BOOL | FLOAT |
+| INT32 | INT32 | FLOAT |
+
+In graph mode, the framework selects an implementation for the target product and installed operator package. Do not infer execution support beyond these AICore combinations from the IR type sets alone. This description does not change type support for other products or APIs. Refer to the corresponding ACLNN API documentation for its type conversion and support rules.
+
 ## Invocation Description
 
 | Invocation Method | Sample Code                                             | Description                                                                                         |
