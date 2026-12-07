@@ -85,6 +85,8 @@
     - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：互推导后的数据类型为INT32、INT64、FLOAT16、FLOAT、DOUBLE。
     <!-- end id10 -->
 
+  - 当self与other均为UINT8、INT8或INT16时，推导后的计算类型仍为窄整型，不属于上述计算类型范围，接口返回161002。
+
   - out(aclTensor*，计算输出)：公式中的输出`out`，数据类型需要是self与other推导之后可转换的数据类型。shape需要是self与other broadcast之后的shape。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
 
     <!-- npu="950,A3,910b" id11 -->
@@ -306,7 +308,6 @@
   - aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor默认确定性实现。
 
 - 当 self（aclnnRemainderTensorTensor）/ selfRef（aclnnInplaceRemainderTensorTensor）的数据类型为 INT32 时，优先保障在范围 [-2^24, 2^24] 内的功能和精度。
-- 当 other 为 0，且 self（aclnnRemainderTensorTensor）/ selfRef（aclnnInplaceRemainderTensorTensor）的数据类型为整型时，aclnnRemainderTensorTensor 的 out 结果等于 self，aclnnInplaceRemainderTensorTensor 的结果写回 selfRef。
 
 <!-- npu="910,310p" id18 -->
 - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：暂不支持BFLOAT16数据类型。

@@ -1,0 +1,4 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,scalar_dtypes,scalar_data_ranges,output_tensor_indexes,input_data_ranges,absolute_precision,remark
+fm_div0_int32,aclnnRemainderTensorTensor,"((4,),(4,),(4,))","('int32','int32','int32')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,integer zero divisor on 950: -1
+fm_div0_fp32,aclnnRemainderTensorTensor,"((4,),(4,),(4,))","('float32','float32','float32')","('ND','ND','ND')",,,"(2,)","((1,1),(0,0),(None,None))",1e-08,float32 zero divisor: NaN
+fm_div0_bf16,aclnnRemainderTensorTensor,"((4,),(4,),(4,))","('bfloat16','bfloat16','bfloat16')","('ND','ND','ND')",,,"(2,)","((1,1),(0,0),(None,None))",1e-08,bfloat16 zero divisor: NaN

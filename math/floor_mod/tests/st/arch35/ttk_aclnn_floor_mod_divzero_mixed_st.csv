@@ -1,0 +1,12 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,scalar_dtypes,scalar_data_ranges,output_tensor_indexes,input_data_ranges,absolute_precision,remark
+fm_mix_i8_i32,aclnnRemainderTensorTensor,"((4,),(4,),(4,))","('int8','int32','int32')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,"int8 self + int32 other -> int32"
+fm_mix_i32_i8,aclnnRemainderTensorTensor,"((4,),(4,),(4,))","('int32','int8','int32')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,"int32 self + int8 other -> int32"
+fm_mix_u8_i32,aclnnRemainderTensorTensor,"((4,),(4,),(4,))","('uint8','int32','int32')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,"uint8 self + int32 other -> int32"
+fm_mix_i32_u8,aclnnRemainderTensorTensor,"((4,),(4,),(4,))","('int32','uint8','int32')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,"int32 self + uint8 other -> int32"
+fm_mix_i16_i32,aclnnRemainderTensorTensor,"((4,),(4,),(4,))","('int16','int32','int32')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,"int16 self + int32 other -> int32"
+fm_mix_i32_i16,aclnnRemainderTensorTensor,"((4,),(4,),(4,))","('int32','int16','int32')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,"int32 self + int16 other -> int32"
+fm_mix_i8_f16,aclnnRemainderTensorTensor,"((4,),(4,),(4,))","('int8','float16','float16')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,"int8 self + float16 other -> float16 NaN"
+fm_mix_i8_i32_dim0,aclnnRemainderTensorTensor,"((),(),())","('int8','int32','int32')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,"int8 dim0 + int32 dim0 -> int32"
+fm_mix_i8_i32_other0d,aclnnRemainderTensorTensor,"((4,),(),(4,))","('int8','int32','int32')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,"int8 dim>0 + int32 dim0 -> int32"
+fm_mix_i8_i32_self0d,aclnnRemainderTensorTensor,"((),(4,),(4,))","('int8','int32','int32')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,"int8 dim0 + int32 dim>0 -> int32"
+fm_mix_i8_i32_bcast,aclnnRemainderTensorTensor,"((2,1),(1,3),(2,3))","('int8','int32','int32')","('ND','ND','ND')",,,"(2,)","((0,3),(0,0),(None,None))",1e-08,"int8 (2,1) + int32 (1,3) -> int32"

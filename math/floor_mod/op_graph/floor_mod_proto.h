@@ -23,7 +23,7 @@ namespace ge {
 /**
 * @brief Returns element-wise remainder of division.
 * Consistent with: floor(x1/x2) * x2 + mod(x1, x2) = x1.
-* Integer division by zero on NPU returns x1. Supports broadcasting operations.
+* Supports broadcasting operations.
 
 * @par Inputs
 * Two inputs, including:
@@ -35,7 +35,6 @@ namespace ge {
 * y: An ND tensor. Has the same dtype as "x1".
 
 * @attention Constraints
-* @li x2: The input data does not support 0.
 * @li When value of tensor exceeds 2048, the accuracy of the operator cannot guarantee the
 * requirement of double thousandths in the mini platform
 * @li Due to different architectures, the calculation results of this operator

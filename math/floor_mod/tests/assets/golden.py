@@ -60,6 +60,8 @@ def _torch_remainder(t1, t2):
     if torch.is_tensor(t2):
         b1 = t1 if torch.is_tensor(t1) else torch.as_tensor(t1, dtype=t2.dtype)
         b1, b2 = torch.broadcast_tensors(b1, t2)
+        if torch.is_floating_point(b2) or torch.is_complex(b2):
+            return torch.remainder(b1, b2)
         zero = b2 == 0
         if zero.any():
             b2_safe = b2.clone()

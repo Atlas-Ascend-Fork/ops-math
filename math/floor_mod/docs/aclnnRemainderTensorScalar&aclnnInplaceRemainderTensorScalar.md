@@ -421,7 +421,6 @@
 <!-- npu="910b" id9 -->
 - <term>Atlas A2系列产品</term>：当self（原地为selfRef）为FLOAT或BFLOAT16时，使用FLOAT中间计算。以other转换为self类型后的实际值为准，self = a × 2^k、other = b × 2^k满足以下条件时，中间余数可精确计算：a、b为整数，b ≠ 0，|a| + |b| ≤ 2^24，-126 ≤ k ≤ 103。BFLOAT16结果仍需舍入。范围外，商舍入改变floor结果或乘积不能由FLOAT精确表示时，可能损失精度。
 <!-- end id9 -->
-- 当other为0，且self的数据类型为整型时，out的结果为self。
 
 <!-- npu="A3,910b,910" id10 -->
 - 精度约束：在<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas训练系列产品</term>上，当self、other的数据类型为FLOAT32或FLOAT16时，余数通过“浮点除法-向下取整-乘减”近似计算（中间计算类型为FLOAT32），结果的低位精度受浮点表示能力限制，可能出现不满足上文“结果绝对值小于other绝对值”的情况：
