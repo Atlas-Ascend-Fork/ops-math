@@ -1940,7 +1940,7 @@ int main()
     ret = TestA16INT8PerTensorNd(stream);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    ret = TestA16INT8PerChannelNz(stream);
+    ret = TestA16INT8PerChannelNd(stream);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     ret = TestA16INT8PerGroupNd(stream);
