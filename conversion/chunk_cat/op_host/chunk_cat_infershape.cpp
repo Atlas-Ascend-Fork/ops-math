@@ -97,5 +97,65 @@ static ge::graphStatus InferShape4ChunkCat(gert::InferShapeContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(ChunkCat).InferShape(InferShape4ChunkCat);
+static ge::graphStatus InferDataType4ChunkCat(gert::InferDataTypeContext* context)
+{
+    const char* opName = context->GetNodeName();
+    auto computeNodeInfo = context->GetComputeNodeInfo();
+    if (computeNodeInfo == nullptr) {
+        ReportInferShapeExecutionError(opName, "InferDataType4ChunkCat failed because compute node info is null");
+        return ge::GRAPH_FAILED;
+    }
+    auto anchorInstanceInfo = computeNodeInfo->GetInputInstanceInfo(0);
+    if (anchorInstanceInfo == nullptr) {
+        ReportInferShapeExecutionError(opName, "InferDataType4ChunkCat failed because anchor instance info is null");
+        return ge::GRAPH_FAILED;
+    }
+    if (opName == nullptr) {
+        ReportInferShapeExecutionError(opName, "InferDataType4ChunkCat failed because node name is null");
+        return ge::GRAPH_FAILED;
+    }
+    uint32_t inputNum = anchorInstanceInfo->GetInstanceNum();
+    if (inputNum == 0) {
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "x.size", "0", "x must contain at least one tensor");
+        return ge::GRAPH_FAILED;
+    }
+    const ge::DataType inputDtype = context->GetDynamicInputDataType(0, 0);
+    if (inputDtype != ge::DT_FLOAT16 && inputDtype != ge::DT_BF16 && inputDtype != ge::DT_FLOAT) {
+        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(opName, "x", Ops::Base::ToString(inputDtype).c_str(),
+                                              "ChunkCat requires float16, bfloat16 or float32 inputs");
+        return ge::GRAPH_FAILED;
+    }
+
+    for (uint32_t i = 1; i < inputNum; i++) {
+        const ge::DataType currentDtype = context->GetDynamicInputDataType(0, i);
+        if (currentDtype != inputDtype) {
+            const std::string paramNames = "x[0], x[" + std::to_string(i) + "]";
+            const std::string actualDtypes = Ops::Base::ToString(inputDtype) + " and " +
+                                             Ops::Base::ToString(currentDtype);
+            OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(opName, paramNames.c_str(), actualDtypes.c_str(),
+                                                   "ChunkCat inputs must have the same dtype");
+            return ge::GRAPH_FAILED;
+        }
+    }
+
+    auto outputDesc = context->GetOutputDesc(0);
+    if (outputDesc == nullptr) {
+        ReportInferShapeExecutionError(opName, "InferDataType4ChunkCat failed because output desc is null");
+        return ge::GRAPH_FAILED;
+    }
+    ge::DataType outputDtype = outputDesc->GetDataType();
+    if (outputDtype == ge::DT_UNDEFINED) {
+        outputDtype = inputDtype;
+    }
+    if ((outputDtype != ge::DT_FLOAT16 && outputDtype != ge::DT_BF16 && outputDtype != ge::DT_FLOAT) ||
+        (inputDtype == ge::DT_FLOAT && outputDtype != ge::DT_FLOAT)) {
+        const std::string actualDtypes = Ops::Base::ToString(inputDtype) + " and " + Ops::Base::ToString(outputDtype);
+        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(opName, "x, y", actualDtypes.c_str(),
+                                               "Unsupported ChunkCat input and output dtype combination");
+        return ge::GRAPH_FAILED;
+    }
+    return context->SetOutputDataType(0, outputDtype);
+}
+
+IMPL_OP_INFERSHAPE(ChunkCat).InferShape(InferShape4ChunkCat).InferDataType(InferDataType4ChunkCat);
 } // namespace ops
