@@ -32,8 +32,8 @@ namespace ge {
 * int8, uint8, int16, int32, int64, complex64, complex128, bool. \n
 
 * @par Outputs
-* y: An ND Tensor. Has the same dtype and format as input "x1" if the type of "x1" is not bool.
-* If the type of "x1" is bool, y is float type. \n
+* y: An ND Tensor. Has the same format as input "x1".
+* If "x1" is bool, y is float. For all other input types, y has the same dtype as "x1". \n
 
 * @par Third-party framework compatibility
 * Compatible with the TensorFlow operator RealDiv.

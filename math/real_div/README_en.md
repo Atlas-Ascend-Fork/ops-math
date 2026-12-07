@@ -61,7 +61,7 @@ English | [简体中文](./README.md)
       <td>y</td>
       <td>Output</td>
       <td>Output tensor y in the formula</td>
-      <td>Same as x1</td>
+      <td>In graph mode, if x1 is BOOL, y is FLOAT. Otherwise, y has the same data type as x1.</td>
       <td>ND</td>
     </tr>
   </tbody></table>
@@ -82,6 +82,10 @@ In the current [OpDef](./op_host/real_div_def.cpp), input and output types for D
 | INT32 | INT32 | FLOAT |
 
 In graph mode, the framework selects an implementation for the target product and installed operator package. Do not infer execution support beyond these AICore combinations from the IR type sets alone. This description does not change type support for other products or APIs. Refer to the corresponding ACLNN API documentation for its type conversion and support rules.
+
+## Ascend 950PR&950DT products AICore Kernel Support
+
+For two INT32 inputs, the RealDiv AICore kernel supports both INT32 and FLOAT outputs. In graph mode, type inference selects INT32 for this input combination.
 
 ## Invocation Description
 

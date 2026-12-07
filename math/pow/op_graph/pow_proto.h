@@ -32,6 +32,12 @@ namespace ge {
 * @par Outputs
 * y: An ND Tensor. Its dtype is inferred by promoting the dtypes of "x1" and "x2". \n
 
+* @par Ascend 950PR/950DT AICore kernel support
+* Supports same-dtype inputs and output of float16, bfloat16, float32, int8,
+* uint8, int16 or int32. The TensorType declarations describe the operator-level
+* type domain, not the support of every type in this AICore kernel.
+* Other interfaces follow their respective type constraints.
+
 * @par Third-party framework compatibility
 * Compatible with the TensorFlow operator Pow.
 */

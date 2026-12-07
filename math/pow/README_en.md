@@ -77,6 +77,8 @@ Operator constraint: for INT32 integer computation, a timeout occurs in scenario
 |<=100000000 (100 million) |-200000~200000 (200 thousand)|
 |<=1000000000 (1 billion) |-20000~20000 (20 thousand)|
 
+On Ascend 950PR&950DT products, the Pow AICore kernel supports FLOAT16, BFLOAT16, FLOAT, INT8, UINT8, INT16 and INT32. Both inputs and the output must have the same data type.
+
 ## Invocation Description
 
 | Invocation Method | Sample Code  | Description     |

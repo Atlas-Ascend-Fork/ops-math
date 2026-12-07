@@ -175,7 +175,7 @@ aclnnStatus aclnnInplaceFmodTensor(
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>self和other的数据类型和数据格式和维度不在支持的范围之内。</td>
+      <td>self或other的数据类型或维度超出支持范围。</td>
     </tr>
     <tr>
       <td>self和other不满足数据类型推导规则。</td>
@@ -334,7 +334,7 @@ aclnnStatus aclnnInplaceFmodTensor(
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>selfRef和other的数据类型和数据格式和维度不在支持的范围之内。</td>
+      <td>selfRef或other的数据类型或维度超出支持范围。</td>
     </tr>
     <tr>
       <td>selfRef和other的数据类型不满足数据类型推导规则。</td>
