@@ -163,6 +163,11 @@ protected:
     ge::graphStatus DoOpTiling() override;
     ge::graphStatus PostTiling() override;
     int64_t GetUbFactor(int64_t dim0, int64_t oriUbFactor) const;
+    void SetOpKey();
+    uint64_t GetOpKey(ge::DataType inputXDtype, ge::DataType inputYDtype, ge::DataType outputZDtype);
+
+    uint64_t opKey_{0};
+    std::map<std::tuple<ge::DataType, ge::DataType, ge::DataType>, uint64_t> opKeys;
 };
 
 class PowTensorTensorTiling : public PowTilingBase {
