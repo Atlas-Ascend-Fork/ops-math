@@ -107,30 +107,30 @@ aclnnStatus aclnnAmpUpdateScale(
       <td>currentScale（aclTensor*）</td>
       <td>输入</td>
       <td>当前的loss scale值。</td>
-      <td>shape为标量 [1]。</td>
+      <td>shape为标量 [1]；0维Tensor按[1]处理。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>1</td>
+      <td>0或1</td>
       <td>×</td>
     </tr>
     <tr>
       <td>growthTracker（aclTensor*）</td>
       <td>输入</td>
       <td>连续未出现Inf/NaN的步数计数器。</td>
-      <td>shape为标量 [1]。</td>
+      <td>shape为标量 [1]；0维Tensor按[1]处理。</td>
       <td>INT32</td>
       <td>ND</td>
-      <td>1</td>
+      <td>0或1</td>
       <td>×</td>
     </tr>
     <tr>
       <td>foundInf（aclTensor*）</td>
       <td>输入</td>
       <td>是否检测到Inf/NaN的标志。</td>
-      <td>shape为标量 [1]。0表示正常，非0表示发现Inf/NaN。数据类型需要与currentScale一致。</td>
+      <td>shape为标量 [1]；0维Tensor按[1]处理。0表示正常，非0表示发现Inf/NaN。数据类型需要与currentScale一致。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>1</td>
+      <td>0或1</td>
       <td>×</td>
     </tr>
     <tr>
@@ -167,20 +167,20 @@ aclnnStatus aclnnAmpUpdateScale(
       <td>updatedScale（aclTensor*）</td>
       <td>输出</td>
       <td>更新后的loss scale值。</td>
-      <td>shape为 [1]。数据类型需要与currentScale的数据类型一致。</td>
+      <td>shape为 [1]；0维Tensor按[1]处理。数据类型需要与currentScale的数据类型一致。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>1</td>
+      <td>0或1</td>
       <td>×</td>
     </tr>
     <tr>
       <td>updatedGrowthTracker（aclTensor*）</td>
       <td>输出</td>
       <td>更新后的growth tracker计数器。</td>
-      <td>shape为 [1]。</td>
+      <td>shape为 [1]；0维Tensor按[1]处理。</td>
       <td>INT32</td>
       <td>ND</td>
-      <td>1</td>
+      <td>0或1</td>
       <td>×</td>
     </tr>
     <tr>
@@ -226,7 +226,7 @@ aclnnStatus aclnnAmpUpdateScale(
     <tr>
       <td rowspan="2">ACLNN_ERR_INNER_TILING_ERROR</td>
       <td rowspan="2">561002</td>
-      <td>输入currentScale、growthTracker、foundInf或输出updatedScale、updatedGrowthTracker的shape不是标量[1]。</td>
+      <td>输入currentScale、growthTracker、foundInf或输出updatedScale、updatedGrowthTracker的shape既不是0维Tensor也不是[1]。</td>
     </tr>
     <tr>
       <td>growthInterval超出取值范围[1, 2147483647]。</td>
@@ -302,7 +302,8 @@ aclnnStatus aclnnAmpUpdateScale(
   - aclnnAmpUpdateScale默认确定性实现。
 
 - **数据类型约束**：currentScale与foundInf的数据类型必须一致；updatedScale的数据类型必须与currentScale一致。
-- **shape约束**：所有输入输出张量均为标量，shape为 [1]。
+- **shape约束**：所有输入输出张量支持0维Tensor，语义等价于shape [1]。
+- **非连续Tensor约束**：单元素视图按视图元素（offset）访问；× 仅表示不支持多元素非连续布局。
 - **growthInterval约束**：growthInterval取值范围为[1, 2147483647]。
 - **Inf/NaN优先级**：found_inf不为0时，直接执行回退逻辑，忽略growth_tracker状态。
 - **溢出保护**：当scale增长后的新值溢出（inf/nan）时，保持当前scale不变，growth_tracker重置为0。

@@ -109,30 +109,30 @@ aclnnStatus aclnnAmpUpdateScale(
       <td>currentScale (aclTensor*)</td>
       <td>Input</td>
       <td>Current loss scale value.</td>
-      <td>The shape is scalar [1].</td>
+      <td>The shape is scalar [1]. A 0-dimensional tensor is treated as [1].</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
-      <td>1</td>
+      <td>0 or 1</td>
       <td>×</td>
     </tr>
     <tr>
       <td>growthTracker (aclTensor*)</td>
       <td>Input</td>
       <td>Counter of consecutive steps without Inf/NaN.</td>
-      <td>The shape is scalar [1].</td>
+      <td>The shape is scalar [1]. A 0-dimensional tensor is treated as [1].</td>
       <td>INT32</td>
       <td>ND</td>
-      <td>1</td>
+      <td>0 or 1</td>
       <td>×</td>
     </tr>
     <tr>
       <td>foundInf (aclTensor*)</td>
       <td>Input</td>
       <td>Flag indicating whether Inf/NaN is detected.</td>
-      <td>The shape is scalar [1]. 0 indicates normal, and non-0 indicates that Inf/NaN is found. The data type must be the same as that of currentScale.</td>
+      <td>The shape is scalar [1]. A 0-dimensional tensor is treated as [1]. 0 indicates normal, and non-0 indicates that Inf/NaN is found. The data type must be the same as that of currentScale.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
-      <td>1</td>
+      <td>0 or 1</td>
       <td>×</td>
     </tr>
     <tr>
@@ -169,20 +169,20 @@ aclnnStatus aclnnAmpUpdateScale(
       <td>updatedScale (aclTensor*)</td>
       <td>Output</td>
       <td>Updated loss scale value.</td>
-      <td>Shape is [1]. The data type must be the same as that of currentScale.</td>
+      <td>Shape is [1]. A 0-dimensional tensor is treated as [1]. The data type must be the same as that of currentScale.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
-      <td>1</td>
+      <td>0 or 1</td>
       <td>×</td>
     </tr>
     <tr>
       <td>updatedGrowthTracker (aclTensor*)</td>
       <td>Output</td>
       <td>Updated growth tracker counter.</td>
-      <td>Shape is [1].</td>
+      <td>Shape is [1]. A 0-dimensional tensor is treated as [1].</td>
       <td>INT32</td>
       <td>ND</td>
-      <td>1</td>
+      <td>0 or 1</td>
       <td>×</td>
     </tr>
     <tr>
@@ -228,7 +228,7 @@ aclnnStatus aclnnAmpUpdateScale(
     <tr>
       <td rowspan="2">ACLNN_ERR_INNER_TILING_ERROR</td>
       <td rowspan="2">561002</td>
-      <td>Shapes of currentScale, growthTracker, foundInf, updatedScale, or updatedGrowthTracker are not scalar [1].</td>
+      <td>currentScale, growthTracker, foundInf, updatedScale, or updatedGrowthTracker is neither a 0-dimensional tensor nor a scalar with shape [1].</td>
     </tr>
     <tr>
       <td>growthInterval is out of the range [1, 2147483647].</td>
@@ -304,7 +304,8 @@ aclnnStatus aclnnAmpUpdateScale(
   - aclnnAmpUpdateScale defaults to a deterministic implementation.
 
 - **Data type constraint**: The data type of current_scale must be the same as that of found_inf; the data type of updated_scale must be the same as that of current_scale.
-- **Shape constraint**: All input and output tensors are scalars, with shape [1].
+- **Shape constraint**: All input and output tensors may be 0-dimensional tensors, which are treated as shape [1].
+- **Non-contiguous tensor constraint**: A single-element view accesses the element at the view offset; "×" only indicates that multi-element non-contiguous layouts are not supported.
 - **growthInterval constraint**: The value range of growthInterval is [1, 2147483647].
 - **Inf/NaN priority**: If found_inf is not 0, the fallback logic is executed directly, ignoring the status of growth_tracker.
 - **Overflow protection**: If the new value of scale overflows (inf/nan), the current scale remains unchanged and growth_tracker is reset to 0.
