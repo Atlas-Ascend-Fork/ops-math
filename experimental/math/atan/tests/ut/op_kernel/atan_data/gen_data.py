@@ -13,12 +13,11 @@
 import sys
 import os
 import numpy as np
-import re
 import tensorflow as tf
 
 
 def parse_str_to_shape_list(shape_str):
-    shape_str = shape_str.strip('(').strip(')')
+    shape_str = shape_str.strip("(").strip(")")
     shape_list = [int(x) for x in shape_str.split(",")]
     return np.array(shape_list)
 
@@ -27,11 +26,11 @@ def gen_data_and_golden(shape_str, d_type="float32"):
     d_type_dict = {
         "float32": np.float32,
         "float16": np.float16,
-        "bfloat16": tf.bfloat16.as_numpy_dtype
+        "bfloat16": tf.bfloat16.as_numpy_dtype,
     }
     np_type = d_type_dict[d_type]
     shape = parse_str_to_shape_list(shape_str)
-    size = np.prod(shape)
+    low, high = -10.0, 10.0
 
     if d_type == "bfloat16":
         # 先用 float32 生成再转 bfloat16
@@ -57,6 +56,3 @@ if __name__ == "__main__":
     # 清理bin文件
     os.system("rm -rf *.bin")
     gen_data_and_golden(sys.argv[1], sys.argv[2])
-
-
-
