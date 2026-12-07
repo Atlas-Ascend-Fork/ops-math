@@ -52,6 +52,13 @@ When `exclusive` is `false`, $S_i$ includes the current position; when `exclusiv
       <td>ND</td>
     </tr>
     <tr>
+      <td>y</td>
+      <td>Output</td>
+      <td>Output Tensor, whose shape is the same as that of x.</td>
+      <td>FLOAT, FLOAT16</td>
+      <td>ND</td>
+    </tr>
+    <tr>
       <td>exclusive</td>
       <td>Attribute</td>
       <td>The default value is false. false indicates that the current position is included; true indicates that the current position is not included.</td>
@@ -65,21 +72,16 @@ When `exclusive` is `false`, $S_i$ includes the current position; when `exclusiv
       <td>BOOL</td>
       <td>-</td>
     </tr>
-    <tr>
-      <td>y</td>
-      <td>Output</td>
-      <td>Output Tensor, whose shape is the same as that of x.</td>
-      <td>FLOAT, FLOAT16</td>
-      <td>ND</td>
-    </tr>
   </tbody>
 </table>
 
 ## Constraint Description
 
-- `axis` must be a constant scalar.
+- `axis` must be a constant scalar. A parameter error is returned when the value is out of range (`axis` < `-rank(x)` or `axis` >= `rank(x)`).
 - `x` does not support scalar input. A parameter error is returned when the length of the dimension specified by `axis` is 0.
+- When the length of a non-`axis` dimension is 0 (an empty tensor), the output is an empty tensor and no computation is performed.
 - The shape and data type of `y` must be the same as those of `x`.
+- Dynamic shape (unknown dimension value as -1) and dynamic rank (unknown rank as -2) are supported.
 
 ## Invocation Description
 

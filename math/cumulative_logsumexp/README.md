@@ -50,6 +50,13 @@ $$
       <td>ND</td>
     </tr>
     <tr>
+      <td>y</td>
+      <td>输出</td>
+      <td>输出Tensor，shape与x相同。</td>
+      <td>FLOAT、FLOAT16</td>
+      <td>ND</td>
+    </tr>
+    <tr>
       <td>exclusive</td>
       <td>属性</td>
       <td>默认值为false。false表示包含当前位置；true表示不包含当前位置。</td>
@@ -63,21 +70,16 @@ $$
       <td>BOOL</td>
       <td>-</td>
     </tr>
-    <tr>
-      <td>y</td>
-      <td>输出</td>
-      <td>输出Tensor，shape与x相同。</td>
-      <td>FLOAT、FLOAT16</td>
-      <td>ND</td>
-    </tr>
   </tbody>
 </table>
 
 ## 约束说明
 
-- `axis` 必须为常量标量。
+- `axis` 必须为常量标量，越界（`axis` < `-rank(x)` 或 `axis` >= `rank(x)`）时返回参数错误。
 - `x` 不支持标量输入；`axis` 指定维度长度为0时返回参数错误。
+- 非 `axis` 维度长度为0（空Tensor）时，输出为空Tensor，不执行计算。
 - `y` 的shape和数据类型需要与 `x` 一致。
+- 支持动态Shape（维值未知以-1表示）与动态Rank（rank未知以-2表示）。
 
 ## 调用说明
 
