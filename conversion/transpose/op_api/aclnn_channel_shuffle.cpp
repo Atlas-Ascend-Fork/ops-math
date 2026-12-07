@@ -110,11 +110,11 @@ static aclnnStatus CheckParams(const aclTensor* self, int64_t groups, aclTensor*
     // 2. 检查输入、输出的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
     CHECK_RET(CheckDtypeValid(self, out), ACLNN_ERR_PARAM_INVALID);
 
-    // 3. 检查属性参数是否在支持范围内
-    CHECK_RET(CheckAttrValid(self, groups), ACLNN_ERR_PARAM_INVALID);
-
-    // 4. 检查输入、输出的shape
+    // 3. 先检查维度，属性检查需要访问通道轴。
     CHECK_RET(CheckShape(self, out), ACLNN_ERR_PARAM_INVALID);
+
+    // 4. 检查属性参数是否在支持范围内
+    CHECK_RET(CheckAttrValid(self, groups), ACLNN_ERR_PARAM_INVALID);
 
     return ACLNN_SUCCESS;
 }
