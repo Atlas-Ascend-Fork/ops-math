@@ -157,13 +157,13 @@ static ge::graphStatus CheckStep(gert::TilingContext* context, T start, T limit,
                 OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(
                     context->GetNodeName(), "start, limit and delta",
                     (std::to_string(start) + ", " + std::to_string(limit) + " and " + std::to_string(delta)).c_str(),
-                    "When limit is greater than start, delta must be greater than or equal to 0"),
+                    "When limit is greater than start, delta must be greater than 0"),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(((limit < start) && (delta > 0)),
                 OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(
                     context->GetNodeName(), "start, limit and delta",
                     (std::to_string(start) + ", " + std::to_string(limit) + " and " + std::to_string(delta)).c_str(),
-                    "When limit is less than start, delta must be less than or equal to 0"),
+                    "When limit is less than start, delta must be less than 0"),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }

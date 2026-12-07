@@ -15,6 +15,7 @@ import torch
 __golden__ = {
     "kernel": {"range": "_range_golden"},
     "aclnn": {"aclnnArange": "aclnn_arange_golden", "aclnnRange": "aclnn_range_golden"},
+    "e2e": {"torch.arange": "torch_arange_golden", "torch.range": "torch_range_golden"},
 }
 
 
@@ -37,12 +38,13 @@ def _torch_dtype_conversion(dtypes):
         "int64": torch.int64,
         "bfloat16": torch.bfloat16,
         "double": torch.double,
+        "float64": torch.float64,
     }
     result = []
     for dt in dtypes:
         dt_str = str(dt) if hasattr(dt, "__str__") else dt
         for key in mapping:
-            if key in dt_str.lower():
+            if key == dt_str.lower().removeprefix("torch."):
                 result.append(mapping[key])
                 break
         else:
@@ -70,9 +72,15 @@ def _range_golden(start, limit, delta, *, is_closed=False, **kwargs):
     torch_dtype = _torch_dtype_conversion(output_dtypes)[0]
     input_dtypes_torch = _torch_dtype_conversion(input_dtypes)
 
-    start_val = torch.tensor(start, dtype=input_dtypes_torch[0]).item()
-    stop_val = torch.tensor(limit, dtype=input_dtypes_torch[1]).item()
-    step_val = torch.tensor(delta, dtype=input_dtypes_torch[2]).item()
+    start_val = torch.tensor(
+        np.asarray(start).item(), dtype=input_dtypes_torch[0]
+    ).item()
+    stop_val = torch.tensor(
+        np.asarray(limit).item(), dtype=input_dtypes_torch[1]
+    ).item()
+    step_val = torch.tensor(
+        np.asarray(delta).item(), dtype=input_dtypes_torch[2]
+    ).item()
 
     if (
         step_val == 0
@@ -143,3 +151,43 @@ def aclnn_range_golden(start, end, step, out, **kwargs):
         Output tensors.
     """
     return torch.range(start, end, step, dtype=out.dtype)
+
+
+def _e2e_dtype(dtype, out):
+    """E2E dtype comes from the API argument, falling back to the declared out dtype."""
+    if dtype is not None:
+        return dtype
+    if isinstance(out, torch.Tensor):
+        return out.dtype
+    return None
+
+
+def torch_arange_golden(start, end, step, *, out=None, dtype=None, **kwargs):
+    """
+    E2E golden for torch.arange (open interval).
+    All the parameters (name & order) follow torch.arange(start=0, end, step=1, *, out=None, dtype=None, ...).
+    The reference never writes into the declared `out`, so a CPU element count that differs from the
+    declared shape yields a real compare instead of a non-resizable-storage error.
+
+    Args:
+        kwargs: backend, device, tensor_dtypes, tensor_formats, testcase_name
+
+    Returns:
+        Output tensor.
+    """
+    return torch.arange(start, end, step, dtype=_e2e_dtype(dtype, out))
+
+
+def torch_range_golden(start, end, step, *, out=None, dtype=None, **kwargs):
+    """
+    E2E golden for torch.range (closed interval), the torch counterpart of aclnnRange.
+    All the parameters (name & order) follow torch.range(start=0, end, step=1, *, out=None, dtype=None, ...).
+    The reference never writes into the declared `out` (see torch_arange_golden).
+
+    Args:
+        kwargs: backend, device, tensor_dtypes, tensor_formats, testcase_name
+
+    Returns:
+        Output tensor.
+    """
+    return torch.range(start, end, step, dtype=_e2e_dtype(dtype, out))

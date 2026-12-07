@@ -41,27 +41,27 @@
       <td>start</td>
       <td>输入</td>
       <td>获取值的范围的起始位置。</td>
-      <td>BFLOAT16、FLOAT16、FLOAT、INT32、INT64</td>
+      <td>BFLOAT16、FLOAT16、FLOAT、INT32、INT64、DOUBLE</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>limit</td>
       <td>输入</td>
       <td>获取值的范围的结束位置。</td>
-      <td>INT32、INT64</td>
+      <td>BFLOAT16、FLOAT16、FLOAT、INT32、INT64、DOUBLE</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>delta</td>
       <td>输入</td>
       <td>获取值的步长。</td>
-      <td>FLOAT16、FLOAT、INT8、UINT8、INT32、INT64</td>
+      <td>BFLOAT16、FLOAT16、FLOAT、INT32、INT64、DOUBLE</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>is_closed</td>
       <td>输入属性</td>
-      <td>是否包含limit成闭区间。</td>
+      <td>是否包含limit成闭区间。默认值为false</td>
       <td>BOOL</td>
       <td>ND</td>
     </tr>
@@ -69,7 +69,7 @@
       <td>y</td>
       <td>输出</td>
       <td>递增序列输出。</td>
-      <td>FLOAT16、FLOAT、INT8、UINT8、INT32、INT64</td>
+      <td>BFLOAT16、FLOAT16、FLOAT、INT32、INT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>
