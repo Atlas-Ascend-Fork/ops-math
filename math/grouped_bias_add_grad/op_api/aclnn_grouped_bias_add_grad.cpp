@@ -80,8 +80,10 @@ static bool CheckShapeValid(const aclTensor* gradY, const aclTensor* groupIdxOpt
     } else {
         int64_t groupIdxDimNum = groupIdxOptional->GetViewShape().GetDimNum();
         if (gradYDimNum != GRAD_Y_SHAPE_WITH_GROUP_IDX || groupIdxDimNum != GROUP_INDEX_SHAPE) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "the gradY of input should be 2D tensor when groupIdxOptional is not null \
-                                    and groupIdxOptional must be 1D tensor.");
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "the gradY of input should be 2D tensor when groupIdxOptional is not null and groupIdxOptional "
+                    "must be 1D tensor, but got gradY dimNum: %lu, groupIdxOptional dimNum: %ld.",
+                    gradYDimNum, groupIdxDimNum);
             return false;
         }
 
