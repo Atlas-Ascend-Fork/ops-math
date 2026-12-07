@@ -58,8 +58,8 @@ def aclnn_log_sum_exp_golden(self, dim=0, keepDim=0, out=None, **kwargs):
     Parameters follow @aclnnLogSumExpGetWorkspaceSize without workspaceSize & executor.
     All the input Tensors are torch.Tensor.
     """
-    if hasattr(dim, "item"):
-        dim = dim.item()
+    if hasattr(dim, "tolist"):
+        dim = dim.tolist()
     if hasattr(keepDim, "item"):
         keepDim = bool(keepDim.item())
-    return [torch.logsumexp(self, dim=dim, keepdim=keepDim)]
+    return [torch.logsumexp(self, dim=dim, keepdim=bool(keepDim))]
