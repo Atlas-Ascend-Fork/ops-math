@@ -59,7 +59,8 @@ private:
     /**
      * @brief fast path: one operand is a scalar (single element) broadcast
      *        over the other. Parallelized when output-bytes exceed threshold.
-     * @param scalar_side 0 -> x0 is scalar, 1 -> x1 is scalar
+     * @param vec the tensor operand broadcast against the scalar
+     * @param scalar_val the scalar operand value
      */
     template <typename T>
     uint32_t AddScalarBcast(const CpuKernelContext& ctx, const T* vec, T scalar_val, T* y, int64_t total) const;

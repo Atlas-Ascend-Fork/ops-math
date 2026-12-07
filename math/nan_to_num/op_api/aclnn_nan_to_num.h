@@ -53,7 +53,8 @@ ACLNN_API aclnnStatus aclnnNanToNum(void* workspace, uint64_t workspaceSize, acl
  * @brief aclnnInplaceNanToNum的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnn_math
  * @param [in] selfRef: 待进行NanToNum计算的入参。npu device侧的aclTensor，
- * 数据类型支持FLOAT64、FLOAT32、FLOAT16、BFLOAT16，数据格式支持ND，且数据格式需要与out一致， 支持非连续的Tensor。
+ * 数据类型支持FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL，数据格式支持ND，且数据格式需要与out一致，
+ * 支持非连续的Tensor。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。
@@ -76,4 +77,4 @@ ACLNN_API aclnnStatus aclnnInplaceNanToNum(void* workspace, uint64_t workspaceSi
 }
 #endif
 
-#endif  // OP_API_INC_LEVEL2_ACLNN_NANTONUM_H_
+#endif // OP_API_INC_LEVEL2_ACLNN_NANTONUM_H_
