@@ -30,52 +30,19 @@ ge::graphStatus HistogramFixedWidthTiling::GetSocInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus HistogramFixedWidthTiling::ReadRangeMinMax(const ge::DataType xDtype, float& minVal, float& maxVal)
+template <typename T>
+static ge::graphStatus ValidateRangeData(gert::TilingContext* context, const T* rangeData)
 {
-    auto rangeTensor = context_->GetInputTensor(HFW_INPUT_IDX_RANGE);
-    switch (xDtype) {
-        case ge::DT_FLOAT: {
-            const float* rangeData = rangeTensor->GetData<float>();
-            if (rangeData == nullptr) {
-                return ge::GRAPH_NULL_PTR;
-            }
-            minVal = rangeData[0];
-            maxVal = rangeData[1];
-            break;
-        }
-        case ge::DT_FLOAT16: {
-            const uint16_t* rangeData = rangeTensor->GetData<uint16_t>();
-            if (rangeData == nullptr) {
-                return ge::GRAPH_NULL_PTR;
-            }
-            minVal = static_cast<float>(Ops::Base::fp16_t(rangeData[0]));
-            maxVal = static_cast<float>(Ops::Base::fp16_t(rangeData[1]));
-            break;
-        }
-        case ge::DT_INT32: {
-            const int32_t* rangeData = rangeTensor->GetData<int32_t>();
-            if (rangeData == nullptr) {
-                return ge::GRAPH_NULL_PTR;
-            }
-            minVal = static_cast<float>(rangeData[0]);
-            maxVal = static_cast<float>(rangeData[1]);
-            break;
-        }
-        case ge::DT_INT64: {
-            const int64_t* rangeData = rangeTensor->GetData<int64_t>();
-            if (rangeData == nullptr) {
-                return ge::GRAPH_NULL_PTR;
-            }
-            minVal = static_cast<float>(rangeData[0]);
-            maxVal = static_cast<float>(rangeData[1]);
-            break;
-        }
-        default:
-            OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
-                context_->GetNodeName(), "range", Ops::Base::ToString(xDtype).c_str(),
-                "The dtype of range must be within the range DT_FLOAT, DT_FLOAT16, DT_INT32 and DT_INT64");
-            return ge::GRAPH_FAILED;
+    if (rangeData == nullptr) {
+        return ge::GRAPH_NULL_PTR;
     }
+
+    OP_CHECK_IF(rangeData[0] >= rangeData[1],
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context->GetNodeName(), "range",
+                    (std::to_string(rangeData[0]) + " and " + std::to_string(rangeData[1])).c_str(),
+                    "The value of max must be greater than min"),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -99,21 +66,38 @@ ge::graphStatus HistogramFixedWidthTiling::ValidateRange(const ge::DataType xDty
         return ge::GRAPH_FAILED;
     }
 
-    float minVal = 0.0f;
-    float maxVal = 0.0f;
-    auto ret = ReadRangeMinMax(xDtype, minVal, maxVal);
-    if (ret != ge::GRAPH_SUCCESS && ret != ge::GRAPH_NULL_PTR) {
-        return ret;
+    auto rangeTensor = context_->GetInputTensor(HFW_INPUT_IDX_RANGE);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, rangeTensor);
+    ge::graphStatus rangeResult = ge::GRAPH_FAILED;
+    switch (xDtype) {
+        case ge::DT_FLOAT:
+            rangeResult = ValidateRangeData(context_, rangeTensor->GetData<float>());
+            break;
+        case ge::DT_FLOAT16: {
+            const uint16_t* rangeData = rangeTensor->GetData<uint16_t>();
+            if (rangeData == nullptr) {
+                rangeResult = ge::GRAPH_NULL_PTR;
+                break;
+            }
+            float rangeMin = static_cast<float>(Ops::Base::fp16_t(rangeData[0]));
+            float rangeMax = static_cast<float>(Ops::Base::fp16_t(rangeData[1]));
+            float rangeValues[] = {rangeMin, rangeMax};
+            rangeResult = ValidateRangeData(context_, rangeValues);
+            break;
+        }
+        case ge::DT_INT32:
+            rangeResult = ValidateRangeData(context_, rangeTensor->GetData<int32_t>());
+            break;
+        case ge::DT_INT64:
+            rangeResult = ValidateRangeData(context_, rangeTensor->GetData<int64_t>());
+            break;
+        default:
+            OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
+                context_->GetNodeName(), "range", Ops::Base::ToString(xDtype).c_str(),
+                "The dtype of range must be within the range DT_FLOAT, DT_FLOAT16, DT_INT32 and DT_INT64");
+            return ge::GRAPH_FAILED;
     }
-    if (ret == ge::GRAPH_SUCCESS) {
-        OP_CHECK_IF(
-            minVal >= maxVal,
-            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "range",
-                                                  (std::to_string(minVal) + " and " + std::to_string(maxVal)).c_str(),
-                                                  "The value of max must be greater than min"),
-            return ge::GRAPH_FAILED);
-    }
-    return ge::GRAPH_SUCCESS;
+    return rangeResult == ge::GRAPH_NULL_PTR ? ge::GRAPH_SUCCESS : rangeResult;
 }
 
 ge::graphStatus HistogramFixedWidthTiling::ParamCheck()

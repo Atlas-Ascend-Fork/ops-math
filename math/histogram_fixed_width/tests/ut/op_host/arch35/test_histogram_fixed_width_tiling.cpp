@@ -25,6 +25,20 @@ namespace {
 optiling::HistogramFixedWidthCompileInfo compileInfo;
 }
 
+template <typename T>
+static bool ExecuteIntegerRangeTiling(ge::DataType dtype, std::vector<T> rangeData)
+{
+    int32_t nbinsData = 5;
+    gert::TilingContextPara tilingContextPara("HistogramFixedWidth",
+                                              {{{{100}, {100}}, dtype, ge::FORMAT_ND},
+                                               {{{2}, {2}}, dtype, ge::FORMAT_ND, true, rangeData.data()},
+                                               {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &nbinsData}},
+                                              {{{{5}, {5}}, ge::DT_INT32, ge::FORMAT_ND}},
+                                              {{"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(3)}}, &compileInfo);
+    TilingInfo tilingInfo;
+    return ExecuteTiling(tilingContextPara, tilingInfo);
+}
+
 // Success case: fp32, full load mode
 TEST_F(HistogramFixedWidthTilingTest, tiling_success_fp32_full_load)
 {
@@ -175,4 +189,29 @@ TEST_F(HistogramFixedWidthTilingTest, tiling_fail_output_shape_mismatch)
                                               {{{{10}, {10}}, ge::DT_INT32, ge::FORMAT_ND}},
                                               {{"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(3)}}, &compileInfo);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(HistogramFixedWidthTilingTest, tiling_success_int32_range_with_adjacent_values_above_float_precision)
+{
+    EXPECT_TRUE(ExecuteIntegerRangeTiling(ge::DT_INT32, std::vector<int32_t>{16777216, 16777217}));
+}
+
+TEST_F(HistogramFixedWidthTilingTest, tiling_success_int64_range_with_adjacent_values_above_float_precision)
+{
+    EXPECT_TRUE(ExecuteIntegerRangeTiling(ge::DT_INT64, std::vector<int64_t>{16777216, 16777217}));
+}
+
+TEST_F(HistogramFixedWidthTilingTest, tiling_success_int32_exactly_representable_range)
+{
+    EXPECT_TRUE(ExecuteIntegerRangeTiling(ge::DT_INT32, std::vector<int32_t>{16777216, 16777218}));
+}
+
+TEST_F(HistogramFixedWidthTilingTest, tiling_fail_int32_reversed_range)
+{
+    EXPECT_FALSE(ExecuteIntegerRangeTiling(ge::DT_INT32, std::vector<int32_t>{16777218, 16777216}));
+}
+
+TEST_F(HistogramFixedWidthTilingTest, tiling_fail_int64_reversed_range)
+{
+    EXPECT_FALSE(ExecuteIntegerRangeTiling(ge::DT_INT64, std::vector<int64_t>{16777218, 16777216}));
 }

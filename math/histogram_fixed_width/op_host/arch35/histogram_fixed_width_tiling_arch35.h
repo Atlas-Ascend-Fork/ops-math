@@ -48,7 +48,6 @@ private:
     ge::graphStatus GetSocInfo();
     ge::graphStatus CalcTiling();
     ge::graphStatus ValidateRange(const ge::DataType xDtype);
-    ge::graphStatus ReadRangeMinMax(const ge::DataType xDtype, float& minVal, float& maxVal);
 
     gert::TilingContext* context_;
 
