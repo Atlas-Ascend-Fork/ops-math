@@ -51,3 +51,50 @@ TEST_F(MemSetV2Tiling, test_tiling_float_case)
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
+namespace {
+// TilingContext::GetPlatformInfo() 从第 (输入数+输出数+1) 个输入项取指针。这里只把该项置空，
+// 构造 platformInfo 为空的场景。保存输入项的接口 MutableInput 位于受保护基类 KernelContext 中，
+// 按成员指针的访问规则，通过派生类的静态成员取得该接口，不做内存重解释。
+struct TilingContextAccessor : gert::TilingContext {
+    static gert::Chain* InputOf(gert::TilingContext* context, size_t index)
+    {
+        using Func = gert::Chain* (gert::TilingContext::*)(size_t) const;
+        const Func func = &TilingContextAccessor::MutableInput;
+        return (context->*func)(index);
+    }
+};
+
+void SetPlatformInfoNull(gert::TilingContext* context)
+{
+    auto* computeNodeInfo = context->GetComputeNodeInfo();
+    ASSERT_NE(computeNodeInfo, nullptr);
+    const size_t index = computeNodeInfo->GetInputsNum() + computeNodeInfo->GetOutputsNum();
+    auto* platformInfoValue = TilingContextAccessor::InputOf(context, index + 1);
+    ASSERT_NE(platformInfoValue, nullptr);
+    platformInfoValue->GetValue<fe::PlatFormInfos*>() = nullptr;
+}
+} // namespace
+
+TEST_F(MemSetV2Tiling, test_tiling_null_platform_info_case)
+{
+    // 平台信息为空时 tiling 应直接返回失败，不得把空指针传入平台对象导致进程崩溃
+    MemSetV2CompileInfo compileInfo = {40, 65536};
+    gert::TilingContextPara tilingContextPara(
+        "MemSetV2",
+        {
+            {{{1500, 512, 1}, {1500, 512, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1500, 1, 128}, {1500, 1, 128}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1500, 512, 128}, {1500, 512, 128}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1500, 512, 128}, {1500, 512, 128}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {gert::TilingContextPara::OpAttr("values_int", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+         gert::TilingContextPara::OpAttr("values_float", Ops::Math::AnyValue::CreateFrom<float>(0.0f))},
+        &compileInfo);
+    auto bundle = BuildTilingContext(tilingContextPara);
+    SetPlatformInfoNull(bundle.context);
+    ASSERT_EQ(bundle.context->GetPlatformInfo(), nullptr);
+
+    EXPECT_EQ(RunTiling(bundle, tilingContextPara), ge::GRAPH_FAILED);
+}

@@ -195,18 +195,10 @@ ge::graphStatus DoTiling(gert::TilingContext* context, uint64_t tilingKey, int64
     uint64_t ubSize = 0;
     uint64_t coreNum = 0;
     auto platformInfo = context->GetPlatformInfo();
-    if (platformInfo != nullptr) {
-        OP_LOGD(context->GetNodeName(), "Get compileInfo without tilingParse.");
-        auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-        coreNum = ascendcPlatform.GetCoreNumAiv();
-        ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    } else {
-        OP_LOGD(context->GetNodeName(), "Get compileInfo with tilingParse.");
-        auto compileInfo = context->GetCompileInfo<MemSetV2CompileInfo>();
-        OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
-        ubSize = compileInfo->ubSize;
-        coreNum = compileInfo->coreNum;
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    coreNum = ascendcPlatform.GetCoreNumAiv();
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     OP_CHECK_IF((coreNum <= SIZE_ZERO),
                 OP_LOGE(context->GetNodeName(), "MemSetV2Op GetHardwareInfo Failed, coreNum:%lu", coreNum),
                 return ge::GRAPH_FAILED);
@@ -228,7 +220,6 @@ ge::graphStatus DoTiling(gert::TilingContext* context, uint64_t tilingKey, int64
 
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     currentWorkspace[0] = ascendcPlatform.GetLibApiWorkSpaceSize();
 
     context->SetTilingKey(tilingKey);
