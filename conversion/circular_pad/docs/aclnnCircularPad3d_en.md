@@ -247,10 +247,11 @@ aclnnStatus aclnnCircularPad3d(
 - Deterministic computation:
   - aclnnCircularPad3d defaults to a deterministic implementation.
 
-  - The size of the last dimension of out must satisfy the following constraints for different types:
-    - int8: (0, 98176)
-    - float16/bfloat16: (0, 9088)
-    - int32/float32: (0, 24544)
+- The size of the last dimension of self must be less than half of the UB size divided by the element size. With the current CANN version, the constraints are:
+int8: (0, 98176)
+float16/bfloat16: (0, 49088)
+int32/float32: (0, 24544)
+The API reports an error when the constraint is not met.
 
 ## Example
 

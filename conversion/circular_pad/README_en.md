@@ -68,10 +68,11 @@ English | [简体中文](./README.md)
 ## Constraint Description
 
 - For CircularPad of Ascend 950 (Arch35), the positive padding can be equal to the corresponding size used for verification (the valid size after negative padding cropping in graph mode, and the input dimension for the ACLNN API); wrapping around for multiple loops beyond this size is not supported. For other products, refer to the constraints in the corresponding version documentation.
-- The size of the last dimension of y under different types must meet the following constraints (applicable only to Atlas A2/A3 and Kirin series products; Ascend 950/960/350 (Arch35) has no such upper limit constraint):
-  - int8: (0, 98304)
-  - float16/bfloat16: (0, 49152)
-  - int32/float32: (0, 24576)
+- The size of the last dimension of x must be less than half of the UB size divided by the element size; if the constraint is not met, the API returns 161002. For Atlas A2/A3 with the current CANN version, the constraints are:
+  - int8: (0, 98176)
+  - float16/bfloat16: (0, 49088)
+  - int32/float32: (0, 24544)
+- The same upper limit applies to KirinX90/Kirin9030 series products, where the threshold is derived from the product-specific UB size. Ascend 950/960/350 (Arch35) has no such upper limit.
 - The data types of the input and output must be the same.
 - In 2d mode (paddings length 4), x must have 3 or 4 dimensions; in 3d mode (paddings length 6), x must have 4 or 5 dimensions. That is, the length of paddings must equal 2 × the number of dimensions to be padded (the last 2 dimensions in 2d mode, and the last 3 dimensions in 3d mode).
 
