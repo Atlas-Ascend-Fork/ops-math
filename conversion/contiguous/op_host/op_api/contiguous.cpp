@@ -669,6 +669,8 @@ const aclTensor* ViewCopy(const aclTensor* x, const aclTensor* y, aclOpExecutor*
 
 const aclTensor* ViewCopy(const aclTensor* x, const aclTensor* y, aclOpExecutor* executor, bool inplaceFlag)
 {
+    CHECK_RET(x != nullptr, nullptr);
+    CHECK_RET(y != nullptr, nullptr);
     L0_DFX(ViewCopy, x, y);
     OP_LOGD("ViewCopy data addr: %p", y->GetData());
     if (!CheckViewCopyParams(x, y)) {
