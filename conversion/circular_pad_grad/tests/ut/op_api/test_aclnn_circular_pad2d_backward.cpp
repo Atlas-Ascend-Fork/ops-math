@@ -36,7 +36,7 @@ TEST_F(circular_pad2d_backward_test, case_1)
     // SAMPLE: only test GetWorkspaceSize
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    // EXPECT_EQ(aclRet, ACL_SUCCESS);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // 空tensor
@@ -52,7 +52,7 @@ TEST_F(circular_pad2d_backward_test, case_2)
     // SAMPLE: only test GetWorkspaceSize
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    // EXPECT_EQ(aclRet, ACL_SUCCESS);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // CheckNotNull gradOutput input padding
@@ -209,7 +209,7 @@ TEST_F(circular_pad2d_backward_test, case_10)
         // SAMPLE: only test GetWorkspaceSize
         uint64_t workspaceSize = 0;
         aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-        // EXPECT_EQ(aclRet, ACL_SUCCESS);
+        EXPECT_EQ(aclRet, ACL_SUCCESS);
     }
 }
 
