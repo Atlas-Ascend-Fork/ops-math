@@ -84,6 +84,8 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
+- The ranks of `x`, `min`, and `max` range from 0 to 8. Both `min` and `max` must contain exactly one element.
+- If any dimension of `x` is zero and all other parameters are valid, the output is a histogram of `bins` zero counts.
 - `bins` must be in the range (0, 2147483647]: greater than 0 and no greater than INT32_MAX (the kernel bin index is int32).
 - `min` must not be greater than `max`. When `min == max`, the statistical bounds are recomputed from the minimum/maximum element; if they are still equal, they are expanded to the adjacent representable values.
 - `min`/`max` must be finite; only both being +inf or both being -inf is allowed.

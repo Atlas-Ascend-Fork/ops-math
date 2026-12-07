@@ -239,6 +239,7 @@ ge::graphStatus HistogramV2SimtTiling::Init()
     // For deterministic fp32 output path
     int64_t ubElemSize = (isFp32Output_ && isDeterministic_ == 1) ? SIZE_OF_FLOAT32 : SIZE_OF_INT32;
     ubNumCanUse_ = aicoreParams_.ubSize / ubElemSize;
+    // 按单个 UB 窗口的容量计算覆盖全部桶所需的窗口数。
     ubLoopNum_ = Ops::Base::CeilDiv(bins_, ubNumCanUse_);
     SelectSchId();
     TilingDataForCore();
@@ -248,10 +249,12 @@ ge::graphStatus HistogramV2SimtTiling::Init()
 
 void HistogramV2SimtTiling::SelectSchId()
 {
+    // 仅确定性 FP32 输出需要在 UB 中一次清零本核负责的桶；每核桶数超过 UB 可容纳的元素数时，改用 GM 原子累加。
+    const bool clearFitsUb = !isFp32Output_ || !isDeterministic_ || Ops::Base::CeilDiv(bins_, coreNum_) <= ubNumCanUse_;
     if (bins_ < ubNumCanUse_) {
         schId_ = TPL_SCH_ID_UB_FULL;
         context_->SetLocalMemorySize(aicoreParams_.ubSize);
-    } else if (totalLength_ > bins_ / GM_ATOMIC_ADD_FACTOR) {
+    } else if (clearFitsUb && totalLength_ > bins_ / GM_ATOMIC_ADD_FACTOR) {
         schId_ = TPL_SCH_ID_UB_WINDOW;
         context_->SetLocalMemorySize(aicoreParams_.ubSize);
     } else {
