@@ -166,13 +166,14 @@
 
 ```bash
 # 在仓库根目录（source <CANN>/set_env.sh 后）
-source /usr/local/Ascend/cann-8.5.1/set_env.sh
+export ASCEND_HOME_PATH=${ASCEND_HOME_PATH:-/usr/local/Ascend/cann}
+source ${ASCEND_HOME_PATH}/set_env.sh
 bash build.sh --pkg --experimental --soc=ascend910b --ops=reduce_std_with_mean -j16
-bash build_out/cann-ops-math-custom_linux-*.run --install-path=/usr/local/Ascend/cann-8.5.1
+bash build_out/cann-ops-math-custom_linux-*.run --install-path=${ASCEND_HOME_PATH}
 
 # 同步到 opp 目录（必须）
-V=/usr/local/Ascend/cann-8.5.1/vendors/custom_math
-O=/usr/local/Ascend/cann-8.5.1/opp/vendors/custom_math
+V=${ASCEND_HOME_PATH}/vendors/custom_math
+O=${ASCEND_HOME_PATH}/opp/vendors/custom_math
 cp $V/op_api/lib/libcust_opapi.so $O/op_api/lib/
 patchelf --add-needed libopapi_math.so $O/op_api/lib/libcust_opapi.so
 cp $V/op_impl/ai_core/tbe/op_tiling/liboptiling.so $O/op_impl/ai_core/tbe/op_tiling/
@@ -180,7 +181,7 @@ rm -rf $O/op_impl/ai_core/tbe/kernel/ascend910b/reduce_std_with_mean
 cp -a $V/op_impl/ai_core/tbe/kernel/ascend910b/reduce_std_with_mean $O/op_impl/ai_core/tbe/kernel/ascend910b/
 
 # 加载环境
-source /usr/local/Ascend/cann-8.5.1/vendors/custom_math/bin/set_env.bash
+source ${ASCEND_HOME_PATH}/vendors/custom_math/bin/set_env.bash
 ```
 
 #### UT 测试
@@ -193,8 +194,9 @@ bash build.sh -u --ophost --opapi --opkernel --ops=reduce_std_with_mean --experi
 #### ST 测试（ATK）
 
 ```bash
-source /usr/local/Ascend/cann-8.5.1/set_env.sh
-source /usr/local/Ascend/cann-8.5.1/vendors/custom_math/bin/set_env.bash
+export ASCEND_HOME_PATH=${ASCEND_HOME_PATH:-/usr/local/Ascend/cann}
+source ${ASCEND_HOME_PATH}/set_env.sh
+source ${ASCEND_HOME_PATH}/vendors/custom_math/bin/set_env.bash
 
 # StdMeanCorrection ATK
 atk aclnn --task accuracy --devices 0 \
