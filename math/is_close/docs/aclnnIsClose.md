@@ -265,6 +265,9 @@ aclnnStatus aclnnIsClose(
 
 - 确定性计算：
   - aclnnIsClose默认确定性实现。
+<!-- npu="A3,910b" id8 -->
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当self或other为INT32或INT64且绝对值大于或等于$2^{24}$时，即使`rtol=0`且`atol=0`，接口也不保证精确区分不同整数。对精度敏感场景，建议在CPU侧完成比较。
+<!-- end id8 -->
 
 ## 调用示例
 

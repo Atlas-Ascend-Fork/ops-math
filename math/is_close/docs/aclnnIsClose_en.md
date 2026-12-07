@@ -265,6 +265,9 @@ aclnnStatus aclnnIsClose(
 
 - Deterministic computation:
   - aclnnIsClose defaults to a deterministic implementation.
+<!-- npu="A3,910b" id8 -->
+- <term>Atlas A2 series products</term> and <term>Atlas A3 series products</term>: When self or other is INT32 or INT64 and its absolute value is greater than or equal to $2^{24}$, the API does not guarantee exact distinction between different integers even when `rtol=0` and `atol=0`. For precision-sensitive scenarios, perform the comparison on the CPU.
+<!-- end id8 -->
 
 ## Example
 
