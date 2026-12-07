@@ -25,7 +25,7 @@
 
 ## Function
 
-- Description: Generates values from start to end at the interval of step and returns a 1-dimensional tensor of size $\lfloor\frac{end-start}{step}\rfloor+1$ (when out is INT32 or INT64, start, end, and step in the formula are the values converted to the data type of out). The stride step is the interval between two adjacent values in the tensor.
+- Description: Generates values from start to end at the interval of step and writes the sequence into out, which must have at least 1 dimension. The sequence length is $\lfloor\frac{end-start}{step}\rfloor+1$ (when out is INT32 or INT64, start, end, and step in the formula are the values converted to the data type of out). The stride step is the interval between two adjacent values in the tensor.
 
 - Formula:
 
@@ -118,7 +118,7 @@ aclnnStatus aclnnRange(
       <td>-</td>
       <td>FLOAT16, FLOAT, DOUBLE, BFLOAT16, INT32, INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>At least 1 dimension</td>
       <td>-</td>
     </tr>
     <tr>
