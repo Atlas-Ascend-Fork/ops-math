@@ -15,7 +15,7 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: extracts the sign bits of floating-point numbers and packs them into uint8 bytes. The sign bits of every 8 floating-point numbers (0 indicates non-negative, and 1 indicates negative) are packed into 1 uint8 byte, where the sign bit of the 1st floating-point number corresponds to bit7 and that of the 8th corresponds to bit0. It is mainly used in the 1-bit Adam optimizer scenario to compress and store sign information.
+- Operator function: extracts the sign bits of floating-point numbers and packs them into uint8 bytes. The sign bits of every 8 floating-point numbers (0 indicates non-negative, and 1 indicates negative) are packed into 1 uint8 byte, where the sign bit of the 1st floating-point number corresponds to bit7 and that of the 8th corresponds to bit0 (only Ascend 950PR&950DT products). It is mainly used in the 1-bit Adam optimizer scenario to compress and store sign information.
 - Computation formula:
 
 $$

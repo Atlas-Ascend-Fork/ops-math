@@ -25,11 +25,19 @@
 
 ## Function
 
-Packs 1-bit Adam of the FLOAT16 or FLOAT32 data type into UINT8.
+Packs 1-bit Adam of the FLOAT16 or FLOAT32 data type into UINT8. The sign bit packing rules vary by product as follows:
+
+**Ascend 950PR&950DT products**:
 
 - The sign bits of every eight input elements are packed into one `UINT8` byte, most significant bit first (MSB-first). The first element in each group maps to `bit7` and the eighth to `bit0`.
 - If the final group contains fewer than eight elements, the remaining bits are set to `1`.
 - Positive infinity (`+Inf`) is encoded as `0`, and negative infinity (`-Inf`) as `1`.
+
+**Atlas A2/A3 products**:
+
+- The sign bits of every eight input elements are packed into one `UINT8` byte, least significant bit first (LSB-first). The first element in each group maps to `bit0` and the eighth to `bit7`.
+- Non-negative values (`x >= 0`, including `+0`/`-0`/`+Inf`) are encoded as `1`, and negative values (`x < 0`, including `-Inf`) as `0`.
+- If the final group contains fewer than eight elements, the remaining bits are set to `0`.
 
 ## Function Prototype
 
