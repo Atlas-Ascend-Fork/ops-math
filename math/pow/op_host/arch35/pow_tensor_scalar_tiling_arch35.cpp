@@ -13,11 +13,14 @@
  * \brief
  */
 
+#include <string>
 #include "pow_tiling_arch35.h"
+#include "graph/utils/type_utils.h"
 #include "tiling/math/power_tiling.h"
 #include "op_host/math_tiling_templates_registry.h"
 
 namespace optiling {
+static constexpr uint64_t OP_KEY_INVALID = 0;
 constexpr int64_t BUFFER_ALIGN = 512;
 constexpr uint64_t ASCENDC_API_TENSOR_SCALAR_FLOAT16_PATTERN = 1001;
 constexpr uint64_t ASCENDC_API_TENSOR_SCALAR_BFLOAT16_PATTERN = 2001;
@@ -38,23 +41,27 @@ bool PowTensorScalarTiling::IsCapable()
     return expSize == 1;
 }
 
-uint64_t PowTensorScalarTiling::GetTilingKey() const
+void PowTensorScalarTiling::SetOpKey()
 {
-    if (params_.baseDtype == ge::DT_FLOAT) {
-        return ASCENDC_API_TENSOR_SCALAR_FLOAT32_PATTERN;
-    } else if (params_.baseDtype == ge::DT_BF16) {
-        return ASCENDC_API_TENSOR_SCALAR_BFLOAT16_PATTERN;
-    } else if (params_.baseDtype == ge::DT_UINT8) {
-        return ASCENDC_API_TENSOR_SCALAR_UINT8_PATTERN;
-    } else if (params_.baseDtype == ge::DT_INT8) {
-        return ASCENDC_API_TENSOR_SCALAR_INT8_PATTERN;
-    } else if (params_.baseDtype == ge::DT_INT16) {
-        return ASCENDC_API_TENSOR_SCALAR_INT16_PATTERN;
-    } else if (params_.baseDtype == ge::DT_INT32) {
-        return ASCENDC_API_TENSOR_SCALAR_INT32_PATTERN;
-    }
-    return ASCENDC_API_TENSOR_SCALAR_FLOAT16_PATTERN;
+    opKeys[{ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT16}] = ASCENDC_API_TENSOR_SCALAR_FLOAT16_PATTERN;
+    opKeys[{ge::DT_BF16, ge::DT_BF16, ge::DT_BF16}] = ASCENDC_API_TENSOR_SCALAR_BFLOAT16_PATTERN;
+    opKeys[{ge::DT_FLOAT, ge::DT_FLOAT, ge::DT_FLOAT}] = ASCENDC_API_TENSOR_SCALAR_FLOAT32_PATTERN;
+    opKeys[{ge::DT_UINT8, ge::DT_UINT8, ge::DT_UINT8}] = ASCENDC_API_TENSOR_SCALAR_UINT8_PATTERN;
+    opKeys[{ge::DT_INT8, ge::DT_INT8, ge::DT_INT8}] = ASCENDC_API_TENSOR_SCALAR_INT8_PATTERN;
+    opKeys[{ge::DT_INT16, ge::DT_INT16, ge::DT_INT16}] = ASCENDC_API_TENSOR_SCALAR_INT16_PATTERN;
+    opKeys[{ge::DT_INT32, ge::DT_INT32, ge::DT_INT32}] = ASCENDC_API_TENSOR_SCALAR_INT32_PATTERN;
 }
+
+uint64_t PowTensorScalarTiling::GetOpKey(ge::DataType inputXDtype, ge::DataType inputYDtype, ge::DataType outputZDtype)
+{
+    std::tuple<ge::DataType, ge::DataType, ge::DataType> condition = {inputXDtype, inputYDtype, outputZDtype};
+    if (opKeys.find(condition) != opKeys.end()) {
+        return opKeys[condition];
+    }
+    return OP_KEY_INVALID;
+}
+
+uint64_t PowTensorScalarTiling::GetTilingKey() const { return opKey_; }
 
 int64_t PowTensorScalarTiling::GetUbFactor(int64_t dim0, int64_t oriUbFactor) const
 {
@@ -74,6 +81,19 @@ int64_t PowTensorScalarTiling::GetUbFactor(int64_t dim0, int64_t oriUbFactor) co
 
 ge::graphStatus PowTensorScalarTiling::DoOpTiling()
 {
+    SetOpKey();
+    opKey_ = GetOpKey(params_.baseDtype, params_.expDtype, params_.powDtype);
+    if (opKey_ == OP_KEY_INVALID) {
+        std::string dtypeMsg = ge::TypeUtils::DataTypeToSerialString(params_.baseDtype) + ", " +
+                               ge::TypeUtils::DataTypeToSerialString(params_.expDtype) + " and " +
+                               ge::TypeUtils::DataTypeToSerialString(params_.powDtype);
+        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(
+            context_->GetNodeName(), "x1, x2 and y", dtypeMsg.c_str(),
+            "The dtypes of x1, x2 and y must be the same and belong to float16, bfloat16, float32, "
+            "uint8, int8, int16 or int32");
+        return ge::GRAPH_FAILED;
+    }
+
     // compute graph node max value 5
     int64_t graphNode = 5;
     uint32_t powsApiNode;
