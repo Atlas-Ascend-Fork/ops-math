@@ -91,9 +91,11 @@ ge::graphStatus AmpUpdateScaleTiling::Init()
                 return ge::GRAPH_FAILED);
     growthInterval = static_cast<int32_t>(growthIntervalRaw);
 
-    // 校验输入 tensor 的 shape 均为标量 [1]
+    // 校验输入、输出 tensor 的 shape 均为标量 [1]
     constexpr int kInputNum = 3;
     const char* kInputNames[kInputNum] = {"currentScale", "growthTracker", "foundInf"};
+    constexpr int kOutputNum = 2;
+    const char* kOutputNames[kOutputNum] = {"updatedScale", "updatedGrowthTracker"};
     constexpr int64_t kScalarDimNum = 1;
     for (int i = 0; i < kInputNum; i++) {
         auto inputShape = TilingContext->GetInputShape(i);
@@ -111,6 +113,24 @@ ge::graphStatus AmpUpdateScaleTiling::Init()
                     OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(TilingContext->GetNodeName(), kInputNames[i],
                                                               std::to_string(shapeSize).c_str(),
                                                               "The shape of input must be scalar [1]"),
+                    return ge::GRAPH_FAILED);
+    }
+    for (int i = 0; i < kOutputNum; i++) {
+        auto outputShape = TilingContext->GetOutputShape(i);
+        if (outputShape == nullptr) {
+            OP_LOGE_WITH_INVALID_INPUT(TilingContext->GetNodeName(), kOutputNames[i]);
+            return ge::GRAPH_FAILED;
+        }
+        auto storageShape = EnsureNotScalar(outputShape->GetStorageShape());
+        OP_CHECK_IF(storageShape.GetDimNum() != kScalarDimNum,
+                    OP_LOGE_FOR_INVALID_SHAPEDIM(TilingContext->GetNodeName(), kOutputNames[i],
+                                                 std::to_string(storageShape.GetDimNum()).c_str(), "scalar [1]"),
+                    return ge::GRAPH_FAILED);
+        int64_t shapeSize = storageShape.GetShapeSize();
+        OP_CHECK_IF(shapeSize != 1,
+                    OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(TilingContext->GetNodeName(), kOutputNames[i],
+                                                              std::to_string(shapeSize).c_str(),
+                                                              "The shape of output must be scalar [1]"),
                     return ge::GRAPH_FAILED);
     }
     return ge::GRAPH_SUCCESS;

@@ -58,8 +58,8 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* out)
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 {
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    // 当前level2接口仅支持910D
-    OP_CHECK(IsRegBase(),
+    // level2接口支持950系列(regbase)及Atlas A2/A3
+    OP_CHECK(socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 || IsRegBase(),
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "not implemented for %s", op::ToString(socVersion).GetString()),
              return false);
 

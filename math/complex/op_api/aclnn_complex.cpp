@@ -139,16 +139,18 @@ aclnnStatus aclnnComplexGetWorkspaceSize(const aclTensor* real, const aclTensor*
     // 检查三个入参参数是否为空指针
     CHECK_RET(CheckNotNull(real, imag, out), ACLNN_ERR_PARAM_NULLPTR);
 
+    // 固定写法，参数检查
+    // 注意：参数检查需在空 tensor 早退之前执行，否则 dtype/out 形状/rank 等校验会被跳过，
+    // 导致非法入参（含空 tensor）静默返回成功。
+    auto ret = CheckParams(real, imag, out);
+    CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
     // 空tensor处理
     if (real->IsEmpty() || imag->IsEmpty()) {
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
     }
-
-    // 固定写法，参数检查
-    auto ret = CheckParams(real, imag, out);
-    CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     // 固定写法，将输入real转换成连续的tensor
     auto realContiguous = l0op::Contiguous(real, uniqueExecutor.get());

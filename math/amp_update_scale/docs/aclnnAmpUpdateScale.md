@@ -226,7 +226,7 @@ aclnnStatus aclnnAmpUpdateScale(
     <tr>
       <td rowspan="2">ACLNN_ERR_INNER_TILING_ERROR</td>
       <td rowspan="2">561002</td>
-      <td>输入currentScale、growthTracker、foundInf的shape不是标量[1]。</td>
+      <td>输入currentScale、growthTracker、foundInf或输出updatedScale、updatedGrowthTracker的shape不是标量[1]。</td>
     </tr>
     <tr>
       <td>growthInterval超出取值范围[1, 2147483647]。</td>

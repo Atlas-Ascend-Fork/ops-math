@@ -103,3 +103,53 @@ TEST_F(AmpUpdateScaleTilingTest, amp_update_scale_bf16_basic)
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
+
+// 输出 shape 非标量 [1] 时，应与输入侧一致地被拒绝
+TEST_F(AmpUpdateScaleTilingTest, amp_update_scale_output_scale_not_scalar)
+{
+    AmpUpdateScaleCompileInfo compileInfo;
+
+    gert::TilingContextPara tilingContextPara("AmpUpdateScale",
+                                              {
+                                                  {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                  {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{2}, {2}}, ge::DT_FLOAT, ge::FORMAT_ND}, // updatedScale shape=[2]
+                                                  {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"growth_factor", Ops::Math::AnyValue::CreateFrom<float>(2.0f)},
+                                                  {"backoff_factor", Ops::Math::AnyValue::CreateFrom<float>(0.5f)},
+                                                  {"growth_interval", Ops::Math::AnyValue::CreateFrom<int64_t>(5)},
+                                              },
+                                              &compileInfo, 40, 196608, 4096);
+
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, std::vector<size_t>{0});
+}
+
+TEST_F(AmpUpdateScaleTilingTest, amp_update_scale_output_tracker_not_scalar)
+{
+    AmpUpdateScaleCompileInfo compileInfo;
+
+    gert::TilingContextPara tilingContextPara(
+        "AmpUpdateScale",
+        {
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND}, // updatedGrowthTracker shape=[2]
+        },
+        {
+            {"growth_factor", Ops::Math::AnyValue::CreateFrom<float>(2.0f)},
+            {"backoff_factor", Ops::Math::AnyValue::CreateFrom<float>(0.5f)},
+            {"growth_interval", Ops::Math::AnyValue::CreateFrom<int64_t>(5)},
+        },
+        &compileInfo, 40, 196608, 4096);
+
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, std::vector<size_t>{0});
+}

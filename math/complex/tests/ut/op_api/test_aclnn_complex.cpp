@@ -81,9 +81,54 @@ TEST_F(complex_test, ascend910B2_case_empty_tensors)
 {
     auto self_tensor_desc = TensorDesc({3, 0}, ACL_FLOAT, ACL_FORMAT_ND);
     auto other_tensor_desc = TensorDesc({3, 0}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto out_tensor_desc = TensorDesc(self_tensor_desc);
+    auto out_tensor_desc = TensorDesc({3, 0}, ACL_COMPLEX64, ACL_FORMAT_ND);
     auto ut = OP_API_UT(aclnnComplex, INPUT(self_tensor_desc, other_tensor_desc), OUTPUT(out_tensor_desc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// 空 tensor 也必须在早退前完成 dtype/形状/rank 校验，非法入参应返回 ACLNN_ERR_PARAM_INVALID
+TEST_F(complex_test, ascend910B2_case_empty_out_shape_mismatch)
+{
+    auto tensor_real = TensorDesc({0, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor_imag = TensorDesc({0, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor_out = TensorDesc({2, 4}, ACL_COMPLEX64, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnComplex, INPUT(tensor_real, tensor_imag), OUTPUT(tensor_out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(complex_test, ascend910B2_case_empty_dtype_pair_invalid)
+{
+    auto tensor_real = TensorDesc({0, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor_imag = TensorDesc({0, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor_out = TensorDesc({0, 4}, ACL_COMPLEX32, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnComplex, INPUT(tensor_real, tensor_imag), OUTPUT(tensor_out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(complex_test, ascend910B2_case_empty_rank_too_large)
+{
+    auto tensor_real = TensorDesc({0, 1, 1, 1, 1, 1, 1, 1, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor_imag = TensorDesc({0, 1, 1, 1, 1, 1, 1, 1, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor_out = TensorDesc({0, 1, 1, 1, 1, 1, 1, 1, 4}, ACL_COMPLEX64, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnComplex, INPUT(tensor_real, tensor_imag), OUTPUT(tensor_out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(complex_test, ascend910B2_case_empty_broadcast_incompatible)
+{
+    auto tensor_real = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor_imag = TensorDesc({0, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor_out = TensorDesc({2, 4}, ACL_COMPLEX64, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnComplex, INPUT(tensor_real, tensor_imag), OUTPUT(tensor_out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }

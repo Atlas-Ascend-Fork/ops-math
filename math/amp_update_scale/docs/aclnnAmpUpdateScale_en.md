@@ -228,7 +228,7 @@ aclnnStatus aclnnAmpUpdateScale(
     <tr>
       <td rowspan="2">ACLNN_ERR_INNER_TILING_ERROR</td>
       <td rowspan="2">561002</td>
-      <td>Shapes of currentScale, growthTracker, and foundInf are not scalar [1].</td>
+      <td>Shapes of currentScale, growthTracker, foundInf, updatedScale, or updatedGrowthTracker are not scalar [1].</td>
     </tr>
     <tr>
       <td>growthInterval is out of the range [1, 2147483647].</td>

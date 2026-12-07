@@ -28,10 +28,7 @@ protected:
         cout << "l2_square_test SetUp" << endl;
     }
 
-    static void TearDownTestCase()
-    {
-        cout << "l2_square_test TearDown" << endl;
-    }
+    static void TearDownTestCase() { cout << "l2_square_test TearDown" << endl; }
 };
 
 // test nullptr
@@ -252,6 +249,114 @@ TEST_F(l2_square_test, ascend950_case_shape_8D)
 {
     auto self = TensorDesc({2, 2, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
     auto out = TensorDesc({2, 2, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+class l2_square_910b_test : public testing::Test {
+protected:
+    void SetUp() override { op::SetPlatformSocVersion(op::SocVersion::ASCEND910B); }
+
+    void TearDown() override
+    {
+        // 还原为默认平台，避免平台设置泄漏到后续用例
+        op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    }
+};
+
+// A2 平台：空指针仍应返回 161001，证明校验链本身是活的（阴性对照）
+TEST_F(l2_square_910b_test, ascend910b_case_nullptr)
+{
+    auto self = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSquare, INPUT(nullptr), OUTPUT(out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+
+    auto ut1 = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(nullptr));
+    aclRet = ut1.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+}
+
+// A2 平台：5 个声明支持的 dtype 均应通过参数校验
+TEST_F(l2_square_910b_test, ascend910b_case_dtype_float)
+{
+    auto self = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto out = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_square_910b_test, ascend910b_case_dtype_float16)
+{
+    auto self = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto out = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_square_910b_test, ascend910b_case_dtype_bfloat16)
+{
+    auto self = TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto out = TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_square_910b_test, ascend910b_case_dtype_int32)
+{
+    auto self = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto out = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_square_910b_test, ascend910b_case_dtype_int64)
+{
+    auto self = TensorDesc({2, 3}, ACL_INT64, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto out = TensorDesc({2, 3}, ACL_INT64, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// A2 平台：真正非法的 dtype(INT8) 仍须被拒，确认放行平台后 dtype 校验依然生效
+TEST_F(l2_square_910b_test, ascend910b_case_dtype_invalid_int8)
+{
+    auto self = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(out));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// A3 平台：合法 dtype 也应通过参数校验
+TEST_F(l2_square_910b_test, ascend910_93_case_dtype_float)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910_93);
+    auto self = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto out = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(out));
     uint64_t workspace_size = 0;
