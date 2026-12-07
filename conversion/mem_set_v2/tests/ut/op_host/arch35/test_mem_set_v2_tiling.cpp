@@ -23,15 +23,9 @@ using namespace std;
 
 class MemSetV2Tiling : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "MemSetV2Tiling SetUp" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "MemSetV2Tiling SetUp" << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout << "MemSetV2Tiling TearDown" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "MemSetV2Tiling TearDown" << std::endl; }
 };
 struct MemSetV2CompileInfo {
     uint32_t coreNum = 0;
@@ -47,10 +41,8 @@ TEST_F(MemSetV2Tiling, test_tiling_float_case)
             {{{1500, 512, 1}, {1500, 512, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
             {{{1500, 1, 128}, {1500, 1, 128}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
-        {
-            {{{1500, 512, 128}, {1500, 512, 128}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{{1500, 512, 128}, {1500, 512, 128}}, ge::DT_FLOAT, ge::FORMAT_ND}
-        },
+        {{{{1500, 512, 128}, {1500, 512, 128}}, ge::DT_FLOAT, ge::FORMAT_ND},
+         {{{1500, 512, 128}, {1500, 512, 128}}, ge::DT_FLOAT, ge::FORMAT_ND}},
         {gert::TilingContextPara::OpAttr("values_int", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
          gert::TilingContextPara::OpAttr("values_float", Ops::Math::AnyValue::CreateFrom<float>(0.0f))},
         &compileInfo);
