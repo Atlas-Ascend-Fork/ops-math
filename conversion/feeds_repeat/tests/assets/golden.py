@@ -107,6 +107,15 @@ class _TorchFeedsRepeat:
         repeat_t = feeds_repeat_times.to(torch.int64).reshape(-1)
         repeat_list = [max(0, repeat_t[i].item()) for i in range(feeds.shape[0])]
 
+        # 大倍率截断场景按 output_feeds_size 预算截断后再展开，完整展开的中间张量会打爆加速设备显存
+        budget = self.output_feeds_size
+        clamped = []
+        for r in repeat_list:
+            take = min(r, budget)
+            clamped.append(take)
+            budget -= take
+        repeat_list = clamped
+
         if sum(repeat_list) == 0:
             repeated = feeds.new_empty((0,) + tuple(feeds.shape[1:]))
         else:
