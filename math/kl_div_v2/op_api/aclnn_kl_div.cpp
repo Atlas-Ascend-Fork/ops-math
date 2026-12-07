@@ -189,6 +189,12 @@ aclnnStatus aclnnKlDivGetWorkspaceSize(const aclTensor* self, const aclTensor* t
 
     CheckFormat(self, target);
 
+    if (reduction == None) {
+        op::Shape expectedShape;
+        OP_CHECK_BROADCAST_AND_INFER_SHAPE(self, target, expectedShape, return ACLNN_ERR_PARAM_INVALID);
+        OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(out, expectedShape, return ACLNN_ERR_PARAM_INVALID);
+    }
+
     if (self->IsEmpty() || target->IsEmpty()) {
         // 根据实际支持情况补充
         if (reduction == Mean) {
