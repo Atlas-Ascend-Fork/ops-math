@@ -32,16 +32,17 @@ The purpose of this phase is to **quickly experience the standard project proces
 
 - Non-CANNLab cloud development environment:
 
-  Based on the source code and CANN version compatibility in the [release repository](https://gitcode.com/cann/release-management), run the following command to download the source code. \$\{tag\_version\} Replace with the target branch tag, for example, 9.0.0.
+  Based on the source code and CANN version compatibility in the [release repository](https://gitcode.com/cann/release-management), run the following command to download the source code. \$\{tag\_version\} Replace with a published repository tag, for example, v9.0.0.
 
   ```bash
   git clone -b ${tag_version} https://gitcode.com/cann/ops-math.git && cd ops-math
   ```
 
-> Note: To switch the source code branch version, refer to the following instructions.
+> Note: To switch the source code version, follow these steps.
 >
-> 1. Run `git branch` in the source code directory to query the current source code version.
-> 2. Run `git checkout ${tag_version}` in the source code directory to switch to the target branch source code. Ensure that the source code and CANN version compatibility is met. If the branch source code has been cloned locally, run `git pull` to pull the latest source code.
+> 1. Run `git branch --show-current` to check the current branch, or `git describe --tags --exact-match` to identify the checked-out tag.
+> 2. To switch tags, run `git fetch --tags origin` and then `git checkout ${tag_version}`. Checking out a tag leaves HEAD detached, so `git pull` cannot update a branch. Use a tag compatible with your CANN version.
+> 3. To update a branch already cloned locally, first switch to it with `git switch <branch-name>`, then run `git pull --ff-only`.
 
 ### 2. Build the AddExample Operator
 
