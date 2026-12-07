@@ -38,15 +38,16 @@ extern "C" {
  * ```
  *
  * @param [in] self: 待进行triu计算的入参。npu device侧的aclTensor，
- * 数据类型支持DOUBLE,FLOAT,FLOAT16,BFLOAT16(仅910B),INT16,INT32,INT64,INT8,UINT16,UINT32,UINT64,UINT8,BOOL。
+ * 数据类型支持DOUBLE,FLOAT,FLOAT16,INT16,INT32,INT64,INT8,UINT16,UINT32,UINT64,UINT8,BOOL,BFLOAT16,COMPLEX32,COMPLEX64。
+ * COMPLEX32、COMPLEX64仅支持Ascend 950PR&950DT系列产品；Atlas推理系列产品、Atlas训练系列产品不支持BFLOAT16。
  * 支持非连续的Tensor，数据格式支持ND。
  * @param [in] diagonal: 主对角线的偏移量，数据类型支持INT。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。
  */
-ACLNN_API aclnnStatus aclnnTriuGetWorkspaceSize(
-    const aclTensor* self, int64_t diagonal, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor);
+ACLNN_API aclnnStatus aclnnTriuGetWorkspaceSize(const aclTensor* self, int64_t diagonal, aclTensor* out,
+                                                uint64_t* workspaceSize, aclOpExecutor** executor);
 
 /**
  * @brief aclnnTriu的第二段接口，用于执行计算。
@@ -62,15 +63,16 @@ ACLNN_API aclnnStatus aclnnTriu(void* workspace, uint64_t workspaceSize, aclOpEx
  * @brief aclnnInplaceTriu的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnn_math
  * @param [in] selfRef: npu device侧的aclTensor，
- * 数据类型支持DOUBLE,FLOAT,FLOAT16,BFLOAT16(仅910B),INT16,INT32,INT64,INT8,UINT16,UINT32,UINT64,UINT8,BOOL。
+ * 数据类型支持DOUBLE,FLOAT,FLOAT16,INT16,INT32,INT64,INT8,UINT16,UINT32,UINT64,UINT8,BOOL,BFLOAT16,COMPLEX32,COMPLEX64。
+ * COMPLEX32、COMPLEX64仅支持Ascend 950PR&950DT系列产品；Atlas推理系列产品、Atlas训练系列产品不支持BFLOAT16。
  * 支持非连续的Tensor，数据格式支持ND
  * @param [in] diagonal: 主对角线的偏移量，数据类型支持INT。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。
  */
-ACLNN_API aclnnStatus aclnnInplaceTriuGetWorkspaceSize(
-    aclTensor* selfRef, int64_t diagonal, uint64_t* workspaceSize, aclOpExecutor** executor);
+ACLNN_API aclnnStatus aclnnInplaceTriuGetWorkspaceSize(aclTensor* selfRef, int64_t diagonal, uint64_t* workspaceSize,
+                                                       aclOpExecutor** executor);
 
 /**
  * @brief aclnnInplaceTriu的第二段接口，用于执行计算。
@@ -80,8 +82,8 @@ ACLNN_API aclnnStatus aclnnInplaceTriuGetWorkspaceSize(
  * @param [in] stream: acl stream流。
  * @return aclnnStatus: 返回状态码。
  */
-ACLNN_API aclnnStatus
-aclnnInplaceTriu(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
+ACLNN_API aclnnStatus aclnnInplaceTriu(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
+                                       aclrtStream stream);
 
 #ifdef __cplusplus
 }

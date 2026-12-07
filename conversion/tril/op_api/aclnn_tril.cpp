@@ -122,13 +122,9 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclTensor* out)
     return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnTrilGetWorkspaceSize(const aclTensor* self, int64_t diagonal, aclTensor* out, uint64_t* workspaceSize,
-                                      aclOpExecutor** executor)
+static aclnnStatus DoTrilGetWorkspaceSize(const aclTensor* self, int64_t diagonal, aclTensor* out,
+                                          uint64_t* workspaceSize, aclOpExecutor** executor)
 {
-    OP_CHECK_COMM_INPUT(workspaceSize, executor);
-
-    L2_DFX_PHASE_1(aclnnTril, DFX_IN(self, diagonal), DFX_OUT(out));
-
     // 固定写法，参数检查
     auto ret = CheckParams(self, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
@@ -161,13 +157,24 @@ aclnnStatus aclnnTrilGetWorkspaceSize(const aclTensor* self, int64_t diagonal, a
     return ACLNN_SUCCESS;
 }
 
+aclnnStatus aclnnTrilGetWorkspaceSize(const aclTensor* self, int64_t diagonal, aclTensor* out, uint64_t* workspaceSize,
+                                      aclOpExecutor** executor)
+{
+    OP_CHECK_COMM_INPUT(workspaceSize, executor);
+
+    L2_DFX_PHASE_1(aclnnTril, DFX_IN(self, diagonal), DFX_OUT(out));
+    return DoTrilGetWorkspaceSize(self, diagonal, out, workspaceSize, executor);
+}
+
 aclnnStatus aclnnInplaceTrilGetWorkspaceSize(const aclTensor* selfRef, int64_t diagonal, uint64_t* workspaceSize,
                                              aclOpExecutor** executor)
 {
     OP_CHECK_COMM_INPUT(workspaceSize, executor);
 
+    L2_DFX_PHASE_1(aclnnInplaceTril, DFX_IN(selfRef, diagonal), DFX_OUT(selfRef));
+    OP_CHECK_NULL(selfRef, return ACLNN_ERR_PARAM_NULLPTR);
     auto out = const_cast<aclTensor*>(selfRef);
-    return aclnnTrilGetWorkspaceSize(selfRef, diagonal, out, workspaceSize, executor);
+    return DoTrilGetWorkspaceSize(selfRef, diagonal, out, workspaceSize, executor);
 }
 
 aclnnStatus aclnnTril(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, const aclrtStream stream)
