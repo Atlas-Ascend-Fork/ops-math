@@ -124,10 +124,14 @@ static bool CheckDimValid(const aclTensor* self, const aclIntArray* dim)
 static void StdInferShape(const op::Shape& selfShape, const aclIntArray* dim, bool keepDim, op::Shape& reduceShape)
 {
     bitset<MAX_MASK_LEN> dimMask = bitset<MAX_MASK_LEN>();
-    for (size_t i = 0; i < dim->Size(); i++) {
-        int64_t index = GetPosDimWithStd(dim->operator[](i), selfShape.GetDimNum());
-        // 前序已检查， 此处如果dim不会重复
-        dimMask.set(index);
+    if (dim == nullptr || dim->Size() == 0) {
+        dimMask.set();
+    } else {
+        for (size_t i = 0; i < dim->Size(); i++) {
+            int64_t index = GetPosDimWithStd(dim->operator[](i), selfShape.GetDimNum());
+            // 前序已检查， 此处如果dim不会重复
+            dimMask.set(index);
+        }
     }
 
     for (size_t i = 0; i < selfShape.GetDimNum(); i++) {
@@ -142,10 +146,6 @@ static bool CheckShape(const aclTensor* self, const aclIntArray* dim, const bool
 {
     OP_CHECK_MAX_DIM(self, MAX_SUPPORT_DIMS_NUMS, return false);
     OP_CHECK_MAX_DIM(out, MAX_SUPPORT_DIMS_NUMS, return false);
-    // dim可以为空指针
-    if (dim == nullptr || dim->Size() == 0) {
-        return true;
-    }
     op::Shape reduceShape;
     StdInferShape(self->GetViewShape(), dim, keepDim, reduceShape);
 

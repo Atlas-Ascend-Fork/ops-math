@@ -628,6 +628,37 @@ TEST_F(l2_std_test, abnormal_shape_not_match_keepdim_true)
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
+// CheckShape_4: dim为nullptr(全归约)时out shape不匹配也应返回错误
+TEST_F(l2_std_test, abnormal_shape_not_match_dim_nullptr)
+{
+    auto selfDesc = TensorDesc({4, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
+    int64_t correction = 1;
+    bool keepdim = false;
+    auto outDesc = TensorDesc({1}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnStd, INPUT(selfDesc, nullptr, correction, keepdim), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// CheckShape_5: dim为空数组(全归约)时out shape不匹配也应返回错误
+TEST_F(l2_std_test, abnormal_shape_not_match_empty_dim)
+{
+    auto selfDesc = TensorDesc({4, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto dimDesc = IntArrayDesc(vector<int64_t>{});
+    int64_t correction = 1;
+    bool keepdim = false;
+    auto outDesc = TensorDesc({1}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnStd, INPUT(selfDesc, dimDesc, correction, keepdim), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
 // dim为负数场景
 TEST_F(l2_std_test, normal_neg_dim_valid)
 {
