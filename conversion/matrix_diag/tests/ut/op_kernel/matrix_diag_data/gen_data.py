@@ -13,12 +13,10 @@
 import sys
 import os
 import numpy as np
-import re
-import tensorflow as tf
 
 
 def parse_str_to_shape_list(shape_str):
-    shape_str = shape_str.strip('(').strip(')')
+    shape_str = shape_str.strip("(").strip(")")
     shape_list = [int(x) for x in shape_str.split(",")]
     return np.array(shape_list)
 
@@ -35,18 +33,19 @@ def gen_data_and_golden(shape_str, d_type="uint8"):
         "float32": np.int32,
         "int32": np.int32,
         "uint64": np.int64,
-        "int64": np.int64
-        "complex64": np.int64
+        "int64": np.int64,
+        "complex64": np.int64,
     }
     np_type = d_type_dict[d_type]
     shape = parse_str_to_shape_list(shape_str)
     size = np.prod(shape)
     tmp_input = np.random.randint(low=2, high=11, size=size).astype(np_type)
     tmp_input = tmp_input.reshape(shape)
-    tmp_golden = tf.matrix_diag(tmp_input).numpy()
+    # 使用 NumPy 按最后一维生成批处理对角矩阵，兼容 TF2 环境
+    tmp_golden = np.apply_along_axis(np.diag, -1, tmp_input)
 
-    tmp_input.astype(np_type).tofile(f"{d_type}_input_t_is_finite.bin")
-    tmp_golden.astype(bool).tofile(f"{d_type}_golden_t_is_finite.bin")
+    tmp_input.astype(np_type).tofile(f"{d_type}_input_t_matrix_diag.bin")
+    tmp_golden.astype(np_type).tofile(f"{d_type}_golden_t_matrix_diag.bin")
 
 
 if __name__ == "__main__":
@@ -56,6 +55,3 @@ if __name__ == "__main__":
     # 清理bin文件
     os.system("rm -rf *.bin")
     gen_data_and_golden(sys.argv[1], sys.argv[2])
-
-
-
