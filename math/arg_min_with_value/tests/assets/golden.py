@@ -36,4 +36,8 @@ def arg_min_with_value_golden(
     axis = dimension % len(x.shape)
     indices = np.argmin(x, axis=axis).astype(indice_dtype, copy=False)
     values = np.take_along_axis(x_bak, np.expand_dims(indices, axis=axis), axis=axis)
+    if keep_dims:
+        indices = np.expand_dims(indices, axis=axis)
+    else:
+        values = np.squeeze(values, axis=axis)
     return indices, values
