@@ -27,7 +27,7 @@
 - 计算公式：
 
     $$
-    out_i = \frac{input_i}{other}
+    out_i = \frac{self_i}{other}
     $$
 
 - 说明：当涉及Complex运算时，且分母的模为0时，仍然采用通用的复数计算公式，不做特殊处理，此处表现和CPU/GPU存在差异。
@@ -101,7 +101,7 @@ aclnnStatus aclnnInplaceDivs(
     <tr>
       <td>self</td>
       <td>输入</td>
-      <td>公式中的输入input。</td>
+      <td>公式中的输入self。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>

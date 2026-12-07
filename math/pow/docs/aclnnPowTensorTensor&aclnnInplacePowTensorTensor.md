@@ -23,12 +23,12 @@
 
 ## 功能说明
 
-- 接口功能：exponent每个元素作为input对应元素的幂完成计算。
+- 接口功能：以self各元素为底数，以exponent对应元素为指数，计算幂。
 
 - 计算公式：
 
   $$
-  out_i = x_i^{exponent_i}
+  out_i = self_i^{exponent_i}
   $$
 
 - 算子约束：INT32整型计算在如下范围以外的场景，会出现超时。
@@ -107,7 +107,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>公式中的x，pow运算的底数。</td>
+      <td>公式中的self，pow运算的底数。</td>
       <td>self和exponent数据类型不支持同时为BOOL，shape需要与exponent满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、BOOL、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
@@ -282,7 +282,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>公式中的x和out，pow运算的底数，计算结果写回此Tensor。</td>
+      <td>公式中的self和out，pow运算的底数，计算结果写回此Tensor。</td>
       <td>数据类型是self与exponent推导之后可转换的数据类型，shape需要与exponent满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、INT16、BFLOAT16</td>
       <td>ND</td>

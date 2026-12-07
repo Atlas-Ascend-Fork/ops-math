@@ -27,7 +27,7 @@
 - 计算公式：
 
 $$
-out_i = \frac{input_i}{other}
+out_i = \frac{self_i}{other}
 $$
 
 ## 函数原型
@@ -103,7 +103,7 @@ aclnnStatus aclnnInplaceDivMods(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>表示被除数，公式中的输入input。</td>
+      <td>表示被除数，公式中的输入self。</td>
       <td>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">TensorScalar互推导关系</a>）。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
@@ -291,7 +291,7 @@ aclnnStatus aclnnInplaceDivMods(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>表示被除数和商，公式中的输入input和out。</td>
+      <td>表示被除数和商，公式中的输入self和out。</td>
       <td>数据类型需要是selfRef与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">TensorScalar互推导关系</a>）。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>

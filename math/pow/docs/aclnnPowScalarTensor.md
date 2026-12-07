@@ -249,10 +249,10 @@ aclnnStatus aclnnPowScalarTensor(
 #include "acl/acl.h"
 #include "aclnnop/aclnn_pow.h"
 
-#define CHECK_RET(cond, return_exponentr) \
+#define CHECK_RET(cond, return_expr) \
   do {                               \
     if (!(cond)) {                   \
-      return_exponentr;                   \
+      return_expr;                   \
     }                                \
   } while (0)
 

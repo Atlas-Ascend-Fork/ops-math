@@ -326,7 +326,7 @@
         <ul>
           <li>支持空Tensor。</li>
           <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的数据类型可以转换为selfRef的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>selfRef与tensor1和tensor2 broadcast之后的tensor的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>selfRef与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，且selfRef的shape需要与selfRef、tensor1、tensor2 broadcast之后的shape一致。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64
@@ -503,6 +503,8 @@
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
+**aclnnAddcdiv示例代码：**
+
 ```Cpp
 #include <iostream>
 #include <vector>
@@ -664,7 +666,7 @@ int main() {
 }
 ```
 
-aclnnInplaceAddcdiv
+**aclnnInplaceAddcdiv示例代码：**
 
 ```Cpp
 #include <iostream>

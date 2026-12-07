@@ -340,7 +340,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>selfRef和other的数据类型不满足数据类型推导规则。</td>
     </tr>
     <tr>
-      <td>推导出的数据类型无法转换为指定输出out的类型。</td>
+      <td>推导出的数据类型无法转换为selfRef的数据类型。</td>
     </tr>
     <tr>
       <td>selfRef和other的shape无法做broadcast。</td>

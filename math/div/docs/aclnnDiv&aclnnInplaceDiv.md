@@ -28,7 +28,7 @@
 - 计算公式：
 
   $$
-  out_i = \frac{input_i}{other_i}
+  out_i = \frac{self_i}{other_i}
   $$
 
 - 例外说明：当涉及Complex运算时，且分母的模为0时，仍然采用通用的复数计算公式，不做特殊处理，此处表现和CPU/GPU存在差异。
@@ -102,7 +102,7 @@ aclnnStatus aclnnInplaceDiv(
     <tr>
       <td>self</td>
       <td>输入</td>
-      <td>公式中的输入input。</td>
+      <td>公式中的输入self。</td>
       <td><ul><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
@@ -276,7 +276,7 @@ aclnnStatus aclnnInplaceDiv(
     <tr>
       <td>selfRef</td>
       <td>输入/输出</td>
-      <td>公式中的输入input/out。</td>
+      <td>公式中的输入self/out。</td>
       <td><ul><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>数据类型需要是selfRef与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>

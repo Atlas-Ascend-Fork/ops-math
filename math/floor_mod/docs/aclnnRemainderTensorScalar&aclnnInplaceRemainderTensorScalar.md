@@ -659,7 +659,7 @@ int main() {
   std::vector<int64_t> selfRefHostData = {0, 1, 2, 3, 4, 5, 6, 7, 8};
   int64_t Other = 3;
 
-  // 创建self aclTensor
+  // 创建selfRef aclTensor
   ret = CreateAclTensor(selfRefHostData, selfRefShape, &selfRefDeviceAddr, aclDataType::ACL_INT64, &selfRef);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建other aclScalar
