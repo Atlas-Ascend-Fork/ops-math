@@ -70,3 +70,31 @@ TEST_F(DivTiling, div_test_1)
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+
+TEST_F(DivTiling, output_dtype_matches_kernel_type)
+{
+    DivCompileInfo compileInfo = {64, 245760};
+    gert::StorageShape shape({8}, {8});
+    for (auto dtype : {DT_BF16, DT_FLOAT16, DT_FLOAT, DT_INT32, DT_UINT8, DT_INT8, DT_COMPLEX32, DT_COMPLEX64}) {
+        gert::TilingContextPara para("Div", {{shape, dtype, FORMAT_ND}, {shape, dtype, FORMAT_ND}},
+                                     {{shape, dtype, FORMAT_ND}}, &compileInfo);
+        auto context = BuildTilingContext(para);
+        EXPECT_EQ(RunTiling(context, para), GRAPH_SUCCESS);
+    }
+}
+
+TEST_F(DivTiling, mismatched_output_dtype_is_rejected)
+{
+    DivCompileInfo compileInfo = {64, 245760};
+    gert::StorageShape shape({8}, {8});
+    for (auto dtype : {DT_BF16, DT_FLOAT16, DT_FLOAT, DT_INT32, DT_UINT8, DT_INT8, DT_COMPLEX32, DT_COMPLEX64}) {
+        gert::TilingContextPara para("Div", {{shape, dtype, FORMAT_ND}, {shape, dtype, FORMAT_ND}},
+                                     {{shape, DT_COMPLEX128, FORMAT_ND}}, &compileInfo);
+        auto context = BuildTilingContext(para);
+        EXPECT_EQ(RunTiling(context, para), GRAPH_FAILED);
+    }
+    gert::TilingContextPara para("Div", {{shape, DT_FLOAT16, FORMAT_ND}, {shape, DT_FLOAT16, FORMAT_ND}},
+                                 {{shape, DT_FLOAT, FORMAT_ND}}, &compileInfo);
+    auto context = BuildTilingContext(para);
+    EXPECT_EQ(RunTiling(context, para), GRAPH_FAILED);
+}

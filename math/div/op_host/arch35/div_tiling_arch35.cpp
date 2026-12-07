@@ -47,6 +47,16 @@ ge::graphStatus DivTiling::DoOpTiling()
                                                "The dtypes of x1 and x2 must be the same");
         return ge::GRAPH_FAILED;
     }
+    auto outputDesc = context_->GetOutputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outputDesc);
+    ge::DataType outputDType = outputDesc->GetDataType();
+    if (input0DType != outputDType) {
+        std::string dtypeMsg = ge::TypeUtils::DataTypeToSerialString(input0DType) + " and " +
+                               ge::TypeUtils::DataTypeToSerialString(outputDType);
+        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(context_->GetNodeName(), "x1 and y", dtypeMsg.c_str(),
+                                               "The dtypes of x1 and y must be the same");
+        return ge::GRAPH_FAILED;
+    }
     ge::graphStatus ret = ge::GRAPH_SUCCESS;
     if (input0DType == ge::DT_INT32) {
         BroadcastBaseTiling<DivOp::DivIntegerS32<int32_t>::OpDag> brcBaseTiling(context_);
