@@ -13,25 +13,69 @@
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 
-class MatrixDiagInfershape : public testing::Test
-{
+class MatrixDiagInfershape : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "MatrixDiagInfershape SetUp" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "MatrixDiagInfershape SetUp" << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout << "MatrixDiagInfershape TearDown" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "MatrixDiagInfershape TearDown" << std::endl; }
 };
 
 TEST_F(MatrixDiagInfershape, matrix_diag_infershape_test1)
 {
     gert::InfershapeContextPara infershapeContextPara("MatrixDiag",
-                                                      {{{{3, 4}, {3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},},
-                                                      {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},});
-    std::vector<std::vector<int64_t>> expectOutputShape = {{3, 4, 4},};
+                                                      {
+                                                          {{{3, 4}, {3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {3, 4, 4},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST_F(MatrixDiagInfershape, matrix_diag_infershape_empty_1d)
+{
+    gert::InfershapeContextPara infershapeContextPara("MatrixDiag",
+                                                      {
+                                                          {{{0}, {0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {0, 0},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST_F(MatrixDiagInfershape, matrix_diag_infershape_empty_middle_dim)
+{
+    gert::InfershapeContextPara infershapeContextPara("MatrixDiag",
+                                                      {
+                                                          {{{2, 0, 3}, {2, 0, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {2, 0, 3, 3},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST_F(MatrixDiagInfershape, matrix_diag_infershape_empty_last_dim)
+{
+    gert::InfershapeContextPara infershapeContextPara("MatrixDiag",
+                                                      {
+                                                          {{{8, 0}, {8, 0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {8, 0, 0},
+    };
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }

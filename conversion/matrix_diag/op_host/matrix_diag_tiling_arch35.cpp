@@ -120,6 +120,12 @@ ge::graphStatus MatrixDiagTiling::SetTilingData()
                 SetTilingStruct<::MatrixDiagAsc::MatrixDiagScatterTilingData>(tilingDataScatter_) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context_->GetNodeName(), "Set scatterHigh tiling struct failed!"), return ge::GRAPH_FAILED);
             break;
+        case ::MatrixDiagAsc::TILING_EMPTY: {
+            auto* tilingData = context_->GetTilingData<::MatrixDiagAsc::MatrixDiagEmptyTensorTilingData>();
+            OP_CHECK_NULL_WITH_CONTEXT(context_, tilingData);
+            tilingData->blockDim = 1;
+            break;
+        }
         default:
             return ge::GRAPH_SUCCESS;
             break;
@@ -131,8 +137,9 @@ ge::graphStatus MatrixDiagTiling::WriteTilingData()
 {
     OP_CHECK_IF(context_->SetTilingKey(tilingKey_) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context_->GetNodeName(), "Set tiling key failed!"), return ge::GRAPH_FAILED);
+    const uint32_t usedCoreNum = (tilingKey_ == ::MatrixDiagAsc::TILING_EMPTY) ? 1U : compileInfo_->coreNum;
     OP_CHECK_IF(
-        context_->SetBlockDim(static_cast<uint32_t>(compileInfo_->coreNum)) != ge::GRAPH_SUCCESS,
+        context_->SetBlockDim(usedCoreNum) != ge::GRAPH_SUCCESS,
         OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context_->GetNodeName(), "input", "Set used core size failed!"),
         return ge::GRAPH_FAILED);
 
@@ -300,6 +307,10 @@ void MatrixDiagTiling::CalcTilingData()
     int64_t nSize = fusedShape_[1];
     ubSize_ = compileInfo_->ubSize;
     OP_LOGI(context_->GetNodeName(), "The ub size is: %ld.", ubSize_);
+    if (batchSize == 0 || nSize == 0) {
+        tilingKey_ = ::MatrixDiagAsc::TILING_EMPTY;
+        return;
+    }
     if (nSize == 1) {
         tilingKey_ = ::MatrixDiagAsc::TILING_PURE_COPY;
         CalcPureCopyTilingData();
@@ -350,11 +361,6 @@ ge::graphStatus MatrixDiagTiling::GetInputShapeAndType()
                 return ge::GRAPH_FAILED);
     inputShape_ = xInputShape;
     FuseInputShape();
-    OP_CHECK_IF(
-        fusedShape_[0] == 0 || fusedShape_[1] == 0,
-        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context_->GetNodeName(), "x", Ops::Base::ToString(inputShape_).c_str(),
-                                              "fused batch size and n size must both be non-zero"),
-        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 

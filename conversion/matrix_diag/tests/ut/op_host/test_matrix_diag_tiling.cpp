@@ -161,7 +161,9 @@ TEST_F(MatrixDiagTiling, ascend910D1_test_tilingkey_104_int8)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(MatrixDiagTiling, ascend910D1_test_tiling_failed_empty_tensor)
+static constexpr uint64_t MATRIX_DIAG_UT_EMPTY_TILING_KEY = 105;
+
+TEST_F(MatrixDiagTiling, ascend910D1_test_tiling_empty_middle_dim)
 {
     optiling::MatrixDiagAsc::MatrixDiagCompileInfo compileInfo = {64, 253952, 128, 32, true};
     gert::TilingContextPara tilingContextPara(
@@ -173,7 +175,53 @@ TEST_F(MatrixDiagTiling, ascend910D1_test_tiling_failed_empty_tensor)
             {{{1, 64, 0, 64, 64}, {1, 64, 0, 64, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, MATRIX_DIAG_UT_EMPTY_TILING_KEY, std::vector<size_t>{0});
+}
+
+TEST_F(MatrixDiagTiling, ascend910D1_test_tiling_empty_zero_last_dim)
+{
+    optiling::MatrixDiagAsc::MatrixDiagCompileInfo compileInfo = {64, 253952, 128, 32, true};
+    gert::TilingContextPara tilingContextPara("MatrixDiag",
+                                              {
+                                                  {{{64, 0}, {64, 0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{64, 0, 0}, {64, 0, 0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, MATRIX_DIAG_UT_EMPTY_TILING_KEY, std::vector<size_t>{0});
+}
+
+TEST_F(MatrixDiagTiling, ascend910D1_test_tiling_empty_zero_batch)
+{
+    optiling::MatrixDiagAsc::MatrixDiagCompileInfo compileInfo = {64, 253952, 128, 32, true};
+    gert::TilingContextPara tilingContextPara("MatrixDiag",
+                                              {
+                                                  {{{0, 8}, {0, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{0, 8, 8}, {0, 8, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, MATRIX_DIAG_UT_EMPTY_TILING_KEY, std::vector<size_t>{0});
+}
+
+TEST_F(MatrixDiagTiling, ascend910D1_test_tiling_empty_block_dim)
+{
+    optiling::MatrixDiagAsc::MatrixDiagCompileInfo compileInfo = {64, 253952, 128, 32, true};
+    gert::TilingContextPara tilingContextPara("MatrixDiag",
+                                              {
+                                                  {{{0, 4}, {0, 4}}, ge::DT_INT32, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{0, 4, 4}, {0, 4, 4}}, ge::DT_INT32, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    TilingInfo info;
+    EXPECT_TRUE(ExecuteTiling(tilingContextPara, info));
+    EXPECT_EQ(info.tilingKey, static_cast<int64_t>(MATRIX_DIAG_UT_EMPTY_TILING_KEY));
+    EXPECT_EQ(info.blockNum, 1U);
+    EXPECT_EQ(info.workspaceSizes, std::vector<int64_t>({0}));
 }
 
 TEST_F(MatrixDiagTiling, ascend910D1_test_tiling_failed_scalar)
@@ -190,16 +238,30 @@ TEST_F(MatrixDiagTiling, ascend910D1_test_tiling_failed_scalar)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }
 
-TEST_F(MatrixDiagTiling, ascend910D1_test_tiling_failed_zero_last_dim)
+TEST_F(MatrixDiagTiling, ascend910D1_test_tiling_empty_output_missing_tail_dim_success)
 {
     optiling::MatrixDiagAsc::MatrixDiagCompileInfo compileInfo = {64, 253952, 128, 32, true};
     gert::TilingContextPara tilingContextPara("MatrixDiag",
                                               {
-                                                  {{{64, 0}, {64, 0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{8, 0}, {8, 0}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               {
-                                                  {{{64, 0, 0}, {64, 0, 0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{8, 0}, {8, 0}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, MATRIX_DIAG_UT_EMPTY_TILING_KEY, std::vector<size_t>{0});
+}
+
+TEST_F(MatrixDiagTiling, ascend910D1_test_tiling_empty_output_forged_nonzero_dims_success)
+{
+    optiling::MatrixDiagAsc::MatrixDiagCompileInfo compileInfo = {64, 253952, 128, 32, true};
+    gert::TilingContextPara tilingContextPara("MatrixDiag",
+                                              {
+                                                  {{{8, 0}, {8, 0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{8, 1, 1}, {8, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, MATRIX_DIAG_UT_EMPTY_TILING_KEY, std::vector<size_t>{0});
 }

@@ -18,19 +18,20 @@
 
 #include <cstdint>
 
-namespace MatrixDiagAsc
-{
+namespace MatrixDiagAsc {
 constexpr uint64_t TILING_SCATTER_LOW = 100UL;
 constexpr uint64_t TILING_SCATTER_HIGH = 101UL;
 constexpr uint64_t TILING_SIMT = 102UL;
 constexpr uint64_t TILING_PURE_COPY = 103UL;
 constexpr uint64_t TILING_SCATTER_LARGE = 104UL;
+constexpr uint64_t TILING_EMPTY = 105UL;
 
 #define TILING_KEY_SCATTER_LOW 100
 #define TILING_KEY_SCATTER_HIGH 101
 #define TILING_KEY_SIMT 102
 #define TILING_KEY_PURE_COPY 103
 #define TILING_KEY_SCATTER_LARGE 104
+#define TILING_KEY_EMPTY 105
 
 struct MatrixDiagScatterTilingData {
     int64_t realCoreNum{0};
@@ -74,5 +75,9 @@ struct MatrixDiagPureCopyTilingData {
     int64_t mainBlockFactor{0};
     int64_t tailBlockFactor{0};
 };
-}
-#endif  // OP_KERNEL_MATRIX_DIAG_TILING_DATA_STRUCT_H_
+
+struct MatrixDiagEmptyTensorTilingData {
+    int64_t blockDim{0};
+};
+} // namespace MatrixDiagAsc
+#endif // OP_KERNEL_MATRIX_DIAG_TILING_DATA_STRUCT_H_

@@ -100,12 +100,12 @@ extern "C" __global__ __aicore__ void matrix_diag(GM_ADDR x, GM_ADDR y, GM_ADDR 
     constexpr auto b32 = sizeof(uint32_t);
     constexpr auto b64 = sizeof(uint64_t);
     constexpr auto tSize = sizeof(DTYPE_X);
-    using DTYPE_X_ =
-        std::conditional_t<tSize != b32,
-                           std::conditional_t<tSize == b8, uint8_t,
-                                              std::conditional_t<tSize == b16, uint16_t,
-                                                                 std::conditional_t<tSize == b64, uint64_t, DTYPE_X>>>,
-                           uint32_t>;
+    using DTYPE_X_ = std::conditional_t<
+        tSize != b32,
+        std::conditional_t<
+            tSize == b8, uint8_t,
+            std::conditional_t<tSize == b16, uint16_t, std::conditional_t<tSize == b64, uint64_t, DTYPE_X>>>,
+        uint32_t>;
 
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(MatrixDiagSimtTilingData);
@@ -118,20 +118,18 @@ extern "C" __global__ __aicore__ void matrix_diag(GM_ADDR x, GM_ADDR y, GM_ADDR 
         MatrixDiagSIMT<DTYPE_X_> op;
         op.Init(x, y, &tilingData, &pipe);
         op.Process();
-    }
-    else if (TILING_KEY_IS(TILING_KEY_PURE_COPY)) {
+    } else if (TILING_KEY_IS(TILING_KEY_PURE_COPY)) {
         GET_TILING_DATA_WITH_STRUCT(MatrixDiagPureCopyTilingData, tilingData, tiling);
         MatrixDiagTensorMove<DTYPE_X_> op;
         op.Init(x, y, &tilingData, &pipe);
         op.Process();
-    }
-    else if (TILING_KEY_IS(TILING_KEY_SCATTER_LOW)){
+    } else if (TILING_KEY_IS(TILING_KEY_SCATTER_LOW)) {
         matrixdiagScatterLow(x, y, tiling, &pipe);
-    }
-    else if (TILING_KEY_IS(TILING_KEY_SCATTER_HIGH)) {
+    } else if (TILING_KEY_IS(TILING_KEY_SCATTER_HIGH)) {
         matrixdiagSliceBatch(x, y, tiling, &pipe);
-    }
-    else if (TILING_KEY_IS(TILING_KEY_SCATTER_LARGE)) {
+    } else if (TILING_KEY_IS(TILING_KEY_SCATTER_LARGE)) {
         matrixdiagSliceYUb(x, y, tiling, &pipe);
+    } else if (TILING_KEY_IS(TILING_KEY_EMPTY)) {
+        GET_TILING_DATA_WITH_STRUCT(MatrixDiagEmptyTensorTilingData, emptyTilingData, tiling);
     }
 }
