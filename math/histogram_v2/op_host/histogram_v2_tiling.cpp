@@ -13,6 +13,7 @@
  * \brief
  */
 #include "histogram_v2_tiling.h"
+#include <string>
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 #include "platform/platform_info.h"
@@ -22,6 +23,18 @@ namespace optiling {
 
 ge::graphStatus TilingHistogramV2(gert::TilingContext* context)
 {
+    constexpr size_t inputCount = 3;
+    constexpr size_t maxRank = 8;
+    for (size_t inputIndex = 0; inputIndex < inputCount; ++inputIndex) {
+        const auto* shape = context->GetInputShape(inputIndex);
+        OP_CHECK_NULL_WITH_CONTEXT(context, shape);
+        const auto rank = shape->GetOriginShape().GetDimNum();
+        OP_CHECK_IF(
+            rank > maxRank,
+            OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), ("input[" + std::to_string(inputIndex) + "]").c_str(),
+                                         std::to_string(rank).c_str(), "in [0, 8]"),
+            return ge::GRAPH_FAILED);
+    }
     return Ops::Math::OpTiling::TilingRegistry::GetInstance().DoTilingImpl(context);
 }
 

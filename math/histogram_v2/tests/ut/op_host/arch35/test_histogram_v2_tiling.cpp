@@ -98,6 +98,19 @@ static optiling::HistogramV2CompileInfo MakeCompileInfo(int64_t coreNum = 64, Np
 
 // ---------------------- valid cases ----------------------
 
+// 100 个桶可全部放入 UB，覆盖 FP32 输入的 UB_FULL 分支。
+TEST_F(HistogramV2SimtTilingTest, tiling_rank_boundaries)
+{
+    auto ci = MakeCompileInfo();
+    std::vector<int64_t> rankEight(8, 1);
+    for (size_t i = 0; i < 3; ++i) {
+        auto para = MakePara(&ci, rankEight, ge::DT_FLOAT, rankEight, ge::DT_FLOAT, {100}, ge::DT_INT32, 100);
+        ASSERT_TRUE(RunTiling(para));
+        auto& shape = para.inputTensorDesc_[i].shape_;
+        shape.MutableOriginShape().AppendDim(1);
+        EXPECT_FALSE(RunTiling(para)) << "input " << i;
+    }
+}
 TEST_F(HistogramV2SimtTilingTest, tiling_fp32_ub_full)
 {
     auto ci = MakeCompileInfo();
@@ -302,6 +315,23 @@ TEST_F(HistogramV2SimtTilingTest, tiling_det_ub_window)
     uint64_t key = 0;
     EXPECT_TRUE(histogram_v2_ut::RunTilingWithSoc(para, "ascend950", key, 1));
     EXPECT_EQ(key, GET_TPL_TILING_KEY(TPL_SCH_ID_UB_WINDOW_DET));
+}
+
+TEST_F(HistogramV2SimtTilingTest, tiling_det_clear_slice_capacity)
+{
+    constexpr int64_t cores = 56;
+    constexpr int64_t ubBytes = 253952;
+    constexpr int64_t binsAtLimit = cores * ((ubBytes - 32 * 1024) / sizeof(int32_t));
+    auto ci = MakeCompileInfo(cores);
+    for (int64_t bins : {binsAtLimit, binsAtLimit + 1, int64_t{4194313}}) {
+        auto para = MakePara(&ci, {65537}, ge::DT_FLOAT, {1}, ge::DT_FLOAT, {bins}, ge::DT_FLOAT, bins);
+        para.coreNum_ = cores;
+        para.ubSize_ = ubBytes;
+        uint64_t key = 0;
+        ASSERT_TRUE(histogram_v2_ut::RunTilingWithSoc(para, "ascend950", key, 1));
+        auto expected = bins == binsAtLimit ? TPL_SCH_ID_UB_WINDOW_DET : TPL_SCH_ID_GM_ATOMIC_DET;
+        EXPECT_EQ(key, GET_TPL_TILING_KEY(expected)) << "bins " << bins;
+    }
 }
 
 // det + fp32-out + huge bins + short input -> GM_ATOMIC det schId (true deterministic,

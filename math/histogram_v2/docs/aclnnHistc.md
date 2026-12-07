@@ -174,8 +174,8 @@ aclnnStatus aclnnHistc(
       <td>传入的self、out、min、max是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="7">161002</td>
+      <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="8">161002</td>
       <td>self和out的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -186,6 +186,9 @@ aclnnStatus aclnnHistc(
     </tr>
     <tr>
       <td>传入的min大于max。</td>
+    </tr>
+    <tr>
+      <td>min 或 max 为 NaN，或任一边界为无穷大且两者不相等。对浮点 self，同号且相等的无穷大表示自动取统计范围。</td>
     </tr>
     <tr>
       <td>out的shape维度不为1。</td>
@@ -248,6 +251,7 @@ aclnnStatus aclnnHistc(
 
 ## 约束说明
 
+- `self` 的任一维长度为 0 且其他参数合法时，输出为 `bins` 个零。
 - 取值范围：`bins`需大于0且不超过2147483647；`min`不得大于`max`；`min`/`max`需为有限值（仅允许两者同为+inf或同为-inf）。
 - `min == max`时，先按self元素的最小值/最大值重算统计上下限；重算后仍相等时，按邻接可表示值向两侧展开后统计。
 - `out`的元素个数必须等于`bins`，且数据类型需可转换为self的数据类型。
