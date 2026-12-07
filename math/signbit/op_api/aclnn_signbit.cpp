@@ -56,6 +56,35 @@ static bool CanUseSignbit(const aclTensor* self)
     return IsRegBase() && CheckType(self->GetDataType(), SIGNBIT_DTYPE_SUPPORT_LIST);
 }
 
+static const aclTensor* GetSignbitCompareInput(const aclTensor* self, aclOpExecutor* executor)
+{
+    DataType signedType;
+    switch (self->GetDataType()) {
+        case DataType::DT_FLOAT16:
+        case DataType::DT_BF16:
+            signedType = DataType::DT_INT16;
+            break;
+        case DataType::DT_FLOAT:
+            signedType = DataType::DT_INT32;
+            break;
+        case DataType::DT_DOUBLE:
+            signedType = DataType::DT_INT64;
+            break;
+        default:
+            return self;
+    }
+
+    // A same-width signed view preserves the sign bit even for negative zero.
+    auto bits = executor->CreateView(self, self->GetViewShape(), self->GetViewOffset());
+    CHECK_RET(bits != nullptr, nullptr);
+    bits->SetStorageShape(self->GetStorageShape());
+    bits->SetViewStrides(self->GetViewStrides());
+    bits->SetOriginalShape(self->GetOriginalShape());
+    bits->SetDataType(signedType);
+    // Less supports INT32 on the AICore fallback. Widen the signed bits without changing their sign.
+    return signedType == DataType::DT_INT16 ? l0op::Cast(bits, DataType::DT_INT32, executor) : bits;
+}
+
 static bool CheckNotNull(const aclTensor* self, const aclTensor* out)
 {
     OP_CHECK_NULL(self, return false);
@@ -173,12 +202,13 @@ aclnnStatus aclnnSignbitGetWorkspaceSize(const aclTensor* self, aclTensor* out, 
         // 调用Signbit可以解决-0精度问题
         signBitOpOut = l0op::Signbit(selfContiguous, uniqueExecutor.get());
     } else {
-        // 创建数据为0的tensor
+        auto compareInput = GetSignbitCompareInput(selfContiguous, uniqueExecutor.get());
+        CHECK_RET(compareInput != nullptr, ACLNN_ERR_INNER_NULLPTR);
         FVector<float> zeroVector = {0};
-        auto zeroTensor = uniqueExecutor.get()->ConvertToTensor(zeroVector.data(), zeroVector.size(),
-                                                                self->GetDataType());
+        auto zeroTensor = uniqueExecutor->ConvertToTensor(zeroVector.data(), zeroVector.size(),
+                                                          compareInput->GetDataType());
         CHECK_RET(zeroTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        signBitOpOut = l0op::Less(selfContiguous, zeroTensor, uniqueExecutor.get());
+        signBitOpOut = l0op::Less(compareInput, zeroTensor, uniqueExecutor.get());
     }
     CHECK_RET(signBitOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 

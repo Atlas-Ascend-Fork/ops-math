@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <cstdint>
 #include <iostream>
 #include <memory>
 #include <type_traits>
@@ -110,7 +111,10 @@ int main()
     DeviceMemPtr outDeviceAddr(nullptr, &aclrtFree);
     TensorPtr self(nullptr, &aclDestroyTensor);
     TensorPtr out(nullptr, &aclDestroyTensor);
-    std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
+    // Raw FLOAT encodings include positive/negative zero, finite values, infinity and NaN.
+    const std::vector<uint32_t> selfHostData = {0x00000000, 0x80000000, 0x3f800000, 0xbf800000,
+                                                0x7f800000, 0xff800000, 0x7fc00000, 0xffc00000};
+    const std::vector<uint8_t> expected = {0, 1, 0, 1, 0, 1, 0, 1};
     std::vector<uint8_t> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_FLOAT, selfDeviceAddr, self);
@@ -150,6 +154,7 @@ int main()
     for (int64_t i = 0; i < size; i++) {
         LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
     }
+    CHECK_RET(resultData == expected, LOG_PRINT("Unexpected signbit output.\n"); return 1);
 
     return 0;
 }
