@@ -19,6 +19,7 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "op_api/aclnn_check.h"
+#include "aclnn_kernels/common/op_error_check.h"
 #include "op_common/op_host/util/op_const_def.h"
 
 using namespace op;
@@ -45,11 +46,22 @@ static bool IsAiCoreSupport(const aclTensor* self)
     return false;
 }
 
+static inline bool CheckNotNull(const aclTensor* self, const aclTensor* other, const aclTensor* alpha,
+                                aclOpExecutor* executor)
+{
+    OP_CHECK_NULL(self, return false);
+    OP_CHECK_NULL(other, return false);
+    OP_CHECK_NULL(alpha, return false);
+    OP_CHECK_NULL(executor, return false);
+    return true;
+}
+
 // AICORE算子kernel
 static const aclTensor* AxpyV2AiCore(const aclTensor* self, const aclTensor* other, const aclTensor* alpha,
                                      const aclTensor* out, aclOpExecutor* executor)
 {
     L0_DFX(AxpyV2AiCore, self, other, alpha, out);
+    OP_CHECK_NULL(out, return nullptr);
     if (!(self->GetDataType() == other->GetDataType() && self->GetDataType() == alpha->GetDataType() &&
           self->GetDataType() == out->GetDataType())) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "self, other, alpha, out dtype should all be same.");
@@ -64,6 +76,7 @@ static const aclTensor* AxpyV2AiCore(const aclTensor* self, const aclTensor* oth
 const aclTensor* AxpyV2(const aclTensor* self, const aclTensor* other, const aclTensor* alpha, aclOpExecutor* executor)
 {
     // 检查输入参数
+    CHECK_RET(CheckNotNull(self, other, alpha, executor), nullptr);
     L0_DFX(AxpyV2, self, other, alpha);
     auto out = executor->AllocTensor(self->GetDataType(), op::Format::FORMAT_ND, op::Format::FORMAT_ND);
     auto ret = INFER_SHAPE(AxpyV2, OP_INPUT(self, other, alpha), OP_OUTPUT(out), OP_EMPTY_ARG);

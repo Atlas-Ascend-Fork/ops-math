@@ -21,6 +21,8 @@ English | [简体中文](./README.md)
 
 $out_i=self_i + alpha_i × other_i$
 
+- Broadcasting is supported. For the rules, see [broadcast relationship](../../docs/en/context/broadcast_relationship.md).
+
 ## Parameter Description
 
 <table style="table-layout: fixed; width: 820px"><colgroup>
@@ -42,28 +44,28 @@ $out_i=self_i + alpha_i × other_i$
     <tr>
       <td>x1</td>
       <td>Input</td>
-      <td>Input tensor self_i in the formula</td>
+      <td>Input tensor self_i in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT, INT32, UINT8, INT8, INT64, BOOL</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>x2</td>
       <td>Input</td>
-      <td>Input tensor other_i in the formula</td>
+      <td>Input tensor other_i in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT, INT32, UINT8, INT8, INT64, BOOL</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>alpha</td>
-      <td>Attribute</td>
-      <td>Input tensor alpha_i in the formula</td>
+      <td>Input</td>
+      <td>Input tensor alpha_i in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT, INT32, UINT8, INT8, INT64, BOOL</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>Output</td>
-      <td>Output tensor out_i in the formula</td>
+      <td>Output tensor out_i in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT, INT32, UINT8, INT8, INT64, BOOL</td>
       <td>ND</td>
     </tr>
@@ -71,7 +73,7 @@ $out_i=self_i + alpha_i × other_i$
 
 ## Constraint Description
 
-None
+- The data types of x1, x2, alpha and y must be identical.
 
 ## Invocation Description
 

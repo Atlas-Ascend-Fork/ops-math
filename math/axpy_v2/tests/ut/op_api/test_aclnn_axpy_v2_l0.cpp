@@ -76,3 +76,18 @@ TEST_F(AxpyV2Test, AxpyV2_SUCC_1D)
     auto out = l0op::AxpyV2(self, other, alpha, exe);
     ASSERT_NE(out, nullptr);
 }
+
+TEST_F(AxpyV2Test, AxpyV2_ERR_NULL_SELF)
+{
+    auto other = CreateAclTensor({3, 4, 5}, ACL_FLOAT);
+    auto alpha = CreateAclTensor({1}, ACL_FLOAT);
+    ASSERT_EQ(l0op::AxpyV2(nullptr, other, alpha, exe), nullptr);
+}
+
+TEST_F(AxpyV2Test, AxpyV2_ERR_NULL_EXECUTOR)
+{
+    auto self = CreateAclTensor({3, 4, 5}, ACL_FLOAT);
+    auto other = CreateAclTensor({3, 4, 5}, ACL_FLOAT);
+    auto alpha = CreateAclTensor({1}, ACL_FLOAT);
+    ASSERT_EQ(l0op::AxpyV2(self, other, alpha, nullptr), nullptr);
+}
