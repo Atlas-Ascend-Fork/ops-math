@@ -13,11 +13,15 @@
  * \brief
  */
 
-#include <gtest/gtest.h>
 #include <iostream>
 #include <vector>
-#include "infershape_context_faker.h"
+
+#include <gtest/gtest.h>
+
+#include "base/registry/op_impl_space_registry_v2.h"
 #include "infershape_case_executor.h"
+#include "infershape_context_faker.h"
+#include "op_infer_datatype_context_builder.h"
 
 class ChunkCatInfershapeTest : public testing::Test {
 protected:
@@ -84,4 +88,45 @@ TEST_F(ChunkCatInfershapeTest, chunk_cat_infer_shape_invalid_num_chunks)
                                                       },
                                                       {1}, {1});
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
+}
+
+TEST_F(ChunkCatInfershapeTest, chunk_cat_infer_dtype)
+{
+    auto registry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    ASSERT_NE(registry, nullptr);
+    const auto* impl = registry->GetOpImpl("ChunkCat");
+    ASSERT_NE(impl, nullptr);
+    ASSERT_NE(impl->infer_datatype, nullptr);
+
+    const struct {
+        ge::DataType input;
+        ge::DataType requestedOutput;
+        ge::DataType expectedOutput;
+        ge::graphStatus expectedStatus;
+    } cases[] = {
+        {ge::DT_FLOAT16, ge::DT_UNDEFINED, ge::DT_FLOAT16, ge::GRAPH_SUCCESS},
+        {ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_FLOAT, ge::GRAPH_SUCCESS},
+        {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_UNDEFINED, ge::GRAPH_FAILED},
+    };
+
+    for (const auto& test : cases) {
+        gert::OpInferDataTypeContextBuilder builder;
+        builder.OpType("ChunkCat").OpName("ChunkCat");
+        builder.IOInstanceNum({2}, {1});
+        builder.InputTensorDesc(0, test.input, ge::FORMAT_ND, ge::FORMAT_ND);
+        builder.InputTensorDesc(1, test.input, ge::FORMAT_ND, ge::FORMAT_ND);
+        builder.OutputTensorDesc(0, ge::FORMAT_ND, ge::FORMAT_ND);
+        builder.AppendAttr(int64_t{0}).AppendAttr(int64_t{2});
+
+        auto holder = builder.Build();
+        auto* context = holder.GetContext();
+        ASSERT_NE(context, nullptr);
+        auto* outputDesc = const_cast<gert::CompileTimeTensorDesc*>(context->GetOutputDesc(0));
+        ASSERT_NE(outputDesc, nullptr);
+        outputDesc->SetDataType(test.requestedOutput);
+        EXPECT_EQ(impl->infer_datatype(context), test.expectedStatus);
+        if (test.expectedStatus == ge::GRAPH_SUCCESS) {
+            EXPECT_EQ(context->GetOutputDataType(0), test.expectedOutput);
+        }
+    }
 }
