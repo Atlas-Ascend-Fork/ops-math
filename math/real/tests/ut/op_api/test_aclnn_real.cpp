@@ -169,3 +169,30 @@ TEST_F(l2_real_test, real_big_dim)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+TEST_F(l2_real_test, complex_half_transpose)
+{
+    auto self = TensorDesc({4, 3}, ACL_COMPLEX32, ACL_FORMAT_ND, {1, 4}, 0, {3, 4});
+    auto out = TensorDesc({4, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnReal, INPUT(self), OUTPUT(out));
+    uint64_t bytes = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&bytes), ACLNN_SUCCESS);
+}
+
+TEST_F(l2_real_test, complex_half_slice_offset)
+{
+    auto self = TensorDesc({2, 2}, ACL_COMPLEX32, ACL_FORMAT_ND, {4, 2}, 1, {3, 4});
+    auto out = TensorDesc({2, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnReal, INPUT(self), OUTPUT(out));
+    uint64_t bytes = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&bytes), ACLNN_SUCCESS);
+}
+
+TEST_F(l2_real_test, complex_half_broadcast)
+{
+    auto self = TensorDesc({2, 2}, ACL_COMPLEX32, ACL_FORMAT_ND, {0, 1}, 4, {3, 4});
+    auto out = TensorDesc({2, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnReal, INPUT(self), OUTPUT(out));
+    uint64_t bytes = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&bytes), ACLNN_SUCCESS);
+}

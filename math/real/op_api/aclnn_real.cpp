@@ -17,6 +17,7 @@
 #include "opdev/data_type_utils.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/platform.h"
+#include "opdev/tensor_view_utils.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "op_api/aclnn_check.h"
 
@@ -151,6 +152,30 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclTensor* out)
     return ACLNN_SUCCESS;
 }
 
+static const aclTensor* ContiguousRealInput(const aclTensor* self, aclOpExecutor* executor)
+{
+    if (self->GetDataType() != DataType::DT_COMPLEX32 || IsContiguous(self)) {
+        return l0op::Contiguous(self, executor);
+    }
+
+    // Transpose/Slice 不支持 COMPLEX32。将每个 complex-half 对按位重解释为一个 INT32 元素
+    // （二者位宽一致，位序与视图布局保持不变），物化为连续后重解释回 COMPLEX32。
+    auto packedView = executor->CreateView(self, self->GetStorageShape(), self->GetViewOffset());
+    CHECK_RET(packedView != nullptr, nullptr);
+    packedView->SetViewShape(self->GetViewShape());
+    packedView->SetViewStrides(self->GetViewStrides());
+    packedView->SetDataType(DataType::DT_INT32);
+
+    auto packedContiguous = l0op::Contiguous(packedView, executor);
+    CHECK_RET(packedContiguous != nullptr, nullptr);
+
+    auto complexView = executor->CreateView(packedContiguous, packedContiguous->GetViewShape(),
+                                            packedContiguous->GetViewOffset());
+    CHECK_RET(complexView != nullptr, nullptr);
+    complexView->SetDataType(DataType::DT_COMPLEX32);
+    return complexView;
+}
+
 aclnnStatus aclnnRealGetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* workspaceSize,
                                       aclOpExecutor** executor)
 {
@@ -174,7 +199,7 @@ aclnnStatus aclnnRealGetWorkspaceSize(const aclTensor* self, aclTensor* out, uin
     }
 
     // self如果非连续，需要转换
-    auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+    auto selfContiguous = ContiguousRealInput(self, uniqueExecutor.get());
     CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // FLOAT和FLOAT16类型，直接拷贝透传
