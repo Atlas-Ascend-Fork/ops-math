@@ -18,6 +18,7 @@
 #include "opdev/op_dfx.h"
 #include "opdev/op_executor.h"
 #include "aclnn_kernels/reshape.h"
+#include "op_api/op_api_def_math.h"
 
 using namespace op;
 namespace {
@@ -59,6 +60,7 @@ static inline bool CheckDtypeValid(const aclTensor* input, const aclTensor* out,
 
 static inline bool CheckShape(const aclTensor* input, const aclTensor* out, const aclScalar* axis)
 {
+    OP_CHECK_MAX_DIM(input, MAX_SUPPORT_DIMS_NUMS, return false);
     int32_t inputDim = input->GetViewShape().GetDimNum();
     int32_t inputAxis = axis->ToInt32();
     if (inputDim == 0 && inputAxis != 0 && inputAxis != -1) {

@@ -227,8 +227,8 @@ aclnnStatus aclnnInplaceCumprod(
       <td>传入的input、dim、out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>传入的input、dim的数据类型和格式不在支持的范围内。</td>
     </tr>
     <tr>
@@ -236,6 +236,9 @@ aclnnStatus aclnnInplaceCumprod(
     </tr>
     <tr>
       <td>out与input的shape不一致。</td>
+    </tr>
+    <tr>
+      <td>传入的input维度大于8。</td>
     </tr>
   </tbody>
   </table>
@@ -313,7 +316,7 @@ aclnnStatus aclnnInplaceCumprod(
       <td>input（aclTensor*）</td>
       <td>输入/输出</td>
       <td>需要计算累积乘积的数据和结果。</td>
-      <td>不支持空Tensor。</td>
+      <td>支持空Tensor。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -375,12 +378,15 @@ aclnnStatus aclnnInplaceCumprod(
       <td>传入的input、dim是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>传入的input、dim的数据类型和格式不在支持的范围内。</td>
     </tr>
     <tr>
       <td>传入的dim与input的shape约束不满足要求。</td>
+    </tr>
+    <tr>
+      <td>传入的input维度大于8。</td>
     </tr>
   </tbody>
   </table>

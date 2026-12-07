@@ -71,3 +71,164 @@ TEST_F(l2_cumprod_test, l2_cumprod_abnormal_inplace_self_nullptr)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
+
+// CheckShape: 资料约束输入不超过8维，rank=9应在第一段返回161002，而不是放行到第二段由AICPU失败
+TEST_F(l2_cumprod_test, l2_cumprod_abnormal_input_rank_9)
+{
+    auto inputDesc = TensorDesc({2, 2, 2, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(0));
+    auto outDesc = TensorDesc({2, 2, 2, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnCumprod, INPUT(inputDesc, dimDesc, ACL_DT_UNDEFINED), OUTPUT(outDesc));
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// CheckShape: 8维为资料允许的上限，不能被误拦截
+TEST_F(l2_cumprod_test, l2_cumprod_normal_input_rank_8)
+{
+    auto inputDesc = TensorDesc({2, 2, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(0));
+    auto outDesc = TensorDesc({2, 2, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnCumprod, INPUT(inputDesc, dimDesc, ACL_DT_UNDEFINED), OUTPUT(outDesc));
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// CheckShape: 原地入口与out-of-place共用CheckShape，rank=9同样应在第一段返回161002
+TEST_F(l2_cumprod_test, l2_cumprod_abnormal_inplace_input_rank_9)
+{
+    auto inputDesc = TensorDesc({2, 2, 2, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(0));
+
+    auto ut = OP_API_UT(aclnnInplaceCumprod, INPUT(inputDesc, dimDesc), OUTPUT());
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_cumprod_test, l2_cumprod_normal_inplace_input_rank_8)
+{
+    auto inputDesc = TensorDesc({2, 2, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(0));
+
+    auto ut = OP_API_UT(aclnnInplaceCumprod, INPUT(inputDesc, dimDesc), OUTPUT());
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// 空Tensor：资料声明支持，早退返回workspaceSize=0
+TEST_F(l2_cumprod_test, l2_cumprod_normal_empty_tensor)
+{
+    auto inputDesc = TensorDesc({0, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(0));
+    auto outDesc = TensorDesc({0, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnCumprod, INPUT(inputDesc, dimDesc, ACL_DT_UNDEFINED), OUTPUT(outDesc));
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspaceSize, 0u);
+}
+
+// 空Tensor且首维为0，原地入口同样应支持
+TEST_F(l2_cumprod_test, l2_cumprod_normal_inplace_empty_tensor)
+{
+    auto inputDesc = TensorDesc({0, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(0));
+
+    auto ut = OP_API_UT(aclnnInplaceCumprod, INPUT(inputDesc, dimDesc), OUTPUT());
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspaceSize, 0u);
+}
+
+TEST_F(l2_cumprod_test, l2_cumprod_normal_inplace_empty_tensor_tail_zero)
+{
+    auto inputDesc = TensorDesc({3, 0}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(-1));
+
+    auto ut = OP_API_UT(aclnnInplaceCumprod, INPUT(inputDesc, dimDesc), OUTPUT());
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspaceSize, 0u);
+}
+
+TEST_F(l2_cumprod_test, l2_cumprod_normal_rank_8_empty_tensor)
+{
+    auto inputDesc = TensorDesc({1, 1, 1, 1, 1, 1, 1, 0}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(0));
+    auto outDesc = TensorDesc({1, 1, 1, 1, 1, 1, 1, 0}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnCumprod, INPUT(inputDesc, dimDesc, ACL_DT_UNDEFINED), OUTPUT(outDesc));
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspaceSize, 0u);
+}
+
+// 空Tensor不绕过参数校验：dim越界、out与input shape不一致仍需返回161002
+TEST_F(l2_cumprod_test, l2_cumprod_abnormal_empty_tensor_dim_out_of_range)
+{
+    auto inputDesc = TensorDesc({0, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(2));
+    auto outDesc = TensorDesc({0, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnCumprod, INPUT(inputDesc, dimDesc, ACL_DT_UNDEFINED), OUTPUT(outDesc));
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_cumprod_test, l2_cumprod_abnormal_empty_input_nonempty_out)
+{
+    auto inputDesc = TensorDesc({0, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(0));
+    auto outDesc = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnCumprod, INPUT(inputDesc, dimDesc, ACL_DT_UNDEFINED), OUTPUT(outDesc));
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// rank=9的空Tensor同样超出"不超过8维"约束，应返回161002
+TEST_F(l2_cumprod_test, l2_cumprod_abnormal_rank_9_empty_tensor)
+{
+    auto inputDesc = TensorDesc({0, 1, 1, 1, 1, 1, 1, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(0));
+    auto outDesc = TensorDesc({0, 1, 1, 1, 1, 1, 1, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnCumprod, INPUT(inputDesc, dimDesc, ACL_DT_UNDEFINED), OUTPUT(outDesc));
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}

@@ -229,8 +229,8 @@ aclnnStatus aclnnInplaceCumprod(
       <td>The input, dim, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>The data type and format of input and dim are out of the supported range.</td>
     </tr>
     <tr>
@@ -238,6 +238,9 @@ aclnnStatus aclnnInplaceCumprod(
     </tr>
     <tr>
       <td>The shape of out is inconsistent with that of input.</td>
+    </tr>
+    <tr>
+      <td>The dimensions of input are greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -315,7 +318,7 @@ aclnnStatus aclnnInplaceCumprod(
       <td>input (aclTensor*)</td>
       <td>Input/Output</td>
       <td>Data and result for computing the cumulative product.</td>
-      <td>Empty tensors are not supported.</td>
+      <td>Empty tensors are supported.</td>
       <td>FLOAT, FLOAT16, BFLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64</td>
       <td>ND</td>
       <td>No more than 8 dimensions</td>
@@ -377,12 +380,15 @@ aclnnStatus aclnnInplaceCumprod(
       <td>The input or dim is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>The data type and format of the passed-in input and dim are not supported.</td>
     </tr>
     <tr>
       <td>The shape constraints between the passed-in dim and input are not met.</td>
+    </tr>
+    <tr>
+      <td>The dimensions of input are greater than 8.</td>
     </tr>
   </tbody>
   </table>
