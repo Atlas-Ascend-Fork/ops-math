@@ -61,7 +61,6 @@ static constexpr size_t DIMS_SIX = 6;
 static constexpr size_t DIMS_EIGHT = 8;
 static constexpr int64_t BLOCK_SIZE = 32;
 static constexpr size_t FRACTAL_NZ_C0_4B = 64;
-static constexpr int64_t C0_SIZE = 16;
 static constexpr int64_t N0_SIZE = 16;
 static constexpr int64_t NUM_ONE = 1;
 static constexpr int64_t NUM_TWO = 2;
@@ -182,7 +181,7 @@ inline int64_t CeilDiv(int64_t x, int64_t y)
 {
     if (y == 0) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The y is zero");
-        return INT64_MIN;
+        return -static_cast<int64_t>(ACLNN_ERR_PARAM_INVALID);
     }
     return (x + y - 1) / y;
 }
@@ -351,8 +350,8 @@ static aclnnStatus ValidateWeightQuantMatmulParams(DataType srcDtype, int32_t ad
     return ACLNN_SUCCESS;
 }
 
-static aclnnStatus CheckCalculateSizeAndFormatInputs(const aclTensor* srcTensor, [[maybe_unused]] const int dstFormat,
-                                                     [[maybe_unused]] const int additionalDtype)
+static aclnnStatus CheckCalculateSizeAndFormatInputs(const aclTensor* srcTensor, const int dstFormat,
+                                                     const int additionalDtype)
 {
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     OP_CHECK(IsRegBase() || socVersion == SocVersion::ASCEND910_93 || socVersion == SocVersion::ASCEND910B,
@@ -362,6 +361,16 @@ static aclnnStatus CheckCalculateSizeAndFormatInputs(const aclTensor* srcTensor,
     // check dtype
     OP_CHECK_DTYPE_NOT_SUPPORT_WITH_REASON(ACLNN_NAME, srcTensor, WEIGHT_DTYPE_SUPPORT_LIST,
                                            return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK(dstFormat >= 0 && dstFormat < static_cast<int>(op::Format::FORMAT_END),
+             OP_LOGE_FOR_INVALID_FORMAT(ACLNN_NAME, "dstFormat", std::to_string(dstFormat), "a valid op::Format"),
+             return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK(
+        additionalDtype == -1 || std::find(WEIGHT_DTYPE_SUPPORT_LIST.begin(), WEIGHT_DTYPE_SUPPORT_LIST.end(),
+                                           static_cast<DataType>(additionalDtype)) != WEIGHT_DTYPE_SUPPORT_LIST.end(),
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(ACLNN_NAME, "additionalDtype", std::to_string(additionalDtype),
+                                              std::string("The value of additionalDtype must be -1 or one of ") +
+                                                  op::ToString(WEIGHT_DTYPE_SUPPORT_LIST).GetString()),
+        return ACLNN_ERR_PARAM_INVALID);
     return ACLNN_SUCCESS;
 }
 
@@ -649,7 +658,10 @@ static bool ValidNz2NdShape(const aclTensor* srcTensor, const aclTensor* dstTens
     int64_t n1 = static_cast<int64_t>(srcStorageShape.GetDim(srcStorageShapeDim - 3)); // 倒数第3维为Nz的n1轴
     int64_t n0 = static_cast<int64_t>(srcStorageShape.GetDim(srcStorageShapeDim - 2)); // 倒数第2维为Nz的n0轴
     int64_t c0 = static_cast<int64_t>(srcStorageShape.GetDim(srcStorageShapeDim - 1)); // 倒数第1维为Nz的c0轴
-    OP_CHECK(n1 == CeilDiv(n, n0) && c1 == CeilDiv(c, c0),
+    const int64_t expectedN1 = CeilDiv(n, n0);
+    const int64_t expectedC1 = CeilDiv(c, c0);
+    CHECK_RET(expectedN1 >= 0 && expectedC1 >= 0, false);
+    OP_CHECK(n1 == expectedN1 && c1 == expectedC1,
              OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
                  ACLNN_NAME, "dstTensor, srcTensor",
                  "(n, c) = (" + std::to_string(n) + ", " + std::to_string(c) +
@@ -707,6 +719,8 @@ bool IsSupportedTransdataForwardPair910B(op::Format src, op::Format dst)
     return kTransdataForwardFormatPairs910B.count({src, dst});
 }
 
+static int64_t GetC0ByAdditionalDtype(const aclTensor* srcTensor, int additionalDtype);
+
 // 根据A矩阵和B矩阵数据类型计算实际转换成NZ格式后的C0大小
 static aclnnStatus CalcNzC0AndFormat(const aclTensor* srcTensor, int additionalDtype, int64_t& c0, int* actualFormat)
 {
@@ -716,7 +730,8 @@ static aclnnStatus CalcNzC0AndFormat(const aclTensor* srcTensor, int additionalD
         if (ret != ACLNN_SUCCESS) {
             return ACLNN_ERR_RUNTIME_ERROR;
         }
-        c0 = BLOCK_SIZE / ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype));
+        c0 = GetC0ByAdditionalDtype(srcTensor, additionalDtype);
+        CHECK_RET(c0 > 0, ACLNN_ERR_PARAM_INVALID);
         *actualFormat = op::Format::FORMAT_FRACTAL_NZ;
     }
     if (IsRegBase()) {
@@ -784,6 +799,7 @@ aclnnStatus CalcNdToNz(const aclTensor* srcTensor, int additionalDtype, int64_t*
     if (ret != ACLNN_SUCCESS) {
         return ret;
     }
+    OP_CHECK(c0 > 0, OP_LOGE(ACLNN_ERR_PARAM_INVALID, "C0 must be positive"), return ACLNN_ERR_PARAM_INVALID);
     return AllocAndFillNzDstShape(srcTensor, c0, dstShape, dstShapeSize);
 }
 
@@ -850,14 +866,23 @@ aclnnStatus CalcToNd(const aclTensor* srcTensor, [[maybe_unused]] int additional
 // 根据A矩阵和B矩阵数据类型计算实际转换成私有格式后的C0大小
 static int64_t GetC0ByAdditionalDtype(const aclTensor* srcTensor, int additionalDtype)
 {
-    int64_t C0 = C0_SIZE;
-    DataType srcDtype = srcTensor->GetDataType();
-    if (static_cast<op::DataType>(additionalDtype) == srcDtype) {
-        C0 = BLOCK_SIZE / ge::GetSizeByDataType(srcDtype);
-    } else {
-        C0 = BLOCK_SIZE / ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype));
-    }
-    return C0;
+    OP_CHECK(additionalDtype >= 0 && additionalDtype < static_cast<int>(DataType::DT_MAX),
+             OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(ACLNN_NAME, "additionalDtype", std::to_string(additionalDtype),
+                                                   "The value must be in the dtype enum range"),
+             return -static_cast<int64_t>(ACLNN_ERR_PARAM_INVALID));
+    const auto requestedDtype = static_cast<DataType>(additionalDtype);
+    const auto srcDtype = srcTensor->GetDataType();
+    const auto dtype = requestedDtype == srcDtype ? srcDtype : requestedDtype;
+    OP_CHECK(ge::GetSizeByDataType(dtype) > 0,
+             OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(ACLNN_NAME, "additionalDtype", std::to_string(additionalDtype),
+                                                   "The dtype must have a valid size"),
+             return -static_cast<int64_t>(ACLNN_ERR_PARAM_INVALID));
+    const int64_t c0 = GetNzC0ByDtype(dtype);
+    OP_CHECK(c0 > 0,
+             OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(ACLNN_NAME, "additionalDtype", std::to_string(additionalDtype),
+                                                   "The dtype must yield a positive C0"),
+             return -static_cast<int64_t>(ACLNN_ERR_PARAM_INVALID));
+    return c0;
 }
 
 // 申请dstShape数组内存，由上层调用者释放
@@ -891,6 +916,7 @@ aclnnStatus CalcNCDHWToNDC1HWC0(const aclTensor* srcTensor, [[maybe_unused]] int
         return ACLNN_ERR_RUNTIME_ERROR;
     }
     int64_t C0 = GetC0ByAdditionalDtype(srcTensor, additionalDtype);
+    CHECK_RET(C0 > 0, ACLNN_ERR_PARAM_INVALID);
     auto viewShape = srcTensor->GetViewShape();
     int64_t N = viewShape.GetDim(0);
     int64_t C = viewShape.GetDim(1);
@@ -917,6 +943,7 @@ aclnnStatus CalcNDHWCToNDC1HWC0(const aclTensor* srcTensor, [[maybe_unused]] int
         return ACLNN_ERR_RUNTIME_ERROR;
     }
     int64_t C0 = GetC0ByAdditionalDtype(srcTensor, additionalDtype);
+    CHECK_RET(C0 > 0, ACLNN_ERR_PARAM_INVALID);
     auto viewShape = srcTensor->GetViewShape();
     int64_t N = viewShape.GetDim(0);
     int64_t D = viewShape.GetDim(1);
@@ -943,6 +970,7 @@ aclnnStatus CalcNCHWToNC1HWC0(const aclTensor* srcTensor, [[maybe_unused]] int a
         return ACLNN_ERR_RUNTIME_ERROR;
     }
     int64_t C0 = GetC0ByAdditionalDtype(srcTensor, additionalDtype);
+    CHECK_RET(C0 > 0, ACLNN_ERR_PARAM_INVALID);
     auto viewShape = srcTensor->GetViewShape();
     int64_t N = viewShape.GetDim(0);
     int64_t C = viewShape.GetDim(1);
@@ -968,6 +996,7 @@ aclnnStatus CalcNHWCToNC1HWC0(const aclTensor* srcTensor, [[maybe_unused]] int a
         return ACLNN_ERR_RUNTIME_ERROR;
     }
     int64_t C0 = GetC0ByAdditionalDtype(srcTensor, additionalDtype);
+    CHECK_RET(C0 > 0, ACLNN_ERR_PARAM_INVALID);
     auto viewShape = srcTensor->GetViewShape();
     int64_t N = viewShape.GetDim(0);
     int64_t H = viewShape.GetDim(1);
@@ -993,6 +1022,7 @@ aclnnStatus CalcNCHWToFRACTALZ(const aclTensor* srcTensor, [[maybe_unused]] int 
         return ACLNN_ERR_RUNTIME_ERROR;
     }
     int64_t C0 = GetC0ByAdditionalDtype(srcTensor, additionalDtype);
+    CHECK_RET(C0 > 0, ACLNN_ERR_PARAM_INVALID);
     int64_t N0 = N0_SIZE; // 私有格式的分形要求
     auto viewShape = srcTensor->GetViewShape();
     int64_t N = viewShape.GetDim(0);
@@ -1020,6 +1050,7 @@ aclnnStatus CalcHWCNToFRACTALZ(const aclTensor* srcTensor, [[maybe_unused]] int 
         return ACLNN_ERR_RUNTIME_ERROR;
     }
     int64_t C0 = GetC0ByAdditionalDtype(srcTensor, additionalDtype);
+    CHECK_RET(C0 > 0, ACLNN_ERR_PARAM_INVALID);
     int64_t N0 = N0_SIZE; // 私有格式的分形要求
     auto viewShape = srcTensor->GetViewShape();
     int64_t H = viewShape.GetDim(0);
@@ -1047,6 +1078,7 @@ aclnnStatus CalcNCDHWToFZ3D(const aclTensor* srcTensor, [[maybe_unused]] int add
         return ACLNN_ERR_RUNTIME_ERROR;
     }
     int64_t C0 = GetC0ByAdditionalDtype(srcTensor, additionalDtype);
+    CHECK_RET(C0 > 0, ACLNN_ERR_PARAM_INVALID);
     auto viewShape = srcTensor->GetViewShape();
     int64_t N = viewShape.GetDim(0);
     int64_t C = viewShape.GetDim(1);
@@ -1075,6 +1107,7 @@ aclnnStatus CalcDHWCNToFZ3D(const aclTensor* srcTensor, [[maybe_unused]] int add
         return ACLNN_ERR_RUNTIME_ERROR;
     }
     int64_t C0 = GetC0ByAdditionalDtype(srcTensor, additionalDtype);
+    CHECK_RET(C0 > 0, ACLNN_ERR_PARAM_INVALID);
     int64_t N0 = N0_SIZE; // 私有格式的分形要求
     auto viewShape = srcTensor->GetViewShape();
     int64_t D = viewShape.GetDim(0);
