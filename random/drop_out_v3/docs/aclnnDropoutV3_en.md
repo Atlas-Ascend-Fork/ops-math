@@ -127,7 +127,7 @@ aclnnStatus aclnnDropoutV3(
       <td>offset</td>
       <td>Input</td>
       <td>Offset of random numbers. It affects the position of the generated random number sequence.</td>
-      <td>Value constraint: offset % 4 == 0, for example, 0, 4, 8 .... The call fails if the constraint is not met.</td>
+      <td>Value constraint: offset % 4 == 0, for example, 0, 4, 8 ....</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>

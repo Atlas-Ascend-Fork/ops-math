@@ -13,6 +13,8 @@
  * \brief
  */
 
+#include <cmath>
+
 #include "aclnn_dropout_v3.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
@@ -128,7 +130,7 @@ static bool CheckDtypeValid(const aclTensor* input, const aclTensor* out, const 
 
 static inline bool CheckProbability(double p)
 {
-    if (p > 1 || p < 0) {
+    if (!std::isfinite(p) || p > 1 || p < 0) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The value of p has to be between 0 and 1, but current is %f.", p);
         return false;
     }
