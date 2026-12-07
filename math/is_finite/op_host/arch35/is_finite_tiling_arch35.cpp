@@ -135,8 +135,9 @@ ge::graphStatus IsFiniteRegbaseTiling::RunTiling()
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
                     (std::vector<const char*>{tilingContext->GetNodeName(),
-                                              "ElewiseBaseTiling failed; check elewise tiling parameters and UB "
-                                              "capacity."})),
+                                              "Tiling failed for the current input shape or device configuration; "
+                                              "check that the input tensor is non-empty and the operator is supported "
+                                              "on this device. See the preceding log for the specific cause."})),
                 return ge::GRAPH_FAILED);
 
     return SetTilingData(elewiseBaseTiling);
