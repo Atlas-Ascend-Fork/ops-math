@@ -81,4 +81,3 @@ English | [简体中文](./README.md)
 | Invocation Method | Sample Code | Description |
 |---------|------|------|
 | aclnn API | [test_aclnn_sinkhorn](examples/test_aclnn_sinkhorn.cpp) | Invokes the Sinkhorn operator through the [aclnnSinkhorn](docs/aclnnSinkhorn_en.md) API.|
-| GEIR graph mode | - | Sinkhorn supports the GEIR graph mode.|
