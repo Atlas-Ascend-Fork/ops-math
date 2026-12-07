@@ -1,6 +1,6 @@
 # aclnnInplaceFillDiagonal
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:16:37.598Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:39:16.682Z pushedAt=2026-11-25T07:56:49.762Z nl=2 -->
 
 ## Applicable Products
 
@@ -28,9 +28,9 @@
 - Description: Fills the diagonal of a tensor with fillValue.
 - Formula: For a 2D tensor, when `wrap` is False, the filling positions are `[r, r]`, where `0 <= r < m`, `m = min(col, row)`, `col` is the number of columns, and `row` is the number of rows. When `wrap` is True, filling is performed based on the expanded 1D index: for each non-negative integer `i` that satisfies `(col + 1) * i < row * col`, the filling position is `[floor((col + 1) * i / col), ((col + 1) * i) % col]`.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnInplaceFillDiagonalGetWorkspaceSize" API first to obtain the input parameters and calculate the required workspace size based on the calculation process. Then call the "aclnnInplaceFillDiagonal" API to perform the calculation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnInplaceFillDiagonalGetWorkspaceSize" API to obtain the input parameters and compute the required workspace size based on the computation flow, and then call the "aclnnInplaceFillDiagonal" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnInplaceFillDiagonalGetWorkspaceSize(
@@ -65,67 +65,71 @@ aclnnStatus aclnnInplaceFillDiagonal(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">data type</th>
-      <th class="tg-0pky">data format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">non-contiguous tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">selfRef (aclTensor*)</td>
-      <td class="tg-0pky">Input/Output</td>
-      <td class="tg-0pky">Specifies the input and output tensors to be filled.</td>
-      <td class="tg-0pky">The maximum dimension of selfRef cannot exceed 2. If the total bytes of selfRef exceed 2^31 bytes (that is, 2GB), the operator execution times out.</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1, 2</td>
-      <td class="tg-0pky">√</td>
+      <td>selfRef (aclTensor*)</td>
+      <td>Input/Output</td>
+      <td>Indicates the input and output tensor to be filled.</td>
+      <td>The dimension of selfRef must be greater than or equal to 2 and not exceed 8. When the dimension of selfRef is greater than 2, the length of each dimension must be the same. Zero-element empty tensors are supported (no fill is performed and success is returned directly). 0D scalar tensors are not supported. When the total bytes of selfRef exceed 2 GB, operator execution times out.</td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, BFLOAT16.</td>
+      <td>ND</td>
+      <td>2-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">fillValue(aclScalar*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Specifies the fill value.</td>
-      <td class="tg-0pky">The data type must be convertible to FLOAT and must not overflow when converted to the selfRef data type.</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, UINT8, INT8, INT16, INT32, INT64, BOOL</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">√</td>
+      <td>fillValue (aclScalar*)</td>
+      <td>Input</td>
+      <td>Indicates the fill value.</td>
+      <td>The data type must be convertible to FLOAT and must not overflow when converted to the data type of selfRef.</td>
+      <td>FLOAT, FLOAT16, DOUBLE, UINT8, INT8, INT16, INT32, INT64, BOOL</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">wrap (bool)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Indicates the fill mode, which is wrap in the formula.</td>
-      <td class="tg-0lax">For a tall matrix (row is greater than col), a new diagonal is formed every N rows if the value is True, where N = min(col, row).</td>
-      <td class="tg-0lax">BOOL</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">1, 2</td>
-      <td class="tg-0lax">√</td>
+      <td>wrap (bool)</td>
+      <td>Input</td>
+      <td>Indicates the fill mode, which is wrap in the formula.</td>
+      <td>Valid only for 2D input tensors. This parameter is ignored when the input dimension is greater than 2. For a tall matrix (where the number of rows row is greater than the number of columns col), if True, a new diagonal is formed every m+1 rows, where m = min(col, row).</td>
+      <td>BOOL</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize(uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be allocated on the Device side.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">(aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Op executor that contains the operator computation process.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
+
+  <!-- npu="310p" id7 -->
+  - <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
+  <!-- end id7 -->
 
 - **Return value**
 
@@ -139,32 +143,35 @@ aclnnStatus aclnnInplaceFillDiagonal(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Return Value</th>
-      <th class="tg-0pky">Error Code</th>
-      <th class="tg-0pky">Description</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
+      <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
-      <td class="tg-0pky">161001</td>
-      <td class="tg-0pky">The input fillValue or selfRef is a null pointer.</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>The passed fillValue or selfRef is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky" rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky" rowspan="5">161002</td>
-      <td class="tg-0pky">The data type of selfRef is not in the supported range.</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
+      <td>The data type of selfRef is not in the supported range.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The dimension of selfRef is less than or equal to 1.</td>
+      <td>The dimension of selfRef is less than or equal to 1.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The dimension of selfRef is greater than 2, and the lengths of the dimensions are different.</td>
+      <td>The dimension of selfRef is greater than 8.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">fillValue cannot be converted to FLOAT.</td>
+      <td>When the dimension of selfRef is greater than 2, the length of each dimension is not the same.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">An overflow occurs when fillValue is converted to the data type of selfRef.</td>
+      <td>When fillValue cannot be converted to FLOAT.</td>
+    </tr>
+    <tr>
+      <td>When overflow occurs while converting fillValue to the data type of selfRef.</td>
     </tr>
   </tbody>
   </table>
@@ -188,22 +195,22 @@ aclnnStatus aclnnInplaceFillDiagonal(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Memory address of the workspace applied on the Device.</td>
+      <td>The workspace memory address allocated on the device.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace applied on the Device, obtained by the first-phase API aclnnInplaceFillDiagonalGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the device, obtained by the first-phase API aclnnInplaceFillDiagonalGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, containing the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute tasks.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -217,11 +224,11 @@ aclnnStatus aclnnInplaceFillDiagonal(
 - Deterministic computation:
   - aclnnInplaceFillDiagonal defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -248,7 +255,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -262,11 +269,11 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate device memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to device memory.
+  // Call aclrtMemcpy to copy host-side data to device memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -283,14 +290,14 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as needed.
+  // Handle check based on your needs.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the input and output. Construct them as required by the API definition.
+  // 2. Construct the input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {3, 3};
   void* selfDeviceAddr = nullptr;
   aclTensor* self = nullptr;
@@ -305,13 +312,13 @@ int main() {
   fillValue = aclCreateScalar(&value, aclDataType::ACL_FLOAT);
   CHECK_RET(fillValue != nullptr, return ret);
 
-  // 3. Call the CANN operator library APIs. Modify the code based on the specific APIs.
+  // 3. Call the CANN operator library API. Modify it to the specific API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnInplaceFillDiagonal.
   ret = aclnnInplaceFillDiagonalGetWorkspaceSize(self, fillValue, wrap, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceFillDiagonalGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -320,10 +327,10 @@ int main() {
   // Call the second-phase API of aclnnInplaceFillDiagonal.
   ret = aclnnInplaceFillDiagonal(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceFillDiagonal failed. ERROR: %d\n", ret); return ret);
-  // 4. (Fixed boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result on the device memory to the host memory. Modify the code based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(selfShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr, size * sizeof(float),
@@ -333,11 +340,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyScalar(fillValue);
 
-  // 7. Release device resources. Modify the code based on the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);

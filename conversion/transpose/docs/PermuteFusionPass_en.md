@@ -1,6 +1,6 @@
 # PermuteFusionPass
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-10-12T17:03:49.766Z pushedAt=2026-10-13T01:47:29.754Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:39:48.771Z pushedAt=2026-11-25T07:56:49.772Z nl=2 -->
 
 ## Fusion Pattern
 
@@ -31,7 +31,7 @@ The supported platforms are as follows:
 
 The graph structures before and after fusion are as follows:
 
-![](../../../docs/en/figures/PermuteFusionPass_1.png)
+![PermuteFusionPass_1](../../../docs/en/figures/PermuteFusionPass_1.png)
 <!-- end id16 -->
 
 <!-- npu="950" id15 -->
@@ -48,7 +48,7 @@ Supported products are as follows:
 
 The graph structures before and after fusion are as follows:
 
-![](../../../docs/en/figures/PermuteFusionPass_2.png)
+![PermuteFusionPass_2](../../../docs/en/figures/PermuteFusionPass_2.png)
 <!-- end id15 -->
 
 The dimension permutation order of the Permute operator is preferentially read from the `perm` attribute. If the attribute does not exist, the `order` attribute is read. The shape and dtype of the output after replacement are the same as those of the original Permute output.

@@ -1,5 +1,7 @@
 # aclnnStatelessExponentialTensor
 
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:48:47.661Z pushedAt=2026-11-25T07:56:49.881Z nl=2 -->
+
 ## Applicable Products
 
 <!-- npu="950" id1 -->
@@ -21,9 +23,9 @@
 - <term>Atlas training products</term>: Not supported
 <!-- end id6 -->
 
-## Description
+## Function
 
-- API function: Generates random numbers that follow an exponential distribution based on the given seed and offset, and writes them to the input tensor in place. It uses the Philox4x32-10 counter-based pseudo-random number generator and is deterministic.
+- Description: Generates random numbers that follow an exponential distribution according to the given seed and offset, and writes them into the input tensor in-place. It uses the Philox4x32-10 counter-based pseudo-random number generator and defaults to a deterministic implementation.
 
 - Formula:
   $$
@@ -37,7 +39,7 @@
 
 ## Prototype
 
-Each operator is split into a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnStatelessExponentialTensorGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnStatelessExponentialTensor" API to perform the computation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnStatelessExponentialTensorGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation flow. Then call the "aclnnStatelessExponentialTensor" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnStatelessExponentialTensorGetWorkspaceSize(
@@ -81,14 +83,14 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <th>Data Type</th>
       <th>Data Format</th>
       <th>Dimension (shape)</th>
-      <th>non-contiguous tensor</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self</td>
       <td>Input/Output</td>
-      <td>Input tensor, which is also the output tensor. The operator writes the generated exponentially distributed random numbers to this tensor.</td>
-      <td>shape supports 0 to 8 dimensions.</td>
+      <td>Input tensor, which is also the output tensor. The operator writes the generated exponential distribution random numbers into this tensor.</td>
+      <td>The shape supports 0 to 8 dimensions.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -97,8 +99,8 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>seedTensor</td>
       <td>Input</td>
-      <td>Seed of the random number generator, passed in the form of a tensor, affecting the generated random number sequence.</td>
-      <td>The dimension is 1 and the number of elements is 1.</td>
+      <td>Seed of the random number generator, passed in the form of a Tensor. It affects the generated random number sequence.</td>
+      <td>The dimension is 1, and the number of elements is 1.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -107,8 +109,8 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>offsetTensor</td>
       <td>Input</td>
-      <td>Offset of the random number generator, passed in the form of a tensor, affecting the position of the generated random number sequence.</td>
-      <td>The dimension is 1 and the number of elements is 1. The sum of offset and the value in offsetTensor must satisfy (offset + offsetTensor) % 4 == 0. For example, when offset is 0, offsetTensor can contain 0, 4, 8, etc. If this constraint is not met, the generated random sequence may not match that of the reference implementation.</td>
+      <td>Offset of the random number generator, passed in the form of a Tensor. It affects the position of the generated random number sequence.</td>
+      <td>The dimension is 1, and the number of elements is 1. The sum of offset and the value in offsetTensor must satisfy (offset + offsetTensor) % 4 == 0. For example, when offset is 0, offsetTensor can contain 0, 4, 8, and so on. If the constraint is not satisfied, the generated random number sequence may not match that of the reference implementation.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -117,8 +119,8 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>offset</td>
       <td>Input</td>
-      <td>Acts as the accumulation amount for offsetTensor.</td>
-      <td>After adding with offsetTensor, (offset + offsetTensor) % 4 == 0 must be satisfied.</td>
+      <td>Accumulation amount for offsetTensor.</td>
+      <td>After accumulation with offsetTensor, (offset + offsetTensor) % 4 == 0 must be satisfied.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -128,7 +130,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <td>lambd</td>
       <td>Input</td>
       <td>Rate parameter of the exponential distribution.</td>
-      <td>The value range is a real number greater than 0. Inside the operator, lambd participates in the computation with FP32 precision. An extremely small value may underflow to 0 after conversion from double to FP32, which is equivalent to a value less than or equal to 0 and is therefore rejected.</td>
+      <td>The value range is a real number greater than 0. lambd participates in the computation with FP32 precision inside the operator. A minimum value may underflow to 0 after double-to-FP32 conversion, which is equivalent to being less than or equal to 0 and will be rejected.</td>
       <td>DOUBLE</td>
       <td>-</td>
       <td>-</td>
@@ -137,7 +139,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>UINT64</td>
       <td>-</td>
@@ -147,7 +149,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -157,11 +159,11 @@ aclnnStatus aclnnStatelessExponentialTensor(
   </tbody>
   </table>
 
-- **Return Value:**
+- **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
-  The first-phase API validates the input parameters and reports an error in the following scenarios:
+  The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
   <table style="table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 288px">
@@ -170,7 +172,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Code</th>
+      <th>Error Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -178,24 +180,24 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, seedTensor, or offsetTensor is a null pointer.</td>
+      <td>The passed-in self, seedTensor, and offsetTensor are null pointers.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>The data type of self is not within the supported range.</td>
     </tr>
     <tr>
       <td>The data type of seedTensor or offsetTensor is not INT64.</td>
     </tr>
     <tr>
-      <td>The value of lambd is less than or equal to 0, or is an extremely small value that cannot be represented by FP32 (underflows to 0 after conversion from double to FP32).</td>
+      <td>The value of lambd is less than or equal to 0, or it is a minimum value that FP32 cannot represent (underflows to 0 after double-to-FP32 conversion).</td>
     </tr>
     <tr>
       <td>The dimension of seedTensor or offsetTensor is not 1.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of self exceeds 8.</td>
+      <td>The dimension of self exceeds 8.</td>
     </tr>
   </tbody>
   </table>
@@ -219,38 +221,38 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device. This value is obtained by the first-phase API aclnnStatelessExponentialTensorGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnStatelessExponentialTensorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator computation process.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
 
-- **Return Value:**
+- **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
 - Deterministic computation:
-  - aclnnStatelessExponentialTensor uses a deterministic implementation.
+  - aclnnStatelessExponentialTensor defaults to a deterministic implementation.
 
 ## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The following is sample code for reference only. For the specific compilation and running process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```cpp
 #include <iostream>
@@ -279,7 +281,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -296,31 +298,31 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Device/stream initialization. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize the device/stream. See the acl API manual.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct input and output. Custom construction is required based on the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> seedShape = {1};
   std::vector<int64_t> offsetShape = {1};
@@ -335,7 +337,7 @@ int main() {
   std::vector<int64_t> offsetHostData = {0};
   double lambd = 1.0;
   int64_t offset = 0;
-  // Create the self aclTensor. (In-place: it is both the input and the output.)
+  // Create the self aclTensor (in-place, both input and output).
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // Create the seedTensor aclTensor.
@@ -345,7 +347,7 @@ int main() {
   ret = CreateAclTensor(offsetHostData, offsetShape, &offsetDeviceAddr, aclDataType::ACL_INT64, &offsetTensor);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Change it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnStatelessExponentialTensor.
@@ -353,7 +355,7 @@ int main() {
                                                         &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnStatelessExponentialTensorGetWorkspaceSize failed. ERROR: %d\n", ret);
             return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Allocate device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -363,12 +365,12 @@ int main() {
   ret = aclnnStatelessExponentialTensor(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnStatelessExponentialTensor failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize to wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device to the host. Modify it based on the definition of the specific API.
-  // self is an in-place output, and the result is written directly to the device memory of self.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it according to the specific API definition.
+  // self is the in-place output. The result is written directly to the device memory of self.
   auto size = GetShapeSize(selfShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
@@ -378,12 +380,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor. Modify it based on the definition of the specific API.
+  // 6. Release aclTensor. Modify it according to the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(seedTensor);
   aclDestroyTensor(offsetTensor);
 
-  // 7. Release device resources. Modify it based on the definition of the specific API.
+  // 7. Release device resources. Modify it according to the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(seedDeviceAddr);
   aclrtFree(offsetDeviceAddr);
