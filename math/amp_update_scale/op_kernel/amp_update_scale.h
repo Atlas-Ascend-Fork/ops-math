@@ -24,6 +24,8 @@ constexpr uint32_t BlockBytes = 32;
 constexpr uint32_t FLOAT32_ABS_MASK = 0x7FFFFFFF;
 constexpr int FLOAT32_EXP_SHIFT = 23;
 constexpr uint32_t FLOAT32_EXP_MASK = 0xFF;
+// bf16 最大有限值的 fp32 位模式（0x7F7F0000），用于在标量单元判定写回 bf16 是否溢出
+constexpr uint32_t BF16_MAX_ABS_BITS = 0x7F7F0000;
 
 template <typename T>
 class AmpUpdateScale {
@@ -144,7 +146,13 @@ private:
             successful_ = growthTracker_ + 1;
             if (successful_ == growthInterval_) {
                 newScale_ = currentScale_ * growthFactor_;
-                if (IsFinite(newScale_)) {
+                bool isFinite = IsFinite(newScale_);
+                if constexpr (IsSameType<T, half>::value) {
+                    isFinite = isFinite && IsFinite(static_cast<float>(static_cast<half>(newScale_)));
+                } else if constexpr (IsSameType<T, bfloat16_t>::value) {
+                    isFinite = isFinite && ((*((uint32_t*)&newScale_) & FLOAT32_ABS_MASK) <= BF16_MAX_ABS_BITS);
+                }
+                if (isFinite) {
                     currentScale_ = newScale_;
                 }
                 growthTracker_ = 0;
