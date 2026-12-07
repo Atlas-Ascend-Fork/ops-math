@@ -160,7 +160,7 @@ aclnnStatus aclnnSelectTopK(
     </tr>
     <tr>
       <td>valueFill (const aclScalar*)</td><td>Input</td><td>Scalar for filling tail values.</td>
-      <td>nullptr indicates filling with 0. When non-null, it must be convertible to ACL_FLOAT. It is first converted to float, then to the self type.</td>
+      <td>nullptr indicates filling with 0. When non-null, it must be convertible to ACL_FLOAT. It is first converted to float, then to the self type. The conversion follows the standard conversion rules from FLOAT to the self data type without additional saturation: finite values outside the representable range of self are converted to ±Inf, and NaN remains NaN.</td>
       <td>Scalar type convertible to FLOAT</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>

@@ -158,7 +158,7 @@ aclnnStatus aclnnSelectTopK(
     </tr>
     <tr>
       <td>valueFill（const aclScalar*）</td><td>输入</td><td>尾部值填充标量。</td>
-      <td>nullptr表示填0；非空时须可转换为ACL_FLOAT，先转为float，再转为self类型。</td>
+      <td>nullptr表示填0；非空时须可转换为ACL_FLOAT，先转为float，再转为self类型。转换遵循FLOAT到self数据类型的标准转换规则，不额外做饱和处理：超出self类型可表示范围时转换为±Inf，NaN保持NaN。</td>
       <td>可转换为FLOAT的标量类型</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>
