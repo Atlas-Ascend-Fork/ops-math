@@ -38,6 +38,8 @@ static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_910B = {
     op::DataType::DT_INT16, op::DataType::DT_INT8,  op::DataType::DT_UINT8, op::DataType::DT_DOUBLE,
     op::DataType::DT_BOOL,  op::DataType::DT_BF16};
 
+static const std::initializer_list<op::DataType> OUT_DTYPE_SUPPORT_LIST = {op::DataType::DT_BOOL};
+
 static bool CheckNotNull(const aclTensor* self, const aclTensor* other, const aclTensor* out)
 {
     OP_CHECK_NULL(self, return false);
@@ -47,7 +49,7 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* other, const ac
     return true;
 }
 
-static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other)
+static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other, const aclTensor* out)
 {
     auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     bool isBf16Support = (curArch == Ops::Base::DAV_2201 || IsRegBase(curArch));
@@ -59,6 +61,9 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other)
 
     // 检查other的数据类型是否在支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(other, dtypeSupportList, return false);
+
+    // 检查out的数据类型是否为BOOL
+    OP_CHECK_DTYPE_NOT_SUPPORT(out, OUT_DTYPE_SUPPORT_LIST, return false);
 
     // self和other数据类型必须一样
     OP_CHECK_DTYPE_NOT_MATCH(self, other->GetDataType(), return false);
@@ -88,7 +93,7 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclTensor* other, co
     CHECK_RET(CheckNotNull(self, other, out), ACLNN_ERR_PARAM_NULLPTR);
 
     // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
-    CHECK_RET(CheckDtypeValid(self, other), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckDtypeValid(self, other, out), ACLNN_ERR_PARAM_INVALID);
 
     // 3. 检查self和other以及out的维度匹配关系
     CHECK_RET(CheckShape(self, other, out), ACLNN_ERR_PARAM_INVALID);

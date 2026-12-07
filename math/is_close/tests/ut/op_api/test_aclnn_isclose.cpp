@@ -17,18 +17,11 @@
 using namespace op;
 using namespace std;
 
-class l2_isclose_test : public testing::Test
-{
+class l2_isclose_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "isclose_test SetUp" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "isclose_test SetUp" << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout << "isclose_test TearDown" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "isclose_test TearDown" << std::endl; }
 };
 
 TEST_F(l2_isclose_test, l2_isclose_test_case_f16)
@@ -106,7 +99,7 @@ TEST_F(l2_isclose_test, l2_isclose_test_case_empty)
     double rtol = 1.0;
     double atol = 1.0;
     bool equal_nan = false;
-    auto out_desc = TensorDesc({2, 0}, ACL_INT64, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
+    auto out_desc = TensorDesc({2, 0}, ACL_BOOL, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
 
     auto ut = OP_API_UT(aclnnIsClose, INPUT(self_desc, other_desc, rtol, atol, equal_nan), OUTPUT(out_desc));
 
@@ -114,6 +107,20 @@ TEST_F(l2_isclose_test, l2_isclose_test_case_empty)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_isclose_test, l2_isclose_test_case_out_dtype_invalid)
+{
+    auto self_desc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto other_desc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    double rtol = 1.0;
+    double atol = 1.0;
+    bool equal_nan = false;
+    auto out_desc = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnIsClose, INPUT(self_desc, other_desc, rtol, atol, equal_nan), OUTPUT(out_desc));
+    uint64_t workspace_size = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
 }
 
 TEST_F(l2_isclose_test, l2_isclose_test_case_null)
