@@ -56,10 +56,14 @@ bool AddcdivTiling::CheckDtype(const ge::DataType& inputDataDtype, const ge::Dat
             nodeName, "input_data", ge::TypeUtils::DataTypeToSerialString(inputDataDtype).c_str(), reasonMsg.c_str());
         return false;
     }
-    if (isMixedDtype && inputValDtype != ge::DT_FLOAT) {
-        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
-            nodeName, "value", ge::TypeUtils::DataTypeToSerialString(inputValDtype).c_str(),
-            "The dtype of parameter value must be fp32 when the dtype of input_data is float16 or bfloat16");
+    if (isMixedDtype &&
+        (inputDataDtype != inputX1Dtype || inputDataDtype != inputX2Dtype || inputDataDtype != outputDtype)) {
+        const std::string dtypeMsg = ge::TypeUtils::DataTypeToSerialString(inputX1Dtype) + ", " +
+                                     ge::TypeUtils::DataTypeToSerialString(inputX2Dtype) + ", " +
+                                     ge::TypeUtils::DataTypeToSerialString(outputDtype);
+        const std::string reasonMsg = "The dtypes of x1, x2 and y must match input_data (" +
+                                      ge::TypeUtils::DataTypeToSerialString(inputDataDtype) + ") when value is float";
+        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(nodeName, "x1, x2 and y", dtypeMsg.c_str(), reasonMsg.c_str());
         return false;
     }
     return true;
@@ -93,15 +97,22 @@ ge::graphStatus AddcdivTiling::DoOpTiling()
     if (isMixedDtype) {
         Ops::Base::BroadcastBaseTiling<AddcdivOp::AddcdivOp<Ops::Base::half, float>::OpDag> brcBaseTiling(context_);
         ret = brcBaseTiling.DoTiling();
+        OP_CHECK_IF(ret != ge::GRAPH_SUCCESS,
+                    OP_LOGE(context_->GetNodeName(), "broadcast tiling failed for mixed input/value dtypes"),
+                    return ret);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input0Dtype == ge::DT_FLOAT16 || input0Dtype == ge::DT_BF16) {
         Ops::Base::BroadcastBaseTiling<AddcdivOp::AddcdivOp<Ops::Base::half, Ops::Base::half>::OpDag> brcBaseTiling(
             context_);
         ret = brcBaseTiling.DoTiling();
+        OP_CHECK_IF(ret != ge::GRAPH_SUCCESS,
+                    OP_LOGE(context_->GetNodeName(), "broadcast tiling failed for fp16/bf16 inputs"), return ret);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input0Dtype == ge::DT_FLOAT) {
         Ops::Base::BroadcastBaseTiling<AddcdivOp::AddcdivOp<float, float>::OpDag> brcBaseTiling(context_);
         ret = brcBaseTiling.DoTiling();
+        OP_CHECK_IF(ret != ge::GRAPH_SUCCESS,
+                    OP_LOGE(context_->GetNodeName(), "broadcast tiling failed for fp32 inputs"), return ret);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else {
         OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "input_data",
