@@ -137,7 +137,7 @@ bash build.sh --run_example cast_v3 eager cust --soc=ascend310p --experimental -
 调用前需确保已安装自定义算子包，并设置环境变量：
 
 ```bash
-export LD_LIBRARY_PATH=/usr/local/Ascend/cann-8.5.1/opp/vendors/custom_math/op_api/lib:${LD_LIBRARY_PATH}
+export LD_LIBRARY_PATH=${ASCEND_HOME_PATH:-/usr/local/Ascend/cann}/opp/vendors/custom_math/op_api/lib:${LD_LIBRARY_PATH}
 ```
 
 详细接口说明请参考：[aclnnCastV3.md](docs/aclnnCastV3.md)
