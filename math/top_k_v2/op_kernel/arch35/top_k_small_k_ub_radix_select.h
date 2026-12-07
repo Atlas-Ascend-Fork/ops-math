@@ -21,6 +21,9 @@
 // perform the final ordering. Values and source indices are returned in UB.
 namespace topkV2 {
 
+constexpr uint32_t INPUT_SELECT_MIN_K = 2U;
+constexpr uint32_t INPUT_SELECT_B16_SMALL_RANK_MAX_K = 2U;
+
 template <typename T>
 using InputSelectKey = std::conditional_t<
     sizeof(T) == 1U, uint8_t,
@@ -30,7 +33,7 @@ template <typename T, bool Bitonic>
 __aicore__ inline bool UseTopKUbRadixSelect(uint32_t n, uint32_t k)
 {
     constexpr uint32_t maxAxis = sizeof(T) == 2U ? INPUT_SELECT_B16_SINGLE_MAX_AXIS : INPUT_SELECT_MAX_AXIS;
-    return Bitonic && n > 0U && n <= maxAxis && k >= 2U && k <= INPUT_SELECT_CANDIDATES && k <= n;
+    return Bitonic && n > 0U && n <= maxAxis && k >= INPUT_SELECT_MIN_K && k <= INPUT_SELECT_CANDIDATES && k <= n;
 }
 
 template <typename T>
@@ -47,7 +50,7 @@ __aicore__ inline void TopKUbRadixSelectBuildKeys(LocalTensor<T> input, LocalTen
 {
     using K = InputSelectKey<T>;
     constexpr uint32_t WIDTH = INPUT_SELECT_LOAD_GUARD_BYTES / sizeof(K);
-    constexpr K SIGN = K(1) << (sizeof(K) * 8U - 1U);
+    constexpr K SIGN = K(1) << (sizeof(K) * BITS_PER_BYTE - 1U);
     constexpr K ALL = static_cast<K>(~K(0));
     constexpr K INF = std::is_same_v<T, half> ? K(0x7C00U) :
                                                 (std::is_same_v<T, bfloat16_t> ? K(0x7F80U) : K(0x7F800000U));
@@ -148,7 +151,8 @@ __simd_callee__ inline void TopKUbRadixSelectCollect(__ubuf__ InputSelectKey<T>*
     Reg::RegTensor<uint32_t> lane, count;
     Reg::Arange((Reg::RegTensor<int32_t>&)lane, 0);
     Reg::Duplicate(count, 0U);
-    uint16_t scans = 2U;
+    constexpr uint16_t scans = 2U; // Strict matches first, threshold-equal matches second.
+    constexpr uint16_t strictPass = 0U;
     uint16_t chunks = static_cast<uint16_t>((n + INPUT_SELECT_VECTOR_ITEMS - 1U) / INPUT_SELECT_VECTOR_ITEMS);
     for (uint16_t equalPass = 0; equalPass < scans; ++equalPass) {
         uint32_t remaining = n;
@@ -158,7 +162,7 @@ __simd_callee__ inline void TopKUbRadixSelectCollect(__ubuf__ InputSelectKey<T>*
             Reg::RegTensor<uint32_t> value, sourceIndex;
             TopKUbRadixSelectLoadKeys32<T>(value, keys + col);
             Reg::MaskReg match;
-            if (equalPass == 0U) {
+            if (equalPass == strictPass) {
                 Reg::Compare<uint32_t, CMPMODE::LT>(match, value, thresholdReg, valid);
             } else {
                 Reg::Compare<uint32_t, CMPMODE::EQ>(match, value, thresholdReg, valid);
@@ -249,7 +253,7 @@ __simd_callee__ inline void TopKUbRadixSelectFinishKey(Reg::RegTensor<uint32_t>&
 {
     static_assert(sizeof(T) == 4U, "Radix key reuse only covers 32-bit keys");
     constexpr uint32_t allBits = UINT32_MAX;
-    constexpr uint32_t signBit = 1U << (sizeof(T) * 8U - 1U);
+    constexpr uint32_t signBit = 1U << (sizeof(T) * BITS_PER_BYTE - 1U);
     Reg::Gather(key, (__ubuf__ uint32_t*)keys, safeIndex, activeMask);
     Reg::RegTensor<uint32_t> allBitsReg, absMaskReg, absBits, zeroKey;
     Reg::Duplicate(allBitsReg, allBits);
@@ -426,13 +430,13 @@ __simd_callee__ inline void TopKUbRadixSelectFinishPairB32(__ubuf__ T* input, __
                                                            uint32_t k, uint32_t inputStride, uint32_t valueStride,
                                                            uint32_t indexStride)
 {
-    uint32_t activeCount = 64U;
+    uint32_t activeCount = INPUT_SELECT_VECTOR_ITEMS;
     Reg::MaskReg full = Reg::UpdateMask<uint32_t>(activeCount), valid, high;
     Reg::RegTensor<uint32_t> lane, laneMod, zero, invalid, index, bits, key, group;
     Reg::Arange((Reg::RegTensor<int32_t>&)lane, 0);
-    Reg::RegTensor<uint32_t> mask31;
-    Reg::Duplicate(mask31, INPUT_SELECT_CANDIDATES - 1U);
-    Reg::And(laneMod, lane, mask31, full);
+    Reg::RegTensor<uint32_t> candidateMask;
+    Reg::Duplicate(candidateMask, INPUT_SELECT_CANDIDATES - 1U);
+    Reg::And(laneMod, lane, candidateMask, full);
     Reg::Duplicate(zero, 0U);
     Reg::Duplicate(invalid, UINT32_MAX);
     Reg::Compares<uint32_t, CMPMODE::GE>(high, lane, INPUT_SELECT_CANDIDATES, full);
@@ -461,13 +465,13 @@ __simd_callee__ inline void TopKUbRadixSelectFinishPairB16(__ubuf__ T* input, __
                                                            __ubuf__ uint32_t* indices, uint32_t k, uint32_t inputStride,
                                                            uint32_t valueStride, uint32_t indexStride)
 {
-    uint32_t activeCount = 64U;
+    uint32_t activeCount = INPUT_SELECT_VECTOR_ITEMS;
     Reg::MaskReg full = Reg::UpdateMask<uint32_t>(activeCount), valid, high;
     Reg::RegTensor<uint32_t> lane, laneMod, zero, invalid, index, bits, key, group;
     Reg::Arange((Reg::RegTensor<int32_t>&)lane, 0);
-    Reg::RegTensor<uint32_t> mask31;
-    Reg::Duplicate(mask31, INPUT_SELECT_CANDIDATES - 1U);
-    Reg::And(laneMod, lane, mask31, full);
+    Reg::RegTensor<uint32_t> candidateMask;
+    Reg::Duplicate(candidateMask, INPUT_SELECT_CANDIDATES - 1U);
+    Reg::And(laneMod, lane, candidateMask, full);
     Reg::Duplicate(zero, 0U);
     Reg::Duplicate(invalid, UINT32_MAX);
     Reg::Compares<uint32_t, CMPMODE::GE>(high, lane, INPUT_SELECT_CANDIDATES, full);
@@ -503,13 +507,13 @@ __simd_callee__ inline void TopKUbRadixSelectFinishB8(__ubuf__ InputSelectKey<T>
                                                       __ubuf__ uint32_t* indices, uint32_t k, uint32_t inputStride,
                                                       uint32_t valueStride, uint32_t indexStride)
 {
-    uint32_t activeCount = 64U;
+    uint32_t activeCount = INPUT_SELECT_VECTOR_ITEMS;
     Reg::MaskReg full = Reg::UpdateMask<uint32_t>(activeCount), valid, high;
     Reg::RegTensor<uint32_t> lane, laneMod, zero, invalid, index, bits, key, group;
     Reg::Arange((Reg::RegTensor<int32_t>&)lane, 0);
-    Reg::RegTensor<uint32_t> mask31;
-    Reg::Duplicate(mask31, INPUT_SELECT_CANDIDATES - 1U);
-    Reg::And(laneMod, lane, mask31, full);
+    Reg::RegTensor<uint32_t> candidateMask;
+    Reg::Duplicate(candidateMask, INPUT_SELECT_CANDIDATES - 1U);
+    Reg::And(laneMod, lane, candidateMask, full);
     Reg::Duplicate(zero, 0U);
     Reg::Duplicate(invalid, UINT32_MAX);
     Reg::Compares<uint32_t, CMPMODE::GE>(high, lane, INPUT_SELECT_CANDIDATES, full);
@@ -520,7 +524,11 @@ __simd_callee__ inline void TopKUbRadixSelectFinishB8(__ubuf__ InputSelectKey<T>
         Reg::And(valid, valid, low, full);
     }
     Reg::RegTensor<uint32_t> safe;
-    Reg::RegTensor<uint32_t> rowOffset, position, bytePosition, wordPosition, shift, mask3, mask255, invert;
+    // A B32 word holds four bytes; each byte contains eight bits.
+    constexpr int16_t wordByteShift = 2;
+    constexpr int16_t byteBitShift = 3;
+    constexpr uint32_t wordByteMask = sizeof(uint32_t) - 1U;
+    Reg::RegTensor<uint32_t> rowOffset, position, bytePosition, wordPosition, shift, byteOffsetMask, byteMask, invert;
     Reg::Duplicate(rowOffset, Pair ? indexStride : 0U);
     Reg::Select(rowOffset, rowOffset, zero, high);
     Reg::Add(position, laneMod, rowOffset, full);
@@ -530,17 +538,18 @@ __simd_callee__ inline void TopKUbRadixSelectFinishB8(__ubuf__ InputSelectKey<T>
     Reg::Duplicate(rowOffset, Pair ? inputStride : 0U);
     Reg::Select(rowOffset, rowOffset, zero, high);
     Reg::Add(bytePosition, safe, rowOffset, full);
-    Reg::ShiftRights<uint32_t, int16_t>(wordPosition, bytePosition, int16_t(2), full);
-    Reg::Duplicate(mask3, 3U);
-    Reg::And(shift, bytePosition, mask3, full);
-    Reg::ShiftLefts<uint32_t, int16_t>(shift, shift, int16_t(3), full);
+    Reg::ShiftRights<uint32_t, int16_t>(wordPosition, bytePosition, wordByteShift, full);
+    Reg::Duplicate(byteOffsetMask, wordByteMask);
+    Reg::And(shift, bytePosition, byteOffsetMask, full);
+    Reg::ShiftLefts<uint32_t, int16_t>(shift, shift, byteBitShift, full);
     Reg::Gather(bits, (__ubuf__ uint32_t*)keys, wordPosition, full);
     Reg::ShiftRight(bits, bits, (Reg::RegTensor<int32_t>&)shift, full);
-    Reg::Duplicate(mask255, 255U);
-    Reg::And(bits, bits, mask255, full);
+    Reg::Duplicate(byteMask, uint32_t(UINT8_MAX));
+    Reg::And(bits, bits, byteMask, full);
     // Invert the byte radix domain for the greater-is-better final network.
-    Reg::Xor(key, bits, mask255, full);
-    constexpr uint32_t rawXor = (std::is_signed_v<T> ? 128U : 0U) ^ (Largest ? 255U : 0U);
+    Reg::Xor(key, bits, byteMask, full);
+    constexpr uint32_t rawXor = (std::is_signed_v<T> ? uint32_t(XOR_OP_VALUE_B8) : 0U) ^
+                                (Largest ? uint32_t(UINT8_MAX) : 0U);
     Reg::Duplicate(invert, rawXor);
     Reg::Xor(bits, bits, invert, full);
     Reg::Duplicate(group, 0U);
@@ -557,9 +566,9 @@ __simd_callee__ inline void TopKUbRadixSelectFinishSingle(__ubuf__ T* input, __u
     Reg::MaskReg full = Reg::UpdateMask<uint32_t>(activeCount), valid, high;
     Reg::RegTensor<uint32_t> lane, laneMod, zero, invalid, index, bits, key, group;
     Reg::Arange((Reg::RegTensor<int32_t>&)lane, 0);
-    Reg::RegTensor<uint32_t> mask31;
-    Reg::Duplicate(mask31, INPUT_SELECT_CANDIDATES - 1U);
-    Reg::And(laneMod, lane, mask31, full);
+    Reg::RegTensor<uint32_t> candidateMask;
+    Reg::Duplicate(candidateMask, INPUT_SELECT_CANDIDATES - 1U);
+    Reg::And(laneMod, lane, candidateMask, full);
     Reg::Duplicate(zero, 0U);
     Reg::Duplicate(invalid, UINT32_MAX);
     Reg::Compares<uint32_t, CMPMODE::GE>(high, lane, INPUT_SELECT_CANDIDATES, full);
@@ -800,7 +809,7 @@ __simd_callee__ inline void TopKUbRadixSelectStoreB64(__ubuf__ uint64_t* input, 
     Reg::Gather(lo, (__ubuf__ uint32_t*)input, word, valid);
     Reg::Gather(hi, (__ubuf__ uint32_t*)input, nextWord, valid);
     Reg::Interleave(packed, unused, lo, hi);
-    uint32_t words = k * 2U;
+    uint32_t words = k * (sizeof(uint64_t) / sizeof(uint32_t));
     Reg::MaskReg store = Reg::UpdateMask<uint32_t>(words);
     Reg::StoreAlign((__ubuf__ uint32_t*)output, packed, store);
     Reg::StoreAlign(indices, index, valid);
@@ -854,7 +863,7 @@ __aicore__ inline void TopKUbRadixSelectAdvanceB64Threshold(__ubuf__ int32_t* h,
                                                             uint32_t count, int32_t pass)
 {
     for (uint32_t row = 0; row < count; ++row) {
-        uint32_t low = 0U, high = RADIX_SORT_BIN_NUM - 1U;
+        uint32_t low = 0U, high = ::topkV2::RADIX_SORT_BIN_NUM - 1U;
         while (low < high) {
             uint32_t mid = (low + high) / 2U;
             if (static_cast<uint32_t>(h[row * INPUT_SELECT_HIST_STRIDE + mid]) < rank[row]) {
@@ -866,8 +875,8 @@ __aicore__ inline void TopKUbRadixSelectAdvanceB64Threshold(__ubuf__ int32_t* h,
         if (low > 0U) {
             rank[row] -= h[row * INPUT_SELECT_HIST_STRIDE + low - 1U];
         }
-        desired[row] |= static_cast<K>(low) << (pass * SHIFT_BIT_NUM);
-        mask[row] |= static_cast<K>(0xFFU) << (pass * SHIFT_BIT_NUM);
+        desired[row] |= static_cast<K>(low) << (pass * ::topkV2::SHIFT_BIT_NUM);
+        mask[row] |= static_cast<K>(UINT8_MAX) << (pass * ::topkV2::SHIFT_BIT_NUM);
     }
 }
 
@@ -927,6 +936,7 @@ __simd_callee__ inline void TopKUbRadixSelectFindBucket(Reg::RegTensor<uint16_t>
                                                         Reg::MaskReg& full32, Reg::RegTensor<uint16_t>& bucket,
                                                         Reg::RegTensor<uint32_t>& bucket32)
 {
+    constexpr uint16_t halfHistogramBins = ::topkV2::RADIX_SORT_BIN_NUM / 2U;
     Reg::MaskReg below0, below1;
     Reg::Compare<uint16_t, CMPMODE::LT>(below0, h0, rank, full16);
     Reg::Compare<uint16_t, CMPMODE::LT>(below1, h1, rank, full16);
@@ -939,17 +949,17 @@ __simd_callee__ inline void TopKUbRadixSelectFindBucket(Reg::RegTensor<uint16_t>
     Reg::Reduce<ReduceType::SUM, uint32_t, uint16_t>(count1, flags1, full16);
     Reg::Add(bucket32, count0, count1, full32);
     Reg::Gather(bucket32, bucket32, zero32);
-    Reg::RegTensor<uint16_t> previous, mask127, cum0, cum1, preceding;
+    Reg::RegTensor<uint16_t> previous, halfHistogramMask, cum0, cum1, preceding;
     Reg::Cast<uint16_t, uint32_t, BITONIC_SMALL_CAST_U32_TO_U16>(bucket, bucket32, full32);
     Reg::Pack(bucket, (Reg::RegTensor<uint32_t>&)bucket);
     Reg::Gather(bucket, bucket, zero16);
-    Reg::Adds(previous, bucket, uint16_t(0xffffU), full16);
-    Reg::Duplicate(mask127, 127U);
-    Reg::And(previous, previous, mask127, full16);
+    Reg::Adds(previous, bucket, uint16_t(UINT16_MAX), full16);
+    Reg::Duplicate(halfHistogramMask, uint16_t(halfHistogramBins - 1U));
+    Reg::And(previous, previous, halfHistogramMask, full16);
     Reg::Gather(cum0, h0, previous);
     Reg::Gather(cum1, h1, previous);
     Reg::MaskReg upper, nonzero;
-    Reg::Compares<uint16_t, CMPMODE::GT>(upper, bucket, uint16_t(128), full16);
+    Reg::Compares<uint16_t, CMPMODE::GT>(upper, bucket, halfHistogramBins, full16);
     Reg::Select(preceding, cum1, cum0, upper);
     Reg::Compares<uint16_t, CMPMODE::NE>(nonzero, bucket, uint16_t(0), full16);
     Reg::Select(preceding, preceding, zero16, nonzero);
@@ -1090,7 +1100,8 @@ __aicore__ inline void RadixSortTopKB16InputSelect<T, UNSIGNED_TYPE, NUM_PASS, I
 {
     __ubuf__ UNSIGNED_TYPE* inputXValuePtr = (__ubuf__ UNSIGNED_TYPE*)inputX.GetPhyAddr();
     __ubuf__ int32_t* blockCumSumPtr = (__ubuf__ int32_t*)blockCumSum.GetPhyAddr();
-    UNSIGNED_TYPE andDataMask = round == NUM_PASS - 1 ? 0U : 0xFF00U;
+    constexpr UNSIGNED_TYPE highByteMask = static_cast<UNSIGNED_TYPE>(UINT8_MAX << ::topkV2::SHIFT_BIT_NUM);
+    UNSIGNED_TYPE andDataMask = round == NUM_PASS - 1 ? 0U : highByteMask;
     auto state = (__ubuf__ uint16_t*)(blockCumSumPtr + ::topkV2::INPUT_SELECT_METADATA_KEY_WORD);
     int16_t bitOffset = round * ::topkV2::SHIFT_BIT_NUM;
     uint16_t repateTime = (numTileData + ::topkV2::ONE_TIMES_B16_NUM - 1) / ::topkV2::ONE_TIMES_B16_NUM;
@@ -1178,8 +1189,9 @@ __simd_vf__ inline void TopKUbRadixSelectB32ThresholdVF(__ubuf__ uint32_t* sourc
 {
     constexpr uint32_t items = INPUT_SELECT_LOAD_GUARD_BYTES / sizeof(uint32_t);
     auto rankPtr = (__ubuf__ uint16_t*)(state + INPUT_SELECT_METADATA_RANK_WORD - INPUT_SELECT_METADATA_KEY_WORD);
-    uint32_t prefixBits = pass == 3U ? 0U : UINT32_MAX << ((pass + 1U) * 8U);
-    int16_t bitOffset = pass * 8U;
+    constexpr uint16_t highestBytePass = sizeof(uint32_t) - 1U;
+    uint32_t prefixBits = pass == highestBytePass ? 0U : UINT32_MAX << ((pass + 1U) * ::topkV2::SHIFT_BIT_NUM);
+    int16_t bitOffset = pass * ::topkV2::SHIFT_BIT_NUM;
     uint16_t chunks = (n + items - 1U) / items;
     Reg::MaskReg f16 = Reg::CreateMask<uint16_t>(), f32 = Reg::CreateMask<uint32_t>();
     Reg::RegTensor<uint16_t> h0, h1, zero16, rank;
@@ -1419,7 +1431,7 @@ __aicore__ inline void RunB16B32(LocalTensor<T> input, LocalTensor<T> values, Lo
     for (uint32_t start = 0; start < rows; start += ::topkV2::INPUT_SELECT_GROUP_ROWS) {
         uint32_t count = rows - start < ::topkV2::INPUT_SELECT_GROUP_ROWS ? rows - start :
                                                                             ::topkV2::INPUT_SELECT_GROUP_ROWS;
-        const bool smallRank = sizeof(T) == 2U && k <= 2U;
+        const bool smallRank = sizeof(T) == 2U && k <= INPUT_SELECT_B16_SMALL_RANK_MAX_K;
         TopKUbRadixSelectThresholdNativeGroup<T, Largest>(keys[start * inputStride], hist, n, k, count, inputStride,
                                                           smallRank);
         event_t ready = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
@@ -1441,16 +1453,17 @@ __aicore__ inline void RunB16B32(LocalTensor<T> input, LocalTensor<T> values, Lo
 // positions and paired SIMD network follow the optimized B16/B32 dataflow.
 __simd_callee__ inline void TopKUbRadixSelectThresholdB8(__ubuf__ uint32_t* histogram, uint32_t k)
 {
+    constexpr uint16_t histogramParts = ::topkV2::RADIX_SORT_BIN_NUM / INPUT_SELECT_VECTOR_ITEMS;
     Reg::MaskReg full = Reg::CreateMask<uint32_t>();
     Reg::RegTensor<uint32_t> zero, one, rank, buckets, accumulated;
     Reg::Duplicate(zero, 0U);
     Reg::Duplicate(one, 1U);
     Reg::Duplicate(rank, k);
     Reg::Duplicate(buckets, 0U);
-    for (uint16_t part = 0; part < 4U; ++part) {
+    for (uint16_t part = 0; part < histogramParts; ++part) {
         Reg::RegTensor<uint32_t> cdf, flags, count;
         Reg::MaskReg below;
-        Reg::LoadAlign(cdf, histogram + uint32_t(part) * 64U);
+        Reg::LoadAlign(cdf, histogram + uint32_t(part) * INPUT_SELECT_VECTOR_ITEMS);
         Reg::Compare<uint32_t, CMPMODE::LT>(below, cdf, rank, full);
         Reg::Select(flags, one, zero, below);
         Reg::Reduce<ReduceType::SUM, uint32_t>(count, flags, full);
