@@ -133,7 +133,8 @@ static ge::graphStatus MaskedFillRangeTilingFunc(gert::TilingContext* context)
         const int64_t dimSize = shapeX.GetDim(i);
         OP_CHECK_IF(dimSize < 0, OP_LOGE(context, "input dimension %zu is negative: %ld", i, dimSize),
                     return ge::GRAPH_FAILED);
-        OP_CHECK_IF(dimSize != 0 && numel > MAX_NUMEL / dimSize, OP_LOGE(context, "input numel exceeds %ld", MAX_NUMEL),
+        OP_CHECK_IF(dimSize != 0 && numel > MAX_NUMEL / dimSize,
+                    OP_LOGE(context, "Input numel %ld times dimension %ld exceeds max %ld.", numel, dimSize, MAX_NUMEL),
                     return ge::GRAPH_FAILED);
         numel *= dimSize;
     }
@@ -150,12 +151,13 @@ static ge::graphStatus MaskedFillRangeTilingFunc(gert::TilingContext* context)
     // axis += dimNum 不发生有符号溢出 UB（回绕值虽仍会被下方后置校验拦截，
     // 但 UB 本身不允许发生）
     OP_CHECK_IF(axis < -static_cast<int64_t>(dimNum),
-                OP_LOGE(context, "axis %ld out of range for dim %zu", axis, dimNum), return ge::GRAPH_FAILED);
+                OP_LOGE(context, "Axis %ld is below the minimum of %ld.", axis, -static_cast<int64_t>(dimNum)),
+                return ge::GRAPH_FAILED);
     if (axis < 0) {
         axis += static_cast<int64_t>(dimNum);
     }
     OP_CHECK_IF(axis < 0 || axis >= static_cast<int64_t>(dimNum),
-                OP_LOGE(context, "axis %ld out of range for dim %zu", axis, dimNum), return ge::GRAPH_FAILED);
+                OP_LOGE(context, "Normalized axis %ld must be in [0, %zu).", axis, dimNum), return ge::GRAPH_FAILED);
 
     auto inputStart = context->GetInputShape(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputStart);

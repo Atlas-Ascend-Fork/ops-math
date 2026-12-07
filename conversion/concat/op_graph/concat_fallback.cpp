@@ -89,7 +89,10 @@ static graphStatus ConcatExecuteFuncImpl(OpExecutePrepareContext* hostApiCtx, si
     OP_CHECK_IF(hostApiCtx == nullptr, OP_LOGE("aclnnfallback", "hostApiCtx is nullptr"), return GRAPH_FAILED);
 
     auto inputNum = hostApiCtx->GetComputeNodeInputNum();
-    OP_CHECK_IF(inputNum <= 1, OP_LOGE("aclnnfallback", "inputNum <=1"), return GRAPH_FAILED);
+    OP_CHECK_IF(
+        inputNum <= 1,
+        OP_LOGE("aclnnfallback", "Concat requires at least 2 node inputs, got %zu.", static_cast<size_t>(inputNum)),
+        return GRAPH_FAILED);
 
     auto dimGeT = hostApiCtx->GetDynamicInputTensor(concatDimAnchorIdx, 0);
     OP_CHECK_IF(dimGeT == nullptr, OP_LOGE("aclnnfallback", "dimGeT is nullptr"), return GRAPH_FAILED);

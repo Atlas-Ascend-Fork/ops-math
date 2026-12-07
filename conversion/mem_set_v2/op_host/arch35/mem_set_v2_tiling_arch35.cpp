@@ -164,7 +164,8 @@ ge::graphStatus SetBlockInfoList(T& tilingData, gert::TilingContext* context, co
         if (i == 0U) {
             startIndexList[i] = 0;
         } else {
-            OP_CHECK_IF(coreNum == 0, OP_LOGE(context->GetNodeName(), "core number must be positive."),
+            OP_CHECK_IF(coreNum == 0,
+                        OP_LOGE(context->GetNodeName(), "core number must be positive, but got coreNum:%lu", coreNum),
                         return ge::GRAPH_FAILED);
             startIndexList[i] = (startIndexList[i - 1] + blockNumList[i - 1]) % coreNum;
         }
@@ -308,12 +309,13 @@ inline ge::graphStatus GenSimplifiedKey4MemSetV2(gert::TilingContext* context, g
 
     std::string simpleKeyTemp = "";
     strcat_s(simplifiedKey, DEST_MAX, "diy,99");
-    OP_LOGW(context->GetNodeName(), "SimpleKeyTemp: %s", simpleKeyTemp.c_str());
     errno_t err = strcat_s(simplifiedKey, DEST_MAX, simpleKeyTemp.c_str());
     OP_CHECK_IF((err != 0), OP_LOGE(context->GetNodeName(), "Error: strcat_s failed with error code %d.", err),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(strlen(simplifiedKey) > MAX_LEN_SIMPLIFIED_KEY,
-                OP_LOGE(context->GetNodeName(), "len of simplifiedKey exceeds max length."), return ge::GRAPH_FAILED);
+                OP_LOGE(context->GetNodeName(), "Simplified key length %zu exceeds the maximum of %zu bytes.",
+                        strlen(simplifiedKey), MAX_LEN_SIMPLIFIED_KEY),
+                return ge::GRAPH_FAILED);
     OP_LOGD("MemSetV2", "Finish MemSetV2 genSimplifiedKey.");
     return ge::GRAPH_SUCCESS;
 }

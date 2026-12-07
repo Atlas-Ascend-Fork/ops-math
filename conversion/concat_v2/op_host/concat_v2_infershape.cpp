@@ -89,7 +89,7 @@ static ge::graphStatus InferShape4ConcatV2(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, xInfo);
 
     int64_t numInputs = static_cast<int64_t>(xInfo->GetInstanceNum());
-    OP_LOGW(context, "ConcatV2 Dynamic input count = %ld", numInputs);
+    OP_LOGD(context, "ConcatV2 Dynamic input count = %ld", numInputs);
     // 对等 V1 ConcatInferShapeCommon: 仅拒绝空输入列表; 单输入放行, 输出=输入形状(等价identity)
     if (numInputs < 1) {
         OP_LOGE_FOR_INVALID_TENSORNUM(context->GetNodeName(), "x", numInputs, "at least 1");
@@ -177,11 +177,12 @@ static ge::graphStatus InferShape4ConcatV2(gert::InferShapeContext* context)
     }
 
     const int64_t rank = static_cast<int64_t>(outShape->GetDimNum());
+    const int64_t inputAxis = axis;
     if (axis < 0)
         axis += rank;
     if (axis < 0 || axis >= rank) {
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-            context->GetNodeName(), "concat_dim", std::to_string(axis).c_str(),
+            context->GetNodeName(), "concat_dim", std::to_string(inputAxis).c_str(),
             ("concat_dim must be in [-rank, rank), rank=" + std::to_string(rank)).c_str());
         return ge::GRAPH_FAILED;
     }

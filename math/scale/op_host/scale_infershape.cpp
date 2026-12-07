@@ -154,16 +154,16 @@ static ge::graphStatus InferShape4Scale(gert::InferShapeContext* context)
             if (!scale_shape::UnknownRank(sd) &&
                 std::all_of(bd.begin(), bd.end(), [](int64_t dim) { return dim > 0; })) {
                 if (bd.size() != sd.size()) {
-                    OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON("Scale", "scale, bias",
-                                                           Ops::Base::ToString({scaleShape, biasShape}),
-                                                           "The shape of bias must match scale for an empty output");
+                    OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
+                        "Scale", "scale, bias", Ops::Base::ToString({scaleShape, biasShape}),
+                        "For an empty output, bias and scale must have the same rank");
                     return ge::GRAPH_FAILED;
                 }
                 for (size_t i = 0; i < sd.size(); ++i) {
                     if (sd[i] >= 0 && bd[i] >= 0 && sd[i] != bd[i]) {
                         OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
                             "Scale", "scale, bias", Ops::Base::ToString({scaleShape, biasShape}),
-                            "The shape of bias must match scale for an empty output");
+                            "For an empty output, bias and scale must match at dimension " + std::to_string(i));
                         return ge::GRAPH_FAILED;
                     }
                 }

@@ -42,7 +42,8 @@ uint32_t ConcatV2CpuKernel::ParseConcatDim(const CpuKernelContext& ctx, int64_t&
     KERNEL_CHECK_NULLPTR(shape_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input concat_dim shape failed.");
     int32_t dims = shape_ptr->GetDims();
     KERNEL_CHECK_FALSE((dims == 0) || ((dims == 1) && (shape_ptr->NumElements() == 1)), KERNEL_STATUS_PARAM_INVALID,
-                       "Input concat_dim should be a scalar integer, but got rank[%d].", dims);
+                       "concat_dim must be a scalar or a one-element vector, got rank %d and %ld elements.", dims,
+                       shape_ptr->NumElements());
     auto dtype = concat_dim_ptr->GetDataType();
     auto data_raw = concat_dim_ptr->GetData();
     KERNEL_CHECK_NULLPTR(data_raw, KERNEL_STATUS_PARAM_INVALID, "Get input concat_dim data failed.");
@@ -76,7 +77,8 @@ uint32_t ConcatV2CpuKernel::InitConcatV2Params(const CpuKernelContext& ctx)
     KERNEL_LOG_INFO("ConcatV2 init: data_type=%d, input_dims=%d.", data_type_, input_dims_);
     axis_ = concat_dim < 0 ? concat_dim + input_dims_ : concat_dim;
     KERNEL_CHECK_FALSE((axis_ >= 0 && axis_ < input_dims_), KERNEL_STATUS_PARAM_INVALID,
-                       "Input concat_dim need in range[%d, %d), but got %ld.", -input_dims_, input_dims_, concat_dim);
+                       "Input concat_dim must be in range [%d, %d), but got %ld.", -input_dims_, input_dims_,
+                       concat_dim);
     inputs_flat_dim0_ = 1;
     for (int32_t d = 0; d < axis_; ++d) {
         inputs_flat_dim0_ *= input0_shape_ptr->GetDimSize(d);

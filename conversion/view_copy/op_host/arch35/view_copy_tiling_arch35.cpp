@@ -1125,7 +1125,7 @@ static ge::graphStatus TilingForViewCopyPureMoveAlign(gert::TilingContext* conte
 
     SetTilingData(tilingData, tilingParam);
     OP_CHECK_IF(ViewCopySetTilingData<ViewCopyTilingDataPureMoveAlign>(context, tilingData) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(), "ViewCopySetTilingData set tiling data fail."),
+                OP_LOGE(context->GetNodeName(), "Failed to set aligned pure-move ViewCopy tiling data."),
                 return ge::GRAPH_FAILED);
 
     context->SetBlockDim(tilingParam.usedCoreNum);
@@ -1201,7 +1201,7 @@ static ge::graphStatus ViewCopyTilingForAscendC(gert::TilingContext* context)
     ViewCopyTilingData tilingData;
     SetTilingData(tilingData, tilingParam);
     OP_CHECK_IF(ViewCopySetTilingData<ViewCopyTilingData>(context, tilingData) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(), "ViewCopySetTilingData set tiling data fail."),
+                OP_LOGE(context->GetNodeName(), "Failed to set standard ViewCopy tiling data."),
                 return ge::GRAPH_FAILED);
     context->SetBlockDim(tilingParam.usedCoreNum);
     context->SetTilingKey(tilingParam.tilingKey);

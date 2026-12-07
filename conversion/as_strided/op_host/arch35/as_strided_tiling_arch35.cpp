@@ -704,7 +704,9 @@ inline static void SetubParamWhenOutAxesLimit(gert::Shape outSize, uint64_t core
 {
     // 切分思路：ub全载后三根轴，三根轴外到核切分内轴为ub循环次数
     OP_CHECK_IF((ubGatherParam.tilingAxisIdx >= TILING_ARRAY_LEN),
-                OP_LOGE("as_strided", "the axis idx is out of range"), return);
+                OP_LOGE("as_strided", "The axis idx %u is out of range, valid range is [0, %ld).",
+                        ubGatherParam.tilingAxisIdx, TILING_ARRAY_LEN),
+                return);
     OP_CHECK_IF(
         (outSize.GetDimNum() == 0),
         OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON("as_strided", "size", std::to_string(outSize.GetDimNum()).c_str(),
@@ -774,9 +776,8 @@ inline static void CalctilingCoreWithInAxis(const gert::TilingContext* context, 
         ubGatherParam.coreInnerAxisTailFactor = outSize[ubGatherParam.blockAxisIdx] -
                                                 (innerCoreNum - 1) * ubGatherParam.coreInnerAxisFactor;
         if (ubGatherParam.coreInnerAxisTailFactor > ubGatherParam.coreInnerAxisFactor) {
-            OP_LOGE(
-                context,
-                "[CalctilingCoreWithInAxis]coreInnerAxisTailFactor is larger than coreInnerAxisFactor, unexpected!!");
+            OP_LOGE(context, "coreInnerAxisTailFactor (%lu) exceeds coreInnerAxisFactor (%lu).",
+                    ubGatherParam.coreInnerAxisTailFactor, ubGatherParam.coreInnerAxisFactor);
         }
         SetubParamWhenAxesSame(ubGatherParam.coreInnerAxisTailFactor, maxUbFactor, ubGatherParam,
                                ubGatherParam.tailBlockUbParam);
@@ -1560,10 +1561,12 @@ ge::graphStatus AsStridedTilingClass::ExecuteTilingAndSetWorkspace(AsStridedTili
                                                                    AsStridedRunInfo& runInfo)
 {
     ge::graphStatus resOfTiling = NDDMAForAsStrided(tilingParam, runInfo.outputSize, runInfo.outputStride, tilingData);
-    OP_CHECK_IF(resOfTiling != ge::GRAPH_SUCCESS, OP_LOGE(context_, "Tiling failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(resOfTiling != ge::GRAPH_SUCCESS,
+                OP_LOGE(context_, "NDDMAForAsStrided failed with status %u.", resOfTiling), return ge::GRAPH_FAILED);
 
     resOfTiling = SetTilingData(tilingData, tilingParam);
-    OP_CHECK_IF(resOfTiling != ge::GRAPH_SUCCESS, OP_LOGE(context_, "SetTilingData failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(resOfTiling != ge::GRAPH_SUCCESS,
+                OP_LOGE(context_, "SetTilingData failed with status %u.", resOfTiling), return ge::GRAPH_FAILED);
 
     size_t usrSize = 0;
     size_t sysWorkspaceSize = 16 * 1024 * 1024;
@@ -1667,11 +1670,14 @@ static ge::graphStatus TilingPrepareForAsStridedArch35(gert::TilingParseContext*
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compile_info->maxCoreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF((compile_info->maxCoreNum <= 0), OP_LOGE(context, "The core num is invalid."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF((compile_info->maxCoreNum <= 0),
+                OP_LOGE(context, "The AIV core count is %u and must be positive.", compile_info->maxCoreNum),
+                return ge::GRAPH_FAILED);
     uint64_t ubSize;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     compile_info->ubSizePlatform = static_cast<uint32_t>(ubSize);
-    OP_CHECK_IF((compile_info->ubSizePlatform <= 0), OP_LOGE(context, "The ubSize is invalid."),
+    OP_CHECK_IF((compile_info->ubSizePlatform <= 0),
+                OP_LOGE(context, "UB capacity is %u bytes and must be positive.", compile_info->ubSizePlatform),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
