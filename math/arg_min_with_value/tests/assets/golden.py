@@ -11,22 +11,20 @@
 # ----------------------------------------------------------------------------
 import numpy as np
 
-__golden__ = {
-    "kernel": {
-        "arg_min_with_value": "arg_min_with_value_golden"
-    }
-}
+__golden__ = {"kernel": {"arg_min_with_value": "arg_min_with_value_golden"}}
 
 
-def arg_min_with_value_golden(x, *, dimension, keep_dims=False, indice_dtype=None, **kwargs):
-    '''
+def arg_min_with_value_golden(
+    x, *, dimension, keep_dims=False, indice_dtype=None, **kwargs
+):
+    """
     Kernel golden for arg_min_with_value.
     All the parameters follow @arg_min_with_value_def.cpp without outputs.
     All the input Tensors are numpy.ndarray.
     kwargs may contain: short_soc_version, input_ori_shapes, output_ori_shapes,
         input_formats, output_formats, input_ori_formats, output_ori_formats,
         input_dtypes, output_dtypes.
-    '''
+    """
     ori_dtype = kwargs.get("input_dtypes", ["float32"])[0]
     output_dtypes = kwargs.get("output_dtypes", ["int32", "float32"])
     indice_dtype = output_dtypes[0] if indice_dtype is None else indice_dtype
