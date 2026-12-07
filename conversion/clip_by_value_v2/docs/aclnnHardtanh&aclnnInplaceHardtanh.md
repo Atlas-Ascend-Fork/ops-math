@@ -494,10 +494,10 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建clipValueMin aclScalar
   clipValueMin = aclCreateScalar(&clipValueMinValue, aclDataType::ACL_FLOAT);
-  CHECK_RET(clipValueMin != nullptr, return ret);
+  CHECK_RET(clipValueMin != nullptr, return ACL_ERROR_FAILURE);
   // 创建clipValueMax aclScalar
   clipValueMax = aclCreateScalar(&clipValueMaxValue, aclDataType::ACL_FLOAT);
-  CHECK_RET(clipValueMax != nullptr, return ret);
+  CHECK_RET(clipValueMax != nullptr, return ACL_ERROR_FAILURE);
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -513,7 +513,7 @@ int main() {
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
   // 调用aclnnHardtanh第二段接口
   ret = aclnnHardtanh(workspaceAddr, workspaceSize, executor, stream);
@@ -545,7 +545,7 @@ int main() {
   void* inplaceWorkspaceAddr = nullptr;
   if (inplaceWorkspaceSize > 0) {
     ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
   // 调用aclnnInplaceHardtanh第二段接口
   ret = aclnnInplaceHardtanh(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
@@ -576,9 +576,25 @@ int main() {
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);
   }
+  if (inplaceWorkspaceSize > 0) {
+    aclrtFree(inplaceWorkspaceAddr);
+  }
   aclrtDestroyStream(stream);
   aclrtResetDevice(deviceId);
   aclFinalize();
   return 0;
 }
+```
+
+示例预期输出（aclnnHardtanh / aclnnInplaceHardtanh（FLOAT，clipValueMin=1.2、clipValueMax=2.4，self={0,1,2,3,4,5,6,7}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+
+```text
+result[0] is: 1.200000
+result[1] is: 1.200000
+result[2] is: 2.000000
+result[3] is: 2.400000
+result[4] is: 2.400000
+result[5] is: 2.400000
+result[6] is: 2.400000
+result[7] is: 2.400000
 ```

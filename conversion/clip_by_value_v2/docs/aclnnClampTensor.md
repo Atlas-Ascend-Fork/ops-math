@@ -369,7 +369,7 @@ int main() {
         shape, &selfDeviceAddr, &self, &minDeviceAddr, &clipValueMin, &maxDeviceAddr, &clipValueMax, &outDeviceAddr, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3.调用CANN算子库API，需要修改为具体的API
+    // 3.调用CANN算子库API aclnnClampTensor
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 调用aclnnClampTensor第一段接口
@@ -398,7 +398,7 @@ int main() {
         LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
     }
 
-    // 6.释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+    // 6.释放aclTensor
     ReleaseTensorAndScalar(self, clipValueMax, clipValueMin, out);
 
     // 7.释放device资源
@@ -406,4 +406,17 @@ int main() {
 
     return 0;
 }
+```
+
+示例预期输出（aclnnClampTensor（INT8，self={0,1,0,3,0,5,0,7}，clipValueMin={1,3,0,0,0,0,0,0}，clipValueMax={5,5,3,3,4,5,6,6}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+
+```text
+result[0] is: 1
+result[1] is: 3
+result[2] is: 0
+result[3] is: 3
+result[4] is: 0
+result[5] is: 5
+result[6] is: 0
+result[7] is: 6
 ```

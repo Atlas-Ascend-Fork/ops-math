@@ -307,32 +307,6 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     return 0;
 }
 
-int PrepareInputAndOutput(
-    std::vector<int64_t>& shape, void** selfDeviceAddr, aclTensor** self, aclScalar** max, aclScalar** min,
-    void** outDeviceAddr, aclTensor** out)
-{
-    int8_t max_v = 5;
-    int8_t min_v = 2;
-
-    std::vector<int8_t> selfHostData = {0, 1, 0, 3, 0, 5, 0, 7};
-    std::vector<int8_t> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
-
-    // 创建self aclTensor
-    auto ret = CreateAclTensor(selfHostData, shape, selfDeviceAddr, aclDataType::ACL_INT8, self);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 创建max
-    *max = aclCreateScalar(&max_v, aclDataType::ACL_INT8);
-    CHECK_RET(*max != nullptr, return ret);
-    // 创建min
-    *min = aclCreateScalar(&min_v, aclDataType::ACL_INT8);
-    CHECK_RET(*min != nullptr, return ret);
-    // 创建out aclTensor
-    ret = CreateAclTensor(outHostData, shape, outDeviceAddr, aclDataType::ACL_INT8, out);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-
-    return ACL_SUCCESS;
-}
-
 void ReleaseTensorAndScalar(aclTensor* self, aclScalar* max, aclScalar* min, aclTensor* out)
 {
     aclDestroyTensor(self);
@@ -384,15 +358,15 @@ int main() {
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建max
     max = aclCreateScalar(&max_v, aclDataType::ACL_FLOAT);
-    CHECK_RET(max != nullptr, return ret);
+    CHECK_RET(max != nullptr, return ACL_ERROR_FAILURE);
     // 创建min
     min = aclCreateScalar(&min_v, aclDataType::ACL_FLOAT);
-    CHECK_RET(min != nullptr, return ret);
+    CHECK_RET(min != nullptr, return ACL_ERROR_FAILURE);
     // 创建out aclTensor
     ret = CreateAclTensor(outHostData, shape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3.调用CANN算子库API，需要修改为具体的API
+    // 3.调用CANN算子库API aclnnClamp
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 调用aclnnClamp第一段接口
@@ -402,7 +376,7 @@ int main() {
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
     // 调用aclnnClamp第二段接口
     ret = aclnnClamp(workspaceAddr, workspaceSize, executor, stream);
@@ -429,4 +403,19 @@ int main() {
 
     return 0;
 }
+```
+
+示例预期输出（按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+
+aclnnClamp（self/out 为 FLOAT，clipValueMin=2.0、clipValueMax=5.0，self={0,1,0,3,0,5,0,7}）：
+
+```text
+result[0] is: 2.000000
+result[1] is: 2.000000
+result[2] is: 2.000000
+result[3] is: 3.000000
+result[4] is: 2.000000
+result[5] is: 5.000000
+result[6] is: 2.000000
+result[7] is: 5.000000
 ```

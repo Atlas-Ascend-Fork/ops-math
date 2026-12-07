@@ -91,7 +91,7 @@ aclnnStatus aclnnClampMin(
     <tr>
       <td>clipValueMin（aclScalar*）</td>
       <td>输入</td>
-      <td>输入Scalar，对self的下界进行限制，即公式中的min<sub>i</sub>。</td>
+      <td>输入Scalar，对self的下界进行限制，即公式中的min_value<sub>i</sub>。</td>
       <td>数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td>-</td>
@@ -101,7 +101,7 @@ aclnnStatus aclnnClampMin(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出Tensor，即公式中的out<sub>i</sub>。</td>
+      <td>输出Tensor，即公式中的y<sub>i</sub>。</td>
       <td><ul><li>支持空Tensor。</li><li>数据类型需要是self、clipValueMin可转换的数据类型。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
@@ -300,7 +300,7 @@ int PrepareInputAndOutput(
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建min
     *min = aclCreateScalar(&min_v, aclDataType::ACL_DOUBLE);
-    CHECK_RET(*min != nullptr, return ret);
+    CHECK_RET(*min != nullptr, return ACL_ERROR_FAILURE);
     // 创建out aclTensor
     ret = CreateAclTensor(outHostData, shape, outDeviceAddr, aclDataType::ACL_DOUBLE, out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -349,7 +349,7 @@ int main() {
     ret = PrepareInputAndOutput(shape, &selfDeviceAddr, &self, &min, &outDeviceAddr, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3.调用CANN算子库API，需要修改为具体的API
+    // 3.调用CANN算子库API aclnnClampMin
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 调用aclnnClampMin第一段接口
@@ -359,7 +359,7 @@ int main() {
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
     // 调用aclnnClampMin第二段接口
     ret = aclnnClampMin(workspaceAddr, workspaceSize, executor, stream);
@@ -386,4 +386,17 @@ int main() {
 
     return 0;
 }
+```
+
+示例预期输出（aclnnClampMin（self/out 为 DOUBLE，clipValueMin=2.0，self={0,1,0,3,0,5,0,7}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+
+```text
+result[0] is: 2.000000
+result[1] is: 2.000000
+result[2] is: 2.000000
+result[3] is: 3.000000
+result[4] is: 2.000000
+result[5] is: 5.000000
+result[6] is: 2.000000
+result[7] is: 7.000000
 ```

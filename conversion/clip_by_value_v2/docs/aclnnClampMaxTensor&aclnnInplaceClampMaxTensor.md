@@ -278,10 +278,10 @@ aclnnStatus aclnnInplaceClampMaxTensor(
       <td>√</td>
     </tr>
     <tr>
-      <td>max（aclTensor*）</td>
+      <td>clipValueMax（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor，对self的上界进行限制，即公式中的max<sub>i</sub>。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape可以与selfRef进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
+      <td>输入tensor，对selfRef的上界进行限制，即公式中的max<sub>i</sub>。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape可以与selfRef进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与selfRef的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td>ND</td>
       <td>1-8</td>
@@ -543,7 +543,7 @@ int main() {
       selfShape, outShape, maxShape, &selfDeviceAddr, &self, &maxDeviceAddr, &max, &outDeviceAddr, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3.调用CANN算子库API，需要修改为具体的API名称
+  // 3.调用CANN算子库API aclnnClampMaxTensor
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnClampMaxTensor第一段接口
@@ -581,6 +581,19 @@ int main() {
 
   return 0;
 }
+```
+
+示例预期输出（aclnnClampMaxTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMax={1,1,1,2,2,2,3,3}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+
+```text
+result[0] is: 0.000000
+result[1] is: 1.000000
+result[2] is: 1.000000
+result[3] is: 2.000000
+result[4] is: 2.000000
+result[5] is: 2.000000
+result[6] is: 3.000000
+result[7] is: 3.000000
 ```
 
 **aclnnInplaceClampMaxTensor调用示例：**
@@ -703,7 +716,7 @@ int main() {
   ret = PrepareInputAndOutput(selfShape, maxShape, &selfDeviceAddr, &self, &maxDeviceAddr, &max);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3.调用CANN算子库API，需要修改为具体的API名称
+  // 3.调用CANN算子库API aclnnInplaceClampMaxTensor
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnInplaceClampMaxTensor第一段接口
@@ -741,4 +754,17 @@ int main() {
 
   return 0;
 }
+```
+
+示例预期输出（aclnnInplaceClampMaxTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMax={1,1,1,2,2,2,3,3}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+
+```text
+result[0] is: 0.000000
+result[1] is: 1.000000
+result[2] is: 1.000000
+result[3] is: 2.000000
+result[4] is: 2.000000
+result[5] is: 2.000000
+result[6] is: 3.000000
+result[7] is: 3.000000
 ```

@@ -150,8 +150,8 @@ aclnnStatus aclnnInplaceClampMinTensor(
     </tr>
   </tbody></table>
 
-  <!-- npu="910,310p" id7 -->
-  - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：
+  <!-- npu="910" id7 -->
+  - <term>Atlas训练系列产品</term>：
     - self和out的数据类型不支持BOOL、BFLOAT16。
     - clipValueMin的数据类型不支持BFLOAT16。
   <!-- end id7 -->
@@ -274,7 +274,7 @@ aclnnStatus aclnnInplaceClampMinTensor(
       <td>clipValueMin（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，对selfRef的下界进行限制，即公式中的min_value<sub>i</sub>。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape可以与selfRef进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape可以与selfRef进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与selfRef的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td>ND</td>
       <td>1-8</td>
@@ -302,8 +302,8 @@ aclnnStatus aclnnInplaceClampMinTensor(
     </tr>
   </tbody></table>
 
-  <!-- npu="910,310p" id9 -->
-  - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：
+  <!-- npu="910" id9 -->
+  - <term>Atlas训练系列产品</term>：
     - selfRef的数据类型不支持BOOL、BFLOAT16。
     - clipValueMin的数据类型不支持BFLOAT16。
   <!-- end id9 -->
@@ -535,7 +535,7 @@ int main() {
       selfShape, outShape, minShape, &selfDeviceAddr, &self, &minDeviceAddr, &min, &outDeviceAddr, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3.调用CANN算子库API，需要修改为具体的API
+  // 3.调用CANN算子库API aclnnClampMinTensor
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnClampMinTensor第一段接口
@@ -563,7 +563,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6.释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6.释放aclTensor
   ReleaseTensorAndScalar(self, min, out);
 
   // 7.释放device资源，需要根据具体API的接口定义修改
@@ -571,6 +571,19 @@ int main() {
 
   return 0;
 }
+```
+
+示例预期输出（aclnnClampMinTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMin={2,1,1,2,2,6,6,9}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+
+```text
+result[0] is: 2.000000
+result[1] is: 1.000000
+result[2] is: 2.000000
+result[3] is: 3.000000
+result[4] is: 4.000000
+result[5] is: 6.000000
+result[6] is: 6.000000
+result[7] is: 9.000000
 ```
 
 **aclnnInplaceClampMinTensor示例代码：**
@@ -724,7 +737,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6.释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6.释放aclTensor
   ReleaseTensorAndScalar(self, min);
 
   // 7.释放device资源
@@ -732,4 +745,17 @@ int main() {
 
   return 0;
 }
+```
+
+示例预期输出（aclnnInplaceClampMinTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMin={2,1,1,2,2,6,6,9}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+
+```text
+result[0] is: 2.000000
+result[1] is: 1.000000
+result[2] is: 2.000000
+result[3] is: 3.000000
+result[4] is: 4.000000
+result[5] is: 6.000000
+result[6] is: 6.000000
+result[7] is: 9.000000
 ```

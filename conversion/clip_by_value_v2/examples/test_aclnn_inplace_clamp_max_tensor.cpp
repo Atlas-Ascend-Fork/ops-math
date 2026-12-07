@@ -120,7 +120,7 @@ int main()
     ret = CreateAclTensor(maxHostData, maxShape, aclDataType::ACL_FLOAT, maxDeviceAddr, max);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. 调用CANN算子库API，需要修改为具体的Api名称
+    // 3. 调用CANN算子库API aclnnInplaceClampMaxTensor
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 调用aclnnInplaceClampMaxTensor第一段接口

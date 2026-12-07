@@ -192,7 +192,7 @@ aclnnStatus aclnnInplaceClampMax(
       <td>self、out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>self的shape与输出out的不一致。</td>
+      <td>self的shape与输出out的shape不一致。</td>
     </tr>
     <tr>
       <td>self的数据类型不能转化成out的数据类型。</td>
@@ -284,8 +284,8 @@ aclnnStatus aclnnInplaceClampMax(
     <tr>
       <td>clipValueMax（aclScalar*）</td>
       <td>输入</td>
-      <td>输入scalar，对self的上界进行限制，即公式中的max。</td>
-      <td>数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td>输入scalar，对selfRef的上界进行限制，即公式中的max。</td>
+      <td>数据类型与selfRef的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -482,7 +482,7 @@ int PrepareInputAndOutput(
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建max aclScalar
   *max = aclCreateScalar(&maxValue, aclDataType::ACL_INT8);
-  CHECK_RET(*max != nullptr, return ret);
+  CHECK_RET(*max != nullptr, return ACL_ERROR_FAILURE);
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, outDeviceAddr, aclDataType::ACL_INT8, out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -531,7 +531,7 @@ int main() {
   ret = PrepareInputAndOutput(selfShape, outShape, &selfDeviceAddr, &self, &max, &outDeviceAddr, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3.调用CANN算子库API，需要修改为具体的API名称
+  // 3.调用CANN算子库API aclnnClampMax
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnClampMax第一段接口
@@ -569,6 +569,19 @@ int main() {
 
   return 0;
 }
+```
+
+示例预期输出（aclnnClampMax（INT8，clipValueMax=4，self={0,1,2,3,4,5,6,7}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+
+```text
+result[0] is: 0
+result[1] is: 1
+result[2] is: 2
+result[3] is: 3
+result[4] is: 4
+result[5] is: 4
+result[6] is: 4
+result[7] is: 4
 ```
 
 **aclnnInplaceClampMax示例代码：**
@@ -646,7 +659,7 @@ int PrepareInputAndOutput(
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建max aclScalar
   *max = aclCreateScalar(&maxValue, aclDataType::ACL_INT8);
-  CHECK_RET(*max != nullptr, return ret);
+  CHECK_RET(*max != nullptr, return ACL_ERROR_FAILURE);
 
   return ACL_SUCCESS;
 }
@@ -678,9 +691,8 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2.构造输入与输出，需要根据API的接口自定义构造
+  // 2.构造输入（原地接口无输出张量），需要根据API的接口自定义构造
   std::vector<int64_t> selfShape = {4, 2};
-  std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
   aclTensor* self = nullptr;
   aclScalar* max = nullptr;
@@ -688,7 +700,7 @@ int main() {
   ret = PrepareInputAndOutput(selfShape, &selfDeviceAddr, &self, &max);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3.调用CANN算子库API，需要修改为具体的API名称
+  // 3.调用CANN算子库API aclnnClampMax
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnInplaceClampMax第一段接口
@@ -726,4 +738,17 @@ int main() {
 
   return 0;
 }
+```
+
+示例预期输出（aclnnInplaceClampMax（INT8，clipValueMax=4，self={0,1,2,3,4,5,6,7}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+
+```text
+result[0] is: 0
+result[1] is: 1
+result[2] is: 2
+result[3] is: 3
+result[4] is: 4
+result[5] is: 4
+result[6] is: 4
+result[7] is: 4
 ```

@@ -120,7 +120,7 @@ int main()
     CHECK_RET(rawMax != nullptr, LOG_PRINT("aclCreate failed.\n"); return ACL_ERROR_FAILURE);
     max.reset(rawMax);
 
-    // 3. 调用CANN算子库API，需要修改为具体的Api名称
+    // 3. 调用CANN算子库API aclnnInplaceClampMax
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 调用aclnnInplaceClampMax第一段接口

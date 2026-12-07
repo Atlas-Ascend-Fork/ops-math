@@ -127,7 +127,7 @@ int main()
     ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_INT32, outDeviceAddr, out);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for out failed. ERROR: %d\n", ret); return ret);
 
-    // 3. 调用CANN算子库API，需要修改为具体的Api名称
+    // 3. 调用CANN算子库API aclnnClampMax
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 调用aclnnClampMax第一段接口
