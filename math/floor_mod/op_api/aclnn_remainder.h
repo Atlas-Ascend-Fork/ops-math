@@ -28,13 +28,16 @@ extern "C" {
  * device侧的aclTensor，self的数据类型与other的数据类型需满足[数据类型推导规则](#)，并且推导出的数据类型
  * 必须属于INT32、INT64、FLOAT16、FLOAT、DOUBLE类型中的一种。shape需要与other满足[broadcast关系](#)。支持[非连续的Tensor](#)，
  * 数据格式支持ND([参考](#))。
+ * 在Atlas A2系列产品、Atlas A3系列产品、Ascend 950PR/950DT系列产品上，该Tensor还支持BFLOAT16。
  * @param [in] other: npu
  * device侧的aclTensor。self的数据类型与other的数据类型需满足[数据类型推导规则](#)，并且推导出的数据
  * 类型必须属于INT32、INT64、FLOAT16、FLOAT、DOUBLE类型中的一种。shape需要与self满足[broadcast关系](#)。支持[非连续的Tensor]
  * (#)，数据格式支持ND([参考](#))。
+ * 在Atlas A2系列产品、Atlas A3系列产品、Ascend 950PR/950DT系列产品上，该Tensor还支持BFLOAT16。
  * @param [in] out: npu device侧的aclTensor，数据类型支持UINT8、INT8、INT16、INT32、INT64、FLOAT16、FLOAT、DOUBLE、
  * COMPLEX64、COMPLEX128类型，且数据类型需要是self与other推导之后可转换的数据类型([参考](#))。shape需要是self与other
  * broadcast之后的shape。支持[非连续的Tensor](#)，数据格式支持ND（[参考](#)。
+ * 在Atlas A2系列产品、Atlas A3系列产品、Ascend 950PR/950DT系列产品上，该Tensor还支持BFLOAT16。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码
@@ -63,15 +66,17 @@ ACLNN_API aclnnStatus aclnnRemainderTensorTensor(void* workspace, uint64_t works
  * @domain aclnn_math
  *
  * 算子功能： 对输入Tensor完成remainder操作
- * @param [in] self: npu device侧的aclTensor，self的数据类型必须属于INT32、INT64、FLOAT16、FLOAT、DOUBLE类型中的一种。
+ * @param [in] self: npu
+ * device侧的aclTensor，支持BOOL、INT32、INT64、FLOAT16、FLOAT和DOUBLE。self为BOOL时，other须为整数或浮点类型。
  * 支持[非连续的Tensor](#)，数据格式支持ND([参考](#))。
+ * 在Atlas A2系列产品、Atlas A3系列产品、Ascend 950PR/950DT系列产品上，该Tensor还支持BFLOAT16。
  * @param [in] other:
- * host侧的aclScalar。self的数据类型与other的数据类型需满足[数据类型推导规则](#)，并且推导出的数据类型必须
- * 属于INT32、INT64、FLOAT16、FLOAT、DOUBLE类型中的一种。shape需要与self满足[broadcast关系](#)。支持[非连续的Tensor](#)，数据
- * 格式支持ND([参考](#))。
+ * host侧的aclScalar。self与other按TensorScalar规则推导计算类型。
+ * 推导出的计算类型须在当前产品支持的范围内，并能转换为out的数据类型。
  * @param [in] out: npu device侧的aclTensor，数据类型支持UINT8、INT8、INT16、INT32、INT64、FLOAT16、FLOAT、DOUBLE、
- * COMPLEX64、COMPLEX128类型，且数据类型需要是self可转换的数据类型（[参考](#)）。shape需要与self一致。支持[非连续的Tensor](#)，
+ * COMPLEX64、COMPLEX128类型，且推导出的计算类型须能转换为out的数据类型（[参考](#)）。shape需要与self一致。支持[非连续的Tensor](#)，
  * 数据格式支持ND（[参考](#)。
+ * 在Atlas A2系列产品、Atlas A3系列产品、Ascend 950PR/950DT系列产品上，该Tensor还支持BFLOAT16。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码
@@ -100,13 +105,17 @@ ACLNN_API aclnnStatus aclnnRemainderTensorScalar(void* workspace, uint64_t works
  * @domain aclnn_math
  *
  * 算子功能： 对输入Tensor完成remainder操作
- * @param [in] self: host侧的aclScalar，self的数据类型需要能转换成other的数据类型。
+ * @note 在RegBase架构上，按TensorScalar规则推导计算类型，推导出的类型须能转换为out的数据类型。
+ * 两个输入均按推导类型参与求余，结果再转换为out的数据类型。
+ * 在其他架构上，other的数据类型须能转换为out的数据类型，两个输入均先转换为out的数据类型再参与求余。
+ * @param [in] self: host侧的aclScalar，表示被除数。
  * @param [in] other: npu
  * device侧的aclTensor。other的数据类型必须属于INT32、INT64、FLOAT16、FLOAT、DOUBLE类型中的一种。支持
  * [非连续的Tensor](#)，数据格式支持ND([参考](#))。
+ * 在Atlas A2系列产品、Atlas A3系列产品、Ascend 950PR/950DT系列产品上，该Tensor还支持BFLOAT16。
  * @param [in] out: npu
- * device侧的aclTensor，数据类型支持INT32、INT64、FLOAT16、FLOAT、DOUBLE类型，且数据类型需要与other的数
- * 据类型一致（[参考](#)）。shape需要与other一致。支持[非连续的Tensor](#)，数据格式支持ND([参考](#))。
+ * device侧的aclTensor，数据类型支持INT32、INT64、FLOAT16、FLOAT、DOUBLE类型。shape需要与other一致。支持[非连续的Tensor](#)，数据格式支持ND([参考](#))。
+ * 在Atlas A2系列产品、Atlas A3系列产品、Ascend 950PR/950DT系列产品上，该Tensor还支持BFLOAT16。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码
@@ -140,10 +149,12 @@ ACLNN_API aclnnStatus aclnnRemainderScalarTensor(void* workspace, uint64_t works
  * device侧的aclTensor。selfRef的数据类型与other的数据类型需满足[数据类型推导规则](#)，并且推导出的
  * 数据类型必须属于INT32、INT64、FLOAT16、FLOAT、DOUBLE类型中的一种，且需要是推导之后可转换的数据类型（[参考](#)）。shape需要与
  * other满足[broadcast关系](#)，并且shape与最终broadcast关系的结果一致。支持[非连续的Tensor](#)，数据格式支持ND([参考](#))。
+ * 在Atlas A2系列产品、Atlas A3系列产品、Ascend 950PR/950DT系列产品上，该Tensor还支持BFLOAT16。
  * @param [in] other: npu
  * device侧的aclTensor。selfRef的数据类型与other的数据类型需满足[数据类型推导规则](#)，并且推导出的数据
  * 类型必须属于INT32、INT64、FLOAT16、FLOAT、DOUBLE类型中的一种。shape需要与selfRef满足[broadcast关系](#)。支持
  * [非连续的Tensor](#)，数据格式支持ND([参考](#))。
+ * 在Atlas A2系列产品、Atlas A3系列产品、Ascend 950PR/950DT系列产品上，该Tensor还支持BFLOAT16。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码
@@ -176,6 +187,7 @@ ACLNN_API aclnnStatus aclnnInplaceRemainderTensorTensor(void* workspace, uint64_
  * device侧的aclTensor。selfRef的数据类型与other的数据类型需满足[数据类型推导规则](#)，并且推导出的数
  * 据类型必须属于INT32、INT64、FLOAT16、FLOAT、DOUBLE类型中的一种，且需要是推导之后可转换的数据类型（[参考](#)）。支持
  * [非连续的Tensor](#)，数据格式支持ND([参考](#))。
+ * 在Atlas A2系列产品、Atlas A3系列产品、Ascend 950PR/950DT系列产品上，该Tensor还支持BFLOAT16。
  * @param [in] other: host侧的aclScalar。other的数据类型与selfRef的数据类型需满足[数据类型推导规则](#)，并且推导出的数据
  * 类型必须能转换为selfRef的数据类型。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。

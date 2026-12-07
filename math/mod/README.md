@@ -76,3 +76,4 @@
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn接口 | [test_aclnn_fmod_scalar](examples/test_aclnn_fmod_scalar.cpp) | 通过[aclnnFmodScalar](docs/aclnnFmodScalar&aclnnInplaceFmodScalar.md)接口方式调用Mod算子。 |
 | aclnn接口 | [test_aclnn_fmod_tensor](examples/test_aclnn_fmod_tensor.cpp) | 通过[aclnnFmodTensor](docs/aclnnFmodTensor&aclnnInplaceFmodTensor.md)接口方式调用Mod算子。 |
+| GE图模式 | - | 通过[算子IR](op_graph/mod_proto.h)构图方式调用Mod算子。 |

@@ -78,3 +78,4 @@ English | [简体中文](./README.md)
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn API | [test_aclnn_fmod_scalar](examples/test_aclnn_fmod_scalar.cpp) | Invokes the Mod operator through the [aclnnFmodScalar](docs/aclnnFmodScalar&aclnnInplaceFmodScalar_en.md) API. |
 | aclnn API | [test_aclnn_fmod_tensor](examples/test_aclnn_fmod_tensor.cpp) | Invokes the Mod operator through the [aclnnFmodTensor](docs/aclnnFmodTensor&aclnnInplaceFmodTensor_en.md) API. |
+| GE graph mode | - | Builds a graph using the [Mod operator IR](op_graph/mod_proto.h). |
