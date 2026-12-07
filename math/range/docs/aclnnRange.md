@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-- 接口功能：从start起始到end结束按照step的间隔取值，并返回大小为 $\lfloor\frac{end-start}{step}\rfloor+1$ 的1维张量（out 为 INT32/INT64 时，式中的 start、end、step 为按 out 数据类型转换后的值）。其中，步长step是张量中相邻两个值的间隔。
+- 接口功能：从start起始到end结束按照step的间隔取值，生成长度为 $\lfloor\frac{end-start}{step}\rfloor+1$ 的序列，并写入至少为1维的out张量（out 为 INT32/INT64 时，式中的 start、end、step 为按 out 数据类型转换后的值）。其中，步长step是张量中相邻两个值的间隔。
 
 - 计算公式：
 
@@ -116,7 +116,7 @@ aclnnStatus aclnnRange(
       <td>-</td>
       <td>FLOAT16、FLOAT、DOUBLE、BFLOAT16、INT32、INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>至少1维</td>
       <td>√</td>
     </tr>
     <tr>
