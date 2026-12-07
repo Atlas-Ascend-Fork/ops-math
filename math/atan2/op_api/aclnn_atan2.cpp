@@ -57,12 +57,16 @@ static inline const std::initializer_list<DataType>& GetDtypeSupportList(bool is
 }
 
 // 检查输入和输出的数据类型是否在算子的支持列表内
-static inline bool CheckDtypeValid(const aclTensor* self, const aclTensor* other)
+static inline bool CheckDtypeValid(const aclTensor* self, const aclTensor* other, const aclTensor* out, bool isInplace)
 {
     auto supportList = GetDtypeSupportList(true);
     // 检查输入的数据类型是否在算子的支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(self, supportList, return false);
     OP_CHECK_DTYPE_NOT_SUPPORT(other, supportList, return false);
+    if (!isInplace) {
+        auto outSupportList = GetDtypeSupportList(false);
+        OP_CHECK_DTYPE_NOT_SUPPORT(out, outSupportList, return false);
+    }
     return true;
 }
 
@@ -91,12 +95,13 @@ static inline bool CheckShape(const aclTensor* self, const aclTensor* other, con
     return true;
 }
 
-static inline aclnnStatus CheckParams(const aclTensor* self, const aclTensor* other, const aclTensor* out)
+static inline aclnnStatus CheckParams(const aclTensor* self, const aclTensor* other, const aclTensor* out,
+                                      bool isInplace)
 {
     // 1. 检查参数是否为空指针
     CHECK_RET(CheckNotNull(self, other, out), ACLNN_ERR_PARAM_NULLPTR);
     // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
-    CHECK_RET(CheckDtypeValid(self, other), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckDtypeValid(self, other, out, isInplace), ACLNN_ERR_PARAM_INVALID);
     // 3. 检查输入的数据shape是否符合条件
     CHECK_RET(CheckShape(self, other, out), ACLNN_ERR_PARAM_INVALID);
     return ACLNN_SUCCESS;
@@ -116,13 +121,13 @@ static inline DataType InferDtype(const DataType selfDtype, const DataType other
 }
 
 static aclnnStatus ExecAtan2GetWorkspaceSize(const aclTensor* self, const aclTensor* other, aclTensor* out,
-                                             uint64_t* workspaceSize, aclOpExecutor** executor)
+                                             uint64_t* workspaceSize, aclOpExecutor** executor, bool isInplace)
 {
     // 创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
 
     // 参数检查
-    auto ret = CheckParams(self, other, out);
+    auto ret = CheckParams(self, other, out, isInplace);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     if (self->IsEmpty() || other->IsEmpty()) {
@@ -169,7 +174,7 @@ aclnnStatus aclnnAtan2GetWorkspaceSize(const aclTensor* self, const aclTensor* o
                                        uint64_t* workspaceSize, aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnAtan2, DFX_IN(self, other), DFX_OUT(out));
-    return ExecAtan2GetWorkspaceSize(self, other, out, workspaceSize, executor);
+    return ExecAtan2GetWorkspaceSize(self, other, out, workspaceSize, executor, false);
 }
 
 aclnnStatus aclnnInplaceAtan2GetWorkspaceSize(aclTensor* selfRef, aclTensor* other, uint64_t* workspaceSize,
@@ -177,7 +182,7 @@ aclnnStatus aclnnInplaceAtan2GetWorkspaceSize(aclTensor* selfRef, aclTensor* oth
 {
     L2_DFX_PHASE_1(aclnnInplaceAtan2, DFX_IN(selfRef, other), DFX_OUT(selfRef));
     auto out = const_cast<aclTensor*>(selfRef);
-    return ExecAtan2GetWorkspaceSize(selfRef, other, out, workspaceSize, executor);
+    return ExecAtan2GetWorkspaceSize(selfRef, other, out, workspaceSize, executor, true);
 }
 
 aclnnStatus aclnnAtan2(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)

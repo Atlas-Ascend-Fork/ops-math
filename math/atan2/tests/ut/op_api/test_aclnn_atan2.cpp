@@ -340,3 +340,112 @@ TEST_F(l2_atan2_test, case_complex64_error)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+/* ===== issue #4187: aclnnAtan2 必须校验 out dtype =====
+ * 非原地接口 out 只支持 FLOAT/FLOAT16/DOUBLE/BFLOAT16，
+ * INT8/INT32/UINT8/BOOL 等表外 dtype 应在第一段返回 161002（ACLNN_ERR_PARAM_INVALID），
+ * 而不是静默截断返回 0/0。
+ */
+TEST_F(l2_atan2_test, case_out_int8_dtype_error)
+{
+    auto self = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto other = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 4}, ACL_INT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAtan2, INPUT(self, other), OUTPUT(out));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_atan2_test, case_out_int32_dtype_error)
+{
+    auto self = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto other = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 4}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAtan2, INPUT(self, other), OUTPUT(out));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_atan2_test, case_out_uint8_dtype_error)
+{
+    auto self = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto other = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 4}, ACL_UINT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAtan2, INPUT(self, other), OUTPUT(out));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_atan2_test, case_out_bool_dtype_error)
+{
+    auto self = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto other = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 4}, ACL_BOOL, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAtan2, INPUT(self, other), OUTPUT(out));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_atan2_test, case_out_float_success)
+{
+    auto self = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto other = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAtan2, INPUT(self, other), OUTPUT(out));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+/* ===== aclnnInplaceAtan2 整型/BOOL 仍须成功（整型结果截断为预期行为） =====
+ * 原地接口 selfRef 同时作为输出，其类型按输入支持列表校验，不得因非原地 out 校验被误伤。
+ */
+TEST_F(l2_atan2_test, case_inplace_int8_self_ref_success)
+{
+    auto selfRef = TensorDesc({2, 4}, ACL_INT8, ACL_FORMAT_ND);
+    auto other = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceAtan2, INPUT(selfRef, other), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_atan2_test, case_inplace_int32_self_ref_success)
+{
+    auto selfRef = TensorDesc({2, 4}, ACL_INT32, ACL_FORMAT_ND);
+    auto other = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceAtan2, INPUT(selfRef, other), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_atan2_test, case_inplace_bool_self_ref_success)
+{
+    auto selfRef = TensorDesc({2, 4}, ACL_BOOL, ACL_FORMAT_ND);
+    auto other = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceAtan2, INPUT(selfRef, other), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
