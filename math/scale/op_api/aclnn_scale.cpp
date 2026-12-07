@@ -129,8 +129,7 @@ static bool CheckShapeNoFromBlob(const aclTensor* x, const aclTensor* scale, int
 
     for (int64_t i = 0; i < scaleLen; i++) {
         if (xShape.GetDim(newAxis + i) != scaleShape.GetDim(i)) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                    "the scale shape(%s) must be the same with x shape(%s) from axis dim(%ld).",
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "the scale shape(%s) must be the same as x shape(%s) from axis dim(%ld).",
                     op::ToString(scale->GetViewShape()).GetString(), op::ToString(xShape).GetString(), axis);
             return false;
         }

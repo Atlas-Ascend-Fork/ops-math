@@ -117,14 +117,14 @@ bool ReadConcatDim(const GNode& matchedNode, int32_t concatDimIdx, int64_t& conc
         // 用 memcpy_s 读取常量数据，避免 reinterpret_cast
         int32_t dim32 = 0;
         if (memcpy_s(&dim32, sizeof(dim32), rawData, sizeof(dim32)) != EOK) {
-            OP_LOGD(kPassName.c_str(), "Read concat_dim const data failed, skip node.");
+            OP_LOGD(kPassName.c_str(), "Failed to read the INT32 concat_dim constant; skipping node.");
             return false;
         }
         concatDim = static_cast<int64_t>(dim32);
     } else if (dimDtype == DT_INT64) {
         int64_t dim64 = 0;
         if (memcpy_s(&dim64, sizeof(dim64), rawData, sizeof(dim64)) != EOK) {
-            OP_LOGD(kPassName.c_str(), "Read concat_dim const data failed, skip node.");
+            OP_LOGD(kPassName.c_str(), "Failed to read the INT64 concat_dim constant; skipping node.");
             return false;
         }
         concatDim = dim64;

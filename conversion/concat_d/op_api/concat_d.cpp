@@ -82,7 +82,7 @@ aclTensor* ConcatD(const aclTensorList* inputs, int64_t dim, op::DataType outDty
 
     auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(ConcatD, OP_INPUT(inputs), OP_OUTPUT(out), OP_ATTR(dim));
     OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(retAicore != ACLNN_SUCCESS, return nullptr,
-                                         "ConcatD ADD_TO_LAUNCHER_LIST_AICORE failed.");
+                                         "Failed to enqueue ConcatD using the requested output dtype.");
     return out;
 }
 
@@ -110,7 +110,7 @@ aclTensor* ConcatD(const aclTensorList* inputs, int64_t dim, aclOpExecutor* exec
     } else {
         auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(ConcatD, OP_INPUT(inputs), OP_OUTPUT(out), OP_ATTR(dim));
         OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(retAicore != ACLNN_SUCCESS, return nullptr,
-                                             "ConcatD ADD_TO_LAUNCHER_LIST_AICORE failed.");
+                                             "Failed to enqueue ConcatD using the input dtype.");
     }
     return out;
 }

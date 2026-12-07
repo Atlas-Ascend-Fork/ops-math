@@ -75,14 +75,14 @@ static bool CheckSizeAndStride(const aclIntArray* size, const aclIntArray* strid
                      static_cast<unsigned long long>(size->Size()), MAX_SUPPORT_DIMS_NUMS),
              return false);
     for (uint64_t i = 0; i < size->Size(); i++) {
-        OP_CHECK(
-            (*size)[i] >= 0,
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "size[%llu] must be non-negative.", static_cast<unsigned long long>(i)),
-            return false);
-        OP_CHECK(
-            (*stride)[i] >= 0,
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "stride[%llu] must be non-negative.", static_cast<unsigned long long>(i)),
-            return false);
+        OP_CHECK((*size)[i] >= 0,
+                 OP_LOGE(ACLNN_ERR_PARAM_INVALID, "size[%llu] is %ld and must be non-negative.",
+                         static_cast<unsigned long long>(i), (*size)[i]),
+                 return false);
+        OP_CHECK((*stride)[i] >= 0,
+                 OP_LOGE(ACLNN_ERR_PARAM_INVALID, "stride[%llu] is %ld and must be non-negative.",
+                         static_cast<unsigned long long>(i), (*stride)[i]),
+                 return false);
     }
     return true;
 }
@@ -130,11 +130,15 @@ static bool CheckGatherRange(const aclTensor* x, const aclIntArray* size, const 
         // gather最大下标 = storageOffset + Σ(size[d]-1)*stride[d]；乘加带int64溢出保护，
         // 溢出按下标必然越界处理（tiling侧为裸int64累加，此处前置拦截防回绕放行越界读）
         if (__builtin_mul_overflow((*size)[i] - 1, (*stride)[i], &extent)) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Gather range overflow at dim %llu.", static_cast<unsigned long long>(i));
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "Gather extent (size - 1) * stride exceeds INT64_MAX at dim %llu: size=%ld, stride=%ld.",
+                    static_cast<unsigned long long>(i), (*size)[i], (*stride)[i]);
             return false;
         }
+        const int64_t previousMaxIdx = maxIdx;
         if (__builtin_add_overflow(maxIdx, extent, &maxIdx)) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Gather range overflow when accumulating max index.");
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Gather index %ld + extent %ld exceeds INT64_MAX.", previousMaxIdx,
+                    extent);
             return false;
         }
     }

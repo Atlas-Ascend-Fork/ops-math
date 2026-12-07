@@ -21,6 +21,7 @@ namespace ops {
 static ge::graphStatus InferShape4MulNoNan(gert::InferShapeContext* context)
 {
     if (context == nullptr) {
+        OP_LOGE_WITHOUT_REPORT("MulNoNan", "Shape inference received a null context.");
         return ge::GRAPH_FAILED;
     }
     OP_LOGD(context->GetNodeName(), "Begin to do InferShape4MulNoNan in ops-math");

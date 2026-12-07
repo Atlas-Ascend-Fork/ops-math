@@ -102,12 +102,12 @@ static ge::graphStatus GetShapeAttrsInfo(const gert::TilingContext* context, int
     const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
     auto inputDesc = context->GetInputDesc(0);
     if (inputDesc == nullptr) {
-        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x");
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x tensor descriptor");
         return ge::GRAPH_FAILED;
     }
     auto outputDesc = context->GetOutputDesc(0);
     if (outputDesc == nullptr) {
-        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y");
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y tensor descriptor");
         return ge::GRAPH_FAILED;
     }
     *dataType = inputDesc->GetDataType();
@@ -164,7 +164,8 @@ static ge::graphStatus BesselI1eTilingFunc(gert::TilingContext* context)
                     "BesselI1e: invalid input shape size (negative dim or size overflow)"),
                 return ge::GRAPH_FAILED);
     if (totalIdx == 0) {
-        OP_CHECK_IF(context->SetBlockDim(1) != ge::GRAPH_SUCCESS, OP_LOGE(context, "Failed to set block dim"),
+        OP_CHECK_IF(context->SetBlockDim(1) != ge::GRAPH_SUCCESS,
+                    OP_LOGE(context, "Failed to set block dimension to 1 for an empty tensor."),
                     return ge::GRAPH_FAILED);
         return ge::GRAPH_SUCCESS;
     }
@@ -185,7 +186,8 @@ static ge::graphStatus BesselI1eTilingFunc(gert::TilingContext* context)
     tiling->ubFactor = Ops::Base::FloorAlign(ubFactorByBudget < maxUbFactor ? ubFactorByBudget : maxUbFactor,
                                              ubBlockSize / TYPE_SIZE_FP32);
 
-    OP_CHECK_IF(context->SetBlockDim(usedCoreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "Failed to set block dim"),
+    OP_CHECK_IF(context->SetBlockDim(usedCoreNum) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "Failed to set block dimension to %ld for a nonempty tensor.", usedCoreNum),
                 return ge::GRAPH_FAILED);
 
     OP_LOGI(context->GetNodeName(), "[TilingData] totalNum=%ld, blockFactor=%ld, ubFactor=%ld", tiling->totalNum,

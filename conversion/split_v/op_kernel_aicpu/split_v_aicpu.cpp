@@ -147,7 +147,8 @@ uint32_t SplitVCpuKernel::ValidateSizeSplits(int64_t real_dim)
             int64_t next_total_dim = 0;
             const bool is_overflow = __builtin_add_overflow(total_dim, cur_dim, &next_total_dim);
             KERNEL_CHECK_FALSE(!is_overflow, KERNEL_STATUS_PARAM_INVALID,
-                               "The sum of size_splits exceeds the int64 range at index[%ld].", i);
+                               "The sum of size_splits is outside [INT64_MIN, INT64_MAX] at index %ld: %ld + %ld.", i,
+                               total_dim, cur_dim);
             total_dim = next_total_dim;
         }
     }

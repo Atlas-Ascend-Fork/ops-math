@@ -49,13 +49,13 @@ private:
     uint32_t CheckAndInitParams(const CpuKernelContext& ctx);
 
     template <typename T>
-    uint32_t PrepareInputs(
-        const CpuKernelContext& ctx, std::vector<ConcatInputDesc<T>>& inputs, int64_t& row_size)
+    uint32_t PrepareInputs(const CpuKernelContext& ctx, std::vector<ConcatInputDesc<T>>& inputs, int64_t& row_size)
     {
         inputs.reserve(static_cast<size_t>(n_));
         row_size = 0;
         auto input0_shape_ptr = ctx.Input(0)->GetTensorShape();
-        KERNEL_CHECK_NULLPTR(input0_shape_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input x0 shape failed.");
+        KERNEL_CHECK_NULLPTR(input0_shape_ptr, KERNEL_STATUS_PARAM_INVALID,
+                             "Get input x0 shape failed while preparing inputs.");
         for (int64_t i = 0; i < n_; ++i) {
             Tensor* input_i_ptr = ctx.Input(static_cast<uint32_t>(i));
             KERNEL_CHECK_NULLPTR(input_i_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input x[%ld] failed.", i);
@@ -94,8 +94,7 @@ private:
 
     // Copy one row of concat data [inputs[*]] -> [out_row], returns EOK on success.
     template <typename T>
-    static errno_t CopyOneRow(
-        T* out_row, int64_t row_index, const std::vector<ConcatInputDesc<T>>& inputs)
+    static errno_t CopyOneRow(T* out_row, int64_t row_index, const std::vector<ConcatInputDesc<T>>& inputs)
     {
         T* dst = out_row;
         for (const auto& desc : inputs) {
@@ -114,9 +113,8 @@ private:
     }
 
     template <typename T>
-    uint32_t RunParallelByRow(
-        const CpuKernelContext& ctx, T* out_base, int64_t row_size,
-        const std::vector<ConcatInputDesc<T>>& inputs) const
+    uint32_t RunParallelByRow(const CpuKernelContext& ctx, T* out_base, int64_t row_size,
+                              const std::vector<ConcatInputDesc<T>>& inputs) const
     {
         std::atomic<uint32_t> shard_err(KERNEL_STATUS_OK);
         const int64_t total_rows = inputs_flat_dim0_;
@@ -133,18 +131,16 @@ private:
         };
         const int64_t per_unit_bytes = row_size * static_cast<int64_t>(sizeof(T));
         uint32_t rc = CpuKernelUtils::ParallelFor(ctx, total_rows, per_unit_bytes, work);
-        KERNEL_CHECK_FALSE(
-            (rc == KERNEL_STATUS_OK), KERNEL_STATUS_INNER_ERROR, "ParallelFor exec failed, rc=[%u].", rc);
+        KERNEL_CHECK_FALSE((rc == KERNEL_STATUS_OK), KERNEL_STATUS_INNER_ERROR, "ParallelFor exec failed, rc=[%u].",
+                           rc);
         uint32_t err = shard_err.load(std::memory_order_relaxed);
-        KERNEL_CHECK_FALSE(
-            (err == KERNEL_STATUS_OK), err, "ConcatV2 shard reported error[%u].", err);
+        KERNEL_CHECK_FALSE((err == KERNEL_STATUS_OK), err, "ConcatV2 row shard reported error[%u].", err);
         return KERNEL_STATUS_OK;
     }
 
     template <typename T>
-    uint32_t RunParallelByInput(
-        const CpuKernelContext& ctx, T* out_base,
-        const std::vector<ConcatInputDesc<T>>& inputs) const
+    uint32_t RunParallelByInput(const CpuKernelContext& ctx, T* out_base,
+                                const std::vector<ConcatInputDesc<T>>& inputs) const
     {
         // axis=0 / single outer row: copy inputs sequentially with internal parallelism per block.
         std::atomic<uint32_t> shard_err(KERNEL_STATUS_OK);
@@ -180,11 +176,10 @@ private:
             }
         };
         uint32_t rc = CpuKernelUtils::ParallelFor(ctx, total, static_cast<int64_t>(sizeof(T)), work);
-        KERNEL_CHECK_FALSE(
-            (rc == KERNEL_STATUS_OK), KERNEL_STATUS_INNER_ERROR, "ParallelFor exec failed, rc=[%u].", rc);
+        KERNEL_CHECK_FALSE((rc == KERNEL_STATUS_OK), KERNEL_STATUS_INNER_ERROR, "ParallelFor exec failed, rc=[%u].",
+                           rc);
         uint32_t err = shard_err.load(std::memory_order_relaxed);
-        KERNEL_CHECK_FALSE(
-            (err == KERNEL_STATUS_OK), err, "ConcatV2 shard reported error[%u].", err);
+        KERNEL_CHECK_FALSE((err == KERNEL_STATUS_OK), err, "ConcatV2 input shard reported error[%u].", err);
         return KERNEL_STATUS_OK;
     }
 
@@ -203,9 +198,8 @@ private:
             KERNEL_LOG_INFO("ConcatV2 early-return: no data to copy.");
             return KERNEL_STATUS_OK;
         }
-        KERNEL_LOG_INFO(
-            "ConcatV2 dispatch: flat_dim0=%ld, row_size=%ld, num_inputs=%zu.",
-            inputs_flat_dim0_, row_size, inputs.size());
+        KERNEL_LOG_INFO("ConcatV2 dispatch: flat_dim0=%ld, row_size=%ld, num_inputs=%zu.", inputs_flat_dim0_, row_size,
+                        inputs.size());
         if (inputs_flat_dim0_ == 1) {
             return RunParallelByInput<T>(ctx, out_base, inputs);
         }

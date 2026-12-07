@@ -482,7 +482,8 @@ private:
         OP_CHECK_NULL_WITH_CONTEXT(ctx_, scaleDesc);
         OP_CHECK_NULL_WITH_CONTEXT(ctx_, outputDesc);
         if (outputDesc->GetDataType() != dtype) {
-            OP_LOGE(ctx_->GetNodeName(), "Scale y dtype must match x");
+            OP_LOGE(ctx_->GetNodeName(), "The dtype of y (%s) must match the dtype of x (%s).",
+                    Ops::Base::ToString(outputDesc->GetDataType()).c_str(), Ops::Base::ToString(dtype).c_str());
             return ge::GRAPH_FAILED;
         }
         // GE normalizes supported graph inputs to x dtype before the single-type kernel.
@@ -490,14 +491,14 @@ private:
             return dt == ge::DT_FLOAT16 || dt == ge::DT_BF16 || dt == ge::DT_FLOAT;
         };
         if (!isSupported(scaleDesc->GetDataType()) || scaleDesc->GetDataType() != dtype) {
-            OP_LOGE(ctx_->GetNodeName(), "Unsupported dtype");
+            OP_LOGE(ctx_->GetNodeName(), "The dtype of scale must match the dtype of x.");
             return ge::GRAPH_FAILED;
         }
         if (has_bias_) {
             const auto* biasDesc = ctx_->GetOptionalInputDesc(2);
             OP_CHECK_NULL_WITH_CONTEXT(ctx_, biasDesc);
             if (!isSupported(biasDesc->GetDataType()) || biasDesc->GetDataType() != dtype) {
-                OP_LOGE(ctx_->GetNodeName(), "Unsupported dtype");
+                OP_LOGE(ctx_->GetNodeName(), "The dtype of bias must match the dtype of x.");
                 return ge::GRAPH_FAILED;
             }
         }

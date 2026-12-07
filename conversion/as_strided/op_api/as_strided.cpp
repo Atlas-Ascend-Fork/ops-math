@@ -93,7 +93,8 @@ const aclTensor* AsStridedAiCore(const aclTensor* x, const aclTensor* y, const a
     L0_DFX(AsStridedAiCore, x, y, size, stride, storageOffset);
     auto ret = ADD_TO_LAUNCHER_LIST_AICORE(AsStrided, OP_INPUT(x, size, stride, storageOffset), OP_OUTPUT(y));
     OP_CHECK(ret == ACLNN_SUCCESS,
-             OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "AsStridedAiCore ADD_TO_LAUNCHER_LIST_AICORE failed."), return nullptr);
+             OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Failed to enqueue AsStrided on AI Core, status=%d.", ret),
+             return nullptr);
     return y;
 }
 
