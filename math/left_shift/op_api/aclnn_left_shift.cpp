@@ -178,15 +178,15 @@ aclnnStatus aclnnLeftShiftsGetWorkspaceSize(const aclTensor* self, const aclScal
     auto ret = CheckParamsScalar(self, shiftBits, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+    auto promoteType = op::PromoteType(self->GetDataType(), shiftBits->GetDataType());
+    CHECK_RET(CheckPromoteTypeScalar(self, shiftBits, out, promoteType), ACLNN_ERR_PARAM_INVALID);
+
     if (self->IsEmpty()) {
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         OP_LOGD("The self is empty, skip LeftShift.");
         return ACLNN_SUCCESS;
     }
-    //
-    auto promoteType = op::PromoteType(self->GetDataType(), shiftBits->GetDataType());
-    CHECK_RET(CheckPromoteTypeScalar(self, shiftBits, out, promoteType), ACLNN_ERR_PARAM_INVALID);
 
     auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
     CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -246,15 +246,15 @@ aclnnStatus aclnnLeftShiftGetWorkspaceSize(const aclTensor* self, const aclTenso
     auto ret = CheckParams(self, shiftBits, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+    auto promoteType = op::PromoteType(self->GetDataType(), shiftBits->GetDataType());
+    CHECK_RET(CheckPromoteType(self, shiftBits, out, promoteType), ACLNN_ERR_PARAM_INVALID);
+
     if (self->IsEmpty() || shiftBits->IsEmpty()) {
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         OP_LOGD("The self or shiftBits is empty, skip LeftShift.");
         return ACLNN_SUCCESS;
     }
-    //
-    auto promoteType = op::PromoteType(self->GetDataType(), shiftBits->GetDataType());
-    CHECK_RET(CheckPromoteType(self, shiftBits, out, promoteType), ACLNN_ERR_PARAM_INVALID);
 
     auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
     CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
