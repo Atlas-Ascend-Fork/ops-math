@@ -76,3 +76,14 @@
 | 调用方式   | 样例代码           | 说明                                         |
 | ---------------- | --------------------------- | --------------------------------------------------- |
 | 图模式调用 | [test_geir_truncate_div](./examples/test_geir_truncate_div.cpp)   | 通过[算子IR](./op_graph/truncate_div_proto.h)构图方式调用TruncateDiv算子。 |
+
+
+## 运行Host标杆回归
+
+安装NumPy、CPU版PyTorch和ml_dtypes后，在仓库根目录执行：
+
+```bash
+python3 math/truncate_div/tests/host/test_scalar_divisor.py
+```
+
+回归覆盖非空秩的张量与非零标量除数、12种已注册数据类型组合、非连续输入、八维与空张量，以及现有ST的标量广播shape。数值参考采用NumPy截断除法，整数边界使用精确预期值；现有数组零除处理仅作Host兼容性对照，不定义设备零除结果。这些测试在CPU上调用注册标杆，不能替代NPU上的ST或设备精度验证。

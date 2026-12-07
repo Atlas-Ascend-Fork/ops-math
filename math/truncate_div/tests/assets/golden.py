@@ -116,9 +116,9 @@ def truncate_div_golden(x1, x2, **kwargs):
         output_dtype = str(x1.dtype)
     need_zero_handling = output_dtype in ["int32", "int8", "uint8", "int64"]
 
-    zero_idx = np.where(x2 == 0)
-    if len(zero_idx[0]) > 0 and need_zero_handling:
-        x2[zero_idx] = 1
+    zero_mask = x2 == 0
+    if np.any(zero_mask) and need_zero_handling:
+        x2[zero_mask] = 1
 
     x1_t = _numpy_to_torch_tensor(x1)
     x2_t = _numpy_to_torch_tensor(x2)
@@ -140,8 +140,8 @@ def truncate_div_golden(x1, x2, **kwargs):
     else:
         res = torch.div(x1_t, x2_t, rounding_mode="trunc")
 
-    if len(zero_idx[0]) > 0 and need_zero_handling:
-        x2[zero_idx] = 0
+    if np.any(zero_mask) and need_zero_handling:
+        x2[zero_mask] = 0
         if res.dtype in type_int:
             res[zero_x2_broadcast_idx] = -1
         if res.dtype in type_uint:

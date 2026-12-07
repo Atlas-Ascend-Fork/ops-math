@@ -78,3 +78,13 @@ English | [简体中文](./README.md)
 | Invocation Method   | Sample Code           | Description                                         |
 | ---------------- | --------------------------- | --------------------------------------------------- |
 | Graph-mode invocation | [test_geir_truncate_div](./examples/test_geir_truncate_div.cpp)   | Invokes the TruncateDiv operator by building a graph through the [operator IR](./op_graph/truncate_div_proto.h). |
+
+## Running the Host Golden Regression
+
+Install NumPy, CPU PyTorch, and ml_dtypes, then run the following command from the repository root:
+
+```bash
+python3 math/truncate_div/tests/host/test_scalar_divisor.py
+```
+
+The regression covers tensors of nonzero rank with nonzero scalar divisors, the 12 registered dtype combinations, non-contiguous inputs, eight-dimensional and empty tensors, and the scalar-broadcast shapes in the existing ST. Numerical references use NumPy division truncated toward zero, with exact expected values for integer boundaries. Existing array division-by-zero behavior is checked only for host compatibility and does not define device division-by-zero results. These tests invoke the registered golden references on the CPU and do not replace NPU ST or device numerical validation.
