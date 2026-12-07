@@ -84,8 +84,9 @@ inline static aclnnStatus CheckParams(const aclTensor* self, const aclIntArray* 
 
 inline static aclnnStatus InputPreprocess(const aclTensor*& self, int64_t dimCp, aclOpExecutor* executor)
 {
-    // 如果非连续，需要转连续
-    self = l0op::Contiguous(self, executor);
+    // 偏移连续输入(步长连续但storage_offset非0)直接透传会触发SIMT加宽访存未对齐(aivec340)，
+    // 带偏移时物化到 offset=0 的缓冲，其余场景按需转连续
+    self = PrepareReplicationPadInput(self, executor);
     CHECK_RET(self != nullptr, ACLNN_ERR_INNER_NULLPTR);
     // 3 is dim num
     if (dimCp == 3) {

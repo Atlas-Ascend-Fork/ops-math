@@ -17,8 +17,15 @@
 #define OP_REPLICATION_PAD_H_
 
 #include <string>
+#include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "op_api/aclnn_check.h"
+
+namespace l0op {
+// AsStridedToContiguous 定义在 conversion/contiguous/op_host/op_api/contiguous.cpp，
+// 是 l0op::Contiguous 在非连续场景实际使用的物化实现（输出 offset=0）。
+const aclTensor* AsStridedToContiguous(const aclTensor* x, aclOpExecutor* executor);
+} // namespace l0op
 
 namespace op {
 static const std::string REPLICATION_MODE = "edge";
@@ -153,6 +160,19 @@ static const aclTensor* GetPaddingTensor(int64_t dim, const aclIntArray* padding
     auto newpadding = executor->AllocIntArray(paddingsVector.data(), 2 * dim);
     auto paddingsTensor = executor->ConvertToTensor(newpadding, static_cast<op::DataType>(ACL_INT64));
     return paddingsTensor;
+}
+
+// PadV3 的 SIMT 模板在尾轴无 pad 时会把元素类型加宽到 int32/int64 访存（见
+// pad_v3_tiling_arch35 的 XDtypeImproveSimt），要求输入 GM 基址按加宽宽度对齐。
+// 带 storage_offset 的连续视图会被 l0op::Contiguous 透传（op::IsContiguous 只看 stride），
+// 基址可能未对齐，触发 aivec 340（VEC 访存地址未对齐）。此处统一物化到 offset=0 的缓冲，
+// 供 ReplicationPad1d/2d/3d 共用。
+inline const aclTensor* PrepareReplicationPadInput(const aclTensor* self, aclOpExecutor* executor)
+{
+    if (self->GetViewOffset() == 0) {
+        return l0op::Contiguous(self, executor);
+    }
+    return l0op::AsStridedToContiguous(self, executor);
 }
 } // namespace op
 #endif // OP_REPLICATION_PAD_H_
