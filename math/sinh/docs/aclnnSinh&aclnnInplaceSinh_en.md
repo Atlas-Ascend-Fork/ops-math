@@ -381,6 +381,7 @@ aclnnStatus aclnnInplaceSinh(
 
 - Deterministic computation:
   - aclnnSinh&aclnnInplaceSinh default to a deterministic implementation.
+- Data types: COMPLEX64 and COMPLEX128 are supported on both Atlas A2 and Atlas A3 products.
 
 ## Example
 

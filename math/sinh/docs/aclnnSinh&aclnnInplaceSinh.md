@@ -381,6 +381,7 @@ aclnnStatus aclnnInplaceSinh(
 
 - 确定性计算：
   - aclnnSinh&aclnnInplaceSinh默认确定性实现。
+- 数据类型：COMPLEX64、COMPLEX128在Atlas A2系列产品与Atlas A3系列产品上均支持。
 
 ## 调用示例
 
