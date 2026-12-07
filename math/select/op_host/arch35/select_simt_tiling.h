@@ -43,6 +43,10 @@ private:
     bool IsPcieThrough();
     bool IsMatchAB();
     bool XDtypeImprove();
+    bool IsAligned(const gert::Shape& viewShape, int64_t dtypeSize, int64_t accessSize, bool isView, int64_t offset,
+                   const gert::Stride* stride);
+    bool IsInputAligned(size_t inputIdx, int64_t dtypeSize, int64_t accessSize);
+    bool IsOutputAligned(size_t outputIdx, int64_t dtypeSize, int64_t accessSize);
 
     uint64_t tilingKey = 0;
     int64_t aivNum_;

@@ -37,6 +37,7 @@ const static int64_t SMALL_CASE_THREAD_NUM = 128;
 #endif
 static constexpr int32_t X1_IDX = 1;
 static constexpr int32_t X2_IDX = 2;
+static constexpr int32_t Y_IDX = 0;
 static constexpr int32_t MIN_SIZE = 512;
 static constexpr int32_t DCACHE_SIZE = 128 * 1024;
 static constexpr uint64_t WORKSPACE_SIZE = 0;
@@ -87,6 +88,43 @@ bool SelectSimtTiling::IsMatchAB()
     return true;
 }
 
+bool SelectSimtTiling::IsAligned(const gert::Shape& viewShape, int64_t dtypeSize, int64_t accessSize, bool isView,
+                                 int64_t offset, const gert::Stride* stride)
+{
+    if (!isView) {
+        return true;
+    }
+    if (offset < 0 || dtypeSize <= 0 || accessSize % dtypeSize != 0) {
+        return false;
+    }
+    // The SIMT kernel addresses x1/x2/y with a flat index over the whole tensor, so the view must
+    // be contiguous (no gaps between elements); alignment then only depends on the base offset.
+    // Contiguity is checked against the storage shape: origin shape may differ from storage shape.
+    bool isContiguous = false;
+    OP_CHECK_IF((Ops::Base::IsTensorContiguous(viewShape, stride, isContiguous) != ge::GRAPH_SUCCESS),
+                OP_LOGD(context_->GetNodeName(), "IsTensorContiguous check failed"), return false);
+    if (!isContiguous) {
+        return false;
+    }
+    return offset % (accessSize / dtypeSize) == 0;
+}
+
+bool SelectSimtTiling::IsInputAligned(size_t inputIdx, int64_t dtypeSize, int64_t accessSize)
+{
+    auto inputShape = context_->GetInputShape(inputIdx);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, inputShape);
+    return IsAligned(inputShape->GetStorageShape(), dtypeSize, accessSize, context_->InputIsView(inputIdx),
+                     context_->GetInputOffset(inputIdx), context_->GetInputStride(inputIdx));
+}
+
+bool SelectSimtTiling::IsOutputAligned(size_t outputIdx, int64_t dtypeSize, int64_t accessSize)
+{
+    auto outputShape = context_->GetOutputShape(outputIdx);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outputShape);
+    return IsAligned(outputShape->GetStorageShape(), dtypeSize, accessSize, context_->OutputIsView(outputIdx),
+                     context_->GetOutputOffset(outputIdx), context_->GetOutputStride(outputIdx));
+}
+
 bool SelectSimtTiling::XDtypeImprove()
 {
     auto x1Dtype = context_->GetInputDesc(X1_IDX)->GetDataType();
@@ -97,7 +135,9 @@ bool SelectSimtTiling::XDtypeImprove()
     if (xDtypeSize == INPUT_DTYPE_B64) {
         return true;
     }
-    if ((xDtypeSize < INPUT_DTYPE_B64) && (bSize_ * xDtypeSize % INPUT_DTYPE_B64) == 0) {
+    if ((xDtypeSize < INPUT_DTYPE_B64) && (bSize_ * xDtypeSize % INPUT_DTYPE_B64) == 0 &&
+        IsInputAligned(X1_IDX, xDtypeSize, INPUT_DTYPE_B64) && IsInputAligned(X2_IDX, xDtypeSize, INPUT_DTYPE_B64) &&
+        IsOutputAligned(Y_IDX, xDtypeSize, INPUT_DTYPE_B64)) {
         OP_LOGD(context_->GetNodeName(), "XDtypeImprove lastAxisBytes %ld, improve to INPUT_DTYPE_B64", bSize_);
         bSize_ /= (INPUT_DTYPE_B64 / xDtypeSize);
         return true;
