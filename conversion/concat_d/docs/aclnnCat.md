@@ -224,6 +224,8 @@ aclnnStatus aclnnCat(
 - 确定性计算：
   - aclnnCat默认确定性实现。
 
+- 当tensors非空且所有输入均为一维shape为[0]的空Tensor时，out应为shape为[0]的空Tensor。接口返回成功，workspaceSize为0，不执行常规参数校验，也不写入out。
+
 - 输入数据类型为FLOAT4_E1M2、FLOAT4_E2M1时，暂不支持与其他数据类型混合输入，且各tensor在concat轴及之后各维度大小的乘积须为偶数。
 - 输入数据类型为FLOAT4_E1M2、FLOAT4_E2M1、FLOAT8_E8M0时，暂不支持非连续输入场景。
 

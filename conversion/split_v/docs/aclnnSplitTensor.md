@@ -107,7 +107,7 @@ aclnnStatus aclnnSplitTensor(
       <td>out（aclTensorList*）</td>
       <td>输出</td>
       <td>表示被split后的输出tensor的列表。</td>
-      <td>每个输出的数据类型需要保持一致。TensorList中每个输出tensor的维度与self的维度一致。</td>
+      <td>每个输出的数据类型需要保持一致。TensorList中每个输出tensor的维度与self的维度一致。调用方应按实际切分块数准备输出，具体数量及写入范围见“约束说明”。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -181,6 +181,11 @@ aclnnStatus aclnnSplitTensor(
     <tr>
       <td>被split的维度shape不为0且splitSections为0。</td>
     </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_NULLPTR</td>
+      <td>561103</td>
+      <td>内部计算或拷贝失败。self非空且splitSections等于切分轴长度时，直接拷贝到out中的第一个tensor；该tensor的shape不满足拷贝要求时，首段可能返回此错误码。</td>
+    </tr>
   </tbody>
   </table>
 
@@ -231,6 +236,8 @@ aclnnStatus aclnnSplitTensor(
 
 - 确定性计算：
   - aclnnSplitTensor默认确定性实现。
+
+- self非空时，out应按实际切分块数准备，各tensor的shape应与对应切分结果一致。算子仅写入实际切分结果对应的tensor，多余tensor的数据保持不变。
 
 ## 调用示例
 
