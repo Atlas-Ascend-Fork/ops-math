@@ -15,6 +15,7 @@
 
 #include <gtest/gtest.h>
 #include <iostream>
+#include <limits>
 #include <vector>
 #include "../../../../op_host/arch35/drop_out_v3_tiling_arch35.h"
 #include "tiling_context_faker.h"
@@ -47,4 +48,44 @@ TEST_F(DropOutV3TilingTest, drop_out_v3_tiling_ascendc_float_01)
     string expectTilingData = "64 122980 0 0 229376 18236833792 159744 1952 4 1 1 11296 1952 4 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16900224};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+// p 为 NaN (DT_FLOAT) → prob = 1 - NaN = NaN 绕过范围比较, 需 isfinite 拦截 → GRAPH_FAILED
+TEST_F(DropOutV3TilingTest, drop_out_v3_tiling_ascendc_float_p_nan)
+{
+    optiling::RandomOperatorCompileInfo compileInfo = {64, 262144};
+    int64_t noise_value = 10;
+    float p_value = std::numeric_limits<float>::quiet_NaN();
+    int64_t seed_value = 8;
+    int64_t offset_value[2] = {0, 4};
+    gert::TilingContextPara::TensorDescription noise({{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &noise_value);
+    gert::TilingContextPara::TensorDescription p({{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &p_value);
+    gert::TilingContextPara::TensorDescription seed({{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &seed_value);
+    gert::TilingContextPara::TensorDescription offset({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, &offset_value);
+    gert::TilingContextPara tilingContextPara(
+        "DropOutV3", {{{{10, 13, 22, 43}, {10, 13, 22, 43}}, ge::DT_FLOAT, ge::FORMAT_ND}, noise, p, seed, offset},
+        {{{{10, 13, 22, 43}, {10, 13, 22, 43}}, ge::DT_FLOAT, ge::FORMAT_ND},
+         {{{15376}, {15376}}, ge::DT_UINT8, ge::FORMAT_ND}},
+        &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// p 为 NaN (DT_DOUBLE, op_api 标量入口实际下发的 dtype) → GRAPH_FAILED
+TEST_F(DropOutV3TilingTest, drop_out_v3_tiling_ascendc_double_p_nan)
+{
+    optiling::RandomOperatorCompileInfo compileInfo = {64, 262144};
+    int64_t noise_value = 10;
+    double p_value = std::numeric_limits<double>::quiet_NaN();
+    int64_t seed_value = 8;
+    int64_t offset_value[2] = {0, 4};
+    gert::TilingContextPara::TensorDescription noise({{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &noise_value);
+    gert::TilingContextPara::TensorDescription p({{1}, {1}}, ge::DT_DOUBLE, ge::FORMAT_ND, true, &p_value);
+    gert::TilingContextPara::TensorDescription seed({{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &seed_value);
+    gert::TilingContextPara::TensorDescription offset({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, &offset_value);
+    gert::TilingContextPara tilingContextPara(
+        "DropOutV3", {{{{10, 13, 22, 43}, {10, 13, 22, 43}}, ge::DT_FLOAT, ge::FORMAT_ND}, noise, p, seed, offset},
+        {{{{10, 13, 22, 43}, {10, 13, 22, 43}}, ge::DT_FLOAT, ge::FORMAT_ND},
+         {{{15376}, {15376}}, ge::DT_UINT8, ge::FORMAT_ND}},
+        &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }

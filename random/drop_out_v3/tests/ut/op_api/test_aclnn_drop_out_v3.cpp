@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <array>
+#include <limits>
 #include <vector>
 #include "gtest/gtest.h"
 
@@ -383,6 +384,63 @@ TEST_F(l2_dropout_v3_test, case_fail_p_negative)
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
+// p 为 NaN → ACLNN_ERR_PARAM_INVALID（NaN 与任何比较均为 false，需 isfinite 拦截）
+TEST_F(l2_dropout_v3_test, case_fail_p_nan)
+{
+    const vector<int64_t> shape = {2, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND);
+    double p = std::numeric_limits<double>::quiet_NaN();
+    int64_t seed = 213;
+    int64_t offset = 0;
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnDropoutV3, INPUT(input_desc, (aclTensor*)nullptr, p, seed, offset),
+                        OUTPUT(out_desc, mask_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// p 为 +Inf → ACLNN_ERR_PARAM_INVALID
+TEST_F(l2_dropout_v3_test, case_fail_p_pos_inf)
+{
+    const vector<int64_t> shape = {2, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND);
+    double p = std::numeric_limits<double>::infinity();
+    int64_t seed = 213;
+    int64_t offset = 0;
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnDropoutV3, INPUT(input_desc, (aclTensor*)nullptr, p, seed, offset),
+                        OUTPUT(out_desc, mask_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// p 为 -Inf → ACLNN_ERR_PARAM_INVALID
+TEST_F(l2_dropout_v3_test, case_fail_p_neg_inf)
+{
+    const vector<int64_t> shape = {2, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND);
+    double p = -std::numeric_limits<double>::infinity();
+    int64_t seed = 213;
+    int64_t offset = 0;
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnDropoutV3, INPUT(input_desc, (aclTensor*)nullptr, p, seed, offset),
+                        OUTPUT(out_desc, mask_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
 // 二段式接口直接调用：executor 为空指针时返回 ACLNN_ERR_PARAM_NULLPTR
 TEST_F(l2_dropout_v3_test, case_phase2_drop_out_v3)
 {
@@ -723,6 +781,26 @@ TEST_F(l2_dropout_v3_tensor_test, case_tensor_fail_p_invalid)
     auto seed_desc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
     auto offset_desc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
     double p = 1.5;
+    int64_t offset = 0;
+    auto out_desc = TensorDesc(input_desc);
+    auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnDropoutV3Tensor, INPUT(input_desc, (aclTensor*)nullptr, p, seed_desc, offset_desc, offset),
+                        OUTPUT(out_desc, mask_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// case 13a: p 为 NaN → ACLNN_ERR_PARAM_INVALID（Tensor 入口同样需 isfinite 拦截）
+TEST_F(l2_dropout_v3_tensor_test, case_tensor_fail_p_nan)
+{
+    const vector<int64_t> shape = {2, 16, 1, 3};
+    auto input_desc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND);
+    auto seed_desc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
+    auto offset_desc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
+    double p = std::numeric_limits<double>::quiet_NaN();
     int64_t offset = 0;
     auto out_desc = TensorDesc(input_desc);
     auto mask_desc = TensorDesc({ComputeByteSizeAlign(shape)}, ACL_UINT8, ACL_FORMAT_ND);

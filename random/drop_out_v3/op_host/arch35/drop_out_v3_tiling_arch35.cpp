@@ -14,6 +14,7 @@
  */
 
 #include "drop_out_v3_tiling_arch35.h"
+#include <cmath>
 #include <string>
 #include "log/log.h"
 #include "platform/platform_ascendc.h"
@@ -137,7 +138,7 @@ ge::graphStatus DropOutV3Tiling::UniqueProcess()
             return ge::GRAPH_FAILED;
         }
     }
-    if (prob < 0.0f || prob > 1.0f) {
+    if (!std::isfinite(prob) || prob < 0.0f || prob > 1.0f) {
         std::string valueStr = std::to_string(1.0f - prob);
         std::string reasonMsg = "The value of p has to be between 0 and 1";
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "input p", valueStr.c_str(), reasonMsg.c_str());

@@ -126,7 +126,7 @@ aclnnStatus aclnnDropoutV3Tensor(
       <td>offsetTensor</td>
       <td>输入</td>
       <td>随机数的偏移量，以Tensor形式传入，影响生成的随机数序列的位置。</td>
-      <td>维度为1，元素个数为1；offset与offsetTensor中的值之和需满足(offset + offsetTensor) % 4 == 0。例如，当offset为0时，offsetTensor中的值可以取0、4、8……，不满足约束会导致生成的随机数序列无法与竞品对齐。</td>
+      <td>维度为1，元素个数为1；offset与offsetTensor中的值之和需满足(offset + offsetTensor) % 4 == 0。例如，当offset为0时，offsetTensor中的值可以取0、4、8……</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>

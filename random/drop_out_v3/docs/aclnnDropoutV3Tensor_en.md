@@ -128,7 +128,7 @@ aclnnStatus aclnnDropoutV3Tensor(
       <td>offsetTensor</td>
       <td>Input</td>
       <td>The offset of the random number, passed in as a tensor, which affects the position of the generated random number sequence.</td>
-      <td>The dimension is 1, and the number of elements is 1. The sum of offset and the value in offsetTensor must satisfy (offset + offsetTensor) % 4 == 0. For example, when offset is 0, offsetTensor can contain 0, 4, 8, and so on. If the constraint is not satisfied, the generated random number sequence may not match that of the reference implementation.</td>
+      <td>The dimension is 1, and the number of elements is 1. The sum of offset and the value in offsetTensor must satisfy (offset + offsetTensor) % 4 == 0. For example, when offset is 0, offsetTensor can contain 0, 4, 8, and so on.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
