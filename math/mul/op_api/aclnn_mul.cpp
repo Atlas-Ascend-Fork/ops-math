@@ -280,10 +280,8 @@ inline static bool CheckMulPromoteType(const aclTensor* self, const aclTensor* o
                 ToString(self->GetDataType()).GetString(), ToString(other->GetDataType()).GetString());
         return false;
     }
-    if (!IsRegBase()) {
-        // 检查推导后的数据类型能否转换为输出的数据类型
-        OP_CHECK_RESULT_DTYPE_CAST_FAILED(promoteType, out->GetDataType(), return false);
-    }
+    // 检查推导后的数据类型能否转换为输出的数据类型
+    OP_CHECK_RESULT_DTYPE_CAST_FAILED(promoteType, out->GetDataType(), return false);
     return true;
 }
 
@@ -297,10 +295,8 @@ inline static bool CheckInplaceMulPromoteType(const aclTensor* selfRef, const ac
                 ToString(selfRef->GetDataType()).GetString(), ToString(other->GetDataType()).GetString());
         return false;
     }
-    if (!IsRegBase()) {
-        // 检查推导后的数据类型能否转换为输出的数据类型
-        OP_CHECK_RESULT_DTYPE_CAST_FAILED(promoteType, selfRef->GetDataType(), return false);
-    }
+    // 检查推导后的数据类型能否转换为输出的数据类型
+    OP_CHECK_RESULT_DTYPE_CAST_FAILED(promoteType, selfRef->GetDataType(), return false);
     return true;
 }
 
