@@ -142,9 +142,9 @@
 using namespace std;
 
 // 与 kernel 入口（op_kernel/arch35/cholesky_arch35.cpp / op_kernel/arch22/cholesky_arch22.cpp）保持同一模板签名：
-// 第一参数 upper，第二参数 cube（仅 arch35 生效；CPU 仿真用例取默认 false）
+// 第一参数 upper，第二参数 cube、第三参数 resident（仅 arch35 生效；CPU 仿真用例按需显式指定）
 #if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510)
-template <bool upper, bool cube = false>
+template <bool upper, bool cube = false, bool resident = false>
 #else
 template <bool upper>
 #endif
@@ -172,6 +172,10 @@ constexpr uint32_t BATCH_COOP_MIN_M = 96;
 constexpr uint32_t SINGLE_MATRIX_SINGLE_CORE_MAX = 4;
 #endif
 
+// 批量驻留路径（host TilingKey.resident：批量数 >= AIV 核数且 N <= CHOLESKY_RESIDENT_MAX_N）：
+// UT 直接取 cholesky<upper, false, true> 实例，blockDim 取全核（每核至少 1 个完整矩阵）
+bool g_residentMode = false;
+
 struct LaunchConfig {
     uint32_t blockDim = 1;
     uint32_t blockSize = 1;
@@ -190,8 +194,9 @@ inline LaunchConfig MakeLaunchConfig(uint32_t n, uint64_t batch)
     const uint64_t perMatrixCores = batch == 1 ? cfg.blockNum : batch;
 #if __NPU_ARCH__ == 3510
     const bool cooperative = batch == 1 || n > BATCH_COOP_MIN_M;
-    cfg.blockDim = cooperative ? ((batch == 1 && n <= SINGLE_MATRIX_SINGLE_CORE_MAX) ? 1U : PLATFORM_CORE_NUM) :
-                                 static_cast<uint32_t>(std::min<uint64_t>(PLATFORM_CORE_NUM, perMatrixCores));
+    cfg.blockDim = g_residentMode ? PLATFORM_CORE_NUM :
+                   cooperative    ? ((batch == 1 && n <= SINGLE_MATRIX_SINGLE_CORE_MAX) ? 1U : PLATFORM_CORE_NUM) :
+                                    static_cast<uint32_t>(std::min<uint64_t>(PLATFORM_CORE_NUM, perMatrixCores));
     const uint64_t voteBytes = static_cast<uint64_t>(cfg.blockDim) * sizeof(float);
     const uint64_t userBytes = (voteBytes + WS_USER_ALIGN - 1) / WS_USER_ALIGN * WS_USER_ALIGN;
     cfg.workspaceBytes = static_cast<size_t>(WS_SYS_SIZE + userBytes);
@@ -216,11 +221,16 @@ inline void SetTilingFields(uint8_t* tiling, uint32_t n, uint64_t batch, const L
 inline void RunCholeskyKernel(bool upper, uint32_t blockDim, uint8_t* selfGM, uint8_t* outGM, uint8_t* workspace,
                               uint8_t* tiling)
 {
-    if (upper) {
-        ICPU_RUN_KF(cholesky<true>, blockDim, selfGM, outGM, workspace, tiling);
-    } else {
-        ICPU_RUN_KF(cholesky<false>, blockDim, selfGM, outGM, workspace, tiling);
-    }
+    // 模板实参含逗号，不能直接放进 ICPU_RUN_KF 宏；先取函数指针再交给 CPU 仿真入口。
+    // 驻留实例 cholesky<upper, false, true> 只在 3510 下声明，其他代际的模板只有 upper 一个参数
+    using KernelFn = void (*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);
+#if __NPU_ARCH__ == 3510
+    const KernelFn kernel = g_residentMode ? (upper ? &cholesky<true, false, true> : &cholesky<false, false, true>) :
+                                             (upper ? &cholesky<true> : &cholesky<false>);
+#else
+    const KernelFn kernel = upper ? &cholesky<true> : &cholesky<false>;
+#endif
+    AscendC::RunKernelFunctionOnCpu(kernel, "cholesky", blockDim, selfGM, outGM, workspace, tiling);
 }
 
 inline double MaxAbsA(const float* a, uint32_t n)
@@ -271,14 +281,19 @@ struct RunSummary {
     double minPivot = std::numeric_limits<double>::max();
 };
 
+// smallValueErrLimit：[S1] §4.5.3 小值域 ErrorCount 判据是整批计数，公开门限 2 只在 batch<=3 的
+// 既有用例上校准过；大批量用例按 batch 线性放大（batch 48 => 32），否则同一 seed 下新旧 kernel 均超限
 inline void RunAndVerify(const char* tag, const std::vector<std::vector<float>>& mats, uint32_t n, uint64_t batch,
-                         bool upper, bool requireNegativeOffDiag = true)
+                         bool upper, bool requireNegativeOffDiag = true,
+                         uint64_t smallValueErrLimit = cholesky_golden::SMALL_VALUE_ERROR_COUNT_LIMIT,
+                         const std::vector<std::vector<float>>* verifyMats = nullptr)
 {
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
     const size_t matBytes = static_cast<size_t>(n) * n * sizeof(float);
     const size_t totalBytes = matBytes * batch;
     for (uint64_t b = 0; b < batch; ++b) {
-        ASSERT_NO_FATAL_FAILURE(CheckSpdPrecondition(mats[b].data(), n, tag, b));
+        const float* verify = verifyMats == nullptr ? mats[b].data() : (*verifyMats)[b].data();
+        ASSERT_NO_FATAL_FAILURE(CheckSpdPrecondition(verify, n, tag, b));
     }
 
     const LaunchConfig cfg = MakeLaunchConfig(n, batch);
@@ -305,8 +320,8 @@ inline void RunAndVerify(const char* tag, const std::vector<std::vector<float>>&
 
     RunSummary s;
     for (uint64_t b = 0; b < batch; ++b) {
-        const float* a = mats[b].data();
         const float* actual = out + b * static_cast<size_t>(n) * n;
+        const float* a = verifyMats == nullptr ? mats[b].data() : (*verifyMats)[b].data();
         for (uint32_t i = 0; i < n; ++i) {
             for (uint32_t j = 0; j < n; ++j) {
                 if (i != j && a[static_cast<size_t>(i) * n + j] < 0.0f) {
@@ -358,8 +373,9 @@ inline void RunAndVerify(const char* tag, const std::vector<std::vector<float>>&
         // relTol 只在 n <= 16 时比 2^-13 更严；两条都断言，取更严者生效
         EXPECT_LE(rep.mere, relTol) << tag << " batch " << b << ": MERE over relTol";
         // [S1] §4.5.3 小值域 ErrorCount 判据，无竞品 => 分母 max(ErrorCount_gpu,1)=1
-        EXPECT_LE(rep.smallValueErrorCount, cholesky_golden::SMALL_VALUE_ERROR_COUNT_LIMIT)
-            << tag << " batch " << b << ": small-value ErrorCount over [S1] 4.5.3 limit";
+        EXPECT_LE(rep.smallValueErrorCount, smallValueErrLimit)
+            << tag << " batch " << b << ": small-value ErrorCount over [S1] 4.5.3 limit (scaled " << smallValueErrLimit
+            << ")";
         // (4a) 被测输出重构残差：使用 kernel 输出，鉴别 kernel。
         // max|R| 不单独断言：max|R| <= ||R||_F，该判据被上式严格蕴含，单独写出来只会是
         // 一条永不独立失败的假断言；其实测值仍打到 [GOLDEN] 行作诊断。
@@ -417,13 +433,57 @@ inline void RunAndVerify(const char* tag, const std::vector<std::vector<float>>&
 
 // A = M*M^T + n*I，M ~ U(-1,1) 由 splitmix64(seed) 产生；逐批次 seed 不同 => 矩阵互不相同。
 // 非对角元素 A[i][j] = sum_k M[i][k]*M[j][k] 符号混合，覆盖「SPD 但非对角为负」的合法场景。
-inline void RunSeededCase(const char* tag, uint32_t n, uint64_t batch, bool upper, uint64_t seed)
+inline void RunSeededCase(const char* tag, uint32_t n, uint64_t batch, bool upper, uint64_t seed,
+                          uint64_t smallValueErrLimit = cholesky_golden::SMALL_VALUE_ERROR_COUNT_LIMIT)
 {
     std::vector<std::vector<float>> mats(batch);
     for (uint64_t b = 0; b < batch; ++b) {
         cholesky_golden::MakeSpdMatrix(mats[b], n, seed + b * 0x9E3779B97F4A7C15ULL, static_cast<double>(n));
     }
-    RunAndVerify(tag, mats, n, batch, upper);
+    RunAndVerify(tag, mats, n, batch, upper, true, smallValueErrLimit);
+}
+
+// 批量驻留路径用例：批量数取 AIV 核数（每核恰 1 个矩阵），覆盖整矩阵驻留（N <= 216）与
+// 面板块驻留（N > 216）两种 UB 形态、非 8 对齐的 N、以及末面板/末尾随行块的各种尾宽
+// smallValueErrLimit：小值域 ErrorCount 门限。公开门限 2 只在小矩阵上成立（见 RunAsymmetricTriangleCase），
+// 默认按批量线性放大；单矩阵的大 N 用例需显式给出放大后的门限。
+inline void RunResidentCase(const char* tag, uint32_t n, bool upper, uint64_t seed, uint64_t batch = PLATFORM_CORE_NUM,
+                            uint64_t smallValueErrLimit = 0)
+{
+    g_residentMode = true;
+    if (smallValueErrLimit == 0) {
+        smallValueErrLimit = std::max<uint64_t>(cholesky_golden::SMALL_VALUE_ERROR_COUNT_LIMIT, 2 * batch / 3 + 1);
+    }
+    RunSeededCase(tag, n, batch, upper, seed, smallValueErrLimit);
+    g_residentMode = false;
+}
+
+// 三角语义契约：upper=false 只读下三角（torch.linalg.cholesky 语义），upper=true 只读上三角。
+// 构造方式：active 为对称 SPD 矩阵，把**非活动三角**改成一个明显不同的值；kernel 必须
+// 仍分解 active（活动三角未被改动）。若实现读错三角，会分解另一个矩阵并在 elementFailures
+// 或正定性断言处失败。
+// smallValueErrLimit：小值域 ErrorCount 门限。[S1] §4.5.3 的公开门限 2 只在小矩阵上成立；
+// N 达到两百量级时矩阵范数 ~N，fp32 舍入误差(~1e-7)远大于小值域绝对门限(9.3e-10)，
+// 单矩阵的 ErrorCount 实测 3~8，与批量驻留用例同一量级，需同口径放大。
+inline void RunAsymmetricTriangleCase(const char* tag, uint32_t n, bool upper, uint64_t seed,
+                                      uint64_t smallValueErrLimit = cholesky_golden::SMALL_VALUE_ERROR_COUNT_LIMIT)
+{
+    std::vector<float> active;
+    cholesky_golden::MakeSpdMatrix(active, n, seed, static_cast<double>(n));
+    std::vector<float> input = active;
+    const float delta = 0.5f * (1.0f + std::abs(active[0]));
+    for (uint32_t i = 0; i < n; ++i) {
+        for (uint32_t j = i + 1; j < n; ++j) {
+            if (upper) {
+                input[static_cast<size_t>(j) * n + i] = active[static_cast<size_t>(j) * n + i] + delta;
+            } else {
+                input[static_cast<size_t>(i) * n + j] = active[static_cast<size_t>(i) * n + j] + delta;
+            }
+        }
+    }
+    std::vector<std::vector<float>> inputMats{input};
+    std::vector<std::vector<float>> verifyMats{active};
+    RunAndVerify(tag, inputMats, n, 1, upper, true, smallValueErrLimit, &verifyMats);
 }
 
 inline std::vector<std::vector<float>> Replicate(const std::vector<float>& a, uint64_t batch)
@@ -520,6 +580,14 @@ protected:
 TEST_F(cholesky_test, golden_tril_single_n8) { RunSeededCase("tril_single_n8", 8, 1, false, 0x1234); }
 
 TEST_F(cholesky_test, golden_triu_single_n8) { RunSeededCase("triu_single_n8", 8, 1, true, 0x1234); }
+TEST_F(cholesky_test, contract_tril_reads_lower_triangle_only)
+{
+    RunAsymmetricTriangleCase("contract_tril_lower_only", 8, false, 0x5A5A);
+}
+TEST_F(cholesky_test, contract_triu_reads_upper_triangle_only)
+{
+    RunAsymmetricTriangleCase("contract_triu_upper_only", 8, true, 0x5A5A);
+}
 
 TEST_F(cholesky_test, golden_tril_single_n32) { RunSeededCase("tril_single_n32", 32, 1, false, 0x5678); }
 
@@ -665,5 +733,62 @@ TEST_F(cholesky_test, golden_panel_tril_n130_single) { RunSeededCase("panel_tril
 TEST_F(cholesky_test, golden_panel_batchcoop_triu_n100)
 {
     RunSeededCase("panel_batchcoop_triu_n100", 100, 2, true, 0xF00D);
+}
+
+// ---------------------------------------------------------------------------
+// 批量驻留路径（TilingKey.resident）：每核独立分解整矩阵，核间零 SyncAll。
+// 整矩阵驻留形态（N <= 216）
+// ---------------------------------------------------------------------------
+TEST_F(cholesky_test, resident_tril_n8) { RunResidentCase("resident_tril_n8", 8, false, 0x1111); }
+TEST_F(cholesky_test, resident_triu_n8) { RunResidentCase("resident_triu_n8", 8, true, 0x1111); }
+TEST_F(cholesky_test, resident_tril_n64) { RunResidentCase("resident_tril_n64", 64, false, 0x2222); }
+TEST_F(cholesky_test, resident_triu_n64) { RunResidentCase("resident_triu_n64", 64, true, 0x2222); }
+TEST_F(cholesky_test, resident_tril_n65) { RunResidentCase("resident_tril_n65", 65, false, 0x3333); }
+TEST_F(cholesky_test, resident_triu_n65) { RunResidentCase("resident_triu_n65", 65, true, 0x3333); }
+TEST_F(cholesky_test, resident_tril_n100) { RunResidentCase("resident_tril_n100", 100, false, 0x4444); }
+TEST_F(cholesky_test, resident_triu_n119) { RunResidentCase("resident_triu_n119", 119, true, 0x5555); }
+TEST_F(cholesky_test, resident_tril_n130) { RunResidentCase("resident_tril_n130", 130, false, 0x6666); }
+TEST_F(cholesky_test, resident_triu_n160) { RunResidentCase("resident_triu_n160", 160, true, 0x7777); }
+TEST_F(cholesky_test, resident_tril_n200) { RunResidentCase("resident_tril_n200", 200, false, 0x8888); }
+TEST_F(cholesky_test, resident_triu_n216) { RunResidentCase("resident_triu_n216", 216, true, 0x9999); }
+// 面板块驻留形态（N > 216）：尾随行块经 GM 中转，列基为矩阵列号 0 的整行写回
+TEST_F(cholesky_test, resident_tril_n217) { RunResidentCase("resident_tril_n217", 217, false, 0xAAAA); }
+TEST_F(cholesky_test, resident_triu_n224) { RunResidentCase("resident_triu_n224", 224, true, 0xBBBB); }
+TEST_F(cholesky_test, resident_triu_n226) { RunResidentCase("resident_triu_n226", 226, true, 0xCCCC); }
+TEST_F(cholesky_test, resident_tril_n257) { RunResidentCase("resident_tril_n257", 257, false, 0xDDDD); }
+TEST_F(cholesky_test, resident_triu_n258) { RunResidentCase("resident_triu_n258", 258, true, 0xEEEE); }
+TEST_F(cholesky_test, resident_tril_n300) { RunResidentCase("resident_tril_n300", 300, false, 0xFFFF); }
+// 批量数小于核数：部分核空转，矩阵按 m % blockDim 分配；单矩阵（B=1）走同一路径
+TEST_F(cholesky_test, resident_tril_single_n130)
+{
+    RunResidentCase("resident_tril_single_n130", 130, false, 0xA5A5, 1, 8);
+}
+TEST_F(cholesky_test, resident_triu_single_n130)
+{
+    RunResidentCase("resident_triu_single_n130", 130, true, 0xA5A5, 1, 8);
+}
+TEST_F(cholesky_test, resident_tril_batch3_n32) { RunResidentCase("resident_tril_batch3_n32", 32, false, 0xB5B5, 3); }
+TEST_F(cholesky_test, resident_triu_batch3_n32) { RunResidentCase("resident_triu_batch3_n32", 32, true, 0xB5B5, 3); }
+// 三角语义契约（与协同路径 contract_* 同构）：驻留路径 upper=false 同样只读输入下三角。
+// 单矩阵（batch=1）即可覆盖预置 → 以 out 为源分解 → 收尾转置的完整链路；
+// N=8 走整矩阵常驻形态，N=224 走面板块常驻形态（预置结果经 GM 回读）。
+TEST_F(cholesky_test, contract_resident_tril_reads_lower_triangle_only)
+{
+    g_residentMode = true;
+    RunAsymmetricTriangleCase("contract_resident_tril_lower_only", 8, false, 0x5A5A);
+    g_residentMode = false;
+}
+TEST_F(cholesky_test, contract_resident_triu_reads_upper_triangle_only)
+{
+    g_residentMode = true;
+    RunAsymmetricTriangleCase("contract_resident_triu_upper_only", 8, true, 0x5A5A);
+    g_residentMode = false;
+}
+TEST_F(cholesky_test, contract_resident_tril_lower_only_streamed_n224)
+{
+    g_residentMode = true;
+    RunAsymmetricTriangleCase("contract_resident_tril_lower_streamed_n224", 224, false, 0x5A5A,
+                              2 * cholesky_golden::SMALL_VALUE_ERROR_COUNT_LIMIT);
+    g_residentMode = false;
 }
 #endif

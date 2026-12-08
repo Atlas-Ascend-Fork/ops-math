@@ -52,6 +52,25 @@ constexpr uint32_t R4_TRAILING_ROW_BLOCK = 16;
 // 实测 VEC 忙 69.6%/SCALAR 35.7%/MTE2 2.1% ⇒ 瓶颈是每 k 的 UB 往返 + 地址开销，
 // 加宽列块把每 k 的开销摊到 512 个元素上。
 constexpr uint32_t CHOLESKY_SCHUR_COLS = 512U;
+// 批量驻留路径（TilingKey.resident）的 UB 预算与形态阈值：
+//   整矩阵常驻（N <= RES_FULL_MAX_N）：分解全程不出 UB，仅首尾各一次 GM↔UB；
+//   面板块常驻（RES_FULL_MAX_N < N <= CHOLESKY_RESIDENT_MAX_N）：64 行面板块 + RES_TRAIL_ROWS_MAX 以内
+//   的尾随行块常驻，尾随行块按块经 GM 中转。预算与 host 申报的 LOCAL_MEMORY_SIZE(192KB) 一致。
+constexpr uint32_t RES_FULL_MAX_N = 216U;
+// 驻留路径下三角预置的单次搬入槽数：协同路径用 CUBE_UT_TILE_ELEMS/slot(512) 个 32B 槽(16KB)，
+// 驻留路径 UB 预算紧，取 128 槽(4KB)，整矩阵常驻上限 216 时仍满足 192KB 预算
+constexpr uint32_t RES_TX_SLOTS = 128U;
+// 预置合批的最多行数：一次同步前同时挂起 G 行的读 / 写，把每行 2 次事件同步摊到 G 行
+constexpr uint32_t RES_TX_GROUP_MAX = 8U;
+constexpr uint32_t RES_TRAIL_ROWS_MAX = 64U;
+constexpr uint64_t RES_UB_LIMIT_BYTES = 192UL * 1024UL;
+// 补偿（Kahan）点积累加的启用上界：小矩阵的病态输入下，朴素 fp32 累加的舍入误差会在
+// sqrt/除法路径被放大。M<=256 的矩阵经 host 路由走批量驻留路径，协同面板路径只接收
+// N>640，故该补偿分支在协同路径上不生效（仅面板分解的 wide 分支保留）；尾随 Schur
+// 更新已改为寄存器驻留 VF 链（MulAddDst 单次舍入），不做补偿。
+constexpr uint32_t CHOLESKY_COMP_MAX_M = 256U;
+// 补偿求和的临时区槽位数：accA / accB（乒乓）/ comp / dTmp
+constexpr uint32_t CHOLESKY_COMP_SLOTS = 4U;
 // ---------------------------------------------------------------------------
 // Cube（AIC）Schur 更新参数：把 C[i,j] -= Σ_{k<64} U[k,i]·U[k,j] 做成一次
 // Mmad(A=(-U)ᵀ, B=U)，K = 面板宽度 64 全部驻留 L0（singleCoreK=64，无 k-tail）。
@@ -129,6 +148,289 @@ __simt_vf__ __aicore__ __launch_bounds__(DIAGONAL_SCAN_THREADS) inline void Chol
         }
     }
 }
+
+// 收尾转置 VF 的线程块：每个线程负责上三角一个 RES_VF_ROWS × RES_VF_COLS 的块，
+// 一次性把块内全部元素读入寄存器后再写回镜像位置（本 VF 的瓶颈是 GM 访问延迟，
+// 逐元素/小组「读-等-写」会把每次读延迟完整暴露；块越大每线程同时挂起的读越多）。
+constexpr uint32_t RES_VF_ROWS = 8U;
+constexpr uint32_t RES_VF_ROWS_LOG2 = 3U;
+constexpr uint32_t RES_VF_COLS = 4U;
+constexpr uint32_t RES_VF_COLS_LOG2 = 2U;
+
+// 批量驻留路径的收尾转置：一次 VF 调用覆盖整批（逐矩阵 asc_vf_call 的启动开销随 B 线性放大）。
+// 线程映射无除法：每矩阵分配 CeilDiv(n, 8) × (2^pitchLog2 / 4) 个线程槽
+// （行基 = 槽 >> (pitchLog2-2) 后乘 8，列基 = (槽 & 掩码) << 2），每轮 group 个矩阵并行，
+// 线程的 (组内矩阵号, 槽号) 只在入口算一次。
+// 每个矩阵的元素划分与读写集证明同 CholeskyTransposeSwapVf（严格上三角 r<c 成对交换并清零原位）：
+// 块内 (r, c) 读写集 {(c, r), (r, c)}，不同块的写集两两不相交，对角线不触碰。
+__simt_vf__ __aicore__ __launch_bounds__(DIAGONAL_SCAN_THREADS) inline void CholeskyTransposeBatchVf(
+    uint64_t matrixCount, uint32_t matrixSize, uint32_t rowShift, uint32_t slotsPerMatrix, uint32_t group,
+    uint64_t elementsPerMatrix, __gm__ float* mat)
+{
+    const uint64_t tid = static_cast<uint64_t>(blockIdx.x) * blockDim.x + threadIdx.x;
+    const uint64_t total = static_cast<uint64_t>(blockDim.x) * gridDim.x;
+    const uint32_t local = static_cast<uint32_t>(tid % slotsPerMatrix);
+    const uint32_t mLocal = static_cast<uint32_t>(tid / slotsPerMatrix);
+    // 单矩阵槽位多于总线程数时（group==1），每个线程在矩阵内跨 total 步进处理多个槽位
+    const uint32_t steps = group > 1U ? 1U : static_cast<uint32_t>((slotsPerMatrix + total - 1) / total);
+    const uint32_t slotMask = (1U << rowShift) - 1U;
+    if (mLocal >= group) {
+        return;
+    }
+    for (uint32_t st = 0; st < steps; ++st) {
+        const uint32_t slot = local + st * static_cast<uint32_t>(total);
+        if (slot >= slotsPerMatrix) {
+            break;
+        }
+        const uint32_t rowBase = (slot >> rowShift) << RES_VF_ROWS_LOG2;
+        const uint32_t colBase = (slot & slotMask) << RES_VF_COLS_LOG2;
+        // 块内有效行/列数：矩阵边缘的块不满（逐元素守卫，不得越界到下一行/列）
+        const uint32_t rows = matrixSize - rowBase < RES_VF_ROWS ? matrixSize - rowBase : RES_VF_ROWS;
+        const uint32_t cols = matrixSize - colBase < RES_VF_COLS ? matrixSize - colBase : RES_VF_COLS;
+        // 块内不存在严格上三角元素（最小行 >= 最大列）时跳过
+        if (colBase >= matrixSize || rowBase >= colBase + cols - 1U) {
+            continue;
+        }
+        __gm__ float* cur = mat + static_cast<uint64_t>(mLocal) * elementsPerMatrix;
+        for (uint64_t m = mLocal; m < matrixCount;
+             m += group, cur += static_cast<uint64_t>(group) * elementsPerMatrix) {
+            float v[RES_VF_ROWS][RES_VF_COLS];
+#pragma unroll
+            for (uint32_t r = 0; r < RES_VF_ROWS; ++r) {
+#pragma unroll
+                for (uint32_t k = 0; k < RES_VF_COLS; ++k) {
+                    const bool act = r < rows && k < cols && rowBase + r < colBase + k;
+                    v[r][k] = act ? cur[static_cast<uint64_t>(rowBase + r) * matrixSize + colBase + k] : 0.0f;
+                }
+            }
+#pragma unroll
+            for (uint32_t r = 0; r < RES_VF_ROWS; ++r) {
+#pragma unroll
+                for (uint32_t k = 0; k < RES_VF_COLS; ++k) {
+                    const bool act = r < rows && k < cols && rowBase + r < colBase + k;
+                    if (act) {
+                        cur[static_cast<uint64_t>(colBase + k) * matrixSize + rowBase + r] = v[r][k];
+                        cur[static_cast<uint64_t>(rowBase + r) * matrixSize + colBase + k] = 0.0f;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ===========================================================================
+// 批量驻留路径（TilingKey.resident）的寄存器驻留 VF。
+// 行内 k 累加链全程在寄存器内完成：入口 LoadAlign 一次、MulAddDst 接力、出口 StoreAlign 一次；
+// 主元（U[k][i]）经 DIST_BRC_B32 广播读入寄存器，VF 体内不做标量 UB 读。
+// HWLoop 约束：k 循环 uint16_t 从 0 递增、步长 1，体内无运行期 if/break/continue；
+// tile 维与行维为编译期常量循环并完全展开（寄存器数组不允许运行期下标）。
+// 尾块 mask 按宽类型 float 生成，Store 带当拍 mask，Load 不带 mask（越界 lane 由 mask 屏蔽）。
+// ===========================================================================
+constexpr uint32_t RES_VEC_FLOATS = 64U; // 256B 寄存器 = 64 个 fp32
+constexpr uint32_t RES_ALIGN = 8U;       // 32B / sizeof(float)
+constexpr uint32_t RES_ROW_GROUP = 4U;   // 尾随更新的独立累加器路数
+constexpr uint32_t RES_MAX_TILES = 10U;  // CHOLESKY_RESIDENT_MAX_N / RES_VEC_FLOATS 向上取整
+
+// 数值序：与原实现一致，先从 0 起累加 Σ U·U（MulAddDst 单次舍入，部分和量级小），再对输入行做
+// 一次 Sub。不能改成「输入取反后累加」：那样每个乘加的舍入误差都与 |A| 同量级，N≈224 时
+// 实测最大相对误差劣化约 4 倍，病态输入下还可能把主元舍入成负值。
+
+// 面板行链 + 行缩放（累加器全程驻留寄存器）：
+//   sum = Σ_{k<kNum} panel[k][segOff, +count) × panel[k][pivotOff]
+//   row[segOff, +count) = (row[segOff, +count) - sum) / sqrt(row[pivotOff] - sum[pivotOff])
+// 主元在 VF 内从刚写回的行上以 DIST_BRC_B32 广播读回（Store→Load 之间用 LocalMemBar 保序），
+// 开方与倒数也在向量侧完成，每行不再需要 V→S 同步与标量运算；主元合法性由调用方在面板结束后统一校验。
+template <uint16_t TILES>
+__aicore__ inline void CholeskyResRowChainVF(__ubuf__ float* row, __ubuf__ float* panel, uint32_t pitch,
+                                             uint32_t pivotOff, uint16_t kNum, uint32_t segOff, uint32_t count)
+{
+    __VEC_SCOPE__
+    {
+        Reg::MaskReg masks[TILES];
+        Reg::RegTensor<float> sum[TILES];
+        Reg::RegTensor<float> acc[TILES];
+        Reg::RegTensor<float> piv;
+        Reg::RegTensor<float> src;
+        Reg::RegTensor<float> root;
+        Reg::RegTensor<float> scale;
+        Reg::RegTensor<float> one;
+        Reg::MaskReg full = Reg::CreateMask<float, Reg::MaskPattern::ALL>();
+        uint32_t remaining = count;
+#pragma unroll
+        for (uint16_t t = 0; t < TILES; ++t) {
+            masks[t] = Reg::UpdateMask<float>(remaining);
+            Reg::Duplicate(sum[t], 0.0f, masks[t]);
+        }
+        for (uint16_t k = 0; k < kNum; ++k) {
+            Reg::LoadAlign<float, Reg::LoadDist::DIST_BRC_B32>(piv, panel + k * pitch + pivotOff);
+#pragma unroll
+            for (uint16_t t = 0; t < TILES; ++t) {
+                Reg::LoadAlign(src, panel + k * pitch + segOff + t * RES_VEC_FLOATS);
+                Reg::MulAddDst(sum[t], src, piv, masks[t]);
+            }
+        }
+#pragma unroll
+        for (uint16_t t = 0; t < TILES; ++t) {
+            Reg::LoadAlign(acc[t], row + segOff + t * RES_VEC_FLOATS);
+            Reg::Sub(acc[t], acc[t], sum[t], masks[t]);
+            Reg::StoreAlign(row + segOff + t * RES_VEC_FLOATS, acc[t], masks[t]);
+        }
+        Reg::LocalMemBar<Reg::MemType::VEC_STORE, Reg::MemType::VEC_LOAD>();
+        Reg::LoadAlign<float, Reg::LoadDist::DIST_BRC_B32>(piv, row + pivotOff);
+        Reg::Sqrt(root, piv, full);
+        Reg::Duplicate(one, 1.0f, full);
+        Reg::Div(scale, one, root, full);
+#pragma unroll
+        for (uint16_t t = 0; t < TILES; ++t) {
+            Reg::LoadAlign(acc[t], row + segOff + t * RES_VEC_FLOATS);
+            Reg::Mul(acc[t], acc[t], scale, masks[t]);
+            Reg::StoreAlign(row + segOff + t * RES_VEC_FLOATS, acc[t], masks[t]);
+        }
+    }
+}
+
+// 面板行链按 tile 数派发（count <= CHOLESKY_RESIDENT_MAX_N ⇒ tiles <= RES_MAX_TILES）
+#define CHOLESKY_RES_ROW_CHAIN_CASE(T)                                                                     \
+    case T:                                                                                                \
+        CholeskyResRowChainVF<T>(row, panel, pitch, pivotOff, static_cast<uint16_t>(kNum), segOff, count); \
+        break;
+__aicore__ inline void CholeskyResRowChain(__ubuf__ float* row, __ubuf__ float* panel, uint32_t pitch,
+                                           uint32_t pivotOff, uint32_t kNum, uint32_t segOff, uint32_t count)
+{
+    const uint32_t tiles = (count + RES_VEC_FLOATS - 1) / RES_VEC_FLOATS;
+    switch (tiles) {
+        CHOLESKY_RES_ROW_CHAIN_CASE(1)
+        CHOLESKY_RES_ROW_CHAIN_CASE(2)
+        CHOLESKY_RES_ROW_CHAIN_CASE(3)
+        CHOLESKY_RES_ROW_CHAIN_CASE(4)
+        CHOLESKY_RES_ROW_CHAIN_CASE(5)
+        CHOLESKY_RES_ROW_CHAIN_CASE(6)
+        CHOLESKY_RES_ROW_CHAIN_CASE(7)
+        CHOLESKY_RES_ROW_CHAIN_CASE(8)
+        CHOLESKY_RES_ROW_CHAIN_CASE(9)
+        CHOLESKY_RES_ROW_CHAIN_CASE(10)
+        default:
+            break;
+    }
+}
+#undef CHOLESKY_RES_ROW_CHAIN_CASE
+
+// 尾随更新：ROWS 个独立行各持一份累加器（行间无依赖，互相填满 MulAddDst 的 L-1 拍空泡）。
+// tb 与 pb 的列基同为矩阵列号 0，更新段起点 segOff（= align8(i)）对两者相同：
+//   tb[r][segOff, +count) -= Σ_{k<kNum} pb[k][segOff, +count) × pb[k][pivotCol + r]
+// 数值序同行链：sum 从 0 起累加，最后对尾随行做一次 Sub。
+template <uint16_t ROWS, uint16_t TILES>
+__aicore__ inline void CholeskyResTrailVF(__ubuf__ float* tb, uint32_t tbPitch, __ubuf__ float* pb, uint32_t pbPitch,
+                                          uint32_t pivotCol, uint16_t kNum, uint32_t segOff, uint32_t count)
+{
+    __VEC_SCOPE__
+    {
+        Reg::MaskReg masks[TILES];
+        Reg::RegTensor<float> sum[ROWS][TILES];
+        Reg::RegTensor<float> piv[ROWS];
+        Reg::RegTensor<float> src;
+        uint32_t remaining = count;
+#pragma unroll
+        for (uint16_t t = 0; t < TILES; ++t) {
+            masks[t] = Reg::UpdateMask<float>(remaining);
+#pragma unroll
+            for (uint16_t r = 0; r < ROWS; ++r) {
+                Reg::Duplicate(sum[r][t], 0.0f, masks[t]);
+            }
+        }
+        for (uint16_t k = 0; k < kNum; ++k) {
+#pragma unroll
+            for (uint16_t r = 0; r < ROWS; ++r) {
+                Reg::LoadAlign<float, Reg::LoadDist::DIST_BRC_B32>(piv[r], pb + k * pbPitch + pivotCol + r);
+            }
+#pragma unroll
+            for (uint16_t t = 0; t < TILES; ++t) {
+                Reg::LoadAlign(src, pb + k * pbPitch + segOff + t * RES_VEC_FLOATS);
+#pragma unroll
+                for (uint16_t r = 0; r < ROWS; ++r) {
+                    Reg::MulAddDst(sum[r][t], src, piv[r], masks[t]);
+                }
+            }
+        }
+#pragma unroll
+        for (uint16_t t = 0; t < TILES; ++t) {
+#pragma unroll
+            for (uint16_t r = 0; r < ROWS; ++r) {
+                // 行寄存器只在「载入-相减-写回」期间活跃，逐个复用，不与全部 sum 同时占寄存器
+                Reg::RegTensor<float> row;
+                Reg::LoadAlign(row, tb + r * tbPitch + segOff + t * RES_VEC_FLOATS);
+                Reg::Sub(row, row, sum[r][t], masks[t]);
+                Reg::StoreAlign(tb + r * tbPitch + segOff + t * RES_VEC_FLOATS, row, masks[t]);
+            }
+        }
+    }
+}
+
+// 尾随更新的 tile 派发：Impl 按模板递归把 tiles 值映射到独立实例化（先声明 Impl 再定义入口）
+template <uint16_t ROWS, uint16_t MAX_TILES, uint16_t TILES>
+__aicore__ inline void CholeskyResTrailTilesImpl(__ubuf__ float* tb, uint32_t tbPitch, __ubuf__ float* pb,
+                                                 uint32_t pbPitch, uint32_t pivotCol, uint32_t kNum, uint32_t segOff,
+                                                 uint32_t count, uint32_t tiles)
+{
+    if (tiles == TILES) {
+        CholeskyResTrailVF<ROWS, TILES>(tb, tbPitch, pb, pbPitch, pivotCol, static_cast<uint16_t>(kNum), segOff, count);
+        return;
+    }
+    if constexpr (TILES < MAX_TILES) {
+        CholeskyResTrailTilesImpl<ROWS, MAX_TILES, TILES + 1>(tb, tbPitch, pb, pbPitch, pivotCol, kNum, segOff, count,
+                                                              tiles);
+    }
+}
+
+// 尾随更新的 tile 派发（count <= 5/9/10 个 tile 的三档，行组越大可用的 tile 越少）
+template <uint16_t ROWS, uint16_t MAX_TILES>
+__aicore__ inline void CholeskyResTrailTiles(__ubuf__ float* tb, uint32_t tbPitch, __ubuf__ float* pb, uint32_t pbPitch,
+                                             uint32_t pivotCol, uint32_t kNum, uint32_t segOff, uint32_t count)
+{
+    uint32_t tiles = (count + RES_VEC_FLOATS - 1) / RES_VEC_FLOATS;
+    if (tiles > MAX_TILES) {
+        tiles = MAX_TILES;
+    }
+    // 模板递归派发：每个 tiles 值对应一个独立实例化，体内无运行期分支
+    CholeskyResTrailTilesImpl<ROWS, MAX_TILES, 1>(tb, tbPitch, pb, pbPitch, pivotCol, kNum, segOff, count, tiles);
+}
+
+// 尾随更新派发：寄存器预算 = ROWS×TILES 份累加器 + ROWS 份主元寄存器，tile 越多行组越小
+// （4 行 × 5 tile / 2 行 × 9 tile / 1 行 × 10 tile，均不超过 32 个活跃 RegTensor）。
+// segOff：更新段起点（列 align8(i)），对 tb / pb 相同，均为 8 的倍数。
+__aicore__ inline void CholeskyResTrail(__ubuf__ float* tb, uint32_t tbPitch, __ubuf__ float* pb, uint32_t pbPitch,
+                                        uint32_t pivotCol, uint32_t kNum, uint32_t segOff, uint32_t count,
+                                        uint32_t rows)
+{
+    // 超出单次派发上界的兜底：按 RES_MAX_TILES 个 tile 分段处理
+    for (uint32_t base = 0; base < count; base += RES_MAX_TILES * RES_VEC_FLOATS) {
+        const uint32_t rest = count - base;
+        const uint32_t seg = rest > RES_MAX_TILES * RES_VEC_FLOATS ? RES_MAX_TILES * RES_VEC_FLOATS : rest;
+        const uint32_t tiles = (seg + RES_VEC_FLOATS - 1) / RES_VEC_FLOATS;
+        uint32_t group = RES_ROW_GROUP;
+        if (tiles > 5U) {
+            group = 2U;
+        }
+        if (tiles > 9U) {
+            group = 1U;
+        }
+        // 同一行组内的行共享更新段（行组起点为 4 的倍数，必落在同一个 8 对齐块内）
+        for (uint32_t r = 0; r < rows; r += group) {
+            const uint32_t g = rows - r < group ? rows - r : group;
+            const uint32_t off = r * tbPitch;
+            const uint32_t piv = pivotCol + r;
+            if (g == 4U) {
+                CholeskyResTrailTiles<4, 5>(tb + off, tbPitch, pb, pbPitch, piv, kNum, segOff + base, seg);
+            } else if (g == 3U) {
+                CholeskyResTrailTiles<3, 5>(tb + off, tbPitch, pb, pbPitch, piv, kNum, segOff + base, seg);
+            } else if (g == 2U) {
+                CholeskyResTrailTiles<2, 9>(tb + off, tbPitch, pb, pbPitch, piv, kNum, segOff + base, seg);
+            } else {
+                CholeskyResTrailTiles<1, 10>(tb + off, tbPitch, pb, pbPitch, piv, kNum, segOff + base, seg);
+            }
+        }
+    }
+}
 #endif
 
 // UB 队列缓冲的物理尺寸：逻辑尺寸按 VEC_REG_BYTES 向上取整后再加一个寄存器尾护。
@@ -156,9 +458,9 @@ class Cholesky {
 public:
     __aicore__ inline Cholesky(){};
     __aicore__ inline void InitTril(GM_ADDR self, GM_ADDR out, GM_ADDR workspace, const CholeskyTilingData* tilingData,
-                                    TPipe* pipe, bool cube = false);
+                                    TPipe* pipe, bool cube = false, bool resident = false);
     __aicore__ inline void InitTriu(GM_ADDR self, GM_ADDR out, GM_ADDR workspace, const CholeskyTilingData* tilingData,
-                                    TPipe* pipe, bool cube = false);
+                                    TPipe* pipe, bool cube = false, bool resident = false);
     __aicore__ inline void ProcessTril();
     __aicore__ inline void ProcessTriu();
     // Cube（AIC Schur）路径：入口与实现只在 TilingKey.cube==true 的实例化里被调用
@@ -182,6 +484,10 @@ private:
     __aicore__ inline void UpdatePanelRowTrailing(uint32_t panelStart, uint32_t panelEnd, bool firstPanel, bool active);
     __aicore__ inline void UpdateTrailingTriu(uint32_t panelStart, uint32_t panelEnd, bool firstPanel, bool active,
                                               bool narrow);
+    // 协同面板路径非末面板的 64×64 面板块分解（寄存器驻留 VF 行链，FactorPanelTriu 的 narrow 路径）
+#if __NPU_ARCH__ == 3510
+    __aicore__ inline void FactorPanelBlockVF(uint32_t panelStart, uint32_t panelEnd);
+#endif
 #if __NPU_ARCH__ == 3510
     __aicore__ inline bool ProcessDiagonalMatrix();
     __aicore__ inline void RunUpperPanels(bool active);
@@ -190,6 +496,13 @@ private:
     __aicore__ inline void ZeroLowerTriangles(bool needed);
     __aicore__ inline void RunUpperPanelsCube();
     __aicore__ inline void InitUpperTriangleFromInput();
+    // upper=false 的源语义：out 上三角 = 输入下三角的转置（torch 只读下三角）
+    __aicore__ inline void InitTrilInputFromLower();
+    // 行组预置（协同路径与批量驻留路径共用）：对连续的 rows 个输出行 [row0, row0+rows)，
+    // 把输入第 row 列转置写到 out 第 row 行的 [row, N)。rows 须不超过 CHUNK。
+    template <uint32_t CHUNK>
+    __aicore__ inline void InitTrilRowsFromLower(uint64_t matBase, uint32_t row0, uint32_t rows,
+                                                 const LocalTensor<T>& buf);
     __aicore__ inline void InitUtTransposeIndex();
     __aicore__ inline void UpdatePanelRowTrailingCube(uint32_t panelStart, uint32_t panelEnd, bool firstPanel);
     __aicore__ inline void CubeSchurPanel(uint32_t panelStart, uint32_t panelEnd);
@@ -198,6 +511,16 @@ private:
                                         const LocalTensor<T>& l1Dst);
     __aicore__ inline void CubeLoadA(const LocalTensor<T>& l1Src, uint32_t mExt, const LocalTensor<T>& l0Dst);
     __aicore__ inline void CubeLoadB(const LocalTensor<T>& l1Src, uint32_t nExt, const LocalTensor<T>& l0Dst);
+    // 批量驻留路径（TilingKey.resident）：每核独立完成整矩阵分解，核间无 SyncAll
+    __aicore__ inline void InitResident(TPipe* pipe, bool lower);
+    template <bool upper>
+    __aicore__ inline void ProcessResident();
+    template <bool upper>
+    __aicore__ inline void ResFactorMatrix(uint64_t offset);
+    template <bool upper>
+    __aicore__ inline void ResUpdateTrailing(uint64_t offset, uint32_t panelStart, uint32_t panelEnd,
+                                             uint64_t panelOff);
+    __aicore__ inline void TransposeBatchResident();
 #endif
 
     template <typename T1, typename T2>
@@ -227,6 +550,10 @@ private:
     uint32_t blockSize_ = 0;
     // 协同面板模式（仅 3510 恒为 true；非 3510 恒为 false）
     bool cooperative_ = false;
+    // 小矩阵（M<=256）启用 Kahan 补偿点积，抑制病态输入下的 fp32 累积舍入
+    bool useCompensated_ = false;
+    // upper=false 时源矩阵已（按 torch 下三角语义）预置到 out 的上三角，全流程从 out 取源
+    bool inputInOut_ = false;
     __gm__ T* selfBase_ = nullptr;
     __gm__ T* outBase_ = nullptr;
     T invSqrtA11_ = 0.0f; // 存储首主元缩放因子，避免重复计算和直接访问GM内存
@@ -237,6 +564,8 @@ private:
     TQue<QuePosition::VECIN, BUFFER_NUM> matLeftQueue_;
     TQue<QuePosition::VECIN, BUFFER_NUM> matRightQueue_;
     TQue<QuePosition::VECIN, BUFFER_NUM> matResultQueue_;
+    // Kahan 补偿点积的累加器/补偿/临时区（仅 useCompensated_ 时访问）
+    TBuf<TPosition::VECCALC> compensatedBuf_;
 
     // Cube 路径：-Uᵀ / Uᵀ workspace 与 AIC 侧 L1/L0 缓冲
     GlobalTensor<T> cubeUtNegGm_;
@@ -253,6 +582,18 @@ private:
     TBuf<TPosition::VECCALC> cubeUtBuf1_;
     TBuf<TPosition::VECCALC> cubeUtIdxBuf_;
     TQue<QuePosition::VECOUT, BUFFER_NUM> matLQueue_;
+
+    // 批量驻留路径：resBuf_ 按 pitch 对齐的行距切分为整矩阵（full）/ 面板块 + 尾随行块（流式）
+    bool resident_ = false;
+    bool residentFull_ = false;
+    uint32_t resPitch_ = 0;
+    uint32_t resTrailRows_ = 0;
+    TBuf<TPosition::VECCALC> resBuf_;
+    LocalTensor<T> resMatT_;
+    LocalTensor<T> resTrailT_;
+    // 批量驻留路径 upper=false 的下三角预置缓冲（RES_TX_SLOTS 个 32B 槽，仅 InitTril 分配）
+    TBuf<TPosition::VECCALC> resTxBuf_;
+    uint32_t resTxGroup_ = 1; // 预置合批行数（受 UB 预算约束，[1, RES_TX_GROUP_MAX]）
 
     GlobalTensor<T> matAGM_;
     GlobalTensor<T> outGM_;
@@ -271,6 +612,11 @@ private:
                                                 uint32_t index, uint64_t offset, uint32_t blockStart, uint32_t count);
 
     __aicore__ inline T ComputeScaleFactor(const LocalTensor<T>& matLLocal);
+    // 小矩阵补偿点积：dst = Σ_k pivot[pivotBase + k*pivotStride] * src[k*srcStride]，
+    // 使用 Kahan 补偿求和。调用前必须保证 useCompensated_ 为真（compensatedBuf_ 已初始化）。
+    __aicore__ inline void CompensatedMulAccum(const LocalTensor<T>& dst, const LocalTensor<T>& src, uint32_t srcStride,
+                                               const LocalTensor<T>& pivot, uint32_t pivotBase, uint32_t pivotStride,
+                                               uint32_t width, uint32_t cols);
     __aicore__ inline void SyncSingleMatrix();
 };
 
@@ -328,6 +674,7 @@ __aicore__ inline void Cholesky<T>::GetTilingData(const CholeskyTilingData* tili
     matSizeN_ = tilingData->matSizeN;
     matrixNumCount_ = tilingData->matrixNumCount;
     blockSize_ = tilingData->blockSize;
+    useCompensated_ = matSizeN_ > 0 && matSizeN_ <= CHOLESKY_COMP_MAX_M;
 }
 
 // 分组几何：C = max(1, blockDim / B)，G = blockDim / C。
@@ -442,7 +789,8 @@ __aicore__ inline bool Cholesky<T>::ProcessDiagonalMatrix()
 
 template <typename T>
 __aicore__ inline void Cholesky<T>::InitTril(GM_ADDR self, GM_ADDR out, GM_ADDR workspace,
-                                             const CholeskyTilingData* tilingData, TPipe* pipe, bool cube)
+                                             const CholeskyTilingData* tilingData, TPipe* pipe, bool cube,
+                                             bool resident)
 {
     blockIdx_ = GetBlockIdx();
     blockDim_ = GetBlockNum();
@@ -480,6 +828,11 @@ __aicore__ inline void Cholesky<T>::InitTril(GM_ADDR self, GM_ADDR out, GM_ADDR 
                                       static_cast<uint64_t>(blockDim_) * CHOLESKY_PANEL_WIDTH);
 
 #if __NPU_ARCH__ == 3510
+    // 批量驻留路径：不使用协同/cube 的 TQue 缓冲，单独按 pitch 布局分配 UB 后直接返回
+    if (resident) {
+        InitResident(pipe, true);
+        return;
+    }
     if (cubeActive_) {
         // Cube 路径 UB：阶段 A 列块固定 CUBE_PHASE_COLS(64)，accTile / 转置块恒为 64×64；
         // 相位 B（UpdateTrailingTriu）不再调用，故 matRight 从 512 列的 128 KiB 降到 16 KiB。
@@ -523,6 +876,10 @@ __aicore__ inline void Cholesky<T>::InitTril(GM_ADDR self, GM_ADDR out, GM_ADDR 
         pipe->InitBuffer(matLeftQueue_, BUFFER_NUM, VecRegGuardedBytes(panelBufferSize));
         pipe->InitBuffer(matRightQueue_, BUFFER_NUM, VecRegGuardedBytes(rightBufferSize));
         pipe->InitBuffer(matResultQueue_, BUFFER_NUM, VecRegGuardedBytes(tmpBufferSize));
+        if (useCompensated_) {
+            pipe->InitBuffer(compensatedBuf_, VecRegGuardedBytes(static_cast<uint64_t>(CHOLESKY_COMP_SLOTS) *
+                                                                 CHOLESKY_COMP_MAX_M * sizeof(T)));
+        }
         return;
     }
 #endif
@@ -549,9 +906,10 @@ __aicore__ inline void Cholesky<T>::RunUpperPanels(bool active)
         const uint32_t panelEnd = panelStart + CHOLESKY_PANEL_WIDTH < matSizeN_ ? panelStart + CHOLESKY_PANEL_WIDTH :
                                                                                   matSizeN_;
         const bool firstPanel = panelStart == 0;
-        // 窄化前提：组内至少 2 核（否则面板行段拆并行无收益，只多付 1 次屏障 + 主元重算）
-        // 且尾随宽度跨多个列块（否则原逐行实现本就没有 MTE2 放大）
-        const bool narrow = groupCores_ >= 2U && (matSizeN_ - panelEnd) > blockSize_;
+        // 窄化前提：组内至少 2 核（否则面板行段拆并行无收益，只多付 1 次屏障 + 主元重算）。
+        // 不再看尾随宽度：三个面板阶段均为寄存器驻留 VF 链，多核组的非末面板恒走 narrow，
+        // 属主不再为它们跑整行尾随的 Level-2 分解；单核组保持原 wide 路径
+        const bool narrow = groupCores_ >= 2U;
         // 面板属主 = 组内轮转（原实现为全体核轮转，等价于 groupCores_==blockDim_ 且单组）
         if (active && lane_ == (panelStart / CHOLESKY_PANEL_WIDTH) % groupCores_) {
             FactorPanelTriu(panelStart, panelEnd, firstPanel, narrow);
@@ -680,16 +1038,23 @@ template <typename T>
 __aicore__ inline void Cholesky<T>::ProcessTril()
 {
 #if __NPU_ARCH__ == 3510
+    if (resident_) {
+        ProcessResident<false>();
+        return;
+    }
     if (ProcessDiagonalMatrix()) {
         return;
     }
     if (cooperative_) {
-        // 协同模式（单矩阵或大维度批量）：下三角 = 上三角分解结果的转置（A 对称，SPD 契约
-        // 保证）。转置经 SIMT 成对交换完成，免去逐行点积慢路径。
+        // 协同模式（单矩阵或大维度批量）：upper=false 时只读输入下三角（与 torch.linalg.cholesky
+        // 一致）。先把下三角转置写进 out 上三角，再以 out 为源做上三角分解，最后把 U 转置回 L。
         // 批量为 0（空 batch）时整段跳过，不产生任何 SyncAll。
         if (matrixNumCount_ == 0) {
             return;
         }
+        inputInOut_ = true;
+        InitTrilInputFromLower();
+        AscendC::SyncAll();
         uint64_t done = 0;
         while (done < matrixNumCount_) {
             GetGroupGeometry(matrixNumCount_ - done);
@@ -829,6 +1194,48 @@ __aicore__ inline T Cholesky<T>::ComputeScaleFactor(const LocalTensor<T>& matLLo
     return T(1 / sqrt(b1));
 }
 
+template <typename T>
+__aicore__ inline void Cholesky<T>::CompensatedMulAccum(const LocalTensor<T>& dst, const LocalTensor<T>& src,
+                                                        uint32_t srcStride, const LocalTensor<T>& pivot,
+                                                        uint32_t pivotBase, uint32_t pivotStride, uint32_t width,
+                                                        uint32_t cols)
+{
+    if (width == 0 || cols == 0) {
+        Duplicate(dst, zero_, cols);
+        return;
+    }
+    constexpr uint32_t compSpan = CHOLESKY_COMP_MAX_M;
+    LocalTensor<T> accA = compensatedBuf_.GetWithOffset<T>(compSpan, 0);
+    LocalTensor<T> accB = compensatedBuf_.GetWithOffset<T>(compSpan, compSpan * sizeof(T));
+    LocalTensor<T> comp = compensatedBuf_.GetWithOffset<T>(compSpan, 2U * compSpan * sizeof(T));
+    LocalTensor<T> dTmp = compensatedBuf_.GetWithOffset<T>(compSpan, 3U * compSpan * sizeof(T));
+    Duplicate(accA, zero_, cols);
+    Duplicate(comp, zero_, cols);
+    for (uint32_t k = 0; k < width; ++k) {
+        const T pivotValue = pivot.GetValue(pivotBase + k * pivotStride);
+        // y = src[k]*pivot - comp（dst 先作乘积、再原地变为 y）
+        Muls(dst, src[k * srcStride], static_cast<float>(pivotValue), cols);
+        Sub(dst, dst, comp, cols);
+        if ((k & 1U) == 0U) {
+            Add(accB, accA, dst, cols);  // t = sum + y
+            Sub(dTmp, accB, accA, cols); // d = t - sum
+            Sub(comp, dTmp, dst, cols);  // c = d - y
+        } else {
+            Add(accA, accB, dst, cols);
+            Sub(dTmp, accA, accB, cols);
+            Sub(comp, dTmp, dst, cols);
+        }
+    }
+    // 最终和 ≈ sum - comp；width 为偶数时结果落在 accA，奇数时落在 accB
+    if ((width & 1U) == 0U) {
+        Sub(accA, accA, comp, cols);
+        Adds(dst, accA, zero_, cols);
+    } else {
+        Sub(accB, accB, comp, cols);
+        Adds(dst, accB, zero_, cols);
+    }
+}
+
 // 辅助函数：批量模式行点积。保持逐列 Mul+ReduceSum 树归约的原始数值序（Add 链在病态
 // 输入下累积舍入会使主元变负触发正定性断言），仅将同步从 PipeBarrier 收敛为事件同步
 template <typename T>
@@ -946,7 +1353,8 @@ __aicore__ inline void Cholesky<T>::SecondToNColumn(uint32_t index, uint64_t off
 
 template <typename T>
 __aicore__ inline void Cholesky<T>::InitTriu(GM_ADDR self, GM_ADDR out, GM_ADDR workspace,
-                                             const CholeskyTilingData* tilingData, TPipe* pipe, bool cube)
+                                             const CholeskyTilingData* tilingData, TPipe* pipe, bool cube,
+                                             bool resident)
 {
     blockIdx_ = GetBlockIdx();
     blockDim_ = GetBlockNum();
@@ -981,6 +1389,11 @@ __aicore__ inline void Cholesky<T>::InitTriu(GM_ADDR self, GM_ADDR out, GM_ADDR 
                                       static_cast<uint64_t>(blockDim_) * CHOLESKY_PANEL_WIDTH);
 
 #if __NPU_ARCH__ == 3510
+    // 批量驻留路径：不使用协同/cube 的 TQue 缓冲，单独按 pitch 布局分配 UB 后直接返回
+    if (resident) {
+        InitResident(pipe, false);
+        return;
+    }
     if (cubeActive_) {
         // Cube 路径 UB（与 InitTril 相同）：阶段 A 列块固定 CUBE_PHASE_COLS(64)
         const uint64_t cubeTileBytes = static_cast<uint64_t>(CUBE_UT_TILE_ELEMS) * sizeof(T);
@@ -1022,6 +1435,10 @@ __aicore__ inline void Cholesky<T>::InitTriu(GM_ADDR self, GM_ADDR out, GM_ADDR 
         pipe->InitBuffer(matLeftQueue_, BUFFER_NUM, VecRegGuardedBytes(panelBufferSize));
         pipe->InitBuffer(matRightQueue_, BUFFER_NUM, VecRegGuardedBytes(rightBufferSize));
         pipe->InitBuffer(matResultQueue_, BUFFER_NUM, VecRegGuardedBytes(tmpBufferSize));
+        if (useCompensated_) {
+            pipe->InitBuffer(compensatedBuf_, VecRegGuardedBytes(static_cast<uint64_t>(CHOLESKY_COMP_SLOTS) *
+                                                                 CHOLESKY_COMP_MAX_M * sizeof(T)));
+        }
         return;
     }
 #endif
@@ -1042,6 +1459,10 @@ template <typename T>
 __aicore__ inline void Cholesky<T>::ProcessTriu()
 {
 #if __NPU_ARCH__ == 3510
+    if (resident_) {
+        ProcessResident<true>();
+        return;
+    }
     if (ProcessDiagonalMatrix()) {
         return;
     }
@@ -1093,15 +1514,251 @@ __aicore__ inline void Cholesky<T>::ProcessTriu()
     }
 }
 
+#if __NPU_ARCH__ == 3510
+// ===========================================================================
+// 协同面板路径三阶段的寄存器驻留 VF 链。构件与批量驻留路径相同（__VEC_SCOPE__ 直呼、
+// DIST_BRC_B32 广播主元、MulAddDst 接力），但主元来自独立的 64×64 面板块 / matPivot 缓冲，
+// 布局不同，故单独定义，不与驻留路径或 Cube 路径共享代码。
+// HWLoop 约束同驻留路径：k 循环 uint16_t 从 0 递增、步长 1，体内无运行期 if/break/continue；
+// 行/tile 维为编译期常量循环并完全展开；数据 Load/Store 的地址 32B 对齐（行距为 8 的倍数），
+// 尾 tile 的 Load 不带 mask（越界 lane 由 mask 屏蔽）、Store 带当拍 mask。
+// ===========================================================================
+constexpr uint32_t COOP_VF_FLOATS = RES_VEC_FLOATS; // 256B 寄存器 = 64 个 fp32
+constexpr uint32_t COOP_TRAIL_ROWS = 4U;            // 尾随链每次调用的最大行组
+constexpr uint32_t COOP_TRAIL_TILES = 5U; // 尾随链每次调用的最大 tile 数（4×5 份累加器 + 4 主元 + 2 暂存 = 26）
+
+// 尾随链：tb 的 ROWS 行 [0, ROWS) 各持 TILES 份累加器，k 升序累加后对每行做一次 Sub
+//   tb[r][segOff, +count) = tb[r][segOff, +count) - Σ_{k<kNum} pb[k][segOff, +count) × pivBuf[k*pivPitch + pivotCol +
+//   r]
+// SCALED 时再乘 scaleBuf[scaleOff] 广播的行缩放（阶段 A 的 1/U[i,i]），每行只乘一次。
+// 数值序同驻留路径：sum 从 0 起累加，最后对输入行做一次 Sub。
+template <uint16_t ROWS, uint16_t TILES, bool SCALED>
+__aicore__ inline void CholeskyCoopTrailVF(__ubuf__ float* tb, uint32_t tbPitch, __ubuf__ float* pb, uint32_t pbPitch,
+                                           __ubuf__ float* pivBuf, uint32_t pivPitch, uint32_t pivotCol, uint16_t kNum,
+                                           uint32_t segOff, uint32_t count, __ubuf__ float* scaleBuf, uint32_t scaleOff)
+{
+    __VEC_SCOPE__
+    {
+        Reg::MaskReg masks[TILES];
+        Reg::RegTensor<float> sum[ROWS][TILES];
+        Reg::RegTensor<float> piv[ROWS];
+        Reg::RegTensor<float> src;
+        Reg::RegTensor<float> scale;
+        uint32_t remaining = count;
+#pragma unroll
+        for (uint16_t t = 0; t < TILES; ++t) {
+            masks[t] = Reg::UpdateMask<float>(remaining);
+#pragma unroll
+            for (uint16_t r = 0; r < ROWS; ++r) {
+                Reg::Duplicate(sum[r][t], 0.0f, masks[t]);
+            }
+        }
+        if constexpr (SCALED) {
+            Reg::LoadAlign<float, Reg::LoadDist::DIST_BRC_B32>(scale, scaleBuf + scaleOff);
+        }
+        for (uint16_t k = 0; k < kNum; ++k) {
+#pragma unroll
+            for (uint16_t r = 0; r < ROWS; ++r) {
+                Reg::LoadAlign<float, Reg::LoadDist::DIST_BRC_B32>(piv[r], pivBuf + k * pivPitch + pivotCol + r);
+            }
+#pragma unroll
+            for (uint16_t t = 0; t < TILES; ++t) {
+                Reg::LoadAlign(src, pb + k * pbPitch + segOff + t * COOP_VF_FLOATS);
+#pragma unroll
+                for (uint16_t r = 0; r < ROWS; ++r) {
+                    Reg::MulAddDst(sum[r][t], src, piv[r], masks[t]);
+                }
+            }
+        }
+#pragma unroll
+        for (uint16_t t = 0; t < TILES; ++t) {
+#pragma unroll
+            for (uint16_t r = 0; r < ROWS; ++r) {
+                // 行寄存器只在「载入-相减-写回」期间活跃，逐个复用，不与全部 sum 同时占寄存器
+                Reg::RegTensor<float> row;
+                Reg::LoadAlign(row, tb + r * tbPitch + segOff + t * COOP_VF_FLOATS);
+                Reg::Sub(row, row, sum[r][t], masks[t]);
+                if constexpr (SCALED) {
+                    Reg::Mul(row, row, scale, masks[t]);
+                }
+                Reg::StoreAlign(tb + r * tbPitch + segOff + t * COOP_VF_FLOATS, row, masks[t]);
+            }
+        }
+    }
+}
+
+// 尾随链的 tile 派发：模板递归把运行期 tiles（≤ MAX_TILES，调用方保证）映射到独立实例化
+template <uint16_t ROWS, uint16_t MAX_TILES, bool SCALED, uint16_t TILES>
+__aicore__ inline void CholeskyCoopTrailTilesImpl(__ubuf__ float* tb, uint32_t tbPitch, __ubuf__ float* pb,
+                                                  uint32_t pbPitch, __ubuf__ float* pivBuf, uint32_t pivPitch,
+                                                  uint32_t pivotCol, uint16_t kNum, uint32_t segOff, uint32_t count,
+                                                  __ubuf__ float* scaleBuf, uint32_t scaleOff, uint32_t tiles)
+{
+    if (tiles == TILES) {
+        CholeskyCoopTrailVF<ROWS, TILES, SCALED>(tb, tbPitch, pb, pbPitch, pivBuf, pivPitch, pivotCol, kNum, segOff,
+                                                 count, scaleBuf, scaleOff);
+        return;
+    }
+    if constexpr (TILES < MAX_TILES) {
+        CholeskyCoopTrailTilesImpl<ROWS, MAX_TILES, SCALED, TILES + 1>(
+            tb, tbPitch, pb, pbPitch, pivBuf, pivPitch, pivotCol, kNum, segOff, count, scaleBuf, scaleOff, tiles);
+    }
+}
+
+template <uint16_t ROWS, uint16_t MAX_TILES, bool SCALED>
+__aicore__ inline void CholeskyCoopTrailTiles(__ubuf__ float* tb, uint32_t tbPitch, __ubuf__ float* pb,
+                                              uint32_t pbPitch, __ubuf__ float* pivBuf, uint32_t pivPitch,
+                                              uint32_t pivotCol, uint32_t kNum, uint32_t segOff, uint32_t count,
+                                              __ubuf__ float* scaleBuf, uint32_t scaleOff)
+{
+    const uint32_t tiles = (count + COOP_VF_FLOATS - 1) / COOP_VF_FLOATS;
+    CholeskyCoopTrailTilesImpl<ROWS, MAX_TILES, SCALED, 1>(tb, tbPitch, pb, pbPitch, pivBuf, pivPitch, pivotCol,
+                                                           static_cast<uint16_t>(kNum), segOff, count, scaleBuf,
+                                                           scaleOff, tiles);
+}
+
+// 阶段 B 的行组派发：行组起点为 4 的倍数，块尾不足 4 行的余量 g ∈ {1,2,3} 各走独立实例化
+__aicore__ inline void CholeskyCoopTrailRows(uint32_t rows, __ubuf__ float* tb, uint32_t tbPitch, __ubuf__ float* pb,
+                                             uint32_t pbPitch, __ubuf__ float* pivBuf, uint32_t pivPitch,
+                                             uint32_t pivotCol, uint32_t kNum, uint32_t segOff, uint32_t count)
+{
+    if (rows == 4U) {
+        CholeskyCoopTrailTiles<4, COOP_TRAIL_TILES, false>(tb, tbPitch, pb, pbPitch, pivBuf, pivPitch, pivotCol, kNum,
+                                                           segOff, count, nullptr, 0);
+    } else if (rows == 3U) {
+        CholeskyCoopTrailTiles<3, COOP_TRAIL_TILES, false>(tb, tbPitch, pb, pbPitch, pivBuf, pivPitch, pivotCol, kNum,
+                                                           segOff, count, nullptr, 0);
+    } else if (rows == 2U) {
+        CholeskyCoopTrailTiles<2, COOP_TRAIL_TILES, false>(tb, tbPitch, pb, pbPitch, pivBuf, pivPitch, pivotCol, kNum,
+                                                           segOff, count, nullptr, 0);
+    } else {
+        CholeskyCoopTrailTiles<1, COOP_TRAIL_TILES, false>(tb, tbPitch, pb, pbPitch, pivBuf, pivPitch, pivotCol, kNum,
+                                                           segOff, count, nullptr, 0);
+    }
+}
+
+// 面板块行链 + 行缩放（64 宽面板块，单 tile）：
+//   row[segOff, +count) = (row[segOff, +count) - Σ_{k<kNum} panel[k][segOff, +count) × panel[k][pivotOff]) / sqrt(主元)
+// 主元在 VF 内从刚写回的行上以 DIST_BRC_B32 广播读回（Store→Load 之间用 LocalMemBar 保序），
+// 开方与倒数在向量侧完成；原始主元与行缩放因子各以 1 lane 掩码写回 UB，供调用方校验 / 导出，
+// 导出的缩放因子就是本次缩放该行所用的值。
+__aicore__ inline void CholeskyCoopFactorRowVF(__ubuf__ float* row, __ubuf__ float* panel, uint32_t pitch,
+                                               uint32_t pivotOff, uint16_t kNum, uint32_t segOff, uint32_t count,
+                                               __ubuf__ float* scaleOut, __ubuf__ float* pivotOut)
+{
+    __VEC_SCOPE__
+    {
+        uint32_t remaining = count;
+        uint32_t oneLane = 1;
+        Reg::MaskReg mask = Reg::UpdateMask<float>(remaining);
+        Reg::MaskReg single = Reg::UpdateMask<float>(oneLane);
+        Reg::MaskReg full = Reg::CreateMask<float, Reg::MaskPattern::ALL>();
+        Reg::RegTensor<float> sum;
+        Reg::RegTensor<float> acc;
+        Reg::RegTensor<float> piv;
+        Reg::RegTensor<float> src;
+        Reg::RegTensor<float> root;
+        Reg::RegTensor<float> scale;
+        Reg::RegTensor<float> one;
+        Reg::Duplicate(sum, 0.0f, mask);
+        for (uint16_t k = 0; k < kNum; ++k) {
+            Reg::LoadAlign<float, Reg::LoadDist::DIST_BRC_B32>(piv, panel + k * pitch + pivotOff);
+            Reg::LoadAlign(src, panel + k * pitch + segOff);
+            Reg::MulAddDst(sum, src, piv, mask);
+        }
+        Reg::LoadAlign(acc, row + segOff);
+        Reg::Sub(acc, acc, sum, mask);
+        Reg::StoreAlign(row + segOff, acc, mask);
+        Reg::LocalMemBar<Reg::MemType::VEC_STORE, Reg::MemType::VEC_LOAD>();
+        Reg::LoadAlign<float, Reg::LoadDist::DIST_BRC_B32>(piv, row + pivotOff);
+        Reg::StoreAlign(pivotOut, piv, single);
+        Reg::Sqrt(root, piv, full);
+        Reg::Duplicate(one, 1.0f, full);
+        Reg::Div(scale, one, root, full);
+        Reg::StoreAlign(scaleOut, scale, single);
+        Reg::LoadAlign(acc, row + segOff);
+        Reg::Mul(acc, acc, scale, mask);
+        Reg::StoreAlign(row + segOff, acc, mask);
+    }
+}
+
+// 64×64 tile 的严格下三角清零：行 k 的前 k 个 lane 写 0（编译期展开的掩码 Store）。
+// 行链以 8 对齐的段起点 [align8(j), 64) 整段写出，严格下三角 lane 是不参与有效计算的中间值，
+// 写回 GM 前必须清零（upper 输出的下三角须为 0；阶段 A 的面板块只读 k<r 的主元）
+__aicore__ inline void CholeskyCoopZeroLowerVF(__ubuf__ float* tile, uint32_t pitch)
+{
+    __VEC_SCOPE__
+    {
+        Reg::MaskReg full = Reg::CreateMask<float, Reg::MaskPattern::ALL>();
+        Reg::RegTensor<float> zero;
+        Reg::Duplicate(zero, 0.0f, full);
+#pragma unroll
+        for (uint16_t k = 1; k < CHOLESKY_PANEL_WIDTH; ++k) {
+            uint32_t leading = k;
+            Reg::MaskReg mask = Reg::UpdateMask<float>(leading);
+            Reg::StoreAlign(tile + k * pitch, zero, mask);
+        }
+    }
+}
+
+// 非末面板的窄路径（width == CHOLESKY_PANEL_WIDTH）：64×64 面板块搬入 UB 后逐行 VF 链分解，
+// 整块一次写回；每行的原始主元在校验通过前不会被后续行消费
+template <typename T>
+__aicore__ inline void Cholesky<T>::FactorPanelBlockVF(uint32_t panelStart, uint32_t panelEnd)
+{
+    const GlobalTensor<T>& srcGM = (panelStart == 0 && !inputInOut_) ? matAGM_ : outGM_;
+    LocalTensor<T> matA = matAQueue_.AllocTensor<T>();
+    LocalTensor<T> matScale = matLeftQueue_.AllocTensor<T>(); // 本面板各行 1/U[i,i]，逐位导出给阶段 A
+    constexpr uint32_t PITCH = CHOLESKY_PANEL_WIDTH;          // 行距 64 fp32 = 256B
+    constexpr uint32_t PIVOT_SLOT_BASE = CHOLESKY_PANEL_WIDTH; // 原始主元的落位区（matScale 的第 [64,128) 槽）
+    const uint32_t slot = BASIC_BLOCK / sizeof(T);
+    __ubuf__ float* block = (__ubuf__ float*)matA.GetPhyAddr();
+    __ubuf__ float* scale = (__ubuf__ float*)matScale.GetPhyAddr();
+
+    DataCopyExtParams copyIn{static_cast<uint16_t>(PITCH), static_cast<uint32_t>(PITCH * sizeof(T)),
+                             static_cast<uint32_t>((matSizeN_ - PITCH) * sizeof(T)), 0, 0};
+    DataCopyPadExtParams<T> padIn{false, 0, 0, 0};
+    DataCopyPad(matA, srcGM[static_cast<uint64_t>(panelStart) * matSizeN_ + panelStart], copyIn, padIn);
+    SyncPipeMte2ToV();
+    for (uint32_t j = 0; j < PITCH; ++j) {
+        const uint32_t segOff = j / RES_ALIGN * RES_ALIGN;
+        CholeskyCoopFactorRowVF(block + j * PITCH, block, PITCH, j, static_cast<uint16_t>(j), segOff, PITCH - segOff,
+                                scale + j * slot, scale + (PIVOT_SLOT_BASE + j) * slot);
+        SyncPipeVToS();
+        T pivot = matScale.GetValue((PIVOT_SLOT_BASE + j) * slot);
+        ascendc_assert(pivot > 0.0f && pivot <= MAX_FINITE_FLOAT,
+                       "The factorization could not be completed because the input is not positive-definite.");
+    }
+    CholeskyCoopZeroLowerVF(block, PITCH);
+    SyncPipeVToMte3();
+    DataCopyExtParams copyOut{static_cast<uint16_t>(PITCH), static_cast<uint32_t>(PITCH * sizeof(T)), 0,
+                              static_cast<uint32_t>((matSizeN_ - PITCH) * sizeof(T)), 0};
+    DataCopyPad(outGM_[static_cast<uint64_t>(panelStart) * matSizeN_ + panelStart], matA, copyOut);
+    // UB→GM 的 srcStride 以 32B 为单位且 srcStride*32+blockLen 再向上对齐 32B ⇒ blockLen=4B 时
+    // 传 0 恰好得到 32B 间距（= slot），与 matScale 的 slot 落位一致；dstStride=0 ⇒ GM 侧连续
+    DataCopyExtParams scaleCopy{static_cast<uint16_t>(PITCH), sizeof(T), 0, 0, 0};
+    DataCopyPad(workspaceScaleGM_[static_cast<uint64_t>(group_) * CHOLESKY_PANEL_WIDTH], matScale, scaleCopy);
+    SyncPipeMte3ToS();
+    matLeftQueue_.FreeTensor(matScale);
+    matAQueue_.FreeTensor(matA);
+}
+#endif
+
 // 单矩阵面板分解（上三角）：面板行 [panelStart, panelEnd) 由属主核串行分解，
 // 行 j 的点积仅覆盖面板内列 [panelStart, j)，按 k 广播乘加（连续向量运算）
 // 只写面板自身列 [j, panelEnd)：尾随段 [panelEnd, matSizeN) 由 UpdatePanelRowTrailing（并行）
-// + UpdateTrailingTriu（并行）完成，串行段由 O(P*M) 降为 O(P^2)
+// + UpdateTrailingTriu（并行）完成，串行段由 O(P*M) 降为 O(P^2)。
+// narrow 的非末面板走 FactorPanelBlockVF（64×64 面板块的寄存器驻留 VF 行链）；
+// 末面板与单核组（narrow 为假）保持下面的 wide 路径：整行尾随的 Level-2 逐 k 分解
 template <typename T>
 __aicore__ inline void Cholesky<T>::FactorPanelTriu(uint32_t panelStart, uint32_t panelEnd, bool firstPanel,
                                                     bool narrow)
 {
-    const GlobalTensor<T>& srcGM = firstPanel ? matAGM_ : outGM_;
+    if (narrow && panelEnd < matSizeN_) {
+        FactorPanelBlockVF(panelStart, panelEnd);
+        return;
+    }
+    const GlobalTensor<T>& srcGM = (firstPanel && !inputInOut_) ? matAGM_ : outGM_;
     LocalTensor<T> matPivot = matLQueue_.AllocTensor<T>();
     LocalTensor<T> matA = matAQueue_.AllocTensor<T>();
     LocalTensor<T> matRight = matRightQueue_.AllocTensor<T>();
@@ -1139,14 +1796,21 @@ __aicore__ inline void Cholesky<T>::FactorPanelTriu(uint32_t panelStart, uint32_
                 DataCopyPad(matRight, outGM_[static_cast<uint64_t>(panelStart) * matSizeN_ + colStart], copyRight,
                             padRight);
                 SyncPipeMte2ToV();
-                Duplicate(matTmp, zero_, cols);
-                for (uint32_t k = 0; k < width; ++k) {
-                    // 主元列拷贝为 4B 块 × padTail 的 2D 布局，每块落位 32B 槽距，需按 slot 距读取
-                    T pivotValue = matPivot.GetValue(k * slot);
-                    Muls(matRight[k * colsPad], matRight[k * colsPad], static_cast<float>(pivotValue), cols);
-                    Add(matTmp, matTmp, matRight[k * colsPad], cols);
+                if (useCompensated_) {
+                    // 小矩阵病态输入下，朴素 fp32 点积的累积舍入会被 sqrt/缩放路径放大，
+                    // 改走 Kahan 补偿求和，结果落 matTmp 后统一做一次 Sub。
+                    CompensatedMulAccum(matTmp, matRight, colsPad, matPivot, 0, slot, width, cols);
+                    Sub(matA, matA, matTmp, cols);
+                } else {
+                    Duplicate(matTmp, zero_, cols);
+                    for (uint32_t k = 0; k < width; ++k) {
+                        // 主元列拷贝为 4B 块 × padTail 的 2D 布局，每块落位 32B 槽距，需按 slot 距读取
+                        T pivotValue = matPivot.GetValue(k * slot);
+                        Muls(matRight[k * colsPad], matRight[k * colsPad], static_cast<float>(pivotValue), cols);
+                        Add(matTmp, matTmp, matRight[k * colsPad], cols);
+                    }
+                    Sub(matA, matA, matTmp, cols);
                 }
-                Sub(matA, matA, matTmp, cols);
             } else {
                 SyncPipeMte2ToV();
             }
@@ -1192,7 +1856,8 @@ __aicore__ inline void Cholesky<T>::FactorPanelTriu(uint32_t panelStart, uint32_
 // 行方向存在三角依赖（行 i 的 k 累积需要 U[k<i, j]，原实现靠单核升序天然满足），故按「列块」并行：
 // 每核认领一个列块，块内对 width 行按 i 升序做一次 64×jc 的三角求解，U[k, j] 直接取自已就地改写的
 // ACC 行（不重搬 GM）。列块之间彼此独立，行链长度 = 面板宽度（与 M 无关）。
-// 缩放因子 1/U[i,i] 由面板分解经 workspace 逐位导出，故数值序与串行分解完全一致（bit-exact）。
+// 每行的 k 累积是寄存器驻留的 VF 尾随链（MulAddDst、k 升序、单次 Sub），主元 U[k,i] 取自 64×64
+// 面板对角块；随后把面板分解经 workspace 逐位导出的 1/U[i,i] 乘一次。
 template <typename T>
 __aicore__ inline void Cholesky<T>::UpdatePanelRowTrailing(uint32_t panelStart, uint32_t panelEnd, bool firstPanel,
                                                            bool active)
@@ -1200,18 +1865,19 @@ __aicore__ inline void Cholesky<T>::UpdatePanelRowTrailing(uint32_t panelStart, 
     if (panelEnd >= matSizeN_) {
         return;
     }
-    const GlobalTensor<T>& srcGM = firstPanel ? matAGM_ : outGM_;
+    const GlobalTensor<T>& srcGM = (firstPanel && !inputInOut_) ? matAGM_ : outGM_;
     LocalTensor<T> matScale = matLQueue_.AllocTensor<T>();
-    LocalTensor<T> matAcc = matLeftQueue_.AllocTensor<T>();
-    LocalTensor<T> matTmp = matResultQueue_.AllocTensor<T>();
     LocalTensor<T> matBuf = matRightQueue_.AllocTensor<T>();
     const uint32_t width = panelEnd - panelStart;
     const uint32_t panelColsPad = AlignToSlot(width);
-    // 阶段 A 列块宽：UB 上界 = 64 行 × 128 列（32KB），使 M=8192 时 64 个列块可铺满 72 核
+    // 阶段 A 列块宽：UB 上界 = 64 行 × 256 列（64KB），单行列块的 tile 数 ≤ 4
     constexpr uint32_t PHASE_A_COLS = 256U;
-    constexpr uint32_t ACC_SPAN = CHOLESKY_PANEL_WIDTH * PHASE_A_COLS;
+    constexpr uint32_t PHASE_A_MAX_TILES = PHASE_A_COLS / COOP_VF_FLOATS;
     LocalTensor<T> accTile = matBuf;
     LocalTensor<T> panelTile = matAQueue_.AllocTensor<T>(); // 面板对角块（64×64）单独占 matA，ACC 独占 matBuf
+    __ubuf__ float* accPhy = (__ubuf__ float*)accTile.GetPhyAddr();
+    __ubuf__ float* panelPhy = (__ubuf__ float*)panelTile.GetPhyAddr();
+    __ubuf__ float* scalePhy = (__ubuf__ float*)matScale.GetPhyAddr();
 
     // 本面板各行缩放因子 + 面板对角块（各列块共享，只搬一次）
     DataCopyExtParams scaleCopy{1, static_cast<uint32_t>(width * sizeof(T)), 0, 0, 0};
@@ -1221,7 +1887,9 @@ __aicore__ inline void Cholesky<T>::UpdatePanelRowTrailing(uint32_t panelStart, 
                                 static_cast<uint32_t>((matSizeN_ - width) * sizeof(T)), 0, 0};
     DataCopyPadExtParams<T> panelPad{true, 0, static_cast<uint8_t>(panelColsPad - width), 0};
     DataCopyPad(panelTile, outGM_[static_cast<uint64_t>(panelStart) * matSizeN_ + panelStart], panelCopy, panelPad);
-    SyncPipeMte2ToS();
+    SyncPipeMte2ToV();
+    // 链只读 k<r 的上三角主元，面板块的严格下三角在 UB 内先清零
+    CholeskyCoopZeroLowerVF(panelPhy, panelColsPad);
 
     const uint32_t nColBlocks = (matSizeN_ - panelEnd + PHASE_A_COLS - 1) / PHASE_A_COLS;
     for (uint32_t jb = lane_; jb < nColBlocks; jb += groupCores_) {
@@ -1235,15 +1903,9 @@ __aicore__ inline void Cholesky<T>::UpdatePanelRowTrailing(uint32_t panelStart, 
         DataCopyPad(accTile, srcGM[static_cast<uint64_t>(panelStart) * matSizeN_ + j0], copyA, padA);
         SyncPipeMte2ToV();
         for (uint32_t r = 0; r < width; ++r) {
-            // 行 i = panelStart + r：acc = Σ_{k<r} U[k,i]·U[k,j]，t 升序、单次 Sub、再乘 1/U[i,i]
-            Duplicate(matAcc, zero_, jc);
-            for (uint32_t k = 0; k < r; ++k) {
-                T pivotValue = panelTile.GetValue(k * panelColsPad + r);
-                Muls(matTmp, accTile[k * colsPad], static_cast<float>(pivotValue), jc);
-                Add(matAcc, matAcc, matTmp, jc);
-            }
-            Sub(accTile[r * colsPad], accTile[r * colsPad], matAcc, jc);
-            Muls(accTile[r * colsPad], accTile[r * colsPad], matScale.GetValue(r), jc);
+            // 行 i = panelStart + r：acc = Σ_{k<r} U[k,i]·U[k,j]，k 升序、单次 Sub、再乘 1/U[i,i]
+            CholeskyCoopTrailTiles<1, PHASE_A_MAX_TILES, true>(accPhy + r * colsPad, colsPad, accPhy, colsPad, panelPhy,
+                                                               panelColsPad, r, r, 0, jc, scalePhy, r);
         }
         SyncPipeVToMte3();
         if (colsPad == jc) {
@@ -1263,8 +1925,6 @@ __aicore__ inline void Cholesky<T>::UpdatePanelRowTrailing(uint32_t panelStart, 
     }
     matAQueue_.FreeTensor(panelTile);
     matRightQueue_.FreeTensor(matBuf);
-    matResultQueue_.FreeTensor(matTmp);
-    matLeftQueue_.FreeTensor(matAcc);
     matLQueue_.FreeTensor(matScale);
 }
 
@@ -1272,6 +1932,8 @@ __aicore__ inline void Cholesky<T>::UpdatePanelRowTrailing(uint32_t panelStart, 
 // A[i, j] -= Σ_{k∈面板} out[i, k]·out[j, k]（i <= j）
 // B0 对角行块逐行（j0 从 i 起，绝不写下三角）；B1 其余行块按 IB 行分块，块内复用 U 面板行块，
 // 把原逐行实现的 MTE2 放大（每行重搬 width×jc）降为 1/IB。
+// 每行的 k 累积是寄存器驻留的 VF 尾随链（MulAddDst、k 升序、单次 Sub）：行组 ≤ 4 行、每次调用
+// ≤ 5 个 tile，主元 U[k][i0+r] 以 DIST_BRC_B32 取自 matPivot；UB 侧行连续时整块一次 2D 写回。
 template <typename T>
 __aicore__ inline void Cholesky<T>::UpdateTrailingTriu(uint32_t panelStart, uint32_t panelEnd, bool firstPanel,
                                                        bool active, bool narrow)
@@ -1280,15 +1942,17 @@ __aicore__ inline void Cholesky<T>::UpdateTrailingTriu(uint32_t panelStart, uint
         return;
     }
     // A 行取未更新的 srcGM；U 面板行块取 outGM（阶段 A 刚补齐全部尾随段）
-    const GlobalTensor<T>& srcGM = firstPanel ? matAGM_ : outGM_;
+    const GlobalTensor<T>& srcGM = (firstPanel && !inputInOut_) ? matAGM_ : outGM_;
     LocalTensor<T> matPivot = matLQueue_.AllocTensor<T>();
     LocalTensor<T> matA = matAQueue_.AllocTensor<T>();
-    LocalTensor<T> matAcc = matLeftQueue_.AllocTensor<T>();
     LocalTensor<T> matRight = matRightQueue_.AllocTensor<T>();
-    LocalTensor<T> matTmp = matResultQueue_.AllocTensor<T>();
+    __ubuf__ float* pivotPhy = (__ubuf__ float*)matPivot.GetPhyAddr();
+    __ubuf__ float* aPhy = (__ubuf__ float*)matA.GetPhyAddr();
+    __ubuf__ float* rightPhy = (__ubuf__ float*)matRight.GetPhyAddr();
     const uint32_t slot = BASIC_BLOCK / sizeof(T);
     const uint32_t width = panelEnd - panelStart;
     (void)narrow; // 面板行段由调用方按同一 narrow 判据决定是否已由阶段 A 完成
+    constexpr uint32_t SEG_COLS = COOP_TRAIL_TILES * COOP_VF_FLOATS; // 尾随链单次调用的最大列段（320）
 
     uint32_t ib = (matSizeN_ - panelEnd) / (groupCores_ * 4U);
     if (ib > R4_TRAILING_ROW_BLOCK) {
@@ -1310,7 +1974,6 @@ __aicore__ inline void Cholesky<T>::UpdateTrailingTriu(uint32_t panelStart, uint
                                     static_cast<uint32_t>((matSizeN_ - 1) * sizeof(T)), 0, 0};
         DataCopyPadExtParams<T> pivotPad{true, 0, static_cast<uint8_t>(slot - 1), 0};
         DataCopyPad(matPivot, outGM_[static_cast<uint64_t>(panelStart) * matSizeN_ + i], pivotCopy, pivotPad);
-        SyncPipeMte2ToS();
         for (uint32_t j0 = i; j0 < matSizeN_; j0 += CHOLESKY_SCHUR_COLS) {
             const uint32_t jc = matSizeN_ - j0 > CHOLESKY_SCHUR_COLS ? CHOLESKY_SCHUR_COLS : matSizeN_ - j0;
             const uint32_t colsPad = AlignToSlot(jc);
@@ -1322,13 +1985,11 @@ __aicore__ inline void Cholesky<T>::UpdateTrailingTriu(uint32_t panelStart, uint
             DataCopyPadExtParams<T> padRight{true, 0, static_cast<uint8_t>(colsPad - jc), 0};
             DataCopyPad(matRight, outGM_[static_cast<uint64_t>(panelStart) * matSizeN_ + j0], copyRight, padRight);
             SyncPipeMte2ToV();
-            Duplicate(matAcc, zero_, jc);
-            for (uint32_t k = 0; k < width; ++k) {
-                T pivotValue = matPivot.GetValue(k * slot);
-                Muls(matTmp, matRight[k * colsPad], static_cast<float>(pivotValue), jc);
-                Add(matAcc, matAcc, matTmp, jc);
+            for (uint32_t seg = 0; seg < jc; seg += SEG_COLS) {
+                const uint32_t sc = jc - seg > SEG_COLS ? SEG_COLS : jc - seg;
+                CholeskyCoopTrailTiles<1, COOP_TRAIL_TILES, false>(aPhy, colsPad, rightPhy, colsPad, pivotPhy, slot, 0,
+                                                                   width, seg, sc, nullptr, 0);
             }
-            Sub(matA, matA, matAcc, jc);
             SyncPipeVToMte3();
             DataCopyExtParams copyOut{1, static_cast<uint32_t>(jc * sizeof(T)), 0, 0, 0};
             DataCopyPad(outGM_[static_cast<uint64_t>(i) * matSizeN_ + j0], matA, copyOut);
@@ -1349,7 +2010,6 @@ __aicore__ inline void Cholesky<T>::UpdateTrailingTriu(uint32_t panelStart, uint
                                  static_cast<uint32_t>((matSizeN_ - rows) * sizeof(T)), 0, 0};
         DataCopyPadExtParams<T> uiPad{true, 0, static_cast<uint8_t>(rowsPad - rows), 0};
         DataCopyPad(matPivot, outGM_[static_cast<uint64_t>(panelStart) * matSizeN_ + i0], uiCopy, uiPad);
-        SyncPipeMte2ToS();
         for (uint32_t j0 = i0; j0 < matSizeN_; j0 += CHOLESKY_SCHUR_COLS) {
             const uint32_t jc = matSizeN_ - j0 > CHOLESKY_SCHUR_COLS ? CHOLESKY_SCHUR_COLS : matSizeN_ - j0;
             const uint32_t colsPad = AlignToSlot(jc);
@@ -1362,27 +2022,31 @@ __aicore__ inline void Cholesky<T>::UpdateTrailingTriu(uint32_t panelStart, uint
             DataCopyPadExtParams<T> padRight{true, 0, static_cast<uint8_t>(colsPad - jc), 0};
             DataCopyPad(matRight, outGM_[static_cast<uint64_t>(panelStart) * matSizeN_ + j0], copyRight, padRight);
             SyncPipeMte2ToV();
-            for (uint32_t r = 0; r < rows; ++r) {
-                Duplicate(matAcc, zero_, jc);
-                for (uint32_t k = 0; k < width; ++k) {
-                    T pivotValue = matPivot.GetValue(k * rowsPad + r);
-                    Muls(matTmp, matRight[k * colsPad], static_cast<float>(pivotValue), jc);
-                    Add(matAcc, matAcc, matTmp, jc);
+            for (uint32_t seg = 0; seg < jc; seg += SEG_COLS) {
+                const uint32_t sc = jc - seg > SEG_COLS ? SEG_COLS : jc - seg;
+                for (uint32_t r = 0; r < rows; r += COOP_TRAIL_ROWS) {
+                    const uint32_t g = rows - r < COOP_TRAIL_ROWS ? rows - r : COOP_TRAIL_ROWS;
+                    CholeskyCoopTrailRows(g, aPhy + r * colsPad, colsPad, rightPhy, colsPad, pivotPhy, rowsPad, r,
+                                          width, seg, sc);
                 }
-                Sub(matA[r * colsPad], matA[r * colsPad], matAcc, jc);
             }
             SyncPipeVToMte3();
-            for (uint32_t r = 0; r < rows; ++r) {
-                DataCopyExtParams copyOut{1, static_cast<uint32_t>(jc * sizeof(T)), 0, 0, 0};
-                DataCopyPad(outGM_[static_cast<uint64_t>(i0 + r) * matSizeN_ + j0], matA[r * colsPad], copyOut);
+            if (colsPad == jc) {
+                // UB 侧按行连续（srcStride=0），整列块一次写回；GM 侧行距为矩阵行距
+                DataCopyExtParams copyOut{static_cast<uint16_t>(rows), static_cast<uint32_t>(jc * sizeof(T)), 0,
+                                          static_cast<uint32_t>((matSizeN_ - jc) * sizeof(T)), 0};
+                DataCopyPad(outGM_[static_cast<uint64_t>(i0) * matSizeN_ + j0], matA, copyOut);
+            } else {
+                for (uint32_t r = 0; r < rows; ++r) {
+                    DataCopyExtParams copyOut{1, static_cast<uint32_t>(jc * sizeof(T)), 0, 0, 0};
+                    DataCopyPad(outGM_[static_cast<uint64_t>(i0 + r) * matSizeN_ + j0], matA[r * colsPad], copyOut);
+                }
             }
             SyncPipeMte3ToS();
         }
     }
 
-    matResultQueue_.FreeTensor(matTmp);
     matRightQueue_.FreeTensor(matRight);
-    matLeftQueue_.FreeTensor(matAcc);
     matAQueue_.FreeTensor(matA);
     matLQueue_.FreeTensor(matPivot);
 }
@@ -1412,7 +2076,7 @@ __aicore__ inline void Cholesky<T>::UpdatePanelRowTrailingCube(uint32_t panelSta
     if (panelEnd >= matSizeN_) {
         return;
     }
-    const GlobalTensor<T>& srcGM = firstPanel ? matAGM_ : outGM_;
+    const GlobalTensor<T>& srcGM = (firstPanel && !inputInOut_) ? matAGM_ : outGM_;
     LocalTensor<T> matScale = matLQueue_.AllocTensor<T>();
     LocalTensor<T> matAcc = matLeftQueue_.AllocTensor<T>();
     LocalTensor<T> matTmp = matResultQueue_.AllocTensor<T>();
@@ -1662,7 +2326,78 @@ __aicore__ inline void Cholesky<T>::InitUtTransposeIndex()
     WaitFlag<HardEvent::S_V>(CUBE_EVENT_ID);
 }
 
-// outGM 上三角 = 输入 A 上三角（cube 路径所有面板统一读 outGM 后 atomic add）
+// upper=false 的输入语义对齐 torch.linalg.cholesky：只读输入的**下三角**。
+// 上三角分解要求源矩阵以上三角存放 A_low^T，故先把 input 的下三角转置写进 out 的
+// 上三角（out[i,c] = in[c,i], i<=c）；随后直接以 out 为源做上三角分解，收尾再把
+// U 转置成下三角 L=U^T。非对称输入（如 fp32 matmul 生成的 SPD 有少量不对称）下，
+// 读错三角等价于分解了另一个矩阵，病态时会被放大到超出精度门限。
+// 全程走 MTE2/MTE3（不用 SIMT VF）：与后续 MTE2 读源共用同一条 GM 可见性路径。
+//
+// 行组预置：对输出行 row ∈ [row0, row0+rows)，out 第 row 行的 [max(row, c0), c1) = 输入第 row 列的转置。
+// 逐元素 2D 搬运在 UB 侧按 32B 槽位落位（isPad=true、rightPadding=slot-1），第 d 行用第 d 组
+// CHUNK 个槽；一个列块内先发完 rows 次读再统一等 MTE2→MTE3，发完 rows 次写再统一等 MTE3→MTE2，
+// 事件同步次数从每行 2 次降为每 (行组, 列块) 2 次。末轴转置的 NDDMA 搬运粒度退化为 4B 块，
+// 单块开销无法避免，只能减少同步次数与 GM 往返。
+template <typename T>
+template <uint32_t CHUNK>
+__aicore__ inline void Cholesky<T>::InitTrilRowsFromLower(uint64_t matBase, uint32_t row0, uint32_t rows,
+                                                          const LocalTensor<T>& buf)
+{
+    constexpr uint32_t slot = BASIC_BLOCK / sizeof(T);
+    for (uint32_t c0 = row0; c0 < matSizeN_; c0 += CHUNK) {
+        const uint32_t c1 = c0 + CHUNK < matSizeN_ ? c0 + CHUNK : matSizeN_;
+        for (uint32_t d = 0; d < rows; ++d) {
+            // rows <= CHUNK ⇒ 行 row0+d 在本列块内至少有 1 个有效列（row0+d < c1）
+            const uint32_t row = row0 + d;
+            const uint32_t start = row > c0 ? row : c0;
+            const uint32_t n = c1 - start;
+            // 读输入第 row 列的行 [start, start+n)：每元素一个 4B 块、行距 M-1 元素
+            DataCopyExtParams readParams{static_cast<uint16_t>(n), sizeof(T),
+                                         static_cast<int64_t>((matSizeN_ - 1) * sizeof(T)), 0, 0};
+            DataCopyPadExtParams<T> padParams{true, 0, static_cast<uint8_t>(slot - 1), 0};
+            // 第 d 行的槽区起点：d × CHUNK 个 32B 槽（每槽 slot 个 float）
+            DataCopyPad(buf[d * CHUNK * slot], matAGM_[matBase + static_cast<uint64_t>(start) * matSizeN_ + row],
+                        readParams, padParams);
+        }
+        SetFlag<HardEvent::MTE2_MTE3>(CUBE_EVENT_ID);
+        WaitFlag<HardEvent::MTE2_MTE3>(CUBE_EVENT_ID);
+        for (uint32_t d = 0; d < rows; ++d) {
+            const uint32_t row = row0 + d;
+            const uint32_t start = row > c0 ? row : c0;
+            const uint32_t n = c1 - start;
+            // UB 侧每元素占 32B 槽（burst 4B + padding 28B ⇒ 槽距 32B）：UB->GM 的
+            // srcStride 以 32B 为单位（见 dav_3510 CopyUbufToGmAlignV2），0 即按 burst 对齐到下一槽
+            DataCopyExtParams writeParams{static_cast<uint16_t>(n), sizeof(T), 0, 0, 0};
+            DataCopyPad(outGM_[matBase + static_cast<uint64_t>(row) * matSizeN_ + start], buf[d * CHUNK * slot],
+                        writeParams);
+        }
+        SetFlag<HardEvent::MTE3_MTE2>(CUBE_EVENT_ID);
+        WaitFlag<HardEvent::MTE3_MTE2>(CUBE_EVENT_ID);
+    }
+}
+
+// 协同路径的预置：每个核负责每个矩阵一段连续的行区间（按核等分），行区间内按 RES_TX_GROUP_MAX 行合批，
+// 调用方随后 SyncAll 再以 out 为源分解。matRightQueue_ 的缓冲（CHOLESKY_SCHUR_COLS × 64 × 4B = 128KB）
+// 足够容纳合批所需的行组槽位。
+template <typename T>
+__aicore__ inline void Cholesky<T>::InitTrilInputFromLower()
+{
+    if (matrixNumCount_ == 0 || matSizeN_ == 0 || blockDim_ == 0) {
+        return;
+    }
+    LocalTensor<T> buf = matRightQueue_.AllocTensor<T>();
+    constexpr uint32_t chunk = RES_TX_SLOTS;
+    constexpr uint32_t group = RES_TX_GROUP_MAX;
+    const uint64_t rowTasks = matrixNumCount_ * matSizeN_;
+    for (uint64_t task = blockIdx_; task < rowTasks; task += blockDim_) {
+        const uint64_t matBase = (task / matSizeN_) * static_cast<uint64_t>(matSizeN_) * matSizeN_;
+        const uint32_t row = static_cast<uint32_t>(task % matSizeN_);
+        // 相邻 task 的行大多不连续，单行调用（rows=1）；合批留给驻留路径与下面的连续区间优化
+        InitTrilRowsFromLower<chunk>(matBase, row, 1, buf);
+    }
+    matRightQueue_.FreeTensor(buf);
+}
+
 template <typename T>
 __aicore__ inline void Cholesky<T>::InitUpperTriangleFromInput()
 {
@@ -1705,6 +2440,259 @@ __aicore__ inline void Cholesky<T>::ProcessTriuCube()
     }
 }
 
+// 驻留路径 GM→UB 的 2D 搬入参数：每块搬入 cols 列，UB 侧行距补齐到 pitch。
+// DataCopyPadExtParams::rightPadding 为 uint8_t，不能承载大行距；补齐量只做到 32B 对齐，
+// 余下的行距用 UB 侧 dstStride（单位 32B）表达：块间步进 = AlignUp(blockLen + pad×4, 32B) + dstStride×32B = pitch×4B。
+struct ResCopyInParams {
+    DataCopyExtParams ext;
+    DataCopyPadExtParams<float> pad;
+};
+
+__aicore__ inline ResCopyInParams MakeResCopyIn(uint32_t rows, uint32_t cols, uint32_t pitch, uint32_t srcGapBytes)
+{
+    const uint32_t tailPad = (RES_ALIGN - cols % RES_ALIGN) % RES_ALIGN;
+    const uint32_t alignedCols = cols + tailPad;
+    ResCopyInParams p;
+    p.ext = DataCopyExtParams{static_cast<uint16_t>(rows), static_cast<uint32_t>(cols * sizeof(float)), srcGapBytes,
+                              (pitch - alignedCols) / RES_ALIGN, 0};
+    p.pad = DataCopyPadExtParams<float>{true, 0, static_cast<uint8_t>(tailPad), 0};
+    return p;
+}
+
+template <typename T>
+__aicore__ inline void Cholesky<T>::InitResident(TPipe* pipe, bool lower)
+{
+    resident_ = true;
+    resPitch_ = (matSizeN_ + RES_ALIGN - 1) / RES_ALIGN * RES_ALIGN;
+    const uint64_t pitch = resPitch_;
+    residentFull_ = matSizeN_ <= RES_FULL_MAX_N;
+    // upper=false：源只取输入下三角，预置经 MTE 中转，每合批一行需要 RES_TX_SLOTS 个 32B 槽；
+    // 先按 1 行预留预算，剩余空间再决定合批行数
+    const uint64_t txRowBytes = VecRegGuardedBytes(static_cast<uint64_t>(RES_TX_SLOTS) * BASIC_BLOCK);
+    const uint64_t txBytes = lower ? txRowBytes : 0;
+    uint64_t floats = 0;
+    if (residentFull_) {
+        // +1 行护尾再加一个向量寄存器宽度：Reg::LoadAlign 按整 256B 寄存器无掩码装载，末行尾 tile 的越界读
+        // 最多 RES_VEC_FLOATS 个元素；小 N 时行距不足 64 个 float，只留 1 行护尾覆盖不到
+        floats = (static_cast<uint64_t>(matSizeN_) + 1) * pitch + RES_VEC_FLOATS;
+    } else {
+        uint32_t rows = RES_TRAIL_ROWS_MAX;
+        while (rows > 1 && (CHOLESKY_PANEL_WIDTH + rows + 2) * pitch * sizeof(T) + txBytes > RES_UB_LIMIT_BYTES) {
+            rows /= 2;
+        }
+        resTrailRows_ = rows;
+        // 面板块(64 行 + 护尾) | 尾随行块(rows 行 + 护尾)；两块都以矩阵列号 c 为列基（UB 列下标 = c）
+        floats = (CHOLESKY_PANEL_WIDTH + 1) * pitch + (rows + 1) * pitch;
+    }
+    pipe->InitBuffer(resBuf_, static_cast<uint32_t>(floats * sizeof(T)));
+    resMatT_ = resBuf_.Get<T>();
+    if (!residentFull_) {
+        resTrailT_ = resMatT_[(CHOLESKY_PANEL_WIDTH + 1) * pitch];
+    }
+    if (lower) {
+        const uint64_t spare = RES_UB_LIMIT_BYTES > floats * sizeof(T) ? RES_UB_LIMIT_BYTES - floats * sizeof(T) : 0;
+        uint64_t group = spare / txRowBytes;
+        if (group > RES_TX_GROUP_MAX) {
+            group = RES_TX_GROUP_MAX;
+        }
+        if (group < 1) {
+            group = 1;
+        }
+        resTxGroup_ = static_cast<uint32_t>(group);
+        pipe->InitBuffer(resTxBuf_, static_cast<uint32_t>(group * txRowBytes));
+    }
+}
+
+// 驻留主流程：矩阵 m 分给核 m % blockDim，每核串行处理自己的矩阵，核间无依赖、无 SyncAll
+// （仅 upper=false 收尾转置前有一次全核屏障）。批量小于核数时多余的核心只参与该屏障。
+// 上三角（upper=true）：UB 内清零严格下三角后整矩阵写回；
+// 下三角（upper=false）：先按上三角分解写回，再一次 VF 调用整批原地转置。
+template <typename T>
+template <bool upper>
+__aicore__ inline void Cholesky<T>::ProcessResident()
+{
+    const uint64_t elementsPerMatrix = static_cast<uint64_t>(matSizeN_) * matSizeN_;
+    if constexpr (!upper) {
+        // torch 语义：upper=false 只读输入下三角。每核为自己的矩阵做预置（out 上三角 = 输入下三角的
+        // 转置），各核矩阵互不相交 ⇒ 无跨核依赖、不需要 SyncAll；此后本路径的源统一取 outGM_。
+        // 与协同路径 InitTrilInputFromLower 共用同一单行实现，全程 MTE2/MTE3。
+        inputInOut_ = true;
+        LocalTensor<T> txBuf = resTxBuf_.Get<T>();
+        for (uint64_t m = blockIdx_; m < matrixNumCount_; m += blockDim_) {
+            const uint64_t matBase = m * elementsPerMatrix;
+            for (uint32_t row0 = 0; row0 < matSizeN_; row0 += resTxGroup_) {
+                const uint32_t rows = matSizeN_ - row0 < resTxGroup_ ? matSizeN_ - row0 : resTxGroup_;
+                InitTrilRowsFromLower<RES_TX_SLOTS>(matBase, row0, rows, txBuf);
+            }
+        }
+    }
+    for (uint64_t m = blockIdx_; m < matrixNumCount_; m += blockDim_) {
+        ResFactorMatrix<upper>(m * elementsPerMatrix);
+    }
+    if constexpr (!upper) {
+        TransposeBatchResident();
+    }
+}
+
+template <typename T>
+__aicore__ inline void Cholesky<T>::TransposeBatchResident()
+{
+    // 各核矩阵数不同：全核屏障保证所有核的 MTE3 写回完成后再由 VF 读整批
+    AscendC::SyncAll();
+    const uint64_t elementsPerMatrix = static_cast<uint64_t>(matSizeN_) * matSizeN_;
+    if (elementsPerMatrix > 0 && matrixNumCount_ > 0) {
+        // 列槽距取不小于 N 的 2 的幂（列基按 4 列、行基按 8 行分块）；每轮并行的矩阵数 = 总线程数 / 单矩阵槽数（至少
+        // 1）
+        uint32_t pitchLog2 = RES_VF_COLS_LOG2;
+        while ((1U << pitchLog2) < matSizeN_) {
+            ++pitchLog2;
+        }
+        const uint32_t rowShift = pitchLog2 - RES_VF_COLS_LOG2;
+        const uint32_t rowBlocks = (matSizeN_ + RES_VF_ROWS - 1) / RES_VF_ROWS;
+        const uint32_t slotsPerMatrix = rowBlocks << rowShift;
+        const uint64_t threads = static_cast<uint64_t>(blockDim_) * DIAGONAL_SCAN_THREADS;
+        uint32_t group = static_cast<uint32_t>(threads / slotsPerMatrix);
+        if (group == 0) {
+            group = 1;
+        }
+        asc_vf_call<CholeskyTransposeBatchVf>(dim3(DIAGONAL_SCAN_THREADS), matrixNumCount_, matSizeN_, rowShift,
+                                              slotsPerMatrix, group, elementsPerMatrix, (__gm__ float*)outBase_);
+    }
+    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+    SetFlag<HardEvent::V_MTE3>(eventId);
+    WaitFlag<HardEvent::V_MTE3>(eventId);
+}
+
+// 单矩阵的右看面板分解（UB 驻留形态）：面板行 j 的整行尾随段 [align8(j), N) 一次算完
+// （行链 VF），面板尾随行按 4 行一组做 Schur 更新（尾随 VF），行距 pitch = AlignUp(N, 8)。
+// 严格下三角位置可能被行链/尾随更新改写为无效值，但算法只读列号 >= 行号的元素，
+// 输出前由 upper 的清零或原地转置整体覆盖。
+template <typename T>
+template <bool upper>
+__aicore__ inline void Cholesky<T>::ResFactorMatrix(uint64_t offset)
+{
+    const uint32_t n = matSizeN_;
+    const uint32_t pitch = resPitch_;
+    __ubuf__ T* mat = (__ubuf__ T*)resMatT_.GetPhyAddr();
+    // 首面板的源：upper=false 已预置到 out 上三角（inputInOut_），否则取输入 matAGM_
+    const GlobalTensor<T>& firstSrcGM = inputInOut_ ? outGM_ : matAGM_;
+    if (residentFull_) {
+        const ResCopyInParams in = MakeResCopyIn(n, n, pitch, 0);
+        DataCopyPad(resMatT_, firstSrcGM[offset], in.ext, in.pad);
+        SyncPipeMte2ToV();
+    }
+    for (uint32_t panelStart = 0; panelStart < n; panelStart += CHOLESKY_PANEL_WIDTH) {
+        const uint32_t panelEnd = panelStart + CHOLESKY_PANEL_WIDTH < n ? panelStart + CHOLESKY_PANEL_WIDTH : n;
+        const uint32_t width = panelEnd - panelStart;
+        // 面板块在 resMatT_ 内的元素偏移（full：矩阵行 [S,E) 原地；流式：独立块）。两种形态的列基都是
+        // 矩阵列号 0（UB 列下标 = 列号），流式形态只搬入列 [S,N)，列 [0,S) 留给 upper 的清零后整行写回
+        uint64_t panelOff = static_cast<uint64_t>(panelStart) * pitch;
+        if (!residentFull_) {
+            panelOff = 0;
+            const GlobalTensor<T>& srcGM = panelStart == 0 ? firstSrcGM : outGM_;
+            // 目的地址从列 S 起：块 r 落在 [S + r*pitch, n + r*pitch)
+            const ResCopyInParams in = MakeResCopyIn(width, n - panelStart, pitch, panelStart * sizeof(T));
+            DataCopyPad(resMatT_[panelStart], srcGM[offset + static_cast<uint64_t>(panelStart) * n + panelStart],
+                        in.ext, in.pad);
+            SyncPipeMte2ToV();
+        }
+        __ubuf__ T* panel = mat + panelOff;
+        for (uint32_t j = panelStart; j < panelEnd; ++j) {
+            const uint32_t kNum = j - panelStart;
+            const uint32_t segStart = j / RES_ALIGN * RES_ALIGN;
+            const uint32_t segOff = segStart;
+            const uint32_t count = n - segStart;
+            CholeskyResRowChain(panel + (j - panelStart) * pitch, panel, pitch, j, kNum, segOff, count);
+        }
+        // 面板结束统一校验主元：行缩放后对角元 U[j][j] 必须有限且为正（NaN/Inf/非正定输入在此拦截）
+        SyncPipeVToS();
+        for (uint32_t j = panelStart; j < panelEnd; ++j) {
+            T diag = resMatT_[panelOff + static_cast<uint64_t>(j - panelStart) * pitch + j].GetValue(0);
+            ascendc_assert(diag > 0.0f && diag <= MAX_FINITE_FLOAT,
+                           "The factorization could not be completed because the input is not positive-definite.");
+        }
+        if (!residentFull_) {
+            if constexpr (upper) {
+                // 面板行的严格下三角段 [0, r) 在 UB 内清零，随整行 [0,N) 一起写回
+                for (uint32_t r = panelStart; r < panelEnd; ++r) {
+                    Duplicate(resMatT_[(r - panelStart) * pitch], zero_, static_cast<int32_t>(r));
+                }
+            }
+            SyncPipeVToMte3();
+            // UB→GM 整行写回：UB 侧 block 间隔 = AlignUp(blockLen,32B) + srcStride×32B，行距 pitch 恰为
+            // AlignUp(N×4B,32B)，故 srcStride 取 0；dstStride 为 GM 侧行间隔，单位 Byte
+            DataCopyExtParams copyOut{static_cast<uint16_t>(width), static_cast<uint32_t>(n * sizeof(T)), 0, 0, 0};
+            DataCopyPad(outGM_[offset + static_cast<uint64_t>(panelStart) * n], resMatT_, copyOut);
+            SyncPipeMte3ToS();
+        }
+        if (panelEnd < n) {
+            ResUpdateTrailing<upper>(offset, panelStart, panelEnd, panelOff);
+        }
+    }
+    if (residentFull_) {
+        if constexpr (upper) {
+            for (uint32_t r = 0; r < n; ++r) {
+                Duplicate(resMatT_[r * pitch], zero_, static_cast<int32_t>(r));
+            }
+        }
+        SyncPipeVToMte3();
+        // UB→GM 整行写回（srcStride 语义见流式形态面板行写回处）：AlignUp(N×4B, 32B) = pitch×4B，srcStride 取 0
+        DataCopyExtParams copyOut{static_cast<uint16_t>(n), static_cast<uint32_t>(n * sizeof(T)), 0, 0, 0};
+        DataCopyPad(outGM_[offset], resMatT_, copyOut);
+        SyncPipeMte3ToS();
+    }
+}
+
+// 面板尾随行 i ∈ [panelEnd, N) 的 Schur 更新：A[i][c] -= Σ_{k∈面板} U[k][i]·U[k][c]（c >= align8(i)）
+// full 形态尾随矩阵就在 resMatT_ 里，直接就地更新；流式形态按 resTrailRows_ 行块 GM→UB→GM，
+// 行块列基同为矩阵列号 0（只搬入列 [i0,N)），upper 时列 [0,i) 在 UB 内清零后整行写回。
+template <typename T>
+template <bool upper>
+__aicore__ inline void Cholesky<T>::ResUpdateTrailing(uint64_t offset, uint32_t panelStart, uint32_t panelEnd,
+                                                      uint64_t panelOff)
+{
+    const uint32_t n = matSizeN_;
+    const uint32_t pitch = resPitch_;
+    const uint32_t kNum = panelEnd - panelStart;
+    __ubuf__ T* panel = (__ubuf__ T*)resMatT_.GetPhyAddr() + panelOff;
+    if (residentFull_) {
+        __ubuf__ T* tb = (__ubuf__ T*)resMatT_.GetPhyAddr() + static_cast<uint64_t>(panelEnd) * pitch;
+        for (uint32_t i0 = panelEnd; i0 < n; i0 += RES_ROW_GROUP) {
+            const uint32_t rows = n - i0 < RES_ROW_GROUP ? n - i0 : RES_ROW_GROUP;
+            const uint32_t segStart = i0 / RES_ALIGN * RES_ALIGN;
+            CholeskyResTrail(tb + static_cast<uint64_t>(i0 - panelEnd) * pitch, pitch, panel, pitch, i0, kNum, segStart,
+                             n - segStart, rows);
+        }
+        return;
+    }
+    const GlobalTensor<T>& srcGM = (panelStart == 0 && !inputInOut_) ? matAGM_ : outGM_;
+    for (uint32_t i0 = panelEnd; i0 < n; i0 += resTrailRows_) {
+        const uint32_t i1 = i0 + resTrailRows_ < n ? i0 + resTrailRows_ : n;
+        const uint32_t blk = i1 - i0;
+        // 尾随行块 [i0, i1) × [i0, N)：一次 2D 搬入，块 r 落在 UB 的 [i0 + r*pitch, N + r*pitch)
+        const ResCopyInParams in = MakeResCopyIn(blk, n - i0, pitch, i0 * sizeof(T));
+        DataCopyPad(resTrailT_[i0], srcGM[offset + static_cast<uint64_t>(i0) * n + i0], in.ext, in.pad);
+        SyncPipeMte2ToV();
+        __ubuf__ T* tb = (__ubuf__ T*)resTrailT_.GetPhyAddr();
+        for (uint32_t i = i0; i < i1; i += RES_ROW_GROUP) {
+            const uint32_t rows = i1 - i < RES_ROW_GROUP ? i1 - i : RES_ROW_GROUP;
+            const uint32_t segStart = i / RES_ALIGN * RES_ALIGN;
+            CholeskyResTrail(tb + static_cast<uint64_t>(i - i0) * pitch, pitch, panel, pitch, i, kNum, segStart,
+                             n - segStart, rows);
+        }
+        if constexpr (upper) {
+            // 行块内各行的严格下三角段 [0, i) 在 UB 内清零，随整行 [0,N) 一起写回
+            for (uint32_t r = i0; r < i1; ++r) {
+                Duplicate(resTrailT_[(r - i0) * pitch], zero_, static_cast<int32_t>(r));
+            }
+        }
+        SyncPipeVToMte3();
+        // UB→GM 整行写回（srcStride 语义见 ResFactorMatrix 的面板行写回处）
+        DataCopyExtParams copyOut{static_cast<uint16_t>(blk), static_cast<uint32_t>(n * sizeof(T)), 0, 0, 0};
+        DataCopyPad(outGM_[offset + static_cast<uint64_t>(i0) * n], resTrailT_, copyOut);
+        SyncPipeMte3ToS();
+    }
+}
 template <typename T>
 __aicore__ inline void Cholesky<T>::ProcessTrilCube()
 {
@@ -1714,9 +2702,11 @@ __aicore__ inline void Cholesky<T>::ProcessTrilCube()
     if (matrixNumCount_ == 0) {
         return;
     }
+    // upper=false：out 上三角预置为输入下三角的转置，后续全部从 out 取源
+    inputInOut_ = true;
     if ASCEND_IS_AIV {
         InitUtTransposeIndex();
-        InitUpperTriangleFromInput();
+        InitTrilInputFromLower();
     }
     AscendC::SyncAll<false>();
     RunUpperPanelsCube();
