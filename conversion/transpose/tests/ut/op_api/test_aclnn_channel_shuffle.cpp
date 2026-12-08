@@ -1,280 +1,159 @@
-// /**
-//  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
-//  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-//  * CANN Open Software License Agreement Version 2.0 (the "License").
-//  * Please refer to the License for details. You may not use this file except in compliance with the License.
-//  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-//  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-//  * See LICENSE in the root of the software repository for the full text of the License.
-//  */
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
-// #include <vector>
-// #include <array>
-// #include "gtest/gtest.h"
+#include <initializer_list>
+#include <vector>
+#include "gtest/gtest.h"
 
-// #include "../../../op_api/aclnn_channel_shuffle.h"
-// #include "op_api_ut_common/op_api_ut.h"
-// #include "op_api_ut_common/scalar_desc.h"
-// #include "op_api_ut_common/tensor_desc.h"
+#include "../../../op_api/aclnn_channel_shuffle.h"
+#include "op_api_ut_common/op_api_ut.h"
+#include "op_api_ut_common/scalar_desc.h"
+#include "op_api_ut_common/tensor_desc.h"
+#include "opdev/platform.h"
 
-// using namespace std;
-// using namespace op;
+using namespace op;
+using namespace std;
 
-// class l2_channel_shuffle_test : public testing::Test {
-// protected:
-//     static void SetUpTestCase()
-//     {
-//         cout << "channel_shuffle_test SetUp" << endl;
-//     }
-//     static void TearDownTestCase()
-//     {
-//         cout << "channel_shuffle_test TearDown" << endl;
-//     }
-// };
+class l2_channel_shuffle_test : public testing::Test {
+protected:
+    void SetUp() override
+    {
+        prevNpuArch_ = GetCurrentPlatformInfo().GetCurNpuArch();
+        SetPlatformNpuArch(NpuArch::DAV_3510);
+    }
 
-// // bf16场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_bfloat16)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_BF16, ACL_FORMAT_ND).ValueRange(-1, 1);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_BF16, ACL_FORMAT_ND);
-//     int64_t groups = 2;
+    // 还原进入测试前的 NpuArch，避免污染同进程内后续其他算子的 UT
+    void TearDown() override { SetPlatformNpuArch(prevNpuArch_); }
 
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
+private:
+    NpuArch prevNpuArch_ = NpuArch::DAV_2201;
+};
 
-// // float16场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_float16)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(-1, 1);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
-//     int64_t groups = 2;
+namespace {
+void VerifyChannelShuffle(const vector<int64_t>& selfShape, const vector<int64_t>& outShape, aclDataType selfDtype,
+                          aclDataType outDtype, int64_t groups, aclnnStatus expectRet, aclFormat fmt = ACL_FORMAT_ND,
+                          bool expectZeroWorkspace = false)
+{
+    auto self = TensorDesc(selfShape, selfDtype, fmt);
+    auto out = TensorDesc(outShape, outDtype, fmt);
+    auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
+    uint64_t workspaceSize = expectZeroWorkspace ? 1U : 0U;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), expectRet)
+        << "selfDtype=" << selfDtype << ", outDtype=" << outDtype << ", groups=" << groups << ", fmt=" << fmt;
+    if (expectZeroWorkspace && expectRet == ACL_SUCCESS) {
+        EXPECT_EQ(workspaceSize, 0U);
+    }
+}
+} // namespace
 
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
+// 覆盖全部支持的数据类型（float16/float/double/bf16/int8/uint8/int16/int32/int64/bool/complex64/complex128）
+TEST_F(l2_channel_shuffle_test, case_supported_dtypes)
+{
+    const initializer_list<aclDataType> supportedDtypes = {
+        ACL_BF16,  ACL_FLOAT16, ACL_FLOAT, ACL_DOUBLE, ACL_UINT8,     ACL_INT8,
+        ACL_INT16, ACL_INT32,   ACL_INT64, ACL_BOOL,   ACL_COMPLEX64, ACL_COMPLEX128,
+    };
+    for (aclDataType dtype : supportedDtypes) {
+        VerifyChannelShuffle({1, 4, 2, 2}, {1, 4, 2, 2}, dtype, dtype, 2, ACL_SUCCESS);
+    }
+}
 
-// // float场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_float)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-//     int64_t groups = 2;
+// 覆盖合法维数边界（3D ~ 7D）与 groups 边界（1 与 channels）
+TEST_F(l2_channel_shuffle_test, case_valid_dims_and_groups)
+{
+    VerifyChannelShuffle({2, 4, 3}, {2, 4, 3}, ACL_FLOAT, ACL_FLOAT, 1, ACL_SUCCESS);
+    VerifyChannelShuffle({2, 4, 3}, {2, 4, 3}, ACL_FLOAT, ACL_FLOAT, 2, ACL_SUCCESS);
+    VerifyChannelShuffle({2, 4, 3}, {2, 4, 3}, ACL_FLOAT, ACL_FLOAT, 4, ACL_SUCCESS);
+    VerifyChannelShuffle({2, 6, 2, 2, 2}, {2, 6, 2, 2, 2}, ACL_FLOAT16, ACL_FLOAT16, 3, ACL_SUCCESS);
+    VerifyChannelShuffle({1, 4, 2, 2, 2, 2, 2}, {1, 4, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FLOAT, 4, ACL_SUCCESS);
+}
 
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
+// 覆盖非 ND 格式（NCHW）
+TEST_F(l2_channel_shuffle_test, case_nchw_format)
+{
+    VerifyChannelShuffle({1, 4, 2, 2}, {1, 4, 2, 2}, ACL_FLOAT, ACL_FLOAT, 2, ACL_SUCCESS, ACL_FORMAT_NCHW);
+}
 
-// // double场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_double)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_DOUBLE, ACL_FORMAT_ND).ValueRange(-1, 1);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_DOUBLE, ACL_FORMAT_ND);
-//     int64_t groups = 2;
+// 覆盖非连续输入与非连续输出（验证 Contiguous 与 ViewCopy 链路）
+TEST_F(l2_channel_shuffle_test, case_non_contiguous_in_out)
+{
+    auto nonContigSelf = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND, {16, 4, 1, 2}, 0, {1, 4, 2, 2});
+    auto nonContigOut = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND, {16, 4, 1, 2}, 0, {1, 4, 2, 2});
+    auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(nonContigSelf, static_cast<int64_t>(2)), OUTPUT(nonContigOut));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+}
 
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
+// 空 tensor 场景：校验返回成功且 workspaceSize 清零
+TEST_F(l2_channel_shuffle_test, case_empty_tensor)
+{
+    VerifyChannelShuffle({1, 4, 0, 2}, {1, 4, 0, 2}, ACL_FLOAT, ACL_FLOAT, 2, ACL_SUCCESS, ACL_FORMAT_ND, true);
+}
 
-// // uint8场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_uint8)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_UINT8, ACL_FORMAT_ND).ValueRange(-10, 10);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_UINT8, ACL_FORMAT_ND);
-//     int64_t groups = 2;
+// 特殊 NpuArch：DAV_2201 下保持正常
+TEST_F(l2_channel_shuffle_test, case_arch_dav2201)
+{
+    SetPlatformNpuArch(NpuArch::DAV_2201);
+    VerifyChannelShuffle({1, 4, 2, 2}, {1, 4, 2, 2}, ACL_BF16, ACL_BF16, 2, ACL_SUCCESS);
+}
 
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
+// self 空指针
+TEST_F(l2_channel_shuffle_test, case_self_nullptr)
+{
+    auto self = nullptr;
+    auto out = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    int64_t groups = 2;
 
-// // int8场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_int8)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_INT8, ACL_FORMAT_ND).ValueRange(-10, 10);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_INT8, ACL_FORMAT_ND);
-//     int64_t groups = 2;
+    auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_NULLPTR);
+}
 
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
+// out 空指针
+TEST_F(l2_channel_shuffle_test, case_out_nullptr)
+{
+    auto self = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = nullptr;
+    int64_t groups = 2;
 
-// // int16场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_int16)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_INT16, ACL_FORMAT_ND).ValueRange(-10, 10);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_INT16, ACL_FORMAT_ND);
-//     int64_t groups = 2;
+    auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_NULLPTR);
+}
 
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
+// 非法 groups（<= 0 或不能整除 channels）
+TEST_F(l2_channel_shuffle_test, case_invalid_groups)
+{
+    VerifyChannelShuffle({1, 4, 2, 2}, {1, 4, 2, 2}, ACL_FLOAT, ACL_FLOAT, 0, ACLNN_ERR_PARAM_INVALID);
+    VerifyChannelShuffle({1, 4, 2, 2}, {1, 4, 2, 2}, ACL_FLOAT, ACL_FLOAT, -1, ACLNN_ERR_PARAM_INVALID);
+    VerifyChannelShuffle({1, 4, 2, 2}, {1, 4, 2, 2}, ACL_FLOAT, ACL_FLOAT, 3, ACLNN_ERR_PARAM_INVALID);
+}
 
-// // int32场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_int32)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-10, 10);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_INT32, ACL_FORMAT_ND);
-//     int64_t groups = 2;
+// 维数越界（> 7 或 < 3）
+TEST_F(l2_channel_shuffle_test, case_invalid_dims)
+{
+    VerifyChannelShuffle({1, 4, 2, 2, 2, 2, 2, 2}, {1, 4, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FLOAT, 2,
+                         ACLNN_ERR_PARAM_INVALID);
+    VerifyChannelShuffle({1, 4}, {1, 4}, ACL_FLOAT, ACL_FLOAT, 2, ACLNN_ERR_PARAM_INVALID);
+}
 
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
+// dtype 不一致与不支持的 dtype
+TEST_F(l2_channel_shuffle_test, case_invalid_dtype)
+{
+    VerifyChannelShuffle({1, 4, 2, 2}, {1, 4, 2, 2}, ACL_FLOAT, ACL_FLOAT16, 2, ACLNN_ERR_PARAM_INVALID);
+    VerifyChannelShuffle({1, 4, 2, 2}, {1, 4, 2, 2}, ACL_UINT16, ACL_UINT16, 2, ACLNN_ERR_PARAM_INVALID);
+}
 
-// // long场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_long)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_INT64, ACL_FORMAT_ND).ValueRange(-10, 10);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_INT64, ACL_FORMAT_ND);
-//     int64_t groups = 2;
-
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
-
-// // bool场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_bool)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_BOOL, ACL_FORMAT_ND);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_BOOL, ACL_FORMAT_ND);
-//     int64_t groups = 2;
-
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
-
-// // complex64场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_complex64)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_COMPLEX64, ACL_FORMAT_ND);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_COMPLEX64, ACL_FORMAT_ND);
-//     int64_t groups = 2;
-
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
-
-// // complex128场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_complex128)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_COMPLEX128, ACL_FORMAT_ND);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_COMPLEX128, ACL_FORMAT_ND);
-//     int64_t groups = 2;
-
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
-
-// // self空指针
-// TEST_F(l2_channel_shuffle_test, case_self_nullptr)
-// {
-//     auto self = nullptr;
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-//     int64_t groups = 2;
-
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
-// }
-
-// // out空指针
-// TEST_F(l2_channel_shuffle_test, case_out_nullptr)
-// {
-//     auto out = nullptr;
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-//     int64_t groups = 2;
-
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
-// }
-
-// // groups小于等于0
-// TEST_F(l2_channel_shuffle_test, case_groups_less_equal_0)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-//     int64_t groups = -1;
-
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-// }
-
-// // groups不能被channels整除
-// TEST_F(l2_channel_shuffle_test, case_groups_can_not_be_divided)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-//     auto out = TensorDesc({1, 4, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-//     int64_t groups = 3;
-
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-// }
-
-// // 超过最大维度限制
-// TEST_F(l2_channel_shuffle_test, case_more_than_max_dim)
-// {
-//     auto self = TensorDesc({1, 4, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-//     auto out = TensorDesc({1, 4, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-//     int64_t groups = 2;
-
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-// }
-
-// // 小于最小维度限制
-// TEST_F(l2_channel_shuffle_test, case_less_than_min_dim)
-// {
-//     auto self = TensorDesc({1, 4}, ACL_FLOAT, ACL_FORMAT_ND);
-//     auto out = TensorDesc({1, 4}, ACL_FLOAT, ACL_FORMAT_ND);
-//     int64_t groups = 2;
-
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-// }
-
-// // 空tensor场景（含精度）
-// TEST_F(l2_channel_shuffle_test, case_empty_tensor)
-// {
-//     auto self = TensorDesc({1, 4, 0, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
-//     auto out = TensorDesc({1, 4, 0, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-//     int64_t groups = 2;
-
-//     auto ut = OP_API_UT(aclnnChannelShuffle, INPUT(self, groups), OUTPUT(out));
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
+// shape 不一致（含单侧空 tensor）
+TEST_F(l2_channel_shuffle_test, case_invalid_shape)
+{
+    VerifyChannelShuffle({1, 4, 2, 2}, {1, 4, 4, 1}, ACL_FLOAT, ACL_FLOAT, 2, ACLNN_ERR_PARAM_INVALID);
+    VerifyChannelShuffle({1, 4, 0, 2}, {1, 4, 2, 2}, ACL_FLOAT, ACL_FLOAT, 2, ACLNN_ERR_PARAM_INVALID);
+}
