@@ -103,10 +103,13 @@
 | 违反条件 | 校验阶段 | 错误表现 |
 | :------- | :------- | :------- |
 | 缺少必选输入或输出 | 图构建/编译参数校验 | `E80001` |
-| `c`的rank不在1~8范围内 | 图编译参数校验可能提前拒绝；Host Tiling保留完整范围校验 | rank大于8时当前集成通路呈现`E80012`；若进入Host Tiling则返回`GRAPH_FAILED`，当前集成通路呈现`EZ9999`并记录rank越界日志 |
-| 输入dtype不支持或输入dtype不一致 | Host Tiling | 返回`GRAPH_FAILED`；当前集成通路对外呈现`EZ9999`并记录dtype校验日志 |
-| `a`或`b`的rank大于`c`的rank、不能广播到`c.shape` | Host Tiling | 返回`GRAPH_FAILED`；当前集成通路对外呈现`EZ9999`并记录rank或广播校验日志 |
-| `alpha`或`beta`的shape不为`(1,)` | Host Tiling | 返回`GRAPH_FAILED`；当前集成通路对外呈现`EZ9999`并记录shape校验日志 |
+| `c`的rank不在1~8范围内 | 图编译参数校验可能提前拒绝；Host Tiling保留完整范围校验 | rank大于8时当前集成通路呈现`E80012`；若进入Host Tiling则返回`GRAPH_FAILED`，呈现`EZ0012`并记录shape dim校验日志 |
+| 输入dtype不在`FLOAT16`、`FLOAT`支持集内 | Host Tiling | 返回`GRAPH_FAILED`，呈现`EZ0020`并记录dtype校验日志 |
+| 输入dtype不一致 | Host Tiling | 返回`GRAPH_FAILED`，呈现`EZ0021`并记录dtype校验日志 |
+| `a`或`b`的rank大于`c`的rank | Host Tiling | 返回`GRAPH_FAILED`，呈现`EZ0012`并记录shape dim校验日志 |
+| `a`或`b`不能广播到`c.shape` | 图推导 / Host Tiling | 返回`GRAPH_FAILED`，呈现`EZ0010`并记录shape校验日志 |
+| `alpha`或`beta`的shape不为`(1,)` | Host Tiling | 返回`GRAPH_FAILED`，呈现`EZ0009`并记录shape校验日志 |
+| 输出`c`的shape与输入`c`不一致 | Host Tiling | 返回`GRAPH_FAILED`，呈现`EZ0010`并记录shape校验日志 |
 | 图输入声明为非ND格式 | GE格式选择/TransData | 可转换的数据Tensor由GE转换为ND后执行；不可转换的rank/shape/format组合在图编译阶段失败，不进入本算子Kernel |
 | 调用方预填的输出dtype或shape与输入不一致 | 图推导 | 输出dtype跟随输入`c`，输出shape由输入shape推导，调用方预填值会被推导结果覆盖 |
 | 图请求非ND输出布局 | GE格式选择/TransData | GE可在Kernel的ND输出之后执行布局转换；物理输出缓冲不能按ND裸数组直接解释 |

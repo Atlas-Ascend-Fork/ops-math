@@ -105,10 +105,13 @@ English | [简体中文](./README.md)
 | Violated Condition | Validation Stage | Error Behavior |
 | :------- | :------- | :------- |
 | A required input or output is missing | Graph building/compilation parameter validation | `E80001` |
-| The rank of `c` is not within the range of 1 to 8 | Graph compilation parameter validation may reject it early; Host Tiling retains the full range validation | When the rank is greater than 8, the current integration path presents `E80012`. If it enters Host Tiling, `GRAPH_FAILED` is returned, the current integration path presents `EZ9999`, and a rank out-of-range log is recorded |
-| The input dtype is not supported or the input dtypes are inconsistent | Host Tiling | `GRAPH_FAILED` is returned. The current integration path presents `EZ9999` externally and records a dtype validation log |
-| The rank of `a` or `b` is greater than the rank of `c`, or they cannot be broadcast to `c.shape` | Host Tiling | `GRAPH_FAILED` is returned. The current integration path presents `EZ9999` externally and records a rank or broadcast validation log |
-| The shape of `alpha` or `beta` is not `(1,)` | Host Tiling | `GRAPH_FAILED` is returned. The current integration path presents `EZ9999` externally and records a shape validation log |
+| The rank of `c` is not within the range of 1 to 8 | Graph compilation parameter validation may reject it early; Host Tiling retains the full range validation | When the rank is greater than 8, the current integration path presents `E80012`. If it enters Host Tiling, `GRAPH_FAILED` is returned, presenting `EZ0012` and recording a shape dim validation log |
+| An input dtype is not in the supported set `FLOAT16`, `FLOAT` | Host Tiling | `GRAPH_FAILED` is returned, presenting `EZ0020` and recording a dtype validation log |
+| The input dtypes are inconsistent | Host Tiling | `GRAPH_FAILED` is returned, presenting `EZ0021` and recording a dtype validation log |
+| The rank of `a` or `b` is greater than the rank of `c` | Host Tiling | `GRAPH_FAILED` is returned, presenting `EZ0012` and recording a shape dim validation log |
+| `a` or `b` cannot be broadcast to `c.shape` | Graph inference / Host Tiling | `GRAPH_FAILED` is returned, presenting `EZ0010` and recording a shape validation log |
+| The shape of `alpha` or `beta` is not `(1,)` | Host Tiling | `GRAPH_FAILED` is returned, presenting `EZ0009` and recording a shape validation log |
+| The shape of the output `c` is inconsistent with the input `c` | Host Tiling | `GRAPH_FAILED` is returned, presenting `EZ0010` and recording a shape validation log |
 | The graph input is declared as a non-ND format | GE format selection/TransData | Convertible data tensors are converted to ND by GE before execution. Non-convertible rank/shape/format combinations fail at the graph compilation stage and do not enter the Kernel of this operator |
 | The output dtype or shape prefilled by the caller is inconsistent with the input | Graph inference | The output dtype follows the input `c`, and the output shape is inferred from the input shape. The values prefilled by the caller are overwritten by the inference results |
 | The graph requests a non-ND output layout | GE format selection/TransData | GE can perform layout conversion after the ND output of the Kernel. The physical output buffer cannot be directly interpreted as a raw ND array |
