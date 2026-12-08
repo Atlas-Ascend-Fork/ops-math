@@ -9,6 +9,7 @@
  */
 #include "aclnn_logical_or.h"
 #include "logical_or.h"
+#include "math/not_equal/op_api/not_equal.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn/aclnn_base.h"
@@ -183,15 +184,30 @@ static aclnnStatus GetWorkspaceSizeCommon(const aclTensor* self, const aclTensor
         auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
-        // 两个输入类型不同或kernel不支持 → 都Cast到BOOL，调用BOOL kernel
-        auto selfBool = (selfDtype == op::DataType::DT_BOOL) ?
-                            selfContiguous :
-                            l0op::Cast(selfContiguous, op::DataType::DT_BOOL, uniqueExecutor.get());
+        // 复数输入的 truthiness 按 PyTorch 语义（real!=0 || imag!=0）：
+        // 经 l0op::NotEqual(input, 0) 计算非零布尔（与 logical_and 的 ConvertToBool 一致），
+        // 不能直接 Cast(complex→BOOL)：AICPU Cast 表无该映射，且语义也非取实部判零。
+        auto toBool = [&uniqueExecutor](const aclTensor* t) -> const aclTensor* {
+            if (IsComplexType(t->GetDataType())) {
+                aclScalar* zeroScalar = uniqueExecutor.get()->AllocScalar(0);
+                OP_CHECK(zeroScalar != nullptr,
+                         OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "AllocScalar failed in complex truthiness path."),
+                         return nullptr);
+                auto zeroTensor = uniqueExecutor.get()->ConvertToTensor(zeroScalar, t->GetDataType());
+                OP_CHECK(zeroTensor != nullptr,
+                         OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ConvertToTensor failed in complex truthiness path."),
+                         return nullptr);
+                return l0op::NotEqual(t, zeroTensor, uniqueExecutor.get());
+            }
+            return (t->GetDataType() == op::DataType::DT_BOOL) ?
+                       t :
+                       l0op::Cast(t, op::DataType::DT_BOOL, uniqueExecutor.get());
+        };
+
+        auto selfBool = toBool(selfContiguous);
         CHECK_RET(selfBool != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-        auto otherBool = (otherDtype == op::DataType::DT_BOOL) ?
-                             otherContiguous :
-                             l0op::Cast(otherContiguous, op::DataType::DT_BOOL, uniqueExecutor.get());
+        auto otherBool = toBool(otherContiguous);
         CHECK_RET(otherBool != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
         auto logical_orOpOut = l0op::LogicalOr(selfBool, otherBool, uniqueExecutor.get());
