@@ -49,11 +49,21 @@ static inline bool CheckNotNull(const aclTensor* input, const aclScalar* inputDi
     return true;
 }
 
-static inline bool CheckDtypeValid(const aclTensor* input, const aclTensor* out, const aclScalar* inputDim)
+static inline bool CheckDtypeValid(const aclTensor* input, const aclTensor* out, const aclScalar* inputDim,
+                                   const aclDataType dtype)
 {
     OP_CHECK_DTYPE_NOT_SUPPORT(input, DTYPE_SUPPORT_LIST, return false);
     OP_CHECK_DTYPE_NOT_SUPPORT(out, DTYPE_SUPPORT_LIST, return false);
     OP_CHECK_DTYPE_NOT_SUPPORT(inputDim, DTYPE_SUPPORT_LIST_INT, return false);
+
+    DataType tensorType = op::ToOpDataType(dtype);
+    if (tensorType == DataType::DT_UNDEFINED) {
+        // dtype未指定时，out的数据类型必须与input相同
+        OP_CHECK_DTYPE_NOT_SAME(input, out, return false);
+    } else {
+        // dtype指定时，out的数据类型必须与dtype相同
+        OP_CHECK_DTYPE_NOT_MATCH(out, tensorType, return false);
+    }
     return true;
 }
 
@@ -74,12 +84,12 @@ static inline bool CheckShape(const aclTensor* input, const aclTensor* out, cons
 }
 
 static aclnnStatus CheckParams(const aclTensor* input, const aclTensor* out, const aclScalar* inputDim,
-                               uint64_t* workspaceSize)
+                               const aclDataType dtype, uint64_t* workspaceSize)
 {
     // 1. 检查参数是否为空指针
     CHECK_RET(CheckNotNull(input, inputDim, out, workspaceSize), ACLNN_ERR_PARAM_NULLPTR);
-    // 2. 检查参数的数据类型是否符合预期
-    CHECK_RET(CheckDtypeValid(input, out, inputDim), ACLNN_ERR_PARAM_INVALID);
+    // 2. 检查参数的数据类型是否符合预期，且out的数据类型与dtype（或未指定dtype时的input）一致
+    CHECK_RET(CheckDtypeValid(input, out, inputDim, dtype), ACLNN_ERR_PARAM_INVALID);
     // 3. 检查输入tensor的shape
     CHECK_RET(CheckShape(input, out, inputDim), ACLNN_ERR_PARAM_INVALID);
     return ACLNN_SUCCESS;
@@ -105,7 +115,7 @@ static aclnnStatus doGetWorkspaceSize(aclTensor* input, const aclScalar* inputDi
     auto uniqueExecutor = CREATE_EXECUTOR();
 
     // 参数检查
-    auto ret = CheckParams(input, out, inputDim, workspaceSize);
+    auto ret = CheckParams(input, out, inputDim, dtype, workspaceSize);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     // 检查Format
@@ -113,11 +123,11 @@ static aclnnStatus doGetWorkspaceSize(aclTensor* input, const aclScalar* inputDi
         OP_LOGW("Format only support ND、NCHW、NHWC、HWCN、NDHWC、NCDHW.");
     }
 
+    // dtype未指定时按input的数据类型计算（此时out的数据类型已在CheckDtypeValid中校验与input一致）
     auto tensorType = op::ToOpDataType(dtype);
     if (tensorType == DataType::DT_UNDEFINED) {
-        tensorType = out->GetDataType();
+        tensorType = input->GetDataType();
     }
-    OP_CHECK_DTYPE_NOT_MATCH(out, tensorType, return false);
 
     // 空tensor处理
     if (input->IsEmpty() || out->IsEmpty()) {

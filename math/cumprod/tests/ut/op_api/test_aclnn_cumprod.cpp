@@ -71,3 +71,31 @@ TEST_F(l2_cumprod_test, l2_cumprod_abnormal_inplace_self_nullptr)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
+
+// dtype指定时，out的数据类型必须与dtype一致
+TEST_F(l2_cumprod_test, l2_cumprod_abnormal_out_dtype_not_match_dtype)
+{
+    auto inputDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(1));
+    auto outDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnCumprod, INPUT(inputDesc, dimDesc, ACL_FLOAT16), OUTPUT(outDesc));
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
+
+// dtype=ACL_DT_UNDEFINED时，out的数据类型必须与input一致
+TEST_F(l2_cumprod_test, l2_cumprod_abnormal_out_dtype_not_match_input)
+{
+    auto inputDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto dimDesc = ScalarDesc(static_cast<int32_t>(1));
+    auto outDesc = TensorDesc({2, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnCumprod, INPUT(inputDesc, dimDesc, ACL_DT_UNDEFINED), OUTPUT(outDesc));
+
+    // only test GetWorkspaceSize
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
