@@ -106,8 +106,16 @@ inline static ge::graphStatus ConcatSetTilingData(gert::TilingContext* context, 
 template <typename T>
 static inline void PrintTilingDataList(T& tilingData)
 {
+    // 头部 {stride, concatDim} 对仅非连续场景写入且最多 NON_CON_TENSOR_SIZE 对：
+    // 连续场景头区未写入（打印为脏数据），且 tensorNum 无 64 上限，
+    // NoArray 变体 mergedInfo 仅 TENSOR_PAIR_WORDS 字，i >= 64 时越界读
+    if (static_cast<int32_t>(tilingData.get_isNonContiguous()) != 1) {
+        return;
+    }
+    const int32_t tensorNum = std::min(static_cast<int32_t>(tilingData.get_tensorNum()),
+                                       static_cast<int32_t>(NON_CON_TENSOR_SIZE));
     auto mergedInfo = tilingData.arrays.get_mergedInfo();
-    for (int32_t i = 0; i < tilingData.get_tensorNum(); i++) {
+    for (int32_t i = 0; i < tensorNum; i++) {
         OP_LOGD("[Concat list]", "tensor: %d, stride: %ld, concatDim: %ld, segNum: %ld, isRowConcat: %d", i,
                 static_cast<int64_t>(mergedInfo[2 * i]), static_cast<int64_t>(mergedInfo[2 * i + 1]),
                 tilingData.get_rowConcatSegNum(), tilingData.get_isRowConcat());
