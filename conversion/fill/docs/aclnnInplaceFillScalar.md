@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id9 -->
+- <term>Ascend 960PR&960DT系列产品</term>：支持
+<!-- end id9 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -85,9 +88,9 @@ aclnnStatus aclnnInplaceFillScalar(
       <td>value（aclScalar*）</td>
       <td>输入</td>
       <td>指定填充selfRef的标量值。</td>
-      <td>数据类型需要可以推导到selfRef的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。
+      <td>数据类型需要可以推导到selfRef的数据类型（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。
       </td>
-      <td>FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64、DOUBLE、COMPLEX64、COMPLEX128、BOOL、BFLOAT16、UINT16、UINT32、UINT64、FLOAT8_E4M3FN、FLOAT8_E5M2、FLOAT8_E8M0、HIFLOAT8</td>
+      <td>可推导到selfRef的数据类型</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -135,8 +138,8 @@ aclnnStatus aclnnInplaceFillScalar(
   </colgroup>
   <thead>
     <tr>
-      <th>返回值</th>
-      <th>错误码</th>
+      <th>返回码</th>
+      <th>码值</th>
       <th>描述</th>
     </tr></thead>
   <tbody>
@@ -146,9 +149,12 @@ aclnnStatus aclnnInplaceFillScalar(
       <td>传入的selfRef、value其中一个为空指针。</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>selfRef数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>selfRef和value的数据类型不能推导。</td>
     </tr>
     <tr>
       <td>selfRef的shape维度超过8维。</td>

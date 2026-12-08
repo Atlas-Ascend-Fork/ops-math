@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id9 -->
+- <term>Ascend 960PR&960DT系列产品</term>：支持
+<!-- end id9 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -76,7 +79,7 @@ aclnnStatus aclnnInplaceFillTensor(
       <td>输入/输出</td>
       <td>输入输出tensor。</td>
       <td>-</td>
-      <td>INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64、BOOL、BFLOAT16、FLOAT、FLOAT16、FLOAT8_E4M3FN、FLOAT8_E5M2、FLOAT8_E8M0、HIFLOAT8</td>
+      <td>FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64、DOUBLE、COMPLEX64、COMPLEX128、BOOL、BFLOAT16、UINT16、UINT32、UINT64、FLOAT8_E4M3FN、FLOAT8_E5M2、FLOAT8_E8M0、HIFLOAT8</td>
       <td>ND</td>
       <td>不支持8维以上</td>
       <td>√</td>
@@ -85,8 +88,8 @@ aclnnStatus aclnnInplaceFillTensor(
       <td>value（aclTensor*）</td>
       <td>输入</td>
       <td>指定填充selfRef的张量值。</td>
-      <td>数据类型需要可以推导到selfRef的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
-      <td>与selfRef一致</td>
+      <td>数据类型需要可以转换为selfRef的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td>可转换为selfRef的数据类型</td>
       <td>-</td>
       <td>0D/ size=1的1D</td>
       <td>-</td>
@@ -135,8 +138,8 @@ aclnnStatus aclnnInplaceFillTensor(
   </colgroup>
   <thead>
     <tr>
-      <th>返回值</th>
-      <th>错误码</th>
+      <th>返回码</th>
+      <th>码值</th>
       <th>描述</th>
     </tr></thead>
   <tbody>

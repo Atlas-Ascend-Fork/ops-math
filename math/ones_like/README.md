@@ -4,10 +4,11 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960PR&960DT系列产品</term>                             |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>                             |    √     |
 | <term>Atlas A3系列产品</term>     |    √     |
 | <term>Atlas A2系列产品</term> |    √     |
-| <term>Atlas 200I/500 A2推理产品</term>                      |    √     |
+| <term>Atlas 200I/500 A2推理产品</term>                      |    ×     |
 | <term>Atlas推理系列产品</term>                             |    √     |
 | <term>Atlas训练系列产品</term>                              |    √     |
 
@@ -54,14 +55,14 @@
       <td>x</td>
       <td>输入</td>
       <td>待进行oneslike计算的入参，公式中的selfRef。</td>
-      <td>FLOAT、FLOAT16、BFLOAT16、INT8、INT32、UINT8、BOOL、INT64</td>
+      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT、DOUBLE、INT64、UINT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
       <td>进行oneslike计算的出参，将selfRef张量填充为全1。</td>
-      <td>FLOAT、FLOAT16、BFLOAT16、INT8、INT32、UINT8、BOOL、INT64</td>
+      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT、DOUBLE、INT64、UINT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>

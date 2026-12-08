@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id9 -->
+- <term>Ascend 960PR&960DT products</term>: Supported
+<!-- end id9 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -87,9 +90,9 @@ aclnnStatus aclnnInplaceFillScalar(
       <td>value (aclScalar*)</td>
       <td>Input</td>
       <td>Scalar value used to fill selfRef.</td>
-      <td>The data type must be deducible to the data type of selfRef (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).
+      <td>The data type must be deducible to the data type of selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).
       </td>
-      <td>FLOAT, FLOAT16, UINT8, INT8, INT16, INT32, INT64, DOUBLE, COMPLEX64, COMPLEX128, BOOL, BFLOAT16, UINT16, UINT32, UINT64, FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, HIFLOAT8</td>
+      <td>Deducible to the data type of selfRef</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -137,7 +140,7 @@ aclnnStatus aclnnInplaceFillScalar(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Value</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -148,9 +151,12 @@ aclnnStatus aclnnInplaceFillScalar(
       <td>Either selfRef or value is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>The data type of selfRef is not supported.</td>
+    </tr>
+    <tr>
+      <td>The data types of selfRef and value cannot be deduced.</td>
     </tr>
     <tr>
       <td>The shape of selfRef has more than 8 dimensions.</td>
@@ -215,7 +221,7 @@ aclnnStatus aclnnInplaceFillScalar(
 
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

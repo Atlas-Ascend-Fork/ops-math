@@ -50,6 +50,23 @@ TEST_F(FillTilingTest, fill_test_0)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
+TEST_F(FillTilingTest, fill_test_uint16)
+{
+    optiling::FillCompileInfo compile_info = {64, 262144};
+    gert::TilingContextPara tilingContextPara("Fill",
+                                              {
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND},
+                                                  {{{1}, {1}}, ge::DT_UINT16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{1}, {1}}, ge::DT_UINT16, ge::FORMAT_ND},
+                                              },
+                                              &compile_info);
+    uint64_t expectTilingKey = 17;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
 TEST_F(FillTilingTest, fill_test_float8_e4m3fn)
 {
     optiling::FillCompileInfo compile_info = {64, 262144};

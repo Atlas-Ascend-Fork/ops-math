@@ -23,15 +23,9 @@ using namespace op;
 
 class l2_fill_scalar_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        cout << "fill_scalar_test SetUp" << endl;
-    }
+    static void SetUpTestCase() { cout << "fill_scalar_test SetUp" << endl; }
 
-    static void TearDownTestCase()
-    {
-        cout << "fill_scalar_test TearDown" << endl;
-    }
+    static void TearDownTestCase() { cout << "fill_scalar_test TearDown" << endl; }
 };
 
 TEST_F(l2_fill_scalar_test, case_001_FLOAT)
@@ -408,7 +402,7 @@ TEST_F(l2_fill_scalar_test, case_031_SCALAR_BOOL)
 
 TEST_F(l2_fill_scalar_test, case_032_NOT_SUPPORT_DTYPE)
 {
-    auto self_tensor_desc = TensorDesc({8, 9}, ACL_UINT32, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto self_tensor_desc = TensorDesc({8, 9}, ACL_COMPLEX32, ACL_FORMAT_ND).ValueRange(-10, 10);
     auto scalar_desc = ScalarDesc(8.88888f);
 
     auto ut = OP_API_UT(aclnnInplaceFillScalar, INPUT(self_tensor_desc, scalar_desc), OUTPUT());

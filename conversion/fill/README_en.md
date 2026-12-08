@@ -6,10 +6,11 @@ English | [简体中文](./README.md)
 
 | Product                                                     | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960PR&960DT products</term>                             |    √     |
 | <term>Ascend 950PR&950DT products</term>                             |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term> |    √     |
-| <term>Atlas 200I/500 A2 inference products</term>                      |    √     |
+| <term>Atlas 200I/500 A2 inference products</term>                      |    ×     |
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
@@ -95,9 +96,9 @@ English | [简体中文](./README.md)
 
 - Data dimensions above 8 are not supported for the input tensor.
 - The value parameter of InplaceFillTensor must be a 0-dimensional tensor or a 1-dimensional tensor with size=1.
-- InplaceFillTensor supports UINT16, UINT32, and UINT64 on <term>Atlas A2 products</term> and <term>Atlas A3 products</term>.
+- InplaceFillTensor supports UINT16, UINT32, and UINT64 on <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>, and <term>Ascend 960PR&960DT products</term>.
 - Data types must satisfy the mutual inference relationship.
-- The FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, and HIFLOAT8 data types are supported only on <term>Ascend 950PR&950DT products</term> and are not supported on other products.
+- The FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, and HIFLOAT8 data types are supported only on <term>Ascend 950PR&950DT products</term> and <term>Ascend 960PR&960DT products</term> and are not supported on other products.
 - For CANN 9.0.0, the FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, and HIFLOAT8 data types are not supported.
 
 ## Invocation Description
