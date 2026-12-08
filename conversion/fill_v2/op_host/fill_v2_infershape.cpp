@@ -86,9 +86,8 @@ static ge::graphStatus InferShape4FillV2(gert::InferShapeContext* context)
             break;
         }
         default: {
-            OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "dims",
-                                                  std::string(Ops::Base::ToString(constDtype).c_str()).c_str(),
-                                                  "dims dtype only support [int16, int32, int64], but is");
+            OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "dims", Ops::Base::ToString(constDtype),
+                                                  "dims dtype only support int16, int32 and int64");
             return ge::GRAPH_FAILED;
         }
     }

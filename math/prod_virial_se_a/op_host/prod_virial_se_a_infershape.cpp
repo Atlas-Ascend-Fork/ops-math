@@ -109,8 +109,11 @@ static ge::graphStatus ValidateDtypeConsistency(gert::InferShapeContext* context
     auto inDerivDtype = inDerivDesc->GetDataType();
     auto rijDtype = rijDesc->GetDataType();
     OP_CHECK_IF(netDerivDtype != inDerivDtype || netDerivDtype != rijDtype,
-                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "input",
-                                                         "net_deriv, in_deriv, rij dtype must be the same"),
+                OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(context->GetNodeName(), "net_deriv, in_deriv, rij",
+                                                       std::to_string(static_cast<int>(netDerivDtype)) + ", " +
+                                                           std::to_string(static_cast<int>(inDerivDtype)) + ", " +
+                                                           std::to_string(static_cast<int>(rijDtype)),
+                                                       "net_deriv, in_deriv, rij dtype must be the same"),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -160,8 +163,11 @@ static ge::graphStatus InferDataTypeProdVirialSeA(gert::InferDataTypeContext* co
 
     // 校验三个浮点输入 dtype 一致（910b 兼容）
     OP_CHECK_IF(netDerivDtype != inDerivDtype || netDerivDtype != rijDtype,
-                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "input",
-                                                         "net_deriv, in_deriv, rij dtype must be the same"),
+                OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(context->GetNodeName(), "net_deriv, in_deriv, rij",
+                                                       std::to_string(static_cast<int>(netDerivDtype)) + ", " +
+                                                           std::to_string(static_cast<int>(inDerivDtype)) + ", " +
+                                                           std::to_string(static_cast<int>(rijDtype)),
+                                                       "net_deriv, in_deriv, rij dtype must be the same"),
                 return ge::GRAPH_FAILED);
 
     // 输出 dtype = net_deriv dtype

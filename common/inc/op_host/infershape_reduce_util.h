@@ -65,9 +65,9 @@ static ge::graphStatus InferShape4ReduceWithoutAxes(const gert::Shape* inShape, 
 
     // 轴个数非法（大于输入 rank）时直接失败，避免 dimNum - axesDim0 无符号下溢
     if (static_cast<size_t>(axesDim0) > dimNum) {
-        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON("InferShape4ReduceWithoutAxes", "for",
-                                                  (std::to_string(axesDim0) + ", " + std::to_string(dimNum)).c_str(),
-                                                  "axesDim0 s invalid for input rank");
+        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON("InferShape4ReduceWithoutAxes", "axes",
+                                                  std::to_string(axesDim0) + ", " + std::to_string(dimNum),
+                                                  "axesDim0 is invalid for input rank");
         return ge::GRAPH_FAILED;
     }
 
@@ -222,9 +222,8 @@ static ge::graphStatus DoInferShapeReduce(gert::InferShapeContext* context, cons
     } else if (axesDtype == ge::DT_INT64) {
         ret = ReduceDims<int64_t>(inShape, axesTensor, axesShapeSize, keepDims, outShape);
     } else {
-        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "axes",
-                                              std::string(ToString(axesDtype).c_str()).c_str(),
-                                              "const axes data type must in (int32, int64");
+        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "axes", ToString(axesDtype),
+                                              "const axes data type must be int32 or int64");
         return ge::GRAPH_FAILED;
     }
     OP_LOGI(context->GetNodeName(), "outShape = %s", ToString(*outShape).c_str());

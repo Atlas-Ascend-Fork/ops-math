@@ -49,14 +49,12 @@ static ge::graphStatus GenInput(gert::TilingContext* context, ReduceOpInputParam
 {
     std::vector<int64_t> shape0;
     std::vector<int64_t> shape1;
-    OP_CHECK_IF(
-        (ReduceOpTmpl::GetInputShape(context, 0, shape0) == ge::GRAPH_FAILED),
-        OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "input", "ReduceOp get input_x shape failed"),
-        return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        (ReduceOpTmpl::GetInputShape(context, 1, shape1) == ge::GRAPH_FAILED),
-        OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "input", "ReduceOp get input_y shape failed"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ReduceOpTmpl::GetInputShape(context, 0, shape0) == ge::GRAPH_FAILED),
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "ReduceOp get input_x shape failed"),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ReduceOpTmpl::GetInputShape(context, 1, shape1) == ge::GRAPH_FAILED),
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "ReduceOp get input_y shape failed"),
+                return ge::GRAPH_FAILED);
     if (shape0.size() != shape1.size()) {
         std::string shapeMsg = std::to_string(shape0.size()) + " and " + std::to_string(shape1.size());
         std::string reasonMsg = "The shape sizes of parameter input_x and parameter input_y must be the same";
@@ -78,14 +76,12 @@ static ge::graphStatus GenInput(gert::TilingContext* context, ReduceOpInputParam
 
     ge::DataType dtype0;
     ge::DataType dtype1;
-    OP_CHECK_IF(
-        (ReduceOpTmpl::GetInputDtype(context, 0, dtype0) == ge::GRAPH_FAILED),
-        OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "input", "ReduceOp get input_x dtype failed"),
-        return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        (ReduceOpTmpl::GetInputDtype(context, 1, dtype1) == ge::GRAPH_FAILED),
-        OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "input", "ReduceOp get input_y dtype failed"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ReduceOpTmpl::GetInputDtype(context, 0, dtype0) == ge::GRAPH_FAILED),
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "ReduceOp get input_x dtype failed"),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ReduceOpTmpl::GetInputDtype(context, 1, dtype1) == ge::GRAPH_FAILED),
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "ReduceOp get input_y dtype failed"),
+                return ge::GRAPH_FAILED);
     if (dtype0 != dtype1) {
         OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(
             context->GetNodeName(), "input_x and input_y",

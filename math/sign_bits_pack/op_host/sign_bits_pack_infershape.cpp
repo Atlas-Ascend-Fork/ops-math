@@ -47,9 +47,9 @@ static ge::graphStatus InferShape4SignBitsPack(gert::InferShapeContext* context)
 
     size_t dim_num = input_shape->GetDimNum();
     if (dim_num != 1 || size < 1) {
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "input",
-                                              (std::to_string(dim_num) + ", " + std::to_string(size)).c_str(),
-                                              "input dim_num must be 1 and size must be >= 1, but");
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "input",
+                                                 std::to_string(dim_num) + ", " + std::to_string(size),
+                                                 "input dim_num must be 1 and size must be >= 1");
         return ge::GRAPH_FAILED;
     }
 
@@ -75,7 +75,7 @@ static ge::graphStatus InferShape4SignBitsPack(gert::InferShapeContext* context)
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
             context->GetNodeName(), "input",
             (std::to_string(packed_len) + ", " + std::to_string(size) + ", " + std::to_string(n)).c_str(),
-            "packed_len is not divisible by size , input");
+            "packed_len is not divisible by size");
         return ge::GRAPH_FAILED;
     }
 

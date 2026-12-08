@@ -77,9 +77,9 @@ static void ReportTilingError(SignBitsPackTilingStatus status, int64_t n, int64_
             break;
         case SignBitsPackTilingStatus::kAttrOutOfRange:
             OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-                kOpName, "input",
-                (std::to_string(static_cast<long>(sizeAttr)) + ", " + std::to_string(static_cast<long>(n))).c_str(),
-                "attr_out_of_range");
+                kOpName, "size",
+                std::to_string(static_cast<long>(sizeAttr)) + ", " + std::to_string(static_cast<long>(n)),
+                "attr size is out of range");
             break;
         default:
             OP_LOGE(kOpName, "tiling failed, status=%d", static_cast<int>(status));
