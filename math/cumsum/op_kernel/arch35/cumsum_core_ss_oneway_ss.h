@@ -51,9 +51,6 @@ __aicore__ inline void CumsumCoreSsOnewaySs<DataType, PromoteDataType, CoreInner
     initData.reverse = td_->reverse;
     initData.ubBufferSize = td_->xBufSize;
     coreInnerHandler_.BaseInit(x, y, workspace, initData);
-    if constexpr (!IsSameType<DataType, PromoteDataType>::value) {
-        this->InitPromotedWorkspace(workspace);
-    }
 }
 
 template <typename DataType, typename PromoteDataType, typename CoreInnerHandler>
@@ -93,30 +90,10 @@ __aicore__ inline void CumsumCoreSsOnewaySs<DataType, PromoteDataType, CoreInner
 
         coreInnerHandler_.BaseProcessPre(processData);
         coreInnerHandler_.BaseProcess();
-        if constexpr (IsSameType<DataType, PromoteDataType>::value) {
-            coreInnerHandler_.BaseCopyOut();
-        } else {
-            coreInnerHandler_.FinalizeChunkProcess();
-            int32_t nFactor = coreInnerHandler_.GetChunkNFactor();
-            this->SavePromotedChunkEnd(coreInnerHandler_.GetChunkEndTensor(), nFactor, this->blockIdx_);
-        }
+        coreInnerHandler_.BaseCopyOut();
     }
 
-    if constexpr (IsSameType<DataType, PromoteDataType>::value) {
-        CumsumCoreSklansky<DataType, PromoteDataType>::Process();
-    } else {
-        this->SyncPromotedChunks();
-        if (this->blockIdx_ < td_->realCoreNum) {
-            int32_t rIndex = this->blockIdx_ / td_->nBorrow % td_->rBorrow;
-            if (rIndex > 0) {
-                int32_t groupFirstSlot = this->blockIdx_ - rIndex * td_->nBorrow;
-                LocalTensor<PromoteDataType> prefix = this->BuildPromotedPrefix(coreInnerHandler_.GetChunkNFactor(),
-                                                                                groupFirstSlot, rIndex, td_->nBorrow);
-                coreInnerHandler_.AddChunkPrefix(prefix);
-            }
-            coreInnerHandler_.BaseCopyOut();
-        }
-    }
+    CumsumCoreSklansky<DataType, PromoteDataType>::Process();
 }
 
 } // namespace Cumsum
