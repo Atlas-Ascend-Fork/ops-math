@@ -29,8 +29,6 @@
 namespace optiling {
 namespace topkV2 {
 
-static size_t sysWorkSpaceSize = 0;
-
 uint32_t ComputeTopkRadixMoreCoreTileData(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
                                           topkV2DataInfo::TopkComputeNowTileSizeInfo& computeNowTileSizeInfo)
 {
@@ -648,7 +646,7 @@ void GetTopkMergeMoreCoreFp32(gert::TilingContext* context, TopKV2TilingDataSimd
     size_t usrSize = static_cast<size_t>(unsortedDimNum) * alignInput * topkV2DataInfo::SORT_STRUCT_SIZE_FP32 *
                      topkV2DataInfo::CONST_TWO;
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    userWorkSpaceSize[0] = usrSize + sysWorkSpaceSize;
+    userWorkSpaceSize[0] = usrSize;
     context->SetTilingKey(topkV2DataInfo::TOPK_MERGE_SORT_MORE_CORE_TILING_KEY_FLOAT);
     context->SetBlockDim(coreNumNeed);
     context->SetLocalMemorySize(ubSizePlatForm);
@@ -712,7 +710,7 @@ void GetTopkMergeIntraCoreFp32(gert::TilingContext* context, TopKV2TilingDataSim
                               topkV2DataInfo::CONST_TWO;
     size_t usrSize = perCoreWorkspace * actualCoreNum;
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    userWorkSpaceSize[0] = usrSize + sysWorkSpaceSize;
+    userWorkSpaceSize[0] = usrSize;
     context->SetTilingKey(topkV2DataInfo::TOPK_MERGE_SORT_INTRA_CORE_TILING_KEY_FLOAT);
     context->SetBlockDim(actualCoreNum);
     context->SetLocalMemorySize(ubSizePlatForm);
@@ -954,7 +952,7 @@ void ComputeWorkSpace(gert::TilingContext* context, topkV2DataInfo::SortTileInfo
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
     size_t usrSize = excusiveBinsGmWkSize + globalHistGmWkSize + outIdxDbWK + sortOutIdxGMWK + histTileGmWk +
                      xB8GmWkSize + outValueDbWKSize;
-    userWorkSpaceSize[0] = usrSize + sysWorkSpaceSize;
+    userWorkSpaceSize[0] = usrSize;
     return;
 }
 
@@ -1973,7 +1971,8 @@ static ge::graphStatus ReadTopKAttributes(gert::TilingContext* context, TopKV2Ti
 }
 
 static size_t GetTopKWorkspaceSize(const topkV2DataInfo::TopkTileInfo& topkTileInfo, uint32_t modeType,
-                                   uint32_t isInInt32Range, int64_t outLastAxisNum, ge::DataType dataType)
+                                   uint32_t isInInt32Range, int64_t outLastAxisNum, ge::DataType dataType,
+                                   bool useSmallSizeMergeSort)
 {
     size_t usrSize = 0;
 
@@ -1984,7 +1983,7 @@ static size_t GetTopKWorkspaceSize(const topkV2DataInfo::TopkTileInfo& topkTileI
     // 提取公共变量：索引类型大小（根据数据范围选择 int32 或 int64）
     size_t indexTypeSize = isInInt32Range ? sizeof(int32_t) : sizeof(int64_t);
 
-    // 根据 modeType 计算 Workspace 大小
+    // 小规模归并和单块模板仅使用 UB，GM workspace 保持为 0。
     if (modeType == topkV2DataInfo::SINGLE_CORE_MODE) {
         usrSize = lastDimTileNum * topkV2DataInfo::BIN_NUM * unsortedDimParallel * indexTypeSize;
     } else if (modeType == topkV2DataInfo::MULT_CORE_OPTIM_MODE && isInInt32Range) {
@@ -1997,7 +1996,7 @@ static size_t GetTopKWorkspaceSize(const topkV2DataInfo::TopkTileInfo& topkTileI
         size_t tempSortIndexNeedSize = Ops::Base::CeilAlign(
             static_cast<uint64_t>(sizeof(int32_t) * xDtypeSizeFactor * outLastAxisNum), alginFactor);
         usrSize = tempSortResultNeedSize + tempSortIndexNeedSize;
-    } else {
+    } else if (!useSmallSizeMergeSort && modeType != topkV2DataInfo::SINGLE_BLOCK_MODE) {
         size_t dataSetCumSumHistNeedSize = topkV2DataInfo::BIN_NUM * indexTypeSize * unsortedDimParallel;
         size_t dataSetTileTopkNeedSize = Ops::Base::CeilAlign(
             static_cast<uint64_t>(lastDimTileNum * indexTypeSize * unsortedDimParallel), alginFactor);
@@ -2105,7 +2104,8 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
     const bool bf16InputSelectSupported = CanUseTopKBf16MediumInputSelect(
         dataType, indicesDType, lastAxisNum, unsortedDimNum, outLastAxisNum, topkTilingData.get_sortPolicy(),
         computeNowTileSizeInfo.isSort, computeNowTileSizeInfo.isLargest);
-    if (IsSmallSizeMergeSortMode(dataType, lastAxisNum) && !bf16InputSelectSupported) {
+    const bool useSmallSizeMergeSort = IsSmallSizeMergeSortMode(dataType, lastAxisNum) && !bf16InputSelectSupported;
+    if (useSmallSizeMergeSort) {
         TileModeSmallSizeOptim(context, topkTilingData, topkTileInfo, computeNowTileSizeInfo);
         dataTypeKey += topkV2DataInfo::MERGE_SORT_TILING_OFFSET;
     } else if (IsSingleBlockMode(context, topkTilingData, nowTileSize, computeNowTileSizeInfo)) {
@@ -2173,8 +2173,7 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         topkTileInfo.coreNumNeed);
 
     size_t usrSize = GetTopKWorkspaceSize(topkTileInfo, topkTilingData.get_modeType(), isInInt32Range, outLastAxisNum,
-                                          dataType);
-
+                                          dataType, useSmallSizeMergeSort);
     // sortWithIndex tiling&workspace计算流程，
     if (needSortWithIndex(topkTilingData, computeNowTileSizeInfo.isSort, dataType)) {
         OP_CHECK_IF(
@@ -2207,7 +2206,6 @@ ge::graphStatus TilingPrepareForTopKV2(gert::TilingParseContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, platInfo);
     platform_ascendc::PlatformAscendC ascendPlatform(platInfo);
     tilingCompileInfo->coreNum = ascendPlatform.GetCoreNumAiv();
-    sysWorkSpaceSize = 0;
     OP_CHECK_IF(tilingCompileInfo->coreNum <= 0,
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum",
                                                       std::to_string(tilingCompileInfo->coreNum).c_str(),
