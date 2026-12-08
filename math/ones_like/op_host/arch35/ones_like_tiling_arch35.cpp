@@ -50,7 +50,7 @@ ge::graphStatus OnesLikeTiling::SetTilingData()
         return ge::GRAPH_FAILED;
     }
     schMode = tiling->baseTiling.scheMode;
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(schMode, dType);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(schMode, dType, ONES_LIKE_TPL_EMPTY_NO);
     OP_LOGD(tilingContext->GetNodeName(), "[TilingData] : tilingKey=%lu", tilingKey);
     tilingContext->SetTilingKey(tilingKey);
     tilingContext->SetBlockDim(tiling->baseTiling.blockNum);
@@ -58,6 +58,32 @@ ge::graphStatus OnesLikeTiling::SetTilingData()
     size_t* currentWorkspace = tilingContext->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, currentWorkspace);
     currentWorkspace[0] = ASCEND_WORKSPACE;
+    return ge::GRAPH_SUCCESS;
+}
+
+static bool HasZeroDim(const gert::Shape& shape)
+{
+    for (size_t i = 0; i < shape.GetDimNum(); ++i) {
+        if (shape.GetDim(i) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// 空 Tensor 早返回：运行时 ElewiseTiling 合轴后拒绝 0 元素，不能落到 DoTiling，
+// 这里自出 tiling（blockDim=1，tilingKey 选空分支，kernel 侧直接返回）。
+ge::graphStatus OnesLikeTiling::HandleEmptyTensor() const
+{
+    OP_LOGD(tilingContext->GetNodeName(), "OnesLikeTiling: empty tensor, skip kernel computation.");
+    auto* emptyTilingData = tilingContext->GetTilingData<OnesLikeEmptyTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, emptyTilingData);
+    emptyTilingData->numel = 0;
+
+    tilingContext->SetBlockDim(1);
+    tilingContext->SetTilingKey(
+        GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0, ONES_LIKE_TPL_FP16, ONES_LIKE_TPL_EMPTY_YES));
+
     return ge::GRAPH_SUCCESS;
 }
 
@@ -124,6 +150,11 @@ ge::graphStatus OnesLikeTiling::RunTiling()
 {
     OP_LOGD(tilingContext->GetNodeName(), "OnesLikeTiling RunTiling enter.");
     ElewiseBaseTiling elewiseBaseTiling(tilingContext);
+    auto outputStorageShape = tilingContext->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputStorageShape);
+    if (HasZeroDim(Ops::Base::EnsureNotScalar(outputStorageShape->GetStorageShape()))) {
+        return HandleEmptyTensor();
+    }
     OP_CHECK_IF(CalcInputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get input dtype failed"),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(CalcOutputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get output dtype failed"),

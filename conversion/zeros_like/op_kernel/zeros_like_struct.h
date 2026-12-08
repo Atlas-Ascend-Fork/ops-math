@@ -26,6 +26,10 @@ struct ZerosLikeTilingData {
     EleBaseTilingData baseTiling;
 };
 
+struct ZerosLikeEmptyTilingData {
+    int64_t numel;
+};
+
 } // namespace ZerosLikeNs
 
 #endif // __OPS_ZEROS_LIKE_STRUCT_H__

@@ -232,3 +232,35 @@ TEST_F(ZerosLikeConversionTilingTest, test_tiling_float4_e2m1_001)
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
+
+static constexpr uint64_t ZEROS_LIKE_CONV_UT_EMPTY_TILING_KEY = 2;
+
+static optiling::ElewiseCompileInfo g_zerosLikeConvCompileInfo = {64, 262144};
+
+TEST_F(ZerosLikeConversionTilingTest, test_tiling_empty_1d)
+{
+    gert::StorageShape shape = {{0}, {0}};
+    gert::TilingContextPara tilingContextPara("ZerosLike",
+                                              {
+                                                  {shape, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {shape, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &g_zerosLikeConvCompileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, ZEROS_LIKE_CONV_UT_EMPTY_TILING_KEY, std::vector<size_t>{});
+}
+
+TEST_F(ZerosLikeConversionTilingTest, test_tiling_empty_middle_axis)
+{
+    gert::StorageShape shape = {{2, 0, 3}, {2, 0, 3}};
+    gert::TilingContextPara tilingContextPara("ZerosLike",
+                                              {
+                                                  {shape, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {shape, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              &g_zerosLikeConvCompileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, ZEROS_LIKE_CONV_UT_EMPTY_TILING_KEY, std::vector<size_t>{});
+}

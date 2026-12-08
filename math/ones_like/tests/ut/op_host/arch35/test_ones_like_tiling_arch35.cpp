@@ -134,3 +134,64 @@ TEST_F(OnesLikeTilingTest, test_tiling_int64_001)
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
+
+static constexpr uint64_t ONES_LIKE_UT_EMPTY_TILING_KEY = 514;
+
+static optiling::ElewiseCompileInfo g_onesLikeCompileInfo = {64, 262144};
+
+static gert::TilingContextPara MakeOnesLikeTilingPara(const gert::StorageShape& shape)
+{
+    return gert::TilingContextPara("OnesLike",
+                                   {
+                                       {shape, ge::DT_FLOAT, ge::FORMAT_ND},
+                                   },
+                                   {
+                                       {shape, ge::DT_FLOAT, ge::FORMAT_ND},
+                                   },
+                                   &g_onesLikeCompileInfo);
+}
+
+TEST_F(OnesLikeTilingTest, test_tiling_empty_1d)
+{
+    gert::StorageShape shape = {{0}, {0}};
+    ExecuteTestCase(MakeOnesLikeTilingPara(shape), ge::GRAPH_SUCCESS, ONES_LIKE_UT_EMPTY_TILING_KEY,
+                    std::vector<size_t>{});
+}
+
+TEST_F(OnesLikeTilingTest, test_tiling_empty_block_dim)
+{
+    gert::StorageShape shape = {{0, 128}, {0, 128}};
+    TilingInfo info;
+    EXPECT_TRUE(ExecuteTiling(MakeOnesLikeTilingPara(shape), info));
+    EXPECT_EQ(info.tilingKey, static_cast<int64_t>(ONES_LIKE_UT_EMPTY_TILING_KEY));
+    EXPECT_EQ(info.blockNum, 1U);
+    EXPECT_TRUE(info.workspaceSizes.empty());
+}
+
+TEST_F(OnesLikeTilingTest, test_tiling_forged_empty_output_success)
+{
+    optiling::ElewiseCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara("OnesLike",
+                                              {
+                                                  {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{0, 3}, {0, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, ONES_LIKE_UT_EMPTY_TILING_KEY, std::vector<size_t>{});
+}
+
+TEST_F(OnesLikeTilingTest, test_tiling_empty_insufficient_tiling_data_failed)
+{
+    gert::StorageShape shape = {{0}, {0}};
+    gert::TilingContextPara tilingContextPara("OnesLike",
+                                              {
+                                                  {shape, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {shape, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &g_onesLikeCompileInfo, 64, 262144, 0);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}

@@ -29,36 +29,49 @@
 
 #define ELEMENTWISE_TPL_SCH_MODE_0 0
 #define ELEMENTWISE_TPL_SCH_MODE_1 1
+#define ONES_LIKE_TPL_EMPTY_NO 0
+#define ONES_LIKE_TPL_EMPTY_YES 1 // 空 tensor
 
-ASCENDC_TPL_ARGS_DECL(OnesLike,
-                      ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0,
-                                            ELEMENTWISE_TPL_SCH_MODE_1),
-                      ASCENDC_TPL_DTYPE_DECL(dType, ONES_LIKE_TPL_FP16, ONES_LIKE_TPL_BF16, ONES_LIKE_TPL_FP32,
-                                             ONES_LIKE_TPL_INT32, ONES_LIKE_TPL_INT8, ONES_LIKE_TPL_BOOL,
-                                             ONES_LIKE_TPL_UINT8, ONES_LIKE_TPL_INT64));
+ASCENDC_TPL_ARGS_DECL(
+    OnesLike,
+    ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1),
+    ASCENDC_TPL_DTYPE_DECL(dType, ONES_LIKE_TPL_FP16, ONES_LIKE_TPL_BF16, ONES_LIKE_TPL_FP32, ONES_LIKE_TPL_INT32,
+                           ONES_LIKE_TPL_INT8, ONES_LIKE_TPL_BOOL, ONES_LIKE_TPL_UINT8, ONES_LIKE_TPL_INT64),
+    ASCENDC_TPL_UINT_DECL(isEmpty, 1, ASCENDC_TPL_UI_LIST, ONES_LIKE_TPL_EMPTY_NO, ONES_LIKE_TPL_EMPTY_YES));
 
 ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0,
                                                           ELEMENTWISE_TPL_SCH_MODE_1),
-                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_FP16)),
+                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_FP16),
+                                     ASCENDC_TPL_UINT_SEL(isEmpty, ASCENDC_TPL_UI_LIST, ONES_LIKE_TPL_EMPTY_NO)),
                 ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0,
                                                           ELEMENTWISE_TPL_SCH_MODE_1),
-                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_BF16)),
+                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_BF16),
+                                     ASCENDC_TPL_UINT_SEL(isEmpty, ASCENDC_TPL_UI_LIST, ONES_LIKE_TPL_EMPTY_NO)),
                 ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0,
                                                           ELEMENTWISE_TPL_SCH_MODE_1),
-                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_FP32)),
+                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_FP32),
+                                     ASCENDC_TPL_UINT_SEL(isEmpty, ASCENDC_TPL_UI_LIST, ONES_LIKE_TPL_EMPTY_NO)),
                 ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0,
                                                           ELEMENTWISE_TPL_SCH_MODE_1),
-                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_INT32)),
+                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_INT32),
+                                     ASCENDC_TPL_UINT_SEL(isEmpty, ASCENDC_TPL_UI_LIST, ONES_LIKE_TPL_EMPTY_NO)),
                 ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0,
                                                           ELEMENTWISE_TPL_SCH_MODE_1),
-                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_INT8)),
+                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_INT8),
+                                     ASCENDC_TPL_UINT_SEL(isEmpty, ASCENDC_TPL_UI_LIST, ONES_LIKE_TPL_EMPTY_NO)),
                 ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0,
                                                           ELEMENTWISE_TPL_SCH_MODE_1),
-                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_BOOL)),
+                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_BOOL),
+                                     ASCENDC_TPL_UINT_SEL(isEmpty, ASCENDC_TPL_UI_LIST, ONES_LIKE_TPL_EMPTY_NO)),
                 ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0,
                                                           ELEMENTWISE_TPL_SCH_MODE_1),
-                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_UINT8)),
+                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_UINT8),
+                                     ASCENDC_TPL_UINT_SEL(isEmpty, ASCENDC_TPL_UI_LIST, ONES_LIKE_TPL_EMPTY_NO)),
                 ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0,
                                                           ELEMENTWISE_TPL_SCH_MODE_1),
-                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_INT64)), );
+                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_INT64),
+                                     ASCENDC_TPL_UINT_SEL(isEmpty, ASCENDC_TPL_UI_LIST, ONES_LIKE_TPL_EMPTY_NO)),
+                ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0),
+                                     ASCENDC_TPL_DTYPE_SEL(dType, ONES_LIKE_TPL_FP16),
+                                     ASCENDC_TPL_UINT_SEL(isEmpty, ASCENDC_TPL_UI_LIST, ONES_LIKE_TPL_EMPTY_YES)));
 #endif

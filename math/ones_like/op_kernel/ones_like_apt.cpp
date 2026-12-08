@@ -22,20 +22,24 @@ using namespace AscendC;
 using namespace Ops::Base;
 using namespace OnesLikeNs;
 
-template <uint64_t schMode, uint64_t dType>
+template <uint64_t schMode, uint64_t dType, uint64_t userDef>
 __global__ __aicore__ void ones_like(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    REGISTER_TILING_DEFAULT(OnesLikeTilingData);
-    GET_TILING_DATA_WITH_STRUCT(OnesLikeTilingData, tilingData, tiling);
-    TPipe pipe;
-    if constexpr (std::is_same<DTYPE_X, bool>::value) {
-        ElementwiseSch<schMode, OnesLikeDAG<int8_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(y);
-        sch.Process();
+    REGISTER_NONE_TILING;
+    if constexpr (userDef == ONES_LIKE_TPL_EMPTY_YES) {
+        GET_TILING_DATA_WITH_STRUCT(OnesLikeEmptyTilingData, emptyTilingData, tiling);
     } else {
-        ElementwiseSch<schMode, OnesLikeDAG<DTYPE_X>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(y);
-        sch.Process();
+        GET_TILING_DATA_WITH_STRUCT(OnesLikeTilingData, tilingData, tiling);
+        TPipe pipe;
+        if constexpr (std::is_same<DTYPE_X, bool>::value) {
+            ElementwiseSch<schMode, OnesLikeDAG<int8_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
+            sch.Init(y);
+            sch.Process();
+        } else {
+            ElementwiseSch<schMode, OnesLikeDAG<DTYPE_X>::OpDag> sch(&(tilingData.baseTiling), &pipe);
+            sch.Init(y);
+            sch.Process();
+        }
     }
 }

@@ -65,6 +65,29 @@ ge::graphStatus ZerosLikeTiling::SetTilingData()
     return ge::GRAPH_SUCCESS;
 }
 
+static bool HasZeroDim(const gert::Shape& shape)
+{
+    for (size_t i = 0; i < shape.GetDimNum(); ++i) {
+        if (shape.GetDim(i) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+ge::graphStatus ZerosLikeTiling::HandleEmptyTensor() const
+{
+    OP_LOGD(tilingContext->GetNodeName(), "ZerosLikeTiling: empty tensor, skip kernel computation.");
+    auto* emptyTilingData = tilingContext->GetTilingData<ZerosLikeEmptyTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, emptyTilingData);
+    emptyTilingData->numel = 0;
+
+    tilingContext->SetBlockDim(1);
+    tilingContext->SetTilingKey(GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0, ZEROS_LIKE_USER_DEF_EMPTY));
+
+    return ge::GRAPH_SUCCESS;
+}
+
 ge::graphStatus ZerosLikeTiling::CheckShape()
 {
     OP_LOGD(tilingContext->GetNodeName(), "ZerosLikeTiling CheckShape enter.");
@@ -110,6 +133,11 @@ ge::graphStatus ZerosLikeTiling::RunTiling()
 {
     OP_LOGD(tilingContext->GetNodeName(), "ZerosLikeTiling RunTiling enter.");
     ElewiseBaseTiling elewiseBaseTiling(tilingContext);
+    auto outputStorageShape = tilingContext->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputStorageShape);
+    if (HasZeroDim(Ops::Base::EnsureNotScalar(outputStorageShape->GetStorageShape()))) {
+        return HandleEmptyTensor();
+    }
     OP_CHECK_IF(CalcOutputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get output dtype failed"),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"),

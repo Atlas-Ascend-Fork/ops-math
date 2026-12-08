@@ -26,6 +26,10 @@ struct OnesLikeTilingData {
     EleBaseTilingData baseTiling;
 };
 
+struct OnesLikeEmptyTilingData {
+    int64_t numel;
+};
+
 } // namespace OnesLikeNs
 
 #endif // __OPS_ONES_LIKE_STRUCT_H__
