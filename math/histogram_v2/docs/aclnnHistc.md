@@ -21,8 +21,6 @@
 - <term>Atlas训练系列产品</term>：支持
 <!-- end id6 -->
 
-> 说明：BFLOAT16数据类型仅在Ascend 950PR&950DT系列产品上支持。
-
 ## 功能说明
 
 计算张量直方图。
@@ -149,6 +147,10 @@ aclnnStatus aclnnHistc(
     </tr>
   </tbody>
   </table>
+
+  <!-- npu="950" id10 -->
+  说明：BFLOAT16数据类型仅在<term>Ascend 950PR&950DT系列产品</term>上支持。
+  <!-- end id10 -->
 
 - **返回值：**
 

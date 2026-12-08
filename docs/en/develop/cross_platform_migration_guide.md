@@ -407,7 +407,7 @@ Ascend 950 introduces the collective communication accelerator CCU1.0, which red
 
 In the second-phase API of the aclnn two-phase API, specify the collective communication type for the operator executor aclOpExecutor.
 
-Take the [MatmulAllReduce](https://gitcode.com/cann/ops-transformer/tree/master/mc2/matmul_all_reduce) operator migration adaptation as an example:
+Take the [MatmulAllReduce](https://gitcode.com/cann/ops-transformer/tree/9.3.0/mc2/matmul_all_reduce) operator migration adaptation as an example:
 Set the NnopbaseSetHcclServerType enumeration value. A2 uses NNOPBASE_HCCL_SERVER_AICPU, and 950 uses NNOPBASE_HCCL_SERVER_TYPE_CCU.
 
 ```cpp
@@ -431,7 +431,7 @@ aclnnStatus aclnnMatmulAllReduce(
 1. In the CalcParamFunc callback API used for resource computation and application, which involves auxiliary stream related information, distinguish the collective communication type of the auxiliary stream for the GE context.
 2. In the GenerateTask callback API used for setting custom tasks and parameter customization on the main/auxiliary streams, distinguish the two sets of GE KernelLaunch APIs, and call the creation and customization processes of AICPU communication or CCU communication respectively.
 
-For the task type of creating communication tasks on the static graph GE side, A2 uses aicpu kfc server + kfc_stream; 950 uses ccu server + ccu_stream. Involved code file: [matmul_all_reduce_gen_task.cpp](https://gitcode.com/cann/ops-transformer/blob/master/mc2/matmul_all_reduce/op_graph/matmul_all_reduce_gen_task.cpp)
+For the task type of creating communication tasks on the static graph GE side, A2 uses aicpu kfc server + kfc_stream; 950 uses ccu server + ccu_stream. Involved code file: [matmul_all_reduce_gen_task.cpp](https://gitcode.com/cann/ops-transformer/blob/9.3.0/mc2/matmul_all_reduce/op_graph/matmul_all_reduce_gen_task.cpp)
 
 ```CPP
 // ...
@@ -447,7 +447,7 @@ ge::Status MatmulAllReduceCalcParamFunc(gert::ExeResGenerationContext *context)
 // ...
 ```
 
-The static graph GenTask call APIs differ, and the processes differ. Involved code file: [matmul_all_reduce_gen_task.cpp](https://gitcode.com/cann/ops-transformer/blob/master/mc2/matmul_all_reduce/op_graph/matmul_all_reduce_gen_task.cpp)
+The static graph GenTask call APIs differ, and the processes differ. Involved code file: [matmul_all_reduce_gen_task.cpp](https://gitcode.com/cann/ops-transformer/blob/9.3.0/mc2/matmul_all_reduce/op_graph/matmul_all_reduce_gen_task.cpp)
 
 ```CPP
 // ...

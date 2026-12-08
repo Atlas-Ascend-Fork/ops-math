@@ -111,4 +111,4 @@
 
 | 调用方式     | 样例代码                                                     | 说明                                                         |
 | ------------ | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| aclnn API | - | 通过[aclnnRReluWithNoise](https://gitcode.com/cann/ops-nn/blob/master/activation/leaky_relu/docs/aclnnRReluWithNoise%26aclnnInplaceRReluWithNoise.md)接口方式调用RreluWithNoiseTrain算子。 |
+| aclnn API | - | 通过[aclnnRReluWithNoise](https://gitcode.com/cann/ops-nn/blob/9.3.0/activation/leaky_relu/docs/aclnnRReluWithNoise%26aclnnInplaceRReluWithNoise.md)接口方式调用RreluWithNoiseTrain算子。 |

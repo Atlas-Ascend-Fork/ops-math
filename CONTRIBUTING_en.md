@@ -78,7 +78,7 @@ ${op_class}                    # Operator category
 |------|------|---------|
 | Code deliverable | The operator kernel implementation and operator test files must be provided. | [fast_kernel_launch_example](examples/fast_kernel_launch_example/README_en.md) |
 | Documentation deliverable | The operator README document is mandatory, and other documents can be provided as needed. | [Documentation contribution guide](docs/CONTRIBUTING_DOCS.md) |
-| Precision requirement | Newly contributed operators must meet the precision standard. | [Open-source precision standard for ecosystem operators](https://gitcode.com/cann/opbase/blob/master/docs/zh/ops_precision_standard/mixed_tolerance_standard.md) |
+| Precision requirement | Newly contributed operators must meet the precision standard. | [Open-source precision standard for ecosystem operators](https://gitcode.com/cann/opbase/blob/9.3.0/docs/zh/ops_precision_standard/mixed_tolerance_standard.md) |
 
 **Compliance check:**
 

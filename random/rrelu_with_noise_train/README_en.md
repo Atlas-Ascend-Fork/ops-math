@@ -111,4 +111,4 @@
 
 | Invocation Type | Sample Code                                                 | Description                                                  |
 | --------------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
-| aclnn API       | -                                                           | Invoke the RreluWithNoiseTrain operator through the [aclnnRReluWithNoise](https://gitcode.com/cann/ops-nn/blob/master/activation/leaky_relu/docs/aclnnRReluWithNoise%26aclnnInplaceRReluWithNoise.md) interface. |
+| aclnn API       | -                                                           | Invoke the RreluWithNoiseTrain operator through the [aclnnRReluWithNoise](https://gitcode.com/cann/ops-nn/blob/9.3.0/activation/leaky_relu/docs/aclnnRReluWithNoise%26aclnnInplaceRReluWithNoise.md) interface. |
