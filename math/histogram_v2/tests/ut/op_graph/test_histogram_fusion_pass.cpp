@@ -341,3 +341,16 @@ TEST_F(HistogramFusionPassTest, rank0AutoRange)
     EXPECT_FALSE(HasNodeType(resultGraph, "ReduceMin"));
     EXPECT_FALSE(HasNodeType(resultGraph, "ReduceMax"));
 }
+
+// UNKNOWN_RANK({-2}) + min==max: GetDimNum() 对 {-2} 返回 0, 与真 rank-0 标量不可区分,
+// 若误走 rank0 捷径会把 x(运行期可能为空, shape size 0) 直连到 HistogramV2 的 min/max,
+// 触发 EZ0014。修复: 识别 {-2} 后建空 axes(noop_with_empty_axes=false) 的全维 ReduceMin/ReduceMax,
+// 运行期由 reduce 结果保证 min/max 单元素。
+TEST_F(HistogramFusionPassTest, unknownRankAutoRange)
+{
+    auto resultGraph = BuildHistogramGraphAndRunPass({-2}, 4, 0.0f, 0.0f, DT_INT32, DT_INT32);
+
+    EXPECT_EQ(CountNodeType(resultGraph, "HistogramV2"), 1);
+    EXPECT_TRUE(HasNodeType(resultGraph, "ReduceMin"));
+    EXPECT_TRUE(HasNodeType(resultGraph, "ReduceMax"));
+}
