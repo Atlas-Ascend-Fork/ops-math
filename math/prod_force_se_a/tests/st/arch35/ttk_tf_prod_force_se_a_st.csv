@@ -1,0 +1,4 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,attributes,input_data_ranges,is_enabled,remark,priority
+ProdForceSeA_L0_001,npu_device.npu_device.gen_npu_ops.prod_force_se_a,"((7,4,),(7,12,),(7,1,),(3,),)","('float32','float32','int32','int32',)","('ND','ND','ND','ND',)","{'n_a_sel':1,'n_r_sel':0,'natoms':[1,1,1]}","((-0.01,0.01,),(-1,0.01,),(-1,0,),(1,1,),)",True,n_a_sel_only,0
+ProdForceSeA_L0_002,npu_device.npu_device.gen_npu_ops.prod_force_se_a,"((3,24,),(3,72,),(3,6,),(4,),)","('float32','float32','int32','int32',)","('ND','ND','ND','ND',)","{'n_a_sel':2,'n_r_sel':1,'natoms':[2,2,2,2]}","((-0.01,0.01,),(-1,0.01,),(-1,1,),(2,2,),)",True,two_a_one_r,0
+ProdForceSeA_L0_003,npu_device.npu_device.gen_npu_ops.prod_force_se_a,"((5,8,),(5,24,),(5,2,),(3,),)","('float32','float32','int32','int32',)","('ND','ND','ND','ND',)","{'n_a_sel':1,'n_r_sel':1,'natoms':[1,1,1]}","((-0.01,0.01,),(-1,0.01,),(-1,0,),(1,1,),)",True,mixed_neighbors,0
