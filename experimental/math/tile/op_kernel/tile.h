@@ -154,7 +154,7 @@ __aicore__ inline void BuildInnerRow(LocalTensor<T>& outBuf, const LocalTensor<T
     } else {
         bool packed = false;
         if constexpr (sizeof(T) == 2) {
-            if ((innerDim % 2) == 0) {
+            if ((innerDim % 2) == 0 && innerDim <= 12) {
                 packed = true;
                 auto inU32 = inData.template ReinterpretCast<uint32_t>();
                 auto outU32 = outBuf.template ReinterpretCast<uint32_t>();
@@ -207,7 +207,7 @@ __aicore__ inline void BuildInnerRow(LocalTensor<T>& outBuf, const LocalTensor<T
                 }
             }
         } else if constexpr (sizeof(T) == 1) {
-            if ((innerDim % 4) == 0 && innerDim >= 4) {
+            if ((innerDim % 4) == 0 && innerDim >= 4 && innerDim <= 12) {
                 packed = true;
                 auto inU32 = inData.template ReinterpretCast<uint32_t>();
                 auto outU32 = outBuf.template ReinterpretCast<uint32_t>();
@@ -237,7 +237,7 @@ __aicore__ inline void BuildInnerRow(LocalTensor<T>& outBuf, const LocalTensor<T
                     }
                     d += qD;
                 }
-            } else if ((innerDim % 2) == 0) {
+            } else if ((innerDim % 2) == 0 && innerDim <= 12) {
                 packed = true;
                 auto inU16 = inData.template ReinterpretCast<uint16_t>();
                 auto outU16 = outBuf.template ReinterpretCast<uint16_t>();
