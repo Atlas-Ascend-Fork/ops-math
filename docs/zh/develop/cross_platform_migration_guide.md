@@ -23,8 +23,8 @@
 <table>
   <tr>
     <th colspan="2" style="width: 25%;">规格项</th>
-    <th style="width:37.5%;">Atlas A2（以 Ascend910B2 为例）</th>
-    <th style="width:37.5%;">Ascend 950（以 Ascend950PR Server 档为例）</th>
+    <th style="width:37.5%;">Atlas A2（以Ascend910B2为例）</th>
+    <th style="width:37.5%;">Ascend 950（以Ascend950PR Server档为例）</th>
   </tr>
   <tr>
     <td rowspan="4">AICore</td>
@@ -69,7 +69,7 @@
 > 注：
 >
 > - FP16总算力 = Cube + Vector：Ascend910B2约376.0 TFLOPS（Cube约353.9 TFLOPS、Vector约22.1 TFLOPS，总算力按未舍入值相加）；Ascend950PR Server档486 TFLOPS（432+54），950规格详见《昇腾950 NPU架构白皮书》表3-1。Ascend910B2理论峰值按1.8GHz计算：Cube为`16×16×16×24×1.8×2/1000`，Vector FP16为`128×48×1.8×2/1000`，单位均为TFLOPS，每次乘加按2次运算计。
-> - Ascend950PR PCIE档：Cube 28核/Vector 56核、Memory 112GB @ 1.4TB/s、Cube BF16 378T、FP8族 756T、MXFP4 1513T、Vector 47T；Ascend950DT：Cube 36/32/28核三档、Memory 144/96GB @ 4TB/s，详见白皮书表3-1。
+> - Ascend950PR PCIE档：Cube 28核/Vector 56核、Memory 112GB @ 1.4TB/s、Cube BF16 378T、FP8族756T、MXFP4 1513T、Vector 47T；Ascend950DT：Cube 36/32/28核三档、Memory 144/96GB @ 4TB/s，详见白皮书表3-1。
 > - INT8/TF32算力在白皮书表3-1中单独列出，此处未展开；Cube与Vector算力分别列示。
 > - 上表为典型SKU示例；算子代码中核数与Buffer容量应通过 `PlatformAscendC` 接口（`GetCoreNumAic`/`GetCoreNumAiv`/`GetCoreMemSize`）运行时获取，避免硬编码。
 
@@ -391,7 +391,7 @@ __aicore__ inline void CrossCoreWaitFlag(uint16_t flagId)
 - `CrossCoreSetFlag`：当前核（或线程）在完成某个阶段的数据处理后，主动设置指定的flag信号，告知依赖方（一般是其它核或下游流水线阶段）本阶段已完成，可以继续执行后续流程。
 - `CrossCoreWaitFlag`：当前核（或线程）需等待某个flag信号被设置（即依赖的数据或事件完成），检测flag后才会继续向下执行。
 
-这套信号量的本质是保证多线程/多流水阶段间一致的同步序列，防止因资源未就绪或依赖没完成而发生数据竞争或死锁等硬件异常。关于CrossCoreSetFlag与CrossCoreWaitFlag核间同步接口的详解请参考[《Ascend C API》](https://www.hiascend.com/document/redirect/CannCommunityAscendCApi)。
+这套信号量的本质是保证多线程/多流水阶段间一致的同步序列，防止因资源未就绪或依赖没完成而发生数据竞争或死锁等硬件异常。关于CrossCoreSetFlag与CrossCoreWaitFlag核间同步接口的详解请参考《[Ascend C API](https://www.hiascend.com/document/redirect/CannCommunityAscendCApi)》。
 
 在Ascend 950上`CrossCoreWaitFlag`和`CrossCoreSetFlag`数量必须严格匹配，且建议在同一同步语义域内按“先生产后消费”的顺序成对设计。Atlas A2上算子与算子间若存在多余`CrossCoreSetFlag`信号量，HWTS会进行特殊处理清零计数器，Ascend 950系列为减少硬件开销，不再依赖该类兜底机制，要求单算子内核间同步信号量一一匹配，否则会出现必现卡死。
 

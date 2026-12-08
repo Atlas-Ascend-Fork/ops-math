@@ -365,7 +365,7 @@ __global__ __aicore__ void add_example(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR 
 
 如需查看详细实现，请参考[add_example.h](../../../examples/add_example/op_kernel/add_example.h)。
 
-```C++
+```c++
 // 2、定义Kernel类
 template <typename T>
 class AddExample

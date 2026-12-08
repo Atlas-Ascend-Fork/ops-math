@@ -139,7 +139,7 @@ Compute函数实现与AI CPU算子注册
 
 如需查看详细实现，请参考[add_example_aicpu.cpp](../../../scripts/opgen/template/add_example_aicpu/op_kernel_aicpu/add_example_aicpu.cpp)。
 
-```C++
+```c++
 // 2、Compute函数实现
 #include "add_example_aicpu.h"
 

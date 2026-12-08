@@ -94,7 +94,7 @@
     <td>×</td>
     <td>√</td>
     <td>AI CORE</td>
-    <td>uint16→float16 类型转换并按 pixel 归一化（HDRnet 白电平缩放），公式 y = SaturateCast_FP16(float32(x) × (1/pixel))。</td>
+    <td>uint16→float16类型转换并按pixel归一化（HDRnet白电平缩放），公式y = SaturateCast_FP16(float32(x) × (1/pixel))。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -434,7 +434,7 @@
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>统计一维或二维整数输入中各个 bin 的出现次数或权重和。</td>
+    <td>统计一维或二维整数输入中各个bin的出现次数或权重和。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -694,7 +694,7 @@
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>计算Dawson积分 F(x) = exp(-x^2) * integral_0^x exp(t^2) dt。</td>
+    <td>计算Dawson积分F(x) = exp(-x^2) * integral_0^x exp(t^2) dt。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -974,7 +974,7 @@
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>获取一个或多个输入 tensor 的 shape 信息，按输入顺序将各维度的尺寸值拼接为一维 int32 tensor 输出。</td>
+    <td>获取一个或多个输入tensor的shape信息，按输入顺序将各维度的尺寸值拼接为一维int32 tensor输出。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1924,7 +1924,7 @@
     <td>√</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>沿指定维度从每行的有效区间内选取 k 个极值，支持返回值、索引或两者。</td>
+    <td>沿指定维度从每行的有效区间内选取k个极值，支持返回值、索引或两者。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -4144,7 +4144,7 @@
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>创建一个临时变量张量。TemporaryVariable 使用完毕后，需将变量张量的引用传递给配对的 DestroyTemporaryVariable 算子进行销毁。根据shape和dtype属性推导输出张量y的形状和数据类型：输出形状与shape属性一致，输出数据类型与dtype属性一致。</td>
+    <td>创建一个临时变量张量。TemporaryVariable使用完毕后，需将变量张量的引用传递给配对的DestroyTemporaryVariable算子进行销毁。根据shape和dtype属性推导输出张量y的形状和数据类型：输出形状与shape属性一致，输出数据类型与dtype属性一致。</td>
   </tr>
   <tr>
     <td>ge</td>
