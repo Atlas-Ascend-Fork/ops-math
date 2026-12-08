@@ -91,4 +91,4 @@ None
 
 | Invocation Method | Invocation Sample                                                                   | Description                                                             |
 |--------------|------------------------------------------------------------------------|----------------------------------------------------------------|
-| aclnn invocation | [test_acl_rfft1_d](./examples/test_acl_rfft1d.cpp) | Invokes the Rfft1D operator through the [aclRfft1D](./docs/aclRfft1D_en.md) API.    |
+| aclnn invocation | [test_aclnn_rfft1_d](./examples/test_aclnn_rfft1_d.cpp) | Invokes the Rfft1D operator through the [aclRfft1D](./docs/aclRfft1D_en.md) API.    |
