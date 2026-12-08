@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file test_strided_slice_infershape.cpp
+ * \file test_top_k_v2_infershape.cpp
  * \brief
  */
 
@@ -23,25 +23,28 @@ using namespace std;
 
 namespace {
 
-gert::InfershapeContextPara MakeTopKV2Case(int32_t k, int64_t dim = -1)
+gert::InfershapeContextPara MakeTopKV2Case(int32_t k, int64_t dim = -1,
+                                           const gert::StorageShape& inputShape = {{2, 32}, {2, 32}},
+                                           bool hasKData = true)
 {
     static int32_t kValue;
     kValue = k;
-    return gert::InfershapeContextPara("TopKV2",
-                                       {
-                                           {{{2, 32}, {2, 32}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                           {{{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND, true, &kValue},
-                                       },
-                                       {
-                                           {{{2, 32}, {2, 32}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                           {{{2, 32}, {2, 32}}, ge::DT_INT64, ge::FORMAT_ND},
-                                       },
-                                       {
-                                           {"sorted", Ops::Math::AnyValue::CreateFrom<bool>(true)},
-                                           {"dim", Ops::Math::AnyValue::CreateFrom<int64_t>(dim)},
-                                           {"largest", Ops::Math::AnyValue::CreateFrom<bool>(true)},
-                                           {"indices_dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(9)},
-                                       });
+    return gert::InfershapeContextPara(
+        "TopKV2",
+        {
+            {inputShape, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND, true, hasKData ? &kValue : nullptr},
+        },
+        {
+            {{{2, 32}, {2, 32}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2, 32}, {2, 32}}, ge::DT_INT64, ge::FORMAT_ND},
+        },
+        {
+            {"sorted", Ops::Math::AnyValue::CreateFrom<bool>(true)},
+            {"dim", Ops::Math::AnyValue::CreateFrom<int64_t>(dim)},
+            {"largest", Ops::Math::AnyValue::CreateFrom<bool>(true)},
+            {"indices_dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(9)},
+        });
 }
 
 } // namespace
@@ -55,7 +58,7 @@ protected:
 
 TEST_F(TopKV2InferShape, top_k_v2_infershape_test1)
 {
-    vector<int64_t> k = {8};
+    vector<int32_t> k = {8};
 
     gert::InfershapeContextPara infershapeContextPara(
         "TopKV2",
@@ -74,7 +77,7 @@ TEST_F(TopKV2InferShape, top_k_v2_infershape_test1)
             {"largest", Ops::Math::AnyValue::CreateFrom<bool>(true)},
             {"indices_dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(9)},
         });
-    std::vector<std::vector<int64_t>> expectOutputShape = {{10, 8}};
+    std::vector<std::vector<int64_t>> expectOutputShape = {{10, 8}, {10, 8}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
@@ -171,4 +174,47 @@ TEST_F(TopKV2InferShape, validation_dim_below_negative_rank_is_rejected)
     auto infershapeContextPara = MakeTopKV2Case(1, -3);
     std::cout << "validation_case dim=-3 expected=GRAPH_FAILED" << std::endl;
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(TopKV2InferShape, unknown_rank_with_positive_axis_is_preserved)
+{
+    auto context = MakeTopKV2Case(8, 1, {{-2}, {-2}});
+    ExecuteTestCase(context, ge::GRAPH_SUCCESS, {{-2}, {-2}});
+}
+
+TEST_F(TopKV2InferShape, unknown_rank_with_last_axis_is_preserved)
+{
+    auto context = MakeTopKV2Case(8, -1, {{-2}, {-2}});
+    ExecuteTestCase(context, ge::GRAPH_SUCCESS, {{-2}, {-2}});
+}
+
+TEST_F(TopKV2InferShape, unknown_rank_without_k_data_is_preserved)
+{
+    auto context = MakeTopKV2Case(8, -1, {{-2}, {-2}}, false);
+    ExecuteTestCase(context, ge::GRAPH_SUCCESS, {{-2}, {-2}});
+}
+
+TEST_F(TopKV2InferShape, unknown_rank_with_negative_k_is_rejected)
+{
+    auto context = MakeTopKV2Case(-1, -1, {{-2}, {-2}});
+    ExecuteTestCase(context, ge::GRAPH_FAILED);
+}
+
+TEST_F(TopKV2InferShape, unknown_rank_with_invalid_k_dtype_is_rejected)
+{
+    auto context = MakeTopKV2Case(0, -1, {{-2}, {-2}}, false);
+    context.inputTensorDesc_[1].dtype_ = ge::DT_FLOAT;
+    ExecuteTestCase(context, ge::GRAPH_FAILED);
+}
+
+TEST_F(TopKV2InferShape, constant_k_replaces_unknown_axis_dimension)
+{
+    auto context = MakeTopKV2Case(8, -1, {{2, -1}, {2, -1}});
+    ExecuteTestCase(context, ge::GRAPH_SUCCESS, {{2, 8}, {2, 8}});
+}
+
+TEST_F(TopKV2InferShape, constant_k_preserves_unknown_non_axis_dimension)
+{
+    auto context = MakeTopKV2Case(8, -1, {{-1, -1}, {-1, -1}});
+    ExecuteTestCase(context, ge::GRAPH_SUCCESS, {{-1, 8}, {-1, 8}});
 }

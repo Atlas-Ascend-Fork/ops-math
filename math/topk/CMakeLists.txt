@@ -8,4 +8,4 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-add_all_modules_sources(OPTYPE topk ACLNNTYPE aclnn_exclude HOSTCPU TRUE)
+add_all_modules_sources(OPTYPE topk ACLNNTYPE aclnn_exclude HOSTCPU TRUE DEPENDENCIES rank mul minimum slice equal if transpose)

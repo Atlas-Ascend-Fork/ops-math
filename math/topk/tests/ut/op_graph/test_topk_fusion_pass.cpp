@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -235,9 +236,7 @@ protected:
         return count;
     }
 
-    // Collect the int64 const values of the perm input (input 1) of every Transpose node.
-    // The regbase operator information library only registers the two-input Transpose
-    // (x + perm const input), so each inserted Transpose must carry an int64 const perm.
+    // Collect constant perm values for known-rank Transpose nodes.
     static std::vector<std::vector<int64_t>> CollectTransposePermValues(const GraphPtr& graph)
     {
         std::vector<std::vector<int64_t>> perms;
@@ -3359,6 +3358,76 @@ TEST_F(TopKFusionPassTest, unknownRankDimOutOfRangeAborts)
     EXPECT_EQ(CountNodeType(graph, "TopK"), 1);
     EXPECT_EQ(CountNodeType(graph, "TransposeD"), 0);
     EXPECT_EQ(CountNodeType(graph, "TopKD"), 0);
+}
+
+TEST_F(TopKFusionPassTest, unknownRankTopKV2UsesRuntimePermutationAndFixesIndices)
+{
+    const std::vector<int64_t> dims{-2};
+    const std::vector<int64_t> kShape{1};
+    const TensorDesc xDesc(Shape(dims), FORMAT_ND, DT_FLOAT);
+    struct Case {
+        int64_t dim;
+        DataType indicesType;
+        bool constK;
+    };
+    for (const char* soc : {"Ascend950", "MC62CM12A"}) {
+        SetPlatformInfo(soc);
+        for (const Case& test : {Case{1, DT_INT64, true}, Case{-2, DT_INT32, false}, Case{0, DT_INT32, true},
+                                 Case{-1, DT_INT64, true}, Case{-1, DT_INT32, false}}) {
+            SCOPED_TRACE(testing::Message() << soc << " dim=" << test.dim << " indicesType=" << test.indicesType);
+            auto builder = es::EsGraphBuilder("unknown_rank_topkv2");
+            auto x = builder.CreateInput(kInputXIdx, "x", DT_FLOAT, FORMAT_ND, dims);
+            auto k = test.constK ? builder.CreateConst(std::vector<int32_t>{2}, kShape) :
+                                   builder.CreateInput(kInputKIdx, "k", DT_INT32, FORMAT_ND, kShape);
+            auto output = BuildTopKV2SourceNode(builder, x, k, test.dim);
+            ASSERT_NE(output.values.GetProducer(), nullptr);
+            auto node = *output.values.GetProducer();
+            ASSERT_EQ(node.UpdateInputDesc(kInputXIdx, xDesc), GRAPH_SUCCESS);
+            ASSERT_EQ(node.UpdateInputDesc(kInputKIdx, TensorDesc(Shape(kShape), FORMAT_ND, DT_INT32)), GRAPH_SUCCESS);
+            ASSERT_EQ(node.UpdateOutputDesc(kOutputValuesIdx, xDesc), GRAPH_SUCCESS);
+            ASSERT_EQ(node.UpdateOutputDesc(kOutputIndicesIdx, TensorDesc(Shape(dims), FORMAT_ND, test.indicesType)),
+                      GRAPH_SUCCESS);
+            GraphPtr graph = builder.BuildAndReset({output.values, output.indices});
+            ASSERT_NE(graph, nullptr);
+            const bool needsTranspose = test.dim != -1;
+            const bool needsRewrite = needsTranspose || test.indicesType == DT_INT64;
+            EXPECT_EQ(RunPass(graph), needsRewrite ? GRAPH_SUCCESS : GRAPH_NOT_CHANGED);
+            const bool usesIf = test.dim >= 0;
+            const size_t topkCount = usesIf ? 2 : 1;
+            EXPECT_EQ(CountNodeType(graph, "If"), usesIf ? 1 : 0);
+            EXPECT_EQ(CountNodeType(graph, "TopKV2"), topkCount);
+            EXPECT_EQ(CountNodeType(graph, "Transpose"), needsTranspose ? 3 : 0);
+            std::set<std::string> permProducers;
+            for (auto trans : graph->GetAllNodes()) {
+                AscendString type;
+                ASSERT_EQ(trans.GetType(type), GRAPH_SUCCESS);
+                if (type != "Transpose") {
+                    continue;
+                }
+                auto perm = trans.GetInDataNodesAndPortIndexs(1);
+                ASSERT_NE(perm.first, nullptr);
+                AscendString name;
+                ASSERT_EQ(perm.first->GetType(type), GRAPH_SUCCESS);
+                EXPECT_EQ(type, "Slice");
+                ASSERT_EQ(perm.first->GetName(name), GRAPH_SUCCESS);
+                ASSERT_NE(name.GetString(), nullptr);
+                permProducers.insert(name.GetString());
+            }
+            EXPECT_EQ(permProducers.size(), needsTranspose ? 1U : 0U);
+            EXPECT_EQ(CollectNodeTypeOutputDtypes(graph, "TopKV2", kOutputIndicesIdx),
+                      std::vector<DataType>(topkCount, test.indicesType));
+            EXPECT_EQ(CollectNodeTypeAttr(graph, "TopKV2", "dim"), std::vector<int64_t>(topkCount, -1));
+            if (needsRewrite) {
+                EXPECT_EQ(CollectNodeTypeAttr(graph, "TopKV2", "indices_dtype"),
+                          std::vector<int64_t>(topkCount, static_cast<int64_t>(test.indicesType)));
+            }
+            EXPECT_EQ(CollectNodeTypeOutputShapes(graph, "TopKV2", kOutputValuesIdx),
+                      std::vector<std::vector<int64_t>>(topkCount, dims));
+            EXPECT_EQ(CollectNodeTypeOutputShapes(graph, "TopKV2", kOutputIndicesIdx),
+                      std::vector<std::vector<int64_t>>(topkCount, dims));
+            EXPECT_EQ(RunPass(graph), GRAPH_NOT_CHANGED);
+        }
+    }
 }
 
 // Test 39: output-side transposes are only inserted for consumed outputs

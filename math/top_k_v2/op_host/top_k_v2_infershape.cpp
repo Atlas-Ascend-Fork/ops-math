@@ -35,7 +35,8 @@ static graphStatus InferShapeForTopKCommon(gert::InferShapeContext* context, int
     }
     int64_t sorted_axis = dim_size - 1;
 
-    if (dim != nullptr) {
+    const bool unknownRank = Ops::Base::IsUnknownRank(*input_x_shape);
+    if (!unknownRank && dim != nullptr) {
         sorted_axis = *dim;
         if (sorted_axis < 0) {
             sorted_axis += dim_size;
@@ -54,6 +55,16 @@ static graphStatus InferShapeForTopKCommon(gert::InferShapeContext* context, int
                                               "The value of k must be non-negative.");
         return GRAPH_FAILED;
     }
+    gert::Shape* output_values_shape = context->GetOutputShape(OUTPUT_VALUES_INDEX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, output_values_shape);
+    gert::Shape* output_indices_shape = context->GetOutputShape(OUTPUT_INDICES_INDEX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, output_indices_shape);
+    if (unknownRank) {
+        *output_values_shape = *input_x_shape;
+        *output_indices_shape = *input_x_shape;
+        return GRAPH_SUCCESS;
+    }
+
     const int64_t axis_size = input_x_shape->GetDim(static_cast<size_t>(sorted_axis));
     if (axis_size >= 0 && k > axis_size) {
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
@@ -62,11 +73,6 @@ static graphStatus InferShapeForTopKCommon(gert::InferShapeContext* context, int
                 .c_str());
         return GRAPH_FAILED;
     }
-
-    gert::Shape* output_values_shape = context->GetOutputShape(OUTPUT_VALUES_INDEX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, output_values_shape);
-    gert::Shape* output_indices_shape = context->GetOutputShape(OUTPUT_INDICES_INDEX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, output_indices_shape);
 
     output_values_shape->SetDimNum(dim_size);
     output_indices_shape->SetDimNum(dim_size);
