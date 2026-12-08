@@ -249,7 +249,7 @@ ge::graphStatus HistogramV2SimtTiling::Init()
 
 void HistogramV2SimtTiling::SelectSchId()
 {
-    // 确定性 FP32 的 UB 清零按窗口串行执行；每核桶数超过 UB 容量时改用 GM 原子累加，避免窗口数继续放大。
+    // 仅确定性 FP32 输出需要在 UB 中一次清零本核负责的桶；每核桶数超过 UB 可容纳的元素数时，改用 GM 原子累加。
     const bool clearFitsUb = !isFp32Output_ || !isDeterministic_ || Ops::Base::CeilDiv(bins_, coreNum_) <= ubNumCanUse_;
     if (bins_ < ubNumCanUse_) {
         schId_ = TPL_SCH_ID_UB_FULL;
