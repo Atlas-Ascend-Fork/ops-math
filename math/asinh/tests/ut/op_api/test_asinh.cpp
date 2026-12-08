@@ -38,8 +38,8 @@ TEST_F(l2_asinh_test, ascend910B2_asinh_dtype_all)
     for (auto dtype1 : INPUT_VALID_DTYPE_LIST) {
         auto self_tensor_desc = TensorDesc({3, 5}, dtype1, ACL_FORMAT_ND).ValueRange(-2, 2);
         for (auto dtype2 : OUTPUT__VALID_DTYPE_LIST) {
-            if ((dtype1 == ACL_COMPLEX64 || dtype1 == ACL_COMPLEX128) &&
-                (dtype2 != ACL_COMPLEX64 || dtype2 != ACL_COMPLEX128)) {
+            // The regular Asinh API requires floating/complex input and output dtypes to match.
+            if ((dtype1 == ACL_COMPLEX64 || dtype1 == ACL_COMPLEX128) && dtype2 != dtype1) {
                 continue;
             }
 
@@ -50,6 +50,19 @@ TEST_F(l2_asinh_test, ascend910B2_asinh_dtype_all)
             EXPECT_EQ(aclRet, ACL_SUCCESS);
         }
     }
+}
+
+TEST_F(l2_asinh_test, asinh_complex_output_dtype_mismatch)
+{
+    auto checkMismatch = [](aclDataType inputDtype, aclDataType outputDtype) {
+        auto input = TensorDesc({3, 5}, inputDtype, ACL_FORMAT_ND);
+        auto output = TensorDesc({3, 5}, outputDtype, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnAsinh, INPUT(input), OUTPUT(output));
+        uint64_t workspaceSize = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+    };
+    checkMismatch(ACL_COMPLEX64, ACL_COMPLEX128);
+    checkMismatch(ACL_COMPLEX128, ACL_COMPLEX64);
 }
 
 TEST_F(l2_asinh_test, asinh_different_shape)

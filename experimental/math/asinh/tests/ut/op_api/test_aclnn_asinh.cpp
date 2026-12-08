@@ -38,8 +38,10 @@ TEST_F(l2_asinh_test, ascend910B2_asinh_dtype_all)
     for (auto dtype1 : INPUT_VALID_DTYPE_LIST) {
         auto self_tensor_desc = TensorDesc({3, 5}, dtype1, ACL_FORMAT_ND).ValueRange(-2, 2);
         for (auto dtype2 : OUTPUT__VALID_DTYPE_LIST) {
+            // The experimental API casts the Asinh result to the requested output dtype;
+            // keep both supported complex output precisions in this path.
             if ((dtype1 == ACL_COMPLEX64 || dtype1 == ACL_COMPLEX128) &&
-                (dtype2 != ACL_COMPLEX64 || dtype2 != ACL_COMPLEX128)) {
+                (dtype2 != ACL_COMPLEX64 && dtype2 != ACL_COMPLEX128)) {
                 continue;
             }
 
