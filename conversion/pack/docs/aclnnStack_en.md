@@ -153,14 +153,17 @@ aclnnStatus aclnnStack(
     </tr></thead>
   <tbody>
     <tr>
-      <td>ACLNN_ERR_INNER_NULLPTR</td>
-      <td>561103</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
       <td>tensors or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>The data type of the tensor in the tensors list or out is not within the supported range.</td>
+    </tr>
+    <tr>
+      <td>tensors is an empty tensor list.</td>
     </tr>
     <tr>
       <td>The data type of the tensor in the tensors list cannot be deduced.</td>

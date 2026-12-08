@@ -159,6 +159,11 @@ static aclnnStatus CheckParams(const aclTensorList* tensors, int64_t* realDim, c
     if (!CheckNotNull(tensors, out)) {
         return ACLNN_ERR_PARAM_NULLPTR;
     }
+    // 空列表无成员可供类型推导与形状校验, 须在首成员访问前拒绝
+    if (tensors->Size() == 0) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The input tensor list should not be empty.");
+        return ACLNN_ERR_PARAM_INVALID;
+    }
     CHECK_RET(CheckDtypeValid(tensors, out), ACLNN_ERR_PARAM_INVALID);
     CHECK_RET(CheckPromoteType(tensors, out), ACLNN_ERR_PARAM_INVALID);
     CHECK_RET(CheckShape(tensors, realDim), ACLNN_ERR_PARAM_INVALID);

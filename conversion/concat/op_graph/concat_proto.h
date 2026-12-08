@@ -40,7 +40,7 @@ namespace ge {
 
 * @attention Constraints:
 * @li "x" is a list of at least 2 "tensor" objects of the same type.
-* @li "concat_dim" is in the range [-len(x.shape), len(x.shape)] . \n
+* @li "concat_dim" is in the range [-len(x.shape), len(x.shape)), where len(x.shape) is the rank of an input tensor.\n
 
 * @par Third-party framework compatibility
 * Compatible with the TensorFlow operator Concat. \n

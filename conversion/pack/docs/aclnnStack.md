@@ -151,14 +151,17 @@ aclnnStatus aclnnStack(
     </tr></thead>
   <tbody>
     <tr>
-      <td>ACLNN_ERR_INNER_NULLPTR</td>
-      <td>561103</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
       <td>传入的tensors或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>tensors列表中的tensor或out的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>tensors为空列表。</td>
     </tr>
     <tr>
       <td>tensors列表中的tensor无法做数据类型推导。</td>

@@ -39,7 +39,7 @@ namespace ge {
 
 * @attention Constraints:
 * @li "x" is a list of at least 2 "tensor" objects of the same type.
-* @li "concat_dim" is in the range [-len(x.shape), len(x.shape)] . \n
+* @li "concat_dim" is in the range [-len(x.shape), len(x.shape)), where len(x.shape) is the rank of an input tensor.\n
 
 * @par Third-party framework compatibility
 * Compatible with the TensorFlow operator Concat.
@@ -47,11 +47,13 @@ namespace ge {
 * Warning: THIS FUNCTION IS DEPRECATED. Please use Concat instead.
 */
 REG_OP(ConcatD)
-    .DYNAMIC_INPUT(x, TensorType({DT_BF16, DT_FLOAT, DT_FLOAT16, DT_INT8, DT_INT16, DT_BOOL, DT_INT32, DT_INT64,
-                                  DT_UINT8, DT_UINT16, DT_UINT32, DT_UINT64, DT_DOUBLE, DT_COMPLEX64, DT_FLOAT8_E4M3FN,
+    .DYNAMIC_INPUT(x, TensorType({DT_BF16,        DT_FLOAT,    DT_FLOAT16,     DT_INT8,        DT_INT16,
+                                  DT_BOOL,        DT_INT32,    DT_INT64,       DT_UINT8,       DT_UINT16,
+                                  DT_UINT32,      DT_UINT64,   DT_DOUBLE,      DT_COMPLEX64,   DT_FLOAT8_E4M3FN,
                                   DT_FLOAT8_E5M2, DT_HIFLOAT8, DT_FLOAT8_E8M0, DT_FLOAT4_E1M2, DT_FLOAT4_E2M1}))
-    .OUTPUT(y, TensorType({DT_BF16, DT_FLOAT, DT_FLOAT16, DT_INT8, DT_INT16, DT_BOOL, DT_INT32, DT_INT64,
-                           DT_UINT8, DT_UINT16, DT_UINT32, DT_UINT64, DT_DOUBLE, DT_COMPLEX64, DT_FLOAT8_E4M3FN,
+    .OUTPUT(y, TensorType({DT_BF16,        DT_FLOAT,    DT_FLOAT16,     DT_INT8,        DT_INT16,
+                           DT_BOOL,        DT_INT32,    DT_INT64,       DT_UINT8,       DT_UINT16,
+                           DT_UINT32,      DT_UINT64,   DT_DOUBLE,      DT_COMPLEX64,   DT_FLOAT8_E4M3FN,
                            DT_FLOAT8_E5M2, DT_HIFLOAT8, DT_FLOAT8_E8M0, DT_FLOAT4_E1M2, DT_FLOAT4_E2M1}))
     .REQUIRED_ATTR(concat_dim, Int)
     .ATTR(N, Int, 1)

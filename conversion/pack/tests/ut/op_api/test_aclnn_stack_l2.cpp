@@ -116,6 +116,21 @@ TEST_F(l2_stack_test, l2_stack_test_nullptr_both)
     ExpectSingleStackEz0004(manager.GetRawErrorMessages(), "tensors", true);
 }
 
+// tensors为空列表(Size()==0)：句柄非空但无成员可推导类型，返回 161002 而非访问首成员
+TEST_F(l2_stack_test, l2_stack_test_empty_tensor_list)
+{
+    const aclTensor* empty_tensors[] = {nullptr};
+    auto tensor_list = aclCreateTensorList(empty_tensors, 0);
+    ASSERT_NE(tensor_list, nullptr);
+
+    int64_t dim = 0;
+    auto out_tensor_desc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnStack, INPUT(tensor_list, dim), OUTPUT(out_tensor_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
 // 空tensors
 TEST_F(l2_stack_test, l2_stack_test_empty_tensors)
 {
