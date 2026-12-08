@@ -185,8 +185,8 @@ __aicore__ inline void DropOutDoMaskImpl<T>::CopyIn(uint32_t loopIdx, uint32_t d
 
     if constexpr (COPY_MASK) {
         AscendC::LocalTensor<uint8_t> maskInputUb_ = maskInputQueue_.AllocTensor<uint8_t>();
-        AscendC::DataCopyExtParams maskCopyParams{
-            1, (uint32_t)(CeilAlign(dataCount, ALIGN_128) / BYTE_BIT_RATIO * sizeof(uint8_t)), 0, 0, 0};
+        AscendC::DataCopyExtParams maskCopyParams{1, (uint32_t)(CeilDiv(dataCount, BYTE_BIT_RATIO) * sizeof(uint8_t)),
+                                                  0, 0, 0};
         AscendC::DataCopyPadExtParams<uint8_t> maskPadParams{false, 0, 0, 0};
         AscendC::DataCopyPad(
             maskInputUb_,
