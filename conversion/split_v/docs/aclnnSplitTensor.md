@@ -138,6 +138,9 @@ aclnnStatus aclnnSplitTensor(
   <!-- npu="910,310p" id7 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型不支持BFLOAT16。
   <!-- end id7 -->
+  <!-- npu="A3,910b,310p,910" id8 -->
+  - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型不支持UINT16、UINT32、UINT64；上述数据类型仅<term>Ascend 950PR&950DT系列产品</term>支持。
+  <!-- end id8 -->
 
 - **返回值**
 

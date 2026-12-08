@@ -140,6 +140,9 @@ aclnnStatus aclnnSplitTensor(
   <!-- npu="910,310p" id7 -->
   - <term>Atlas inference products</term>, <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
   <!-- end id7 -->
+  <!-- npu="A3,910b,310p,910" id8 -->
+  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: The UINT16, UINT32, and UINT64 data types are not supported; these data types are supported only on <term>Ascend 950PR&950DT products</term>.
+  <!-- end id8 -->
 
 - **Return Value**
 
