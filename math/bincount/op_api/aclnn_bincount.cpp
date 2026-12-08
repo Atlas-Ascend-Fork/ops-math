@@ -66,11 +66,10 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* out)
 static bool CheckFormat(const aclTensor* self, const aclTensor* weights, const aclTensor* out)
 {
     if (op::IsPrivateFormat(self->GetViewFormat()) || op::IsPrivateFormat(out->GetViewFormat())) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID,
-            "Format only support ND,NCL,NCHW,NHWC,HWCN,NDHWC,NCDHW,"
-            "input format is [%s] and out format is [%s].",
-            ToString(self->GetViewFormat()).GetString(), ToString(out->GetViewFormat()).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Format only support ND,NCL,NCHW,NHWC,HWCN,NDHWC,NCDHW,"
+                "input format is [%s] and out format is [%s].",
+                ToString(self->GetViewFormat()).GetString(), ToString(out->GetViewFormat()).GetString());
         return false;
     }
 
@@ -82,11 +81,10 @@ static bool CheckFormat(const aclTensor* self, const aclTensor* weights, const a
     }
 
     if (self->GetViewFormat() != weights->GetViewFormat()) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID,
-            "Input and weights should have same format,"
-            "but input format is [%s] and weights format is [%s].",
-            ToString(self->GetViewFormat()).GetString(), ToString(weights->GetViewFormat()).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Input and weights should have same format,"
+                "but input format is [%s] and weights format is [%s].",
+                ToString(self->GetViewFormat()).GetString(), ToString(weights->GetViewFormat()).GetString());
         return false;
     }
 
@@ -140,8 +138,7 @@ static const aclTensor* dealWeightsTensor(const aclTensor* self, const aclTensor
     return weightsTensor;
 }
 
-static const aclTensor* dealWeightsTensor_950(
-    const aclTensor* self, const aclTensor* weights, aclOpExecutor* executor)
+static const aclTensor* dealWeightsTensor_950(const aclTensor* self, const aclTensor* weights, aclOpExecutor* executor)
 {
     OP_LOGD("dealWeightsTensor begin");
     const aclTensor* weightsTensor;
@@ -190,9 +187,8 @@ static aclnnStatus DealEmptyTensorWithMinlength(aclTensor* out, aclOpExecutor* e
     return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnBincountGetWorkspaceSize(
-    const aclTensor* self, const aclTensor* weights, int64_t minlength, aclTensor* out, uint64_t* workspaceSize,
-    aclOpExecutor** executor)
+aclnnStatus aclnnBincountGetWorkspaceSize(const aclTensor* self, const aclTensor* weights, int64_t minlength,
+                                          aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnBincount, DFX_IN(self, weights, minlength), DFX_OUT(out));
 
@@ -214,6 +210,11 @@ aclnnStatus aclnnBincountGetWorkspaceSize(
         return ACLNN_SUCCESS;
     }
 
+    if (minlength < 0) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "minlength should be non-negative, but got %ld.", minlength);
+        return ACLNN_ERR_PARAM_INVALID;
+    }
+
     auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
     CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
@@ -228,9 +229,8 @@ aclnnStatus aclnnBincountGetWorkspaceSize(
         return ACLNN_ERR_PARAM_INVALID;
     }
 
-    auto weightsTensor = (IsRegBase()) ?
-                             dealWeightsTensor_950(self, weights, uniqueExecutor.get()) :
-                             dealWeightsTensor(self, weights, uniqueExecutor.get());
+    auto weightsTensor = (IsRegBase()) ? dealWeightsTensor_950(self, weights, uniqueExecutor.get()) :
+                                         dealWeightsTensor(self, weights, uniqueExecutor.get());
     CHECK_RET(weightsTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     auto BincountOut = l0op::Bincount(selfCast, weightsTensor, size, uniqueExecutor.get());
