@@ -14,6 +14,8 @@
  */
 #include "register/op_impl_registry.h"
 #include "log/log.h"
+
+#include <vector>
 #include "graph/types.h"
 #include "graph/utils/type_utils.h"
 
@@ -91,9 +93,9 @@ ge::graphStatus CalcAndUpdateShapeByDtypeHigh2Low(gert::InferShapeContext* conte
     auto multiple = x_dtype_size / target_dtype_size;
     if (IsKeepDim(attrs)) {
         if (x_shape->IsScalar()) {
-            OP_LOGE(context, "x is scalar, x dtype[%s], attr dtype[%s], x can not be scalar, when keepdim is true.",
-                    ge::TypeUtils::DataTypeToAscendString(x_dtype).GetString(),
-                    ge::TypeUtils::DataTypeToAscendString(target_dtype).GetString());
+            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                context->GetNodeName(), "x", Ops::Base::ToString(*x_shape).c_str(),
+                "x cannot be a scalar when keepdim is true and casting to a smaller dtype");
             return ge::GRAPH_FAILED;
         }
         const auto rank = x_shape->GetDimNum();
@@ -133,13 +135,11 @@ ge::graphStatus CalcAndUpdateShapeByDtypeLow2High(gert::InferShapeContext* conte
     if (IsKeepDim(attrs)) {
         auto multiple = target_dtype_size / x_dtype_size;
         if ((x_shape->GetDim(rank - 1) != ge::UNKNOWN_DIM) && (x_shape->GetDim(rank - 1) % multiple != 0)) {
-            OP_LOGE(context,
-                    "last dim[%ld] of x shape is not a multiple of (attr dtype[%s, size[%d]] / x dtype[%s, size[%d]], "
-                    "unit[%s]).",
-                    x_shape->GetDim(x_shape->GetDimNum() - 1),
-                    ge::TypeUtils::DataTypeToAscendString(target_dtype).GetString(), target_dtype_size,
-                    ge::TypeUtils::DataTypeToAscendString(x_dtype).GetString(), x_dtype_size,
-                    is_use_bit ? "bit" : "byte");
+            OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                context->GetNodeName(), "x", std::to_string(x_shape->GetDim(x_shape->GetDimNum() - 1)).c_str(),
+                ("the last dim of x must be a multiple of the attr dtype size divided by the x dtype size, unit " +
+                 std::string(is_use_bit ? "bit" : "byte"))
+                    .c_str());
             return ge::GRAPH_FAILED;
         }
         if (x_shape->GetDim(rank - 1) != ge::UNKNOWN_DIM) {
@@ -148,13 +148,11 @@ ge::graphStatus CalcAndUpdateShapeByDtypeLow2High(gert::InferShapeContext* conte
     } else {
         if ((x_shape->GetDim(rank - 1) != ge::UNKNOWN_DIM) &&
             (x_shape->GetDim(rank - 1) != (target_dtype_size / x_dtype_size))) {
-            OP_LOGE(context,
-                    "last dim[%ld] of x shape is not equal to (attr dtype[%s, size[%d]] / x dtype[%s, size[%d]], "
-                    "unit[%s]).",
-                    x_shape->GetDim(x_shape->GetDimNum() - 1),
-                    ge::TypeUtils::DataTypeToAscendString(target_dtype).GetString(), target_dtype_size,
-                    ge::TypeUtils::DataTypeToAscendString(x_dtype).GetString(), x_dtype_size,
-                    is_use_bit ? "bit" : "byte");
+            OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                context->GetNodeName(), "x", std::to_string(x_shape->GetDim(x_shape->GetDimNum() - 1)).c_str(),
+                ("the last dim of x must be equal to the attr dtype size divided by the x dtype size, unit " +
+                 std::string(is_use_bit ? "bit" : "byte"))
+                    .c_str());
             return ge::GRAPH_FAILED;
         }
         y_shape->SetDimNum(y_shape->GetDimNum() - 1);
@@ -194,9 +192,10 @@ ge::graphStatus InferShapeImplForBitcast(gert::InferShapeContext* context, gert:
     auto x_dtype_size = ge::GetSizeByDataType(x_dtype);
     auto target_dtype_size = ge::GetSizeByDataType(target_dtype);
     if (x_dtype_size == kUnknownSizeByDtype || target_dtype_size == kUnknownSizeByDtype) {
-        OP_LOGE(context, "x dtype[%s, size[%d]] or attr dtype[%s, size[%d]] contains size -1, not supported.",
-                ge::TypeUtils::DataTypeToAscendString(x_dtype).GetString(), x_dtype_size,
-                ge::TypeUtils::DataTypeToAscendString(target_dtype).GetString(), target_dtype_size);
+        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(
+            context->GetNodeName(), "x and type",
+            (Ops::Base::ToString(x_dtype) + " and " + Ops::Base::ToString(target_dtype)).c_str(),
+            "the size of the x dtype or the attr type is unknown (-1), not supported");
         return ge::GRAPH_FAILED;
     }
     if (x_dtype_size == target_dtype_size) {
@@ -238,8 +237,11 @@ static ge::graphStatus InferShapeRangeForBitcast(gert::InferShapeRangeContext* c
     OP_CHECK_NULL_WITH_CONTEXT(context, max_shape);
 
     if (min_shape->GetDimNum() != max_shape->GetDimNum()) {
-        OP_LOGE(context, "shape range min size[%zu] is not equal to max size[%zu]", min_shape->GetDimNum(),
-                max_shape->GetDimNum());
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+            context->GetNodeName(), "x", std::to_string(min_shape->GetDimNum()).c_str(),
+            ("the min and max shapes of the x shape range must have the same rank, but the max rank is " +
+             std::to_string(max_shape->GetDimNum()))
+                .c_str());
         return ge::GRAPH_FAILED;
     }
     if (min_shape->GetDimNum() == 0 && max_shape->GetDimNum() == 0) {

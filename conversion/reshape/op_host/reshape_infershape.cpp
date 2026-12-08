@@ -140,8 +140,14 @@ ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* resha
                 has_literal_zero = true;
                 continue;
             }
-            if ((i >= x_shape.GetDimNum()) || (x_shape.GetDim(i) < -1)) {
-                OP_LOGE("Reshape", "shape dim[%zu] is 0, cannot copy from the dim of x!", i);
+            if (i >= x_shape.GetDimNum()) {
+                OP_LOGE("Reshape", "shape dim[%zu] is 0, but x has only %zu dims, cannot copy from the dim of x!", i,
+                        x_shape.GetDimNum());
+                return ge::GRAPH_FAILED;
+            }
+            if (x_shape.GetDim(i) < -1) {
+                OP_LOGE("Reshape", "shape dim[%zu] is 0, but x dim is %ld, cannot copy from the dim of x!", i,
+                        x_shape.GetDim(i));
                 return ge::GRAPH_FAILED;
             }
             const auto copied_dim = x_shape.GetDim(i);
@@ -151,13 +157,13 @@ ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* resha
                 copied_unknown_dim[i] = true;
             } else if (x_is_dynamic) {
                 if (MulOverflow(dynamic_infer_product, copied_dim)) {
-                    OP_LOGE("Reshape", "The output shape size overflows int64 at dim[%zu]!", i);
+                    OP_LOGE("Reshape", "The dynamic infer product overflows int64 when copying x dim[%zu]!", i);
                     return ge::GRAPH_FAILED;
                 }
                 dynamic_infer_product *= copied_dim;
             } else {
                 if (MulOverflow(output_shape_size, copied_dim)) {
-                    OP_LOGE("Reshape", "The output shape size overflows int64 at dim[%zu]!", i);
+                    OP_LOGE("Reshape", "The output shape size overflows int64 when copying x dim[%zu]!", i);
                     return ge::GRAPH_FAILED;
                 }
                 output_shape_size *= copied_dim;
@@ -193,13 +199,13 @@ ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* resha
             y_shape->SetDim(i, reshape_dims[i]);
             if (x_is_dynamic) {
                 if (MulOverflow(dynamic_infer_product, static_cast<int64_t>(reshape_dims[i]))) {
-                    OP_LOGE("Reshape", "The output shape size overflows int64 at dim[%zu]!", i);
+                    OP_LOGE("Reshape", "The dynamic infer product overflows int64 at target dim[%zu]!", i);
                     return ge::GRAPH_FAILED;
                 }
                 dynamic_infer_product *= reshape_dims[i];
             } else {
                 if (MulOverflow(output_shape_size, static_cast<int64_t>(reshape_dims[i]))) {
-                    OP_LOGE("Reshape", "The output shape size overflows int64 at dim[%zu]!", i);
+                    OP_LOGE("Reshape", "The output shape size overflows int64 at target dim[%zu]!", i);
                     return ge::GRAPH_FAILED;
                 }
                 output_shape_size *= reshape_dims[i];
