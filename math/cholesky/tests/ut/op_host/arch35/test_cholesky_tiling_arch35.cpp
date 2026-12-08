@@ -43,10 +43,11 @@ TEST_F(CholeskyTiling, cholesky_test_tiling_case0)
             {{{3, 6, 6}, {3, 6, 6}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {gert::TilingContextPara::OpAttr("upper", Ops::Math::AnyValue::CreateFrom<bool>(true))}, &compileInfo);
-    uint64_t expectTilingKey = 1;
+    // 批量 3、N=6：命中批量驻留键（key = upper | resident<<2 = 5），blockDim 仍为全核 48
+    uint64_t expectTilingKey = 5;
     string expectTilingData = "6 3 4294967302 ";
-    // 16MB 系统保留区 + 用户区：arch35 协同面板路径 needCoreNum=coreNumPlatForm=48
-    // ⇒ 投票 48*4=192B（32B 对齐后 192B）+ 面板缩放 48*64*4=12288B = 12480B
+    // 16MB 系统保留区 + 用户区：needCoreNum=coreNumPlatForm=48
+    // ⇒ 投票 48*4=192B（32B 对齐后 192B）+ 面板缩放 48*64*4=12288B = 12480B（驻留路径不消费，申报不变）
     std::vector<size_t> expectWorkspaces = {16777216 + 12480};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -63,10 +64,10 @@ TEST_F(CholeskyTiling, cholesky_test_tiling_accepts_ncl_input)
             {{{3, 6, 6}, {3, 6, 6}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {gert::TilingContextPara::OpAttr("upper", Ops::Math::AnyValue::CreateFrom<bool>(true))}, &compileInfo);
-    uint64_t expectTilingKey = 1;
+    uint64_t expectTilingKey = 5;
     string expectTilingData = "6 3 4294967302 ";
-    // 16MB 系统保留区 + 用户区：arch35 协同面板路径 needCoreNum=coreNumPlatForm=48
-    // ⇒ 投票 48*4=192B（32B 对齐后 192B）+ 面板缩放 48*64*4=12288B = 12480B
+    // 16MB 系统保留区 + 用户区：needCoreNum=coreNumPlatForm=48
+    // ⇒ 投票 48*4=192B（32B 对齐后 192B）+ 面板缩放 48*64*4=12288B = 12480B（驻留路径不消费，申报不变）
     std::vector<size_t> expectWorkspaces = {16777216 + 12480};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -317,4 +318,70 @@ TEST_F(CholeskyTiling, cholesky_test_tiling_rejects_unknown_batch_dim)
     optiling::CholeskyCompileInfo compileInfo = {48};
     auto tilingContextPara = MakeCholeskyPara(&compileInfo, {-2, 4, 4}, false);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, "", {});
+}
+
+// 批量数达到 AIV 核数（B >= 48）且 N 在驻留上界内：每核至少分到 1 个完整矩阵，
+// 命中驻留键（key = upper | resident<<2 ⇒ 4/5），blockDim 仍为全核，workspace 申报不变
+TEST_F(CholeskyTiling, cholesky_test_tiling_large_batch_selects_resident_key)
+{
+    optiling::CholeskyCompileInfo compileInfo = {48};
+    for (const bool upper : {false, true}) {
+        auto tilingContextPara = MakeCholeskyPara(&compileInfo, {96, 119, 119}, upper);
+        // 投票 192B + 面板缩放 12288B：驻留路径不消费用户区，申报与协同路径一致
+        ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, upper ? 5 : 4, "119 96 4294967415 ", {16777216 + 12480});
+        TilingInfo tilingInfo;
+        ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+        EXPECT_EQ(tilingInfo.blockNum, 48U);
+    }
+}
+
+// 批量数恰等于 AIV 核数：B >= needCoreNum 成立，同样命中驻留键（边界含等号）
+TEST_F(CholeskyTiling, cholesky_test_tiling_batch_equals_core_num_selects_resident_key)
+{
+    optiling::CholeskyCompileInfo compileInfo = {48};
+    auto tilingContextPara = MakeCholeskyPara(&compileInfo, {48, 64, 64}, true);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 5, "64 48 4294967360 ", {16777216 + 12480});
+}
+
+// 批量数少于 AIV 核数且 N 在驻留上界内：单核驻留分解优于全核协同，同样命中驻留键（key 4/5）
+TEST_F(CholeskyTiling, cholesky_test_tiling_small_batch_selects_resident_key)
+{
+    optiling::CholeskyCompileInfo compileInfo = {48};
+    for (const bool upper : {false, true}) {
+        auto tilingContextPara = MakeCholeskyPara(&compileInfo, {47, 119, 119}, upper);
+        ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, upper ? 5 : 4, "119 47 4294967415 ", {16777216 + 12480});
+    }
+}
+
+// 单矩阵（B=1）且 N 在驻留上界内：命中驻留键；N 不超过 CHOLESKY_SINGLE_MATRIX_SINGLE_CORE_MAX 时
+// blockDim 仍按单核下发
+TEST_F(CholeskyTiling, cholesky_test_tiling_single_matrix_selects_resident_key)
+{
+    optiling::CholeskyCompileInfo compileInfo = {48};
+    for (const bool upper : {false, true}) {
+        auto tilingContextPara = MakeCholeskyPara(&compileInfo, {320, 320}, upper);
+        ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, upper ? 5 : 4, "320 1 8589934848 ", {16777216 + 12480});
+    }
+    auto tiny = MakeCholeskyPara(&compileInfo, {4, 4}, true);
+    ExecuteTestCase(tiny, ge::GRAPH_SUCCESS, 5, "4 1 4294967300 ", {16777216 + 288});
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tiny, tilingInfo));
+    EXPECT_EQ(tilingInfo.blockNum, 1U);
+}
+
+// N 为 0 的空张量：没有可分解的矩阵，不进入驻留键（key 保持 0）
+TEST_F(CholeskyTiling, cholesky_test_tiling_zero_size_matrix_keeps_cooperative_key)
+{
+    optiling::CholeskyCompileInfo compileInfo = {48};
+    auto tilingContextPara = MakeCholeskyPara(&compileInfo, {3, 0, 0}, true);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 1, "0 3 4294967296 ", {16777216 + 12480});
+}
+
+// N 超过驻留上界 CHOLESKY_RESIDENT_MAX_N(640)：面板块放不进 UB 预算，回退协同面板键（key 保持 0/1）
+TEST_F(CholeskyTiling, cholesky_test_tiling_oversized_matrix_keeps_cooperative_key)
+{
+    optiling::CholeskyCompileInfo compileInfo = {48};
+    auto tilingContextPara = MakeCholeskyPara(&compileInfo, {96, 641, 641}, false);
+    // blockSize=256、blockNum=CeilDiv(641,256)=3
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, "641 96 12884902144 ", {16777216 + 12480});
 }

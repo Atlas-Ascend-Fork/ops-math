@@ -32,5 +32,8 @@
 #define CHOLESKY_PANEL_WIDTH 64U
 #define CHOLESKY_BATCH_COOP_MIN_M 96U
 #define CHOLESKY_SINGLE_MATRIX_SINGLE_CORE_MAX 4U
+// 批量驻留路径（TilingKey.resident）的矩阵阶上界：kernel 侧面板块(64 行) + 尾随行块按 32B 对齐行距
+// 常驻 UB，N 超过该值时面板块放不进申报的 UB 预算；host 仅在 1 <= N <= 该值时选择驻留键。
+#define CHOLESKY_RESIDENT_MAX_N 640U
 
 #endif // CHOLESKY_SHARED_CONST_H

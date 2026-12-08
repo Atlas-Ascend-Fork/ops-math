@@ -62,6 +62,7 @@ private:
     uint32_t needCoreNum = 0;
     bool upper = false;
     bool useCube_ = false;
+    bool useResident_ = false;
     uint32_t blockSize = 0;
     uint32_t blockNum = 0;
 };
@@ -179,6 +180,14 @@ ge::graphStatus CholeskyTilingArch35::Init()
     if (useCube) {
         needCoreNum = compileInfo->aicNum;
     }
+    // 批量驻留键（TilingKey bit2，仅 arch35）：矩阵 m 分给核 m % blockDim，每核独立分解整矩阵
+    // （面板块常驻 UB、行内累加链寄存器驻留、核间零 SyncAll，见 kernel 侧 TilingKey.resident）。
+    // 不要求批量数不少于核数：实测单核驻留分解 N<=640 的矩阵比全核协同面板路径更快
+    // （N=119 约 9 倍、N=640 约 1.6 倍），批量小于核数时即使部分核空转仍然占优。
+    // 与 cube 键互斥（cube 仅单矩阵大 M 命中）；N 超过 CHOLESKY_RESIDENT_MAX_N 时面板块放不进
+    // UB 预算，回退协同面板路径；N==0（空张量）没有可分解的矩阵，保持原键。
+    // blockDim 与协同路径相同，workspace 用户区仅被协同路径消费，申报不变。
+    useResident_ = !useCube && matrixNumCount >= 1 && matSizeN >= 1 && matSizeN <= CHOLESKY_RESIDENT_MAX_N;
     // 合法空 batch（matrixNumCount==0，如 (0,4,4)/(2,0,4,4)）：运行时要求非零 blockDim，
     // 与仓内 segsum/exp_segsum_grad 同构处置。kernel 侧 matrixNumCount_==0 使批量循环体一次都不进入
     // （非协同分支 offsetPrefix(0) < matrixNumCount_(0) 为假，协同分支 for m < 0 不迭代），
@@ -216,7 +225,7 @@ ge::graphStatus CholeskyTilingArch35::RunBigKernelTiling()
     auto result = tilingContext->SetLocalMemorySize(LOCAL_MEMORY_SIZE);
     OP_CHECK_IF(result != ge::GRAPH_SUCCESS, OP_LOGE(tilingContext, "SetLocalMemorySize failed"),
                 return ge::GRAPH_FAILED);
-    ASCENDC_TPL_SEL_PARAM(tilingContext, upper, useCube_);
+    ASCENDC_TPL_SEL_PARAM(tilingContext, upper, useCube_, useResident_);
     auto rawTilingData = tilingContext->GetRawTilingData();
     if (rawTilingData == nullptr) {
         OP_LOGE(tilingContext->GetNodeName(), "Get raw tiling data failed.");
