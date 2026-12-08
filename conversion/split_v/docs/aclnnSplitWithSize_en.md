@@ -143,6 +143,9 @@ aclnnStatus aclnnSplitWithSize(
   <!-- npu="A3,910b" id8 -->
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: When the number of outputs exceeds 32, the data type does not support DOUBLE, COMPLEX128, and COMPLEX64.
   <!-- end id8 -->
+  <!-- npu="A3,910b,310p,910" id9 -->
+  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: The UINT16, UINT32, and UINT64 data types are not supported; these data types are supported only on <term>Ascend 950PR&950DT products</term>.
+  <!-- end id9 -->
 
 - **Return Value**
 

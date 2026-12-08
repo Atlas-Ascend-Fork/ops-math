@@ -141,6 +141,9 @@ aclnnStatus aclnnSplitWithSize(
   <!-- npu="A3,910b" id8 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当输出个数大于32时，数据类型不支持DOUBLE、COMPLEX128、COMPLEX64。
   <!-- end id8 -->
+  <!-- npu="A3,910b,310p,910" id9 -->
+  - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型不支持UINT16、UINT32、UINT64；上述数据类型仅<term>Ascend 950PR&950DT系列产品</term>支持。
+  <!-- end id9 -->
 
 - **返回值**
 
