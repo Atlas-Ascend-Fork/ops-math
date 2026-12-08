@@ -57,9 +57,6 @@ __aicore__ inline void CumsumCoreSsTwowaySs<T, PromtT, CoreInnerHandler>::Init(G
         initData.xUnfoldBufferSize = td->xUnfoldBufSize;
         coreInnerHandler_.BaseInit(x, y, workspace, initData);
     }
-    if constexpr (!IsSameType<T, PromtT>::value) {
-        this->InitPromotedWorkspace(workspace);
-    }
 }
 
 template <typename T, typename PromtT, typename CoreInnerHandler>
@@ -81,8 +78,7 @@ __aicore__ inline void CumsumCoreSsTwowaySs<T, PromtT, CoreInnerHandler>::Proces
         processData.offsetM = this->blockIdx_ / (td_->rBorrow * td_->nBorrow);
         processData.offsetN = this->blockIdx_ % td_->nBorrow * td_->nBlockPara.blockFactor;
 
-        int32_t rIndex = this->blockIdx_ / td_->nBorrow % td_->rBorrow;
-        if (rIndex < td_->rBorrow - 1) { // 主核
+        if (this->blockIdx_ % td_->rBorrow < td_->rBorrow - 1) { // 主核
             processData.ubFactorR = td_->rUbPara.mainCoreUbPara.ubTailFactor;
             processData.rFoldAfterSize = td_->mainCoreTailUbFoldPara.foldLen;
             processData.rFoldAfterCount = td_->mainCoreTailUbFoldPara.sklanskyIter;
@@ -97,35 +93,15 @@ __aicore__ inline void CumsumCoreSsTwowaySs<T, PromtT, CoreInnerHandler>::Proces
         processData.ubFactorN = td_->nUbPara.tailCoreUbPara.ubTailFactor;
         processData.isReverse = td_->reverse;
         processData.isExclusive = td_->exclusive;
-        if (td_->exclusive == 1 && rIndex == 0) {
+        if (td_->exclusive == 1 && this->blockIdx_ % td_->rBorrow == 0) {
             processData.isLenChange = true;
         }
         coreInnerHandler_.BaseProcessPre(processData);
         coreInnerHandler_.BaseProcess();
-        if constexpr (IsSameType<T, PromtT>::value) {
-            coreInnerHandler_.BaseCopyOut();
-        } else {
-            coreInnerHandler_.FinalizeChunkProcess();
-            int32_t nFactor = coreInnerHandler_.GetChunkNFactor();
-            this->SavePromotedChunkEnd(coreInnerHandler_.GetChunkEndTensor(), nFactor, this->blockIdx_);
-        }
+        coreInnerHandler_.BaseCopyOut();
     }
 
-    if constexpr (IsSameType<T, PromtT>::value) {
-        CumsumCoreSklansky<T, PromtT>::Process();
-    } else {
-        this->SyncPromotedChunks();
-        if (this->blockIdx_ < td_->realCoreNum) {
-            int32_t rIndex = this->blockIdx_ / td_->nBorrow % td_->rBorrow;
-            if (rIndex > 0) {
-                int32_t groupFirstSlot = this->blockIdx_ - rIndex * td_->nBorrow;
-                LocalTensor<PromtT> prefix = this->BuildPromotedPrefix(coreInnerHandler_.GetChunkNFactor(),
-                                                                       groupFirstSlot, rIndex, td_->nBorrow);
-                coreInnerHandler_.AddChunkPrefix(prefix);
-            }
-            coreInnerHandler_.BaseCopyOut();
-        }
-    }
+    CumsumCoreSklansky<T, PromtT>::Process();
 }
 
 } // namespace Cumsum

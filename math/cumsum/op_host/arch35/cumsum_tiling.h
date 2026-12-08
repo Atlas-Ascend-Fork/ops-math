@@ -28,7 +28,6 @@ struct CumsumCompileInfo {
     int64_t blockSize = 0;
     uint32_t clSize = 0;
     uint32_t vRegSize = 0;
-    uint64_t sysWorkspaceSize = 0;
 };
 } // namespace optiling
 #endif // OPS_BUILT_IN_OP_TILING_RUNTIME_CUMSUM_H_
