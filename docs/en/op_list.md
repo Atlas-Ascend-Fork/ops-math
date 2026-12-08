@@ -2560,6 +2560,16 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/mem_set/README_en.md">mem_set</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>Fills memory regions with initial values according to the specified sizes and data types.</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/mem_set_v2/README_en.md">mem_set_v2</a></td>
     <td>√</td>
     <td>√</td>

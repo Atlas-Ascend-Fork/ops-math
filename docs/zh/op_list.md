@@ -2578,6 +2578,16 @@
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/mem_set/README.md">mem_set</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>按照指定的大小和数据类型，将初始值填充到内存区域。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/mem_set_v2/README.md">mem_set_v2</a></td>
     <td>√</td>
     <td>√</td>
