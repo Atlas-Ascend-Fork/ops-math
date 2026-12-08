@@ -106,14 +106,14 @@ static inline bool CheckShape(const aclTensor* self, const aclTensor* out)
 static inline bool CheckFormat(const aclTensor* self, const aclTensor* out)
 {
     if (op::IsPrivateFormat(self->GetStorageFormat())) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND, NCHW, NHWC, HWCN, NDHWC, NCDHW, self [%s]",
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only supports ND, NCHW, NHWC, HWCN, NDHWC, NCDHW, self [%s].",
                 ToString(self->GetStorageFormat()).GetString());
         return false;
     }
 
     // self和out的format必须一致
     if (self->GetStorageFormat() != out->GetStorageFormat()) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "self format is different with out format, self [%s], out [%s].",
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "self format is different from out format, self [%s], out [%s].",
                 op::ToString(self->GetStorageFormat()).GetString(), op::ToString(out->GetStorageFormat()).GetString());
         return false;
     }

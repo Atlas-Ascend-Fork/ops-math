@@ -122,40 +122,38 @@ void TriangulatorTiling::DumpTilingInfo() const
 {
     OP_LOGD("Triangulator", "[Triangulator] DumpTilingInfo start running");
 
-    std::ostringstream info;
-    info << "operatorType[false:tril  true:triu] : " << operatorType_ << std::endl;
+    std::ostringstream baseInfo;
+    baseInfo << "operatorType[false:tril  true:triu] : " << operatorType_;
+    baseInfo << ", baseInfoOp.totalCoreNum: " << baseInfoOp.totalCoreNum;
+    baseInfo << ", baseInfoOp.ubSize: " << baseInfoOp.ubSize;
+    baseInfo << ", baseInfoOp.bufferSize: " << baseInfoOp.bufferSize;
+    baseInfo << ", baseInfoOp.row: " << baseInfoOp.row;
+    baseInfo << ", baseInfoOp.col: " << baseInfoOp.col;
+    baseInfo << ", baseInfoOp.diagOffset: " << baseInfoOp.diagOffset;
+    baseInfo << ", baseInfoOp.fusedFrontAxis: " << baseInfoOp.fusedFrontAxis;
+    baseInfo << ", baseInfoOp.dtypeBytes: " << baseInfoOp.dtypeBytes;
+    baseInfo << ", baseInfoOp.vRegSize: " << baseInfoOp.vRegSize;
+    OP_LOGI(nodeName_, "%s", baseInfo.str().c_str());
 
-    info << "baseInfoOp.totalCoreNum: " << baseInfoOp.totalCoreNum << std::endl;
-    info << "baseInfoOp.ubSize: " << baseInfoOp.ubSize << std::endl;
-    info << "baseInfoOp.bufferSize: " << baseInfoOp.bufferSize << std::endl;
-    info << "baseInfoOp.row: " << baseInfoOp.row << std::endl;
-    info << "baseInfoOp.col: " << baseInfoOp.col << std::endl;
-    info << "baseInfoOp.diagOffset: " << baseInfoOp.diagOffset << std::endl;
-    info << "baseInfoOp.fusedFrontAxis: " << baseInfoOp.fusedFrontAxis << std::endl;
-    info << "baseInfoOp.dtypeBytes: " << baseInfoOp.dtypeBytes << std::endl;
-    info << "baseInfoOp.vRegSize: " << baseInfoOp.vRegSize << std::endl;
-
-    info << "splitCoreOp.rowInner: " << splitCoreOp.rowInner << std::endl;
-    info << "splitCoreOp.rowOuter: " << splitCoreOp.rowOuter << std::endl;
-    info << "splitCoreOp.rowTail: " << splitCoreOp.rowTail << std::endl;
-    info << "splitCoreOp.colInner: " << splitCoreOp.colInner << std::endl;
-    info << "splitCoreOp.colOuter: " << splitCoreOp.colOuter << std::endl;
-    info << "splitCoreOp.colTail: " << splitCoreOp.colTail << std::endl;
-
-    info << "splitCoreOp.highInner: " << splitCoreOp.highInner << std::endl;
-    info << "splitCoreOp.highOuter: " << splitCoreOp.highOuter << std::endl;
-    info << "splitCoreOp.highTail: " << splitCoreOp.highTail << std::endl;
+    std::ostringstream splitInfo;
+    splitInfo << "splitCoreOp.rowInner: " << splitCoreOp.rowInner;
+    splitInfo << ", splitCoreOp.rowOuter: " << splitCoreOp.rowOuter;
+    splitInfo << ", splitCoreOp.rowTail: " << splitCoreOp.rowTail;
+    splitInfo << ", splitCoreOp.colInner: " << splitCoreOp.colInner;
+    splitInfo << ", splitCoreOp.colOuter: " << splitCoreOp.colOuter;
+    splitInfo << ", splitCoreOp.colTail: " << splitCoreOp.colTail;
+    splitInfo << ", splitCoreOp.highInner: " << splitCoreOp.highInner;
+    splitInfo << ", splitCoreOp.highOuter: " << splitCoreOp.highOuter;
+    splitInfo << ", splitCoreOp.highTail: " << splitCoreOp.highTail;
     for (size_t i = 0; i < MASK_LENGTH; ++i) {
-        info << "splitCoreOp.highMask[" << i << "]: " << splitCoreOp.highMask[i] << " ";
+        splitInfo << ", splitCoreOp.highMask[" << i << "]: " << splitCoreOp.highMask[i];
     }
-    info << std::endl;
-    info << "splitCoreOp.baseBlockNum: " << splitCoreOp.baseBlockNum << std::endl;
-    info << "splitCoreOp.normalCoreProcessNum: " << splitCoreOp.normalCoreProcessNum << std::endl;
-    info << "splitCoreOp.usedCoreNum: " << splitCoreOp.usedCoreNum << std::endl;
-    info << "splitCoreOp.tailCoreProcessNum: " << splitCoreOp.tailCoreProcessNum << std::endl;
-    info << "splitCoreOp.tilingKey: " << splitCoreOp.tilingKey << std::endl;
-
-    OP_LOGI("Triangulator", "%s", info.str().c_str());
+    splitInfo << ", splitCoreOp.baseBlockNum: " << splitCoreOp.baseBlockNum;
+    splitInfo << ", splitCoreOp.normalCoreProcessNum: " << splitCoreOp.normalCoreProcessNum;
+    splitInfo << ", splitCoreOp.usedCoreNum: " << splitCoreOp.usedCoreNum;
+    splitInfo << ", splitCoreOp.tailCoreProcessNum: " << splitCoreOp.tailCoreProcessNum;
+    splitInfo << ", splitCoreOp.tilingKey: " << splitCoreOp.tilingKey;
+    OP_LOGI(nodeName_, "%s", splitInfo.str().c_str());
 }
 
 ge::graphStatus TriangulatorTiling::GetInputInfo(const TriluTilingParams* params, uint8_t dtypeBytes)

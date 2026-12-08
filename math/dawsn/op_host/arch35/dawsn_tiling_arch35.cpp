@@ -87,7 +87,7 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t* 
     OP_CHECK_IF(*totalIdx < 0 || *totalIdx > MAX_TOTAL_IDX,
                 OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
                     context->GetNodeName(), "x", std::to_string(*totalIdx).c_str(),
-                    "The shape size must not be negative or exceed the supported maximum."),
+                    ("The shape size must be in the range [0, " + std::to_string(MAX_TOTAL_IDX) + "]").c_str()),
                 return ge::GRAPH_FAILED);
 
     auto inputDesc = context->GetInputDesc(0);
@@ -97,7 +97,7 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t* 
     const std::set<ge::DataType> supportedDtypes = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
     OP_CHECK_IF(supportedDtypes.count(*dataType) == 0,
                 OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "x", ToString(*dataType).c_str(),
-                                                      "It should be DT_FLOAT, DT_FLOAT16, DT_BF16."),
+                                                      "It should be DT_FLOAT, DT_FLOAT16, DT_BF16"),
                 return ge::GRAPH_FAILED);
 
     auto inputFormat = inputDesc->GetFormat().GetStorageFormat();

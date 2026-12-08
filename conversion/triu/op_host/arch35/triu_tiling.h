@@ -194,7 +194,7 @@ ge::graphStatus Tiling4Trilu(gert::TilingContext* context)
     auto xDtypeBytes = GetSizeByDataType(xDtype);
     OP_CHECK_IF(xDtypeBytes == 0,
                 OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "x", Ops::Base::ToString(xDtype).c_str(),
-                                                      "The dtype size of x must be greater than 0."),
+                                                      "The dtype size of x must be greater than 0"),
                 return ge::GRAPH_FAILED);
     auto xShape = context->GetInputShape(INDEX_X);
     OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
@@ -202,7 +202,7 @@ ge::graphStatus Tiling4Trilu(gert::TilingContext* context)
     auto dimNum = xOriginShape.GetDimNum();
     OP_CHECK_IF(dimNum < 2,
                 OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(dimNum).c_str(),
-                                                         "The shape dim of x must be greater than or equal to 2."),
+                                                         "The shape dim of x must be greater than or equal to 2"),
                 return ge::GRAPH_FAILED);
     auto row = xOriginShape.GetDim(dimNum - 2);
     auto col = xOriginShape.GetDim(dimNum - 1);

@@ -23,9 +23,9 @@ namespace optiling {
 using namespace ge;
 using namespace AsinDag;
 
-constexpr uint64_t WORKSPACE_RESERVE_BYTE = 0;  // Asin 无需 workspace
+constexpr uint64_t WORKSPACE_RESERVE_BYTE = 0; // Asin 无需 workspace
 const int64_t DCACHE_SIZE = 32768;
-const int64_t ASCEND_API_BUFFER = 122880; //120K
+const int64_t ASCEND_API_BUFFER = 122880; // 120K
 
 ge::graphStatus AsinTiling::SetTilingData()
 {
@@ -37,8 +37,7 @@ ge::graphStatus AsinTiling::SetTilingData()
     auto platformInfo = tilingContext->GetPlatformInfo();
     if (platformInfo == nullptr) {
         auto compileInfoPtr = tilingContext->GetCompileInfo<ElewiseCompileInfo>();
-        OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(tilingContext, "compile info is null"),
-                        return ge::GRAPH_FAILED);
+        OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(tilingContext, "compile info is null"), return ge::GRAPH_FAILED);
         ubSize = compileInfoPtr->ubSize;
     } else {
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
@@ -61,9 +60,10 @@ ge::graphStatus AsinTiling::CalcOutputDtype()
     this->outputDtype = outputDesc->GetDataType();
 
     OP_CHECK_IF(inputDtype != this->outputDtype,
-                OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(tilingContext->GetNodeName(), "input, output",
+                OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(
+                    tilingContext->GetNodeName(), "input, output",
                     (Ops::Base::ToString(inputDtype) + ", " + Ops::Base::ToString(this->outputDtype)).c_str(),
-                    "The dtypes of input and output must be the same."),
+                    "The dtypes of input and output must be the same"),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -79,41 +79,43 @@ ge::graphStatus AsinTiling::CheckShape()
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputStorageShape);
     const gert::Shape& outputShape = Ops::Base::EnsureNotScalar(outputStorageShape->GetStorageShape());
 
-    OP_CHECK_IF(inputShape != outputShape,
-                OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(tilingContext->GetNodeName(), "x, y",
-                    "input_shape, output_shape",
-                    "The shapes of x and y must be the same."),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        inputShape != outputShape,
+        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(tilingContext->GetNodeName(), "x, y", "input_shape, output_shape",
+                                               "The shapes of x and y must be the same"),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus AsinTiling::RunTiling()
 {
     ElewiseBaseTiling elewiseBaseTiling(tilingContext);
-    OP_CHECK_IF(CalcOutputDtype() == ge::GRAPH_FAILED,
-                OP_LOGE(tilingContext, "get output dtype failed"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CheckShape() == ge::GRAPH_FAILED,
-                OP_LOGE(tilingContext, "check shape failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(CalcOutputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get output dtype failed"),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"),
+                return ge::GRAPH_FAILED);
 
     tiling = tilingContext->GetTilingData<AsinTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, tiling);
 
     ge::graphStatus res = ge::GRAPH_FAILED;
     if (this->outputDtype == ge::DT_FLOAT16) {
-        res = elewiseBaseTiling.DoTiling<AsinOpWithCast<half>::OpDag>(tiling->baseTiling, ASCEND_API_BUFFER + DCACHE_SIZE);
+        res = elewiseBaseTiling.DoTiling<AsinOpWithCast<half>::OpDag>(tiling->baseTiling,
+                                                                      ASCEND_API_BUFFER + DCACHE_SIZE);
     } else if (this->outputDtype == ge::DT_FLOAT) {
-        res = elewiseBaseTiling.DoTiling<AsinOpDirect<float>::OpDag>(tiling->baseTiling, ASCEND_API_BUFFER + DCACHE_SIZE);
+        res = elewiseBaseTiling.DoTiling<AsinOpDirect<float>::OpDag>(tiling->baseTiling,
+                                                                     ASCEND_API_BUFFER + DCACHE_SIZE);
     } else if (this->outputDtype == ge::DT_BF16) {
-        res = elewiseBaseTiling.DoTiling<AsinOpWithCast<bfloat16_t>::OpDag>(tiling->baseTiling, ASCEND_API_BUFFER + DCACHE_SIZE);
+        res = elewiseBaseTiling.DoTiling<AsinOpWithCast<bfloat16_t>::OpDag>(tiling->baseTiling,
+                                                                            ASCEND_API_BUFFER + DCACHE_SIZE);
     } else {
-        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(tilingContext->GetNodeName(), "output",
-            Ops::Base::ToString(this->outputDtype).c_str(),
-            "The dtype of output must be within the range [DT_FLOAT16, DT_FLOAT, DT_BF16].");
+        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
+            tilingContext->GetNodeName(), "output", Ops::Base::ToString(this->outputDtype).c_str(),
+            "The dtype of output must be within the range [DT_FLOAT16, DT_FLOAT, DT_BF16]");
         return ge::GRAPH_FAILED;
     }
 
-    OP_CHECK_IF(res != ge::GRAPH_SUCCESS,
-                OP_LOGE(tilingContext, "DoTiling failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(res != ge::GRAPH_SUCCESS, OP_LOGE(tilingContext, "DoTiling failed"), return ge::GRAPH_FAILED);
 
     ge::graphStatus result = SetTilingData();
     return result;
@@ -122,19 +124,14 @@ ge::graphStatus AsinTiling::RunTiling()
 static ge::graphStatus TilingForAsin(gert::TilingContext* context)
 {
     OP_LOGD("AsinTiling", "Enter TilingForAsin");
-    OP_CHECK_IF(context == nullptr,
-                OP_LOGE(context, "Tiling context is null"),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "Tiling context is null"), return ge::GRAPH_FAILED);
 
     OP_LOGD("AsinTiling", "Enter new AsinTiling");
     AsinTiling asinTiling(context);
     return asinTiling.RunTiling();
 }
 
-ge::graphStatus TilingPrepareForAsin([[maybe_unused]] gert::TilingParseContext* context)
-{
-    return ge::GRAPH_SUCCESS;
-}
+ge::graphStatus TilingPrepareForAsin([[maybe_unused]] gert::TilingParseContext* context) { return ge::GRAPH_SUCCESS; }
 
 IMPL_OP_OPTILING(Asin).Tiling(TilingForAsin).TilingParse<ElewiseCompileInfo>(TilingPrepareForAsin);
-}  // namespace optiling
+} // namespace optiling
