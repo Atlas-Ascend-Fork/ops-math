@@ -1077,6 +1077,18 @@ static bool IsStrideAffect(gert::TilingContext* context, const AsStridedTilingPa
     return ((dualStrideMore64 < singleStrideMore64) || (singleConditionTailMore64 && singleConditionNotTailLess64));
 }
 
+// 并行度感知tiling仅960系(dav_9201/DAV_9202)启用: 960DT大UB(385024B)下UB装填优先策略
+// 导致blockNum大幅下降引入性能劣化; 950/350保持原有UB装填优先策略, 行为零变化
+inline static bool IsParallelAwareTilingArch(gert::TilingContext* context)
+{
+    auto platformInfo = context->GetPlatformInfo();
+    if (platformInfo == nullptr) {
+        return false;
+    }
+    auto curNpuArch = platform_ascendc::PlatformAscendC(platformInfo).GetCurNpuArch();
+    return (curNpuArch == Ops::Base::DAV_9201) || (curNpuArch == Ops::Base::DAV_9202);
+}
+
 ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTilingParam& tilingParam,
                                                                    gert::Shape outSize, gert::Shape outStride,
                                                                    AsStridedTilingData& tiling)
@@ -1124,6 +1136,18 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
                 tilingParam.tilingFlag = 1;
                 break;
             }
+            // 并行度感知: factor选取以blockNum打满可用核为目标, 而非UB装填率最大化
+            const bool parallelAware = IsParallelAwareTilingArch(context_);
+            uint64_t prefixFactor = 1;
+            uint64_t totalTiles = 0;
+            uint64_t wantBlocks = 0;
+            if (parallelAware) {
+                for (uint32_t k = 0; k < tilingParam.tilingAxisIdx; k++) {
+                    prefixFactor *= static_cast<uint64_t>(outSize[k]);
+                }
+                totalTiles = prefixFactor * static_cast<uint64_t>(outSize[i]);
+                wantBlocks = std::min(static_cast<uint64_t>(tilingParam.numCore), totalTiles);
+            }
             // 0.9: Priority schemes with average UB usage > 90%
             for (uint32_t j = tilingParam.ubSize; j >= (tilingParam.ubSize * 0.9); j--) {
                 if ((tilingParam.curAxisFactor % j) == 0) {
@@ -1143,6 +1167,10 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
                         if (tilingParam.ubSize < tempSize) {
                             continue;
                         }
+                        if (parallelAware && (prefixFactor * tilingParam.outerAxisFactor < wantBlocks)) {
+                            // 该整切方案并行度不足, 继续向更细粒度整切搜索
+                            continue;
+                        }
 
                         OP_LOGD(context_, "UB can use %u", j);
                         OP_LOGD(context_, "Can be total tiling");
@@ -1157,10 +1185,16 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
 
             if (tilingParam.tilingFlag == 0) {
                 OP_LOGD(context_, "There is no total tiling!");
-                tilingParam.innerAxisFactor = tilingParam.ubSize / tilingParam.preSize;
+                uint64_t ubMaxFactor = tilingParam.ubSize / tilingParam.preSize;
                 if (i != static_cast<int32_t>(outShapeSize - 1)) {
-                    tilingParam.innerAxisFactor = tilingParam.ubSize / (curProd / outSize[i]);
+                    ubMaxFactor = tilingParam.ubSize / (curProd / outSize[i]);
                 }
+                if (parallelAware) {
+                    // 在UB约束内取"打满可用核"所需的最小factor
+                    uint64_t wantFactor = (totalTiles + wantBlocks - 1) / wantBlocks;
+                    ubMaxFactor = std::max(uint64_t(1), std::min(wantFactor, ubMaxFactor));
+                }
+                tilingParam.innerAxisFactor = static_cast<uint32_t>(ubMaxFactor);
                 tilingParam.outerAxisFactor = (outSize[i] + tilingParam.innerAxisFactor - 1) /
                                               tilingParam.innerAxisFactor;
                 tilingParam.innerAxisFactorTail = (tilingParam.innerAxisFactor * tilingParam.outerAxisFactor ==

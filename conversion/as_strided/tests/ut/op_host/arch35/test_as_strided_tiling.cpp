@@ -13,12 +13,34 @@
  * \brief
  */
 #include <iostream>
+#include <map>
+#include <string>
 #include <gtest/gtest.h>
 #include "../../../../op_host/arch35/as_strided_tiling_arch35.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
 using namespace std;
+
+// 在用例内显式指定平台，避免修改公共UT executor或依赖用例编译宏。
+static void ExpectBlockNumForPlatform(const gert::TilingContextPara& tilingContextPara, const std::string& npuArch,
+                                      const std::string& socVersion, size_t expectedBlockNum)
+{
+    auto bundle = BuildTilingContext(tilingContextPara);
+    std::map<std::string, std::string> socVersions = {{"NpuArch", npuArch}, {"Short_SoC_version", socVersion}};
+    bundle.platformInfo->SetPlatformRes("version", socVersions);
+    ASSERT_EQ(RunTiling(bundle, tilingContextPara), ge::GRAPH_SUCCESS);
+    EXPECT_EQ(bundle.context->GetBlockDim(), expectedBlockNum);
+}
+
+// 每个用例同时覆盖950旧策略及960DT/960PR并行度感知策略。
+static void ExpectParallelAwareBlockNum(const gert::TilingContextPara& tilingContextPara, size_t defaultBlockNum,
+                                        size_t parallelBlockNum)
+{
+    ExpectBlockNumForPlatform(tilingContextPara, "3510", "Ascend950", defaultBlockNum);
+    ExpectBlockNumForPlatform(tilingContextPara, "9201", "Ascend960DT", parallelBlockNum);
+    ExpectBlockNumForPlatform(tilingContextPara, "9202", "Ascend960PR", parallelBlockNum);
+}
 
 class AsStridedTiling : public testing::Test {
 protected:
@@ -436,4 +458,159 @@ TEST_F(AsStridedTiling, as_strided_tiling_test_input_numel_mul_overflow_rejected
         },
         &compileInfo);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// ====== 并行度感知tiling用例(方案一): KV滑窗视图, stride=(—,64128,128,1), FP16 ======
+// 大shape(1,28,501,64): 合并后(14028,64), 960平台factor 1504→207, blockNum 10→68; 950平台保持10
+TEST_F(AsStridedTiling, as_strided_tiling_parallel_aware_501_w28)
+{
+    optiling::AsStridedCompileInfo compileInfo = {385024, 68};
+    std::vector<int64_t> sizeValues = {1, 28, 501, 64};
+    std::vector<int64_t> strideValues = {1795520, 64128, 128, 1};
+    std::vector<int64_t> offsetValues = {0};
+    gert::TilingContextPara tilingContextPara(
+        "AsStrided",
+        {{{{1795520}, {1795520}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, sizeValues.data()},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, strideValues.data()},
+         {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, offsetValues.data()}},
+        {
+            {
+                {{{1, 28, 501, 64}, {1, 28, 501, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            },
+        },
+        &compileInfo);
+    ExpectParallelAwareBlockNum(tilingContextPara, 10U, 68U);
+}
+
+// 大shape(1,28,476,64): 不合并(28,476,64), 960平台兜底factor 3→1, blockNum 10→28; 950平台保持10
+TEST_F(AsStridedTiling, as_strided_tiling_parallel_aware_476_w28)
+{
+    optiling::AsStridedCompileInfo compileInfo = {385024, 68};
+    std::vector<int64_t> sizeValues = {1, 28, 476, 64};
+    std::vector<int64_t> strideValues = {1792320, 64128, 128, 1};
+    std::vector<int64_t> offsetValues = {0};
+    gert::TilingContextPara tilingContextPara(
+        "AsStrided",
+        {{{{1792320}, {1792320}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, sizeValues.data()},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, strideValues.data()},
+         {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, offsetValues.data()}},
+        {
+            {
+                {{{1, 28, 476, 64}, {1, 28, 476, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            },
+        },
+        &compileInfo);
+    ExpectParallelAwareBlockNum(tilingContextPara, 10U, 28U);
+}
+
+// prefix>1场景(5,4,501,64): 合并后(10020,64), 960平台blockNum 7→68; 950平台保持7
+TEST_F(AsStridedTiling, as_strided_tiling_parallel_aware_prefix_gt1)
+{
+    optiling::AsStridedCompileInfo compileInfo = {385024, 68};
+    std::vector<int64_t> sizeValues = {5, 4, 501, 64};
+    std::vector<int64_t> strideValues = {256512, 64128, 128, 1};
+    std::vector<int64_t> offsetValues = {0};
+    gert::TilingContextPara tilingContextPara(
+        "AsStrided",
+        {{{{1282656}, {1282656}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, sizeValues.data()},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, strideValues.data()},
+         {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, offsetValues.data()}},
+        {
+            {
+                {{{5, 4, 501, 64}, {5, 4, 501, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            },
+        },
+        &compileInfo);
+    ExpectParallelAwareBlockNum(tilingContextPara, 7U, 68U);
+}
+
+// 尾块场景(1,135,501,64): 合并后(67635,64), 960平台整切45块被拒→factor=995/outer=68/tail=320; 950平台整切45块保留
+TEST_F(AsStridedTiling, as_strided_tiling_parallel_aware_tail)
+{
+    optiling::AsStridedCompileInfo compileInfo = {385024, 68};
+    std::vector<int64_t> sizeValues = {1, 135, 501, 64};
+    std::vector<int64_t> strideValues = {8657280, 64128, 128, 1};
+    std::vector<int64_t> offsetValues = {0};
+    gert::TilingContextPara tilingContextPara(
+        "AsStrided",
+        {{{{8657280}, {8657280}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, sizeValues.data()},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, strideValues.data()},
+         {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, offsetValues.data()}},
+        {
+            {
+                {{{1, 135, 501, 64}, {1, 135, 501, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            },
+        },
+        &compileInfo);
+    ExpectParallelAwareBlockNum(tilingContextPara, 45U, 68U);
+}
+
+// 大张量不变量: 广播(4294967296,2)/(1,0), wantFactor≫ubMaxFactor, blockNum与旧算法一致(68)
+TEST_F(AsStridedTiling, as_strided_tiling_parallel_aware_large_invariant)
+{
+    optiling::AsStridedCompileInfo compileInfo = {385024, 68};
+    std::vector<int64_t> sizeValues = {4294967296, 2};
+    std::vector<int64_t> strideValues = {1, 0};
+    std::vector<int64_t> offsetValues = {0};
+    gert::TilingContextPara tilingContextPara(
+        "AsStrided",
+        {{{{4294967296}, {4294967296}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+         {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, sizeValues.data()},
+         {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, strideValues.data()},
+         {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, offsetValues.data()}},
+        {
+            {
+                {{{4294967296, 2}, {4294967296, 2}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            },
+        },
+        &compileInfo);
+    ExpectParallelAwareBlockNum(tilingContextPara, 68U, 68U);
+}
+
+// 950参数(476): 960平台整切14块被拒, blockNum 14→28; 950平台(门控关闭)保持14
+TEST_F(AsStridedTiling, as_strided_tiling_parallel_aware_950_476)
+{
+    optiling::AsStridedCompileInfo compileInfo = {253952, 72};
+    std::vector<int64_t> sizeValues = {1, 28, 476, 64};
+    std::vector<int64_t> strideValues = {1792320, 64128, 128, 1};
+    std::vector<int64_t> offsetValues = {0};
+    gert::TilingContextPara tilingContextPara(
+        "AsStrided",
+        {{{{1792320}, {1792320}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, sizeValues.data()},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, strideValues.data()},
+         {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, offsetValues.data()}},
+        {
+            {
+                {{{1, 28, 476, 64}, {1, 28, 476, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            },
+        },
+        &compileInfo);
+    ExpectParallelAwareBlockNum(tilingContextPara, 14U, 28U);
+}
+
+// 950参数(501): 合并后(14028,64), 960平台factor 992→195, blockNum 15→72; 950平台保持15
+TEST_F(AsStridedTiling, as_strided_tiling_parallel_aware_950_501_unchanged)
+{
+    optiling::AsStridedCompileInfo compileInfo = {253952, 72};
+    std::vector<int64_t> sizeValues = {1, 28, 501, 64};
+    std::vector<int64_t> strideValues = {1795520, 64128, 128, 1};
+    std::vector<int64_t> offsetValues = {0};
+    gert::TilingContextPara tilingContextPara(
+        "AsStrided",
+        {{{{1795520}, {1795520}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, sizeValues.data()},
+         {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, strideValues.data()},
+         {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, offsetValues.data()}},
+        {
+            {
+                {{{1, 28, 501, 64}, {1, 28, 501, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            },
+        },
+        &compileInfo);
+    ExpectParallelAwareBlockNum(tilingContextPara, 15U, 72U);
 }
