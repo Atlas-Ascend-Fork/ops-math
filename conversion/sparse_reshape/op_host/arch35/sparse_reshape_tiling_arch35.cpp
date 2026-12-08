@@ -15,6 +15,8 @@
  */
 
 #include "sparse_reshape_tiling_arch35.h"
+#include <limits>
+#include <string>
 #include "log/log.h"
 #include "platform/platform_ascendc.h"
 #include "util/math_util.h"
@@ -69,43 +71,76 @@ static ge::graphStatus ReadTensorData(gert::TilingContext* context, int32_t inpu
     return ge::GRAPH_SUCCESS;
 }
 
+static bool MultiplyShapeDims(int64_t lhs, int64_t rhs, int64_t& result)
+{
+    if (lhs < 0 || rhs < 0 || (rhs != 0 && lhs > std::numeric_limits<int64_t>::max() / rhs)) {
+        return false;
+    }
+    result = lhs * rhs;
+    return true;
+}
+
 // Resolve -1 dimension in new_shape
 static ge::graphStatus ResolveMinusOne(gert::TilingContext* context, const int64_t* shapeData, int32_t inputRank,
                                        int64_t* resolvedShape, int32_t outputRank)
 {
     int64_t denseSize = 1;
     for (int32_t d = 0; d < inputRank; d++) {
-        denseSize *= shapeData[d];
+        OP_CHECK_IF(!MultiplyShapeDims(denseSize, shapeData[d], denseSize),
+                    OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                        context->GetNodeName(), "shape", std::to_string(shapeData[d]).c_str(),
+                        "each shape dimension must be non-negative and their product must be within INT64 range"),
+                    return ge::GRAPH_FAILED);
     }
     int64_t product = 1;
     int32_t unknownIdx = -1;
     for (int32_t d = 0; d < outputRank; d++) {
         if (resolvedShape[d] == -1) {
-            OP_CHECK_IF(unknownIdx != -1, OP_LOGE(context, "At most one -1 dimension allowed"),
+            OP_CHECK_IF(unknownIdx != -1,
+                        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "new_shape",
+                                                                 std::to_string(resolvedShape[d]).c_str(),
+                                                                 "at most one -1 dimension is allowed in new_shape"),
                         return ge::GRAPH_FAILED);
             unknownIdx = d;
         } else {
-            OP_CHECK_IF(resolvedShape[d] <= 0, OP_LOGE(context, "input dimension is error"), return ge::GRAPH_FAILED);
-            product *= resolvedShape[d];
+            OP_CHECK_IF(resolvedShape[d] < 0,
+                        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                            context->GetNodeName(), "new_shape", std::to_string(resolvedShape[d]).c_str(),
+                            "new_shape dimension must be non-negative, only -1 is allowed for inference"),
+                        return ge::GRAPH_FAILED);
+            OP_CHECK_IF(!MultiplyShapeDims(product, resolvedShape[d], product),
+                        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                            context->GetNodeName(), "new_shape", std::to_string(resolvedShape[d]).c_str(),
+                            "product of new_shape dimensions must be within INT64 range"),
+                        return ge::GRAPH_FAILED);
         }
     }
     if (unknownIdx != -1) {
-        OP_CHECK_IF(product == 0, OP_LOGE(context, "Cannot infer -1 dim with zero product"), return ge::GRAPH_FAILED);
+        OP_CHECK_IF(product == 0,
+                    OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                        context->GetNodeName(), "new_shape", std::to_string(resolvedShape[unknownIdx]).c_str(),
+                        "cannot infer the -1 dimension when the product of the other dimensions is zero"),
+                    return ge::GRAPH_FAILED);
         resolvedShape[unknownIdx] = denseSize / product;
     }
     return ge::GRAPH_SUCCESS;
 }
 
 // Compute strides (row-major, last dim stride = 1)
-static void ComputeStrides(const int64_t* shape, int32_t rank, int64_t* strides)
+static ge::graphStatus ComputeStrides(gert::TilingContext* context, const int64_t* shape, int32_t rank,
+                                      int64_t* strides, const char* paramName)
 {
     if (rank <= 0) {
-        return;
+        return ge::GRAPH_SUCCESS;
     }
     strides[rank - 1] = 1;
     for (int32_t d = rank - 2; d >= 0; d--) {
-        strides[d] = strides[d + 1] * shape[d + 1];
+        OP_CHECK_IF(!MultiplyShapeDims(strides[d + 1], shape[d + 1], strides[d]),
+                    OP_LOGE_FOR_INVALID_STRIDE(context->GetNodeName(), paramName, std::to_string(shape[d + 1]).c_str(),
+                                               "a stride value within INT64 range"),
+                    return ge::GRAPH_FAILED);
     }
+    return ge::GRAPH_SUCCESS;
 }
 
 // Detect identity reshape (input_shape == output_shape)
@@ -136,7 +171,7 @@ static ge::graphStatus ReadAndResolveShapes(gert::TilingContext* context, int32_
         resolvedShape[d] = newShapeData[d];
     }
     OP_CHECK_IF(ResolveMinusOne(context, shapeData, inputRank, resolvedShape, outputRank) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "ResolveMinusOne failed"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context, "ResolveMinusOne failed"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -146,16 +181,28 @@ static ge::graphStatus ValidateTotalElements(gert::TilingContext* context, const
 {
     int64_t inputTotalElements = 1;
     for (int32_t d = 0; d < inputRank; d++) {
-        inputTotalElements *= shapeData[d];
+        OP_CHECK_IF(
+            !MultiplyShapeDims(inputTotalElements, shapeData[d], inputTotalElements),
+            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "shape", std::to_string(shapeData[d]).c_str(),
+                                                  "the total number of elements of shape must be within INT64 range"),
+            return ge::GRAPH_FAILED);
     }
     int64_t outputTotalElements = 1;
     for (int32_t d = 0; d < outputRank; d++) {
-        outputTotalElements *= resolvedShape[d];
+        OP_CHECK_IF(!MultiplyShapeDims(outputTotalElements, resolvedShape[d], outputTotalElements),
+                    OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                        context->GetNodeName(), "new_shape", std::to_string(resolvedShape[d]).c_str(),
+                        "the total number of elements of resolved new_shape must be within INT64 range"),
+                    return ge::GRAPH_FAILED);
     }
-    OP_CHECK_IF(
-        inputTotalElements != outputTotalElements,
-        OP_LOGE(context, "Total elements mismatch: input=%ld vs output=%ld", inputTotalElements, outputTotalElements),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(inputTotalElements != outputTotalElements,
+                OP_LOGE_FOR_INVALID_SHAPESIZES_WITH_REASON(
+                    context->GetNodeName(), "shape and new_shape",
+                    ("input total=" + std::to_string(inputTotalElements) +
+                     ", output total=" + std::to_string(outputTotalElements))
+                        .c_str(),
+                    "input shape and resolved new_shape must have the same total number of elements"),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -174,13 +221,38 @@ static ge::graphStatus ComputeSparseReshapeTiling(gert::TilingContext* context, 
     int64_t shapeData[MAX_RANK] = {};
     int64_t resolvedShape[MAX_RANK] = {};
     OP_CHECK_IF(ReadAndResolveShapes(context, inputRank, outputRank, shapeData, resolvedShape) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "ReadAndResolveShapes failed"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context, "ReadAndResolveShapes failed"), return ge::GRAPH_FAILED);
+    auto indicesDesc = context->GetInputDesc(IDX_INDICES);
+    auto shapeDesc = context->GetInputDesc(IDX_SHAPE);
+    OP_CHECK_NULL_WITH_CONTEXT(context, indicesDesc);
+    OP_CHECK_NULL_WITH_CONTEXT(context, shapeDesc);
+    if (indicesDesc->GetDataType() == ge::DT_INT32 || shapeDesc->GetDataType() == ge::DT_INT32) {
+        for (int32_t d = 0; d < outputRank; d++) {
+            OP_CHECK_IF(resolvedShape[d] < std::numeric_limits<int32_t>::min() ||
+                            resolvedShape[d] > std::numeric_limits<int32_t>::max(),
+                        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                            context->GetNodeName(), "new_shape", std::to_string(resolvedShape[d]).c_str(),
+                            "the resolved dimension of new_shape must be representable in the output dtype"),
+                        return ge::GRAPH_FAILED);
+        }
+    }
     OP_CHECK_IF(ValidateTotalElements(context, shapeData, inputRank, resolvedShape, outputRank) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "ValidateTotalElements failed"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context, "ValidateTotalElements failed"), return ge::GRAPH_FAILED);
+    if (nnz > 0) {
+        for (int32_t d = 0; d < inputRank; d++) {
+            OP_CHECK_IF(shapeData[d] == 0,
+                        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                            context->GetNodeName(), "shape", std::to_string(shapeData[d]).c_str(),
+                            "shape cannot contain a zero dimension when indices is non-empty"),
+                        return ge::GRAPH_FAILED);
+        }
+    }
     int64_t inputStrides[MAX_RANK] = {};
     int64_t outputStrides[MAX_RANK] = {};
-    ComputeStrides(shapeData, inputRank, inputStrides);
-    ComputeStrides(resolvedShape, outputRank, outputStrides);
+    OP_CHECK_IF(ComputeStrides(context, shapeData, inputRank, inputStrides, "shape") != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context, "Compute input strides failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ComputeStrides(context, resolvedShape, outputRank, outputStrides, "new_shape") != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context, "Compute output strides failed"), return ge::GRAPH_FAILED);
     int32_t isIdentity = DetectIdentityReshape(shapeData, resolvedShape, inputRank, outputRank);
     tiling->nnz = nnz;
     tiling->inputRank = inputRank;
@@ -212,7 +284,7 @@ static ge::graphStatus SparseReshapeTilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(memset_s(tiling, sizeof(SparseReshapeTilingData), 0, sizeof(SparseReshapeTilingData)) != EOK,
                 OP_LOGE(context, "memset tiling data error"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(ComputeSparseReshapeTiling(context, tiling, coreNum) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "ComputeSparseReshapeTiling error"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context, "ComputeSparseReshapeTiling error"), return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     uint64_t sysWS = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t* ws = context->GetWorkspaceSizes(1);
