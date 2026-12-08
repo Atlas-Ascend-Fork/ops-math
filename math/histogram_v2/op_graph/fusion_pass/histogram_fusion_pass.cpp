@@ -241,7 +241,7 @@ static es::EsTensorHolder BuildCastNode(es::EsGraphBuilder& builder, const es::E
 }
 
 static es::EsTensorHolder BuildReduceNode(es::EsGraphBuilder& builder, const char* opType, const es::EsTensorHolder& x,
-                                          const es::EsTensorHolder& axes, int& nodeSeq)
+                                          const es::EsTensorHolder& axes, int& nodeSeq, bool noopWithEmptyAxes = true)
 {
     Graph* graph = builder.GetCGraphBuilder()->GetGraph();
     const std::string name = std::string(opType) + "_" + std::to_string(nodeSeq++);
@@ -254,7 +254,7 @@ static es::EsTensorHolder BuildReduceNode(es::EsGraphBuilder& builder, const cha
                      .IrDefAttrs(
                          {{"keep_dims", es::CompliantNodeBuilder::kEsAttrOptional, "Bool", es::CreateFrom(false)},
                           {"noop_with_empty_axes", es::CompliantNodeBuilder::kEsAttrOptional, "Bool",
-                           es::CreateFrom(true)}})
+                           es::CreateFrom(noopWithEmptyAxes)}})
                      .InstanceOutputShape("y", {})
                      .InstanceOutputOriginShape("y", {})
                      .InstanceOutputFormat("y", FORMAT_ND)
@@ -373,10 +373,10 @@ std::unique_ptr<Graph> HistogramFusionPass::Replacement(const std::unique_ptr<Ma
 
     auto replaceGraphBuilder = es::EsGraphBuilder("replacement");
 
-    std::vector<int64_t> xDims;
-    for (size_t i = 0; i < inputShapes[0].GetDimNum(); i++) {
-        xDims.push_back(inputShapes[0].GetDim(i));
-    }
+    // 用 GetDims() 而非 GetDimNum(): 对 UNKNOWN_RANK{-2} 两者不等价——GetDimNum() 返回 0,
+    // 与真 rank-0 标量不可区分(见 metadef tensor.h 文档); GetDims() 则返回 {-2}。
+    const std::vector<int64_t> xDims = inputShapes[0].GetDims();
+    const bool isUnknownRank = (xDims == UNKNOWN_RANK);
 
     auto rX = replaceGraphBuilder.CreateInput(0, "x", inputDtypes[0], inputFormats[0], xDims);
 
@@ -391,7 +391,17 @@ std::unique_ptr<Graph> HistogramFusionPass::Replacement(const std::unique_ptr<Ma
         // rank0 标量输入的数据范围即其自身, 直接用 x 作 min/max, 不建 reduce(空 axes 边界)。
         es::EsTensorHolder rMin;
         es::EsTensorHolder rMax;
-        if (xDims.empty()) {
+        if (isUnknownRank) {
+            // 秩未知: 编译期无法确定 axes 个数, 用空 axes(shape [0]) + noop_with_empty_axes=false
+            // 归约全部维度(运行期由 reduce 结果保证单元素, 且不依赖运行时 rank)。
+            // 空输入运行时 reduce 返回恒等元(int32: MAX/MIN, float: ±FLT_MAX), min>max 但
+            // HistogramV2 kernel 空输入无数据可统计, 输出全零且不触碰范围值, 不构成错误。
+            // EsCreateConst 对 value 指针为 nullptr 会失败, 空 axes 传占位值即可(0 元素不读取)。
+            const std::vector<int64_t> emptyAxesValue = {0};
+            auto axesConst = replaceGraphBuilder.CreateConst(emptyAxesValue, {0});
+            rMin = BuildReduceNode(replaceGraphBuilder, "ReduceMin", rX, axesConst, nodeSeq, false);
+            rMax = BuildReduceNode(replaceGraphBuilder, "ReduceMax", rX, axesConst, nodeSeq, false);
+        } else if (xDims.empty()) {
             rMin = rX;
             rMax = rX;
         } else {
@@ -406,8 +416,8 @@ std::unique_ptr<Graph> HistogramFusionPass::Replacement(const std::unique_ptr<Ma
         histOut = es::HistogramV2(rX, rMin, rMax, bins, yDtype);
     } else {
         if (staticEmpty) {
-            // 静态空输入: 不建 reduce(空张量归约会报错), 标量值不参与统计; kernel 输出全零,
-            // 符合 CUDA 空输入语义。标量按 0 处理即可。
+            // 静态已知空输入(numel==0): 建标量常量即可, 不必建 reduce——空输入无数据可统计,
+            // kernel 输出全零; 标量值不参与统计, 按 0 处理即可。
             minVal = 0.0f;
             maxVal = 0.0f;
             minI64 = 0;
