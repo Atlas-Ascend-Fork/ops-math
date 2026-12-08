@@ -20,7 +20,7 @@
  *
  * Deterministic fp32 output (schId >= 3) is a three-phase algorithm with no
  * float atomicAdd on GM:
- *   Phase 1: clearY cores zero the output GM (as int32) -> SyncAll
+ *   Phase 1: zero the output GM (as int32) -> SyncAll
  *   Phase 2: x cores accumulate int32 (UB histogram + SetAtomicAdd, or direct
  *            GM asc_atomic_add on the GM_ATOMIC mode) -> SyncAll
  *   Phase 3: clearY cores cast their GM int32 slice in place to GM fp32
@@ -139,11 +139,10 @@ private:
     __aicore__ inline void ProcessNonDet()
     {
         if constexpr (kMode == TPL_SCH_ID_UB_FULL) {
-            // One Duplicate serves both as the clear source and as the accumulation
-            // buffer zero-init (legacy full-load behaviour).
+            // Zero the accumulation buffer; output GM is cleared independently via SIMT.
             yLocal_ = this->yQue_.template AllocTensor<ACCUM_TYPE>();
             Duplicate(yLocal_, static_cast<ACCUM_TYPE>(0), this->bins_);
-            ClearYViaUb();
+            ClearYViaSimt();
             this->SyncAllIfNotUt();
             AccumulateFullLoad();
             this->yQue_.template FreeTensor<ACCUM_TYPE>(yLocal_);
@@ -165,7 +164,7 @@ private:
         if constexpr (kMode == TPL_SCH_ID_GM_ATOMIC) {
             ClearYViaSimt();
         } else {
-            ClearYViaUb();
+            ClearYViaUbSingleCore();
         }
         this->SyncAllIfNotUt();
         // Phase 2: int32 accumulate
@@ -181,33 +180,26 @@ private:
         CastGmIntToFp32();
     }
 
-    // Clear via UB: Duplicate + DataCopyPad of this core's slice. FULL mode: yLocal_
-    // is the accumulation buffer already zeroed over bins (non-det) or a scratch
-    // buffer (det); det mode duplicates only the clear slice, matching the legacy
-    // det variants.
-    __aicore__ inline void ClearYViaUb()
+    // Deterministic output is cleared by block 0 in UB-sized windows. A single
+    // writer avoids memcheck reports, and the zeroed UB buffer is reused by all windows.
+    __aicore__ inline void ClearYViaUbSingleCore()
     {
-        if (this->blockIdx_ >= this->clearYCoreNum_) {
+        if (this->blockIdx_ != 0) {
             return;
         }
-        if constexpr (kDetFp32Out) {
-            LocalTensor<ACCUM_TYPE> yLocal = this->yQue_.template AllocTensor<ACCUM_TYPE>();
-            Duplicate(yLocal, static_cast<ACCUM_TYPE>(0), this->ClearYDataLength());
-            this->yQue_.EnQue(yLocal);
-            yLocal = this->yQue_.template DeQue<ACCUM_TYPE>();
+        const int64_t bufferElems = this->bins_ < this->ubNumCanUse_ ? this->bins_ : this->ubNumCanUse_;
+        LocalTensor<ACCUM_TYPE> yLocal = this->yQue_.template AllocTensor<ACCUM_TYPE>();
+        Duplicate(yLocal, static_cast<ACCUM_TYPE>(0), bufferElems);
+        this->yQue_.EnQue(yLocal);
+        yLocal = this->yQue_.template DeQue<ACCUM_TYPE>();
+        for (int64_t indexBase = 0; indexBase < this->bins_; indexBase += this->ubNumCanUse_) {
+            const int64_t remaining = this->bins_ - indexBase;
+            const int64_t dataLength = remaining < this->ubNumCanUse_ ? remaining : this->ubNumCanUse_;
             DataCopyExtParams dataCopyExtParams{static_cast<uint16_t>(1),
-                                                static_cast<uint32_t>(this->ClearYDataLength() * sizeof(ACCUM_TYPE)), 0,
-                                                0, 0};
-            DataCopyPad(this->yGmInt_[this->ClearYIndexBase()], yLocal, dataCopyExtParams);
-            this->yQue_.template FreeTensor<ACCUM_TYPE>(yLocal);
-        } else {
-            this->yQue_.EnQue(yLocal_);
-            yLocal_ = this->yQue_.template DeQue<ACCUM_TYPE>();
-            DataCopyExtParams dataCopyExtParams{static_cast<uint16_t>(1),
-                                                static_cast<uint32_t>(this->ClearYDataLength() * sizeof(ACCUM_TYPE)), 0,
-                                                0, 0};
-            DataCopyPad(this->yGm_[this->ClearYIndexBase()], yLocal_, dataCopyExtParams);
+                                                static_cast<uint32_t>(dataLength * sizeof(ACCUM_TYPE)), 0, 0, 0};
+            DataCopyPad(this->yGmInt_[indexBase], yLocal, dataCopyExtParams);
         }
+        this->yQue_.template FreeTensor<ACCUM_TYPE>(yLocal);
     }
 
     // Clear via SIMT threads writing GM directly (ACCUM_TYPE view of y).
