@@ -19,11 +19,9 @@
 
 namespace AngleV2N {
 template <typename yType>
-class AngleV2Complex : public AngleV2Base<yType>
-{
+class AngleV2Complex : public AngleV2Base<yType> {
 public:
-    __aicore__ inline AngleV2Complex()
-    {}
+    __aicore__ inline AngleV2Complex() {}
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const AngleV2TilingData* __restrict tilingData, TPipe* inputPipe)
     {
         pipe = inputPipe;
@@ -45,8 +43,8 @@ public:
             }
         }
 
-        xGm.SetGlobalBuffer(
-            reinterpret_cast<__gm__ yType*>(x) + currentOffset * COEFFICENT, this->blockLength * COEFFICENT);
+        xGm.SetGlobalBuffer(reinterpret_cast<__gm__ yType*>(x) + currentOffset * COEFFICENT,
+                            this->blockLength * COEFFICENT);
         yGm.SetGlobalBuffer(reinterpret_cast<__gm__ yType*>(y) + currentOffset, this->blockLength);
 
         // pipe alloc memory to queue, the unit is Bytes
@@ -129,8 +127,8 @@ private:
         Duplicate(oneTensor, static_cast<yType>(1.0), this->tileLength);
     }
 
-    __aicore__ inline void SplitComplex(
-        LocalTensor<yType>& realLocal, LocalTensor<yType>& imagLocal, LocalTensor<yType>& input, uint32_t calCount)
+    __aicore__ inline void SplitComplex(LocalTensor<yType>& realLocal, LocalTensor<yType>& imagLocal,
+                                        LocalTensor<yType>& input, uint32_t calCount)
     {
 #if (__CCE_AICORE__ >= 200)
         // SplitComplex for 910B
@@ -227,10 +225,18 @@ private:
         PipeBarrier<PIPE_V>();
         this->DoSelect(tempTensor1, mask1, oneTensor, zeroTensor, mask, repeatTimes);
         PipeBarrier<PIPE_V>();
+        // tempTensor2(signbit_imag) = when imag < 0 or imag is -0 then 1 else 0
+        // IEEE-754 treats +0 and -0 as equal, so the sign of a zero component is taken from 1 / imag,
+        // which is -inf for -0 and +inf for +0
         mask1 = imagLocal < zeroTensor;
         PipeBarrier<PIPE_V>();
-        // tempTensor2(signbit_imag) = when imag < 0 then 1 else 0
         this->DoSelect(tempTensor2, mask1, oneTensor, zeroTensor, mask, repeatTimes);
+        PipeBarrier<PIPE_V>();
+        Div(tempTensor3, oneTensor, imagLocal, calCount);
+        PipeBarrier<PIPE_V>();
+        mask1 = tempTensor3 < zeroTensor;
+        PipeBarrier<PIPE_V>();
+        this->DoSelect(tempTensor2, mask1, oneTensor, tempTensor2, mask, repeatTimes);
         PipeBarrier<PIPE_V>();
         Mul(tempTensor2, tempTensor1, tempTensor2, calCount);
         PipeBarrier<PIPE_V>();
@@ -238,10 +244,16 @@ private:
         Sub(tempTensor3, tempTensor1, tempTensor2, calCount);
 
         // real < 0 and imag = +0 --> pi
+        // tempTensor1(signbit_real) = when real < 0 or real is -0 then 1 else 0
         mask1 = realLocal < zeroTensor;
         PipeBarrier<PIPE_V>();
-        // tempTensor1(signbit_real) = when real < 0 then 1 else 0
         this->DoSelect(tempTensor1, mask1, oneTensor, zeroTensor, mask, repeatTimes);
+        PipeBarrier<PIPE_V>();
+        Div(tempTensor4, oneTensor, realLocal, calCount);
+        PipeBarrier<PIPE_V>();
+        mask1 = tempTensor4 < zeroTensor;
+        PipeBarrier<PIPE_V>();
+        this->DoSelect(tempTensor1, mask1, oneTensor, tempTensor1, mask, repeatTimes);
         PipeBarrier<PIPE_V>();
         Sub(tempTensor4, oneTensor, tempTensor1, calCount);
         Mul(tempTensor5, tempTensor3, tempTensor1, calCount);
@@ -282,18 +294,16 @@ private:
         outQueue.EnQue<yType>(result);
     }
 
-    __aicore__ inline void CornerProcessINFNAN(
-        LocalTensor<yType>& result, LocalTensor<yType>& oneTensor, uint64_t mask, uint8_t repeatTimes,
-        uint32_t calCount)
+    __aicore__ inline void CornerProcessINFNAN(LocalTensor<yType>& result, LocalTensor<yType>& oneTensor, uint64_t mask,
+                                               uint8_t repeatTimes, uint32_t calCount)
     {
         CornerProcessRealINF(result, oneTensor, mask, repeatTimes, calCount);
         CornerProcessRealNINF(result, oneTensor, mask, repeatTimes, calCount);
         CornerProcessNAN(result, mask, repeatTimes, calCount);
     }
 
-    __aicore__ inline void CornerProcessRealINF(
-        LocalTensor<yType>& result, LocalTensor<yType>& oneTensor, uint64_t mask, uint8_t repeatTimes,
-        uint32_t calCount)
+    __aicore__ inline void CornerProcessRealINF(LocalTensor<yType>& result, LocalTensor<yType>& oneTensor,
+                                                uint64_t mask, uint8_t repeatTimes, uint32_t calCount)
     {
         // real = inf and -inf < imag < 0 --> -0
         mask1 = imagLocal < zeroTensor;
@@ -342,9 +352,8 @@ private:
         this->DoSelect(result, mask1, tempTensor5, result, mask, repeatTimes);
     }
 
-    __aicore__ inline void CornerProcessRealNINF(
-        LocalTensor<yType>& result, LocalTensor<yType>& oneTensor, uint64_t mask, uint8_t repeatTimes,
-        uint32_t calCount)
+    __aicore__ inline void CornerProcessRealNINF(LocalTensor<yType>& result, LocalTensor<yType>& oneTensor,
+                                                 uint64_t mask, uint8_t repeatTimes, uint32_t calCount)
     {
         // real = -inf and imag = inf --> 3pi / 4
         mask2 = realLocal == tempTensor3;
@@ -390,8 +399,8 @@ private:
         this->DoSelect(result, mask1, tempTensor1, result, mask, repeatTimes);
     }
 
-    __aicore__ inline void CornerProcessNAN(
-        LocalTensor<yType>& result, uint64_t mask, uint8_t repeatTimes, uint32_t calCount)
+    __aicore__ inline void CornerProcessNAN(LocalTensor<yType>& result, uint64_t mask, uint8_t repeatTimes,
+                                            uint32_t calCount)
     {
         Duplicate(tempTensor1, static_cast<yType>(NAN), calCount);
         mask1 = realLocal == realLocal;
@@ -413,8 +422,8 @@ private:
         outQueue.FreeTensor(result);
     }
 
-    __aicore__ inline void Sign(
-        LocalTensor<yType>& dst, LocalTensor<yType>& src, LocalTensor<yType>& denominator, uint32_t calCount)
+    __aicore__ inline void Sign(LocalTensor<yType>& dst, LocalTensor<yType>& src, LocalTensor<yType>& denominator,
+                                uint32_t calCount)
     {
         Muls(dst, src, static_cast<yType>(ATAN_FP32_MAX), calCount);
         PipeBarrier<PIPE_V>();
@@ -426,9 +435,8 @@ private:
         PipeBarrier<PIPE_V>();
     }
 
-    __aicore__ inline void TaylorExpand(
-        LocalTensor<yType>& dstTensor, LocalTensor<yType>& srcTensor, LocalTensor<yType>& squareTensor,
-        int32_t expandLevel, uint32_t calCount)
+    __aicore__ inline void TaylorExpand(LocalTensor<yType>& dstTensor, LocalTensor<yType>& srcTensor,
+                                        LocalTensor<yType>& squareTensor, int32_t expandLevel, uint32_t calCount)
     {
         // arctan(x) = x - x^3/3 + x^5/5 + ... + (-1)^k*x^(k*2+1)/( k*2+1)
         // The initial value of dstTensor is assigned as the coefficient of the last item of expansion.
@@ -449,9 +457,8 @@ private:
         Mul(dstTensor, dstTensor, srcTensor, calCount);
     }
 
-    __aicore__ inline void AtanTransform(
-        LocalTensor<yType>& dstTensor, LocalTensor<yType>& srcTensor, LocalTensor<yType>& tmpTensor,
-        const float transFactor, uint32_t calCount)
+    __aicore__ inline void AtanTransform(LocalTensor<yType>& dstTensor, LocalTensor<yType>& srcTensor,
+                                         LocalTensor<yType>& tmpTensor, const float transFactor, uint32_t calCount)
     {
         // (x-y)/(1+xy)
         const float transFactorNeg = 0 - transFactor;
@@ -472,8 +479,8 @@ private:
         PipeBarrier<PIPE_V>();
     }
 
-    __aicore__ inline void AtanImpl(
-        LocalTensor<yType>& dstTensor, LocalTensor<yType>& srcTensor, LocalTensor<yType>& tmpTensor, uint32_t calCount)
+    __aicore__ inline void AtanImpl(LocalTensor<yType>& dstTensor, LocalTensor<yType>& srcTensor,
+                                    LocalTensor<yType>& tmpTensor, uint32_t calCount)
     {
         const float piByFour = 0.78539816339744830961566084581988;
         const float piByEight = 0.39269908169872415480783042290994;
@@ -536,8 +543,8 @@ private:
         PipeBarrier<PIPE_V>();
     }
 
-    __aicore__ inline void AtanCompute(
-        LocalTensor<yType>& dstTensor, LocalTensor<yType>& srcTensor, LocalTensor<yType>& tmpTensor, uint32_t calCount)
+    __aicore__ inline void AtanCompute(LocalTensor<yType>& dstTensor, LocalTensor<yType>& srcTensor,
+                                       LocalTensor<yType>& tmpTensor, uint32_t calCount)
     {
         AtanImpl(dstTensor, srcTensor, tmpTensor, calCount);
 

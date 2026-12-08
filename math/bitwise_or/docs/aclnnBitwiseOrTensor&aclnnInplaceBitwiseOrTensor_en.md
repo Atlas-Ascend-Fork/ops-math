@@ -126,7 +126,7 @@ aclnnStatus aclnnInplaceBitwiseOrTensor(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor that stores the computation result.</td>
-      <td>The data type needs to be a data type convertible after the deduction of self and other (see also <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>). The shape is the shape after self and other are broadcast.</td>
+      <td>The data type needs to be a data type convertible after the deduction of self and other (see also <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>). When the data types of self and other are not both BOOL, out does not support BOOL. The shape is the shape after self and other are broadcast.</td>
       <td>BOOL, INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64, FLOAT, FLOAT16, DOUBLE, BFLOAT16, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>Not exceeding 8 dimensions</td>
@@ -270,7 +270,7 @@ aclnnStatus aclnnInplaceBitwiseOrTensor(
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
       <td>Input or output tensor. Performs a bitwise OR operation with other. The result is stored in selfRef.</td>
-      <td>The shape needs to be with other to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</td>
+      <td>The data type must form a mutual promotion relationship with other, and the promoted data type must be convertible to the data type of selfRef (see also <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>). When selfRef is BOOL, other must also be BOOL. The shape needs to be with other to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</td>
       <td>BOOL, INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64</td>
       <td>ND</td>
       <td>Not exceeding 8 dimensions</td>
