@@ -103,11 +103,11 @@ ge::graphStatus MulNoNanTiling::DoOpTiling()
         OP_CHECK_NULL_WITH_CONTEXT(context_, rawTilingData);
         auto rawTilingPtr = static_cast<uint8_t*>(rawTilingData->GetData());
         OP_CHECK_NULL_WITH_CONTEXT(context_, rawTilingPtr);
-        OP_CHECK_IF(
-            rawTilingData->GetCapacity() < sizeof(EmptyTilingData),
-            OP_LOGE(context_->GetNodeName(), "Tiling data capacity %zu is smaller than the empty tiling structure %zu.",
-                    rawTilingData->GetCapacity(), sizeof(EmptyTilingData)),
-            return ge::GRAPH_FAILED);
+        OP_CHECK_IF(rawTilingData->GetCapacity() < sizeof(EmptyTilingData),
+                    OP_LOGE(context_->GetNodeName(),
+                            "Tiling data capacity %zu bytes is smaller than the empty tiling structure %zu bytes.",
+                            rawTilingData->GetCapacity(), sizeof(EmptyTilingData)),
+                    return ge::GRAPH_FAILED);
         for (size_t i = 0; i < sizeof(EmptyTilingData); ++i) {
             rawTilingPtr[i] = 0;
         }

@@ -860,7 +860,9 @@ static ge::graphStatus SetBaseTilingInfo(gert::TilingContext* context, ViewCopyT
     tilingParam.isSimt = IsEnableSimt(tilingParam);
     if (tilingParam.isSimt) {
         OP_CHECK_IF((tilingParam.ubSize <= DCACHE_SIZE),
-                    OP_LOGE(context->GetNodeName(), "ub size is less than Dcache size."), return ge::GRAPH_FAILED);
+                    OP_LOGE(context->GetNodeName(), "UB size %ld bytes must be greater than D-cache size %ld bytes.",
+                            tilingParam.ubSize, DCACHE_SIZE),
+                    return ge::GRAPH_FAILED);
         tilingParam.ubSize = tilingParam.ubSize - DCACHE_SIZE;
         context->SetLocalMemorySize(tilingParam.ubSize + SIMT_UB_RES_SIZE);
     }
@@ -1125,7 +1127,7 @@ static ge::graphStatus TilingForViewCopyPureMoveAlign(gert::TilingContext* conte
 
     SetTilingData(tilingData, tilingParam);
     OP_CHECK_IF(ViewCopySetTilingData<ViewCopyTilingDataPureMoveAlign>(context, tilingData) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(), "Failed to set aligned pure-move ViewCopy tiling data."),
+                OP_LOGE(context->GetNodeName(), "ViewCopySetTilingData set tiling data fail."),
                 return ge::GRAPH_FAILED);
 
     context->SetBlockDim(tilingParam.usedCoreNum);
@@ -1180,7 +1182,7 @@ static ge::graphStatus ViewCopyTilingForAscendC(gert::TilingContext* context)
         return ge::GRAPH_FAILED;
     }
     OP_CHECK_IF(SetBaseTilingInfo(context, tilingParam) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(), "set base tiling info fail."), return ge::GRAPH_FAILED);
+                OP_LOGE(context->GetNodeName(), "Failed to set base tiling information."), return ge::GRAPH_FAILED);
 
     if (IsUsePureMoveAlign(tilingParam)) {
         return TilingForViewCopyPureMoveAlign(context, tilingParam);
@@ -1201,7 +1203,7 @@ static ge::graphStatus ViewCopyTilingForAscendC(gert::TilingContext* context)
     ViewCopyTilingData tilingData;
     SetTilingData(tilingData, tilingParam);
     OP_CHECK_IF(ViewCopySetTilingData<ViewCopyTilingData>(context, tilingData) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(), "Failed to set standard ViewCopy tiling data."),
+                OP_LOGE(context->GetNodeName(), "ViewCopySetTilingData set tiling data fail."),
                 return ge::GRAPH_FAILED);
     context->SetBlockDim(tilingParam.usedCoreNum);
     context->SetTilingKey(tilingParam.tilingKey);

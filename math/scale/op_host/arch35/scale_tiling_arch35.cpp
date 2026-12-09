@@ -491,14 +491,14 @@ private:
             return dt == ge::DT_FLOAT16 || dt == ge::DT_BF16 || dt == ge::DT_FLOAT;
         };
         if (!isSupported(scaleDesc->GetDataType()) || scaleDesc->GetDataType() != dtype) {
-            OP_LOGE(ctx_->GetNodeName(), "The dtype of scale must match the dtype of x.");
+            OP_LOGE(ctx_->GetNodeName(), "Unsupported dtype");
             return ge::GRAPH_FAILED;
         }
         if (has_bias_) {
             const auto* biasDesc = ctx_->GetOptionalInputDesc(2);
             OP_CHECK_NULL_WITH_CONTEXT(ctx_, biasDesc);
             if (!isSupported(biasDesc->GetDataType()) || biasDesc->GetDataType() != dtype) {
-                OP_LOGE(ctx_->GetNodeName(), "The dtype of bias must match the dtype of x.");
+                OP_LOGE(ctx_->GetNodeName(), "Unsupported dtype");
                 return ge::GRAPH_FAILED;
             }
         }

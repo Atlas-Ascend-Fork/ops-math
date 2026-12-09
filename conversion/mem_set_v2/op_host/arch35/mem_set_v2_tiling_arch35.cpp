@@ -272,7 +272,7 @@ ge::graphStatus TilingPrepare4MemSetV2(gert::TilingParseContext* context)
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     OP_CHECK_IF(ubSize <= SIZE_ZERO,
-                OP_LOGE(context->GetNodeName(), "MemSetV2Op GetHardwareInfo Failed, ubSize:%lu.", compileInfo->ubSize),
+                OP_LOGE(context->GetNodeName(), "MemSetV2Op GetHardwareInfo Failed, ubSize:%lu.", ubSize),
                 return ge::GRAPH_FAILED);
     compileInfo->ubSize = ubSize;
 

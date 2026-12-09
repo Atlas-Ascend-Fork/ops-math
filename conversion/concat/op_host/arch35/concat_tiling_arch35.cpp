@@ -695,7 +695,8 @@ static ge::graphStatus TilingUbForSplitDim1(gert::TilingContext* context, int64_
         param.ubFactorDim1 = min(param.catDim1, max(maxColsByUb, param.gatherSeg));
     }
     OP_CHECK_IF(param.ubFactorDim1 <= 0,
-                OP_LOGE(context->GetNodeName(), "Initial ubFactorDim1 (%ld) must be positive", param.ubFactorDim1),
+                OP_LOGE(context->GetNodeName(), "param.ubFactorDim1 must be greater than 0, param.ubFactorDim1: %ld",
+                        param.ubFactorDim1),
                 return ge::GRAPH_FAILED);
     param.ubFactorDim0 = min(maxAvaliableUb / param.ubFactorDim1, param.catDim0);
     if (param.isGather) {
@@ -843,10 +844,11 @@ inline static ge::graphStatus TilingBlock(gert::TilingContext* context, ConcatTi
                param.ubFactorDim1 * param.ubFactorDim0 >= HALF * param.leastCopyNumber &&
                param.ubFactorDim1 >= HALF * alignFactorDim1) {
             param.ubFactorDim1 = (param.ubFactorDim1 / HALF) / alignFactorDim1 * alignFactorDim1;
-            OP_CHECK_IF(param.ubFactorDim1 <= 0,
-                        OP_LOGE(context->GetNodeName(), "Aligned ubFactorDim1 (%ld) must be positive after halving",
-                                param.ubFactorDim1),
-                        return ge::GRAPH_FAILED);
+            OP_CHECK_IF(
+                param.ubFactorDim1 <= 0,
+                OP_LOGE(context->GetNodeName(), "param.ubFactorDim1 must be greater than 0, param.ubFactorDim1: %ld",
+                        param.ubFactorDim1),
+                return ge::GRAPH_FAILED);
             param.uoDim1 = (param.catDim1 + param.ubFactorDim1 - 1) / param.ubFactorDim1;
             param.tailUbFactorDim1 = param.catDim1 % param.ubFactorDim1;
             if (param.tailUbFactorDim1 == 0) {
@@ -1607,8 +1609,7 @@ ge::graphStatus Tiling4PackToConcatForAscendC(gert::TilingContext* context)
                 OP_LOGE(context->GetNodeName(), "GetDtypeSize failed."), return ge::GRAPH_FAILED);
     GetTensorListForPack(context, param);
     OP_CHECK_IF(CalcBaseTilingParam(context, param) != ge::GRAPH_SUCCESS,
-                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "CalcBaseTilingParam failed for Pack."),
-                return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "CalcBaseTilingParam failed."), return ge::GRAPH_FAILED);
     OP_CHECK_IF(DoTiling(context, param) != ge::GRAPH_SUCCESS,
                 OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "DoTiling failed."), return ge::GRAPH_FAILED);
     context->SetTilingKey(param.tilingKey);
@@ -1810,10 +1811,7 @@ static ge::graphStatus ValidateAndSetStride(gert::TilingContext* context, Concat
     // 既有非连续场景：断点轴必须为 dim-1，保持原有校验逻辑与 stride 语义完全不变
     if (param.strideDim >= 0 && breakAxis == param.strideDim) {
         OP_CHECK_IF(nonStrideI->GetStride(size - 1) != 1,
-                    OP_LOGE_FOR_INVALID_STRIDE(context->GetNodeName(),
-                                               ("input[" + std::to_string(i) + "].stride[" + std::to_string(size - 1) +
-                                                "] (stride break before concat axis)")
-                                                   .c_str(),
+                    OP_LOGE_FOR_INVALID_STRIDE(context->GetNodeName(), "input_stride",
                                                std::to_string(nonStrideI->GetStride(size - 1)).c_str(), "1"),
                     return ge::GRAPH_FAILED);
         for (int64_t j = size - 2; j >= 0; j--) {
@@ -1850,22 +1848,16 @@ static ge::graphStatus ValidateAndSetStride(gert::TilingContext* context, Concat
 
     // 断点以下的轴必须连续（末维向前到断点上方），仅当断点位于末维时放开"末维 stride == 1"校验
     for (int64_t j = size - 2; j > breakAxis; j--) {
-        OP_CHECK_IF(
-            nonStrideI->GetStride(j) != nonStrideI->GetStride(j + 1) * param.tensorList[i][j + 1],
-            OP_LOGE_FOR_INVALID_STRIDE(
-                context->GetNodeName(),
-                ("input[" + std::to_string(i) + "].stride[" + std::to_string(j) + "] (below break axis)").c_str(),
-                std::to_string(nonStrideI->GetStride(j)).c_str(),
-                std::to_string(nonStrideI->GetStride(j + 1) * param.tensorList[i][j + 1]).c_str()),
-            return ge::GRAPH_FAILED);
+        OP_CHECK_IF(nonStrideI->GetStride(j) != nonStrideI->GetStride(j + 1) * param.tensorList[i][j + 1],
+                    OP_LOGE_FOR_INVALID_STRIDE(
+                        context->GetNodeName(), "input_stride", std::to_string(nonStrideI->GetStride(j)).c_str(),
+                        std::to_string(nonStrideI->GetStride(j + 1) * param.tensorList[i][j + 1]).c_str()),
+                    return ge::GRAPH_FAILED);
     }
     if (breakAxis != size - 1) {
         OP_CHECK_IF(nonStrideI->GetStride(size - 1) != 1,
-                    OP_LOGE_FOR_INVALID_STRIDE(
-                        context->GetNodeName(),
-                        ("input[" + std::to_string(i) + "].stride[" + std::to_string(size - 1) + "] (below break axis)")
-                            .c_str(),
-                        std::to_string(nonStrideI->GetStride(size - 1)).c_str(), "1"),
+                    OP_LOGE_FOR_INVALID_STRIDE(context->GetNodeName(), "input_stride",
+                                               std::to_string(nonStrideI->GetStride(size - 1)).c_str(), "1"),
                     return ge::GRAPH_FAILED);
     }
 
@@ -2056,8 +2048,7 @@ ge::graphStatus TilingCommon(gert::TilingContext* context, int64_t inputIdx, int
     OP_CHECK_IF(IsShapeValid(context, param.tensorList, param.dim) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context->GetNodeName(), "check input shape failed."), return ge::GRAPH_FAILED);
     OP_CHECK_IF(CalcBaseTilingParam(context, param) != ge::GRAPH_SUCCESS,
-                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "CalcBaseTilingParam failed for Concat."),
-                return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "CalcBaseTilingParam failed."), return ge::GRAPH_FAILED);
     if (param.isNonContiguous) {
         OP_CHECK_IF(CheckNonContiguous(context, param, inputIdx) != ge::GRAPH_SUCCESS,
                     OP_LOGE(context->GetNodeName(), "input tensor non contiguous validation failed."),
@@ -2111,7 +2102,8 @@ ge::graphStatus TilingCommon(gert::TilingContext* context, int64_t inputIdx, int
             ret = ConcatSetTilingData<ConcatTilingDataNoArray>(context, tilingData);
         }
     }
-    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "ConcatSetTilingData set tiling data fail."),
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS,
+                OP_LOGE(context->GetNodeName(), "ConcatSetTilingData failed to set tiling data."),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }

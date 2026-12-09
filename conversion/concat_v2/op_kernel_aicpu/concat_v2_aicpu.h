@@ -54,8 +54,7 @@ private:
         inputs.reserve(static_cast<size_t>(n_));
         row_size = 0;
         auto input0_shape_ptr = ctx.Input(0)->GetTensorShape();
-        KERNEL_CHECK_NULLPTR(input0_shape_ptr, KERNEL_STATUS_PARAM_INVALID,
-                             "Get input x0 shape failed while preparing inputs.");
+        KERNEL_CHECK_NULLPTR(input0_shape_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input x0 shape failed.");
         for (int64_t i = 0; i < n_; ++i) {
             Tensor* input_i_ptr = ctx.Input(static_cast<uint32_t>(i));
             KERNEL_CHECK_NULLPTR(input_i_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input x[%ld] failed.", i);
@@ -134,7 +133,7 @@ private:
         KERNEL_CHECK_FALSE((rc == KERNEL_STATUS_OK), KERNEL_STATUS_INNER_ERROR, "ParallelFor exec failed, rc=[%u].",
                            rc);
         uint32_t err = shard_err.load(std::memory_order_relaxed);
-        KERNEL_CHECK_FALSE((err == KERNEL_STATUS_OK), err, "ConcatV2 row shard reported error[%u].", err);
+        KERNEL_CHECK_FALSE((err == KERNEL_STATUS_OK), err, "ConcatV2 shard reported error[%u].", err);
         return KERNEL_STATUS_OK;
     }
 
@@ -179,7 +178,7 @@ private:
         KERNEL_CHECK_FALSE((rc == KERNEL_STATUS_OK), KERNEL_STATUS_INNER_ERROR, "ParallelFor exec failed, rc=[%u].",
                            rc);
         uint32_t err = shard_err.load(std::memory_order_relaxed);
-        KERNEL_CHECK_FALSE((err == KERNEL_STATUS_OK), err, "ConcatV2 input shard reported error[%u].", err);
+        KERNEL_CHECK_FALSE((err == KERNEL_STATUS_OK), err, "ConcatV2 shard reported error[%u].", err);
         return KERNEL_STATUS_OK;
     }
 
