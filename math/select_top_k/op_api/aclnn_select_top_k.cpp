@@ -107,6 +107,7 @@ aclnnStatus CheckParams(const aclTensor* self, int64_t k, int64_t dim, aclDataTy
                         const aclTensor* values, const aclTensor* indices, Layout& layout)
 {
     if (self == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "SelectTopK: self is nullptr");
         return ACLNN_ERR_PARAM_NULLPTR;
     }
     const auto& shape = self->GetViewShape();
@@ -124,13 +125,17 @@ aclnnStatus CheckParams(const aclTensor* self, int64_t k, int64_t dim, aclDataTy
     dim = dim < 0 ? dim + rank : dim;
     layout.axis = shape.GetDim(dim);
     if (layout.axis < 0 || layout.axis > INT32_MAX) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: axis length %ld is out of the supported range [0, %d]",
+                layout.axis, INT32_MAX);
         return ACLNN_ERR_PARAM_INVALID;
     }
     for (int64_t i = 0; i < rank; ++i) {
         if (i < dim && !Multiply(layout.outer, shape.GetDim(i), layout.outer)) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: shape product before dim exceeds INT64");
             return ACLNN_ERR_PARAM_INVALID;
         }
         if (i > dim && !Multiply(layout.inner, shape.GetDim(i), layout.inner)) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: shape product after dim exceeds INT64");
             return ACLNN_ERR_PARAM_INVALID;
         }
     }
@@ -138,6 +143,8 @@ aclnnStatus CheckParams(const aclTensor* self, int64_t k, int64_t dim, aclDataTy
     if (!Multiply(layout.outer, layout.inner, layout.rows) || !Multiply(layout.rows, layout.axis, inputItems) ||
         !Multiply(layout.rows, k, outputItems) || inputItems > INT64_MAX / MAX_ELEMENT_BYTES ||
         outputItems > INT64_MAX / MAX_ELEMENT_BYTES) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: rows %ld, axis %ld or k %ld exceeds the INT64 address range",
+                layout.rows, layout.axis, k);
         return ACLNN_ERR_PARAM_INVALID;
     }
     layout.outputShape = shape;
@@ -286,14 +293,23 @@ aclnnStatus aclnnSelectTopKGetWorkspaceSize(const aclTensor* self, int64_t k, in
                    DFX_IN(self, k, dim, largest, indicesType, order, indicesOffset, outputMode, beginOptional,
                           endOptional, valueFill, indexFill),
                    DFX_OUT(valuesOutOptional, indicesOutOptional));
-    CHECK_RET(workspaceSize != nullptr && executor != nullptr, ACLNN_ERR_PARAM_NULLPTR);
-    CHECK_RET(valueFill == nullptr || op::CanCast(valueFill->GetDataType(), op::DataType::DT_FLOAT),
-              ACLNN_ERR_PARAM_INVALID);
+    if (workspaceSize == nullptr || executor == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "SelectTopK: workspaceSize or executor is nullptr");
+        return ACLNN_ERR_PARAM_NULLPTR;
+    }
+    if (valueFill != nullptr && !op::CanCast(valueFill->GetDataType(), op::DataType::DT_FLOAT)) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: valueFill of type %s cannot be cast to FLOAT",
+                op::ToString(valueFill->GetDataType()).GetString());
+        return ACLNN_ERR_PARAM_INVALID;
+    }
     Layout layout;
     auto status = CheckParams(self, k, dim, indicesType, order, indicesOffset, outputMode, beginOptional, endOptional,
                               indexFill, valuesOutOptional, indicesOutOptional, layout);
     CHECK_RET(status == ACLNN_SUCCESS, status);
-    CHECK_RET(op::GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201, ACLNN_ERR_PARAM_INVALID);
+    if (op::GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_2201) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: only the A2/A3 (DAV_2201) platform is supported");
+        return ACLNN_ERR_PARAM_INVALID;
+    }
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
     if (layout.rows == 0 || k == 0) {
