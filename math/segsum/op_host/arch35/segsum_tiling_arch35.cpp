@@ -28,6 +28,8 @@ constexpr int32_t BLOCK = 32;
 constexpr uint64_t RESERVED_UB = 1024;
 constexpr uint32_t STRIPE_TILING_KEY = 0;
 constexpr uint32_t ROW_BLOCK_TILING_KEY = 1;
+constexpr int32_t SEGSUM_MIN_DIM_NUM = 3;
+constexpr int32_t SEGSUM_MAX_DIM_NUM = 4;
 } // namespace
 
 uint8_t SegsumTilingArch35::GetDataTypeSize() const
@@ -44,12 +46,47 @@ uint8_t SegsumTilingArch35::GetDataTypeSize() const
     }
 }
 
+// Declared domain (docs/aclnnExpSegsum.md): x rank is 3~4, y rank = x rank + 1 with y's last
+// dim repeating x's last dim. The aclnn gate enforces it; the tiling entry is independently
+// callable and must not index dim -1 (rank 0) or plan against a mismatched y.
+ge::graphStatus SegsumTilingArch35::CheckShapeRelation(const gert::Shape& inputShape) const
+{
+    const int32_t inputDim = static_cast<int32_t>(inputShape.GetDimNum());
+    if (inputDim < SEGSUM_MIN_DIM_NUM || inputDim > SEGSUM_MAX_DIM_NUM) {
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(tilingContext->GetNodeName(), "x", std::to_string(inputDim),
+                                                 "The dim num of x must be 3 or 4.");
+        return ge::GRAPH_FAILED;
+    }
+    auto srcOutputShape = tilingContext->GetOutputShape(0);
+    OP_CHECK_IF(srcOutputShape == nullptr, OP_LOGE_WITH_INVALID_INPUT(tilingContext->GetNodeName(), "y"),
+                return ge::GRAPH_FAILED);
+    auto outputShape = srcOutputShape->GetOriginShape();
+    const int32_t outputDim = static_cast<int32_t>(outputShape.GetDimNum());
+    bool relationValid = (outputDim == inputDim + 1);
+    for (int32_t i = 0; relationValid && i < outputDim; i++) {
+        const int32_t inputIdx = (i == outputDim - 1) ? inputDim - 1 : i;
+        relationValid = (outputShape.GetDim(i) == inputShape.GetDim(inputIdx));
+    }
+    if (!relationValid) {
+        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
+            tilingContext->GetNodeName(), "x, y",
+            Ops::Base::ToString(inputShape) + ", " + Ops::Base::ToString(outputShape),
+            "The dim num of y must be x's dim num + 1, and y's dims must equal "
+            "x's dims with the last dim repeating x's last dim.");
+        return ge::GRAPH_FAILED;
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
 ge::graphStatus SegsumTilingArch35::ParseInputAttrs()
 {
     auto srcInputShape = tilingContext->GetInputShape(0);
     OP_CHECK_IF(srcInputShape == nullptr, OP_LOGE_WITH_INVALID_INPUT(tilingContext->GetNodeName(), "x"),
                 return ge::GRAPH_FAILED);
     auto inputShape = srcInputShape->GetOriginShape();
+    OP_CHECK_IF(CheckShapeRelation(inputShape) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(tilingContext->GetNodeName(), "Segsum arch35 CheckShapeRelation failed"),
+                return ge::GRAPH_FAILED);
     int32_t inputDim = static_cast<int32_t>(inputShape.GetDimNum());
     for (int32_t i = 0; i < inputDim - 1; i++) {
         batches *= inputShape.GetDim(i);
