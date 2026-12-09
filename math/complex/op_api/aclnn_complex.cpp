@@ -66,7 +66,9 @@ static bool CheckDtypeValid(const aclTensor* real, const aclTensor* imag, const 
     auto inOutPair = std::pair<op::DataType, op::DataType>(real->GetDataType(), out->GetDataType());
     bool isSupport = std::find(DTYPE_PAIR.begin(), DTYPE_PAIR.end(), inOutPair) != DTYPE_PAIR.end();
     if (!isSupport) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input dtype and out dtype must be paired. Current dtype is %s and %s.",
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Input dtype and out dtype must be paired (float16/complex32, float/complex64, double/complex128). "
+                "Current dtype is %s and %s.",
                 op::ToString(real->GetDataType()).GetString(), op::ToString(out->GetDataType()).GetString());
     }
     return isSupport;
@@ -87,7 +89,7 @@ static bool CheckFormat(const aclTensor* real, const aclTensor* imag, const aclT
     // 拦截 real 的 format 非 ND 的场景
     if (op::IsPrivateFormat(real->GetStorageFormat())) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "Format of real only support ND, NCHW, NHWC, HWCN, NDHWC, NCDHW, "
+                "Format of real only supports ND, NCHW, NHWC, HWCN, NDHWC, NCDHW, "
                 "but got [%s].",
                 op::ToString(real->GetStorageFormat()).GetString());
         return false;
@@ -105,7 +107,7 @@ static bool CheckOutShape(const aclTensor* real, const aclTensor* imag, const ac
     OP_CHECK_BROADCAST_AND_INFER_SHAPE(real, imag, outShape, return false);
 
     if (outShape != out->GetViewShape()) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "BroadcastShape %s is not equal out's shape %s.",
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "BroadcastShape %s is not equal to the out shape %s.",
                 op::ToString(outShape).GetString(), op::ToString(out->GetViewShape()).GetString());
         return false;
     }
