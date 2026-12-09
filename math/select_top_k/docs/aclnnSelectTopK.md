@@ -238,10 +238,12 @@ aclnnStatus aclnnSelectTopK(
 
 ## RadixTopK调用路径
 
-在当前支持的轴长范围 `N≤INT32_MAX` 内，全轴（begin/end均为空）、双输出、offset=0、
-`K≤N` 的FP16/BF16请求采用以下门控：`K≥8`，且 `12000000≤N<100000000` 时
-`N>100K`，或 `N≥100000000` 时 `N>50K`。
-区间、偏移、单输出、需要填充及不满足门控的请求继续走SelectTopK。
+在当前支持的轴长范围 `N≤INT32_MAX` 内，全轴（begin/end均为空）、同时输出值与索引、`indicesOffset=0`、`0<k≤N`，且为FP16/BF16的请求采用以下门控：
+
+- `8≤k`
+- `12000000≤N<100000000`时要求`N>100*k`，`N≥100000000`时要求`N>50*k`
+
+式中的`k`为接口参数值，`100*k`表示100乘以`k`：例如N=12000000、k=200000时，`100*k`为20000000，大于N，不满足门控。门控只影响实现路径与性能，不改变有效值与索引的选取结果；但命中本分流时NaN输出按0x7fff规范化，位模式可能与未命中的SelectTopK路径不同。区间、偏移、单输出、需要填充及不满足门控的请求继续走SelectTopK。
 
 ### 门控后：RadixTopK与SortWithIndex
 
@@ -270,40 +272,159 @@ NaN输出沿用aclnnTopk的规范化行为（FP16/BF16为0x7fff），不保留�
 
 ## 调用示例
 
-以下示例展示两段式调用。调用前须初始化ACL、选择A2或A3并创建stream，准备self为`[2,5]`的FLOAT设备张量、values为`[2,3]`的FLOAT张量、indices为`[2,3]`的INT64张量。张量及底层设备内存由调用方创建和释放；具体编译和执行过程参见[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```cpp
+```Cpp
+#include <cstdio>
+#include <memory>
+#include <type_traits>
+#include <vector>
 #include "acl/acl.h"
-#include "aclnn_select_top_k.h"
+#include "aclnnop/aclnn_select_top_k.h"
 
-// 查询并执行标准模式；调用方在返回后检查状态并读取输出。
-int RunStandardTopk(const aclTensor* self, aclTensor* values, aclTensor* indices, aclrtStream stream)
+#define CHECK_RET(cond, return_expr) \
+    do {                             \
+        if (!(cond)) {               \
+            return_expr;             \
+        }                            \
+    } while (0)
+
+#define LOG_PRINT(message, ...)              \
+    do {                                     \
+        std::printf(message, ##__VA_ARGS__); \
+    } while (0)
+
+using DeviceMemPtr = std::unique_ptr<void, decltype(&aclrtFree)>;
+using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
+
+int64_t GetShapeSize(const std::vector<int64_t>& shape)
 {
-    constexpr int64_t OUTPUT_COUNT = 3;
-    constexpr int64_t LAST_AXIS = -1;
-    constexpr int64_t UNUSED_INDEX_FILL = -1;
+    int64_t shapeSize = 1;
+    for (auto i : shape) {
+        shapeSize *= i;
+    }
+    return shapeSize;
+}
+
+int Init(int32_t deviceId, aclrtStream* stream)
+{
+    // 固定写法，资源初始化
+    auto ret = aclInit(nullptr);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
+    ret = aclrtSetDevice(deviceId);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
+    ret = aclrtCreateStream(stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
+    return 0;
+}
+
+// device侧内存与tensor由智能指针托管，任意错误分支返回时都会自动释放，避免错误路径泄漏。
+template <typename T>
+int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, aclDataType dataType,
+                    DeviceMemPtr& deviceAddr, TensorPtr& tensor)
+{
+    auto size = GetShapeSize(shape) * sizeof(T);
+    // 申请device侧内存并拷贝host侧数据
+    void* address = nullptr;
+    auto ret = aclrtMalloc(&address, size, ACL_MEM_MALLOC_HUGE_FIRST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
+    deviceAddr.reset(address);
+    ret = aclrtMemcpy(deviceAddr.get(), size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
+
+    // 计算连续tensor的strides
+    std::vector<int64_t> strides(shape.size(), 1);
+    for (int64_t i = static_cast<int64_t>(shape.size()) - 2; i >= 0; i--) {
+        strides[i] = shape[i + 1] * strides[i + 1];
+    }
+
+    tensor.reset(aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
+                                 shape.data(), shape.size(), deviceAddr.get()));
+    CHECK_RET(tensor.get() != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
+    return 0;
+}
+
+int main()
+{
+    // 1.（固定写法）device/stream初始化，参考acl API手册
+    int32_t deviceId = 0;
+    aclrtStream rawStream = nullptr;
+    auto ret = Init(deviceId, &rawStream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
+
+    // stream与ACL运行态由资源守卫托管，main返回时按逆序自动销毁stream、复位device并执行aclFinalize
+    std::shared_ptr<void> aclGuard(nullptr, [&](void*) {
+        aclrtResetDevice(deviceId);
+        aclFinalize();
+    });
+    std::unique_ptr<std::remove_pointer<aclrtStream>::type, decltype(&aclrtDestroyStream)> stream(rawStream,
+                                                                                                 &aclrtDestroyStream);
+
+    // 2.构造输入与输出
+    std::vector<int64_t> selfShape = {2, 5};
+    std::vector<int64_t> outShape = {2, 3};
+    std::vector<float> selfHostData = {4, 1, 7, 2, 5, 0, 8, 3, 6, 9};
+    std::vector<float> valuesHostData(6, 0.0f);
+    std::vector<int64_t> indicesHostData(6, 0);
+
+    // device内存先于tensor声明，保证析构时先销毁tensor再释放其内存
+    DeviceMemPtr selfDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr valuesDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr indicesDeviceAddr(nullptr, &aclrtFree);
+    TensorPtr self(nullptr, &aclDestroyTensor);
+    TensorPtr values(nullptr, &aclDestroyTensor);
+    TensorPtr indices(nullptr, &aclDestroyTensor);
+    ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_FLOAT, selfDeviceAddr, self);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    ret = CreateAclTensor(valuesHostData, outShape, aclDataType::ACL_FLOAT, valuesDeviceAddr, values);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    ret = CreateAclTensor(indicesHostData, outShape, aclDataType::ACL_INT64, indicesDeviceAddr, indices);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+
+    // 3.两段式调用：k=3，沿末轴取最大，同时输出值和索引
+    constexpr int64_t K = 3;
+    constexpr int64_t DIM = -1;
+    constexpr int64_t INDICES_OFFSET = 0;
+    constexpr int64_t INDEX_FILL = -1;
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
-    auto status = aclnnSelectTopKGetWorkspaceSize(
-        self, OUTPUT_COUNT, LAST_AXIS, true, ACL_INT64, ACLNN_SELECT_TOP_K_ORDER_VALUE,
-        0, ACLNN_SELECT_TOP_K_OUTPUT_BOTH, nullptr, nullptr, nullptr, UNUSED_INDEX_FILL,
-        values, indices, &workspaceSize, &executor);
-    if (status != ACL_SUCCESS) {
-        return status;
+    ret = aclnnSelectTopKGetWorkspaceSize(self.get(), K, DIM, true, aclDataType::ACL_INT64,
+                                          ACLNN_SELECT_TOP_K_ORDER_VALUE, INDICES_OFFSET,
+                                          ACLNN_SELECT_TOP_K_OUTPUT_BOTH, nullptr, nullptr, nullptr, INDEX_FILL,
+                                          values.get(), indices.get(), &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS,
+              LOG_PRINT("aclnnSelectTopKGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+
+    DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
+    if (workspaceSize > 0) {
+        void* address = nullptr;
+        ret = aclrtMalloc(&address, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
+        workspaceAddr.reset(address);
     }
-    void* workspace = nullptr;
-    if (workspaceSize != 0) {
-        const auto allocStatus = aclrtMalloc(&workspace, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        if (allocStatus != ACL_SUCCESS) {
-            return allocStatus;
-        }
+    ret = aclnnSelectTopK(workspaceAddr.get(), workspaceSize, executor, stream.get());
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSelectTopK failed. ERROR: %d\n", ret); return ret);
+
+    // 4.（固定写法）同步等待任务执行结束
+    ret = aclrtSynchronizeStream(stream.get());
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
+
+    // 5.获取输出，将device侧结果拷贝至host侧
+    auto size = GetShapeSize(outShape);
+    std::vector<float> valuesResult(size, 0.0f);
+    std::vector<int64_t> indicesResult(size, 0);
+    ret = aclrtMemcpy(valuesResult.data(), valuesResult.size() * sizeof(float), valuesDeviceAddr.get(),
+                      size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy values to host failed. ERROR: %d\n", ret); return ret);
+    ret = aclrtMemcpy(indicesResult.data(), indicesResult.size() * sizeof(int64_t), indicesDeviceAddr.get(),
+                      size * sizeof(int64_t), ACL_MEMCPY_DEVICE_TO_HOST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy indices to host failed. ERROR: %d\n", ret); return ret);
+    for (int64_t i = 0; i < size; i++) {
+        LOG_PRINT("values[%ld] is: %f, indices[%ld] is: %ld\n", i, valuesResult[i], i, indicesResult[i]);
     }
-    status = aclnnSelectTopK(workspace, workspaceSize, executor, stream);
-    const auto syncStatus = aclrtSynchronizeStream(stream);
-    if (workspace != nullptr) {
-        aclrtFree(workspace);
-    }
-    return status == ACL_SUCCESS ? syncStatus : status;
+
+    // 6.无需显式释放：workspace、aclTensor、device内存、stream与ACL运行态由智能指针在返回时按逆序自动释放
+    return 0;
 }
 ```
 

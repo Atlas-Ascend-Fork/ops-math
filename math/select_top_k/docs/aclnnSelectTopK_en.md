@@ -240,7 +240,12 @@ aclnnStatus aclnnSelectTopK(
 
 ## RadixTopK Call Path
 
-Within the currently supported axis length range `N≤INT32_MAX`, full-axis (both begin/end null), dual-output, offset=0, `K≤N` FP16/BF16 requests adopt the following gating: `K≥8`, and when `12000000≤N<100000000`, `N>100K`, or when `N≥100000000`, `N>50K`. Range, offset, single-output, fill-required, and gating-unsatisfied requests continue through SelectTopK.
+Within the currently supported axis length range `N≤INT32_MAX`, full-axis (both begin/end null), values-and-indices output, `indicesOffset=0`, and `0<k≤N` FP16/BF16 requests adopt the following gating:
+
+- `8≤k`
+- When `12000000≤N<100000000`, `N>100*k` is required; when `N≥100000000`, `N>50*k` is required.
+
+Here `k` is the API parameter value, and `100*k` means 100 multiplied by `k`: for example, when N=12000000 and k=200000, `100*k` is 20000000, which is greater than N, so the gating is not satisfied. The gating affects only the implementation path and performance, and does not change the selection of valid values and indices; however, when this branch is hit, NaN output is normalized to 0x7fff, so the bit pattern may differ from that of the SelectTopK path. Range, offset, single-output, fill-required, and gating-unsatisfied requests continue through SelectTopK.
 
 ### After Gating: RadixTopK and SortWithIndex
 
@@ -261,40 +266,161 @@ This path requires the supporting Topk/RadixTopK implementation to support the a
 
 ## Examples
 
-The following example shows a two-phase call. Before the call, initialize ACL, select A2 or A3, and create a stream. Prepare self as a FLOAT device tensor of `[2,5]`, values as a FLOAT tensor of `[2,3]`, and indices as an INT64 tensor of `[2,3]`. The tensors and underlying device memory are created and released by the caller. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The following sample code is for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```cpp
+```Cpp
+#include <cstdio>
+#include <memory>
+#include <type_traits>
+#include <vector>
 #include "acl/acl.h"
-#include "aclnn_select_top_k.h"
+#include "aclnnop/aclnn_select_top_k.h"
 
-// Query and execute the standard mode. The caller checks the status and reads the output after the return.
-int RunStandardTopk(const aclTensor* self, aclTensor* values, aclTensor* indices, aclrtStream stream)
+#define CHECK_RET(cond, return_expr) \
+    do {                             \
+        if (!(cond)) {               \
+            return_expr;             \
+        }                            \
+    } while (0)
+
+#define LOG_PRINT(message, ...)              \
+    do {                                     \
+        std::printf(message, ##__VA_ARGS__); \
+    } while (0)
+
+using DeviceMemPtr = std::unique_ptr<void, decltype(&aclrtFree)>;
+using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
+
+int64_t GetShapeSize(const std::vector<int64_t>& shape)
 {
-    constexpr int64_t OUTPUT_COUNT = 3;
-    constexpr int64_t LAST_AXIS = -1;
-    constexpr int64_t UNUSED_INDEX_FILL = -1;
+    int64_t shapeSize = 1;
+    for (auto i : shape) {
+        shapeSize *= i;
+    }
+    return shapeSize;
+}
+
+int Init(int32_t deviceId, aclrtStream* stream)
+{
+    // Fixed code for resource initialization
+    auto ret = aclInit(nullptr);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
+    ret = aclrtSetDevice(deviceId);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
+    ret = aclrtCreateStream(stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
+    return 0;
+}
+
+// Device memory and tensors are managed by smart pointers, so any error return releases them automatically.
+template <typename T>
+int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, aclDataType dataType,
+                    DeviceMemPtr& deviceAddr, TensorPtr& tensor)
+{
+    auto size = GetShapeSize(shape) * sizeof(T);
+    // Allocate device memory and copy host data to the device
+    void* address = nullptr;
+    auto ret = aclrtMalloc(&address, size, ACL_MEM_MALLOC_HUGE_FIRST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
+    deviceAddr.reset(address);
+    ret = aclrtMemcpy(deviceAddr.get(), size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
+
+    // Calculate the strides of a contiguous tensor
+    std::vector<int64_t> strides(shape.size(), 1);
+    for (int64_t i = static_cast<int64_t>(shape.size()) - 2; i >= 0; i--) {
+        strides[i] = shape[i + 1] * strides[i + 1];
+    }
+
+    tensor.reset(aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
+                                 shape.data(), shape.size(), deviceAddr.get()));
+    CHECK_RET(tensor.get() != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
+    return 0;
+}
+
+int main()
+{
+    // 1. (Fixed code) Initialize the device and stream. For details, see the ACL API reference
+    int32_t deviceId = 0;
+    aclrtStream rawStream = nullptr;
+    auto ret = Init(deviceId, &rawStream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
+
+    // The stream and the ACL runtime are guarded: on return, the stream is destroyed, the device is reset,
+    // and aclFinalize is called in reverse order
+    std::shared_ptr<void> aclGuard(nullptr, [&](void*) {
+        aclrtResetDevice(deviceId);
+        aclFinalize();
+    });
+    std::unique_ptr<std::remove_pointer<aclrtStream>::type, decltype(&aclrtDestroyStream)> stream(rawStream,
+                                                                                                 &aclrtDestroyStream);
+
+    // 2. Construct inputs and outputs
+    std::vector<int64_t> selfShape = {2, 5};
+    std::vector<int64_t> outShape = {2, 3};
+    std::vector<float> selfHostData = {4, 1, 7, 2, 5, 0, 8, 3, 6, 9};
+    std::vector<float> valuesHostData(6, 0.0f);
+    std::vector<int64_t> indicesHostData(6, 0);
+
+    // Device memory is declared before the tensors so that tensors are destroyed before their memory is freed
+    DeviceMemPtr selfDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr valuesDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr indicesDeviceAddr(nullptr, &aclrtFree);
+    TensorPtr self(nullptr, &aclDestroyTensor);
+    TensorPtr values(nullptr, &aclDestroyTensor);
+    TensorPtr indices(nullptr, &aclDestroyTensor);
+    ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_FLOAT, selfDeviceAddr, self);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    ret = CreateAclTensor(valuesHostData, outShape, aclDataType::ACL_FLOAT, valuesDeviceAddr, values);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    ret = CreateAclTensor(indicesHostData, outShape, aclDataType::ACL_INT64, indicesDeviceAddr, indices);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+
+    // 3. Two-phase call: k=3, take the largest values along the last axis, and output both values and indices
+    constexpr int64_t K = 3;
+    constexpr int64_t DIM = -1;
+    constexpr int64_t INDICES_OFFSET = 0;
+    constexpr int64_t INDEX_FILL = -1;
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
-    auto status = aclnnSelectTopKGetWorkspaceSize(
-        self, OUTPUT_COUNT, LAST_AXIS, true, ACL_INT64, ACLNN_SELECT_TOP_K_ORDER_VALUE,
-        0, ACLNN_SELECT_TOP_K_OUTPUT_BOTH, nullptr, nullptr, nullptr, UNUSED_INDEX_FILL,
-        values, indices, &workspaceSize, &executor);
-    if (status != ACL_SUCCESS) {
-        return status;
+    ret = aclnnSelectTopKGetWorkspaceSize(self.get(), K, DIM, true, aclDataType::ACL_INT64,
+                                          ACLNN_SELECT_TOP_K_ORDER_VALUE, INDICES_OFFSET,
+                                          ACLNN_SELECT_TOP_K_OUTPUT_BOTH, nullptr, nullptr, nullptr, INDEX_FILL,
+                                          values.get(), indices.get(), &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS,
+              LOG_PRINT("aclnnSelectTopKGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+
+    DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
+    if (workspaceSize > 0) {
+        void* address = nullptr;
+        ret = aclrtMalloc(&address, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
+        workspaceAddr.reset(address);
     }
-    void* workspace = nullptr;
-    if (workspaceSize != 0) {
-        const auto allocStatus = aclrtMalloc(&workspace, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        if (allocStatus != ACL_SUCCESS) {
-            return allocStatus;
-        }
+    ret = aclnnSelectTopK(workspaceAddr.get(), workspaceSize, executor, stream.get());
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSelectTopK failed. ERROR: %d\n", ret); return ret);
+
+    // 4. (Fixed code) Synchronize and wait for the task to complete
+    ret = aclrtSynchronizeStream(stream.get());
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
+
+    // 5. Obtain the output and copy the device results to the host
+    auto size = GetShapeSize(outShape);
+    std::vector<float> valuesResult(size, 0.0f);
+    std::vector<int64_t> indicesResult(size, 0);
+    ret = aclrtMemcpy(valuesResult.data(), valuesResult.size() * sizeof(float), valuesDeviceAddr.get(),
+                      size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy values to host failed. ERROR: %d\n", ret); return ret);
+    ret = aclrtMemcpy(indicesResult.data(), indicesResult.size() * sizeof(int64_t), indicesDeviceAddr.get(),
+                      size * sizeof(int64_t), ACL_MEMCPY_DEVICE_TO_HOST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy indices to host failed. ERROR: %d\n", ret); return ret);
+    for (int64_t i = 0; i < size; i++) {
+        LOG_PRINT("values[%ld] is: %f, indices[%ld] is: %ld\n", i, valuesResult[i], i, indicesResult[i]);
     }
-    status = aclnnSelectTopK(workspace, workspaceSize, executor, stream);
-    const auto syncStatus = aclrtSynchronizeStream(stream);
-    if (workspace != nullptr) {
-        aclrtFree(workspace);
-    }
-    return status == ACL_SUCCESS ? syncStatus : status;
+
+    // 6. No explicit release is needed: the workspace, aclTensor objects, device memory, stream, and the ACL
+    // runtime are released automatically in reverse order by smart pointers on return
+    return 0;
 }
 ```
 
