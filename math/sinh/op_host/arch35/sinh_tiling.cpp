@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <limits>
 #include <string>
+#include <vector>
 
 #include "register/op_def_registry.h"
 #include "op_common/log/log.h"
@@ -64,6 +65,15 @@ ge::graphStatus FillTilingData(gert::TilingContext* context, uint64_t totalLengt
     return ge::GRAPH_SUCCESS;
 }
 } // namespace
+
+static ge::graphStatus ReportSinhTilingFailure(const char* opName, const std::string& reason)
+{
+    const std::vector<const char*> keys = {"opName", "reason"};
+    const std::vector<const char*> values = {opName, reason.c_str()};
+    OP_LOGE_WITHOUT_REPORT(opName, "%s", reason.c_str());
+    REPORT_PREDEFINED_ERR_MSG("EZ1008", keys, values);
+    return ge::GRAPH_FAILED;
+}
 
 ge::graphStatus TilingFuncSinh(gert::TilingContext* context)
 {
@@ -159,8 +169,10 @@ ge::graphStatus TilingFuncSinh(gert::TilingContext* context)
     OP_CHECK_IF(vectorBytes != kVectorBytes,
                 OP_LOGE(context, "Invalid vector register width %u, expected %u bytes.", vectorBytes, kVectorBytes),
                 return ge::GRAPH_FAILED);
-    OP_CHECK_IF(ubBytes <= kReserveBytes, OP_LOGE(context, "UB capacity must exceed the single 8192-byte SDK reserve."),
-                return ge::GRAPH_FAILED);
+    if (ubBytes <= kReserveBytes) {
+        return ReportSinhTilingFailure(opName, "UB capacity " + std::to_string(ubBytes) + " bytes must exceed the " +
+                                                   std::to_string(kReserveBytes) + "-byte reserve");
+    }
 
     // Four physical tiles (two input and two output); no full-tile FP32 UB scratch.
     const uint64_t usable = std::min(ubBytes - kReserveBytes, uint64_t{UINT32_MAX});
@@ -168,8 +180,11 @@ ge::graphStatus TilingFuncSinh(gert::TilingContext* context)
     const uint64_t vfElements = uint64_t{UINT16_MAX} * (vectorBytes / sizeof(float));
     const uint64_t cappedElements = std::min({usable / (4 * elementBytes), vfElements, kMaxCopyBytes / elementBytes});
     const uint64_t capacity = (cappedElements / alignElements) * alignElements;
-    OP_CHECK_IF(capacity == 0, OP_LOGE(context, "UB capacity cannot hold four 256-byte physical tiles after reserve."),
-                return ge::GRAPH_FAILED);
+    if (capacity == 0) {
+        return ReportSinhTilingFailure(opName, "UB capacity " + std::to_string(ubBytes) +
+                                                   " bytes cannot hold four 256-byte physical tiles after reserving " +
+                                                   std::to_string(kReserveBytes) + " bytes");
+    }
 
     const uint64_t grainElements = kCoreGrainBytes / elementBytes;
     const uint64_t requested = std::min(uint64_t{availableAiv}, CeilDiv64(totalLength, grainElements));
@@ -181,7 +196,11 @@ ge::graphStatus TilingFuncSinh(gert::TilingContext* context)
     const uint64_t blockLength = alignedUnits * kBlockAlignElements;
     const uint64_t blocks = CeilDiv64(totalLength, blockLength);
     OP_CHECK_IF(blocks == 0 || blocks > availableAiv,
-                OP_LOGE(context, "Invalid core split after 512-element alignment."), return ge::GRAPH_FAILED);
+                OP_LOGE(context,
+                        "Invalid core split after 512-element alignment: blocks=%llu, availableAiv=%u, expected "
+                        "blocks in [1, availableAiv].",
+                        static_cast<unsigned long long>(blocks), availableAiv),
+                return ge::GRAPH_FAILED);
     const uint64_t tileLength = std::min(capacity, blockLength);
     OP_LOGI(context, "dtype=%d d=%llu C=%u U=%llu V=%u R=%llu M=%llu allocated=%llu bytes", static_cast<int>(dtype),
             static_cast<unsigned long long>(elementBytes), availableAiv, static_cast<unsigned long long>(ubBytes),

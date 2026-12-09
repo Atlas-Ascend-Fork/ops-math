@@ -45,11 +45,12 @@ static Status ParseParamsSplitAttribute(const Message* op_src, ge::Operator& op_
     int output_size = node->output_size();
     int split_size = (int)split.size();
     if (split_size != 0 && split_size != output_size) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "output size[%d] is not equal split size[%d].", output_size, split_size);
+        OP_LOGE(GetOpName(op_dest).c_str(), "output size[%d] is not equal to split size[%d].", output_size, split_size);
         return FAILED;
     }
     if (num_outputs != 0 && num_outputs != output_size) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "output size[%d] is not equal num_outputs[%d].", output_size, num_outputs);
+        OP_LOGE(GetOpName(op_dest).c_str(), "output size[%d] is not equal to num_outputs[%d].", output_size,
+                num_outputs);
         return FAILED;
     }
     op_dest.SetAttr("split_dim", axis);
@@ -109,7 +110,7 @@ Status GetProperty(const ge::Operator& op, SplitNewProp& prop)
     }
 
     if (op.GetAttr("input_size", prop.input_size) != SUCCESS) {
-        OP_LOGE(GetOpName(op).c_str(), "get attr num_split from op failed!.");
+        OP_LOGE(GetOpName(op).c_str(), "get attr input_size from op failed!.");
         return FAILED;
     }
     return SUCCESS;

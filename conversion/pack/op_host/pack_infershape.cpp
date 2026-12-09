@@ -44,8 +44,9 @@ static ge::graphStatus CheckInputsShapeConsistent(gert::InferShapeContext* conte
             // input shape i is not equal base shape
             OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
                 context->GetNodeName(), "x", Ops::Base::ToString(*input_i_shape).c_str(),
-                (std::string("all inputs must have the same shape; input ") + std::to_string(relative_index) +
-                 " differs from input " + std::to_string(base_index))
+                (std::string("all inputs must have the same rank; input ") + std::to_string(relative_index) +
+                 " has rank " + std::to_string(input_i_shape->GetDimNum()) + ", but input " +
+                 std::to_string(base_index) + " has rank " + std::to_string(rank))
                     .c_str());
             return ge::GRAPH_FAILED;
         }
@@ -64,7 +65,8 @@ static ge::graphStatus CheckInputsShapeConsistent(gert::InferShapeContext* conte
             OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
                 context->GetNodeName(), "x", Ops::Base::ToString(*input_i_shape).c_str(),
                 (std::string("all inputs must have the same shape; input ") + std::to_string(relative_index) +
-                 " differs from input " + std::to_string(base_index))
+                 " differs from input " + std::to_string(base_index) + " at dim " + std::to_string(dim_idx) + ": " +
+                 std::to_string(dim_value) + " vs " + std::to_string(base_dim))
                     .c_str());
             return ge::GRAPH_FAILED;
         }

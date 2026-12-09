@@ -17,6 +17,8 @@
 #include "platform/platform_ascendc.h"
 #include "math/sinkhorn/op_host/sinkhorn_tiling.h"
 #include <limits>
+#include <string>
+#include <vector>
 #include <log/log.h>
 #include <tiling/platform/platform_ascendc.h>
 #include <platform/platform_infos_def.h>
@@ -77,6 +79,16 @@ uint64_t D1PartialSlotElems(uint64_t col)
 } // namespace
 
 namespace optiling {
+static ge::graphStatus ReportSinkhornTilingFailure(const gert::TilingContext* context, const std::string& reason)
+{
+    const std::string opName = context->GetNodeName() == nullptr ? "Sinkhorn" : context->GetNodeName();
+    const std::vector<const char*> keys = {"opName", "reason"};
+    const std::vector<const char*> values = {opName.c_str(), reason.c_str()};
+    OP_LOGE_WITHOUT_REPORT(opName.c_str(), "%s", reason.c_str());
+    REPORT_PREDEFINED_ERR_MSG("EZ1008", keys, values);
+    return ge::GRAPH_FAILED;
+}
+
 ge::graphStatus TilingPrepareForSinkhornArch35(gert::TilingParseContext* context);
 ge::graphStatus TilingForSinkhornArch35(gert::TilingContext* context);
 
@@ -188,8 +200,8 @@ ge::graphStatus SinkhornTilingArch35::Init()
     uint64_t aivNum = compileInfo->aivNum; // Vector核数量
     uint64_t ubSize = compileInfo->ubSize; // ubSize大小
     if (aivNum == 0) {
-        OP_LOGE_WITHOUT_REPORT(tilingContext, "AIV core count must be greater than zero.");
-        return ge::GRAPH_FAILED;
+        return ReportSinkhornTilingFailure(
+            tilingContext, "AIV core count must be greater than zero, but got " + std::to_string(aivNum));
     }
 
     auto inputDesc = tilingContext->GetInputDesc(0);
@@ -233,7 +245,7 @@ ge::graphStatus SinkhornTilingArch35::Init()
                                     AlignUp((totalColAligned + ARCH35_LOAD_PADDING_ELEMENTS) * sizeof(float),
                                             ROW_BLOCK_SIZE);
     if (usableUbSize <= fixedBytes) {
-        OP_LOGE_WITHOUT_REPORT(tilingContext, "UB size %lu is too small for col %lu.",
+        OP_LOGE_WITHOUT_REPORT(tilingContext, "UB size %lu bytes is too small for col %lu.",
                                static_cast<unsigned long>(usableUbSize), static_cast<unsigned long>(totalCol));
         return ge::GRAPH_FAILED;
     }
@@ -246,7 +258,7 @@ ge::graphStatus SinkhornTilingArch35::Init()
         ++tileRow;
     }
     if (tileRow == 0 || CalculateUbBytes(tileRow, totalColAligned) > usableUbSize) {
-        OP_LOGE_WITHOUT_REPORT(tilingContext, "UB size %lu cannot hold one tile row for col %lu.",
+        OP_LOGE_WITHOUT_REPORT(tilingContext, "UB size %lu bytes cannot hold one tile row for col %lu.",
                                static_cast<unsigned long>(usableUbSize), static_cast<unsigned long>(totalCol));
         return ge::GRAPH_FAILED;
     }
@@ -389,11 +401,14 @@ ge::graphStatus SinkhornTilingArch35::RunKernelTiling()
     tiling.set_tol(tol);
 
     auto rawTilingData = tilingContext->GetRawTilingData();
-    if (rawTilingData == nullptr || rawTilingData->GetData() == nullptr ||
-        rawTilingData->GetCapacity() < tiling.GetDataSize()) {
-        OP_LOGE_WITHOUT_REPORT(tilingContext, "Raw tiling data buffer is null or smaller than %zu bytes.",
-                               tiling.GetDataSize());
+    if (rawTilingData == nullptr || rawTilingData->GetData() == nullptr) {
+        OP_LOGE_WITHOUT_REPORT(tilingContext, "Raw tiling data buffer or its data pointer is null.");
         return ge::GRAPH_FAILED;
+    }
+    if (rawTilingData->GetCapacity() < tiling.GetDataSize()) {
+        return ReportSinkhornTilingFailure(
+            tilingContext, "raw tiling data buffer capacity " + std::to_string(rawTilingData->GetCapacity()) +
+                               " is smaller than required " + std::to_string(tiling.GetDataSize()) + " bytes");
     }
     tiling.SaveToBuffer(rawTilingData->GetData(), rawTilingData->GetCapacity());
     rawTilingData->SetDataSize(tiling.GetDataSize());
@@ -415,7 +430,7 @@ ge::graphStatus SinkhornTilingArch35::RunKernelTiling()
     }
     currentWorkspace[0] = userWorkspaceSize + compileInfo->sysWorkspaceSize;
 
-    OP_LOGD(tilingContext, "userWorkspaceSize: %lu.", userWorkspaceSize);
+    OP_LOGD(tilingContext, "userWorkspaceSize: %lu bytes.", userWorkspaceSize);
     TilingDataPrint();
     OP_LOGD(tilingContext, "Tiling calculation ends.");
     return ge::GRAPH_SUCCESS;
@@ -451,7 +466,7 @@ void SinkhornTilingArch35::TilingDataPrint()
 
     OP_LOGD(tilingContext, "                  tol: %f", tiling.get_tol());
 
-    OP_LOGD(tilingContext, "    userWorkspaceSize: %lu", userWorkspaceSize);
+    OP_LOGD(tilingContext, "    userWorkspaceSize: %lu bytes", userWorkspaceSize);
 }
 
 ge::graphStatus TilingForSinkhornArch35(gert::TilingContext* context)
@@ -484,10 +499,10 @@ ge::graphStatus TilingPrepareForSinkhornArch35(gert::TilingParseContext* context
     OP_LOGD(context, "compileInfo->aivNum is %lu.", compileInfo->aivNum);
 
     compileInfo->sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
-    OP_LOGD(context, "compileInfo->sysWorkspaceSize is %lu.", compileInfo->sysWorkspaceSize);
+    OP_LOGD(context, "compileInfo->sysWorkspaceSize is %lu bytes.", compileInfo->sysWorkspaceSize);
 
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfo->ubSize);
-    OP_LOGD(context, "compileInfo->ubSize is %lu.", compileInfo->ubSize);
+    OP_LOGD(context, "compileInfo->ubSize is %lu bytes.", compileInfo->ubSize);
 
     OP_LOGD(context, "TilingPrepareForSinkhorn end.");
     return ge::GRAPH_SUCCESS;

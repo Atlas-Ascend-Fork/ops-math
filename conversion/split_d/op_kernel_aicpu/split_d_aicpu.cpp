@@ -33,7 +33,7 @@ uint32_t SplitDCpuKernel::CheckAndInitParams(const CpuKernelContext& ctx)
     KERNEL_CHECK_NULLPTR(num_split_ptr, KERNEL_STATUS_PARAM_INVALID, "Get attr num_split failed.");
     num_split_ = num_split_ptr->GetInt();
     KERNEL_CHECK_FALSE((num_split_ >= 1), KERNEL_STATUS_PARAM_INVALID,
-                       "Attr num_split must >= 1, but got attr num_split[%ld]", num_split_);
+                       "Attr num_split must be >= 1, but got attr num_split[%ld]", num_split_);
     // get input split_dim
     AttrValue* split_dim_ptr = ctx.GetAttr("split_dim");
     KERNEL_CHECK_NULLPTR(split_dim_ptr, KERNEL_STATUS_PARAM_INVALID, "Get attr split_dim failed.");
@@ -42,12 +42,12 @@ uint32_t SplitDCpuKernel::CheckAndInitParams(const CpuKernelContext& ctx)
         split_dim_ += value_dim;
     }
     KERNEL_CHECK_FALSE(value_dim > split_dim_, KERNEL_STATUS_PARAM_INVALID,
-                       "Dim of Input value must greater than split_dim, value dim is [%ld], split_dim is [%d].",
+                       "Dim of Input value must be greater than split_dim, value dim is [%ld], split_dim is [%d].",
                        value_dim, split_dim_);
     // get input size_splits
     int64_t real_dim = value_shape_ptr->GetDimSize(split_dim_);
     KERNEL_CHECK_FALSE(((num_split_ != 0) && (real_dim % num_split_ == 0)), KERNEL_STATUS_PARAM_INVALID,
-                       "Split dim of Input value[%ld] must divisible by split_dim[%ld].", real_dim, num_split_);
+                       "Split dim of Input value[%ld] must be divisible by num_split[%ld].", real_dim, num_split_);
     size_splits_ = real_dim / num_split_;
     // get output data
     output_ptr_vec_.resize(static_cast<std::size_t>(num_split_));
@@ -196,7 +196,7 @@ uint32_t SplitDCpuKernel::Compute(CpuKernelContext& ctx)
     } else if (data_type_ == DT_UINT64) {
         ret = DoCompute<uint64_t>();
     } else {
-        KERNEL_LOG_WARN("Unsupported datatype[%s]", DTypeStr(data_type_).c_str());
+        KERNEL_LOG_ERROR("Unsupported datatype[%s]", DTypeStr(data_type_).c_str());
         ret = KERNEL_STATUS_PARAM_INVALID;
     }
     return ret;
