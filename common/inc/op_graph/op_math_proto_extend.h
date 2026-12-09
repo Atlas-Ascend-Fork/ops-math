@@ -320,6 +320,9 @@ REG_OP(StatelessBernoulliV2)
     * Must be one of the following types:uint1, uint8.\n
 
     * @see DSAGenBitMask()
+    *
+    * @par Restrictions:
+    * Warning: THIS FUNCTION IS DEPRECATED. Please use StatelessDropOutGenMask instead.
     */
     REG_OP(DSAGenBitMask)
     .INPUT(count, TensorType({DT_INT64}))
@@ -348,6 +351,9 @@ REG_OP(StatelessBernoulliV2)
     * y:Output (1-D) random number using float and bf data format . \n
 
     * @see DSARandomNormal()
+    *
+    * @par Restrictions:
+    * Warning: THIS FUNCTION IS DEPRECATED. Please use StatelessRandomNormalV2 instead.
     */
     REG_OP(DSARandomNormal)
     .INPUT(count, TensorType({DT_INT64}))
@@ -377,6 +383,9 @@ REG_OP(StatelessBernoulliV2)
     * y:Output (1-D) random number using float int and bf data format . \n
 
     * @see DSARandomUniform()
+    *
+    * @par Restrictions:
+    * Warning: THIS FUNCTION IS DEPRECATED. Please use StatelessRandomUniformV2 instead.
     */
     REG_OP(DSARandomUniform)
     .INPUT(count, TensorType({DT_INT64}))
