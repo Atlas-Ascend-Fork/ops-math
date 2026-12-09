@@ -14,7 +14,6 @@
  *        Uses common PhiloxRandomSimt + BoxMullerFloat from random_kernel_base.h
  *        Cannot use PhiloxSimtKernelDiscontinuous because truncated normal requires
  *        rejection sampling (variable Philox calls per output element).
- *        Uses ProcessWithSplitBlocks for large tensor split handling.
  *
  *        Algorithm (matching TF StatelessTruncatedNormalV2):
  *        1. Philox4x32(key, counter) -> 4 x uint32
@@ -79,18 +78,11 @@ __simt_callee__ __aicore__ inline float Uint32ToFloat(const uint32_t x)
 ///        key/counter are passed as raw uint32 arrays (TF V2 Philox state layout).
 template <typename T>
 __simt_vf__ __aicore__ LAUNCH_BOUND(DEFAULT_SIMT_THREAD_NUM) inline void TruncatedNormalSimtKernel(
-    __gm__ T* outputGm, uint64_t outputSize,
-    uint32_t key0, uint32_t key1,
-    uint32_t counter0, uint32_t counter1, uint32_t counter2, uint32_t counter3,
-    int64_t kernelOffset)
+    __gm__ T* outputGm, uint64_t outputSize, uint32_t key0, uint32_t key1, uint32_t counter0, uint32_t counter1,
+    uint32_t counter2, uint32_t counter3)
 {
     uint32_t key[ALG_KEY_SIZE] = {key0, key1};
     uint32_t counter[ALG_COUNTER_SIZE] = {counter0, counter1, counter2, counter3};
-
-    // Apply kernelOffset to counter low bits (for split blocks inter-block spacing)
-    if (kernelOffset > 0) {
-        SkipLo(counter, static_cast<uint64_t>(kernelOffset));
-    }
 
     // Use ACTUAL runtime thread count as stride (gridDim.x * blockDim.x), NOT the
     // tiling-computed virtual totalThreads. The tiling value (grid*256, capped at 624*256)
@@ -123,11 +115,13 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(DEFAULT_SIMT_THREAD_NUM) inline void Truncat
 
             if (fabsf(z0) < TRUNCATE_VALUE) {
                 results[validCount++] = z0;
-                if (validCount >= GROUP_SIZE) break;
+                if (validCount >= GROUP_SIZE)
+                    break;
             }
             if (fabsf(z1) < TRUNCATE_VALUE) {
                 results[validCount++] = z1;
-                if (validCount >= GROUP_SIZE) break;
+                if (validCount >= GROUP_SIZE)
+                    break;
             }
 
             // Box-Muller pair 2: philoxOut[2], philoxOut[3] -> z2, z3
@@ -135,18 +129,21 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(DEFAULT_SIMT_THREAD_NUM) inline void Truncat
 
             if (fabsf(z0) < TRUNCATE_VALUE) {
                 results[validCount++] = z0;
-                if (validCount >= GROUP_SIZE) break;
+                if (validCount >= GROUP_SIZE)
+                    break;
             }
             if (fabsf(z1) < TRUNCATE_VALUE) {
                 results[validCount++] = z1;
-                if (validCount >= GROUP_SIZE) break;
+                if (validCount >= GROUP_SIZE)
+                    break;
             }
         }
 
         // Write valid samples to GM
 #pragma unroll
         for (uint32_t i = 0; i < GROUP_SIZE; ++i) {
-            if (outOffset >= outputSize) return;
+            if (outOffset >= outputSize)
+                return;
             if constexpr (IsSameType<T, bfloat16_t>::value || IsSameType<T, half>::value) {
                 outputGm[outOffset] = static_cast<T>(results[i]);
             } else {
@@ -162,56 +159,15 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(DEFAULT_SIMT_THREAD_NUM) inline void Truncat
 }
 
 // ============================================================================
-// Launcher: wraps VF_CALL for ProcessWithSplitBlocks integration
-// ============================================================================
-
-template <typename T>
-struct TruncatedNormalLauncher {
-    uint32_t key0_, key1_;
-    uint32_t counter0_, counter1_, counter2_, counter3_;
-    GM_ADDR yAddr_;
-
-    __aicore__ TruncatedNormalLauncher(
-        uint32_t key0, uint32_t key1,
-        uint32_t counter0, uint32_t counter1, uint32_t counter2, uint32_t counter3,
-        GM_ADDR y)
-        : key0_(key0), key1_(key1),
-          counter0_(counter0), counter1_(counter1), counter2_(counter2), counter3_(counter3),
-          yAddr_(y) {}
-
-    __aicore__ inline void operator()(
-        const ExecutionPolicyKernel& policy,
-        int64_t gmOffset,
-        int64_t kernelOffset,
-        int64_t numel,
-        [[maybe_unused]] int64_t grid,
-        [[maybe_unused]] int64_t totalThreads)
-    {
-        __gm__ T* gmPtr = reinterpret_cast<__gm__ T*>(yAddr_) + gmOffset;
-        // kernelOffset is relative increment from 0 (tiling.offset=0)
-        // VF Kernel applies it to counter low bits via SkipLo.
-        // NOTE: stride inside the kernel uses the ACTUAL runtime thread count
-        // (gridDim.x * blockDim.x), NOT the tiling totalThreads, to avoid output gaps.
-        Simt::VF_CALL<TruncatedNormalSimtKernel<T>>(
-            Simt::Dim3(USED_THREAD),
-            gmPtr, static_cast<uint64_t>(numel),
-            key0_, key1_, counter0_, counter1_, counter2_, counter3_,
-            kernelOffset);
-    }
-};
-
-// ============================================================================
 // Entry point
 // ============================================================================
 
 /// @brief Main entry point called from stateless_truncated_normal_v2.cpp
 ///        Reads key/counter from GM inputs (TF V2 interface), manually initializes
-///        full 128-bit Philox state, launches SIMT kernel via ProcessWithSplitBlocks.
+///        full 128-bit Philox state, launches SIMT kernel.
 template <typename T>
-__aicore__ inline void Process(
-    GM_ADDR key, GM_ADDR counter,
-    GM_ADDR y,
-    const RandomUnifiedSimtTilingDataStruct* __restrict tilingData)
+__aicore__ inline void Process(GM_ADDR key, GM_ADDR counter, GM_ADDR y,
+                               const RandomUnifiedSimtTilingDataStruct* __restrict tilingData)
 {
     if (GetBlockIdx() >= static_cast<uint32_t>(tilingData->usedCoreNum)) {
         return;
@@ -226,15 +182,16 @@ __aicore__ inline void Process(
     // TF layout: counter_data[0] → counter_[0,1] (low 64-bit)
     //            counter_data[1] → counter_[2,3] (high 64-bit)
     uint64_t counterLo = *(reinterpret_cast<__gm__ uint64_t*>(counter));
-    uint64_t counterHi = *(reinterpret_cast<__gm__ uint64_t*>(
-        reinterpret_cast<__gm__ uint8_t*>(counter) + sizeof(uint64_t)));
+    uint64_t counterHi = *(
+        reinterpret_cast<__gm__ uint64_t*>(reinterpret_cast<__gm__ uint8_t*>(counter) + sizeof(uint64_t)));
     uint32_t c0 = static_cast<uint32_t>(counterLo);
     uint32_t c1 = static_cast<uint32_t>(counterLo >> SHIFT_BITS);
     uint32_t c2 = static_cast<uint32_t>(counterHi);
     uint32_t c3 = static_cast<uint32_t>(counterHi >> SHIFT_BITS);
 
-    TruncatedNormalLauncher<T> launcher(key0, key1, c0, c1, c2, c3, y);
-    ProcessWithSplitBlocks(tilingData, launcher);
+    asc_vf_call<TruncatedNormalSimtKernel<T>>(dim3{USED_THREAD}, reinterpret_cast<__gm__ T*>(y),
+                                              static_cast<uint64_t>(tilingData->outputSize), key0, key1, c0, c1, c2,
+                                              c3);
 }
 
 } // namespace StatelessTruncatedNormalV2
