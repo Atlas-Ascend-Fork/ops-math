@@ -1,0 +1,174 @@
+[
+  {
+    "id": 1,
+    "name": "basic_b2c512t4096",
+    "aclnn_name": "SnakeBeta",
+    "api_type": "execute_aclnn_snake_beta",
+    "is_boundary": true,
+    "standard": {
+      "acc": "single_bm",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {
+        "name": "x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [2, 512, 4096],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "alpha",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [512],
+        "range_values": [0.1, 2],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "inv_beta",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [512],
+        "range_values": [0.1, 2],
+        "backward": false,
+        "align_32B": null
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "non_aligned_t",
+    "aclnn_name": "SnakeBeta",
+    "api_type": "execute_aclnn_snake_beta",
+    "is_boundary": true,
+    "standard": {
+      "acc": "single_bm",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {
+        "name": "x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [1, 128, 308],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "alpha",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [128],
+        "range_values": [0.1, 2],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "inv_beta",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [128],
+        "range_values": [0.1, 2],
+        "backward": false,
+        "align_32B": null
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "large_t",
+    "aclnn_name": "SnakeBeta",
+    "api_type": "execute_aclnn_snake_beta",
+    "is_boundary": true,
+    "standard": {
+      "acc": "single_bm",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {
+        "name": "x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [1, 512, 16384],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "alpha",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [512],
+        "range_values": [0.1, 2],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "inv_beta",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [512],
+        "range_values": [0.1, 2],
+        "backward": false,
+        "align_32B": null
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "tiny",
+    "aclnn_name": "SnakeBeta",
+    "api_type": "execute_aclnn_snake_beta",
+    "is_boundary": true,
+    "standard": {
+      "acc": "single_bm",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {
+        "name": "x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [1, 8, 16],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "alpha",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [8],
+        "range_values": [0.1, 2],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "inv_beta",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [8],
+        "range_values": [0.1, 2],
+        "backward": false,
+        "align_32B": null
+      }
+    ]
+  }
+]
