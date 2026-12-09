@@ -2218,9 +2218,9 @@ ge::graphStatus Tiling4TopKV2(gert::TilingContext* context)
 {
     auto compile_info = reinterpret_cast<const TopKV2CompileInfo*>(context->GetCompileInfo());
     OP_LOGI(context->GetNodeName(), "AscendC topk simd tiling");
-    OP_CHECK_IF(TopKV2Tiling(context, compile_info->coreNum) != ge::GRAPH_SUCCESS,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "TopKV2Tiling", "GRAPH_FAILED",
-                                                      "The value of TopKV2Tiling must be GRAPH_SUCCESS."),
+    const auto status = TopKV2Tiling(context, compile_info->coreNum);
+    OP_CHECK_IF(status != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "TopKV2Tiling failed, rc=%u", status),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
