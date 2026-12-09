@@ -354,3 +354,48 @@ TEST_F(l2_cummax_test, l2_cummax_self_9_dims)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+TEST_F(l2_cummax_test, l2_cummax_self_scalar_dim_alias)
+{
+    for (int64_t dim : {int64_t{-1}, int64_t{0}}) {
+        for (aclDataType indexType : {ACL_INT32, ACL_INT64}) {
+            auto self = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{3.0f});
+            auto values = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+            auto indices = TensorDesc({}, indexType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnCummax, INPUT(self, dim), OUTPUT(values, indices));
+            uint64_t workspaceSize = 0;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_SUCCESS);
+        }
+    }
+}
+
+TEST_F(l2_cummax_test, l2_cummax_self_scalar_values_dtype)
+{
+    for (aclDataType valuesType : {ACL_FLOAT16, ACL_FLOAT}) {
+        auto self = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{3.0f});
+        auto values = TensorDesc({}, valuesType, ACL_FORMAT_ND);
+        auto indices = TensorDesc({}, ACL_INT64, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnCummax, INPUT(self, int64_t{0}), OUTPUT(values, indices));
+        uint64_t workspaceSize = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_SUCCESS);
+    }
+}
+
+TEST_F(l2_cummax_test, l2_cummax_self_scalar_invalid_dim_or_shape)
+{
+    for (int64_t dim : {int64_t{-2}, int64_t{1}}) {
+        auto self = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto values = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto indices = TensorDesc({}, ACL_INT64, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnCummax, INPUT(self, dim), OUTPUT(values, indices));
+        uint64_t workspaceSize = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+    }
+
+    auto self = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto values = TensorDesc({1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto indices = TensorDesc({}, ACL_INT64, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnCummax, INPUT(self, int64_t{0}), OUTPUT(values, indices));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}

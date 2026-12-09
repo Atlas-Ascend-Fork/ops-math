@@ -10,6 +10,8 @@
 
 #include "aclnn_cummax.h"
 #include "cummax.h"
+#include "conversion/tensor_move/op_api/tensor_move.h"
+#include "math/zero_op/op_api/zero_op.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn/aclnn_base.h"
@@ -59,12 +61,15 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* valuesOut, c
 static bool CheckDimValid(const aclTensor* self, const int64_t dim)
 {
     const int64_t dimNum = self->GetViewShape().GetDimNum();
-    int64_t minimum = dimNum * (-1);
-    int64_t maximum = dimNum - 1;
     if (dimNum == 0) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "dimension specified as %ld but tensor has not dimensions.", dim);
+        if (dim == 0 || dim == -1) {
+            return true;
+        }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "dim must be 0 or -1 for a 0-dim tensor, but it is %ld.", dim);
         return false;
     }
+    const int64_t minimum = -dimNum;
+    const int64_t maximum = dimNum - 1;
     if (dim < minimum || dim > maximum) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "dim must be within the range of [%ld, %ld], but it is %ld.", minimum, maximum,
                 dim);
@@ -91,6 +96,24 @@ static aclnnStatus CheckParamsCummax(const aclTensor* self, const int64_t dim, c
     return ACLNN_SUCCESS;
 }
 
+static aclnnStatus HandleZeroDimTensor(const aclTensor* self, aclTensor* valuesOut, aclTensor* indicesOut,
+                                       aclOpExecutor* executor)
+{
+    auto selfContiguous = l0op::Contiguous(self, executor);
+    CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto zeroIndices = l0op::ZerosLike(selfContiguous, executor);
+    CHECK_RET(zeroIndices != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto valuesCast = l0op::Cast(selfContiguous, valuesOut->GetDataType(), executor);
+    CHECK_RET(valuesCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto indicesCast = l0op::Cast(zeroIndices, indicesOut->GetDataType(), executor);
+    CHECK_RET(indicesCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto valuesMove = l0op::TensorMove(valuesCast, valuesOut, executor);
+    CHECK_RET(valuesMove != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto indicesMove = l0op::TensorMove(indicesCast, indicesOut, executor);
+    CHECK_RET(indicesMove != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    return ACLNN_SUCCESS;
+}
+
 aclnnStatus aclnnCummaxGetWorkspaceSize(const aclTensor* self, int64_t dim, aclTensor* valuesOut, aclTensor* indicesOut,
                                         uint64_t* workspaceSize, aclOpExecutor** executor)
 {
@@ -102,9 +125,18 @@ aclnnStatus aclnnCummaxGetWorkspaceSize(const aclTensor* self, int64_t dim, aclT
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     auto uniqueExecutor = CREATE_EXECUTOR();
+    CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
     if (self->IsEmpty()) {
         *workspaceSize = 0;
+        uniqueExecutor.ReleaseTo(executor);
+        return ACLNN_SUCCESS;
+    }
+
+    if (self->GetViewShape().GetDimNum() == 0) {
+        ret = HandleZeroDimTensor(self, valuesOut, indicesOut, uniqueExecutor.get());
+        CHECK_RET(ret == ACLNN_SUCCESS, ret);
+        *workspaceSize = uniqueExecutor->GetWorkspaceSize();
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
     }
