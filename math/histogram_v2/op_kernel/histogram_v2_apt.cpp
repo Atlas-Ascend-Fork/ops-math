@@ -33,9 +33,7 @@ __global__ __aicore__ void histogram_v2(GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_
         return;
     }
 
-    // 注意：不要使用"注册默认 tiling 结构"的那个宏——仓内 kernel UT 的
-    // gen_tiling_head_file.py 一旦在本算子目录 grep 到它就会切换生成模式，
-    // 不再为 arch22 kernel UT 生成 HistogramV2TilingData。
+    REGISTER_NONE_TILING;
     GET_TILING_DATA_WITH_STRUCT(HistogramV2SimtTilingData, tilingDataIn, tiling);
     const HistogramV2SimtTilingData* __restrict tilingData = &tilingDataIn;
 
