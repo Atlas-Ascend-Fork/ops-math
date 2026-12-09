@@ -565,7 +565,7 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. 释放aclTensor和aclScalar
+    // 6. 释放aclTensor
     aclDestroyTensor(self);
     aclDestroyTensor(end);
     aclDestroyTensor(weight);
@@ -712,7 +712,7 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. 释放aclTensor和aclScalar
+    // 6. 释放aclTensor
     aclDestroyTensor(self);
     aclDestroyTensor(end);
     aclDestroyTensor(weight);

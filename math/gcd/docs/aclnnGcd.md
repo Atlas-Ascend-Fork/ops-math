@@ -75,7 +75,7 @@ aclnnStatus aclnnGcd(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>表示待转换的目标张量。</td>
+      <td>表示参与最大公约数计算的输入张量。</td>
       <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。self和other数据类型不支持同时为BOOL。shape与other的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>UINT8、INT8、INT16、INT32、INT64、BOOL</td>
       <td>ND</td>
@@ -85,7 +85,7 @@ aclnnStatus aclnnGcd(
     <tr>
       <td>other（aclTensor*）</td>
       <td>输入</td>
-      <td>表示待计算最大公约数的输入张量。</td>
+      <td>表示参与最大公约数计算的另一个输入张量。</td>
       <td><ul><li>支持空Tensor。</li><li>数据类型与self的数据类型需满足数据类型推导规则。self和other数据类型不支持同时为BOOL。shape需要与self满足broadcast关系。</li></ul></td>
       <td>UINT8、INT8、INT16、INT32、INT64、BOOL</td>
       <td>ND</td>
@@ -306,7 +306,7 @@ int main() {
   aclTensor* out = nullptr;
   std::vector<int32_t> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   std::vector<int32_t> otherHostData = {0, 1, 2, 3, 4, 5, 6, 7};
-  std::vector<int32_t> outHostData = {1, 1, 1, 1, 0, 0, 0, 0};
+  std::vector<int32_t> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
 
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_INT32, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);

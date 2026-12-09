@@ -269,7 +269,7 @@ aclnnStatus aclnnInplaceMuls(
   <tbody>
     <tr>
       <td>selfRef（aclTensor*）</td>
-      <td>输入</td>
+      <td>输入/输出</td>
       <td>公式中的输入`self`和输出`out`。</td>
       <td><ul><li>支持空Tensor。</li><li>与other满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
@@ -487,7 +487,7 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建other aclScalar
   other = aclCreateScalar(&otherValue, aclDataType::ACL_FLOAT);
-  CHECK_RET(other != nullptr, return ret);
+  CHECK_RET(other != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -616,7 +616,6 @@ int main() {
 
   // 2.构造输入，需要根据API的接口自定义构造
   std::vector<int64_t> selfRefShape = {4, 2};
-  std::vector<int64_t> outShape = {4, 2};
   void* selfRefDeviceAddr = nullptr;
   aclTensor* selfRef = nullptr;
   aclScalar* other = nullptr;
@@ -627,7 +626,7 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建other aclScalar
   other = aclCreateScalar(&otherValue, aclDataType::ACL_FLOAT);
-  CHECK_RET(other != nullptr, return ret);
+  CHECK_RET(other != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
 
   // 3.调用CANN算子库API，需要修改为具体的API名称
   uint64_t workspaceSize = 0;

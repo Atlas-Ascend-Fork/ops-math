@@ -27,7 +27,7 @@
 - 计算公式：
 
   $$
-  out_i = self_i+alpha \times other_i
+  out_i = self+alpha \times other_i
   $$
 
 ## 函数原型
@@ -525,13 +525,13 @@ int main() {
   float alphaValue = 1.2f;
   // 创建self aclScalar
   self = aclCreateScalar(&selfValue, aclDataType::ACL_FLOAT);
-  CHECK_RET(self != nullptr, return ret);
+  CHECK_RET(self != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
   // 创建other aclTensor
   ret = CreateAclTensor(otherHostData, otherShape, &otherDeviceAddr, aclDataType::ACL_FLOAT, &other);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建alpha aclScalar
   alpha = aclCreateScalar(&alphaValue, aclDataType::ACL_FLOAT);
-  CHECK_RET(alpha != nullptr, return ret);
+  CHECK_RET(alpha != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -575,7 +575,11 @@ int main() {
   // 调用aclnnInplaceAddV3第一段接口
   ret = aclnnInplaceAddV3GetWorkspaceSize(self, other, alpha, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceAddV3GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // 根据第一段接口计算出的workspaceSize申请device内存
+  // 根据第一段接口计算出的workspaceSize申请device内存，先释放前一个示例申请的workspace，避免内存泄漏
+  if (workspaceAddr != nullptr) {
+    aclrtFree(workspaceAddr);
+    workspaceAddr = nullptr;
+  }
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);

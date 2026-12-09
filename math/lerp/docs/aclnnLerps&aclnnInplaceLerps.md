@@ -436,6 +436,8 @@ aclnnStatus aclnnInplaceLerps(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
+示例中self取{1, 2, 3, 4, 5, 6, 7, 8}、end取{4, 5, 6, 7, 8, 9, 10, 11}、weight取2.0，按公式out=start+weight×(end-start)计算，aclnnLerps的输出out为{7, 8, 9, 10, 11, 12, 13, 14}；aclnnInplaceLerps的结果原地写回self，取值与aclnnLerps一致。
+
 aclnnLerps
 
 ```Cpp

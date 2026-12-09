@@ -488,7 +488,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // aclnnInplace接口调用示例
+  // aclnnInplaceFrac接口调用示例
   LOG_PRINT("\ntest aclnnInplaceFrac\n");
   // 3.调用CANN算子库API
   // 调用aclnnInplaceFrac第一段接口

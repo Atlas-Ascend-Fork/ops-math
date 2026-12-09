@@ -47,7 +47,7 @@
     const aclScalar* value,
     aclTensor*       out,
     uint64_t*        workspaceSize,
-  aclOpExecutor**    executor)
+    aclOpExecutor**  executor)
   ```
 
   ```Cpp
@@ -761,7 +761,7 @@ int main() {
   std::vector<float> tensor2HostData = {2, 2, 2, 2, 2, 2, 2, 2};
   float scalarValue = 1.2f;
 
-  // 创建self aclTensor
+  // 创建selfRef aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &selfRef);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建tensor1 aclTensor
