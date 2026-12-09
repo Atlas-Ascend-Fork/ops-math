@@ -440,7 +440,7 @@ static bool ConcatNonContiguousByBatch(op::FVector<const aclTensor*>& tensorList
                 auto tensorAllocList = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
                 auto concatTensor = l0op::ConcatD(tensorAllocList, p, executor);
                 if (concatTensor == nullptr) {
-                    OP_LOGW("aclnnStack non contiguous ConcatD rejected, fallback to contiguous path.");
+                    OP_LOGW("aclnnStack non contiguous ConcatD rejected in a full batch, fallback to contiguous path.");
                     return false;
                 }
                 tensorListB.emplace_back(concatTensor);
@@ -454,7 +454,8 @@ static bool ConcatNonContiguousByBatch(op::FVector<const aclTensor*>& tensorList
                 auto aclTensorListTail = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
                 auto concatTensorTail = l0op::ConcatD(aclTensorListTail, p, executor);
                 if (concatTensorTail == nullptr) {
-                    OP_LOGW("aclnnStack non contiguous ConcatD rejected, fallback to contiguous path.");
+                    OP_LOGW(
+                        "aclnnStack non contiguous ConcatD rejected in the tail batch, fallback to contiguous path.");
                     return false;
                 }
                 tensorListB.emplace_back(concatTensorTail);

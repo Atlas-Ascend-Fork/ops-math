@@ -22,7 +22,7 @@ using namespace ge;
 namespace ops {
 static ge::graphStatus InferShape4Sinh(gert::InferShapeContext* context)
 {
-    OP_LOGW(context, "[Garen]Begin to do SinhInferShapeFunc");
+    OP_LOGD(context, "Begin to do SinhInferShapeFunc");
     ge::graphStatus ret = Ops::Base::InferShape4Elewise(context);
     if (ret == ge::GRAPH_SUCCESS) {
         OP_LOGI(context->GetNodeName(), "[InferShape] output shape=%s",

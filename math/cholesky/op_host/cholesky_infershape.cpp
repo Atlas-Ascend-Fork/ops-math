@@ -94,9 +94,13 @@ static ge::graphStatus InferShapeRange4Cholesky(gert::InferShapeRangeContext* co
         return ge::GRAPH_SUCCESS;
     }
     const size_t rank = inputMin->GetDimNum();
-    OP_CHECK_IF(rank < kMinRank || rank > kMaxRank || rank != inputMax->GetDimNum(),
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "self", std::to_string(rank).c_str(),
-                                                         "range endpoints must have the same rank in [2, 8]"),
+    const size_t maxRank = inputMax->GetDimNum();
+    OP_CHECK_IF(rank < kMinRank || rank > kMaxRank || rank != maxRank,
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                    context->GetNodeName(), "self", std::to_string(rank).c_str(),
+                    (std::string("the min and max range endpoints must have the same rank in [2, 8], max rank is ") +
+                     std::to_string(maxRank))
+                        .c_str()),
                 return ge::GRAPH_FAILED);
 
     const size_t rowDim = rank - kMinRank;

@@ -354,14 +354,19 @@ ge::graphStatus DynamicPartitionTiling::WriteTilingData()
     if (tilingData_.tilingKey == ::DynPart::TILING_NUM_PART_ONE) {
         OP_CHECK_IF(
             context_->SetBlockDim(static_cast<uint32_t>(numPartOneTilingData_.usedCoreCnt)) != ge::GRAPH_SUCCESS,
-            OP_LOGE(context_->GetNodeName(), "Failed to set used core size!"), return ge::GRAPH_FAILED);
+            OP_LOGE(context_->GetNodeName(), "Failed to set used core size for NumPartOne tiling, usedCoreCnt=%ld!",
+                    numPartOneTilingData_.usedCoreCnt),
+            return ge::GRAPH_FAILED);
         auto ptrTD = context_->GetRawTilingData();
         OP_CHECK_NULL_WITH_CONTEXT(context_, ptrTD);
         auto capSize = ptrTD->GetCapacity();
         void* ptrData = ptrTD->GetData();
         OP_CHECK_NULL_WITH_CONTEXT(context_, ptrData);
-        OP_CHECK_IF(memcpy_s(ptrData, capSize, &numPartOneTilingData_, sizeof(numPartOneTilingData_)) != 0,
-                    OP_LOGE(context_->GetNodeName(), "Failed to set tiling data!"), return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            memcpy_s(ptrData, capSize, &numPartOneTilingData_, sizeof(numPartOneTilingData_)) != 0,
+            OP_LOGE(context_->GetNodeName(), "Failed to set NumPartOne tiling data, capacity=%zu, required=%zu!",
+                    capSize, sizeof(numPartOneTilingData_)),
+            return ge::GRAPH_FAILED);
         ptrTD->SetDataSize(sizeof(numPartOneTilingData_));
         size_t* ptrWS = context_->GetWorkspaceSizes(1);
         OP_CHECK_NULL_WITH_CONTEXT(context_, ptrWS);
@@ -382,7 +387,9 @@ ge::graphStatus DynamicPartitionTiling::WriteTilingData()
                     OP_LOGE(context_->GetNodeName(), "Failed to set ScheduleMode!"), return ge::GRAPH_FAILED);
     }
     OP_CHECK_IF(context_->SetBlockDim(static_cast<uint32_t>(tilingData_.usedCoreCnt)) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context_->GetNodeName(), "Failed to set used core size!"), return ge::GRAPH_FAILED);
+                OP_LOGE(context_->GetNodeName(), "Failed to set used core size for key=%lu tiling, usedCoreCnt=%ld!",
+                        tilingData_.tilingKey, tilingData_.usedCoreCnt),
+                return ge::GRAPH_FAILED);
 
     auto ptrTD = context_->GetRawTilingData();
     OP_CHECK_NULL_WITH_CONTEXT(context_, ptrTD);
@@ -392,7 +399,9 @@ ge::graphStatus DynamicPartitionTiling::WriteTilingData()
     void* ptrStruct = static_cast<void*>(&tilingData_);
     OP_CHECK_NULL_WITH_CONTEXT(context_, ptrStruct);
     OP_CHECK_IF(memcpy_s(ptrData, capSize, ptrStruct, sizeof(tilingData_)) != 0,
-                OP_LOGE(context_->GetNodeName(), "Failed to set tiling data!"), return ge::GRAPH_FAILED);
+                OP_LOGE(context_->GetNodeName(), "Failed to set tiling data, capacity=%zu, required=%zu!", capSize,
+                        sizeof(tilingData_)),
+                return ge::GRAPH_FAILED);
     ptrTD->SetDataSize(sizeof(tilingData_));
 
     size_t usrWorkspaceSize = 0;
@@ -414,10 +423,10 @@ ge::graphStatus DynamicPartitionTiling::DoTiling()
     compileInfo_ = context_->GetCompileInfo<DynamicPartitionCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context_, compileInfo_);
 
-    OP_CHECK_IF(GetInputShapeAndType() != ge::GRAPH_SUCCESS, OP_LOGE(context_->GetNodeName(), "Failed to do tiling!"),
-                return ge::GRAPH_FAILED);
-    OP_CHECK_IF(GetAttrNumPartitions() != ge::GRAPH_SUCCESS, OP_LOGE(context_->GetNodeName(), "Failed to do tiling!"),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetInputShapeAndType() != ge::GRAPH_SUCCESS,
+                OP_LOGE(context_->GetNodeName(), "Failed to get input shape and type!"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetAttrNumPartitions() != ge::GRAPH_SUCCESS,
+                OP_LOGE(context_->GetNodeName(), "Failed to get attr num_partitions!"), return ge::GRAPH_FAILED);
     CalcTilingData();
     return WriteTilingData();
 }
@@ -443,25 +452,37 @@ static ge::graphStatus TilingPrepare4DynamicPartitionAscendC(gert::TilingParseCo
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
 
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF((compileInfo->coreNum < 1),
-                OP_LOGE(context->GetNodeName(), "The core num is invalid, %u.", compileInfo->coreNum),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (compileInfo->coreNum < 1),
+        OP_LOGE(context->GetNodeName(),
+                "The core num is invalid, current value: %u, the valid value must be greater than or equal to 1.",
+                compileInfo->coreNum),
+        return ge::GRAPH_FAILED);
 
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     compileInfo->ubSize = static_cast<uint32_t>(ubSize);
-    OP_CHECK_IF((compileInfo->ubSize < 1),
-                OP_LOGE(context->GetNodeName(), "The ub size is invalid, %u.", compileInfo->ubSize),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (compileInfo->ubSize < 1),
+        OP_LOGE(context->GetNodeName(),
+                "The ub size is invalid, current value: %u, the valid value must be greater than or equal to 1.",
+                compileInfo->ubSize),
+        return ge::GRAPH_FAILED);
 
     compileInfo->clSize = Ops::Base::GetCacheLineSize(context);
     OP_CHECK_IF((compileInfo->clSize < 1),
-                OP_LOGE(context->GetNodeName(), "The cache line size is invalid, %u.", compileInfo->clSize),
+                OP_LOGE(context->GetNodeName(),
+                        "The cache line size is invalid, current value: %u, the valid value must be greater than or "
+                        "equal to 1.",
+                        compileInfo->clSize),
                 return ge::GRAPH_FAILED);
 
     compileInfo->blockSize = Ops::Base::GetUbBlockSize(context);
     OP_CHECK_IF((compileInfo->blockSize < 1),
-                OP_LOGE(context->GetNodeName(), "The block size is invalid, %u.", compileInfo->blockSize),
+                OP_LOGE(context->GetNodeName(),
+                        "The block size is invalid, current value: %u, the valid value must be greater than or equal "
+                        "to 1.",
+                        compileInfo->blockSize),
                 return ge::GRAPH_FAILED);
 
     OP_LOGD(context->GetNodeName(), "Exit TilingPrepare4DynamicPartitionAscendC.");

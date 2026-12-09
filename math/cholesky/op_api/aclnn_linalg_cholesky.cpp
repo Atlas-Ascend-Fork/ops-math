@@ -140,7 +140,8 @@ aclnnStatus aclnnLinalgCholeskyGetWorkspaceSize(const aclTensor* self, bool uppe
     }
     // 尾轴超过8192可能会超时报错，提前拦截
     if (last_dim_size > MAX_LAST_DIM_SIZE) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The last dim must be less than or equal to 8192.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The last dim %ld must be less than or equal to %ld.", last_dim_size,
+                MAX_LAST_DIM_SIZE);
         return ACLNN_ERR_PARAM_INVALID;
     }
 
