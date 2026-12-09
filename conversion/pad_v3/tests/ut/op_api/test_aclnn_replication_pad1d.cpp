@@ -373,3 +373,21 @@ TEST_F(replication_pad1d_test, case_negative_pad_int32_allow)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
+
+// offset-contiguous input (stride contiguous, storage_offset=1, storage=[viewSize+1], fuzz scene6 form):
+// l0op::Contiguous passes it through so the view offset stays on the input of l0op::PadV3, whose SIMT
+// template widens dtype access on last-axis-no-pad cases and would hit unaligned GM base (aivec340).
+// PrepareReplicationPadInput materializes it to an offset=0 buffer, expect GetWorkspaceSize succeeds
+TEST_F(replication_pad1d_test, case_offset_contiguous_input)
+{
+    SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto self_tensor_desc = TensorDesc({1, 3}, ACL_FLOAT16, ACL_FORMAT_ND, {3, 1}, 1, {4});
+    auto padding_desc = IntArrayDesc(vector<int64_t>{2, 2});
+    auto out_desc = TensorDesc({1, 7}, ACL_FLOAT16, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnReplicationPad1d, INPUT(self_tensor_desc, padding_desc), OUTPUT(out_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
