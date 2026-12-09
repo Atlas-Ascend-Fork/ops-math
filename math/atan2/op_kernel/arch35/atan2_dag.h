@@ -174,6 +174,8 @@ struct Atan2Compute : public Vec::ElemwiseBinaryOP<float, float, float> {
 
         Reg::MaskReg x2ZeroMask;
         Reg::MaskReg x2NegMask;
+        Reg::MaskReg x1NanMask;
+        Reg::MaskReg x2NanMask;
         Reg::MaskReg x2PosMask;
         Reg::MaskReg x2NegZeroMask;
         Reg::MaskReg x2PosInfMask;
@@ -246,6 +248,11 @@ struct Atan2Compute : public Vec::ElemwiseBinaryOP<float, float, float> {
         // x1 = -inf && x2 = -inf --> -3pi/4
         Reg::MaskAnd(yMask, x1NegInfMask, x2NegInfMask, mask);
         Reg::Select(yReg, negPi3By4Reg, yReg, yMask);
+
+        Reg::Compare<float, CMPMODE::NE>(x1NanMask, x1Reg, x1Reg, mask);
+        Reg::Compare<float, CMPMODE::NE>(x2NanMask, x2Reg, x2Reg, mask);
+        Reg::Select(yReg, x1Reg, yReg, x1NanMask);
+        Reg::Select(yReg, x2Reg, yReg, x2NanMask);
     }
 
     __aicore__ inline void TaylorSeriesExpansion(Reg::RegTensor<float>& yReg, Reg::RegTensor<float>& xReg,
