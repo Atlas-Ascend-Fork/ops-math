@@ -103,6 +103,22 @@ TEST_F(OnesLikeTilingTest, test_tiling_uint8_001)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
+TEST_F(OnesLikeTilingTest, test_tiling_uint16_001)
+{
+    optiling::ElewiseCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara("OnesLike",
+                                              {
+                                                  {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_UINT16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_UINT16, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    uint64_t expectTilingKey = 19;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
 TEST_F(OnesLikeTilingTest, test_tiling_int32_001)
 {
     optiling::ElewiseCompileInfo compileInfo = {64, 262144};

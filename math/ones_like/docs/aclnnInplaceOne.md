@@ -29,14 +29,14 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnInplaceOneGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnInplaceOne"接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceOneGetWorkspaceSize(
   const aclTensor*  selfRef,
   uint64_t*         workspaceSize,
   aclOpExecutor**   executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceOne(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -103,12 +103,12 @@ aclnnStatus aclnnInplaceOne(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：不支持BFLOAT16。
+  - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：不支持BFLOAT16。
   <!-- end id7 -->
 
-  <!-- npu="A3,910b" id8 -->
-  UINT32、UINT64仅支持<term>Atlas A2系列产品</term>和<term>Atlas A3系列产品</term>。
-  <!-- end id8 -->
+  <!-- npu="910,310p" id9 -->
+  - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：不支持UINT32、UINT64。
+  <!-- end id9 -->
 
 - **返回值：**
 
@@ -124,7 +124,7 @@ aclnnStatus aclnnInplaceOne(
   <thead>
     <tr>
       <th>返回码</th>
-      <th>错误码</th>
+      <th>码值</th>
       <th>描述</th>
     </tr></thead>
   <tbody>
@@ -194,7 +194,7 @@ aclnnStatus aclnnInplaceOne(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

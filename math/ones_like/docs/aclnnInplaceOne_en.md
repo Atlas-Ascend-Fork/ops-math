@@ -31,14 +31,14 @@ Returns a tensor of the same shape and type with all elements set to 1.
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnInplaceOneGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the computation process of the operator. Then call "aclnnInplaceOne" to execute the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceOneGetWorkspaceSize(
   const aclTensor*  selfRef,
   uint64_t*         workspaceSize,
   aclOpExecutor**   executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceOne(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -105,12 +105,12 @@ aclnnStatus aclnnInplaceOne(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
-  <!-- npu="A3,910b" id8 -->
-  UINT32 and UINT64 are supported only on <term>Atlas A2 series products</term> and <term>Atlas A3 series products</term>.
-  <!-- end id8 -->
+  <!-- npu="910,310p" id9 -->
+  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The UINT32 and UINT64 data types are not supported.
+  <!-- end id9 -->
 
 - **Return value**
 
@@ -125,7 +125,7 @@ aclnnStatus aclnnInplaceOne(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -196,7 +196,7 @@ aclnnStatus aclnnInplaceOne(
 
 The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

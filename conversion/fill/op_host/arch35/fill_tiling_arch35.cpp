@@ -120,8 +120,9 @@ ge::graphStatus FillTiling::CheckInputDims()
 }
 
 static const std::initializer_list<ge::DataType> ASCEND910D_AICORE_INPUTVALUE_DTYPE_SUPPORT_LIST = {
-    ge::DT_FLOAT, ge::DT_FLOAT16,       ge::DT_BOOL,        ge::DT_INT64,       ge::DT_INT8,    ge::DT_INT32,
-    ge::DT_BF16,  ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E5M2, ge::DT_FLOAT8_E8M0, ge::DT_HIFLOAT8};
+    ge::DT_FLOAT,         ge::DT_FLOAT16,     ge::DT_BOOL,        ge::DT_INT64,   ge::DT_INT8,
+    ge::DT_INT32,         ge::DT_UINT16,      ge::DT_UINT32,      ge::DT_UINT64,  ge::DT_BF16,
+    ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E5M2, ge::DT_FLOAT8_E8M0, ge::DT_HIFLOAT8};
 
 ge::graphStatus FillTiling::CheckInputValue()
 {
@@ -141,9 +142,10 @@ ge::graphStatus FillTiling::CheckInputValue()
     OP_CHECK_NULL_WITH_CONTEXT(context_, valueDesc);
     ge::DataType inputValueDType = valueDesc->GetDataType();
     if (FillCheckType(inputValueDType, ASCEND910D_AICORE_INPUTVALUE_DTYPE_SUPPORT_LIST) != ge::GRAPH_SUCCESS) {
-        OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "value(input)", Ops::Base::ToString(inputValueDType),
-                                  "Float, Float16, Bool, Int64, Int8, Int32, Bfloat16, Float8_E4M3FN, Float8_E5M2, "
-                                  "Float8_E8M0 and HiFloat8");
+        OP_LOGE_FOR_INVALID_DTYPE(
+            context_->GetNodeName(), "value(input)", Ops::Base::ToString(inputValueDType),
+            "Float, Float16, Bool, Int64, Int8, Int32, Uint16, Uint32, Uint64, Bfloat16, Float8_E4M3FN, "
+            "Float8_E5M2, Float8_E8M0 and HiFloat8");
         return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;
@@ -186,10 +188,20 @@ ge::graphStatus FillTiling::RunTiling()
     } else if (this->outputDtype_ == ge::DT_BOOL) {
         dType = TPL_BOOL;
         res = elewiseBaseTiling.DoTiling<FillDag<int8_t>::OpDag, false>(*tiling);
+    } else if (this->outputDtype_ == ge::DT_UINT16) {
+        dType = TPL_UINT16;
+        res = elewiseBaseTiling.DoTiling<FillDag<uint16_t>::OpDag, false>(*tiling);
+    } else if (this->outputDtype_ == ge::DT_UINT32) {
+        dType = TPL_UINT32;
+        res = elewiseBaseTiling.DoTiling<FillDag<uint32_t>::OpDag, false>(*tiling);
+    } else if (this->outputDtype_ == ge::DT_UINT64) {
+        dType = TPL_UINT64;
+        res = elewiseBaseTiling.DoTiling<FillDag<uint64_t>::OpDag, false>(*tiling);
     } else {
-        OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "y(output)", Ops::Base::ToString(this->outputDtype_),
-                                  "Float16, Float, BFloat16, Int8, Bool, Int32, Int64, Float8_E4M3FN, Float8_E5M2, "
-                                  "Float8_E8M0 and HiFloat8");
+        OP_LOGE_FOR_INVALID_DTYPE(
+            context_->GetNodeName(), "y(output)", Ops::Base::ToString(this->outputDtype_),
+            "Float16, Float, BFloat16, Int8, Bool, Int32, Int64, Uint16, Uint32, Uint64, Float8_E4M3FN, "
+            "Float8_E5M2, Float8_E8M0 and HiFloat8");
         return ge::GRAPH_FAILED;
     }
 

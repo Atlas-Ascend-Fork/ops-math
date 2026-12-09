@@ -34,14 +34,10 @@ namespace ge {
  * Compatible with TensorFlow operator OnesLike.
  */
 REG_OP(OnesLike)
-    .INPUT(
-        x, TensorType(
-               {DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_INT8, DT_UINT8, DT_INT16, DI_UINT16, DT_INT32, DT_INT64,
-                DT_COMPLEX128, DT_BOOL, DT_BF16}))
-    .OUTPUT(
-        y, TensorType(
-               {DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_INT8, DT_UINT8, DT_INT16, DI_UINT16, DT_INT32, DT_INT64,
-                DT_COMPLEX128, DT_BOOL, DT_BF16}))
+    .INPUT(x, TensorType({DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_INT8, DT_UINT8, DT_INT16, DT_UINT16, DT_INT32, DT_INT64,
+                          DT_COMPLEX128, DT_BOOL, DT_BF16}))
+    .OUTPUT(y, TensorType({DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_INT8, DT_UINT8, DT_INT16, DT_UINT16, DT_INT32, DT_INT64,
+                           DT_COMPLEX128, DT_BOOL, DT_BF16}))
     .OP_END_FACTORY_REG(OnesLike)
 
 } // namespace ge

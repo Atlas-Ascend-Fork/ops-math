@@ -164,6 +164,18 @@ TEST_F(l2_ones_test, ascend910_93_l2_ones_test_dtype_uint16)
     EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_SUCCESS);
 }
 
+TEST_F(l2_ones_test, ascend950_l2_ones_test_dtype_uint16)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto selfDesc = TensorDesc({2, 3}, ACL_UINT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnInplaceOne, INPUT(selfDesc), OUTPUT());
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_SUCCESS);
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
+    op::SetPlatformNpuArch(NpuArch::DAV_2201);
+}
+
 // A2 supports uint32 through the same-width signed dtype view.
 TEST_F(l2_ones_test, ascend910b_l2_ones_test_dtype_uint32)
 {

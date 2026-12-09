@@ -13,7 +13,6 @@
 #include "opdev/op_executor.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/shape_utils.h"
-#include "opdev/shape_utils.h"
 #include "opdev/op_def.h"
 #include "opdev/op_dfx.h"
 #include "opdev/aicpu/aicpu_task.h"
@@ -36,8 +35,9 @@ static const std::initializer_list<op::DataType> ASCEND910B_AICORE_DTYPE_SUPPORT
 
 // RegBase(Ascend 950等)上AICore额外支持int64；910B/910_93侧无int64 AICore kernel/tiling，保持AICPU回退
 static const std::initializer_list<op::DataType> REGBASE_AICORE_DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_INT8, op::DataType::DT_INT32,
-    op::DataType::DT_UINT8, op::DataType::DT_BF16,    op::DataType::DT_BOOL, op::DataType::DT_INT64};
+    op::DataType::DT_BOOL,   op::DataType::DT_INT8,    op::DataType::DT_UINT8, op::DataType::DT_INT16,
+    op::DataType::DT_UINT16, op::DataType::DT_FLOAT16, op::DataType::DT_BF16,  op::DataType::DT_INT32,
+    op::DataType::DT_FLOAT,  op::DataType::DT_INT64};
 
 // 根据芯片类型、dtype判断算子是否支持走aicore
 static bool IsAiCoreSupport(const aclTensor* self)

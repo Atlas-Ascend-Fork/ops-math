@@ -14,7 +14,7 @@
 - <term>Atlas A2 products</term>: Supported
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2 inference products</term>: Not Supported
+- <term>Atlas 200I/500 A2 inference products</term>: Not supported
 <!-- end id4 -->
 <!-- npu="310p" id5 -->
 - <term>Atlas inference products</term>: Supported
@@ -78,7 +78,7 @@ aclnnStatus aclnnInplaceFillTensor(
       <td>Input/Output</td>
       <td>Input/output tensor.</td>
       <td>-</td>
-      <td>INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64, BOOL, BFLOAT16, FLOAT, FLOAT16, FLOAT8_E4M3FN</td>
+      <td>FLOAT, FLOAT16, UINT8, INT8, INT16, INT32, INT64, DOUBLE, COMPLEX64, COMPLEX128, BOOL, BFLOAT16, UINT16, UINT32, UINT64, FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, HIFLOAT8</td>
       <td>ND</td>
       <td>8 or more dimensions are not supported.</td>
       <td>√</td>
@@ -88,7 +88,7 @@ aclnnStatus aclnnInplaceFillTensor(
       <td>Input</td>
       <td>Specifies the tensor value used to fill selfRef.</td>
       <td>The data type must be convertible to the data type of selfRef (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td>Same as selfRef</td>
+      <td>Convertible to the data type of selfRef</td>
       <td>-</td>
       <td>0D or 1D with size=1</td>
       <td>-</td>
@@ -136,7 +136,7 @@ aclnnStatus aclnnInplaceFillTensor(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Value</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -223,7 +223,7 @@ aclnnStatus aclnnInplaceFillTensor(
 
 The sample code is as follows and is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

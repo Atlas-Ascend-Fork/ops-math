@@ -26,13 +26,16 @@ namespace FillOp {
 #define TPL_INT32 5
 #define TPL_INT64 6
 #define TPL_BOOL 7
+#define TPL_UINT16 8
+#define TPL_UINT32 9
+#define TPL_UINT64 10
 
 #define TPL_SCH_MODE_0 0
 #define TPL_SCH_MODE_1 1
 
 ASCENDC_TPL_ARGS_DECL(Fill, ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_0, TPL_SCH_MODE_1),
                       ASCENDC_TPL_DTYPE_DECL(dType, TPL_FP16, TPL_FP32, TPL_BF16, TPL_INT8, TPL_INT32, TPL_INT64,
-                                             TPL_BOOL));
+                                             TPL_BOOL, TPL_UINT16, TPL_UINT32, TPL_UINT64));
 
 ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_0, TPL_SCH_MODE_1),
                                      ASCENDC_TPL_DTYPE_SEL(dType, TPL_FP16)),
@@ -47,7 +50,13 @@ ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_U
                 ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_0, TPL_SCH_MODE_1),
                                      ASCENDC_TPL_DTYPE_SEL(dType, TPL_INT64)),
                 ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_0, TPL_SCH_MODE_1),
-                                     ASCENDC_TPL_DTYPE_SEL(dType, TPL_BOOL)));
+                                     ASCENDC_TPL_DTYPE_SEL(dType, TPL_BOOL)),
+                ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_0, TPL_SCH_MODE_1),
+                                     ASCENDC_TPL_DTYPE_SEL(dType, TPL_UINT16)),
+                ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_0, TPL_SCH_MODE_1),
+                                     ASCENDC_TPL_DTYPE_SEL(dType, TPL_UINT32)),
+                ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_0, TPL_SCH_MODE_1),
+                                     ASCENDC_TPL_DTYPE_SEL(dType, TPL_UINT64)));
 } // namespace FillOp
 
 #endif // CANN_CUSTOM_OPS_FILL_STRUCT_H_

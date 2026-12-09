@@ -16,7 +16,7 @@ add_all_modules_sources(OPTYPE ones_like ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${
 
 add_kernel_sources(
     KERNEL_SRC ones_like_apt.cpp
-    COMPUTE_UNITS dav_3510
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
     AUTO_SYNC false
     OPTIONS "--cce-simd-vf-fusion=true" "-mllvm -cce-aicore-dcci-before-kernel-end=false"
 )

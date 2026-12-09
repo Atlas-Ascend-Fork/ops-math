@@ -57,6 +57,18 @@ __global__ __aicore__ void fill(GM_ADDR dims, GM_ADDR value, GM_ADDR y, GM_ADDR 
         ElementwiseSch16B<schMode, FillDag<int8_t>::OpDag> sch(tilingData);
         sch.Init(value, y);
         sch.Process();
+    } else if constexpr (dType == TPL_UINT16) {
+        ElementwiseSch16B<schMode, FillDag<uint16_t>::OpDag> sch(tilingData);
+        sch.Init(value, y);
+        sch.Process();
+    } else if constexpr (dType == TPL_UINT32) {
+        ElementwiseSch16B<schMode, FillDag<uint32_t>::OpDag> sch(tilingData);
+        sch.Init(value, y);
+        sch.Process();
+    } else if constexpr (dType == TPL_UINT64) {
+        ElementwiseSch16B<schMode, FillDag<uint64_t>::OpDag> sch(tilingData);
+        sch.Init(value, y);
+        sch.Process();
     }
     return;
 }
