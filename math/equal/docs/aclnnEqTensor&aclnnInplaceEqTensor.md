@@ -96,7 +96,8 @@ aclnnStatus aclnnInplaceEqTensor(
       <th>数据格式</th>
       <th>维度(shape)</th>
       <th>非连续Tensor</th>
-    </tr></thead>
+    </tr>
+  </thead>
   <tbody>
     <tr>
       <td>self（aclTensor*）</td>
@@ -181,7 +182,8 @@ aclnnStatus aclnnInplaceEqTensor(
       <th>返回码</th>
       <th>错误码</th>
       <th>描述</th>
-    </tr></thead>
+    </tr>
+  </thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
@@ -222,7 +224,8 @@ aclnnStatus aclnnInplaceEqTensor(
       <th>参数名</th>
       <th>输入/输出</th>
       <th>描述</th>
-    </tr></thead>
+    </tr>
+  </thead>
   <tbody>
     <tr>
       <td>workspace</td>
@@ -255,7 +258,8 @@ aclnnStatus aclnnInplaceEqTensor(
 
 - **参数说明：**
 
-  <table style="table-layout: fixed; width: 1542px"><colgroup>
+  <table style="table-layout: fixed; width: 1542px">
+  <colgroup>
   <col style="width: 166px">
   <col style="width: 134px">
   <col style="width: 212px">
@@ -275,7 +279,8 @@ aclnnStatus aclnnInplaceEqTensor(
       <th>数据格式</th>
       <th>维度(shape)</th>
       <th>非连续Tensor</th>
-    </tr></thead>
+    </tr>
+  </thead>
   <tbody>
     <tr>
       <td>selfRef（aclTensor*）</td>
@@ -291,7 +296,7 @@ aclnnStatus aclnnInplaceEqTensor(
       <td>other</td>
       <td>输入</td>
       <td>公式中的other。</td>
-<td><ul><li>支持空Tensor。</li><li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT32、UINT64</td>
       <td>ND</td>
       <td>-</td>
@@ -346,7 +351,8 @@ aclnnStatus aclnnInplaceEqTensor(
       <th>返回码</th>
       <th>错误码</th>
       <th>描述</th>
-    </tr></thead>
+    </tr>
+  </thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
@@ -390,7 +396,8 @@ aclnnStatus aclnnInplaceEqTensor(
       <th>参数名</th>
       <th>输入/输出</th>
       <th>描述</th>
-    </tr></thead>
+    </tr>
+  </thead>
   <tbody>
     <tr>
       <td>workspace</td>
@@ -420,7 +427,6 @@ aclnnStatus aclnnInplaceEqTensor(
   aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
-
 
 - 确定性计算：
   - aclnnEqTensor&aclnnInplaceEqTensor默认确定性实现。
