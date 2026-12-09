@@ -32,5 +32,6 @@ struct ConfusionMatrixTilingData {
     int64_t binsTailLength = 0;
     int64_t fullLoadBufSize = 0;
     int64_t batchUbBufSize = 0;
+    int64_t parallelMode = 0; // 0: per-bin scan, 1: block reduction, 2: sparse gather
 };
 #endif

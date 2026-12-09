@@ -22,6 +22,7 @@
 #include "arch35/confusion_matrix_simt_not_full_load_ub.h"
 #include "arch35/confusion_matrix_simt_not_full_load_gm.h"
 #include "arch35/confusion_matrix_determine.h"
+#include "arch35/confusion_matrix_parallel.h"
 
 using namespace AscendC;
 
@@ -59,12 +60,15 @@ __global__ __aicore__ void confusion_matrix(GM_ADDR labels, GM_ADDR predictions,
 
     bool isWeightEmpty = isWeight == TPL_EMPTY_WEIGHT ? true : false;
 
-    // For int8/uint8 output: only DETERMINE mode is supported.
-    // asc_atomic_add does not support int8_t/uint8_t, so FULL_LOAD,
-    // BATCH_LOAD, and NOT_FULL_LOAD (which rely on asc_atomic_add) cannot
-    // be used. Tiling forces DETERMINE (schId=3) for these types.
-    // DETERMINE mode uses direct += on disjoint output ranges per core,
-    // so no atomic operations are needed and int8_t/uint8_t work correctly.
+    if constexpr (schId == TPL_SCH_ID_DETERMINE) {
+        if (tilingData->parallelMode != 0) {
+            ConfusionMatrixSimt::ParallelDetermine<LABEL_TYPE, PREDICTION_TYPE, DTYPE_Y, isWeight == TPL_HAS_WEIGHT>(
+                labels, predictions, weights, y, workspace, tilingData, tPipe);
+            return;
+        }
+    }
+
+    // Narrow integer outputs use the deterministic schedule; the remaining shapes use direct per-bin sums.
     if constexpr (outputDtype == TPL_OUTPUT_DTYPE_INT8 || outputDtype == TPL_OUTPUT_DTYPE_UINT8) {
         if (schId == TPL_SCH_ID_DETERMINE) {
             if (outputDtype == TPL_OUTPUT_DTYPE_INT8) {
