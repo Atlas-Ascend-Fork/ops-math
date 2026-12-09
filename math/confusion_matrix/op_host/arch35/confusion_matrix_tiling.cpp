@@ -306,6 +306,16 @@ ge::graphStatus ConfusionMatrixTiling::ComputeTilingSimtDetermine()
     needBinsCoreNum_ = Ops::Base::CeilDiv(outputSize_, binsFormerLength_);
     binsTailLength_ = outputSize_ - (needBinsCoreNum_ - 1) * binsFormerLength_;
     needCoreNum_ = needBinsCoreNum_;
+    // A block reduces one small bin, or links sparse contributions by destination.
+    if (inputSize_ <= INT32_MAX && outputSize_ <= INT32_MAX) {
+        if (outputSize_ <= 1024 && inputSize_ >= 256) {
+            tilingData_->parallelMode = 1;
+            needCoreNum_ = std::min(outputSize_, coreNum_);
+        } else if (outputSize_ >= 4096 && inputSize_ >= 8) {
+            tilingData_->parallelMode = 2;
+            needCoreNum_ = coreNum_;
+        }
+    }
     OP_LOGD(context_->GetNodeName(), "ComputeTilingSimtDetermine end.");
     return ge::GRAPH_SUCCESS;
 }
@@ -353,8 +363,12 @@ ge::graphStatus ConfusionMatrixTiling::SetTilingData()
     context_->SetScheduleMode(1); // SyncAll need set
     size_t* workspaces = context_->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
-    // 四种调度策略均在 UB / 输出 GM 上直接原子累加，不使用用户 workspace（对齐 cross/cumsum/polar 惯例）
+    // The sparse reduction needs one head per output bin and one link per input.
     workspaces[0] = 0;
+    if (tilingData_->parallelMode == 2) {
+        auto platform = platform_ascendc::PlatformAscendC(context_->GetPlatformInfo());
+        workspaces[0] = platform.GetLibApiWorkSpaceSize() + (outputSize_ + inputSize_) * sizeof(uint32_t);
+    }
     PrintTilingData();
     return ge::GRAPH_SUCCESS;
 }

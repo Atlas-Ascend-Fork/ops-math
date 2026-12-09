@@ -54,6 +54,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void DetermineSimtCompute
     for (int64_t index = static_cast<int64_t>(Simt::GetThreadIdx()); index < binsDataLength;
          index += static_cast<int64_t>(Simt::GetThreadNum<0>())) {
         ACC_TYPE acc = static_cast<ACC_TYPE>(0);
+        float correction = 0.0f;
         for (int64_t inputIndex = 0; inputIndex < inputSize; inputIndex++) {
             int64_t label = static_cast<int64_t>(labelsGmAddr[inputIndex]);
             int64_t prediction = static_cast<int64_t>(predictionsGmAddr[inputIndex]);
@@ -62,7 +63,16 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void DetermineSimtCompute
             }
             int64_t offset = label * numClasses + prediction;
             if (offset == binsHeadIndex + index) {
-                acc += ToAcc<Y_TYPE, ACC_TYPE>(weightsGmAddr[inputIndex]);
+                const ACC_TYPE weight = ToAcc<Y_TYPE, ACC_TYPE>(weightsGmAddr[inputIndex]);
+                if constexpr (std::is_same<Y_TYPE, float>::value) {
+                    // Carry the FP32 rounding error into the next weight in this bin.
+                    const float adjusted = weight - correction;
+                    const float next = acc + adjusted;
+                    correction = isfinite(next) ? (next - acc) - adjusted : 0.0f;
+                    acc = next;
+                } else {
+                    acc += weight;
+                }
             }
         }
         yGmAddr[binsHeadIndex + index] = static_cast<Y_TYPE>(acc);
