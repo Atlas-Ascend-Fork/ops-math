@@ -16,8 +16,31 @@
 #include <iostream>
 #include <gtest/gtest.h>
 #include <vector>
+#include <map>
+#include "err_mgr.h"
 #include "tiling_case_executor.h"
 #include "../../../../op_host/arch35/sim_thread_exponential_tiling_arch35.h"
+
+namespace {
+// random_common 主流程外层聚合日志均为 OP_LOGE_WITHOUT_REPORT（仅 PLOG），负向路径只应有 1 条根因层首错
+void ExpectFormalFirstError(const char* code, const std::map<std::string, std::string>& expectArgs)
+{
+    auto reports = error_message::GetErrMgrRawErrorMessages();
+    ASSERT_EQ(reports.size(), 1U);
+    ASSERT_NE(reports[0].error_id.get(), nullptr);
+    EXPECT_STREQ(reports[0].error_id.get(), code);
+    std::map<std::string, std::string> args;
+    for (size_t i = 0; i < reports[0].args_key.size(); ++i) {
+        args.emplace(reports[0].args_key[i].get(), reports[0].args_value[i].get());
+    }
+    EXPECT_EQ(args, expectArgs);
+}
+void ClearErrorManagerQueue()
+{
+    ASSERT_EQ(error_message::ErrMgrInit(error_message::ErrorMessageMode::INTERNAL_MODE), 0);
+    (void)error_message::GetErrMgrRawErrorMessages();
+}
+} // namespace
 
 // expectTilingData 为 RandomUnifiedSimtTilingDataStruct 按 int64 逐词内存序列化（共 348 词）：
 // [0..9] 公共头部，[10] splitBlockCount，[11..335] splitBlocks[64]，
@@ -111,4 +134,19 @@ TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_bf16)
                               "0 0 0 0 0 0 0 0 0 0 0 " PROB_ADDR_TAIL;
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+// 不提供任何属性：基类 attrs 为空、getOutputSize 的 countAttr 为空、attrCheckRules 的 lambd 为空三条路径
+// 均以 OP_CHECK_NULL_WITH_CONTEXT / OP_LOGE 正式上报 EZ9999（属性按索引访问，faker 按添加顺序分配索引，
+// 故不能通过跳过中间属性单独构造），首错唯一
+TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_error_code_missing_attr)
+{
+    optiling::RandomOperatorCompileInfo compileInfo = {64, 131072};
+    gert::TilingContextPara tilingContextPara("SimThreadExponential",
+                                              {{{{300000}, {300000}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                              {{{{300000}, {300000}}, ge::DT_FLOAT, ge::FORMAT_ND}}, {}, &compileInfo);
+
+    ClearErrorManagerQueue();
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    ExpectFormalFirstError("EZ9999", {});
 }

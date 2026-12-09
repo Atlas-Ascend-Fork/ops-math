@@ -114,7 +114,11 @@ static ge::graphStatus MaskedFillRangeTilingFunc(gert::TilingContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     int64_t coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(coreNum <= 0, OP_LOGE(context, "coreNum must be positive, got %ld", coreNum), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        coreNum <= 0,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum", std::to_string(coreNum).c_str(),
+                                              "coreNum from platform info must be positive"),
+        return ge::GRAPH_FAILED);
 
     const gert::RuntimeAttrs* attrs = context->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
@@ -126,15 +130,24 @@ static ge::graphStatus MaskedFillRangeTilingFunc(gert::TilingContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     const auto& shapeX = inputX->GetStorageShape();
     const size_t dimNum = shapeX.GetDimNum();
-    OP_CHECK_IF(dimNum < 1 || dimNum > MAX_DIMS, OP_LOGE(context, "input dim = %zu, should be in [1, 3]", dimNum),
+    OP_CHECK_IF(dimNum < 1 || dimNum > MAX_DIMS,
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(dimNum).c_str(),
+                                                         "x rank must be in [1, 3]"),
                 return ge::GRAPH_FAILED);
     int64_t numel = 1;
     for (size_t i = 0; i < dimNum; ++i) {
         const int64_t dimSize = shapeX.GetDim(i);
-        OP_CHECK_IF(dimSize < 0, OP_LOGE(context, "input dimension %zu is negative: %ld", i, dimSize),
-                    return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            dimSize < 0,
+            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "x", Ops::Base::ToString(shapeX).c_str(),
+                                                  ("dim " + std::to_string(i) + " of x must be non-negative").c_str()),
+            return ge::GRAPH_FAILED);
         OP_CHECK_IF(dimSize != 0 && numel > MAX_NUMEL / dimSize,
-                    OP_LOGE(context, "Input numel %ld times dimension %ld exceeds max %ld.", numel, dimSize, MAX_NUMEL),
+                    OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+                        context->GetNodeName(), "x", std::to_string(numel).c_str(),
+                        ("numel " + std::to_string(numel) + " times dim " + std::to_string(i) + " size " +
+                         std::to_string(dimSize) + " exceeds MAX_NUMEL " + std::to_string(MAX_NUMEL))
+                            .c_str()),
                     return ge::GRAPH_FAILED);
         numel *= dimSize;
     }
@@ -151,13 +164,19 @@ static ge::graphStatus MaskedFillRangeTilingFunc(gert::TilingContext* context)
     // axis += dimNum 不发生有符号溢出 UB（回绕值虽仍会被下方后置校验拦截，
     // 但 UB 本身不允许发生）
     OP_CHECK_IF(axis < -static_cast<int64_t>(dimNum),
-                OP_LOGE(context, "Axis %ld is below the minimum of %ld.", axis, -static_cast<int64_t>(dimNum)),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context->GetNodeName(), "axis", std::to_string(axis).c_str(),
+                    ("axis must be in [-dimNum, dimNum) for input dim " + std::to_string(dimNum)).c_str()),
                 return ge::GRAPH_FAILED);
     if (axis < 0) {
         axis += static_cast<int64_t>(dimNum);
     }
+    // 与 infershape 口径一致：actual 打印用户传入的原始 axis，而非归一化后的值
     OP_CHECK_IF(axis < 0 || axis >= static_cast<int64_t>(dimNum),
-                OP_LOGE(context, "Normalized axis %ld must be in [0, %zu).", axis, dimNum), return ge::GRAPH_FAILED);
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context->GetNodeName(), "axis", std::to_string(*axisPtr).c_str(),
+                    ("axis must be in [-dimNum, dimNum) for input dim " + std::to_string(dimNum)).c_str()),
+                return ge::GRAPH_FAILED);
 
     auto inputStart = context->GetInputShape(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputStart);
@@ -205,7 +224,10 @@ static ge::graphStatus MaskedFillRangeTilingFunc(gert::TilingContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, inputValue);
     const auto& shapeValue = inputValue->GetStorageShape();
     OP_CHECK_IF(shapeValue.GetDimNum() != 1 || shapeValue.GetDim(0) != num,
-                OP_LOGE(context, "value must be 1D with length start.size(0) %ld", num), return ge::GRAPH_FAILED);
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                    context->GetNodeName(), "value", Ops::Base::ToString(shapeValue).c_str(),
+                    ("value must be rank 1 with length equal to start.size(0)=" + std::to_string(num)).c_str()),
+                return ge::GRAPH_FAILED);
     auto valueDesc = context->GetInputDesc(3);
     OP_CHECK_NULL_WITH_CONTEXT(context, valueDesc);
     OP_CHECK_IF(valueDesc->GetDataType() != xDtype,

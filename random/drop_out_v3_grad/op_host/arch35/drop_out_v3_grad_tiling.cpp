@@ -42,13 +42,19 @@ ge::graphStatus TilingPrepareDropOutV3GradForAscendC(gert::TilingParseContext* c
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF((compileInfo->coreNum <= 0), OP_LOGE(context->GetNodeName(), "Failed to get core num."),
+    OP_CHECK_IF((compileInfo->coreNum <= 0),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum",
+                                                      std::to_string(compileInfo->coreNum).c_str(),
+                                                      "Failed to get core num, coreNum must be greater than 0"),
                 return ge::GRAPH_FAILED);
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     compileInfo->ubSize = static_cast<int64_t>(ubSize);
     OP_CHECK_IF((compileInfo->ubSize <= 0),
-                OP_LOGE(context->GetNodeName(), "Invalid ub size %ld.", compileInfo->ubSize), return ge::GRAPH_FAILED);
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ubSize",
+                                                      std::to_string(compileInfo->ubSize).c_str(),
+                                                      "Invalid ub size (bytes), ubSize must be greater than 0"),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 

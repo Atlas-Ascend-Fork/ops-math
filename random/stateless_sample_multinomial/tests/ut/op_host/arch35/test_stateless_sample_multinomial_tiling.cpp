@@ -23,12 +23,12 @@
 #include "../../../../op_host/arch35/stateless_sample_multinomial_tiling.h"
 
 namespace {
-// 校验根因层正式首报:第一条为算子侧正式宏上报(EZ0012/EZ0010),
-// 第二条为共享 RandomTilingArch35::DoTiling 外层对 UniqueProcess 失败的既有 EZ9999 重复日志。
+// 校验根因层唯一正式首报: random_common 主流程外层聚合日志已改为 OP_LOGE_WITHOUT_REPORT
+// (仅 PLOG 不进 ErrorManager), 负向路径仅 1 条正式码。
 void ExpectFormalFirstError(const char* code, const std::map<std::string, std::string>& expectArgs)
 {
     auto reports = error_message::GetErrMgrRawErrorMessages();
-    ASSERT_EQ(reports.size(), 2U);
+    ASSERT_EQ(reports.size(), 1U);
     ASSERT_NE(reports[0].error_id.get(), nullptr);
     EXPECT_STREQ(reports[0].error_id.get(), code);
     std::map<std::string, std::string> args;
@@ -38,8 +38,6 @@ void ExpectFormalFirstError(const char* code, const std::map<std::string, std::s
         args.emplace(reports[0].args_key[i].get(), reports[0].args_value[i].get());
     }
     EXPECT_EQ(args, expectArgs);
-    ASSERT_NE(reports[1].error_id.get(), nullptr);
-    EXPECT_STREQ(reports[1].error_id.get(), "EZ9999");
 }
 } // namespace
 

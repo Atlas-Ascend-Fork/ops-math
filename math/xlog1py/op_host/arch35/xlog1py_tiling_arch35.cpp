@@ -186,13 +186,16 @@ ge::graphStatus Xlog1pyTiling::GetShapeInfo()
     auto compileInfo = reinterpret_cast<const Xlog1pyCompileInfo*>(ctx_->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(ctx_, compileInfo);
 
+    // 错误码参数名使用原型中的稳定名称（输入 0=x、输入 1=y），不使用易漂移的 input index
+    auto inputName = [](size_t idx) -> std::string { return idx == 0 ? "x" : "y"; };
+
     for (size_t i = 0; i < ctx_->GetComputeNodeInfo()->GetInputsNum(); ++i) {
         auto shape = ctx_->GetInputShape(i);
         OP_CHECK_NULL_WITH_CONTEXT(ctx_, shape);
         std::vector<int64_t> dims;
         gert::Shape s = shape->GetStorageShape();
         if (s.GetDimNum() > kMaxTilingRank) {
-            std::string paramName = "input[" + std::to_string(i) + "]";
+            std::string paramName = inputName(i);
             std::string reason = "The rank must not exceed " + std::to_string(kMaxTilingRank) + ".";
             OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(ctx_->GetNodeName(), paramName.c_str(),
                                                      std::to_string(s.GetDimNum()).c_str(), reason.c_str());
@@ -208,7 +211,7 @@ ge::graphStatus Xlog1pyTiling::GetShapeInfo()
         std::vector<int64_t> dims;
         gert::Shape s = shape->GetStorageShape();
         if (s.GetDimNum() > kMaxTilingRank) {
-            std::string paramName = "output[" + std::to_string(i) + "]";
+            std::string paramName = "output";
             std::string reason = "The rank must not exceed " + std::to_string(kMaxTilingRank) + ".";
             OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(ctx_->GetNodeName(), paramName.c_str(),
                                                      std::to_string(s.GetDimNum()).c_str(), reason.c_str());
@@ -225,7 +228,7 @@ ge::graphStatus Xlog1pyTiling::GetShapeInfo()
         OP_CHECK_NULL_WITH_CONTEXT(ctx_, inputDesc);
         const ge::DataType curDtype = inputDesc->GetDataType();
         if (curDtype != ge::DT_FLOAT && curDtype != ge::DT_FLOAT16 && curDtype != ge::DT_BF16) {
-            std::string paramName = "input[" + std::to_string(i) + "]";
+            std::string paramName = inputName(i);
             OP_LOGE_FOR_INVALID_DTYPE(ctx_->GetNodeName(), paramName.c_str(),
                                       ge::TypeUtils::DataTypeToSerialString(curDtype).c_str(), "fp16, bf16, fp32");
             return GRAPH_FAILED;
@@ -233,7 +236,7 @@ ge::graphStatus Xlog1pyTiling::GetShapeInfo()
         if (dtype == ge::DT_UNDEFINED) {
             dtype = curDtype;
         } else if (curDtype != dtype) {
-            std::string paramNames = "input[0] and input[" + std::to_string(i) + "]";
+            std::string paramNames = "x and y";
             std::string dtypes = ge::TypeUtils::DataTypeToSerialString(dtype) + " and " +
                                  ge::TypeUtils::DataTypeToSerialString(curDtype);
             OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(ctx_->GetNodeName(), paramNames.c_str(), dtypes.c_str(),
@@ -246,7 +249,7 @@ ge::graphStatus Xlog1pyTiling::GetShapeInfo()
         OP_CHECK_NULL_WITH_CONTEXT(ctx_, outputDesc);
         const ge::DataType outDtype = outputDesc->GetDataType();
         if (outDtype != dtype) {
-            std::string paramNames = "input and output[" + std::to_string(i) + "]";
+            std::string paramNames = "x, y and output";
             std::string dtypes = ge::TypeUtils::DataTypeToSerialString(dtype) + " and " +
                                  ge::TypeUtils::DataTypeToSerialString(outDtype);
             OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(ctx_->GetNodeName(), paramNames.c_str(), dtypes.c_str(),
@@ -279,8 +282,7 @@ ge::graphStatus Xlog1pyTiling::GetShapeInfo()
                     int64_t a = dimAt(raw_input_shapes_[i], d);
                     int64_t b = dimAt(raw_input_shapes_[j], d);
                     if (a != b && a != 1 && b != 1) {
-                        std::string paramNames = "input[" + std::to_string(i) + "] and input[" + std::to_string(j) +
-                                                 "]";
+                        std::string paramNames = inputName(i) + " and " + inputName(j);
                         std::string shapes = "dim " + std::to_string(d) + ": " + std::to_string(a) + " and " +
                                              std::to_string(b);
                         OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(ctx_->GetNodeName(), paramNames.c_str(), shapes.c_str(),
@@ -301,7 +303,7 @@ ge::graphStatus Xlog1pyTiling::GetShapeInfo()
         return GRAPH_FAILED;
     }
 
-    OP_LOGI(ctx_->GetNodeName(), "Xlog1py GetShapeInfo done rank %ld phys_nodes %ld ub %lu core %lu", rank_,
+    OP_LOGI(ctx_->GetNodeName(), "Xlog1py GetShapeInfo done rank %ld phys_nodes %ld ub %lu bytes core %lu", rank_,
             phys_nodes_, compileInfo->ubSize, compileInfo->coreNum);
 
     return GRAPH_SUCCESS;
@@ -384,12 +386,17 @@ ge::graphStatus Xlog1pyTiling::DoTilingAndSet()
             tiling->split.a_i, tiling->split.a_o, tiling->split.a_i_tail, tiling->multicore.num_cores,
             tiling->multicore.total_tiles, tiling->multicore.tiles_main, tiling->multicore.cores_tail, num_in, num_out);
 
+    // 循环内逐条 INFO 会随输入/输出个数线性放大日志量，此处聚合为单条日志输出
+    std::string inputDescs;
     for (int64_t i = 0; i < num_in; i++)
-        OP_LOGI(ctx_->GetNodeName(), "Xlog1py TilingData input[%ld]: shape=%s stride=%s", i,
-                Arr2String(tiling->input_shapes[i], R).c_str(), Arr2String(tiling->input_strides[i], R).c_str());
+        inputDescs += " input[" + std::to_string(i) + "]: shape=" + Arr2String(tiling->input_shapes[i], R) +
+                      " stride=" + Arr2String(tiling->input_strides[i], R);
+    std::string outputDescs;
     for (int64_t i = 0; i < num_out; i++)
-        OP_LOGI(ctx_->GetNodeName(), "Xlog1py TilingData output[%ld]: shape=%s stride=%s", i,
-                Arr2String(tiling->output_shapes[i], R).c_str(), Arr2String(tiling->output_strides[i], R).c_str());
+        outputDescs += " output[" + std::to_string(i) + "]: shape=" + Arr2String(tiling->output_shapes[i], R) +
+                       " stride=" + Arr2String(tiling->output_strides[i], R);
+    OP_LOGI(ctx_->GetNodeName(), "Xlog1py TilingData inputs:%s", inputDescs.c_str());
+    OP_LOGI(ctx_->GetNodeName(), "Xlog1py TilingData outputs:%s", outputDescs.c_str());
 
     return GRAPH_SUCCESS;
 }

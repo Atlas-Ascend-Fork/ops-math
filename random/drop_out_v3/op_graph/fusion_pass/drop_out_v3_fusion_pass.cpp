@@ -170,8 +170,10 @@ std::vector<PatternUniqPtr> DropOutV3FusionPass::Patterns()
     OP_LOGI(kPassName.c_str(), "Enter Patterns");
     std::vector<PatternUniqPtr> patternGraphs;
 
+    int32_t geVersion = 0;
+    (void)random_fusion_pass_common::IsVersion900(geVersion); // 仅用于日志输出当前版本值
     if (!IsTargetVersion()) {
-        OP_LOGD(kPassName.c_str(), "GE runtime version < %d, skip pass.", GE_COMPILER_VERSION_910);
+        OP_LOGD(kPassName.c_str(), "GE runtime version %d < %d, skip pass.", geVersion, GE_COMPILER_VERSION_910);
         return patternGraphs;
     }
 
@@ -234,14 +236,16 @@ bool DropOutV3FusionPass::CheckGenMaskNode(const std::unique_ptr<MatchResult>& m
     TensorDesc probDesc;
     genMaskIo.node.GetInputDesc(kGenMaskIdxProb, probDesc);
     if (!CheckDtype(probDesc.GetDataType(), {DT_FLOAT, DT_FLOAT16, DT_BF16})) {
-        OP_LOGE(kPassName.c_str(), "GenMask prob dtype %d not supported", static_cast<int>(probDesc.GetDataType()));
+        OP_LOGE(kPassName.c_str(), "GenMask prob dtype %d not supported, supported dtypes: float/float16/bf16",
+                static_cast<int>(probDesc.GetDataType()));
         return false;
     }
 
     TensorDesc seedDesc;
     genMaskIo.node.GetInputDesc(kGenMaskIdxSeed, seedDesc);
     if (!CheckDtype(seedDesc.GetDataType(), {DT_INT32, DT_INT64})) {
-        OP_LOGE(kPassName.c_str(), "GenMask seed dtype %d not supported", static_cast<int>(seedDesc.GetDataType()));
+        OP_LOGE(kPassName.c_str(), "GenMask seed dtype %d not supported, supported dtypes: int32/int64",
+                static_cast<int>(seedDesc.GetDataType()));
         return false;
     }
 
@@ -284,14 +288,16 @@ bool DropOutV3FusionPass::CheckDoMaskNode(const std::unique_ptr<MatchResult>& ma
     TensorDesc inputDesc;
     doMaskIo.node.GetInputDesc(0, inputDesc);
     if (!CheckDtype(inputDesc.GetDataType(), {DT_FLOAT, DT_FLOAT16, DT_BF16})) {
-        OP_LOGE(kPassName.c_str(), "DoMask x dtype %d not supported", static_cast<int>(inputDesc.GetDataType()));
+        OP_LOGE(kPassName.c_str(), "DoMask x dtype %d not supported, supported dtypes: float/float16/bf16",
+                static_cast<int>(inputDesc.GetDataType()));
         return false;
     }
 
     TensorDesc outputDesc;
     doMaskIo.node.GetOutputDesc(0, outputDesc);
     if (!CheckDtype(outputDesc.GetDataType(), {DT_FLOAT, DT_FLOAT16, DT_BF16})) {
-        OP_LOGE(kPassName.c_str(), "DoMask y dtype %d not supported", static_cast<int>(outputDesc.GetDataType()));
+        OP_LOGE(kPassName.c_str(), "DoMask y dtype %d not supported, supported dtypes: float/float16/bf16",
+                static_cast<int>(outputDesc.GetDataType()));
         return false;
     }
     return true;

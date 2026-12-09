@@ -126,10 +126,14 @@ static ge::graphStatus ParseShapeAndAttrs(gert::TilingContext* context, Cumulati
     }
     int64_t axisNum = xShape.GetDim(axis);
     int64_t totalNum = xShape.GetShapeSize();
-    OP_CHECK_IF(axisNum <= 0 || totalNum < 0,
-                OP_LOGE_FOR_INVALID_SHAPE(context->GetNodeName(), "x", Ops::Base::ToString(xShape).c_str(),
-                                          "axis dimension must be positive."),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        axisNum <= 0 || totalNum < 0,
+        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "x", Ops::Base::ToString(xShape).c_str(),
+                                              ("axis dimension must be positive and total elements must be >= 0 "
+                                               "(axisNum=" +
+                                               std::to_string(axisNum) + ", totalNum=" + std::to_string(totalNum) + ")")
+                                                  .c_str()),
+        return ge::GRAPH_FAILED);
 
     auto attrs = context->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);

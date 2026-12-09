@@ -51,7 +51,8 @@ const aclTensor* RreluWithNoiseTrain(const aclTensor* x, const int64_t seed, con
     }
     constexpr int64_t offsetMultiple = 4;
     if (offset % offsetMultiple != 0) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "offset of RreluWithNoiseTrain must be a multiple of 4.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "offset %ld of RreluWithNoiseTrain is invalid, must be a multiple of 4",
+                offset);
         return nullptr;
     }
 

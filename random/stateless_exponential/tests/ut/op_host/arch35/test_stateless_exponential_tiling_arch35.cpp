@@ -10,14 +10,39 @@
 
 /*!
  * \file test_stateless_exponential_tiling_arch35.cpp
- * \brief StatelessExponential tiling UT (ascend950 / SIMT)
+ * \brief StatelessExponential tiling UT (ascend950 / SIMT), including negative error-code cases
+ *        (invalid lambda -> EZ0026, missing attr -> EZ9999, each as the unique first error).
  */
 
 #include <gtest/gtest.h>
 #include <iostream>
+#include <map>
+#include <string>
 #include <vector>
+#include "err_mgr.h"
 #include "tiling_case_executor.h"
 #include "../../../../op_host/arch35/stateless_exponential_tiling_arch35.h"
+
+namespace {
+// random_common 主流程外层聚合日志均为 OP_LOGE_WITHOUT_REPORT（仅 PLOG），负向路径只应有 1 条根因层首错
+void ExpectFormalFirstError(const char* code, const std::map<std::string, std::string>& expectArgs)
+{
+    auto reports = error_message::GetErrMgrRawErrorMessages();
+    ASSERT_EQ(reports.size(), 1U);
+    ASSERT_NE(reports[0].error_id.get(), nullptr);
+    EXPECT_STREQ(reports[0].error_id.get(), code);
+    std::map<std::string, std::string> args;
+    for (size_t i = 0; i < reports[0].args_key.size(); ++i) {
+        args.emplace(reports[0].args_key[i].get(), reports[0].args_value[i].get());
+    }
+    EXPECT_EQ(args, expectArgs);
+}
+void ClearErrorManagerQueue()
+{
+    ASSERT_EQ(error_message::ErrMgrInit(error_message::ErrorMessageMode::INTERNAL_MODE), 0);
+    (void)error_message::GetErrMgrRawErrorMessages();
+}
+} // namespace
 
 class StatelessExponentialTilingTest : public testing::Test {
 protected:
@@ -153,4 +178,60 @@ TEST_F(StatelessExponentialTilingTest, lambd_zero_failed)
 
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, expectWorkspaces);
+}
+
+// lambd == 0 -> the registered attrCheckRules callback reports EZ0026 at the root cause (unique first error)
+TEST_F(StatelessExponentialTilingTest, stateless_exponential_tiling_error_code_invalid_lambda)
+{
+    optiling::RandomOperatorCompileInfo compileInfo = {64, 196608};
+    int64_t seedValue = 5;
+    int64_t offsetValue = 4;
+
+    gert::TilingContextPara tilingContextPara("StatelessExponential",
+                                              {
+                                                  {{{256}, {256}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &seedValue},
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &offsetValue},
+                                              },
+                                              {
+                                                  {{{256}, {256}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"lambd", Ops::Math::AnyValue::CreateFrom<float>(0.0f)},
+                                              },
+                                              &compileInfo);
+
+    std::vector<size_t> expectWorkspaces = {0};
+    ClearErrorManagerQueue();
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, expectWorkspaces);
+    ExpectFormalFirstError("EZ0026", {{"op_name", "StatelessExponential"},
+                                      {"param_name", "attr lambda"},
+                                      {"incorrect_value", "0.000000"},
+                                      {"reason", "lambda must be greater than 0; extremely small lambda values that "
+                                                 "underflow to 0 in double-to-fp32 conversion (not representable in "
+                                                 "fp32) are also rejected"}});
+}
+
+// No attribute is provided: every null-pointer exit on this failing path (the base class before the callback, or
+// the registered attrCheckRules callback) reports EZ9999 formally, so there is exactly one first error.
+TEST_F(StatelessExponentialTilingTest, stateless_exponential_tiling_error_code_missing_attr)
+{
+    optiling::RandomOperatorCompileInfo compileInfo = {64, 196608};
+    int64_t seedValue = 5;
+    int64_t offsetValue = 4;
+
+    gert::TilingContextPara tilingContextPara("StatelessExponential",
+                                              {
+                                                  {{{256}, {256}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &seedValue},
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &offsetValue},
+                                              },
+                                              {
+                                                  {{{256}, {256}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {}, &compileInfo);
+
+    ClearErrorManagerQueue();
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    ExpectFormalFirstError("EZ9999", {});
 }

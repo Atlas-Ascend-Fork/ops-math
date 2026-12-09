@@ -49,7 +49,7 @@ static inline bool CheckSocVersion()
 {
     const auto curArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
     if (curArch != NpuArch::DAV_3510 && curArch != NpuArch::DAV_9201 && curArch != NpuArch::DAV_9202) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "aclnnDropoutV3Grad is not supported in current socversion %d.",
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "aclnnDropoutV3Grad is not supported in current soc version %d.",
                 static_cast<int>(curArch));
         return false;
     }

@@ -276,8 +276,8 @@ ge::graphStatus SimThreadExponentialTiling::SetAttrParams()
     }
     lambda = static_cast<float>(*lambdaPtr);
     OP_CHECK_IF(lambda <= 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "attr lambd",
-                                                      std::to_string(lambda).c_str(), "lambd must be greater than 0"),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "attr lambda",
+                                                      std::to_string(lambda).c_str(), "lambda must be greater than 0"),
                 return ge::GRAPH_FAILED);
     const int64_t* seedPtr = attrs->GetAttrPointer<int64_t>(ATTR_2);
     if (seedPtr == nullptr) {

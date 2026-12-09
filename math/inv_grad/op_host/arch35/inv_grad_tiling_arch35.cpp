@@ -71,9 +71,15 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(coreNum == 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum",
+                                                      std::to_string(coreNum).c_str(), "coreNum must not be 0"),
+                return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ubSize == 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ubSize", std::to_string(ubSize).c_str(),
+                                                      "ubSize must not be 0"),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -85,15 +91,16 @@ static ge::graphStatus GetShapeInfo(gert::TilingContext* context, int64_t& total
     auto xShape = EnsureNotScalar(xStorage->GetStorageShape());
     // Independent rank guard (do not rely on InferShape having run on the graph path)
     if (xShape.GetDimNum() > INV_GRAD_MAX_RANK) {
-        OP_LOGE(context, "InvGrad: x rank %zu exceeds the limit %zu", xShape.GetDimNum(), INV_GRAD_MAX_RANK);
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+            context->GetNodeName(), "x", std::to_string(xShape.GetDimNum()).c_str(), "The rank must not exceed 8.");
         return ge::GRAPH_FAILED;
     }
     totalElements = xShape.GetShapeSize();
     // Reject negative totalElements (negative/dynamic-marker dims or shape-size overflow,
     // kInvalidDimValue) instead of letting it slip past the totalElements == 0 early return.
     if (totalElements < 0) {
-        OP_LOGE(context, "InvGrad: x totalElements %ld is invalid (negative dim or shape size overflow)",
-                totalElements);
+        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "x", std::to_string(totalElements).c_str(),
+                                                  "shape size is invalid: negative dim or shape size overflow");
         return ge::GRAPH_FAILED;
     }
 
@@ -116,7 +123,9 @@ static ge::graphStatus GetShapeInfo(gert::TilingContext* context, int64_t& total
     auto gradShape = EnsureNotScalar(gradStorage->GetStorageShape());
     // Independent rank guard for grad as well
     if (gradShape.GetDimNum() > INV_GRAD_MAX_RANK) {
-        OP_LOGE(context, "InvGrad: grad rank %zu exceeds the limit %zu", gradShape.GetDimNum(), INV_GRAD_MAX_RANK);
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "grad",
+                                                 std::to_string(gradShape.GetDimNum()).c_str(),
+                                                 "The rank must not exceed 8.");
         return ge::GRAPH_FAILED;
     }
 
@@ -187,7 +196,9 @@ static ge::graphStatus GetDtypeTypeSize(gert::TilingContext* context, ge::DataTy
             typeSize = 1;
             return ge::GRAPH_SUCCESS;
         default:
-            OP_LOGE(context, "InvGrad: unexpected dtype %d", static_cast<int>(dataType));
+            OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "x",
+                                                  ge::TypeUtils::DataTypeToSerialString(dataType).c_str(),
+                                                  "unexpected dtype: not in the registered dtype set of InvGrad");
             return ge::GRAPH_FAILED;
     }
 }
@@ -241,8 +252,11 @@ static ge::graphStatus ComputeTilingParams(gert::TilingContext* context, int64_t
     // Align up without the signed addition "value + align - 1" that overflows near INT64_MAX
     // (Ops::Base::CeilDiv itself is division/remainder based and overflow-free).
     OP_CHECK_IF(!AlignUpSafe(CeilDiv(totalElements, coreNum), ubBlockSize, blockFactor),
-                OP_LOGE(context, "InvGrad: blockFactor align-up overflows int64, totalElements=%ld, coreNum=%ld",
-                        totalElements, coreNum),
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+                    context->GetNodeName(), "x", std::to_string(totalElements).c_str(),
+                    ("totalElements is too large: blockFactor align-up overflows int64 (totalElements=" +
+                     std::to_string(totalElements) + ", coreNum=" + std::to_string(coreNum) + ")")
+                        .c_str()),
                 return ge::GRAPH_FAILED);
     usedCoreNum = CeilDiv(totalElements, blockFactor);
     // Both splits must stay positive; a non-positive value means an upstream contract broke.

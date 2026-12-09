@@ -79,10 +79,13 @@ static ge::graphStatus TilingPrepare4RandomStandardNormalV2Tiling(gert::TilingPa
     uint64_t ubSizePlatForm;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     compileInfo->ubSize = static_cast<int64_t>(ubSizePlatForm);
-    OP_CHECK_IF((compileInfo->totalCoreNum <= 0 || compileInfo->ubSize <= 0),
-                OP_LOGE(context, "RandomStandardNormalV2 GetHardwareInfo Failed, vectorCoreNum:%ld, ubSize:%ld bytes.",
-                        compileInfo->totalCoreNum, compileInfo->ubSize),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (compileInfo->totalCoreNum <= 0 || compileInfo->ubSize <= 0),
+        OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(
+            context->GetNodeName(), "totalCoreNum, ubSize",
+            (std::to_string(compileInfo->totalCoreNum) + ", " + std::to_string(compileInfo->ubSize)).c_str(),
+            "RandomStandardNormalV2 GetHardwareInfo failed, totalCoreNum and ubSize (bytes) must be greater than 0"),
+        return ge::GRAPH_FAILED);
     OP_LOGD(context, "Get totalCoreNum:%ld, ubSize:%ld bytes", compileInfo->totalCoreNum, compileInfo->ubSize);
     return ge::GRAPH_SUCCESS;
 }

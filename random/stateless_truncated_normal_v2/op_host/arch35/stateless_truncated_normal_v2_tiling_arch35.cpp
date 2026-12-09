@@ -16,6 +16,7 @@
 #include <string>
 #include "log/log.h"
 #include "platform/platform_ascendc.h"
+#include "graph/utils/type_utils.h"
 #include "register/op_def_registry.h"
 #include "op_host/math_tiling_templates_registry.h"
 #include "util/math_util.h"
@@ -62,13 +63,34 @@ OpTilingConfig StatelessTruncatedNormalV2Tiling::BuildOpConfig()
                                                    return true;
                                                }}}};
     config.outputCheckRules = {{OUTPUT_IDX_Y, {{ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}, -1, {}, nullptr}}};
-    config.attrCheckRules = {{INDEX_0, [](gert::TilingContext* ctx) {
-                                  const auto* attrs = ctx->GetAttrs();
-                                  const int64_t* attrPtr = attrs ? attrs->GetAttrPointer<int64_t>(INDEX_0) : nullptr;
-                                  const auto* outDesc = ctx->GetOutputDesc(OUTPUT_IDX_Y);
-                                  return attrPtr != nullptr && outDesc != nullptr &&
-                                         static_cast<ge::DataType>(*attrPtr) == outDesc->GetDataType();
-                              }}};
+    config.attrCheckRules = {
+        {INDEX_0, [](gert::TilingContext* ctx) -> bool {
+             // 校验回调返回 bool，不能使用自带 return 的 OP_CHECK_NULL_WITH_CONTEXT；
+             // 空指针出口在此以 OP_LOGE 正式上报 EZ9999（基类外层 "Attr %d check failed" 仅写 PLOG）
+             const auto* attrs = ctx->GetAttrs();
+             const int64_t* attrPtr = attrs ? attrs->GetAttrPointer<int64_t>(INDEX_0) : nullptr;
+             const auto* outDesc = ctx->GetOutputDesc(OUTPUT_IDX_Y);
+             if (attrPtr == nullptr) {
+                 OP_LOGE(ctx->GetNodeName(), "attr dtype is nullptr");
+                 return false;
+             }
+             if (outDesc == nullptr) {
+                 OP_LOGE(ctx->GetNodeName(), "output y desc is nullptr");
+                 return false;
+             }
+             const auto attrDtype = static_cast<ge::DataType>(*attrPtr);
+             if (attrDtype != outDesc->GetDataType()) {
+                 // attr dtype 与输出 y 的 dtype 不一致属用户输入错误，在根因处正式首报 EZ0020
+                 std::string attrDtypeStr = ge::TypeUtils::DataTypeToSerialString(attrDtype);
+                 std::string expectedDtype = ge::TypeUtils::DataTypeToSerialString(outDesc->GetDataType());
+                 std::string reasonMsg = "attr dtype must be the same as the dtype of output y, which is " +
+                                         expectedDtype;
+                 OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(ctx->GetNodeName(), "attr dtype", attrDtypeStr.c_str(),
+                                                       reasonMsg.c_str());
+                 return false;
+             }
+             return true;
+         }}};
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& size) {
         // 0-dim scalar output: the `shape` input is an empty tensor (ShapeSize==0).
         // GetData<>() on an empty tensor legally returns nullptr, which ExtractTensorValue
@@ -100,7 +122,9 @@ OpTilingConfig StatelessTruncatedNormalV2Tiling::BuildOpConfig()
 
 ge::graphStatus StatelessTruncatedNormalV2Tiling::DoSimtBlockTiling()
 {
-    OP_CHECK_IF((totalCoreNum_ <= 0), OP_LOGE(opName_, "totalCoreNum is %ld, must be greater than 0.", totalCoreNum_),
+    OP_CHECK_IF((totalCoreNum_ <= 0),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName_, "totalCoreNum", std::to_string(totalCoreNum_).c_str(),
+                                                      "totalCoreNum must be greater than 0"),
                 return ge::GRAPH_FAILED);
     int64_t threadNum = Ops::Base::CeilAlign(simtTilingData_.outputSize, THREAD_DISPOSAL_NUM);
     int64_t coreNum = Ops::Base::CeilAlign(threadNum, MAX_THREAD_NUM);

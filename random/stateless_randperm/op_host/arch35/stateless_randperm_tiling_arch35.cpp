@@ -64,11 +64,13 @@ ge::graphStatus StatelessRandpermTiling::GetPlatformInfo()
 
     totalCoreNum_ = static_cast<int64_t>(compileInfo->totalCoreNum);
     ubSize_ = compileInfo->ubSize;
-    OP_CHECK_IF(ubSize_ <= 0, OP_LOGE(opName_, "UB size %ld is invalid, must be greater than 0.", ubSize_),
+    OP_CHECK_IF(ubSize_ <= 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName_, "ubSize", std::to_string(ubSize_).c_str(),
+                                                      "ubSize must be greater than 0 (bytes)"),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(ubSize_ <= SIMT_DCACHE_SIZE,
-                OP_LOGE(opName_, "UB size %ld bytes must be greater than simt dcache size %ld bytes, please check.",
-                        ubSize_, SIMT_DCACHE_SIZE),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName_, "ubSize", std::to_string(ubSize_).c_str(),
+                                                      "ubSize (bytes) must be greater than the simt dcache size"),
                 return ge::GRAPH_FAILED);
     ubSize_ -= SIMT_DCACHE_SIZE;
     OP_LOGI(
@@ -361,7 +363,7 @@ ge::graphStatus StatelessRandpermTiling::SortTilingBridge()
     auto sortTilingContext = holder.GetContext();
     OP_CHECK_IF(sortTilingContext == nullptr, OP_LOGE(opName_, "tilingBuilder failed."), return GRAPH_FAILED);
     auto ret = statelessRandpermTiling::SortTilingSimt(sortTilingContext, totalCoreNum_);
-    OP_CHECK_IF(ret != GRAPH_SUCCESS, OP_LOGE(opName_, "SortTilingSimt failed."), return GRAPH_FAILED);
+    OP_CHECK_IF(ret != GRAPH_SUCCESS, OP_LOGE_WITHOUT_REPORT(opName_, "SortTilingSimt failed."), return GRAPH_FAILED);
     sortTilingData_ = reinterpret_cast<SortRegBaseTilingDataForRandperm*>(
         sortTilingContext->GetTilingData<SortRegBaseTilingData>());
     OP_CHECK_IF(sortTilingData_ == nullptr, OP_LOGE(opName_, "sortTilingData is nullptr."), return GRAPH_FAILED);
@@ -441,7 +443,7 @@ ge::graphStatus StatelessRandpermTiling::DoOpTiling()
 
     // 2、sort-tiling
     auto ret = SortTilingBridge();
-    OP_CHECK_IF(ret != GRAPH_SUCCESS, OP_LOGE(opName_, "SortTilingBridge failed."), return GRAPH_FAILED);
+    OP_CHECK_IF(ret != GRAPH_SUCCESS, OP_LOGE_WITHOUT_REPORT(opName_, "SortTilingBridge failed."), return GRAPH_FAILED);
 
     // 3、n值切分
     Int32IndexingSplit(n_, subNs_, subNSize_);

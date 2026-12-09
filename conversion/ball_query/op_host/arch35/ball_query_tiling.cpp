@@ -148,13 +148,15 @@ static ge::graphStatus BallQueryTilingFunc(gert::TilingContext* context)
     uint64_t ubSize = 0;
     int64_t physicalCoreNum = 0;
     OP_CHECK_IF(GetPlatformInfo(context, ubSize, physicalCoreNum) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context, "BallQueryTilingFunc: GetPlatformInfo failed; preserve first error"),
+                return ge::GRAPH_FAILED);
 
     // 2. shape / 属性校验
     int32_t B = 0;
     int32_t N = 0;
     int32_t npoint = 0;
-    OP_CHECK_IF(ValidateInputs(context, B, N, npoint) != ge::GRAPH_SUCCESS, OP_LOGE(context, "ValidateInputs error"),
+    OP_CHECK_IF(ValidateInputs(context, B, N, npoint) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context, "BallQueryTilingFunc: ValidateInputs failed; preserve first error"),
                 return ge::GRAPH_FAILED);
 
     auto attrs = context->GetAttrs();
@@ -221,7 +223,8 @@ static ge::graphStatus BallQueryTilingFunc(gert::TilingContext* context)
     uint64_t tilingKey = GET_TPL_TILING_KEY(BALL_QUERY_SCH_MODE_DEFAULT);
     context->SetTilingKey(tilingKey);
 
-    OP_CHECK_IF(GetWorkspaceSize(context, 0) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
+    OP_CHECK_IF(GetWorkspaceSize(context, 0) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context, "BallQueryTilingFunc: GetWorkspaceSize failed; preserve first error"),
                 return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;

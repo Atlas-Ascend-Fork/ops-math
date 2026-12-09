@@ -108,13 +108,18 @@ static ge::graphStatus InferShapeMaskedFillRange(gert::InferShapeContext* contex
         // 下界校验先于归一化：axis 为外部 attr 可传任意 int64（含 INT64_MIN 级
         // 极端负值），先拦截 axis < -dimNum 再归一化，保证 axis += dimNum 不发生
         // 有符号溢出 UB（与 tiling 侧 masked_fill_range_tiling.cpp 同步防御）
-        OP_CHECK_IF(axis < -dimNum, OP_LOGE(context, "axis %ld is out of range for input dim %ld", *axisPtr, dimNum),
+        OP_CHECK_IF(axis < -dimNum,
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        context->GetNodeName(), "axis", std::to_string(*axisPtr).c_str(),
+                        ("axis must be in [-dimNum, dimNum) for input dim " + std::to_string(dimNum)).c_str()),
                     return ge::GRAPH_FAILED);
         if (axis < 0) {
             axis += dimNum;
         }
         OP_CHECK_IF(axis < 0 || axis >= dimNum,
-                    OP_LOGE(context, "axis %ld is out of range for input dim %ld", *axisPtr, dimNum),
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        context->GetNodeName(), "axis", std::to_string(*axisPtr).c_str(),
+                        ("axis must be in [-dimNum, dimNum) for input dim " + std::to_string(dimNum)).c_str()),
                     return ge::GRAPH_FAILED);
         *yShape = *xShape;
     }

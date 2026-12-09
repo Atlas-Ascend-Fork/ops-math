@@ -16,6 +16,7 @@
 #include "err_mgr.h"
 #include "log/log.h"
 #include <gtest/gtest.h>
+#include "graph/utils/type_utils.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 #include "../../../op_kernel/arch35/matrix_diag_part_tiling_data.h"
@@ -258,7 +259,7 @@ TEST_F(MatrixDiagPartTiling, matrix_diag_part_tiling_unsupported_dtype)
                                               },
                                               {}, &compileInfo, 64, 262144, 4096);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
-    AssertSingleRootError("EZ0020", "incorrect_dtype", "DT_DOUBLE",
+    AssertSingleRootError("EZ0020", "incorrect_dtype", ge::TypeUtils::DataTypeToSerialString(ge::DT_DOUBLE),
                           "only support float16, float32, int32, int8, uint8");
 }
 
@@ -467,4 +468,24 @@ TEST_F(MatrixDiagPartTiling, matrix_diag_part_tiling_rank_zero)
                                               },
                                               {}, &compileInfo, 64, 262144, 4096);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// 错误码整改负向补充：x 含负维（tiling 需要各维为具体非负值，CheckDimsConcrete）
+// -> EZ0026（param_name=x，incorrect_value=-1，唯一首错；外层 ValidateInputAndComputeDims
+// 仅 OP_LOGE_WITHOUT_REPORT 透传，无 EZ9999 泛化内部码重复上报）
+TEST_F(MatrixDiagPartTiling, matrix_diag_part_tiling_negative_dim_rejected)
+{
+    struct MatrixDiagPartCompileInfo {
+    } compileInfo;
+    gert::TilingContextPara tilingContextPara("MatrixDiagPart",
+                                              {
+                                                  {{{-1, 4}, {-1, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {}, &compileInfo, 64, 262144, 4096);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    AssertSingleRootError("EZ0026", "incorrect_value", "-1",
+                          "all dimensions of x must be concrete and non-negative at tiling");
 }

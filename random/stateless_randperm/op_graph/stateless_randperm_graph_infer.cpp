@@ -34,8 +34,10 @@ static ge::graphStatus InferDataTypeStatelessRandperm(gert::InferDataTypeContext
     const std::set<ge::DataType> supportDtype = {ge::DT_INT64,   ge::DT_INT32, ge::DT_INT16,  ge::DT_UINT8, ge::DT_INT8,
                                                  ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_BF16};
     if (supportDtype.count(*attrDtype) == 0) {
-        OP_LOGE(context->GetNodeName(),
-                "The dtype only supports int64, int32, int16, uint8, int8, float16, float32, double, bfloat16.");
+        std::string dtypeStr = Ops::Base::ToString(*attrDtype);
+        std::string reasonMsg = "only supports int64, int32, int16, uint8, int8, float16, float32, double, bfloat16";
+        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "attr dtype", dtypeStr.c_str(),
+                                              reasonMsg.c_str());
         return ge::GRAPH_FAILED;
     }
 

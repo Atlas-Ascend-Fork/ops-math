@@ -129,7 +129,7 @@ ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
         }
         default: {
             std::string valueStr = Ops::Base::ToString(keepDtype);
-            std::string reasonMsg = "Unsupported keep_prob data type";
+            std::string reasonMsg = "Unsupported keep_prob data type, only supports float, float16 and bfloat16";
             OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context_->GetNodeName(), "input keep_prob", valueStr.c_str(),
                                                   reasonMsg.c_str());
             return ge::GRAPH_FAILED;

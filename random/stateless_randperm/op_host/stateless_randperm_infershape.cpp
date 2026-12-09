@@ -46,8 +46,9 @@ static ge::graphStatus InferShapeForStatelessRandperm(gert::InferShapeContext* c
 
     auto nShapeSize = nShapeTensor->GetShapeSize();
     if (nShapeSize != 1) {
-        OP_LOGE(context->GetNodeName(), "The shape size of n must be 1, but got %ld.",
-                static_cast<int64_t>(nShapeSize));
+        std::string valueStr = std::to_string(static_cast<int64_t>(nShapeSize));
+        std::string reasonMsg = "the shape size of n must be 1";
+        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "n", valueStr.c_str(), reasonMsg.c_str());
         return ge::GRAPH_FAILED;
     }
     auto nShapeData = nShapeTensor->GetData<int64_t>();

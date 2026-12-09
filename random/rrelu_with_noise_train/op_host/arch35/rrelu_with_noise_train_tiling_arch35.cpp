@@ -54,10 +54,7 @@ OpTilingConfig RreluWithNoiseTrainTilingSimt::BuildOpConfig()
 
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& size) {
         auto outputShape = ctx->GetOutputShape(OUTPUT_IDX_Y);
-        if (outputShape == nullptr) {
-            OP_LOGE_WITHOUT_REPORT(OpNameOf(ctx), "outputShape is nullptr");
-            return ge::GRAPH_FAILED;
-        }
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, outputShape);
         size = outputShape->GetStorageShape().GetShapeSize();
         return ge::GRAPH_SUCCESS;
     };
@@ -79,22 +76,13 @@ OpTilingConfig RreluWithNoiseTrainTilingSimt::BuildOpConfig()
 ge::graphStatus RreluWithNoiseTrainTilingSimt::UniqueProcess()
 {
     auto attrs = context_->GetAttrs();
-    if (attrs == nullptr) {
-        OP_LOGE_WITHOUT_REPORT(OpNameOf(context_), "attrs is nullptr");
-        return ge::GRAPH_FAILED;
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
 
     // lower/upper 填入统一 TilingData 既有扩展槽 fromFp32/toFp32
     const auto* lowerAttr = attrs->GetAttrPointer<float>(ATTR_IDX_LOWER);
-    if (lowerAttr == nullptr) {
-        OP_LOGE_WITHOUT_REPORT(OpNameOf(context_), "lowerAttr is nullptr");
-        return ge::GRAPH_FAILED;
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context_, lowerAttr);
     const auto* upperAttr = attrs->GetAttrPointer<float>(ATTR_IDX_UPPER);
-    if (upperAttr == nullptr) {
-        OP_LOGE_WITHOUT_REPORT(OpNameOf(context_), "upperAttr is nullptr");
-        return ge::GRAPH_FAILED;
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context_, upperAttr);
     simtTilingData_.fromFp32 = *lowerAttr;
     simtTilingData_.toFp32 = *upperAttr;
 

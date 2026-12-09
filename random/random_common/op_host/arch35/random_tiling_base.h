@@ -23,12 +23,11 @@
 #include "random_tiling_arch35.h"
 namespace optiling {
 
-static inline std::mt19937_64& GetGlobalRng() {
+static inline std::mt19937_64& GetGlobalRng()
+{
     static std::mt19937_64 rng([]() -> uint64_t {
-        auto now =std::chrono::high_resolution_clock::now();
-        uint64_t seed = std::chrono::duration_cast<std::chrono::nanoseconds>(
-            now.time_since_epoch()
-        ).count();
+        auto now = std::chrono::high_resolution_clock::now();
+        uint64_t seed = std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count();
 
         seed ^= std::hash<std::thread::id>()(std::this_thread::get_id());
         return seed;
@@ -37,20 +36,18 @@ static inline std::mt19937_64& GetGlobalRng() {
     return rng;
 }
 
-
-inline uint64_t New64() {
-    return GetGlobalRng()();
-}
+inline uint64_t New64() { return GetGlobalRng()(); }
 
 namespace RandomUtils {
 
-template<int INPUT_INDEX, int OUTPUT_INDEX, bool CHECK_OUTPUT_SIZE = true>
+template <int INPUT_INDEX, int OUTPUT_INDEX, bool CHECK_OUTPUT_SIZE = true>
 ge::graphStatus GetAndCheckOutputSize(gert::TilingContext* ctx, int64_t& shapeSize)
 {
     gert::Shape constShape;
     auto ret = ExtractTensorValue(ctx, INPUT_INDEX, constShape);
     if (ret != ge::GRAPH_SUCCESS) {
-        OP_LOGE(ctx->GetNodeName(), "GetAndCheckOutputSize failed");
+        // ExtractTensorValue 的全部失败出口均已正式上报（空指针 EZ9999 / dtype 不支持 EZ0020），此处仅补 PLOG
+        OP_LOGE_WITHOUT_REPORT(ctx->GetNodeName(), "GetAndCheckOutputSize failed");
         return ret;
     }
 
@@ -59,10 +56,11 @@ ge::graphStatus GetAndCheckOutputSize(gert::TilingContext* ctx, int64_t& shapeSi
     for (uint32_t idx = 0; idx < shapeRank; idx++) {
         shapeSize *= static_cast<int64_t>(constShape.GetDim(idx));
     }
-    if(CHECK_OUTPUT_SIZE) {
+    if (CHECK_OUTPUT_SIZE) {
         OP_CHECK_IF(shapeSize == 0,
-            OP_LOGE(ctx->GetNodeName(), "input shape should not be empty tensor."), 
-            return ge::GRAPH_FAILED);
+                    OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(ctx->GetNodeName(), "shape", "0",
+                                                              "the shape input must not describe an empty tensor"),
+                    return ge::GRAPH_FAILED);
     }
 
     auto outputShape = ctx->GetOutputShape(OUTPUT_INDEX);
@@ -70,12 +68,16 @@ ge::graphStatus GetAndCheckOutputSize(gert::TilingContext* ctx, int64_t& shapeSi
     auto outTensor = outputShape->GetStorageShape();
     int64_t outputSize = outTensor.GetShapeSize();
     OP_CHECK_IF(shapeSize != outputSize,
-        OP_LOGE(ctx->GetNodeName(), "shape size:%ld is not equal to out size:%ld.", shapeSize, outputSize), return ge::GRAPH_FAILED);
+                OP_LOGE_FOR_INVALID_SHAPESIZES_WITH_REASON(
+                    ctx->GetNodeName(), "shape, output",
+                    (std::to_string(shapeSize) + ", " + std::to_string(outputSize)).c_str(),
+                    "element count derived from the shape input must equal the output size"),
+                return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
 }
 
-template<int SEED_INDEX, int SEED2_INDEX>
+template <int SEED_INDEX, int SEED2_INDEX>
 ge::graphStatus GetKeyAndCounter(gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4])
 {
     auto attrs = ctx->GetAttrs();
@@ -84,7 +86,7 @@ ge::graphStatus GetKeyAndCounter(gert::TilingContext* ctx, uint32_t key[2], uint
     OP_CHECK_NULL_WITH_CONTEXT(ctx, seedAttr);
     const auto* seed2Attr = attrs->GetAttrPointer<int64_t>(SEED2_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(ctx, seed2Attr);
-    
+
     int64_t seed = *seedAttr;
     int64_t seed2 = *seed2Attr;
     if (seed == 0 && seed2 == 0) {
@@ -117,8 +119,7 @@ std::string GetShapeStr(const T& shape)
     return oss.str();
 }
 
-inline std::string GetTensorStr(
-    const gert::StorageShape* shape, const gert::CompileTimeTensorDesc* tensor)
+inline std::string GetTensorStr(const gert::StorageShape* shape, const gert::CompileTimeTensorDesc* tensor)
 {
     if (shape == nullptr || tensor == nullptr) {
         return "nil ";
@@ -129,7 +130,7 @@ inline std::string GetTensorStr(
     oss << "(ori_shape:" << GetShapeStr(shape->GetOriginShape()) << "),";
     oss << "(format: "
         << ge::TypeUtils::FormatToSerialString(
-                static_cast<ge::Format>(ge::GetPrimaryFormat(tensor->GetStorageFormat())))
+               static_cast<ge::Format>(ge::GetPrimaryFormat(tensor->GetStorageFormat())))
         << "),";
     oss << "(ori_format: " << ge::TypeUtils::FormatToSerialString(tensor->GetOriginFormat()) << ") ";
     return oss.str();
@@ -149,7 +150,7 @@ inline std::string GetTilingContext(gert::TilingContext* ctx)
     }
     return oss.str();
 }
-}
+} // namespace RandomUtils
 
 } // namespace optiling
 #endif // RANDOM_TILING_BASE_H

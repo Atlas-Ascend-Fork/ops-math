@@ -16,8 +16,31 @@
 #include <iostream>
 #include <gtest/gtest.h>
 #include <vector>
+#include <map>
+#include "err_mgr.h"
 #include "tiling_case_executor.h"
 #include "../../../../op_host/arch35/rrelu_with_noise_train_tiling_arch35.h"
+
+namespace {
+// random_common 主流程外层聚合日志均为 OP_LOGE_WITHOUT_REPORT（仅 PLOG），负向路径只应有 1 条根因层首错
+void ExpectFormalFirstError(const char* code, const std::map<std::string, std::string>& expectArgs)
+{
+    auto reports = error_message::GetErrMgrRawErrorMessages();
+    ASSERT_EQ(reports.size(), 1U);
+    ASSERT_NE(reports[0].error_id.get(), nullptr);
+    EXPECT_STREQ(reports[0].error_id.get(), code);
+    std::map<std::string, std::string> args;
+    for (size_t i = 0; i < reports[0].args_key.size(); ++i) {
+        args.emplace(reports[0].args_key[i].get(), reports[0].args_value[i].get());
+    }
+    EXPECT_EQ(args, expectArgs);
+}
+void ClearErrorManagerQueue()
+{
+    ASSERT_EQ(error_message::ErrMgrInit(error_message::ErrorMessageMode::INTERNAL_MODE), 0);
+    (void)error_message::GetErrMgrRawErrorMessages();
+}
+} // namespace
 
 // expectTilingData 为 RandomUnifiedSimtTilingDataStruct 按 int64 逐词内存序列化（共 348 词）：
 // [0..9] 公共头部（usedCoreNum/outputSize/seed/offset/ubSize(未填充)/extraInt64Param1/
@@ -217,5 +240,30 @@ TEST_F(RreluWithNoiseTiling, rrelu_with_noise_tiling_noise_shape_mismatch)
          gert::TilingContextPara::OpAttr("upper", Ops::Math::AnyValue::CreateFrom<float>(0.333333f))},
         &compileInfo);
 
+    ClearErrorManagerQueue();
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    // UniqueProcess 根因层 OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON -> EZ0010 唯一首错；incorrect_shapes 为
+    // opbase ToString(gert::Shape) 格式 "[d0, d1]"，三段以 ", " / " and " 拼接
+    ExpectFormalFirstError("EZ0010", {{"op_name", "RreluWithNoiseTrain"},
+                                      {"param_names", "x, y and noise"},
+                                      {"incorrect_shapes", "[300000], [300000] and [299999]"},
+                                      {"reason", "The shapes of input x, output y and output noise must be the same"}});
+}
+
+// 不提供 lower/upper 属性：子类 UniqueProcess 对 lowerAttr/upperAttr 为空以 OP_CHECK_NULL_WITH_CONTEXT 正式上报
+// EZ9999（若 attrs 整体为空则由基类 CheckInputsOutputsAndAttrs 同样上报 EZ9999），两条路径首错均唯一
+TEST_F(RreluWithNoiseTiling, rrelu_with_noise_tiling_error_code_missing_attr)
+{
+    optiling::RandomOperatorCompileInfo compileInfo = {64, 131072};
+    gert::TilingContextPara tilingContextPara(
+        "RreluWithNoiseTrain",
+        {{{{300000}, {300000}}, ge::DT_FLOAT, ge::FORMAT_ND},
+         {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND},
+         {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND}},
+        {{{{300000}, {300000}}, ge::DT_FLOAT, ge::FORMAT_ND}, {{{300000}, {300000}}, ge::DT_FLOAT, ge::FORMAT_ND}}, {},
+        &compileInfo);
+
+    ClearErrorManagerQueue();
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    ExpectFormalFirstError("EZ9999", {});
 }

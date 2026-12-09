@@ -40,9 +40,15 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(coreNum == 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum",
+                                                      std::to_string(coreNum).c_str(), "coreNum must not be 0"),
+                return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ubSize == 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ubSize", std::to_string(ubSize).c_str(),
+                                                      "ubSize must not be 0"),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -52,17 +58,25 @@ static ge::graphStatus ReadTensorData(gert::TilingContext* context, int32_t inpu
 {
     auto inputTensor = context->GetInputTensor(inputIdx);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputTensor);
+    // 两个 const 输入的语义参数名：IDX_SHAPE -> shape，IDX_NEW_SHAPE -> new_shape
+    const char* inputName = (inputIdx == IDX_SHAPE) ? "shape" : "new_shape";
     auto dtype = inputTensor->GetDataType();
     if (dtype == ge::DT_INT64) {
         const int64_t* srcData = inputTensor->GetData<int64_t>();
-        OP_CHECK_IF(srcData == nullptr, OP_LOGE(context, "GetData<int64_t> failed for input %d", inputIdx),
+        OP_CHECK_IF(srcData == nullptr,
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        context->GetNodeName(), inputName, "no data",
+                        "input has no data; the value of this input is required at tiling time"),
                     return ge::GRAPH_FAILED);
         for (int64_t i = 0; i < dataSize; i++) {
             outData[i] = srcData[i];
         }
     } else {
         const int32_t* srcData = inputTensor->GetData<int32_t>();
-        OP_CHECK_IF(srcData == nullptr, OP_LOGE(context, "GetData<int32_t> failed for input %d", inputIdx),
+        OP_CHECK_IF(srcData == nullptr,
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        context->GetNodeName(), inputName, "no data",
+                        "input has no data; the value of this input is required at tiling time"),
                     return ge::GRAPH_FAILED);
         for (int64_t i = 0; i < dataSize; i++) {
             outData[i] = static_cast<int64_t>(srcData[i]);
@@ -164,9 +178,9 @@ static ge::graphStatus ReadAndResolveShapes(gert::TilingContext* context, int32_
 {
     int64_t newShapeData[MAX_RANK] = {};
     OP_CHECK_IF(ReadTensorData(context, IDX_SHAPE, shapeData, inputRank) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "ReadTensorData(shape) failed"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context, "ReadTensorData(shape) failed"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(ReadTensorData(context, IDX_NEW_SHAPE, newShapeData, outputRank) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "ReadTensorData(new_shape) failed"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context, "ReadTensorData(new_shape) failed"), return ge::GRAPH_FAILED);
     for (int32_t d = 0; d < outputRank; d++) {
         resolvedShape[d] = newShapeData[d];
     }
@@ -216,7 +230,11 @@ static ge::graphStatus ComputeSparseReshapeTiling(gert::TilingContext* context, 
     int64_t nnz = indicesShape->GetShape().GetDim(0);
     int32_t inputRank = static_cast<int32_t>(indicesShape->GetShape().GetDim(1));
     int32_t outputRank = static_cast<int32_t>(newShapeShape->GetShape().GetDim(0));
-    OP_CHECK_IF(inputRank > MAX_RANK || outputRank > MAX_RANK, OP_LOGE(context, "rank exceeds MAX_RANK=%d", MAX_RANK),
+    OP_CHECK_IF(inputRank > MAX_RANK || outputRank > MAX_RANK,
+                OP_LOGE_FOR_INVALID_SHAPEDIMS_WITH_REASON(
+                    context->GetNodeName(), "indices, new_shape",
+                    (std::to_string(inputRank) + ", " + std::to_string(outputRank)).c_str(),
+                    "rank of indices dimension 1 and new_shape length must not exceed 8"),
                 return ge::GRAPH_FAILED);
     int64_t shapeData[MAX_RANK] = {};
     int64_t resolvedShape[MAX_RANK] = {};
@@ -278,7 +296,7 @@ static ge::graphStatus SparseReshapeTilingFunc(gert::TilingContext* context)
     uint64_t ubSize = 0;
     int64_t coreNum = 0;
     OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
     SparseReshapeTilingData* tiling = context->GetTilingData<SparseReshapeTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(memset_s(tiling, sizeof(SparseReshapeTilingData), 0, sizeof(SparseReshapeTilingData)) != EOK,
@@ -291,7 +309,12 @@ static ge::graphStatus SparseReshapeTilingFunc(gert::TilingContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, ws);
     ws[0] = static_cast<size_t>(static_cast<int64_t>(sysWS));
     OP_CHECK_IF((ubSize <= DCACHE_SIZE + STATIC_UB_ESTIMATE),
-                OP_LOGE(context, "ubSize %lu <= DCACHE_SIZE + STATIC_UB_ESTIMATE", ubSize), return ge::GRAPH_FAILED);
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context->GetNodeName(), "ubSize", std::to_string(ubSize).c_str(),
+                    ("ubSize must be greater than DCACHE_SIZE + STATIC_UB_ESTIMATE (" +
+                     std::to_string(DCACHE_SIZE + STATIC_UB_ESTIMATE) + " bytes), requires more UB")
+                        .c_str()),
+                return ge::GRAPH_FAILED);
     auto res = context->SetLocalMemorySize(static_cast<uint32_t>(ubSize - DCACHE_SIZE - STATIC_UB_ESTIMATE));
     OP_CHECK_IF((res != ge::GRAPH_SUCCESS), OP_LOGE(context, "SetLocalMemorySize failed"), return ge::GRAPH_FAILED);
     uint64_t tilingKey = GET_TPL_TILING_KEY(SPARSE_RESHAPE_TPL_SCH_MODE_DEFAULT);

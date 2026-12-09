@@ -40,10 +40,12 @@ ge::graphStatus StatelessRandomChoiceWithMaskSimtTiling::GetPlatformInfo()
         ubSize_ = static_cast<uint64_t>(ubSizePlatform);
     }
     ubSize_ = ubSize_ - DCACHE_SIZE;
-    OP_CHECK_IF((coreNum_ <= 0 || ubSize_ <= 0),
-                OP_LOGE(context_, "coreNum and ubSize should be greater than 0, but got coreNum [%ld] and ubSize [%ld]",
-                        coreNum_, ubSize_),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (coreNum_ <= 0 || ubSize_ <= 0),
+        OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(context_->GetNodeName(), "coreNum, ubSize",
+                                               (std::to_string(coreNum_) + ", " + std::to_string(ubSize_)).c_str(),
+                                               "coreNum and ubSize (bytes) must be greater than 0"),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 

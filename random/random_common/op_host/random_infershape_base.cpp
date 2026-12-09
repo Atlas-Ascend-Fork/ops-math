@@ -82,7 +82,8 @@ bool DependencyMode(const gert::Tensor* inTensor, gert::Shape& outShape, size_t 
             return true;
         }
     }
-    OP_LOGE("RandomInferShape", "Unsupported dtype: %d", static_cast<int>(shapeDtype));
+    OP_LOGE("RandomInferShape", "Unsupported dtype: %d, supported dtypes are DT_INT32 and DT_INT64",
+            static_cast<int>(shapeDtype));
     return false;
 }
 

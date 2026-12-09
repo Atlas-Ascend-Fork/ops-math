@@ -13,8 +13,8 @@
  * \brief Tiling implementation for StatelessExponential operator (ascend950 / SIMT).
  *
  * Hybrid of two references:
- *  - sim_thread_exponential_tiling_arch35.cpp : exponential-specific config (lambd>0 check,
- *    enableSplitBlocks, unrollFactor, prob=lambd, TilingKey routed by output dtype);
+ *  - sim_thread_exponential_tiling_arch35.cpp : exponential-specific config (lambda>0 check,
+ *    enableSplitBlocks, unrollFactor, prob=lambda, TilingKey routed by output dtype);
  *  - stateless_normal_tiling_arch35.cpp        : seed/offset are tensor inputs that must NOT
  *    be read at tiling time (an offset that is a device-computed intermediate has no host
  *    value here). Tiling stores 0 placeholders; the kernel reads real seed/offset from GM.
@@ -51,7 +51,7 @@ OpTilingConfig StatelessExponentialTilingSimt::BuildOpConfig()
                               {INPUT_IDX_OFFSET, {{ge::DT_INT64}, 1, {}, nullptr}}};
     config.outputCheckRules = {{OUTPUT_IDX_SELF, {{ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT}, -1, {}, nullptr}}};
 
-    // Output size == total elements of self (lambd is the only attr; count is derived).
+    // Output size == total elements of self (lambda is the only attr; count is derived).
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& size) {
         auto selfShape = ctx->GetInputShape(INPUT_IDX_SELF);
         OP_CHECK_NULL_WITH_CONTEXT(ctx, selfShape);
@@ -67,24 +67,28 @@ OpTilingConfig StatelessExponentialTilingSimt::BuildOpConfig()
         return ge::GRAPH_SUCCESS;
     };
 
-    // lambd is attr index 0 (the only attribute) and must be > 0.
+    // lambda is attr index 0 (the only attribute) and must be > 0.
     config.attrCheckRules = {
         {0,
          [](gert::TilingContext* ctx) -> bool {
              auto attrs = ctx->GetAttrs();
+             // 校验回调返回 bool，不能使用自带 return 的 OP_CHECK_NULL_WITH_CONTEXT；
+             // 空指针出口在此以 OP_LOGE 正式上报 EZ9999（基类外层 "Attr %d check failed" 仅写 PLOG）
              if (attrs == nullptr) {
+                 OP_LOGE(ctx->GetNodeName(), "attrs is nullptr");
                  return false;
              }
              const auto* lambdAttr = attrs->GetAttrPointer<float>(0);
              if (lambdAttr == nullptr) {
+                 OP_LOGE(ctx->GetNodeName(), "attr lambda is nullptr");
                  return false;
              }
              if (*lambdAttr <= 0.0f) {
                  std::string valueStr = std::to_string(*lambdAttr);
                  std::string
-                     reasonMsg = "lambd must be greater than 0; extremely small lambd values that underflow to 0 in "
+                     reasonMsg = "lambda must be greater than 0; extremely small lambda values that underflow to 0 in "
                                  "double-to-fp32 conversion (not representable in fp32) are also rejected";
-                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(ctx->GetNodeName(), "attr lambd", valueStr.c_str(),
+                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(ctx->GetNodeName(), "attr lambda", valueStr.c_str(),
                                                        reasonMsg.c_str());
                  return false;
              }
@@ -102,7 +106,7 @@ OpTilingConfig StatelessExponentialTilingSimt::BuildOpConfig()
 
 ge::graphStatus StatelessExponentialTilingSimt::UniqueProcess()
 {
-    // Store lambd into the generic `prob` field; the kernel reads tilingData->prob as lambda.
+    // Store lambda into the generic `prob` field; the kernel reads tilingData->prob as lambda.
     auto attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
     const auto* lambdAttr = attrs->GetAttrPointer<float>(0);

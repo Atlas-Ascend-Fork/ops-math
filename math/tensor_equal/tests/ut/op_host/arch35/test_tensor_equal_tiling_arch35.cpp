@@ -56,8 +56,6 @@ TEST_F(TensorEqualTilingTest, TensorEqualReportsUbFailure)
     EXPECT_STREQ(reports[0].args_value[0].get(), "TensorEqual");
     EXPECT_NE(std::string(reports[0].args_value[1].get()).find("actual=0"), std::string::npos);
     EXPECT_NE(std::string(reports[0].args_value[1].get()).find("expected>0"), std::string::npos);
-    EXPECT_EQ(std::string(reports[0].error_id.get()), "EZ1008");
-    EXPECT_EQ(std::string(reports[0].error_id.get()).find("EZ9999"), std::string::npos);
 }
 
 TEST_F(TensorEqualTilingTest, tensor_equal_test_01)

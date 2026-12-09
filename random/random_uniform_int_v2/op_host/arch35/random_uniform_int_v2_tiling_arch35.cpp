@@ -75,7 +75,8 @@ ge::graphStatus RandomUniformIntV2Tiling::GetMinAndMaxValue()
     }
     gert::Shape minShape;
     auto ret = GetIntValueByDtype(minTensor, minShape, minDtype_);
-    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(opName_, "min GetIntValueByDtype failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE_WITHOUT_REPORT(opName_, "min GetIntValueByDtype failed."),
+                return ge::GRAPH_FAILED);
     lo_ = static_cast<int64_t>(minShape.GetDim((0)));
 
     auto maxDesc = context_->GetRequiredInputDesc(IN_MAX_IDX);
@@ -98,7 +99,8 @@ ge::graphStatus RandomUniformIntV2Tiling::GetMinAndMaxValue()
     }
     gert::Shape maxShape;
     ret = GetIntValueByDtype(maxTensor, maxShape, maxDtype);
-    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(opName_, "max GetIntValueByDtype failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE_WITHOUT_REPORT(opName_, "max GetIntValueByDtype failed."),
+                return ge::GRAPH_FAILED);
     const int64_t maxTensorValue = static_cast<int64_t>(maxShape.GetDim((0)));
     if (maxTensorValue <= lo_) {
         OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(opName_, "max, min",
@@ -121,9 +123,11 @@ ge::graphStatus RandomUniformIntV2Tiling::GetPlatformInfo()
 
     totalCoreNum_ = static_cast<int64_t>(compileInfo->totalCoreNum);
     ubSize_ = compileInfo->ubSize;
-    OP_CHECK_IF((ubSize_ <= 0), OP_LOGE(opName_, "ub size %ld is invalid, must be greater than 0.", ubSize_),
+    OP_CHECK_IF((ubSize_ <= 0),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName_, "ubSize", std::to_string(ubSize_).c_str(),
+                                                      "ubSize must be greater than 0 (bytes)"),
                 return ge::GRAPH_FAILED);
-    OP_LOGI(opName_, "RandomUniformIntV2Tiling::GetPlatformInfo ubSize_=%ld, totalCoreNum_=%ld", ubSize_,
+    OP_LOGI(opName_, "RandomUniformIntV2Tiling::GetPlatformInfo ubSize_=%ld bytes, totalCoreNum_=%ld", ubSize_,
             totalCoreNum_);
     return ge::GRAPH_SUCCESS;
 }
@@ -182,7 +186,7 @@ ge::graphStatus RandomUniformIntV2Tiling::GetInputInfo()
     OP_CHECK_NULL_WITH_CONTEXT(context_, shapeTensor);
     gert::Shape constShape;
     auto ret = GetIntValueByDtype(shapeTensor, constShape, shapeDtype);
-    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(opName_, "input shape GetIntValueByDtype failed."),
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE_WITHOUT_REPORT(opName_, "input shape GetIntValueByDtype failed."),
                 return ge::GRAPH_FAILED);
     OP_LOGD(opName_, "RandomUniformIntV2Tiling::GetInputInfo get shapeTensor end.");
 
@@ -385,12 +389,13 @@ static ge::graphStatus TilingPrepare4RandomUniformIntV2Tiling(gert::TilingParseC
     uint64_t ubSizePlatForm;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     compileInfo->ubSize = static_cast<int64_t>(ubSizePlatForm);
-    OP_CHECK_IF((compileInfo->totalCoreNum <= 0 || compileInfo->ubSize <= 0),
-                OP_LOGE(context,
-                        "RandomUniformIntV2 GetHardwareInfo failed, vectorCoreNum and ubSize should be greater than 0, "
-                        "vectorCoreNum:%ld, ubSize:%ld bytes.",
-                        compileInfo->totalCoreNum, compileInfo->ubSize),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (compileInfo->totalCoreNum <= 0 || compileInfo->ubSize <= 0),
+        OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(
+            context->GetNodeName(), "totalCoreNum, ubSize",
+            (std::to_string(compileInfo->totalCoreNum) + ", " + std::to_string(compileInfo->ubSize)).c_str(),
+            "RandomUniformIntV2 GetHardwareInfo failed, totalCoreNum and ubSize (bytes) must be greater than 0"),
+        return ge::GRAPH_FAILED);
     OP_LOGD(context, "Get totalCoreNum:%ld, ubSize:%ld bytes", compileInfo->totalCoreNum, compileInfo->ubSize);
     return ge::GRAPH_SUCCESS;
 }

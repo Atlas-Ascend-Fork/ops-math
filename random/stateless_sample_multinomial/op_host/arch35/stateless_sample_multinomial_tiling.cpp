@@ -100,9 +100,7 @@ ge::graphStatus StatelessSampleMultinomialTiling::UniqueProcess()
     }
 
     auto xShape = context_->GetInputShape(INPUT_IDX_X);
-    if (xShape == nullptr) {
-        return ge::GRAPH_FAILED;
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context_, xShape);
     int64_t numDist = (xShape->GetStorageShape().GetDimNum() == 2) ? xShape->GetStorageShape().GetDim(0) : 1;
     int64_t numCategories = xShape->GetStorageShape().GetDim(xShape->GetStorageShape().GetDimNum() - 1);
 
