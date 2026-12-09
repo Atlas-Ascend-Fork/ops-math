@@ -490,8 +490,8 @@ int main()
     aclTensor* self = nullptr;
     aclTensor* out = nullptr;
     aclScalar* other = nullptr;
-    std::vector<float> selfHostData = {0, 1, 2, 3};
-    std::vector<float> outHostData = {0, 0, 0, 0};
+    std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
+    std::vector<float> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
     float otherValue = 1.0f;
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
@@ -630,7 +630,7 @@ int main() {
   void* selfDeviceAddr = nullptr;
   aclTensor* self = nullptr;
   aclScalar* other = nullptr;
-  std::vector<float> selfHostData = {0, 1, 2, 3};
+  std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   float otherValue = 1.0f;
   // 创建self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
