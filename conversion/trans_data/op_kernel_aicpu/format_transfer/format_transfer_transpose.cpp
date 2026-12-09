@@ -79,7 +79,7 @@ bool IsTransposeArgValid(const uint8_t* src, const std::vector<int64_t>& src_sha
         return false;
     }
     if (GetSizeByDataType(src_data_type) < 0) {
-        KERNEL_LOG_ERROR("The data type [%s] is not support", DTypeStr(src_data_type).c_str());
+        KERNEL_LOG_ERROR("The data type [%s] is not supported.", DTypeStr(src_data_type).c_str());
         return false;
     }
     return ShapeArgValid(src_shape, perm_arg);
@@ -180,15 +180,13 @@ uint32_t GetPermByForamt(Format src_format, Format dst_format, std::vector<int64
 {
     auto dst_iter = perm_args.find(src_format);
     if (dst_iter == perm_args.end()) {
-        KERNEL_LOG_ERROR("Failed to trans shape , do not support transpose from format [%s] to "
-                         "[%s]",
-                         FormatToSerialString(src_format).c_str(), FormatToSerialString(dst_format).c_str());
+        KERNEL_LOG_ERROR("Cannot transpose to [%s] because source format [%s] is not supported.",
+                         FormatToSerialString(dst_format).c_str(), FormatToSerialString(src_format).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     auto iter = dst_iter->second.find(dst_format);
     if (iter == dst_iter->second.end()) {
-        KERNEL_LOG_ERROR("Failed to trans shape , do not support transpose from format [%s] to "
-                         "[%s]",
+        KERNEL_LOG_ERROR("Source format [%s] does not support transpose to destination format [%s].",
                          FormatToSerialString(src_format).c_str(), FormatToSerialString(dst_format).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }

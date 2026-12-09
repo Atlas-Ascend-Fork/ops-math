@@ -112,7 +112,7 @@ static inline bool CheckNonZeroShape(const aclIntArray* tensorShape)
     uint64_t dimSize = tensorShape->Size();
     for (size_t idx = 0; idx < dimSize; idx++) {
         if ((*tensorShape)[idx] == 0) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "No zeros are allow in shape");
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dimensions in tensorShape must be nonzero.");
             return false;
         }
     }
@@ -288,7 +288,7 @@ aclnnStatus aclnnTransMatmulWeightGetWorkspaceSize(aclTensor* mmWeightRef, uint6
         CHECK_RET(CheckShapeDim(tensorShapeArray), ACLNN_ERR_PARAM_INVALID);
     }
     uint64_t weightSize = CalculateMatmulWeightSize(tensorShapeArray, weightDtype);
-    OP_LOGI("Returning calculated weight tensor sise is %lu", weightSize);
+    OP_LOGI("Calculated weight tensor size: %lu.", weightSize);
     // 如果input张量是非连续的，那么需要转换，否则需要复制
     auto weightContiguous = l0op::Contiguous(mmWeightRef, uniqueExecutor.get());
     if (weightContiguous == mmWeightRef) {

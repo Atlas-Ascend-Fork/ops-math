@@ -178,9 +178,7 @@ void copy_data(const uint8_t* input_data, uint8_t* dst, int64_t src_index, int64
 KernelStatus CheckDimOri(int64_t cin_ori, int64_t cout_ori)
 {
     if (cin_ori == 0 || cout_ori == 0) {
-        KERNEL_LOG_ERROR("Cin_ori, cout_ori must not be equal 0, and current cin_ori is [%ld], "
-                         "cout_ori is [%ld]",
-                         cin_ori, cout_ori);
+        KERNEL_LOG_ERROR("cin_ori [%ld] and cout_ori [%ld] must both be nonzero.", cin_ori, cout_ori);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     return KERNEL_STATUS_OK;

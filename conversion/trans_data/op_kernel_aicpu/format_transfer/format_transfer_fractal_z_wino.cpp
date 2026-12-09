@@ -68,7 +68,7 @@ uint32_t TransShapeHwcnToFzWino(const std::vector<int64_t>& src_shape, DataType 
     const FractalZWin0Shape hwcn{n, c, h, w};
 
     int64_t c0 = GetC0ValueForTransShape(data_type, format);
-    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 must greater than 0, now is [%ld].", c0);
+    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 [%ld] must be greater than 0.", c0);
 
     return TransShapeToFzWino(c0, hwcn, dst_shape);
 }
@@ -87,7 +87,7 @@ uint32_t TransShapeNchwToFzWino(const std::vector<int64_t>& src_shape, DataType 
     const FractalZWin0Shape nchw{n, c, h, w};
 
     int64_t c0 = GetC0ValueForTransShape(data_type, format);
-    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 must greater than 0, now is [%ld].", c0);
+    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 [%ld] must be greater than 0.", c0);
 
     return TransShapeToFzWino(c0, nchw, dst_shape);
 }
@@ -238,7 +238,7 @@ uint32_t TransFormatFzToWINO(const std::vector<int64_t>& shape_fz_wino, const Tr
 
     auto ret = BiggerMemSet(args.output, static_cast<size_t>(dst_size), 0, static_cast<size_t>(dst_size));
     if (!ret) {
-        KERNEL_LOG_ERROR("memset failed");
+        KERNEL_LOG_ERROR("BiggerMemSet failed to zero the FRACTAL_Z_WINO output buffer of [%ld] bytes.", dst_size);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     const int64_t n8C0 = N0_8 * c0;
@@ -276,7 +276,7 @@ uint32_t FormatTransferFractalZWINO::TransShape(const TransArgs& args, std::vect
         src_shape = args.dst_shape;
         return TransShapeFzWinoToFz(src_shape, dst_shape);
     } else {
-        KERNEL_LOG_ERROR("src_format[%u] not support", static_cast<uint32_t>(src_format));
+        KERNEL_LOG_ERROR("Source format [%u] is not supported.", static_cast<uint32_t>(src_format));
         return KERNEL_STATUS_PARAM_INVALID;
     }
 }

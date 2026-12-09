@@ -35,8 +35,8 @@ ge::graphStatus TransDataTilingAscendC::GetHardwareInfo()
     ubSize_ = compileInfo->ubSize;
     blockSize_ = compileInfo->blockSize;
     OP_CHECK_IF((coreNum_ <= 0U || ubSize_ <= 0L),
-                OP_LOGE(context_->GetNodeName(), "TransData GetHardwareInfo failed, core num: %u, ub size: %ld",
-                        coreNum_, ubSize_),
+                OP_LOGE(context_->GetNodeName(),
+                        "TransData GetHardwareInfo failed, core count: %u, UB size: %ld bytes.", coreNum_, ubSize_),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -196,7 +196,10 @@ bool TransDataTilingAscendC::CalcNzToNdShapeSize()
     }
 
     OP_CHECK_IF((c0_ != expectC0_ || n0_ != N0_16),
-                OP_LOGE(context_->GetNodeName(), "The n0 should be 16 and c0 should be  %ld", expectC0_), return false);
+                OP_LOGE(context_->GetNodeName(),
+                        "N0 is [%ld] and must be [%ld]. The C0 used for tiling is [%ld] and must be [%ld].", n0_, N0_16,
+                        c0_, expectC0_),
+                return false);
 
     int64_t res = 1;
     for (size_t i = 0; i < inputDimCnt - nFour; i++) {
@@ -398,7 +401,9 @@ ge::graphStatus TransDataTilingAscendC::DoTiling()
     OP_CHECK_IF((CalcTilingData() != ge::GRAPH_SUCCESS),
                 OP_LOGE(context_->GetNodeName(), "TransDataTilingAscendC failed to calc tiling data."),
                 return ge::GRAPH_FAILED);
-    OP_CHECK_IF(ubSize_ <= SIMT_RSV_SIZE, OP_LOGE(context_->GetNodeName(), "UB size too small for SIMT reserved size."),
+    OP_CHECK_IF(ubSize_ <= SIMT_RSV_SIZE,
+                OP_LOGE(context_->GetNodeName(), "UB size [%ld] bytes must exceed the SIMT reservation of [%ld] bytes.",
+                        ubSize_, SIMT_RSV_SIZE),
                 return ge::GRAPH_FAILED);
     WriteTilingData();
     size_t* currentWorkspace = context_->GetWorkspaceSizes(1);
@@ -428,7 +433,8 @@ static ge::graphStatus TilingPrepare4TransData(gert::TilingParseContext* context
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
 
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF((compileInfo->coreNum <= 0), OP_LOGE(context->GetNodeName(), "The core num is invalid."),
+    OP_CHECK_IF((compileInfo->coreNum <= 0),
+                OP_LOGE(context->GetNodeName(), "AIV core count [%ld] must be greater than 0.", compileInfo->coreNum),
                 return ge::GRAPH_FAILED);
 
     uint64_t ubSize = 0;
@@ -438,9 +444,10 @@ static ge::graphStatus TilingPrepare4TransData(gert::TilingParseContext* context
                 return ge::GRAPH_FAILED);
 
     compileInfo->blockSize = Ops::Base::GetUbBlockSize(context);
-    OP_CHECK_IF((compileInfo->blockSize < 1),
-                OP_LOGE(context->GetNodeName(), "The block size is invalid, %ld.", compileInfo->blockSize),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (compileInfo->blockSize < 1),
+        OP_LOGE(context->GetNodeName(), "UB block size [%ld] bytes must be at least 1 byte.", compileInfo->blockSize),
+        return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
 }

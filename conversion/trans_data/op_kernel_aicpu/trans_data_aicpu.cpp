@@ -410,7 +410,7 @@ uint32_t TransDataCpuKernel::HandleHwcnToFzC04(const Tensor* input_tensor, const
     const DataType data_type = static_cast<DataType>(input_tensor->GetDataType());
     const int64_t cube = GetCubeSizeByDataType(data_type);
     if (cube < 0) {
-        KERNEL_LOG_WARN("Don't support dtype[%s]", DTypeStr(data_type).c_str());
+        KERNEL_LOG_ERROR("HWCN to FRACTAL_Z_C04 does not support dtype [%s].", DTypeStr(data_type).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     const uint64_t data_type_size = output_tensor->GetDataSize();
@@ -446,9 +446,8 @@ uint32_t TransDataCpuKernel::DispatchDealData(DataType dt, void* input_data_temp
             return DealData(aicpu::PtrToPtr<void, Eigen::half>(input_data_temp),
                             aicpu::PtrToPtr<void, Eigen::half>(output_data_temp), input_tensor, output_tensor, group);
         default:
-            KERNEL_LOG_WARN("DataType is not DT_INT8 or DT_FLOAT or DT_FLOAT16, and current "
-                            "DataType is [%d]",
-                            static_cast<int32_t>(dt));
+            KERNEL_LOG_ERROR("Unsupported dtype [%d]. Supported dtypes are DT_INT8, DT_FLOAT, and DT_FLOAT16.",
+                             static_cast<int32_t>(dt));
             return KERNEL_STATUS_PARAM_INVALID;
     }
 }
@@ -524,7 +523,7 @@ uint32_t TransDataCpuKernel::FormatTransferHwcnToFZC04(TransArgs& args, uint8_t*
         return ret;
     }
 
-    KERNEL_CHECK_FALSE((c0_cube > 0), KERNEL_STATUS_PARAM_INVALID, "c0_cube must greater than 0, now is [%ld].",
+    KERNEL_CHECK_FALSE((c0_cube > 0), KERNEL_STATUS_PARAM_INVALID, "c0_cube [%ld] must be greater than 0.",
                        c0_cube); // for avoid warning for div 0
     src_shape_tmp = src_shape;
     src_shape.resize(formats::kHwcnDimsNum);
@@ -579,7 +578,7 @@ uint32_t TransDataCpuKernel::PaddingOne(TransArgs& args, std::shared_ptr<uint8_t
                 auto ret_cpy = memcpy_s(dst_add + dst_stride, protect_size - dst_stride,
                                         src_add + ((i * w + j) * c + k) * n * type_size, n * type_size);
                 if (ret_cpy != 0) {
-                    KERNEL_LOG_ERROR("Memcpy failed, ret is [%d]", ret_cpy);
+                    KERNEL_LOG_ERROR("memcpy_s failed during the first padding step, ret [%d].", ret_cpy);
                     return KERNEL_STATUS_INNER_ERROR;
                 }
             }
@@ -616,7 +615,7 @@ uint32_t TransDataCpuKernel::PaddingTwo(TransArgs& args, std::shared_ptr<uint8_t
         auto ret_cpy = memcpy_s(dst_add + dst_stride, protect_size - dst_stride, src_add + i * z * type_size,
                                 z * type_size);
         if (ret_cpy != 0) {
-            KERNEL_LOG_ERROR("Memcpy failed, ret is [%d]", ret_cpy);
+            KERNEL_LOG_ERROR("memcpy_s failed during the second padding step, ret [%d].", ret_cpy);
             return KERNEL_STATUS_INNER_ERROR;
         }
     }
@@ -692,7 +691,7 @@ uint32_t TransDataCpuKernel::Transpose(TransArgs& args, const std::vector<int64_
         auto ret = memcpy_s(dst.get() + dst_index * data_size, protect_size, args.data + src_index * data_size,
                             static_cast<size_t>(data_size));
         if (ret != 0) {
-            KERNEL_LOG_ERROR("Memcpy failed, ret is [%d]", ret);
+            KERNEL_LOG_ERROR("memcpy_s failed during transpose, ret [%d].", ret);
             return KERNEL_STATUS_INNER_ERROR;
         }
         dst_index += 1;

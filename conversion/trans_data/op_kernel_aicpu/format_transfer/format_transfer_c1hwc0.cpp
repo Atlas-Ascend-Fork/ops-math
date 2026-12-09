@@ -66,7 +66,7 @@ uint32_t TransShapeHwcnToC1hwc0(const std::vector<int64_t>& src_shape, DataType 
     const C1hwc0SrcShape hwcn{n, c, h, w};
 
     int64_t c0 = GetC0ValueForTransShape(data_type, format);
-    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 must greater than 0, now is [%ld].", c0);
+    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 [%ld] must be greater than 0.", c0);
 
     return TransShapeToC1hwc0(c0, hwcn, dst_shape);
 }
@@ -85,7 +85,7 @@ uint32_t TransShapeNchwToC1hwc0(const std::vector<int64_t>& src_shape, DataType 
     const C1hwc0SrcShape nchw{n, c, h, w};
 
     int64_t c0 = GetC0ValueForTransShape(data_type, format);
-    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 must greater than 0, now is [%ld].", c0);
+    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 [%ld] must be greater than 0.", c0);
 
     return TransShapeToC1hwc0(c0, nchw, dst_shape);
 }
