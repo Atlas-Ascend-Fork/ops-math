@@ -9,8 +9,8 @@
 # ----------------------------------------------------------------------------
 
 # A2/A3 use the arch22 kernel and tiling; A5 uses the arch35 kernel and tiling.
-set(SUPPORT_COMPUTE_UNIT "ascend910b" "ascend910_93" "ascend950")
-set(SUPPORT_TILING_DIR "arch22" "arch22" "arch35")
+set(SUPPORT_COMPUTE_UNIT "ascend910b" "ascend910_93" "dav_3510" "dav_9201" "dav_9202")
+set(SUPPORT_TILING_DIR "arch22" "arch22" "arch35" "arch35" "arch35")
 add_all_modules_sources(
     OPTYPE cholesky
     ACLNNTYPE aclnn_exclude
@@ -25,5 +25,5 @@ add_kernel_sources(
 
 add_kernel_sources(
     KERNEL_SRC arch35/cholesky_arch35.cpp
-    COMPUTE_UNITS ascend950
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
 )

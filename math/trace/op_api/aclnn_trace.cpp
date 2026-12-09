@@ -27,6 +27,8 @@
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_common/op_host/util/op_const_def.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -52,9 +54,10 @@ static const size_t DIM_SUPPORT_ONLY = 2;
 
 static const std::initializer_list<DataType>& GetDtypeSupportList()
 {
-    if (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_3510) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (IsRegBase(curArch)) {
         return ASCEND950_DTYPE_SUPPORT_LIST;
-    } else if (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201) {
+    } else if (curArch == NpuArch::DAV_2201) {
         return ASCEND910B_DTYPE_SUPPORT_LIST;
     } else {
         return ASCEND910_DTYPE_SUPPORT_LIST;
@@ -155,7 +158,8 @@ aclnnStatus aclnnTraceGetWorkspaceSize(const aclTensor* self, aclTensor* out, ui
 
         auto inputdtype = selfContiguous->GetDataType();
         bool isLowPrecision = (inputdtype == DataType::DT_FLOAT16 || inputdtype == DataType::DT_BF16);
-        bool isNeedCast = isLowPrecision && GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND950;
+        auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+        bool isNeedCast = isLowPrecision && !IsRegBase(curArch);
         auto selfCast = isNeedCast ? l0op::Cast(selfContiguous, DataType::DT_FLOAT, uniqueExecutor.get()) :
                                      selfContiguous;
         CHECK_RET(selfCast != nullptr, ACLNN_ERR_INNER_NULLPTR);

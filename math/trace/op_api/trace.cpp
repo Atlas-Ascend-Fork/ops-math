@@ -22,6 +22,8 @@
 #include "opdev/shape_utils.h"
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/platform.h"
+#include "op_common/op_host/util/op_const_def.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -31,13 +33,13 @@ OP_TYPE_REGISTER(Trace);
 static bool IsAiCoreSupport(const aclTensor* self)
 {
     const auto& platform = GetCurrentPlatformInfo();
-    if (platform.GetSocVersion() == SocVersion::ASCEND950) {
+    auto curArch = platform.GetCurNpuArch();
+    if (IsRegBase(curArch)) {
         return CheckType(self->GetDataType(), {op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16,
                                                op::DataType::DT_COMPLEX64});
     }
 
     // 获取芯片类型,判断是1971还是1980
-    auto curArch = platform.GetCurNpuArch();
     if (curArch == NpuArch::DAV_2201) {
         return CheckType(self->GetDataType(),
                          {op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16});

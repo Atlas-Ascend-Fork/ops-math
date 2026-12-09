@@ -10,8 +10,8 @@
 # ----------------------------------------------------------------------------------------------------------
 
 # [RegBase-native] DESIGN.md§3 selects the Ascend950 arch35 SIMD-VF implementation.
-set(SUPPORT_COMPUTE_UNIT "dav_3510")
-set(SUPPORT_TILING_DIR "arch35")
+set(SUPPORT_COMPUTE_UNIT "dav_3510" "dav_9201" "dav_9202")
+set(SUPPORT_TILING_DIR "arch35" "arch35" "arch35")
 
 add_all_modules_sources(
     OPTYPE log_space_d
@@ -22,7 +22,8 @@ add_all_modules_sources(
 
 add_kernel_sources(
     KERNEL_SRC arch35/log_space_d.cpp
-    COMPUTE_UNITS dav_3510
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+    IMPL_MODE high_performance,high_precision
     AUTO_SYNC false
     OPTIONS "--cce-simd-vf-fusion=true" "-mllvm -cce-aicore-dcci-before-kernel-end=false"
 )

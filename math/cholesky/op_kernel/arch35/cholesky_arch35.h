@@ -13,7 +13,7 @@
 
 #include "kernel_operator.h"
 #include "../cholesky_shared_const.h"
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
 #include "simt_api/common_functions.h"
 #endif
 
@@ -26,7 +26,7 @@ constexpr uint32_t BUFFER_NUM = 1;
 constexpr uint32_t BASIC_BLOCK = 32;
 constexpr uint32_t DIAGONAL_SCAN_THREADS = 512;
 
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
 __simt_vf__ __aicore__ __launch_bounds__(DIAGONAL_SCAN_THREADS) inline void CholeskyDiagonalVf(uint64_t elementCount,
                                                                                                uint32_t matrixSize,
                                                                                                __gm__ float* input,
@@ -96,13 +96,13 @@ constexpr uint32_t CUBE_L0C_ELEMS = CUBE_BASE_M * CUBE_BASE_N;
 constexpr uint32_t CUBE_UT_TILE_ELEMS = CUBE_PHASE_COLS * CUBE_BASE_K;
 constexpr int32_t CUBE_EVENT_ID = 0;
 
-// 3510 向量寄存器宽度：asc/impl/basic_api/utils/kernel_utils_constants.h:199 VECTOR_REG_WIDTH=256，
+// regbase(3510/9201/9202) 向量寄存器宽度：asc/impl/basic_api/utils/kernel_utils_constants.h:199 VECTOR_REG_WIDTH=256，
 // 经 asc/include/basic_api/kernel_operator_sys_var_intf.h:76 GetVecLen() 暴露
 constexpr uint32_t VEC_REG_BYTES = 256;
-#if __NPU_ARCH__ == 3510
-// [RegBase-native] SIMT __launch_bounds__ 线程数约束，与 asc_vf_call(dim3(...)) 一致（DAV_3510）
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
+// [RegBase-native] SIMT __launch_bounds__ 线程数约束，与 asc_vf_call(dim3(...)) 一致（DAV_3510/9201/9202）
 
-// [RegBase-native] SIMT 路径（__simt_vf__ + asc_vf_call(dim3)），仅 DAV_3510 生效
+// [RegBase-native] SIMT 路径（__simt_vf__ + asc_vf_call(dim3)），DAV_3510/9201/9202 生效
 
 // [RegBase-native] 原地转置输出：上三角值搬移到下三角（L = U^T），上三角清零（对齐
 // 旧 tril 路径只写下三角、golden 上三角为零的输出契约）。全核 grid-stride 并行，索引公式与
@@ -434,7 +434,7 @@ __aicore__ inline void CholeskyResTrail(__ubuf__ float* tb, uint32_t tbPitch, __
 #endif
 
 // UB 队列缓冲的物理尺寸：逻辑尺寸按 VEC_REG_BYTES 向上取整后再加一个寄存器尾护。
-// 3510 的 Level-2 向量 API 每 repeat 以「无掩码整寄存器」装载源操作数：
+// regbase 的 Level-2 向量 API 每 repeat 以「无掩码整寄存器」装载源操作数：
 // asc/impl/basic_api/dav_3510/kernel_operator_vec_binary_scalar_impl.h:38 的
 // Reg::LoadAlign(srcReg, src + i * repeatStride) 命中 asc/include/basic_api/reg_compute/
 // kernel_reg_compute_datacopy_intf.h:35 的无掩码重载（带掩码重载在同文件 :72），
@@ -485,10 +485,10 @@ private:
     __aicore__ inline void UpdateTrailingTriu(uint32_t panelStart, uint32_t panelEnd, bool firstPanel, bool active,
                                               bool narrow);
     // 协同面板路径非末面板的 64×64 面板块分解（寄存器驻留 VF 行链，FactorPanelTriu 的 narrow 路径）
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
     __aicore__ inline void FactorPanelBlockVF(uint32_t panelStart, uint32_t panelEnd);
 #endif
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
     __aicore__ inline bool ProcessDiagonalMatrix();
     __aicore__ inline void RunUpperPanels(bool active);
     __aicore__ inline void TransposeAllMatrices();
@@ -548,7 +548,7 @@ private:
     uint32_t matSizeN_ = 0;
     uint64_t matrixNumCount_ = 0;
     uint32_t blockSize_ = 0;
-    // 协同面板模式（仅 3510 恒为 true；非 3510 恒为 false）
+    // 协同面板模式（regbase 三架构走协同面板；非 regbase 不进入该分支）
     bool cooperative_ = false;
     // 小矩阵（M<=256）启用 Kahan 补偿点积，抑制病态输入下的 fp32 累积舍入
     bool useCompensated_ = false;
@@ -706,7 +706,7 @@ __aicore__ inline void Cholesky<T>::SyncSingleMatrix()
     }
 }
 
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
 template <typename T>
 __aicore__ inline bool Cholesky<T>::ProcessDiagonalMatrix()
 {
@@ -794,7 +794,7 @@ __aicore__ inline void Cholesky<T>::InitTril(GM_ADDR self, GM_ADDR out, GM_ADDR 
 {
     blockIdx_ = GetBlockIdx();
     blockDim_ = GetBlockNum();
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
     // MIX(AIC:AIV = 1:2) 下 GetBlockNum() 返回 AIC 数，AIV 的 BlockIdx 空间是 aicNum*2；
     // cube 键 2/3 要求 MIX(AIC:AIV = 1:2)；AIV_ONLY 不属于其支持的启动配置。
     // 此处按实际 task ratio 设置资源，不提供 AIV_ONLY 的 Cube 计算降级路径。
@@ -811,14 +811,15 @@ __aicore__ inline void Cholesky<T>::InitTril(GM_ADDR self, GM_ADDR out, GM_ADDR 
     }
 #endif
     GetTilingData(tilingData);
-    // 3510：面板算法是唯一路径（批量也走分组并行面板），旧逐列算法仅保留给非 3510 代际
+    // regbase（3510/9201/9202）：面板算法是唯一路径（批量也走分组并行面板），旧逐列算法仅保留给非 regbase 代际（如
+    // arch22）
     cooperative_ = true;
     selfBase_ = (__gm__ T*)self;
     outBase_ = (__gm__ T*)out;
 
     matAGM_.SetGlobalBuffer(selfBase_, matSizeN_ * matSizeN_ * matrixNumCount_);
     outGM_.SetGlobalBuffer(outBase_, matSizeN_ * matSizeN_ * matrixNumCount_);
-    // kernel 入参 workspace 是整块 workspace 基址，前 RESERVED_WORKSPACE(3510=16MB) 为系统/lib-API
+    // kernel 入参 workspace 是整块 workspace 基址，前 RESERVED_WORKSPACE(16MB) 为系统/lib-API
     // 保留区，必须经 GetUserWorkspace() 偏移后才能放算子私有数据；Host 侧申报 保留区+用户区
     // （blockDim 个 float，32B 对齐）。CPU 仿真下 GetUserWorkspace() 原样返回，故 UT 无法暴露漏偏移。
     workspaceFlagGM_.SetGlobalBuffer((__gm__ T*)GetUserWorkspace(workspace), blockDim_);
@@ -827,7 +828,7 @@ __aicore__ inline void Cholesky<T>::InitTril(GM_ADDR self, GM_ADDR out, GM_ADDR 
     workspaceScaleGM_.SetGlobalBuffer((__gm__ T*)GetUserWorkspace(workspace) + AlignToSlot(blockDim_),
                                       static_cast<uint64_t>(blockDim_) * CHOLESKY_PANEL_WIDTH);
 
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
     // 批量驻留路径：不使用协同/cube 的 TQue 缓冲，单独按 pitch 布局分配 UB 后直接返回
     if (resident) {
         InitResident(pipe, true);
@@ -860,9 +861,9 @@ __aicore__ inline void Cholesky<T>::InitTril(GM_ADDR self, GM_ADDR out, GM_ADDR 
         return;
     }
     if (cooperative_) {
-        // 协同面板路径（仅 3510）：Schur 补驻留 outGM 尾部区域，2D 面板块需要
+        // 协同面板路径（regbase）：Schur 补驻留 outGM 尾部区域，2D 面板块需要
         // 更大搬运缓冲。matLeft 需容纳面板 slotted 主元拷贝（CHOLESKY_PANEL_WIDTH × slot 元素）。
-        // 非 3510 走原版逐列路径，保持原版批量缓冲布局（matLeft/matResult = columnBufferSize）
+        // 非 regbase 走原版逐列路径，保持原版批量缓冲布局（matLeft/matResult = columnBufferSize）
         // 字节口径：matA 需容纳 R4_TRAILING_ROW_BLOCK 行 × blockSize 列；matL(matPivot) 需容纳
         // 面板列槽位((P+1)*slot) 或 U 面板列块(P × R4_TRAILING_ROW_BLOCK)，取大者
         const uint64_t aBufferSize = static_cast<uint64_t>(R4_TRAILING_ROW_BLOCK) * CHOLESKY_SCHUR_COLS * sizeof(T);
@@ -896,9 +897,9 @@ __aicore__ inline void Cholesky<T>::InitTril(GM_ADDR self, GM_ADDR out, GM_ADDR 
 }
 
 // 协同模式：对 base 偏移处的单个矩阵执行上三角右看面板算法
-// 协同模式：对 base 偏移处的单个矩阵执行上三角右看面板算法（仅 3510）。
+// 协同模式：对 base 偏移处的单个矩阵执行上三角右看面板算法（regbase）。
 // 面板间同步无条件 SyncAll：调用方保证所有核执行同一矩阵序列（单矩阵或协同批量）
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
 template <typename T>
 __aicore__ inline void Cholesky<T>::RunUpperPanels(bool active)
 {
@@ -1037,7 +1038,7 @@ __aicore__ inline void Cholesky<T>::TransposeAllMatrices()
 template <typename T>
 __aicore__ inline void Cholesky<T>::ProcessTril()
 {
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
     if (resident_) {
         ProcessResident<false>();
         return;
@@ -1072,7 +1073,7 @@ __aicore__ inline void Cholesky<T>::ProcessTril()
         return;
     }
 #endif
-    // 非 3510 / 非协同批量：原版每核一矩阵（单矩阵 offsetPrefix=0），单矩阵逐列 SyncAll
+    // 非 regbase / 非协同批量：原版每核一矩阵（单矩阵 offsetPrefix=0），单矩阵逐列 SyncAll
     if (blockIdx_ < blockDim_) {
         auto loopTimes = matrixNumCount_ == 1 ? 0 : matrixNumCount_ / blockDim_;
         for (uint64_t loopIndex = 0; loopIndex <= loopTimes; loopIndex++) {
@@ -1358,7 +1359,7 @@ __aicore__ inline void Cholesky<T>::InitTriu(GM_ADDR self, GM_ADDR out, GM_ADDR 
 {
     blockIdx_ = GetBlockIdx();
     blockDim_ = GetBlockNum();
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
     bool mixLaunch = true;
     if ASCEND_IS_AIV {
         mixLaunch = GetTaskRatio() >= 2; // MIX_AIC_1_2 下 AIV 的 GetTaskRatio()==2
@@ -1372,14 +1373,15 @@ __aicore__ inline void Cholesky<T>::InitTriu(GM_ADDR self, GM_ADDR out, GM_ADDR 
     }
 #endif
     GetTilingData(tilingData);
-    // 3510：面板算法是唯一路径（批量也走分组并行面板），旧逐列算法仅保留给非 3510 代际
+    // regbase（3510/9201/9202）：面板算法是唯一路径（批量也走分组并行面板），旧逐列算法仅保留给非 regbase 代际（如
+    // arch22）
     cooperative_ = true;
     selfBase_ = (__gm__ T*)self;
     outBase_ = (__gm__ T*)out;
 
     matAGM_.SetGlobalBuffer(selfBase_, matSizeN_ * matSizeN_ * matrixNumCount_);
     outGM_.SetGlobalBuffer(outBase_, matSizeN_ * matSizeN_ * matrixNumCount_);
-    // kernel 入参 workspace 是整块 workspace 基址，前 RESERVED_WORKSPACE(3510=16MB) 为系统/lib-API
+    // kernel 入参 workspace 是整块 workspace 基址，前 RESERVED_WORKSPACE(16MB) 为系统/lib-API
     // 保留区，必须经 GetUserWorkspace() 偏移后才能放算子私有数据；Host 侧申报 保留区+用户区
     // （blockDim 个 float，32B 对齐）。CPU 仿真下 GetUserWorkspace() 原样返回，故 UT 无法暴露漏偏移。
     workspaceFlagGM_.SetGlobalBuffer((__gm__ T*)GetUserWorkspace(workspace), blockDim_);
@@ -1388,7 +1390,7 @@ __aicore__ inline void Cholesky<T>::InitTriu(GM_ADDR self, GM_ADDR out, GM_ADDR 
     workspaceScaleGM_.SetGlobalBuffer((__gm__ T*)GetUserWorkspace(workspace) + AlignToSlot(blockDim_),
                                       static_cast<uint64_t>(blockDim_) * CHOLESKY_PANEL_WIDTH);
 
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
     // 批量驻留路径：不使用协同/cube 的 TQue 缓冲，单独按 pitch 布局分配 UB 后直接返回
     if (resident) {
         InitResident(pipe, false);
@@ -1419,9 +1421,9 @@ __aicore__ inline void Cholesky<T>::InitTriu(GM_ADDR self, GM_ADDR out, GM_ADDR 
         return;
     }
     if (cooperative_) {
-        // 协同面板路径（仅 3510）：与 InitTril 相同的面板缓冲布局（tril/triu 仅
+        // 协同面板路径（regbase）：与 InitTril 相同的面板缓冲布局（tril/triu 仅
         // GM 索引不同）。matLeft 需容纳面板 slotted 主元拷贝（CHOLESKY_PANEL_WIDTH × slot 元素）。
-        // 非 3510 走原版逐列路径，保持原版批量缓冲布局
+        // 非 regbase 走原版逐列路径，保持原版批量缓冲布局
         // 字节口径：matA 需容纳 R4_TRAILING_ROW_BLOCK 行 × blockSize 列；matL(matPivot) 需容纳
         // 面板列槽位((P+1)*slot) 或 U 面板列块(P × R4_TRAILING_ROW_BLOCK)，取大者
         const uint64_t aBufferSize = static_cast<uint64_t>(R4_TRAILING_ROW_BLOCK) * CHOLESKY_SCHUR_COLS * sizeof(T);
@@ -1458,7 +1460,7 @@ __aicore__ inline void Cholesky<T>::InitTriu(GM_ADDR self, GM_ADDR out, GM_ADDR 
 template <typename T>
 __aicore__ inline void Cholesky<T>::ProcessTriu()
 {
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
     if (resident_) {
         ProcessResident<true>();
         return;
@@ -1496,7 +1498,7 @@ __aicore__ inline void Cholesky<T>::ProcessTriu()
         return;
     }
 #endif
-    // 非 3510 / 非协同批量：原版每核一矩阵（单矩阵 offsetPrefix=0），单矩阵逐列 SyncAll
+    // 非 regbase / 非协同批量：原版每核一矩阵（单矩阵 offsetPrefix=0），单矩阵逐列 SyncAll
     if (blockIdx_ < blockDim_) {
         auto loopTimes = matrixNumCount_ == 1 ? 0 : matrixNumCount_ / blockDim_;
         for (uint64_t loopIndex = 0; loopIndex <= loopTimes; loopIndex++) {
@@ -1514,7 +1516,7 @@ __aicore__ inline void Cholesky<T>::ProcessTriu()
     }
 }
 
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
 // ===========================================================================
 // 协同面板路径三阶段的寄存器驻留 VF 链。构件与批量驻留路径相同（__VEC_SCOPE__ 直呼、
 // DIST_BRC_B32 广播主元、MulAddDst 接力），但主元来自独立的 64×64 面板块 / matPivot 缓冲，
@@ -2051,7 +2053,7 @@ __aicore__ inline void Cholesky<T>::UpdateTrailingTriu(uint32_t panelStart, uint
     matLQueue_.FreeTensor(matPivot);
 }
 
-#if __NPU_ARCH__ == 3510
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
 // ===========================================================================
 // Cube（AIC）Schur 更新：out[i,j] -= Σ_{k<64} U[k,i]·U[k,j]（i <= j，i,j ∈ [panelEnd, M)）
 //
@@ -2182,7 +2184,7 @@ __aicore__ inline void Cholesky<T>::CubeUtCopyIn(const GlobalTensor<T>& src, uin
     DataCopy(l1Dst, src[static_cast<uint64_t>(rowOffset) * CUBE_BASE_K], params);
 }
 
-// L1(Nz, (m,64)) → L0A：3510 上 fp32 matmul 的 L1→L0 实际走 Load2Dv2（LoadData3D 的 FMatrix
+// L1(Nz, (m,64)) → L0A：regbase 上 fp32 matmul 的 L1→L0 实际走 Load2Dv2（LoadData3D 的 FMatrix
 // SPR 只在 V2 结构体内部按 l1H/l1W 设置；V2Pro 无这两个字段，外部 SetFmatrix 前 SPR 未初始化 ⇒
 // MTE1 整块不搬、L0C 恒 0）。逐行依据：
 //   asc/impl/adv_api/detail/matmul/stage/split/load_to_l0a/load_to_l0a_load2dV2.h:142-155
@@ -2318,7 +2320,7 @@ __aicore__ inline void Cholesky<T>::InitUtTransposeIndex()
 {
     LocalTensor<uint32_t> idx = cubeUtIdxBuf_.GetWithOffset<uint32_t>(CUBE_UT_TILE_ELEMS, 0);
     // 4096 个索引只在启动时算一次（cube 路径 M>=2048，~5us 可忽略）；走标量写避免
-    // Ands/Shift 在 dav_3510 上不支持 int32 的实例化限制
+    // Ands/Shift 在 regbase 上不支持 int32 的实例化限制
     for (uint32_t p = 0; p < CUBE_UT_TILE_ELEMS; ++p) {
         idx.SetValue(p, (p % CUBE_BASE_M) * CUBE_BASE_M + (p / CUBE_BASE_M));
     }

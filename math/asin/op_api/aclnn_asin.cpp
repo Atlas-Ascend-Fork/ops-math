@@ -59,7 +59,7 @@ static bool isSupportBf16Version()
 static bool isSupportedKernel(DataType castDtype)
 {
     auto npuArch = GetCurrentPlatformInfo().GetCurNpuArch();
-    if (npuArch == Ops::Base::DAV_3510 &&
+    if (IsRegBase(npuArch) &&
         (castDtype == DataType::DT_BF16 || castDtype == DataType::DT_FLOAT16 || castDtype == DataType::DT_FLOAT)) {
         return true;
     } else {

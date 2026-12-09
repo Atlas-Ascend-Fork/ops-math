@@ -16,6 +16,6 @@ add_all_modules_sources(OPTYPE rint ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPO
 
 add_kernel_sources(
     KERNEL_SRC rint_apt.cpp
-    COMPUTE_UNITS dav_3510 dav_9201
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
     AUTO_SYNC false
 )

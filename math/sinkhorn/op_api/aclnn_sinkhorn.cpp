@@ -26,6 +26,8 @@
 #include "opdev/platform.h"
 #include "opdev/tensor_view_utils.h"
 #include "log/log.h"
+#include "op_common/op_host/util/op_const_def.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -51,11 +53,11 @@ inline static bool CheckNotNull(const aclTensor* cost, const aclTensor* p)
     return true;
 }
 
-static const std::initializer_list<op::DataType> CheckSocVersionIsSupportBf16(void)
+static const std::initializer_list<op::DataType> CheckNpuArchIsSupportBf16(void)
 {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == SocVersion::ASCEND950 || socVersion == SocVersion::ASCEND910B ||
-        socVersion == SocVersion::ASCEND910_93) {
+    if (IsRegBase(curArch) || socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93) {
         return SELF_DTYPE_SUPPORT_LIST_SUPPORT_BF16;
     }
     return SELF_DTYPE_SUPPORT_LIST_NOT_SUPPORT_BF16;
@@ -63,7 +65,7 @@ static const std::initializer_list<op::DataType> CheckSocVersionIsSupportBf16(vo
 
 static bool CheckDtypeValid(const aclTensor* cost, const aclTensor* p)
 {
-    auto SELF_DTYPE_SUPPORT_LIST = CheckSocVersionIsSupportBf16();
+    auto SELF_DTYPE_SUPPORT_LIST = CheckNpuArchIsSupportBf16();
     // 检查cost的数据类型是否在Sinkhorn算子的支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(cost, SELF_DTYPE_SUPPORT_LIST, return false);
     // 检查p的数据类型是否在Sinkhorn算子的支持列表内

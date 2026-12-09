@@ -17,6 +17,7 @@ add_all_modules_sources(OPTYPE reduce_mean ACLNNTYPE aclnn_exclude COMPUTE_UNIT 
 add_kernel_sources(
     KERNEL_SRC reduce_mean_apt.cpp
     COMPUTE_UNITS dav_9201 dav_9202 dav_3510
+    IMPL_MODE high_performance,high_precision
     AUTO_SYNC false
     OPTIONS "-mllvm -cce-aicore-dcci-before-kernel-end=false"
 )

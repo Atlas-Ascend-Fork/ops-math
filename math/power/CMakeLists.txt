@@ -14,12 +14,5 @@ add_all_modules_sources(OPTYPE power ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPP
 
 add_kernel_sources(
     KERNEL_SRC power_apt.cpp
-    COMPUTE_UNITS dav_3510
-)
-
-add_kernel_sources(
-    KERNEL_SRC power_apt.cpp
-    COMPUTE_UNITS dav_9201 dav_9202
-    AUTO_SYNC false
-    OPTIONS "-mllvm -cce-aicore-dcci-before-kernel-end=false"
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
 )

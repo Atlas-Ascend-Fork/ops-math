@@ -34,21 +34,8 @@ public:
     {
         this->RegisterMainInputOutput();
 
-        OpAICoreConfig aicoreConfig;
-        aicoreConfig.DynamicCompileStaticFlag(true)
-            .DynamicFormatFlag(false)
-            .DynamicRankSupportFlag(true)
-            .DynamicShapeSupportFlag(true)
-            .NeedCheckSupportFlag(false)
-            .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "tensor_move_apt");
-        this->AICore().AddConfig("ascend950", aicoreConfig);
-        this->AICore().AddConfig("ascend350", aicoreConfig);
-        this->AICore().AddConfig("ascend960pr", aicoreConfig);
-
         OpAICoreConfig CONFIG_ARCH92;
         this->SetArch92Config(CONFIG_ARCH92);
-        this->AICore().AddConfig("ascend960dt", CONFIG_ARCH92);
     }
 
 private:

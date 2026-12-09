@@ -18,7 +18,7 @@ add_all_modules_sources(
 
 add_kernel_sources(
     KERNEL_SRC matrix_set_diag_apt.cpp
-    COMPUTE_UNITS dav_3510 dav_9201
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
     AUTO_SYNC false
     OPTIONS "-mllvm -cce-aicore-dcci-before-kernel-end=false"
 )
