@@ -48,17 +48,17 @@ uint32_t FLOAT4e2m1ShapeExtension(TransArgs& args)
 {
     size_t size_src = args.src_shape.size();
     KERNEL_CHECK_FALSE((size_src >= kNdDimCountBackwardsW), KERNEL_STATUS_PARAM_INVALID,
-                       "Size shape size must greater than kNdDimCountBackwardsW.");
+                       "Source shape rank [%zu] must be at least [%zu].", size_src, kNdDimCountBackwardsW);
     auto last_src_shape = args.src_shape[size_src - kNdDimCountBackwardsW];
     KERNEL_CHECK_FALSE(IsEvenValue(last_src_shape), KERNEL_STATUS_PARAM_INVALID,
-                       "The last one src shape [%ld] is not even number, must be even.", last_src_shape);
+                       "The last dimension of the source shape [%ld] must be even.", last_src_shape);
     args.src_shape[size_src - kNdDimCountBackwardsW] = last_src_shape / kNumTwo;
     size_t size_dst = args.dst_shape.size();
     KERNEL_CHECK_FALSE((size_dst >= kFNzDimCountBackwardsW0H0H1W1), KERNEL_STATUS_PARAM_INVALID,
-                       "Dst shape size must greater than kFNzDimCountBackwardsW0H0H1W1.");
+                       "Destination shape rank [%zu] must be at least [%zu].", size_dst, kFNzDimCountBackwardsW0H0H1W1);
     auto w1_dst_shape = args.dst_shape[size_dst - kFNzDimCountBackwardsW0H0H1W1];
     KERNEL_CHECK_FALSE(IsEvenValue(w1_dst_shape), KERNEL_STATUS_PARAM_INVALID,
-                       "The w1 dst shape [%ld] is not even number, must be even.", w1_dst_shape);
+                       "The W1 dimension of the destination shape [%ld] must be even.", w1_dst_shape);
     args.dst_shape[size_dst - kFNzDimCountBackwardsW0H0H1W1] = w1_dst_shape / kNumTwo;
     return KERNEL_STATUS_OK;
 }
@@ -387,8 +387,7 @@ uint32_t ValidateFractalNzArgs(const TransArgs& args, bool check_dst_format)
                               (IsShapeValid(args.src_shape) && CheckShape(args.dst_format, args.dst_shape)) :
                               (CheckShape(args.src_format, args.src_shape) && IsShapeValid(args.dst_shape));
     if (!shape_ok) {
-        KERNEL_LOG_ERROR("Trans format from [%s] to [%s], src shape [%s], dst shape [%s], data "
-                         "type [%s] is not supported",
+        KERNEL_LOG_ERROR("Invalid shape for conversion from [%s] to [%s]: src shape [%s], dst shape [%s], dtype [%s].",
                          FormatToSerialString(args.src_format).c_str(), FormatToSerialString(args.dst_format).c_str(),
                          VectorToString(args.src_shape).c_str(), VectorToString(args.dst_shape).c_str(),
                          DTypeStr(args.src_data_type).c_str());

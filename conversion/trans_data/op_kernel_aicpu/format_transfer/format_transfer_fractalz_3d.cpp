@@ -57,7 +57,7 @@ uint32_t TransShapeNcdhwToFzWithGroups(const std::vector<int64_t>& src_shape, Da
     const FractalZ3DShape ncdhw{n, c, h, w, d};
 
     int64_t c0 = GetC0ValueForTransShape(data_type, format);
-    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 must greater than 0, now is [%ld].", c0);
+    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 [%ld] must be greater than 0.", c0);
 
     return TransShapeToFz3DWithGroups(c0, ncdhw, data_type, dst_shape, groups);
 }
@@ -76,7 +76,7 @@ uint32_t TransShapeDhwcnToFzWithGroups(const std::vector<int64_t>& src_shape, Da
     const FractalZ3DShape dhwcn{n, c, h, w, d};
 
     int64_t c0 = GetC0ValueForTransShape(data_type, format);
-    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 must greater than 0, now is [%ld].", c0);
+    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 [%ld] must be greater than 0.", c0);
 
     return TransShapeToFz3DWithGroups(c0, dhwcn, data_type, dst_shape, groups);
 }
@@ -96,7 +96,7 @@ uint32_t TransShapeNdhwcToFzWithGroups(const std::vector<int64_t>& src_shape, Da
     const FractalZ3DShape ndhwc{n, c, h, w, d};
 
     int64_t c0 = GetC0ValueForTransShape(data_type, format);
-    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 must greater than 0, now is [%ld].", c0);
+    KERNEL_CHECK_FALSE((c0 > 0), KERNEL_STATUS_PARAM_INVALID, "C0 [%ld] must be greater than 0.", c0);
 
     return TransShapeToFz3DWithGroups(c0, ndhwc, data_type, dst_shape, groups);
 }
@@ -237,7 +237,7 @@ uint32_t FormatTransferFractalz3D::TransFormat(const TransArgs& args)
                      VectorToString(args.dst_shape).c_str());
 
     if ((args.groups) == 0) {
-        KERNEL_LOG_ERROR("Attr[groups] must not be equal 0");
+        KERNEL_LOG_ERROR("The groups attribute must be nonzero.");
         return KERNEL_STATUS_PARAM_INVALID;
     }
 
@@ -263,7 +263,8 @@ uint32_t FormatTransferFractalz3D::TransFormat(const TransArgs& args)
         }
 
         if ((!args.src_shape.empty()) && (args.src_shape != expect_input_shape)) {
-            KERNEL_LOG_ERROR("Check dst shape failed, dst shape [%s]", VectorToString(args.dst_shape).c_str());
+            KERNEL_LOG_ERROR("Source shape [%s] does not match expected source shape [%s].",
+                             VectorToString(args.src_shape).c_str(), VectorToString(expect_input_shape).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
         }
 

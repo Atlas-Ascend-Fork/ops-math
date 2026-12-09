@@ -100,7 +100,7 @@ uint32_t TransDstDataToNdc1hwc0(const TransArgs& args)
     }
     auto ret = BiggerMemSet(args.output, static_cast<size_t>(dst_size), 0, static_cast<size_t>(dst_size));
     if (!ret) {
-        KERNEL_LOG_ERROR("memset failed.");
+        KERNEL_LOG_ERROR("BiggerMemSet failed to zero the NDC1HWC0 output buffer of [%ld] bytes.", dst_size);
         return KERNEL_STATUS_PARAM_INVALID;
     }
 

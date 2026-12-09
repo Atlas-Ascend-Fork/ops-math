@@ -64,7 +64,7 @@ uint32_t TransShapeToFzC04(const std::vector<int64_t>& src_shape, DataType data_
     // [Transdata] entrance.
     int64_t cout_ori = n;
     if (cin_ori == 0) {
-        KERNEL_LOG_ERROR("Cin_ori must not be equal 0, and current cin_ori is [%ld]", cin_ori);
+        KERNEL_LOG_ERROR("cin_ori [%ld] must be nonzero.", cin_ori);
         return KERNEL_STATUS_PARAM_INVALID;
     }
 
@@ -129,7 +129,7 @@ uint32_t TransShapeHwcnToFzC04WithGroups(const std::vector<int64_t>& src_shape, 
 
     int64_t c = src_shape.at(kHwcnC);
     if (c > kC0) {
-        KERNEL_LOG_ERROR("The dim of C must be less than or equal to 4.");
+        KERNEL_LOG_ERROR("The C dimension size [%ld] must be at most [%d] for HWCN to FRACTAL_Z_C04.", c, kC0);
         return KERNEL_STATUS_PARAM_INVALID;
     }
 
@@ -366,7 +366,8 @@ uint32_t DispatchToFractalZ(FormatTransferFractalZ& transfer, const TransArgs& a
         return TransFormatWithGroups(args.src_format, args.src_shape, args, false);
     }
     if ((!args.src_shape.empty()) && (args.src_shape != expect_shape)) {
-        KERNEL_LOG_ERROR("Check dst shape failed, dst shape [%s]", VectorToString(args.dst_shape).c_str());
+        KERNEL_LOG_ERROR("Source shape [%s] does not match expected source shape [%s].",
+                         VectorToString(args.src_shape).c_str(), VectorToString(expect_shape).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (is_fz_c04) {
@@ -426,11 +427,11 @@ uint32_t FormatTransferFractalZ::TransShape(const TransArgs& args, std::vector<i
     }
     int64_t c0 = GetC0ValueByArgs(args);
     if (c0 <= 0) {
-        std::string error = "trans format from" + FmtToStr(FormatToSerialString(args.src_format)) + " to " +
+        std::string error = "trans format from " + FmtToStr(FormatToSerialString(args.src_format)) + " to " +
                             FmtToStr(FormatToSerialString(args.dst_format)) +
                             ", invalid relationship between src shape " + FmtToStr(VectorToString(args.src_shape)) +
                             " and dst " + FmtToStr(VectorToString(args.dst_shape));
-        KERNEL_LOG_ERROR("C0 must greater than 0, now is [%ld], %s", c0, error.c_str());
+        KERNEL_LOG_ERROR("C0 [%ld] must be greater than 0, %s.", c0, error.c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (src_format == FORMAT_NHWC && GetPrimaryFormat(static_cast<int32_t>(dst_format)) == FORMAT_FRACTAL_Z) {

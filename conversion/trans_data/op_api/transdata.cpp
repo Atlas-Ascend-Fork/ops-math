@@ -43,8 +43,10 @@ static int8_t kSupportMap[14][14] = {
     {1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, /* 5HD_C04 */
     {1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}  /* FZ_C04 */
 };
-/*  0   , 1   , 2   , 3  , 4 , 5 , 6 , 7    , 8    , 9    , 10 , 11  ,  12,      13    , 14  ,15       ,16,       17,      18*/
-/*  NCHW, NHWC, HWCN, 5HD, FZ, ND, NZ, NCDHW, NDHWC, DHWCN, 6HD, FZ_3D, 5HD_C04, FZ_C04, NCL, NZ_C0_16, NZ_C0_32, NZ_C0_2, NZ_C0_4 */
+/*  0   , 1   , 2   , 3  , 4 , 5 , 6 , 7    , 8    , 9    , 10 , 11  ,  12,      13    , 14  ,15       ,16,       17,
+ * 18*/
+/*  NCHW, NHWC, HWCN, 5HD, FZ, ND, NZ, NCDHW, NDHWC, DHWCN, 6HD, FZ_3D, 5HD_C04, FZ_C04, NCL, NZ_C0_16, NZ_C0_32,
+ * NZ_C0_2, NZ_C0_4 */
 static int64_t kFormatRank[] = {4, 4, 4, 5, 4, -1, -1, 5, 5, 5, 6, 4, 5, 4, 3, -1, -1, -1, -1};
 
 static int8_t kFormatIndex[] = {
@@ -146,10 +148,9 @@ const aclTensor* ReFormat(const aclTensor* x, const op::Format& format, aclOpExe
         const auto& viewShape = x->GetViewShape();
         auto shapeRank = static_cast<int64_t>(viewShape.GetDimNum());
         if (formatRank != -1 && formatRank != shapeRank) {
-            OP_LOGE(
-                ACLNN_ERR_PARAM_INVALID,
-                "input tensor shape's rank does not match format, format is: %s, shape is: %s.",
-                op::ToString(format).GetString(), op::ToString(viewShape).GetString());
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "input tensor shape's rank does not match format, format is: %s, shape is: %s.",
+                    op::ToString(format).GetString(), op::ToString(viewShape).GetString());
             return nullptr;
         }
     }
@@ -216,9 +217,9 @@ static inline int64_t CalcC0FormatSpecialNZ(op::Format format)
 
 inline int64_t MergeFormatSubFormatC0Format(op::Format dstPrimaryFormat, int64_t group, int64_t c0)
 {
-    return static_cast<int64_t>(
-        static_cast<uint32_t>(dstPrimaryFormat) | static_cast<uint32_t>(group) << kBitNumOfOneByte |
-        static_cast<uint32_t>(c0) << kBitThreeBytes);
+    return static_cast<int64_t>(static_cast<uint32_t>(dstPrimaryFormat) |
+                                static_cast<uint32_t>(group) << kBitNumOfOneByte |
+                                static_cast<uint32_t>(c0) << kBitThreeBytes);
 }
 
 static inline bool CheckPrimaryFormatValid(op::Format srcPrimaryFormat, op::Format dstPrimaryFormat)
@@ -226,9 +227,8 @@ static inline bool CheckPrimaryFormatValid(op::Format srcPrimaryFormat, op::Form
     if ((sizeof(kFormatIndex) / sizeof(kFormatIndex[0])) < srcPrimaryFormat ||
         (sizeof(kFormatIndex) / sizeof(kFormatIndex[0])) < dstPrimaryFormat || kFormatIndex[srcPrimaryFormat] == -1 ||
         kFormatIndex[dstPrimaryFormat] == -1) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID, "TransData not support: %s -> %s", op::ToString(srcPrimaryFormat).GetString(),
-            op::ToString(dstPrimaryFormat).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "TransData does not recognize at least one primary format: [%s] -> [%s].",
+                op::ToString(srcPrimaryFormat).GetString(), op::ToString(dstPrimaryFormat).GetString());
         return false;
     }
     return true;
@@ -239,31 +239,29 @@ static inline bool CheckTransDataSupport(op::Format srcPrimaryFormat, op::Format
     int8_t isSupport = 0;
     if (op::IsRegBase()) {
         bool isNd2Nz = (srcPrimaryFormat == op::Format::FORMAT_ND || srcPrimaryFormat == op::Format::FORMAT_NCL) &&
-            (dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ ||
-             dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16 ||
-             dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32);
+                       (dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ ||
+                        dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16 ||
+                        dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32);
 
-        bool isNz2Nd = dstPrimaryFormat == op::Format::FORMAT_ND && 
-            (srcPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ ||
-             srcPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_2 ||
-             srcPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_4 ||
-             srcPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16 ||
-             srcPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32);
+        bool isNz2Nd = dstPrimaryFormat == op::Format::FORMAT_ND &&
+                       (srcPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ ||
+                        srcPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_2 ||
+                        srcPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_4 ||
+                        srcPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16 ||
+                        srcPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32);
         if (isNd2Nz || isNz2Nd) {
             isSupport = 1;
         }
-    } else if (
-        dstPrimaryFormat != op::Format::FORMAT_FRACTAL_NZ_C0_16 &&
-        dstPrimaryFormat != op::Format::FORMAT_FRACTAL_NZ_C0_32) {
+    } else if (dstPrimaryFormat != op::Format::FORMAT_FRACTAL_NZ_C0_16 &&
+               dstPrimaryFormat != op::Format::FORMAT_FRACTAL_NZ_C0_32) {
         // check format trans in format list
         auto srcFormatIndex = kFormatIndex[srcPrimaryFormat];
         auto dstFormatIndex = kFormatIndex[dstPrimaryFormat];
         isSupport = kSupportMap[srcFormatIndex][dstFormatIndex];
     }
     if (isSupport == 0) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID, "TransData not support: %s -> %s", op::ToString(srcPrimaryFormat).GetString(),
-            op::ToString(dstPrimaryFormat).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "TransData does not support the primary format conversion [%s] -> [%s].",
+                op::ToString(srcPrimaryFormat).GetString(), op::ToString(dstPrimaryFormat).GetString());
         return false;
     }
     return true;
@@ -274,9 +272,9 @@ static inline bool CheckFormatShapeMatch(const op::Shape shape, op::Format prima
     auto srcFormatIndex = kFormatIndex[primaryFormat];
     auto matchFormatRank = kFormatRank[srcFormatIndex];
     if (matchFormatRank != -1 && matchFormatRank != static_cast<int64_t>(shape.GetDimNum())) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID, "Input tensor format not match it's shape, format is: %s, shape is: %s.",
-            op::ToString(primaryFormat).GetString(), op::ToString(shape).GetString());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input tensor shape %s has rank [%ld], but format [%s] requires rank [%ld].",
+                op::ToString(shape).GetString(), static_cast<int64_t>(shape.GetDimNum()),
+                op::ToString(primaryFormat).GetString(), matchFormatRank);
         return false;
     }
     return true;
@@ -352,8 +350,8 @@ static inline bool IsTransDataFz(const aclTensor* x, op::Format dstPrimaryFormat
     return false;
 }
 
-static const aclTensor* TransDataToFzWithoutGroup(
-    const aclTensor* x, op::Format srcPrimaryFormat, op::Format midFormat, aclOpExecutor* executor)
+static const aclTensor* TransDataToFzWithoutGroup(const aclTensor* x, op::Format srcPrimaryFormat, op::Format midFormat,
+                                                  aclOpExecutor* executor)
 {
     L0_DFX(TransDataToFzWithoutGroup, x, srcPrimaryFormat);
 
@@ -370,13 +368,14 @@ static const aclTensor* TransDataToFzWithoutGroup(
         TransData, OP_INPUT(x), OP_OUTPUT(out),
         OP_ATTR(op::ToString(srcPrimaryFormat).GetString(), op::ToString(midFormat).GetString(), 0, 0, 1));
     OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(
-        retAicore != ACLNN_SUCCESS, return nullptr, "TransData ADD_TO_LAUNCHER_LIST_AICORE failed.");
+        retAicore != ACLNN_SUCCESS, return nullptr,
+        "TransData failed to add the source-to-intermediate conversion to the AICore launch list.");
 
     return out;
 }
 
-static const aclTensor* TransDataFzToDst(
-    const aclTensor* x, op::Format dstPrimaryFormat, op::Format midFormat, int64_t groups, aclOpExecutor* executor)
+static const aclTensor* TransDataFzToDst(const aclTensor* x, op::Format dstPrimaryFormat, op::Format midFormat,
+                                         int64_t groups, aclOpExecutor* executor)
 {
     L0_DFX(TransDataFzToDst, x, dstPrimaryFormat, groups);
 
@@ -399,14 +398,14 @@ static const aclTensor* TransDataFzToDst(
         TransData, OP_INPUT(x), OP_OUTPUT(out),
         OP_ATTR(op::ToString(midFormat).GetString(), op::ToString(dstPrimaryFormat).GetString(), 0, 0, groups));
     OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(
-        retAicore != ACLNN_SUCCESS, return nullptr, "TransData ADD_TO_LAUNCHER_LIST_AICORE failed.");
+        retAicore != ACLNN_SUCCESS, return nullptr,
+        "TransData failed to add the intermediate-to-destination conversion to the AICore launch list.");
 
     return out;
 }
 
-static const aclTensor* TransDataFzWithGroup(
-    const aclTensor* x, op::Format srcPrimaryFormat, op::Format dstPrimaryFormat, int64_t groups,
-    aclOpExecutor* executor)
+static const aclTensor* TransDataFzWithGroup(const aclTensor* x, op::Format srcPrimaryFormat,
+                                             op::Format dstPrimaryFormat, int64_t groups, aclOpExecutor* executor)
 {
     op::Format midFormat;
     if (x->GetOriginalFormat() == op::Format::FORMAT_NCHW) {
@@ -451,8 +450,8 @@ const aclTensor* TransData(const aclTensor* x, op::Format dstPrimaryFormat, int6
     auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(
         TransData, OP_INPUT(x), OP_OUTPUT(out),
         OP_ATTR(op::ToString(srcPrimaryFormat).GetString(), op::ToString(dstPrimaryFormat).GetString(), 0, 0, groups));
-    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(
-        retAicore != ACLNN_SUCCESS, return nullptr, "TransData ADD_TO_LAUNCHER_LIST_AICORE failed.");
+    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(retAicore != ACLNN_SUCCESS, return nullptr,
+                                         "TransData failed to add the direct conversion to the AICore launch list.");
     return out;
 }
 
@@ -473,8 +472,8 @@ OP_TYPE_REGISTER(TransDataSpecial);
  * @param executor: executor should not be null
  * @return trans format tensor
  */
-const aclTensor* TransDataSpecial(
-    const aclTensor* x, op::Format dstPrimaryFormat, int64_t groups, aclOpExecutor* executor)
+const aclTensor* TransDataSpecial(const aclTensor* x, op::Format dstPrimaryFormat, int64_t groups,
+                                  aclOpExecutor* executor)
 {
     L0_DFX(TransDataSpecial, x, dstPrimaryFormat, groups);
     CHECK_RET(x != nullptr, x);
@@ -501,8 +500,8 @@ const aclTensor* TransDataSpecial(
     auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(
         TransData, OP_INPUT(x), OP_OUTPUT(out),
         OP_ATTR(op::ToString(srcPrimaryFormat).GetString(), op::ToString(dstPrimaryFormat).GetString(), 0, 0, groups));
-    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(
-        retAicore != ACLNN_SUCCESS, return nullptr, "TransDataSpecial ADD_TO_LAUNCHER_LIST_AICORE failed.");
+    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(retAicore != ACLNN_SUCCESS, return nullptr,
+                                         "TransDataSpecial ADD_TO_LAUNCHER_LIST_AICORE failed.");
     return out;
 }
 
