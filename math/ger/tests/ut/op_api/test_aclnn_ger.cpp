@@ -220,6 +220,60 @@ TEST_F(l2_ger_test, case_out_nullptr)
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
 
+TEST_F(l2_ger_test, case_tensor_format_compatibility)
+{
+    struct FormatCase {
+        aclFormat self;
+        aclFormat vec2;
+        aclFormat out;
+        aclnnStatus expected;
+    };
+    const std::array<FormatCase, 9> cases = {{
+        {ACL_FORMAT_ND, ACL_FORMAT_ND, ACL_FORMAT_ND, ACLNN_SUCCESS},
+        {ACL_FORMAT_NCHW, ACL_FORMAT_ND, ACL_FORMAT_ND, ACLNN_ERR_PARAM_INVALID},
+        {ACL_FORMAT_ND, ACL_FORMAT_NCHW, ACL_FORMAT_ND, ACLNN_SUCCESS},
+        {ACL_FORMAT_NCHW, ACL_FORMAT_NCHW, ACL_FORMAT_ND, ACLNN_ERR_PARAM_INVALID},
+        {ACL_FORMAT_ND, ACL_FORMAT_ND, ACL_FORMAT_NCHW, ACLNN_SUCCESS},
+        {ACL_FORMAT_NCHW, ACL_FORMAT_ND, ACL_FORMAT_NCHW, ACLNN_SUCCESS},
+        {ACL_FORMAT_ND, ACL_FORMAT_NCHW, ACL_FORMAT_NCHW, ACLNN_SUCCESS},
+        {ACL_FORMAT_NCHW, ACL_FORMAT_NCHW, ACL_FORMAT_NCHW, ACLNN_SUCCESS},
+        {ACL_FORMAT_NCHW, ACL_FORMAT_ND, ACL_FORMAT_NHWC, ACLNN_ERR_PARAM_INVALID},
+    }};
+    for (const auto& c : cases) {
+        SCOPED_TRACE(::testing::Message() << c.self << ',' << c.vec2 << ',' << c.out);
+        auto self = TensorDesc({4}, ACL_FLOAT, c.self);
+        auto vec2 = TensorDesc({5}, ACL_FLOAT, c.vec2);
+        auto out = TensorDesc({4, 5}, ACL_FLOAT, c.out);
+
+        auto ut = OP_API_UT(aclnnGer, INPUT(self, vec2), OUTPUT(out));
+        uint64_t workspace_size = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), c.expected);
+    }
+}
+
+TEST_F(l2_ger_test, case_non_nd_empty_vector)
+{
+    auto self = TensorDesc({0}, ACL_FLOAT, ACL_FORMAT_NCHW);
+    auto vec2 = TensorDesc({5}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({0, 5}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnGer, INPUT(self, vec2), OUTPUT(out));
+    uint64_t workspace_size = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_SUCCESS);
+    EXPECT_EQ(workspace_size, 0);
+}
+
+TEST_F(l2_ger_test, case_non_nd_integer_fallback)
+{
+    auto self = TensorDesc({4}, ACL_INT32, ACL_FORMAT_NCHW);
+    auto vec2 = TensorDesc({5}, ACL_INT32, ACL_FORMAT_ND);
+    auto out = TensorDesc({4, 5}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnGer, INPUT(self, vec2), OUTPUT(out));
+    uint64_t workspace_size = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_SUCCESS);
+}
+
 // Error: self is 2D (not 1D)
 TEST_F(l2_ger_test, case_error_self_not_1d)
 {

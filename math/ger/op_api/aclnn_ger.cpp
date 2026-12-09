@@ -126,8 +126,11 @@ static inline aclnnStatus CheckParams(const aclTensor* self, const aclTensor* ve
     // 4. 检查输出shape
     CHECK_RET(CheckShape(self, vec2, out), ACLNN_ERR_PARAM_INVALID);
 
-    if (self->GetStorageFormat() != Format::FORMAT_ND || vec2->GetStorageFormat() != Format::FORMAT_ND) {
-        OP_LOGW("Only support ND format for ger operator.");
+    if (self->GetStorageFormat() != Format::FORMAT_ND || vec2->GetStorageFormat() != Format::FORMAT_ND ||
+        out->GetStorageFormat() != Format::FORMAT_ND) {
+        OP_LOGW("Ger only supports ND storage format for self, vec2 and out; got %s, %s and %s, respectively.",
+                op::ToString(self->GetStorageFormat()).GetString(), op::ToString(vec2->GetStorageFormat()).GetString(),
+                op::ToString(out->GetStorageFormat()).GetString());
     }
     return ACLNN_SUCCESS;
 }
@@ -176,6 +179,14 @@ aclnnStatus aclnnGerGetWorkspaceSize(const aclTensor* self, const aclTensor* vec
     // 其他版本支持fp16 fp32 走Ger接口
     if ((IsRegBase() && CheckType(selfCasted->GetDataType(), ASCEND950_GER_SUPPORT_LIST)) ||
         (!IsRegBase() && CheckType(selfCasted->GetDataType(), GER_SUPPORT_LIST))) {
+        // Ger 和输出 Cast 保留 selfCasted 的存储格式；非 ND 的结果只能复制到同格式的 out。
+        auto resultFormat = selfCasted->GetStorageFormat();
+        auto outFormat = out->GetStorageFormat();
+        if (resultFormat != Format::FORMAT_ND && resultFormat != outFormat) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Ger result storage format %s cannot be copied to out storage format %s.",
+                    op::ToString(resultFormat).GetString(), op::ToString(outFormat).GetString());
+            return ACLNN_ERR_PARAM_INVALID;
+        }
         calcOut = l0op::Ger(selfCasted, vec2Casted, uniqueExecutor.get());
     } else {
         auto selfNd = l0op::UnsqueezeNd(selfCasted, AXIS_DIM, uniqueExecutor.get());
