@@ -115,6 +115,18 @@ TEST_F(l2_addn_test, l2_addn_test_dypte_int64)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
 
+TEST_F(l2_addn_test, l2_addn_test_single_input_non_contiguous)
+{
+    auto tensor_1_desc = TensorDesc({1, 12}, ACL_FLOAT, ACL_FORMAT_ND, {24, 2}, 0, {1, 24})
+                             .Value(vector<float>{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12});
+    auto out_tensor_desc = TensorDesc({1, 12}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor_list_desc = TensorListDesc({tensor_1_desc});
+    auto ut = OP_API_UT(aclnnAddN, INPUT(tensor_list_desc), OUTPUT(out_tensor_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
 // 数据格式nd
 TEST_F(l2_addn_test, l2_addn_test_format_nd)
 {

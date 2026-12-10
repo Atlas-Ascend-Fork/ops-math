@@ -184,7 +184,7 @@ aclnnStatus aclnnAddNGetWorkspaceSize(const aclTensorList* tensors, aclTensor* o
 
     aclTensor* addnOut = nullptr;
     if (tensors->Size() == 1) {
-        addnOut = const_cast<aclTensor*>((*tensors)[0]);
+        addnOut = const_cast<aclTensor*>(l0op::Contiguous((*tensors)[0], uniqueExecutor.get()));
     } else {
         op::FVector<const aclTensor*> tensorList;
         for (uint64_t i = 0; i < tensors->Size(); i++) {
