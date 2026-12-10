@@ -107,4 +107,16 @@ foreach(socVersion ${fastOpTestSocVersions})
   endif()
 endforeach()
 
-add_custom_target(${OP_KERNEL_UT_EXE} DEPENDS ${AllSocVersion_OP_KERNEL_UT_EXE})
+if(AllSocVersion_OP_KERNEL_UT_EXE)
+  add_custom_target(${OP_KERNEL_UT_EXE} DEPENDS ${AllSocVersion_OP_KERNEL_UT_EXE})
+else()
+  set(opkernel_ut_ops "all operators")
+  if(ASCEND_OP_NAME)
+    string(JOIN ", " opkernel_ut_ops ${ASCEND_OP_NAME})
+  endif()
+  add_custom_target(
+    ${OP_KERNEL_UT_EXE}
+    COMMAND ${CMAKE_COMMAND} -E echo
+            "[SKIPPED] No opkernel UT cases registered for ${opkernel_ut_ops} on SoC ${ASCEND_COMPUTE_UNIT}."
+    VERBATIM)
+endif()

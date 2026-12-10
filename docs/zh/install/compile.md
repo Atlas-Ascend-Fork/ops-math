@@ -400,6 +400,8 @@ bash build.sh -u --[opapi|ophost|opkernel|opkernel_aicpu] --ops=abs
 # bash build.sh -u --[opapi|ophost|opkernel|opkernel_aicpu] [--soc=${soc_version}]
 ```
 
+所选算子在当前 SoC 上均未注册 opkernel 用例时，`--opkernel` 输出 `[SKIPPED]`，执行 0 个用例。
+
 以验证ophost功能是否正常为例，执行如下命令：
 
 ```bash

@@ -402,6 +402,8 @@ bash build.sh -u --[opapi|ophost|opkernel|opkernel_aicpu] --ops=abs
 # bash build.sh -u --[opapi|ophost|opkernel|opkernel_aicpu] [--soc=${soc_version}]
 ```
 
+If none of the selected operators have opkernel tests registered for the current SoC, `--opkernel` reports `[SKIPPED]` and runs zero tests.
+
 Take verifying whether the ophost function works properly as an example. Execute the following command:
 
 ```bash
