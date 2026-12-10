@@ -248,8 +248,8 @@ aclnnStatus aclnnInplaceExp(
   <tbody>
     <tr>
       <td>selfRef</td>
-      <td>输入</td>
-      <td>输入Tensor。</td>
+      <td>输入/输出</td>
+      <td>输入/输出Tensor，原地写回。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
