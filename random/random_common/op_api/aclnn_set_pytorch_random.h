@@ -20,17 +20,11 @@ extern "C" {
 
 /**
  * @brief 设置随机数精度对标模式，供PyTorch Ascend等上层框架调用。
- *        0: 生成随机数兼容A2/A3A4；1: 对标pytorch（默认，对齐H20）。
+ *        0: 生成随机数兼容A2/A3A4；1: 对标pytorch（对齐H20）。
  * @param pytorchRandom 精度对标模式，取值0或1。
  * @return aclnnStatus: 成功返回ACLNN_SUCCESS，失败返回对应错误码。
  */
 ACLNN_API aclnnStatus aclnnSetPytorchRandom(int32_t pytorchRandom);
-
-/**
- * @brief 获取随机数精度对标模式，供其他aclnn接口查询当前配置。
- * @return 当前精度对标模式（0或1）。
- */
-ACLNN_API int32_t aclnnGetPytorchRandom();
 
 #ifdef __cplusplus
 }

@@ -28,8 +28,8 @@
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
-#include "../../random_common/op_api/aclnn_set_pytorch_random.h"
 #include "op_common/op_host/util/op_const_def.h"
+#include "../../random_common/op_api/random_common_utils.h"
 
 using namespace op;
 #ifdef __cplusplus
