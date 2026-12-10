@@ -1639,7 +1639,10 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
         // through - the legacy pass aborts here before the swap; mirror it to
         // guard the perm/shape swap indices (otherwise UB on the small vector).
         if (dimAim < 0 || dimAim >= dimSize) {
-            OP_LOGE_FOR_INVALID_GRAPH_NODE(GetMatchedNodeName(topkNode).c_str(), "Dim index is out of shape range");
+            OP_LOGE_FOR_INVALID_GRAPH_NODE(GetMatchedNodeName(topkNode).c_str(),
+                                           "Dim index " + std::to_string(srcDimAttr) + " (normalized " +
+                                               std::to_string(dimAim) + ") is out of shape range [0, " +
+                                               std::to_string(dimSize) + ")");
             return nullptr;
         }
         perm = GenSwapLastDimPerm(dimSize, dimAim);

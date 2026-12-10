@@ -109,7 +109,7 @@ static ge::graphStatus ReadAndValidateNatoms(gert::InferShapeContext* context, c
     }
     if (nall < nloc) {
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "nall", std::to_string(nall).c_str(),
-                                              "nall should be greater than or equal to nloc");
+                                              "nall should be greater than or equal to nloc " + std::to_string(nloc));
         return GRAPH_FAILED;
     }
     return GRAPH_SUCCESS;

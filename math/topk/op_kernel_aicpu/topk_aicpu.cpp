@@ -554,7 +554,7 @@ KernelStatus TopkCpuKernel::ParseShapeAndDim(const CpuKernelContext& ctx)
     dim_ = static_cast<int32_t>(dim == nullptr ? -1 : (dim->GetInt()));
     dim_ = dim_ < 0 ? (input_rank + dim_) : dim_;
     KERNEL_CHECK_FALSE(((dim_ >= 0) && (dim_ < input_rank)), KERNEL_STATUS_PARAM_INVALID,
-                       "[TopK] Invalid attr dim value=%d, must be in [%d, %d).", dim_, -input_rank, input_rank);
+                       "[TopK] Invalid attr dim value=%d (after normalization), must be in [0, %d).", dim_, input_rank);
 
     head_ = 1;
     tail_ = 1;

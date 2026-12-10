@@ -108,7 +108,7 @@ aclnnStatus aclnnExpm1Common(const aclTensor* self, aclTensor* out, uint64_t* wo
         return ACLNN_SUCCESS;
     }
     if (self->GetStorageFormat() != Format::FORMAT_ND) {
-        OP_LOGW("Format only support ND");
+        OP_LOGW("Format only supports ND");
     }
     // self如果非empty，需要转连续
     auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());

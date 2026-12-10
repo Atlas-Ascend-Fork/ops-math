@@ -38,25 +38,20 @@ static Status ParseParamsCast(const Message* op_src, ge::Operator& op_dst)
     }
 
     if (!bfind_to) {
-        OP_LOGE(GetOpName(op_dst).c_str(), "Message op_src do not have attribute to.");
+        OP_LOGE(GetOpName(op_dst).c_str(), "The op_src does not have attribute \"to\".");
         return FAILED;
     }
     return SUCCESS;
 }
 
 REGISTER_CUSTOM_OP("Cast")
-  .FrameworkType(ONNX)
-  .OriginOpType({ge::AscendString("ai.onnx::8::Cast"),
-                 ge::AscendString("ai.onnx::9::Cast"),
-                 ge::AscendString("ai.onnx::10::Cast"),
-                 ge::AscendString("ai.onnx::11::Cast"),
-                 ge::AscendString("ai.onnx::12::Cast"),
-                 ge::AscendString("ai.onnx::13::Cast"),
-                 ge::AscendString("ai.onnx::14::Cast"),
-                 ge::AscendString("ai.onnx::15::Cast"),
-                 ge::AscendString("ai.onnx::16::Cast"),
-                 ge::AscendString("ai.onnx::17::Cast"),
-                 ge::AscendString("ai.onnx::18::Cast")})
-  .ParseParamsFn(ParseParamsCast)
-  .ImplyType(ImplyType::TVM);
-}  // namespace domi
+    .FrameworkType(ONNX)
+    .OriginOpType({ge::AscendString("ai.onnx::8::Cast"), ge::AscendString("ai.onnx::9::Cast"),
+                   ge::AscendString("ai.onnx::10::Cast"), ge::AscendString("ai.onnx::11::Cast"),
+                   ge::AscendString("ai.onnx::12::Cast"), ge::AscendString("ai.onnx::13::Cast"),
+                   ge::AscendString("ai.onnx::14::Cast"), ge::AscendString("ai.onnx::15::Cast"),
+                   ge::AscendString("ai.onnx::16::Cast"), ge::AscendString("ai.onnx::17::Cast"),
+                   ge::AscendString("ai.onnx::18::Cast")})
+    .ParseParamsFn(ParseParamsCast)
+    .ImplyType(ImplyType::TVM);
+} // namespace domi

@@ -63,9 +63,13 @@ static bool CheckShape(const aclTensor* self, const aclTensor* shiftBits, aclTen
     const int64_t selfDim = self->GetViewShape().GetDimNum();
     const int64_t shiftBitsDim = shiftBits->GetViewShape().GetDimNum();
     OP_CHECK(selfDim <= MAX_INPUT_DIM,
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dim num should be less than or equal to 8."), return false);
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dim num %s should be less than or equal to %s.",
+                     std::to_string(selfDim).c_str(), std::to_string(MAX_INPUT_DIM).c_str()),
+             return false);
     OP_CHECK(shiftBitsDim <= MAX_INPUT_DIM,
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "ShiftBits dim num should be less than or equal to 8."), return false);
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "ShiftBits dim num %s should be less than or equal to %s.",
+                     std::to_string(shiftBitsDim).c_str(), std::to_string(MAX_INPUT_DIM).c_str()),
+             return false);
     op::Shape broadcastShape;
     OP_CHECK_BROADCAST_AND_INFER_SHAPE(self, shiftBits, broadcastShape, return false);
     if (broadcastShape != out->GetViewShape()) {
@@ -132,10 +136,14 @@ static bool CheckShapeScalar(const aclTensor* self, aclTensor* out)
 {
     const int64_t selfDim = self->GetViewShape().GetDimNum();
     OP_CHECK(selfDim <= MAX_INPUT_DIM,
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dim num should be less than or equal to 8."), return false);
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dim num %s should be less than or equal to %s.",
+                     std::to_string(selfDim).c_str(), std::to_string(MAX_INPUT_DIM).c_str()),
+             return false);
     const auto selfShape = self->GetViewShape();
     const auto outShape = out->GetViewShape();
-    OP_CHECK(selfShape == outShape, OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self shape should be the same as out."),
+    OP_CHECK(selfShape == outShape,
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self shape %s should be the same as out shape %s.",
+                     op::ToString(selfShape).GetString(), op::ToString(outShape).GetString()),
              return false);
     return true;
 }

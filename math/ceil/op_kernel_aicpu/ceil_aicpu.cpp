@@ -31,11 +31,11 @@ namespace aicpu {
 uint32_t CeilCpuKernel::Compute(CpuKernelContext& ctx)
 {
     if (ctx.GetInputsSize() != K_CEIL_INPUT_NUM) {
-        KERNEL_LOG_ERROR("Ceil node input size should be %zu, but get %u", K_CEIL_INPUT_NUM, ctx.GetInputsSize());
+        KERNEL_LOG_ERROR("Ceil node input size should be %zu, but got %u", K_CEIL_INPUT_NUM, ctx.GetInputsSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (ctx.GetOutputsSize() != K_CEIL_OUTPUT_DESC_NUM) {
-        KERNEL_LOG_ERROR("Ceil node output size should be %zu, but get %u", K_CEIL_OUTPUT_DESC_NUM,
+        KERNEL_LOG_ERROR("Ceil node output size should be %zu, but got %u", K_CEIL_OUTPUT_DESC_NUM,
                          ctx.GetOutputsSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }

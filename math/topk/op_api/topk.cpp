@@ -82,15 +82,15 @@ static bool IsAiCoreSupport(const aclTensor* self, int64_t k)
         }
     }
     if (version == SocVersion::ASCEND310P) {
-        OP_LOGW("l0op::TopK use ANCIENT_DTYPE_SUPPORT_LIST for socVerison[%d]", static_cast<int32_t>(version));
+        OP_LOGW("l0op::TopK use ANCIENT_DTYPE_SUPPORT_LIST for socVersion[%d]", static_cast<int32_t>(version));
         return CheckType(self->GetDataType(), ANCIENT_DTYPE_SUPPORT_LIST);
     } else if (version == SocVersion::ASCEND910B || version == SocVersion::ASCEND910_93) {
-        OP_LOGW("l0op::TopK use CURRENT_DTYPE_SUPPORT_LIST for socVerison[%d]", static_cast<int32_t>(version));
+        OP_LOGW("l0op::TopK use CURRENT_DTYPE_SUPPORT_LIST for socVersion[%d]", static_cast<int32_t>(version));
         return CheckType(self->GetDataType(), CURRENT_DTYPE_SUPPORT_LIST);
     } else if (IsRegBase()) {
         // RegBase-supported dtypes always use AiCore. Unsupported types such
         // as float64 retain the existing AiCPU fallback.
-        OP_LOGW("l0op::TopK use FUTURE_DTYPE_SUPPORT_LIST for socVerison[%d]", static_cast<int32_t>(version));
+        OP_LOGW("l0op::TopK use FUTURE_DTYPE_SUPPORT_LIST for socVersion[%d]", static_cast<int32_t>(version));
         return CheckType(self->GetDataType(), FUTURE_DTYPE_SUPPORT_LIST);
     } else {
         // 非以上平台，使用旧有逻辑处理。

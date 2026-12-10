@@ -67,7 +67,7 @@ inline std::uint32_t ComputeAtan(const CpuKernelContext& ctx)
 {
     std::uint32_t result{ComputeAtanKernel<T>(ctx)};
     if (result != KERNEL_STATUS_OK) {
-        KERNEL_LOG_ERROR("Atan compute failed.");
+        KERNEL_LOG_ERROR("Atan compute failed, result=%u.", result);
     }
     return result;
 }
@@ -83,12 +83,12 @@ inline std::uint32_t ExtraCheckAtan(const CpuKernelContext& ctx)
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (ctx.Input(0)->GetDataType() != ctx.Output(0)->GetDataType()) {
-        KERNEL_LOG_ERROR("The data type of the input [%s] need to be the same as the output [%s].",
+        KERNEL_LOG_ERROR("The data type of the input [%s] must be the same as that of the output [%s].",
                          DTypeStr(ctx.Input(0)->GetDataType()).c_str(), DTypeStr(ctx.Output(0)->GetDataType()).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (ctx.Input(0)->GetDataSize() != ctx.Output(0)->GetDataSize()) {
-        KERNEL_LOG_ERROR("The data size of the input [%lu] need to be the same as the output [%lu].",
+        KERNEL_LOG_ERROR("The input data size [%lu bytes] must be the same as the output data size [%lu bytes].",
                          ctx.Input(0)->GetDataSize(), ctx.Output(0)->GetDataSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }

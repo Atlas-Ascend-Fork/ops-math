@@ -53,7 +53,7 @@ uint32_t RightShiftCpuKernel::Compute(CpuKernelContext& ctx)
         RIGHTSHIFT_COMPUTE_CASE(DT_UINT32, uint32_t, ctx)
         RIGHTSHIFT_COMPUTE_CASE(DT_UINT64, uint64_t, ctx)
         default:
-            KERNEL_LOG_ERROR("RightShift kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR("RightShift kernel data type [%s] is not supported.", DTypeStr(data_type).c_str());
             return static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
     }
 

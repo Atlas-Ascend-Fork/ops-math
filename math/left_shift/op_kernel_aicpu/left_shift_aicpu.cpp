@@ -81,7 +81,7 @@ uint32_t LeftShiftCpuKernel::Compute(CpuKernelContext& ctx)
         LEFTSHIFT_COMPUTE_CASE(DT_UINT32, uint32_t, ctx)
         LEFTSHIFT_COMPUTE_CASE(DT_UINT64, uint64_t, ctx)
         default:
-            KERNEL_LOG_ERROR("LeftShift kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR("LeftShift kernel data type [%s] is not supported.", DTypeStr(data_type).c_str());
             return static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
     }
 
@@ -99,8 +99,8 @@ uint32_t LeftShiftCpuKernel::LeftShiftParamCheck(const CpuKernelContext& ctx)
     DataType input0_type = input_0->GetDataType();
     DataType input1_type = input_1->GetDataType();
     KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-                       "The data type of input1 [%d] need be same with input0 [%d].", static_cast<int32_t>(input0_type),
-                       static_cast<int32_t>(input1_type))
+                       "The data type of input0 [%d] must be the same as input1 [%d].",
+                       static_cast<int32_t>(input0_type), static_cast<int32_t>(input1_type))
     KERNEL_LOG_INFO("LeftShiftCpuKernel[%s], input0: size[%lu];"
                     "input1: size[%lu], output: size[%lu].",
                     ctx.GetOpType().c_str(), input_0->GetDataSize(), input_1->GetDataSize(), output->GetDataSize());
