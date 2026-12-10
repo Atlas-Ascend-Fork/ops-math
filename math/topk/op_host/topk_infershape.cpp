@@ -35,6 +35,7 @@ static graphStatus InferShapeForTopKCommon(gert::InferShapeContext* context, int
         OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x");
         return ge::GRAPH_FAILED;
     }
+    const bool unknownRank = Ops::Base::IsUnknownRank(*input_x_shape);
     size_t dim_size = input_x_shape->GetDimNum();
     if (dim_size <= 0) {
         OP_LOGE_FOR_INVALID_SHAPESIZE(context->GetNodeName(), "x", std::to_string(dim_size).c_str(), "greater than 0");
@@ -46,7 +47,7 @@ static graphStatus InferShapeForTopKCommon(gert::InferShapeContext* context, int
     }
     int64_t sorted_axis = dim_size - 1;
 
-    if (dim != nullptr) {
+    if (!unknownRank && dim != nullptr) {
         sorted_axis = *dim;
         if (sorted_axis < 0) {
             sorted_axis += dim_size;
@@ -74,6 +75,12 @@ static graphStatus InferShapeForTopKCommon(gert::InferShapeContext* context, int
     if (output_indices_shape == nullptr) {
         OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y");
         return ge::GRAPH_FAILED;
+    }
+    if (unknownRank) {
+        // 输入为未知 rank（[-2]）时，输出保持未知 rank，与 V1 selection_ops.cc TopKInferCommon 行为对齐
+        *output_values_shape = *input_x_shape;
+        *output_indices_shape = *input_x_shape;
+        return GRAPH_SUCCESS;
     }
 
     output_values_shape->SetDimNum(dim_size);
