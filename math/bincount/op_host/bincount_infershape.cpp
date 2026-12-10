@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <string>
 #include "util/const_util.h"
 #include "log/log.h"
 #include "register/op_impl_registry.h"
@@ -24,9 +25,8 @@ static constexpr int64_t kRank1 = 1U;
 
 static ge::graphStatus SetAllUnknownDim(const int64_t rank, gert::Shape* output_shape)
 {
-    OP_CHECK_IF(
-        output_shape == nullptr, OP_LOGD("SetAllUnknownDim", "the output_shape is nullptr, return unsuccess"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(output_shape == nullptr, OP_LOGD("SetAllUnknownDim", "the output_shape is nullptr, return unsuccess"),
+                return ge::GRAPH_FAILED);
 
     output_shape->SetDimNum(rank);
     for (int64_t i = 0; i < rank; ++i) {
@@ -37,20 +37,16 @@ static ge::graphStatus SetAllUnknownDim(const int64_t rank, gert::Shape* output_
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus WithRank(
-    const gert::Shape* tensor, int64_t rank, gert::Shape* out_shape, const std::string opName)
+static ge::graphStatus WithRank(const gert::Shape* tensor, int64_t rank, gert::Shape* out_shape,
+                                const std::string opName, const std::string paramName)
 {
-    if (rank > INT32_MAX) {
-        OP_LOGE(opName, "rank[%ld] cannot exceed kint32max", rank);
-        return ge::GRAPH_FAILED;
-    }
     int64_t existing = static_cast<int64_t>(tensor->GetDimNum());
     if (Ops::Base::IsUnknownRank(*tensor)) {
         SetAllUnknownDim(rank, out_shape);
         return ge::GRAPH_SUCCESS;
     }
     if (existing != rank) {
-        OP_LOGE(opName, "rank[%ld] must be [%ld]", existing, rank);
+        OP_LOGE_FOR_INVALID_SHAPEDIM(opName, paramName, std::to_string(existing).c_str(), std::to_string(rank).c_str());
         return ge::GRAPH_FAILED;
     }
     *out_shape = *tensor;
@@ -69,9 +65,9 @@ static ge::graphStatus InferShapeForBincount(gert::InferShapeContext* context)
     const gert::Tensor* size_tensor = context->GetInputTensor(kInputIndex1);
     OP_CHECK_NULL_WITH_CONTEXT(context, size_tensor);
 
-    OP_CHECK_IF(
-        WithRank(size_shape, kRank0, &output_unused, context->GetNodeName()) != GRAPH_SUCCESS,
-        OP_LOGE(context->GetNodeName(), "call WithRankAtLeast failed."), return ge::GRAPH_FAILED);
+    if (WithRank(size_shape, kRank0, &output_unused, context->GetNodeName(), "size") != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
     gert::Shape* bins_shape = context->GetOutputShape(kOutputIndex0);
     OP_CHECK_NULL_WITH_CONTEXT(context, bins_shape);
     int64_t bins = 0;

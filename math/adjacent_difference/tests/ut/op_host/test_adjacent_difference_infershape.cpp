@@ -15,33 +15,27 @@
 
 #include <gtest/gtest.h>
 #include <iostream>
+#include "experiment/metadef/common/util/error_manager/error_manager.h"
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 
 class AdjacentDifferenceInfershape : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "AdjacentDifferenceInfershape SetUp" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "AdjacentDifferenceInfershape SetUp" << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout << "AdjacentDifferenceInfershape TearDown" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "AdjacentDifferenceInfershape TearDown" << std::endl; }
 };
 
 // Test: adjacent_difference infershape with float32
 TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_float32)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "AdjacentDifference",
-        {
-            {{{4, 3, 4}, {4, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("AdjacentDifference",
+                                                      {
+                                                          {{{4, 3, 4}, {4, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{4, 3, 4}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -49,14 +43,13 @@ TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_float32)
 // Test: adjacent_difference infershape with float16
 TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_float16)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "AdjacentDifference",
-        {
-            {{{10, 20}, {10, 20}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        {
-            {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("AdjacentDifference",
+                                                      {
+                                                          {{{10, 20}, {10, 20}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{10, 20}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -64,14 +57,13 @@ TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_float16)
 // Test: adjacent_difference infershape with int32
 TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_int32)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "AdjacentDifference",
-        {
-            {{{100}, {100}}, ge::DT_INT32, ge::FORMAT_ND},
-        },
-        {
-            {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("AdjacentDifference",
+                                                      {
+                                                          {{{100}, {100}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{100}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -79,14 +71,13 @@ TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_int32)
 // Test: adjacent_difference infershape with int64
 TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_int64)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "AdjacentDifference",
-        {
-            {{{50, 50}, {50, 50}}, ge::DT_INT64, ge::FORMAT_ND},
-        },
-        {
-            {{{}, {}}, ge::DT_INT64, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("AdjacentDifference",
+                                                      {
+                                                          {{{50, 50}, {50, 50}}, ge::DT_INT64, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_INT64, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{50, 50}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -94,14 +85,13 @@ TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_int64)
 // Test: adjacent_difference infershape with bfloat16
 TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_bfloat16)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "AdjacentDifference",
-        {
-            {{{8, 16}, {8, 16}}, ge::DT_BF16, ge::FORMAT_ND},
-        },
-        {
-            {{{}, {}}, ge::DT_BF16, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("AdjacentDifference",
+                                                      {
+                                                          {{{8, 16}, {8, 16}}, ge::DT_BF16, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_BF16, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{8, 16}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -109,14 +99,13 @@ TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_bfloat16)
 // Test: adjacent_difference infershape with int8
 TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_int8)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "AdjacentDifference",
-        {
-            {{{32, 64}, {32, 64}}, ge::DT_INT8, ge::FORMAT_ND},
-        },
-        {
-            {{{}, {}}, ge::DT_INT8, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("AdjacentDifference",
+                                                      {
+                                                          {{{32, 64}, {32, 64}}, ge::DT_INT8, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_INT8, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{32, 64}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -124,14 +113,13 @@ TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_int8)
 // Test: adjacent_difference infershape with uint8
 TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_uint8)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "AdjacentDifference",
-        {
-            {{{32, 64}, {32, 64}}, ge::DT_UINT8, ge::FORMAT_ND},
-        },
-        {
-            {{{}, {}}, ge::DT_UINT8, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("AdjacentDifference",
+                                                      {
+                                                          {{{32, 64}, {32, 64}}, ge::DT_UINT8, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_UINT8, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{32, 64}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -139,14 +127,13 @@ TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_uint8)
 // Test: adjacent_difference infershape with 3D tensor
 TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_3d)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "AdjacentDifference",
-        {
-            {{{4, 5, 6}, {4, 5, 6}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("AdjacentDifference",
+                                                      {
+                                                          {{{4, 5, 6}, {4, 5, 6}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{4, 5, 6}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -154,14 +141,13 @@ TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_3d)
 // Test: adjacent_difference infershape with small 1D tensor
 TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_small_1d)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "AdjacentDifference",
-        {
-            {{{5}, {5}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("AdjacentDifference",
+                                                      {
+                                                          {{{5}, {5}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{5}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -179,4 +165,26 @@ TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_nhwc)
         });
     std::vector<std::vector<int64_t>> expectOutputShape = {{1, 16, 16, 3}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// Test: graph wiring with more than one input instance reports a single EZ0036 with the node name
+TEST_F(AdjacentDifferenceInfershape, adjacent_difference_infershape_wrong_io_num_failed)
+{
+    gert::InfershapeContextPara infershapeContextPara("AdjacentDifference",
+                                                      {
+                                                          {{{4, 3}, {4, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{4, 3}, {4, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      },
+                                                      {1, 1}, {1});
+    auto& errors = ErrorManager::GetInstance();
+    ASSERT_EQ(errors.Init(), 0);
+    (void)errors.GetRawErrorMessages();
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+    const auto reports = errors.GetRawErrorMessages();
+    ASSERT_EQ(reports.size(), 1U);
+    EXPECT_EQ(reports[0].error_id, "EZ0036");
+    EXPECT_EQ(reports[0].args_map.at("node_name"), "AdjacentDifference");
 }

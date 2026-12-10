@@ -13,36 +13,40 @@
  * \brief
  */
 
-
+#include <string>
 #include "register/op_impl_registry.h"
+#include "graph/utils/type_utils.h"
 #include "log/log.h"
 
 using namespace ge;
 namespace ops {
 static constexpr int Y_IDX = 0;
 
-graphStatus InferDataType4AdjacentDifference(gert::InferDataTypeContext* context) {
-  OP_LOGI(context->GetNodeName(), "Begin to do InferDataType4AdjacentDifference");
-  auto attrs = context->GetAttrs();
-  OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
-  auto yDtypePtr = attrs->GetAttrPointer<int64_t>(0);
-  OP_CHECK_NULL_WITH_CONTEXT(context, yDtypePtr);
+graphStatus InferDataType4AdjacentDifference(gert::InferDataTypeContext* context)
+{
+    OP_LOGI(context->GetNodeName(), "Begin to do InferDataType4AdjacentDifference");
+    auto attrs = context->GetAttrs();
+    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
+    auto yDtypePtr = attrs->GetAttrPointer<int64_t>(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, yDtypePtr);
 
-  int64_t yDtype = *yDtypePtr;
-  if (yDtype == static_cast<int64_t>(ge::DataType::DT_INT64)) {
-    OP_LOGI(context->GetNodeName(), "yDtype is DT_INT64");
-    context->SetOutputDataType(Y_IDX, DT_INT64);
-  } else if (yDtype == static_cast<int64_t>(ge::DataType::DT_INT32)) {
-    OP_LOGI(context->GetNodeName(), "yDtype is DT_INT32");
-    context->SetOutputDataType(Y_IDX, DT_INT32);
-  } else {
-    OP_LOGE(context->GetNodeName(), "The yDtype only support int32 or int64.");
-    return GRAPH_FAILED;
-  }
-  OP_LOGI(context->GetNodeName(), "End to do InferDataType4AdjacentDifference");
+    int64_t yDtype = *yDtypePtr;
+    if (yDtype == static_cast<int64_t>(ge::DataType::DT_INT64)) {
+        OP_LOGI(context->GetNodeName(), "yDtype is DT_INT64");
+        context->SetOutputDataType(Y_IDX, DT_INT64);
+    } else if (yDtype == static_cast<int64_t>(ge::DataType::DT_INT32)) {
+        OP_LOGI(context->GetNodeName(), "yDtype is DT_INT32");
+        context->SetOutputDataType(Y_IDX, DT_INT32);
+    } else {
+        std::string actualDtype = ge::TypeUtils::DataTypeToSerialString(static_cast<ge::DataType>(yDtype)) +
+                                  " (value: " + std::to_string(yDtype) + ")";
+        OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "y_dtype", actualDtype.c_str(), "int32 or int64");
+        return GRAPH_FAILED;
+    }
+    OP_LOGI(context->GetNodeName(), "End to do InferDataType4AdjacentDifference");
 
-  return GRAPH_SUCCESS;
+    return GRAPH_SUCCESS;
 }
 
 IMPL_OP(AdjacentDifference).InferDataType(InferDataType4AdjacentDifference);
-}  // namespace ops
+} // namespace ops
