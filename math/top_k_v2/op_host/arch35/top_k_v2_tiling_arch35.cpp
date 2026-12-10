@@ -29,8 +29,6 @@
 namespace optiling {
 namespace topkV2 {
 
-static size_t sysWorkSpaceSize = 0;
-
 uint32_t ComputeTopkRadixMoreCoreTileData(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
                                           topkV2DataInfo::TopkComputeNowTileSizeInfo& computeNowTileSizeInfo)
 {
@@ -648,7 +646,7 @@ void GetTopkMergeMoreCoreFp32(gert::TilingContext* context, TopKV2TilingDataSimd
     size_t usrSize = static_cast<size_t>(unsortedDimNum) * alignInput * topkV2DataInfo::SORT_STRUCT_SIZE_FP32 *
                      topkV2DataInfo::CONST_TWO;
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    userWorkSpaceSize[0] = usrSize + sysWorkSpaceSize;
+    userWorkSpaceSize[0] = usrSize;
     context->SetTilingKey(topkV2DataInfo::TOPK_MERGE_SORT_MORE_CORE_TILING_KEY_FLOAT);
     context->SetBlockDim(coreNumNeed);
     context->SetLocalMemorySize(ubSizePlatForm);
@@ -712,7 +710,7 @@ void GetTopkMergeIntraCoreFp32(gert::TilingContext* context, TopKV2TilingDataSim
                               topkV2DataInfo::CONST_TWO;
     size_t usrSize = perCoreWorkspace * actualCoreNum;
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    userWorkSpaceSize[0] = usrSize + sysWorkSpaceSize;
+    userWorkSpaceSize[0] = usrSize;
     context->SetTilingKey(topkV2DataInfo::TOPK_MERGE_SORT_INTRA_CORE_TILING_KEY_FLOAT);
     context->SetBlockDim(actualCoreNum);
     context->SetLocalMemorySize(ubSizePlatForm);
@@ -954,7 +952,7 @@ void ComputeWorkSpace(gert::TilingContext* context, topkV2DataInfo::SortTileInfo
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
     size_t usrSize = excusiveBinsGmWkSize + globalHistGmWkSize + outIdxDbWK + sortOutIdxGMWK + histTileGmWk +
                      xB8GmWkSize + outValueDbWKSize;
-    userWorkSpaceSize[0] = usrSize + sysWorkSpaceSize;
+    userWorkSpaceSize[0] = usrSize;
     return;
 }
 
@@ -1532,6 +1530,20 @@ static bool IsTopKDirectFloatType(ge::DataType dataType)
     return dataType == ge::DT_FLOAT || dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16;
 }
 
+static bool IsTopKScalarSelectType(ge::DataType dataType)
+{
+    const bool isByteInteger = dataType == ge::DT_UINT8 || dataType == ge::DT_INT8;
+    if (isByteInteger) {
+        return true;
+    }
+    const bool isHalfwordInteger = dataType == ge::DT_UINT16 || dataType == ge::DT_INT16;
+    if (isHalfwordInteger) {
+        return true;
+    }
+    const bool isNarrowFloat = dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16;
+    return isNarrowFloat;
+}
+
 static bool IsTopKDirectWideIntegerType(ge::DataType dataType)
 {
     return dataType == ge::DT_INT64 || dataType == ge::DT_UINT64;
@@ -1617,6 +1629,23 @@ static bool HasTopKDirectRows(const TopKSmallAxisRouteInfo& info, bool floatingP
     return info.unsortedDim >= minimumRows;
 }
 
+static bool CanUseTopKDirectRoute(const TopKSmallAxisRouteInfo& info,
+                                  const topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo, int64_t sortPolicy,
+                                  bool floatingPoint)
+{
+    const bool exactBf16Axis = IsTopKDirectExactBf16Axis(info, computeInfo, sortPolicy);
+    const bool exactF32SmallRankAxis = IsTopKDirectExactF32SmallRankAxis(info, computeInfo, sortPolicy);
+    if (computeInfo.kValue > topkV2DataInfo::BITONIC_SMALL_TOPK_MAX_K) {
+        return false;
+    }
+    const bool supportedAxis = IsTopKDirectAxisSupported(info, computeInfo, exactBf16Axis) || exactF32SmallRankAxis;
+    if (!supportedAxis) {
+        return false;
+    }
+    const bool enoughRows = HasTopKDirectRows(info, floatingPoint, exactBf16Axis);
+    return enoughRows;
+}
+
 static uint32_t GetTopKDirectCoreCount(const TopKSmallAxisRouteInfo& info, bool floatingPoint, bool scalarSelect)
 {
     const int64_t rowsPerCore = scalarSelect || floatingPoint || info.lastAxis > TOPK_DIRECT_SCALAR_MAX_AXIS ?
@@ -1653,6 +1682,46 @@ static bool FillTopKDirectTiling(gert::TilingContext* context, TopKV2TilingDataS
     return true;
 }
 
+// Defer eligible contiguous last-axis rows to the later input-select routes.
+static bool ShouldPreferTopKInputSelect(const topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo,
+                                        const TopKSmallAxisRouteInfo& info, const gert::Shape& inputShape, int32_t axis,
+                                        int64_t sortPolicy)
+{
+    if (axis != static_cast<int32_t>(inputShape.GetDimNum()) - 1 || info.innerSize != 1) {
+        return false;
+    }
+
+    // Medium signed-integer rows benefit from input selection for sorted smallest TopK.
+    // Keep the new policy separate from the existing B16 rule and kernel capability bounds.
+    if (CanUseTopKMediumIntegerInputSelect(computeInfo.dataType, computeInfo.indicesDType, info.lastAxis,
+                                           info.unsortedDim, computeInfo.kValue, sortPolicy, computeInfo.isSort,
+                                           computeInfo.isLargest)) {
+        return true;
+    }
+
+    if (CanUseTopKBf16MediumInputSelect(computeInfo.dataType, computeInfo.indicesDType, info.lastAxis, info.unsortedDim,
+                                        computeInfo.kValue, sortPolicy, computeInfo.isSort, computeInfo.isLargest)) {
+        return true;
+    }
+
+    // Cached SIMT threshold selection rescans medium B16 rows. Reuse the
+    // budgeted SIMD two-pass histogram instead for contiguous integer rows;
+    // floating-point rows retain their existing merge/direct decisions.
+    const bool isB16Integer = computeInfo.dataType == ge::DT_INT16 || computeInfo.dataType == ge::DT_UINT16;
+    if (!isB16Integer) {
+        return false;
+    }
+    if (info.lastAxis < ::topkV2::INPUT_SELECT_B16_SINGLE_MIN_AXIS ||
+        info.lastAxis > TOPK_INPUT_SELECT_MEDIUM_MAX_AXIS) {
+        return false;
+    }
+    if (info.unsortedDim < TOPK_INPUT_SELECT_MIN_BATCH_ROWS) {
+        return false;
+    }
+    const bool bitonicSmallTopk = IsBitonicSmallTopkMode(computeInfo.kValue, sortPolicy, computeInfo.isSort);
+    return bitonicSmallTopk;
+}
+
 /**
  * @brief 小轴Direct及排序路由（复用sort的SmallAxisInsertionBase/SmallAxisTwoStageBase实现）
  * @return true 表示已接管并完成Tiling填充；false 表示未命中，需回落原有模式
@@ -1671,9 +1740,7 @@ static bool TryTopKSmallAxisSort(gert::TilingContext* context, TopKV2TilingDataS
     InitTopKSmallAxisTileInfo(info, computeInfo, inputShape, axis, originUbSize);
 
     const bool floatingPoint = IsTopKDirectFloatType(computeInfo.dataType);
-    const bool narrowType = computeInfo.dataType == ge::DT_UINT8 || computeInfo.dataType == ge::DT_INT8 ||
-                            computeInfo.dataType == ge::DT_UINT16 || computeInfo.dataType == ge::DT_INT16 ||
-                            computeInfo.dataType == ge::DT_FLOAT16 || computeInfo.dataType == ge::DT_BF16;
+    const bool narrowType = IsTopKScalarSelectType(computeInfo.dataType);
     if (::topkV2::CanUseTopKScalarSelect(narrowType, info.unsortedDim, info.lastAxis, computeInfo.kValue,
                                          computeInfo.isSort, topkTilingData.get_sortPolicy(),
                                          !info.isNonLastAxis && info.innerSize == 1, computeInfo.maxCoreNum)) {
@@ -1683,39 +1750,11 @@ static bool TryTopKSmallAxisSort(gert::TilingContext* context, TopKV2TilingDataS
         return FillTopKDirectTiling(context, topkTilingData, computeInfo, info, scalarKey, floatingPoint, true);
     }
 
-    // Medium signed-integer rows benefit from input selection for sorted smallest TopK.
-    // Keep the new policy separate from the existing B16 rule and kernel capability bounds.
-    if (axis == static_cast<int32_t>(inputShape.GetDimNum()) - 1 && info.innerSize == 1 &&
-        CanUseTopKMediumIntegerInputSelect(computeInfo.dataType, computeInfo.indicesDType, info.lastAxis,
-                                           info.unsortedDim, computeInfo.kValue, topkTilingData.get_sortPolicy(),
-                                           computeInfo.isSort, computeInfo.isLargest)) {
+    if (ShouldPreferTopKInputSelect(computeInfo, info, inputShape, axis, topkTilingData.get_sortPolicy())) {
         return false;
     }
 
-    if (axis == static_cast<int32_t>(inputShape.GetDimNum()) - 1 && info.innerSize == 1 &&
-        CanUseTopKBf16MediumInputSelect(computeInfo.dataType, computeInfo.indicesDType, info.lastAxis, info.unsortedDim,
-                                        computeInfo.kValue, topkTilingData.get_sortPolicy(), computeInfo.isSort,
-                                        computeInfo.isLargest)) {
-        return false;
-    }
-
-    // Cached SIMT threshold selection rescans medium B16 rows. Reuse the
-    // budgeted SIMD two-pass histogram instead for contiguous integer rows;
-    // floating-point rows retain their existing merge/direct decisions.
-    if (axis == static_cast<int32_t>(inputShape.GetDimNum()) - 1 && info.innerSize == 1 &&
-        (computeInfo.dataType == ge::DT_INT16 || computeInfo.dataType == ge::DT_UINT16) &&
-        info.lastAxis >= ::topkV2::INPUT_SELECT_B16_SINGLE_MIN_AXIS &&
-        info.lastAxis <= TOPK_INPUT_SELECT_MEDIUM_MAX_AXIS && info.unsortedDim >= TOPK_INPUT_SELECT_MIN_BATCH_ROWS &&
-        IsBitonicSmallTopkMode(computeInfo.kValue, topkTilingData.get_sortPolicy(), computeInfo.isSort)) {
-        return false;
-    }
-
-    const bool exactBf16Axis = IsTopKDirectExactBf16Axis(info, computeInfo, topkTilingData.get_sortPolicy());
-    const bool exactF32SmallRankAxis = IsTopKDirectExactF32SmallRankAxis(info, computeInfo,
-                                                                         topkTilingData.get_sortPolicy());
-    if (computeInfo.kValue <= topkV2DataInfo::BITONIC_SMALL_TOPK_MAX_K &&
-        (IsTopKDirectAxisSupported(info, computeInfo, exactBf16Axis) || exactF32SmallRankAxis) &&
-        HasTopKDirectRows(info, floatingPoint, exactBf16Axis)) {
+    if (CanUseTopKDirectRoute(info, computeInfo, topkTilingData.get_sortPolicy(), floatingPoint)) {
         return FillTopKDirectTiling(context, topkTilingData, computeInfo, info, dataTypeKey, floatingPoint);
     }
 
@@ -1791,46 +1830,30 @@ ge::graphStatus TileModeNonLastSmallAxisTopK(gert::TilingContext* context, TopKV
                                               useMergeSort, sortCount, originUbSize);
 }
 
-ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
+static ge::graphStatus TileTopKNonLastAxis(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
+                                           topkV2DataInfo::TopkComputeNowTileSizeInfo& computeNowTileSizeInfo,
+                                           const gert::Shape& inputShape, const gert::Shape& outShape, int32_t dimValue,
+                                           uint32_t dataTypeKey, uint64_t originUbSizePlatForm)
 {
-    OP_LOGI("TopKV2TilingForAscendC", "TopKV2Tiling start");
-    TopKV2TilingDataSimd topkTilingData;
-    OP_CHECK_IF(IsValidParam(context) == ge::GRAPH_FAILED,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("TopKV2", "IsValidParam", "GRAPH_FAILED",
-                                                      "The value of IsValidParam must be GRAPH_SUCCESS."),
-                return ge::GRAPH_FAILED);
-    OP_CHECK_IF(maxCoreNum == 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("TopKV2", "maxCoreNum", std::to_string(maxCoreNum).c_str(),
-                                                      "The value of maxCoreNum must be greater than 0."),
-                return ge::GRAPH_FAILED);
+    const int64_t int32Max = static_cast<int64_t>(std::numeric_limits<int32_t>::max());
+    computeNowTileSizeInfo.lastAxisNum = inputShape.GetDim(dimValue);
+    computeNowTileSizeInfo.kValue = outShape.GetDim(dimValue);
+    computeNowTileSizeInfo.isInInt32Range = computeNowTileSizeInfo.lastAxisNum <= int32Max;
+    if (TryTopKSmallAxisSort(context, topkTilingData, computeNowTileSizeInfo, inputShape, dimValue, dataTypeKey,
+                             originUbSizePlatForm)) {
+        return ge::GRAPH_SUCCESS;
+    }
+    if (IsBitonicSmallTopkMode(computeNowTileSizeInfo.kValue, topkTilingData.get_sortPolicy(),
+                               computeNowTileSizeInfo.isSort)) {
+        dataTypeKey += topkV2DataInfo::BITONIC_SORT_TILING_OFFSET;
+    }
+    return TileModeNonLastSmallAxisTopK(context, topkTilingData, computeNowTileSizeInfo, inputShape, dimValue,
+                                        dataTypeKey, originUbSizePlatForm);
+}
 
-    const gert::Shape inputShape = context->GetInputShape(0)->GetStorageShape();
-    auto dataType = context->GetInputDesc(0)->GetDataType();
-    const gert::Shape outShape = context->GetOutputShape(0)->GetStorageShape();
-    auto dataTypeKey = topkV2DataInfo::tilingDataTypeKeyMap.find(dataType)->second;
-    auto indicesDType = context->GetOutputDesc(1)->GetDataType();
-    std::string opType(context->GetNodeType());
-
-    // check property
-    auto const attrs = context->GetAttrs();
-    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
-    const bool* isSorted = attrs->GetAttrPointer<bool>(topkV2DataInfo::SORTED_ATTR_INDEX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, isSorted);
-    OP_LOGD(context->GetNodeName(), "isSorted=%d", *isSorted);
-    const int* dimValuePtr = attrs->GetAttrPointer<int>(topkV2DataInfo::DIM_ATTR_INDEX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, dimValuePtr);
-    OP_LOGD(context->GetNodeName(), "dimValuePtr=%d", *dimValuePtr);
-    const bool* isLargest = attrs->GetAttrPointer<bool>(topkV2DataInfo::LARGEST_ATTR_INDEX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, isLargest);
-    OP_LOGD(context->GetNodeName(), "isLargest=%d", *isLargest);
-
-    // check the indices_dtype attr and actual value of indices output
-    const int* indicesDTypeValuePtr = attrs->GetAttrPointer<int>(topkV2DataInfo::INDICES_DTYPE_ATTR_INDEX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, indicesDTypeValuePtr);
-    OP_LOGD(context->GetNodeName(), "indicesDTypeValuePtr=%d, outPutIndexType=%ld.", *indicesDTypeValuePtr,
-            static_cast<int64_t>(indicesDType));
-
-    const int* sortPolicy = attrs->GetAttrPointer<int>(topkV2DataInfo::SORT_POLICY_ATTR_INDEX);
+static ge::graphStatus ReadTopKSortPolicy(gert::TilingContext* context, const int* sortPolicy,
+                                          TopKV2TilingDataSimd& topkTilingData)
+{
     int sortPolicyValue = 0;
     if (sortPolicy != nullptr) {
         OP_LOGD(context->GetNodeName(), "topk sortPolicy=%d.", *sortPolicy);
@@ -1842,15 +1865,19 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
     }
     // 设置排序策略
     topkTilingData.set_sortPolicy(sortPolicyValue);
+    return ge::GRAPH_SUCCESS;
+}
 
+static ge::graphStatus ReadTopKShapeInfo(gert::TilingContext* context, const gert::Shape& inputShape,
+                                         const gert::Shape& outShape, int32_t& dimValue,
+                                         topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo)
+{
     // 获取输入张量的维度数量
     size_t inputDimNum = inputShape.GetDimNum();
 
     // 验证 dim 参数的有效性（必须在 [-inputDimNum, inputDimNum-1] 范围内）
     int32_t dimMin = -static_cast<int32_t>(inputDimNum);
     int32_t dimMax = static_cast<int32_t>(inputDimNum) - 1;
-    int32_t dimValue = *dimValuePtr;
-
     OP_CHECK_IF(dimValue < dimMin || dimValue > dimMax,
                 OP_LOGE_FOR_INVALID_VALUE(
                     context->GetNodeName(), "dim", std::to_string(dimValue).c_str(),
@@ -1874,10 +1901,18 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
     size_t outputDimNum = outShape.GetDimNum();
     int64_t outLastAxisNum = outShape.GetDim(outputDimNum - 1);
     int64_t int32Max = static_cast<int64_t>(std::numeric_limits<int32_t>::max());
-    uint32_t isInInt32Range = static_cast<uint32_t>(lastAxisNum <= int32Max);
+    computeInfo.isInInt32Range = lastAxisNum <= int32Max;
+    computeInfo.lastAxisNum = lastAxisNum;
+    computeInfo.kValue = outLastAxisNum;
+    computeInfo.unsortedDimNum = unsortedDimNum;
+    return ge::GRAPH_SUCCESS;
+}
+
+static void ReadTopKPlatformInfo(gert::TilingContext* context, topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo,
+                                 uint64_t& originUbSizePlatForm)
+{
     // Get Platform Info
     uint64_t ubSizePlatForm = 0;
-    uint64_t originUbSizePlatForm = 0;
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
 
@@ -1887,28 +1922,156 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
 
     // 预留空间给SIMT
     ubSizePlatForm -= topkV2DataInfo::CONST_SIMT_SPACE;
-    // 用于模板tilingSize计算
-    topkV2DataInfo::TopkComputeNowTileSizeInfo computeNowTileSizeInfo;
-    computeNowTileSizeInfo.isLargest = *isLargest;
-    computeNowTileSizeInfo.isSort = *isSorted;
-    computeNowTileSizeInfo.isInInt32Range = lastAxisNum <= int32Max;
-    computeNowTileSizeInfo.lastAxisNum = lastAxisNum;
-    computeNowTileSizeInfo.kValue = outLastAxisNum;
-    // Avoid cross-core selection when byte-valued rows provide enough independent work.
+    computeInfo.ubSizePlatForm = ubSizePlatForm;
+    computeInfo.ubBlockAlignSize = ubBlock;
+}
+
+static ge::graphStatus ReadTopKAttributes(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
+                                          const gert::Shape& inputShape, const gert::Shape& outShape,
+                                          int32_t maxCoreNum, topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo,
+                                          int32_t& dimValue, uint64_t& originUbSizePlatForm)
+{
+    const auto dataType = context->GetInputDesc(0)->GetDataType();
+    const auto indicesDType = context->GetOutputDesc(1)->GetDataType();
+
+    // check property
+    auto const attrs = context->GetAttrs();
+    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
+    const bool* isSorted = attrs->GetAttrPointer<bool>(topkV2DataInfo::SORTED_ATTR_INDEX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, isSorted);
+    OP_LOGD(context->GetNodeName(), "isSorted=%d", *isSorted);
+    const int* dimValuePtr = attrs->GetAttrPointer<int>(topkV2DataInfo::DIM_ATTR_INDEX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, dimValuePtr);
+    OP_LOGD(context->GetNodeName(), "dimValuePtr=%d", *dimValuePtr);
+    const bool* isLargest = attrs->GetAttrPointer<bool>(topkV2DataInfo::LARGEST_ATTR_INDEX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, isLargest);
+    OP_LOGD(context->GetNodeName(), "isLargest=%d", *isLargest);
+
+    // check the indices_dtype attr and actual value of indices output
+    const int* indicesDTypeValuePtr = attrs->GetAttrPointer<int>(topkV2DataInfo::INDICES_DTYPE_ATTR_INDEX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, indicesDTypeValuePtr);
+    OP_LOGD(context->GetNodeName(), "indicesDTypeValuePtr=%d, outPutIndexType=%ld.", *indicesDTypeValuePtr,
+            static_cast<int64_t>(indicesDType));
+
+    const int* sortPolicy = attrs->GetAttrPointer<int>(topkV2DataInfo::SORT_POLICY_ATTR_INDEX);
+    if (ReadTopKSortPolicy(context, sortPolicy, topkTilingData) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    dimValue = *dimValuePtr;
+    if (ReadTopKShapeInfo(context, inputShape, outShape, dimValue, computeInfo) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    ReadTopKPlatformInfo(context, computeInfo, originUbSizePlatForm);
+    computeInfo.isLargest = *isLargest;
+    computeInfo.isSort = *isSorted;
+    computeInfo.maxCoreNum = maxCoreNum;
+    computeInfo.dataType = dataType;
+    computeInfo.indicesDType = indicesDType;
+    return ge::GRAPH_SUCCESS;
+}
+
+static size_t GetTopKWorkspaceSize(const topkV2DataInfo::TopkTileInfo& topkTileInfo, uint32_t modeType,
+                                   uint32_t isInInt32Range, int64_t outLastAxisNum, ge::DataType dataType,
+                                   bool useSmallSizeMergeSort)
+{
+    size_t usrSize = 0;
+
+    uint64_t alginFactor = topkV2DataInfo::AGLIN_FACTOR;
+    int64_t lastDimTileNum = topkTileInfo.lastDimTileNum;
+    uint32_t unsortedDimParallel = topkTileInfo.unsortedDimParallel;
+
+    // 提取公共变量：索引类型大小（根据数据范围选择 int32 或 int64）
+    size_t indexTypeSize = isInInt32Range ? sizeof(int32_t) : sizeof(int64_t);
+
+    // 小规模归并和单块模板仅使用 UB，GM workspace 保持为 0。
+    if (modeType == topkV2DataInfo::SINGLE_CORE_MODE) {
+        usrSize = lastDimTileNum * topkV2DataInfo::BIN_NUM * unsortedDimParallel * indexTypeSize;
+    } else if (modeType == topkV2DataInfo::MULT_CORE_OPTIM_MODE && isInInt32Range) {
+        uint32_t xDtypeSize = GetDataTypeSize(dataType);
+        uint32_t xDtypeSizeFactor = lastDimTileNum * unsortedDimParallel;
+        // 计算临时排序结果空间（对齐）
+        size_t tempSortResultNeedSize = Ops::Base::CeilAlign(
+            static_cast<uint64_t>(xDtypeSize * xDtypeSizeFactor * outLastAxisNum), alginFactor);
+        // 计算临时排序索引空间（对齐）
+        size_t tempSortIndexNeedSize = Ops::Base::CeilAlign(
+            static_cast<uint64_t>(sizeof(int32_t) * xDtypeSizeFactor * outLastAxisNum), alginFactor);
+        usrSize = tempSortResultNeedSize + tempSortIndexNeedSize;
+    } else if (!useSmallSizeMergeSort && modeType != topkV2DataInfo::SINGLE_BLOCK_MODE) {
+        size_t dataSetCumSumHistNeedSize = topkV2DataInfo::BIN_NUM * indexTypeSize * unsortedDimParallel;
+        size_t dataSetTileTopkNeedSize = Ops::Base::CeilAlign(
+            static_cast<uint64_t>(lastDimTileNum * indexTypeSize * unsortedDimParallel), alginFactor);
+        usrSize = dataSetCumSumHistNeedSize + dataSetTileTopkNeedSize * topkV2DataInfo::CONST_TWO;
+    }
+
+    return usrSize;
+}
+
+// Avoid cross-core selection when byte-valued rows provide enough independent work.
+static int32_t GetTopKIndependentRowCoreCount(const topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo,
+                                              ge::DataType dataType, uint64_t unsortedDimNum, int32_t maxCoreNum,
+                                              bool isLastAxis)
+{
     constexpr uint32_t independentRowCoreDivisor = 4;
     constexpr int64_t minIndependentAxis = 32768, maxIndependentAxis = 262144;
-    if (dimValue == static_cast<int32_t>(inputDimNum) - 1 && (dataType == ge::DT_INT8 || dataType == ge::DT_UINT8) &&
-        unsortedDimNum >= static_cast<uint64_t>(maxCoreNum / independentRowCoreDivisor) &&
-        unsortedDimNum < static_cast<uint64_t>(maxCoreNum) && lastAxisNum >= minIndependentAxis &&
-        lastAxisNum <= maxIndependentAxis && outLastAxisNum <= topkV2DataInfo::BITONIC_SMALL_TOPK_MAX_K) {
-        maxCoreNum = static_cast<uint32_t>(unsortedDimNum);
+    if (!isLastAxis) {
+        return maxCoreNum;
     }
+    const bool byteInteger = dataType == ge::DT_INT8 || dataType == ge::DT_UINT8;
+    if (!byteInteger) {
+        return maxCoreNum;
+    }
+    if (unsortedDimNum < static_cast<uint64_t>(maxCoreNum / independentRowCoreDivisor) ||
+        unsortedDimNum >= static_cast<uint64_t>(maxCoreNum)) {
+        return maxCoreNum;
+    }
+    if (computeInfo.lastAxisNum < minIndependentAxis || computeInfo.lastAxisNum > maxIndependentAxis) {
+        return maxCoreNum;
+    }
+    if (computeInfo.kValue > topkV2DataInfo::BITONIC_SMALL_TOPK_MAX_K) {
+        return maxCoreNum;
+    }
+    return static_cast<uint32_t>(unsortedDimNum);
+}
+
+ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
+{
+    OP_LOGI("TopKV2TilingForAscendC", "TopKV2Tiling start");
+    TopKV2TilingDataSimd topkTilingData;
+    OP_CHECK_IF(IsValidParam(context) == ge::GRAPH_FAILED,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("TopKV2", "IsValidParam", "GRAPH_FAILED",
+                                                      "The value of IsValidParam must be GRAPH_SUCCESS."),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(maxCoreNum == 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("TopKV2", "maxCoreNum", std::to_string(maxCoreNum).c_str(),
+                                                      "The value of maxCoreNum must be greater than 0."),
+                return ge::GRAPH_FAILED);
+
+    const gert::Shape inputShape = context->GetInputShape(0)->GetStorageShape();
+    auto dataType = context->GetInputDesc(0)->GetDataType();
+    const gert::Shape outShape = context->GetOutputShape(0)->GetStorageShape();
+    auto dataTypeKey = topkV2DataInfo::tilingDataTypeKeyMap.find(dataType)->second;
+    auto indicesDType = context->GetOutputDesc(1)->GetDataType();
+    std::string opType(context->GetNodeType());
+
+    // 初始化属性、形状和平台信息，供后续模板选择使用。
+    topkV2DataInfo::TopkComputeNowTileSizeInfo computeNowTileSizeInfo;
+    int32_t dimValue = 0;
+    uint64_t originUbSizePlatForm = 0;
+    if (ReadTopKAttributes(context, topkTilingData, inputShape, outShape, maxCoreNum, computeNowTileSizeInfo, dimValue,
+                           originUbSizePlatForm) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    size_t inputDimNum = inputShape.GetDimNum();
+    int64_t lastAxisNum = computeNowTileSizeInfo.lastAxisNum;
+    int64_t outLastAxisNum = computeNowTileSizeInfo.kValue;
+    uint64_t unsortedDimNum = computeNowTileSizeInfo.unsortedDimNum;
+    uint64_t ubSizePlatForm = computeNowTileSizeInfo.ubSizePlatForm;
+    int64_t int32Max = static_cast<int64_t>(std::numeric_limits<int32_t>::max());
+    uint32_t isInInt32Range = static_cast<uint32_t>(computeNowTileSizeInfo.isInInt32Range);
+
+    maxCoreNum = GetTopKIndependentRowCoreCount(computeNowTileSizeInfo, dataType, unsortedDimNum, maxCoreNum,
+                                                dimValue == static_cast<int32_t>(inputDimNum) - 1);
     computeNowTileSizeInfo.maxCoreNum = maxCoreNum;
-    computeNowTileSizeInfo.ubSizePlatForm = ubSizePlatForm;
-    computeNowTileSizeInfo.dataType = dataType;
-    computeNowTileSizeInfo.indicesDType = indicesDType;
-    computeNowTileSizeInfo.ubBlockAlignSize = ubBlock;
-    computeNowTileSizeInfo.unsortedDimNum = unsortedDimNum;
     OP_LOGI("[TopKV2Tiling]",
             "computeNowTileSizeInfo isLargest: %u, isSort: %u, isInInt32Range: %u, lastAxisNum: %ld, kValue: %ld, "
             "maxCoreNum: %u, ubSizePlatForm: %lu",
@@ -1922,19 +2085,8 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
 
     // 处理非尾轴的topk场景
     if (IsNonLastDimTopKMode(dimValue, inputDimNum)) {
-        computeNowTileSizeInfo.lastAxisNum = inputShape.GetDim(dimValue);
-        computeNowTileSizeInfo.kValue = outShape.GetDim(dimValue);
-        computeNowTileSizeInfo.isInInt32Range = computeNowTileSizeInfo.lastAxisNum <= int32Max;
-        if (TryTopKSmallAxisSort(context, topkTilingData, computeNowTileSizeInfo, inputShape, dimValue, dataTypeKey,
-                                 originUbSizePlatForm)) {
-            return ge::GRAPH_SUCCESS;
-        }
-        if (IsBitonicSmallTopkMode(computeNowTileSizeInfo.kValue, topkTilingData.get_sortPolicy(),
-                                   computeNowTileSizeInfo.isSort)) {
-            dataTypeKey += topkV2DataInfo::BITONIC_SORT_TILING_OFFSET;
-        }
-        return TileModeNonLastSmallAxisTopK(context, topkTilingData, computeNowTileSizeInfo, inputShape, dimValue,
-                                            dataTypeKey, originUbSizePlatForm);
+        return TileTopKNonLastAxis(context, topkTilingData, computeNowTileSizeInfo, inputShape, outShape, dimValue,
+                                   dataTypeKey, originUbSizePlatForm);
     }
 
     // 处理尾轴的场景：先尝试小轴排序快路径（复用sort实现），未命中回落现有链路
@@ -1950,9 +2102,10 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
     }
 
     const bool bf16InputSelectSupported = CanUseTopKBf16MediumInputSelect(
-        dataType, indicesDType, lastAxisNum, unsortedDimNum, outLastAxisNum, topkTilingData.get_sortPolicy(), *isSorted,
-        *isLargest);
-    if (IsSmallSizeMergeSortMode(dataType, lastAxisNum) && !bf16InputSelectSupported) {
+        dataType, indicesDType, lastAxisNum, unsortedDimNum, outLastAxisNum, topkTilingData.get_sortPolicy(),
+        computeNowTileSizeInfo.isSort, computeNowTileSizeInfo.isLargest);
+    const bool useSmallSizeMergeSort = IsSmallSizeMergeSortMode(dataType, lastAxisNum) && !bf16InputSelectSupported;
+    if (useSmallSizeMergeSort) {
         TileModeSmallSizeOptim(context, topkTilingData, topkTileInfo, computeNowTileSizeInfo);
         dataTypeKey += topkV2DataInfo::MERGE_SORT_TILING_OFFSET;
     } else if (IsSingleBlockMode(context, topkTilingData, nowTileSize, computeNowTileSizeInfo)) {
@@ -1979,8 +2132,8 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
 
     int64_t maxInputK = std::max(outLastAxisNum, topkTileInfo.lastDimTileNum);
 
-    GetTopkApiTmpBufferSize(context, topkTilingData, topkTileInfo.ubRealLoadDataNum, maxInputK, *isLargest, dataType,
-                            *isSorted, nowTileSize);
+    GetTopkApiTmpBufferSize(context, topkTilingData, topkTileInfo.ubRealLoadDataNum, maxInputK,
+                            computeNowTileSizeInfo.isLargest, dataType, computeNowTileSizeInfo.isSort, nowTileSize);
     int64_t lastDimTileNumTimesValue = (topkTileInfo.lastDimTileNum + maxCoreNum - 1) / maxCoreNum;
     OP_LOGD("[TopKV2Tiling]", "lastAxisNum: %ld, int32Max: %ld, isInInt32Range: %u, nowTileSize: %u", lastAxisNum,
             int32Max, isInInt32Range, nowTileSize);
@@ -1989,8 +2142,8 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
     context->SetTilingKey(dataTypeKey);
     context->SetBlockDim(topkTileInfo.coreNumNeed);
     context->SetScheduleMode(1);
-    topkTilingData.set_isLargest(*isLargest);
-    topkTilingData.set_isSort(*isSorted);
+    topkTilingData.set_isLargest(computeNowTileSizeInfo.isLargest);
+    topkTilingData.set_isSort(computeNowTileSizeInfo.isSort);
     topkTilingData.set_isInInt32Range(isInInt32Range);
     topkTilingData.set_lastAxisNum(lastAxisNum);
     topkTilingData.set_unsortedDimNum(unsortedDimNum);
@@ -2019,39 +2172,10 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         topkTilingData.get_tailLoopBatchNum(), topkTilingData.get_tailBatchNum(), topkTilingData.get_tailTileNum(),
         topkTileInfo.coreNumNeed);
 
-    // TopKV2 Workspace 计算流程
-    size_t usrSize = 0;
-
-    uint64_t alginFactor = topkV2DataInfo::AGLIN_FACTOR;
-    uint32_t modeType = topkTilingData.get_modeType();
-    int64_t lastDimTileNum = topkTileInfo.lastDimTileNum;
-    uint32_t unsortedDimParallel = topkTileInfo.unsortedDimParallel;
-
-    // 提取公共变量：索引类型大小（根据数据范围选择 int32 或 int64）
-    size_t indexTypeSize = isInInt32Range ? sizeof(int32_t) : sizeof(int64_t);
-
-    // 根据 modeType 计算 Workspace 大小
-    if (modeType == topkV2DataInfo::SINGLE_CORE_MODE) {
-        usrSize = lastDimTileNum * topkV2DataInfo::BIN_NUM * unsortedDimParallel * indexTypeSize;
-    } else if (modeType == topkV2DataInfo::MULT_CORE_OPTIM_MODE && isInInt32Range) {
-        uint32_t xDtypeSize = GetDataTypeSize(dataType);
-        uint32_t xDtypeSizeFactor = lastDimTileNum * unsortedDimParallel;
-        // 计算临时排序结果空间（对齐）
-        size_t tempSortResultNeedSize = Ops::Base::CeilAlign(
-            static_cast<uint64_t>(xDtypeSize * xDtypeSizeFactor * outLastAxisNum), alginFactor);
-        // 计算临时排序索引空间（对齐）
-        size_t tempSortIndexNeedSize = Ops::Base::CeilAlign(
-            static_cast<uint64_t>(sizeof(int32_t) * xDtypeSizeFactor * outLastAxisNum), alginFactor);
-        usrSize = tempSortResultNeedSize + tempSortIndexNeedSize;
-    } else {
-        size_t dataSetCumSumHistNeedSize = topkV2DataInfo::BIN_NUM * indexTypeSize * unsortedDimParallel;
-        size_t dataSetTileTopkNeedSize = Ops::Base::CeilAlign(
-            static_cast<uint64_t>(lastDimTileNum * indexTypeSize * unsortedDimParallel), alginFactor);
-        usrSize = dataSetCumSumHistNeedSize + dataSetTileTopkNeedSize * topkV2DataInfo::CONST_TWO;
-    }
-
+    size_t usrSize = GetTopKWorkspaceSize(topkTileInfo, topkTilingData.get_modeType(), isInInt32Range, outLastAxisNum,
+                                          dataType, useSmallSizeMergeSort);
     // sortWithIndex tiling&workspace计算流程，
-    if (needSortWithIndex(topkTilingData, *isSorted, dataType)) {
+    if (needSortWithIndex(topkTilingData, computeNowTileSizeInfo.isSort, dataType)) {
         OP_CHECK_IF(
             sortWithIndex::RadixSortTilingOfIdx(context, topkTilingData, maxCoreNum, &usrSize) != ge::GRAPH_SUCCESS,
             OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "RadixSortTilingOfIdx", "GRAPH_FAILED",
@@ -2082,7 +2206,6 @@ ge::graphStatus TilingPrepareForTopKV2(gert::TilingParseContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, platInfo);
     platform_ascendc::PlatformAscendC ascendPlatform(platInfo);
     tilingCompileInfo->coreNum = ascendPlatform.GetCoreNumAiv();
-    sysWorkSpaceSize = 0;
     OP_CHECK_IF(tilingCompileInfo->coreNum <= 0,
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum",
                                                       std::to_string(tilingCompileInfo->coreNum).c_str(),

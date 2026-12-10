@@ -116,16 +116,18 @@ struct TopKScalarSelectNetwork {
 template <uint32_t K, uint32_t Limit>
 constexpr TopKScalarSelectNetwork<K, Limit> MakeTopKScalarSelectNetwork()
 {
+    // Bitonic stages compare pairs: merge widths double and comparison strides halve.
+    constexpr uint32_t comparePairSize = 2U;
     TopKScalarSelectNetwork<K, Limit> result;
     int32_t slots[TOPK_DIRECT_WARP_SIZE] = {};
     for (uint32_t i = 0; i < TOPK_DIRECT_WARP_SIZE; ++i) {
         slots[i] = i < K ? static_cast<int32_t>(i) : -1;
     }
-    for (uint32_t size = 2; size <= Limit; size *= 2) {
-        for (uint32_t stride = size / 2; stride > 0; stride /= 2) {
-            for (uint32_t thread = 0; thread < TOPK_DIRECT_WARP_SIZE / 2U; ++thread) {
-                uint32_t a = 2 * thread - (thread & (stride - 1)), b = a + stride;
-                bool descending = size != TOPK_DIRECT_WARP_SIZE && (thread & (size / 2)) != 0;
+    for (uint32_t size = comparePairSize; size <= Limit; size *= comparePairSize) {
+        for (uint32_t stride = size / comparePairSize; stride > 0; stride /= comparePairSize) {
+            for (uint32_t thread = 0; thread < TOPK_DIRECT_WARP_SIZE / comparePairSize; ++thread) {
+                uint32_t a = comparePairSize * thread - (thread & (stride - 1)), b = a + stride;
+                bool descending = size != TOPK_DIRECT_WARP_SIZE && (thread & (size / comparePairSize)) != 0;
                 if (slots[a] >= 0 && slots[b] >= 0) {
                     result.steps[result.count++] = {static_cast<uint32_t>(slots[a]), static_cast<uint32_t>(slots[b]),
                                                     descending};

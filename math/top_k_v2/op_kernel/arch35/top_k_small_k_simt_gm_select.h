@@ -294,6 +294,38 @@ __simt_callee__ inline void StoreTopKSimtGmScalarCandidates(__gm__ const T* inpu
     }
 }
 
+template <typename T, bool Largest, bool Full, uint32_t COLS, uint32_t RANKS, uint32_t OUT>
+__simt_callee__ inline void BuildTopKSimtGmScalarCandidates(const TopKSimtGmKey<T> (&keys)[COLS],
+                                                            const TopKSimtGmKey<T> (&threshold)[RANKS], uint32_t ranks,
+                                                            uint32_t n, uint32_t k, bool bitonic,
+                                                            TopKSimtGmCandidate<T> (&items)[OUT])
+{
+#pragma unroll
+    for (uint32_t p = 0; p < OUT; ++p) {
+        items[p] = TopKSimtGmMakeCandidate<T>(0, UINT32_MAX);
+    }
+    if (Full && !bitonic) {
+#pragma unroll
+        for (uint32_t p = 0; p < OUT; ++p) {
+            items[p] = TopKSimtGmMakeCandidate<T>(TopKSimtGmNumericalKey<T>(keys[p]), p < n ? p : UINT32_MAX);
+        }
+    } else {
+        CollectTopKSimtGmScalarCandidates<T, Largest, COLS, OUT>(keys, threshold[ranks - 1U], n, k, bitonic, items);
+    }
+}
+
+template <typename T, bool Largest, bool StaticShape, bool Full, uint32_t Count>
+__simt_callee__ inline void SortTopKSimtGmScalarCandidates(TopKSimtGmCandidate<T> (&items)[Count], bool bitonic)
+{
+    if constexpr (StaticShape) {
+        TopKSimtGmSortCandidates<T, Count, TOPK_DIRECT_WARP_SIZE, Largest, true>(items);
+    } else if (bitonic) {
+        TopKSimtGmSortCandidates<T, Count, TOPK_DIRECT_WARP_SIZE, Largest>(items);
+    } else {
+        TopKSimtGmSortCandidates<T, Count, Count, Largest, false, !Full>(items);
+    }
+}
+
 // Independent scalar rows share rank selection and final sorting across static/dynamic N/K.
 template <typename T, typename I, bool Largest, uint32_t Width, bool Contiguous, bool Full = false, uint32_t N = 0U,
           uint32_t K = 0U, typename CountT = uint64_t>
@@ -322,26 +354,8 @@ __simt_vf__ __aicore__ LAUNCH_BOUND((TOPK_SCALAR_ROW_THREADS<Width, N>)) void To
         TopKSimtGmCandidate<T> items[candidateCapacity];
         LoadTopKSimtGmScalarThresholds<T, inputCapacity, selectionRankCount>(input, address, n, ranks, rankLargest,
                                                                              keys, threshold);
-#pragma unroll
-        for (uint32_t p = 0; p < candidateCapacity; ++p) {
-            items[p] = TopKSimtGmMakeCandidate<T>(0, UINT32_MAX);
-        }
-        if (Full && !bitonic) {
-#pragma unroll
-            for (uint32_t p = 0; p < candidateCapacity; ++p) {
-                items[p] = TopKSimtGmMakeCandidate<T>(TopKSimtGmNumericalKey<T>(keys[p]), p < n ? p : UINT32_MAX);
-            }
-        } else {
-            CollectTopKSimtGmScalarCandidates<T, Largest, inputCapacity, candidateCapacity>(keys, threshold[ranks - 1U],
-                                                                                            n, k, bitonic, items);
-        }
-        if constexpr (hasStaticShape) {
-            TopKSimtGmSortCandidates<T, candidateCapacity, TOPK_DIRECT_WARP_SIZE, Largest, true>(items);
-        } else if (bitonic) {
-            TopKSimtGmSortCandidates<T, candidateCapacity, TOPK_DIRECT_WARP_SIZE, Largest>(items);
-        } else {
-            TopKSimtGmSortCandidates<T, candidateCapacity, candidateCapacity, Largest, false, !Full>(items);
-        }
+        BuildTopKSimtGmScalarCandidates<T, Largest, Full>(keys, threshold, ranks, n, k, bitonic, items);
+        SortTopKSimtGmScalarCandidates<T, Largest, hasStaticShape, Full>(items, bitonic);
 
         StoreTopKSimtGmScalarCandidates<T, I, candidateCapacity>(input, output, indices, address, k, bitonic, items);
     }
@@ -450,6 +464,29 @@ __simt_callee__ inline void LoadTopKSimtGmThresholdKeys(__gm__ const T* rowInput
     high = ReduceTopKSimtGmKey<Key, true>(high);
 }
 
+template <typename T, uint32_t Chunks>
+__simt_callee__ inline TopKSimtGmKey<T> RefineTopKSimtGmThresholdBoundary(
+    const TopKSimtGmKey<T> (&keys)[Chunks == 0U ? 1U : Chunks], __gm__ const T* rowInput, uint64_t inner, uint32_t n,
+    uint32_t lane, uint32_t chunkCount, bool active, TopKSimtGmKey<T> mid, bool lower)
+{
+    using Key = TopKSimtGmKey<T>;
+    Key boundary = lower ? Key(0) : ~Key(0);
+#pragma unroll
+    for (uint32_t c = 0; c < chunkCount; ++c) {
+        Key key = TopKSimtGmThresholdKey<T, Chunks>(keys, c, lane, active ? n : 0, rowInput, inner);
+        if (c * TOPK_DIRECT_WARP_SIZE + lane < n) {
+            if (lower && key <= mid) {
+                boundary = key > boundary ? key : boundary;
+            }
+            if (!lower && key > mid) {
+                boundary = key < boundary ? key : boundary;
+            }
+        }
+    }
+    boundary = lower ? ReduceTopKSimtGmKey<Key, true>(boundary) : ReduceTopKSimtGmKey<Key, false>(boundary);
+    return boundary;
+}
+
 template <typename T, bool Largest, uint32_t Chunks>
 __simt_callee__ inline TopKSimtGmKey<T> SearchTopKSimtGmThresholdBoundary(
     const TopKSimtGmKey<T> (&keys)[Chunks == 0U ? 1U : Chunks], __gm__ const T* rowInput, uint64_t inner, uint32_t n,
@@ -470,20 +507,8 @@ __simt_callee__ inline TopKSimtGmKey<T> SearchTopKSimtGmThresholdBoundary(
         bool exact = count == (Largest ? n - k : k), lower = exact ? !Largest : count > kth;
         Key boundary = lower ? mid : mid + 1U;
         if (exact || count == previousCount) {
-            boundary = lower ? Key(0) : ~Key(0);
-#pragma unroll
-            for (uint32_t c = 0; c < chunkCount; ++c) {
-                Key key = TopKSimtGmThresholdKey<T, Chunks>(keys, c, lane, active ? n : 0, rowInput, inner);
-                if (c * TOPK_DIRECT_WARP_SIZE + lane < n) {
-                    if (lower && key <= mid) {
-                        boundary = key > boundary ? key : boundary;
-                    }
-                    if (!lower && key > mid) {
-                        boundary = key < boundary ? key : boundary;
-                    }
-                }
-            }
-            boundary = lower ? ReduceTopKSimtGmKey<Key, true>(boundary) : ReduceTopKSimtGmKey<Key, false>(boundary);
+            boundary = RefineTopKSimtGmThresholdBoundary<T, Chunks>(keys, rowInput, inner, n, lane, chunkCount, active,
+                                                                    mid, lower);
         }
         if (exact) {
             low = boundary;
@@ -549,6 +574,22 @@ __simt_callee__ inline void FinalizeTopKSimtGmThresholdSelection(__gm__ T* input
     }
 }
 
+template <typename T, bool Largest, uint32_t Chunks, bool UseSmallRank>
+__simt_callee__ inline void RefineTopKSimtGmSmallRankThreshold(
+    const TopKSimtGmKey<T> (&keys)[Chunks == 0U ? 1U : Chunks], uint64_t inner, uint32_t n, uint32_t k, bool active,
+    TopKSimtGmKey<T>& low, TopKSimtGmKey<T>& high)
+{
+    using Key = TopKSimtGmKey<T>;
+    constexpr bool FP32_RANK = Chunks == TOPK_DIRECT_FP32_RANK_CHUNKS && std::is_same_v<T, float> && !UseSmallRank;
+    if constexpr (FP32_RANK || (UseSmallRank && Chunks > 0U && Chunks <= TOPK_DIRECT_SMALL_RANK_CHUNKS)) {
+        if (k >= (FP32_RANK ? 1U : TOPK_DIRECT_SMALL_RANK_MIN_K) && k <= TOPK_DIRECT_SMALL_RANK_MAX_K &&
+            (FP32_RANK || inner == 1U) && active && low < high) {
+            low = TopKSimtGmSmallRankThreshold<Key, Chunks, Largest>(keys, n, k, Largest ? high : low);
+            high = low;
+        }
+    }
+}
+
 template <typename T, typename I, bool Largest, uint32_t Chunks, bool UseSmallRank = false, bool Contiguous = false>
 __simt_vf__ __aicore__ LAUNCH_BOUND(TOPK_DIRECT_THREADS) void TopKThresholdSimtGm(__gm__ T* input, __gm__ T* output,
                                                                                   __gm__ I* indices, uint64_t begin,
@@ -577,14 +618,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(TOPK_DIRECT_THREADS) void TopKThresholdSimtG
             low = Largest ? low : high;
             high = low;
         }
-        constexpr bool FP32_RANK = Chunks == TOPK_DIRECT_FP32_RANK_CHUNKS && std::is_same_v<T, float> && !UseSmallRank;
-        if constexpr (FP32_RANK || (UseSmallRank && Chunks > 0U && Chunks <= TOPK_DIRECT_SMALL_RANK_CHUNKS)) {
-            if (k >= (FP32_RANK ? 1U : TOPK_DIRECT_SMALL_RANK_MIN_K) && k <= TOPK_DIRECT_SMALL_RANK_MAX_K &&
-                (FP32_RANK || inner == 1U) && active && low < high) {
-                low = TopKSimtGmSmallRankThreshold<Key, Chunks, Largest>(keys, n, k, Largest ? high : low);
-                high = low;
-            }
-        }
+        RefineTopKSimtGmSmallRankThreshold<T, Largest, Chunks, UseSmallRank>(keys, inner, n, k, active, low, high);
         low = SearchTopKSimtGmThresholdBoundary<T, Largest, Chunks>(keys, input + src, inner, n, k, lane, chunkCount,
                                                                     active, kth, low, high);
         uint32_t selectedIndex = CollectTopKSimtGmThresholdCandidates<T, Largest, Chunks>(
@@ -620,6 +654,20 @@ __aicore__ inline void LaunchTopKThresholdSimtGm(const TopKSimtGmLaunch& call)
         call, dim3(TOPK_DIRECT_WARP_SIZE, TOPK_DIRECT_THREADS / TOPK_DIRECT_WARP_SIZE), call.n, call.k);
 }
 
+template <typename Key, bool Largest, uint32_t Width>
+__simt_callee__ inline void GroupTopKSimtGmWarpBoundary(Key original, uint32_t base, bool valid, uint32_t& index)
+{
+    Key key = asc_shfl(original, base + (valid ? index : 0U), TOPK_DIRECT_WARP_SIZE);
+    Key boundary = valid ? key : (Largest ? ~Key(0) : Key(0));
+#pragma unroll
+    for (uint32_t shift = Width / 2U; shift > 0U; shift /= 2U) {
+        Key peer = asc_shfl_xor(boundary, shift, TOPK_DIRECT_WARP_SIZE);
+        boundary = (Largest ? peer < boundary : peer > boundary) ? peer : boundary;
+    }
+    uint32_t group = valid ? index + (key == boundary ? Width : 0U) : UINT32_MAX;
+    BitonicSmallPackedBitonicNetwork<uint32_t, uint32_t, true, Width, 0>(group, index, false);
+}
+
 // Warp rows cache raw inputs; partial and full selection share group/finalize/writeback.
 template <typename T, typename I, bool Largest, uint32_t Width, bool Contiguous, bool Full>
 __simt_vf__ __aicore__ LAUNCH_BOUND(TOPK_DIRECT_THREADS) void TopKSimtGmWarpRows(__gm__ T* input, __gm__ T* output,
@@ -647,15 +695,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(TOPK_DIRECT_THREADS) void TopKSimtGmWarpRows
         }
         index = valid ? index : UINT32_MAX;
         if (bitonic) {
-            Key key = asc_shfl(original, base + (valid ? index : 0U), TOPK_DIRECT_WARP_SIZE);
-            Key boundary = valid ? key : (Largest ? ~Key(0) : Key(0));
-#pragma unroll
-            for (uint32_t shift = Width / 2U; shift > 0U; shift /= 2U) {
-                Key peer = asc_shfl_xor(boundary, shift, TOPK_DIRECT_WARP_SIZE);
-                boundary = (Largest ? peer < boundary : peer > boundary) ? peer : boundary;
-            }
-            uint32_t group = valid ? index + (key == boundary ? Width : 0U) : UINT32_MAX;
-            BitonicSmallPackedBitonicNetwork<uint32_t, uint32_t, true, Width, 0>(group, index, false);
+            GroupTopKSimtGmWarpBoundary<Key, Largest, Width>(original, base, valid, index);
         }
         if (Full || bitonic) {
             Key key = TopKSimtGmNumericalKey<T>(asc_shfl(original, base + (valid ? index : 0U), TOPK_DIRECT_WARP_SIZE));
