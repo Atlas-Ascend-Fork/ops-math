@@ -181,16 +181,19 @@ ge::graphStatus CheckInputShapes(const gert::InferShapeContext* context, const I
     OP_CHECK_IF(
         CheckRankInRange(context, *shapes.values, MIN_VALUES_RANK, MAX_VALUES_RANK, "values") != ge::GRAPH_SUCCESS,
         OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "values", Ops::Base::ToString(*shapes.values),
-                                              "the rank of values is invalid"),
+                                              "values rank must be in [" + std::to_string(MIN_VALUES_RANK) + ", " +
+                                                  std::to_string(MAX_VALUES_RANK) + "]"),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(CheckSizeShape(context, *shapes.size) != ge::GRAPH_SUCCESS,
                 OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "size", Ops::Base::ToString(*shapes.size),
-                                                      "the shape of size is invalid"),
+                                                      "size must be 1D with shape [1]"),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         CheckWeightsShape(context, *shapes.values, *shapes.weights) != ge::GRAPH_SUCCESS,
         OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "weights", Ops::Base::ToString(*shapes.weights),
-                                              "the shape of weights is invalid"),
+                                              "weights rank must be in [" + std::to_string(MIN_WEIGHTS_RANK) + ", " +
+                                                  std::to_string(MAX_WEIGHTS_RANK) +
+                                                  "]; non-empty weights must have the same element count as values"),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }

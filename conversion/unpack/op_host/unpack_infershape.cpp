@@ -34,8 +34,13 @@ static graphStatus InferShapeForUnpack(gert::InferShapeContext* context)
                                               "the number of output tensors must be greater than 0");
         return GRAPH_FAILED;
     }
-    if (!context->GetOutputShape(*num - 1) || context->GetOutputShape(*num)) {
-        OP_LOGE(context->GetNodeName(), "Failed to get num value.");
+    auto* lastOutputShape = context->GetOutputShape(*num - 1);
+    auto* extraOutputShape = context->GetOutputShape(*num);
+    if (!lastOutputShape || extraOutputShape) {
+        OP_LOGE(context->GetNodeName(),
+                "Invalid output shape descriptors for num=%lld: output[num-1] present=%d, "
+                "output[num] present=%d; expected present=1, present=0.",
+                static_cast<long long>(*num), lastOutputShape != nullptr, extraOutputShape != nullptr);
         return GRAPH_FAILED;
     }
 

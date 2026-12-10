@@ -27,9 +27,10 @@ graphStatus Tiling4Split(TilingContext* context)
 
     uint32_t maxCoreNum = compile_info->maxCoreNum;
     uint32_t ubSizePlatform = compile_info->ubSizePlatform;
-    OP_CHECK_IF(ubSizePlatform <= 0,
-                OP_LOGE(context->GetNodeName(), "Failed to get ubSize, ubSize must be greater than 0."),
-                return GRAPH_FAILED);
+    OP_CHECK_IF(
+        ubSizePlatform <= 0,
+        OP_LOGE(context->GetNodeName(), "Failed to get ubSize, current ubSize=%u, expected > 0 bytes.", ubSizePlatform),
+        return GRAPH_FAILED);
     int32_t isSameLen = 1;
     OP_CHECK_IF(SplitVTilingAscendC(context, maxCoreNum, ubSizePlatform, isSameLen) != ge::GRAPH_SUCCESS,
                 OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "AscendC split tiling function call failed"),
@@ -47,12 +48,16 @@ graphStatus TilingPrepare4Split(TilingParseContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compile_info->maxCoreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF((compile_info->maxCoreNum <= 0), OP_LOGE(context->GetNodeName(), "The core num is invalid."),
+    OP_CHECK_IF((compile_info->maxCoreNum <= 0),
+                OP_LOGE(context->GetNodeName(), "The core num is invalid: maxCoreNum=%lld, expected > 0.",
+                        static_cast<long long>(compile_info->maxCoreNum)),
                 return ge::GRAPH_FAILED);
     uint64_t ubSize;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     compile_info->ubSizePlatform = static_cast<uint32_t>(ubSize);
-    OP_CHECK_IF((compile_info->ubSizePlatform <= 0), OP_LOGE(context->GetNodeName(), "The ubSize is invalid."),
+    OP_CHECK_IF((compile_info->ubSizePlatform <= 0),
+                OP_LOGE(context->GetNodeName(), "The ubSize is invalid: ubSize=%llu, expected > 0.",
+                        static_cast<unsigned long long>(compile_info->ubSizePlatform)),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }

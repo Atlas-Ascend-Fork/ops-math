@@ -1517,8 +1517,8 @@ void CumsumAscendcTilingImpl::PrintTilingData()
 
     OP_LOGI(context_->GetNodeName(),
             "tilingData is addFactorRepeatTimesMain:%d, addFactorRepeatTimesTail:%d, coreGroupCount:%d, \
-        coreGroupCoreNum:%d, sklanskyItersCount:%d, addFactorBufferSize:%d, addDataBufferSize:%d, \
-        addFactorOffsetBufferSize:%d",
+        coreGroupCoreNum:%d, sklanskyItersCount:%d, addFactorBufferSize:%d bytes, addDataBufferSize:%d bytes, \
+        addFactorOffsetBufferSize:%d bytes",
             td_.outerTd.addFactorRepeatTimesMain, td_.outerTd.addFactorRepeatTimesTail, td_.outerTd.coreGroupCount,
             td_.outerTd.coreGroupCoreNum, td_.outerTd.sklanskyItersCount, td_.outerTd.addFactorBufferSize,
             td_.outerTd.addDataBufferSize, td_.outerTd.addFactorOffsetBufferSize);
@@ -1566,7 +1566,7 @@ void CumsumAscendcTilingImpl::PrintUbPara()
 void CumsumAscendcTilingImpl::PrintSklanskyItersTiling()
 {
     for (int32_t i = 0; i < SS_ITER_MAX; i++) {
-        OP_LOGI(
+        OP_LOGD(
             context_->GetNodeName(),
             "tilingData is iterGroupCount:%d, iterGroupAddCount:%d, iterGroupAddOffset:%d, iterGroupStartOffset:%d, \
             iterGroupCoreNum:%d",

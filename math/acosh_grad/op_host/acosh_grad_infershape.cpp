@@ -68,9 +68,12 @@ static ge::graphStatus InferShape4AcoshGrad(gert::InferShapeContext* context)
         const auto yDim = yDims[i];
         const auto dyDim = dyDims[i];
         // The legacy callback validates compatibility only in its dynamic-dimension branch.
-        OP_CHECK_IF(hasUnknownDim && yDim != dyDim && yDim != 1 && dyDim != 1 && yDim != -1 && dyDim != -1,
-                    OP_LOGE(context->GetNodeName(), "Input dimensions do not match the legacy broadcast rule"),
-                    return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            hasUnknownDim && yDim != dyDim && yDim != 1 && dyDim != 1 && yDim != -1 && dyDim != -1,
+            OP_LOGE(context->GetNodeName(),
+                    "Input dimensions do not match the legacy broadcast rule at dimension[%zu]: yDim=%lld, dyDim=%lld.",
+                    i, static_cast<long long>(yDim), static_cast<long long>(dyDim)),
+            return ge::GRAPH_FAILED);
         int64_t outputDim;
         if (hasUnknownDim && (yDim == -1 || dyDim == -1)) {
             const auto knownDim = yDim == -1 ? dyDim : yDim;

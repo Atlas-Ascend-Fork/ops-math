@@ -385,7 +385,7 @@ static bool ResolveGradForm(const MatchResult& matchResult, const std::vector<Su
         gradY = !gradX;
         return true;
     }
-    OP_LOGE(kPassName.c_str(), "Matched select node num %zu is unexpected.", selectNodes.size());
+    OP_LOGE(kPassName.c_str(), "Matched select node num %zu is unexpected, expected 1 or 2.", selectNodes.size());
     return false;
 }
 

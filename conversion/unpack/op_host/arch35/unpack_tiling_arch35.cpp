@@ -28,12 +28,16 @@ graphStatus TilingPrepareForUnpack(gert::TilingParseContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compile_info->maxCoreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF((compile_info->maxCoreNum <= 0), OP_LOGE(context->GetNodeName(), "The core num is invalid."),
+    OP_CHECK_IF((compile_info->maxCoreNum <= 0),
+                OP_LOGE(context->GetNodeName(), "The core num is invalid: maxCoreNum=%lld, expected > 0.",
+                        static_cast<long long>(compile_info->maxCoreNum)),
                 return ge::GRAPH_FAILED);
     uint64_t ubSize;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     compile_info->ubSizePlatform = static_cast<uint32_t>(ubSize);
-    OP_CHECK_IF((compile_info->ubSizePlatform <= 0), OP_LOGE(context->GetNodeName(), "The ubSize is invalid."),
+    OP_CHECK_IF((compile_info->ubSizePlatform <= 0),
+                OP_LOGE(context->GetNodeName(), "The ubSize is invalid: ubSize=%llu, expected > 0.",
+                        static_cast<unsigned long long>(compile_info->ubSizePlatform)),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -92,9 +96,11 @@ ge::graphStatus UnpackTiling::InitParamsSameLen(int32_t maxCoreNum, uint32_t ubS
     OP_CHECK_NULL_WITH_CONTEXT(context_, xInputDesc);
     ge::DataType xDtype = xInputDesc->GetDataType();
     xDtypeSize_ = ge::GetSizeByDataType(xDtype);
+    const std::string dtypeSizeReason = "dtype size must be greater than 0 bytes; actual size=" +
+                                        std::to_string(xDtypeSize_) + " bytes";
     OP_CHECK_IF(xDtypeSize_ <= 0,
                 OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context_->GetNodeName(), "x", Ops::Base::ToString(xDtype).c_str(),
-                                                      "The dtype size of x must be greater than 0."),
+                                                      dtypeSizeReason.c_str()),
                 return ge::GRAPH_FAILED);
 
     if (GetInputParamsSameLen() != ge::GRAPH_SUCCESS) {
@@ -112,9 +118,10 @@ ge::graphStatus TilingForUnpack(gert::TilingContext* context)
     OP_LOGD(context->GetNodeName(), "DSL/TIK Tiling4Unpack is Null! Running AscendC tiling!");
     uint32_t maxCoreNum = compile_info->maxCoreNum;
     uint32_t ubSizePlatform = compile_info->ubSizePlatform;
-    OP_CHECK_IF(ubSizePlatform <= 0U,
-                OP_LOGE(context->GetNodeName(), "Failed to get ubSize, ubSize must be greater than 0."),
-                return GRAPH_FAILED);
+    OP_CHECK_IF(
+        ubSizePlatform <= 0U,
+        OP_LOGE(context->GetNodeName(), "Failed to get ubSize, ubSize=%u, must be greater than 0.", ubSizePlatform),
+        return GRAPH_FAILED);
 
     if (tilingUnpack.DoSplitTiling(maxCoreNum, ubSizePlatform) != ge::GRAPH_SUCCESS) {
         return ge::GRAPH_FAILED;

@@ -318,7 +318,11 @@ ge::graphStatus ResolveCounts(gert::TilingContext* context, const InputShapes& s
 ge::graphStatus ResolveOutputExtent(const gert::TilingContext* context, const InputShapes& shapes, ProblemSize& problem)
 {
     OP_CHECK_IF(problem.numBins != 0 && problem.numRows > std::numeric_limits<int64_t>::max() / problem.numBins,
-                OP_LOGE(context->GetNodeName(), "The output element count overflows int64."), return ge::GRAPH_FAILED);
+                OP_LOGE(context->GetNodeName(),
+                        "The output element count (numRows=%lld, numBins=%lld) overflows int64 (max=%lld).",
+                        static_cast<long long>(problem.numRows), static_cast<long long>(problem.numBins),
+                        static_cast<long long>(std::numeric_limits<int64_t>::max())),
+                return ge::GRAPH_FAILED);
     problem.outputElements = problem.numRows * problem.numBins;
     OP_CHECK_IF(static_cast<uint64_t>(problem.outputElements) >
                     static_cast<uint64_t>(std::numeric_limits<size_t>::max() / OUTPUT_ELEMENT_BYTES),
@@ -347,14 +351,19 @@ ge::graphStatus ResolvePlatformBudget(gert::TilingContext* context, PlatformBudg
     const auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     budget.maxCoreNum = static_cast<int64_t>(ascendcPlatform.GetCoreNumAiv());
     OP_CHECK_IF(budget.maxCoreNum <= 0,
-                OP_LOGE(context->GetNodeName(), "The AIV core number must be greater than zero."),
+                OP_LOGE(context->GetNodeName(), "The AIV core number %lld must be greater than zero.",
+                        static_cast<long long>(budget.maxCoreNum)),
                 return ge::GRAPH_FAILED);
 
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    OP_CHECK_IF(ubSize <= static_cast<uint64_t>(DCACHE_SIZE + STATIC_UB_ESTIMATE),
-                OP_LOGE(context->GetNodeName(), "UB size %lu is too small for the SIMT DCache reservation.", ubSize),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        ubSize <= static_cast<uint64_t>(DCACHE_SIZE + STATIC_UB_ESTIMATE),
+        OP_LOGE(context->GetNodeName(),
+                "UB size %llu bytes is too small; at least %llu bytes are required for the SIMT DCache reservation.",
+                static_cast<unsigned long long>(ubSize),
+                static_cast<unsigned long long>(DCACHE_SIZE + STATIC_UB_ESTIMATE)),
+        return ge::GRAPH_FAILED);
     // Everything the SIMT DCache does not claim is the dynamic UB budget TPipe allocates the private
     // histogram from, so the privatisation decision and SetDynUBufSize must use the same number.
     budget.localMemorySize = ubSize - DCACHE_SIZE - STATIC_UB_ESTIMATE;
@@ -425,15 +434,27 @@ ge::graphStatus ResolveUserWorkspaceSize(const gert::TilingContext* context, con
                                                NsRaggedBinCount::PRECISE_VALUE_PARTIAL_BYTES;
     constexpr uint64_t maxValue = std::numeric_limits<uint64_t>::max();
     OP_CHECK_IF(outputElements != 0U && coreNum > maxValue / outputElements,
-                OP_LOGE(context->GetNodeName(), "The precise VALUE workspace entry count overflows uint64."),
+                OP_LOGE(context->GetNodeName(),
+                        "Precise VALUE workspace entry count overflows uint64: coreNum=%llu, "
+                        "outputElements=%llu, max=%llu.",
+                        static_cast<unsigned long long>(coreNum), static_cast<unsigned long long>(outputElements),
+                        static_cast<unsigned long long>(maxValue)),
                 return ge::GRAPH_FAILED);
     uint64_t entryCount = coreNum * outputElements;
     OP_CHECK_IF(entryCount > maxValue / partitions,
-                OP_LOGE(context->GetNodeName(), "The precise VALUE workspace partition count overflows uint64."),
+                OP_LOGE(context->GetNodeName(),
+                        "Precise VALUE workspace partition count overflows uint64: entryCount=%llu, "
+                        "partitions=%llu, max=%llu.",
+                        static_cast<unsigned long long>(entryCount), static_cast<unsigned long long>(partitions),
+                        static_cast<unsigned long long>(maxValue)),
                 return ge::GRAPH_FAILED);
     entryCount *= partitions;
     OP_CHECK_IF(entryCount > (maxValue - userWorkspaceSize) / slotBytes,
-                OP_LOGE(context->GetNodeName(), "The precise VALUE workspace byte count overflows uint64."),
+                OP_LOGE(context->GetNodeName(),
+                        "Precise VALUE workspace byte count overflows uint64: entryCount=%llu, slotBytes=%llu, "
+                        "userWorkspaceSize=%llu, max=%llu.",
+                        static_cast<unsigned long long>(entryCount), static_cast<unsigned long long>(slotBytes),
+                        static_cast<unsigned long long>(userWorkspaceSize), static_cast<unsigned long long>(maxValue)),
                 return ge::GRAPH_FAILED);
     userWorkspaceSize += entryCount * slotBytes;
     return ge::GRAPH_SUCCESS;
@@ -446,7 +467,8 @@ ge::graphStatus ResolveSchedule(gert::TilingContext* context, const ProblemSize&
     const int64_t workload = std::max({problem.numSplits, problem.numValues, problem.outputElements});
     schedule.coreNum = GetRequiredCoreNum(workload, budget.maxCoreNum);
     OP_CHECK_IF(schedule.coreNum < MIN_CORE_NUM || schedule.coreNum > budget.maxCoreNum,
-                OP_LOGE(context->GetNodeName(), "The required AIV core number %ld is invalid.", schedule.coreNum),
+                OP_LOGE(context->GetNodeName(), "The required AIV core number %ld is invalid; expected [%ld, %ld].",
+                        schedule.coreNum, static_cast<int64_t>(MIN_CORE_NUM), budget.maxCoreNum),
                 return ge::GRAPH_FAILED);
 
     const bool lacksRowParallelism = problem.numRows < valueCoreNum;
@@ -489,7 +511,11 @@ ge::graphStatus ResolveSchedule(gert::TilingContext* context, const ProblemSize&
                                                                                  schedule.coreNum) &&
                                      NsRaggedBinCount::UseDeterministicHistogram(problem.outputElements);
     OP_CHECK_IF(useIntegerHistogram && budget.localMemorySize < NsRaggedBinCount::DETERMINISTIC_ZERO_BUFFER_BYTES,
-                OP_LOGE(context->GetNodeName(), "UB is too small for deterministic histogram initialization."),
+                OP_LOGE(context->GetNodeName(),
+                        "UB size %llu bytes is too small for deterministic histogram initialization; at least %llu "
+                        "bytes are required.",
+                        static_cast<unsigned long long>(budget.localMemorySize),
+                        static_cast<unsigned long long>(NsRaggedBinCount::DETERMINISTIC_ZERO_BUFFER_BYTES)),
                 return ge::GRAPH_FAILED);
     schedule.schMode = (schedule.mappingMode << RBC_MAPPING_MODE_SHIFT) |
                        (static_cast<uint32_t>(schedule.binaryOutput) << RBC_BINARY_OUTPUT_SHIFT) |
@@ -518,8 +544,9 @@ ge::graphStatus PublishTiling(gert::TilingContext* context, const ProblemSize& p
     context->SetScheduleMode(SCHEDULE_MODE_SYNC_ALL);
 
     OP_CHECK_IF(budget.localMemorySize > std::numeric_limits<uint32_t>::max(),
-                OP_LOGE(context->GetNodeName(), "The local memory size %lu exceeds the Host API range.",
-                        budget.localMemorySize),
+                OP_LOGE(context->GetNodeName(),
+                        "The local memory size %llu bytes exceeds the Host API range (uint32_t max=%u bytes).",
+                        static_cast<unsigned long long>(budget.localMemorySize), std::numeric_limits<uint32_t>::max()),
                 return ge::GRAPH_FAILED);
     const auto localMemoryResult = context->SetDynUBufSize(static_cast<uint32_t>(budget.localMemorySize));
     OP_CHECK_IF(localMemoryResult != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "SetDynUBufSize failed."),
@@ -530,11 +557,14 @@ ge::graphStatus PublishTiling(gert::TilingContext* context, const ProblemSize& p
     uint64_t userWorkspaceSize = 0U;
     OP_CHECK_IF(ResolveUserWorkspaceSize(context, problem, schedule, userWorkspaceSize) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context->GetNodeName(), "Failed to resolve the user workspace size."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        userWorkspaceSize > static_cast<uint64_t>(std::numeric_limits<size_t>::max()) ||
-            budget.systemWorkspaceSize > static_cast<uint64_t>(std::numeric_limits<size_t>::max()) - userWorkspaceSize,
-        OP_LOGE(context->GetNodeName(), "The system and user workspace size addition overflows size_t."),
-        return ge::GRAPH_FAILED);
+    const uint64_t sizeTMax = static_cast<uint64_t>(std::numeric_limits<size_t>::max());
+    OP_CHECK_IF(userWorkspaceSize > sizeTMax || budget.systemWorkspaceSize > sizeTMax - userWorkspaceSize,
+                OP_LOGE(context->GetNodeName(),
+                        "System and user workspace size addition overflows size_t: systemWorkspaceSize=%llu bytes, "
+                        "userWorkspaceSize=%llu bytes, size_t max=%llu bytes.",
+                        static_cast<unsigned long long>(budget.systemWorkspaceSize),
+                        static_cast<unsigned long long>(userWorkspaceSize), static_cast<unsigned long long>(sizeTMax)),
+                return ge::GRAPH_FAILED);
     workspaceSizes[0] = static_cast<size_t>(budget.systemWorkspaceSize + userWorkspaceSize);
     return ge::GRAPH_SUCCESS;
 }

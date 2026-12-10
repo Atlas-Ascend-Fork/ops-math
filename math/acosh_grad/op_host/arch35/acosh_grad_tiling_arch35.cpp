@@ -54,10 +54,10 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t* u
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     *coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(
-        *coreNum <= 0,
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum", "0", "coreNum must be positive"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*coreNum <= 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum", std::to_string(*coreNum),
+                                                      "coreNum must be positive"),
+                return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, *ubSize);
     OP_CHECK_IF(*ubSize == 0,
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ubSize", "0", "ubSize must not be 0"),
@@ -83,15 +83,26 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t* 
     const auto& yStorageShape = inputY->GetStorageShape();
     const auto& dyStorageShape = inputDy->GetStorageShape();
     const auto& zStorageShape = outZ->GetStorageShape();
-    for (const auto* shape : {&yStorageShape, &dyStorageShape, &zStorageShape}) {
-        for (size_t i = 0; i < shape->GetDimNum(); ++i) {
-            OP_CHECK_IF(shape->GetDim(i) < 0,
-                        OP_LOGE(context->GetNodeName(), "Tiling requires concrete runtime dimensions"),
-                        return ge::GRAPH_FAILED);
+    const gert::Shape* shapes[] = {&yStorageShape, &dyStorageShape, &zStorageShape};
+    const char* shapeNames[] = {"y", "dy", "z"};
+    for (size_t shapeIndex = 0; shapeIndex < 3; ++shapeIndex) {
+        for (size_t i = 0; i < shapes[shapeIndex]->GetDimNum(); ++i) {
+            const int64_t dim = shapes[shapeIndex]->GetDim(i);
+            OP_CHECK_IF(
+                dim < 0,
+                OP_LOGE(context->GetNodeName(), "Tiling requires concrete runtime dimensions: %s dimension[%zu]=%lld.",
+                        shapeNames[shapeIndex], i, static_cast<long long>(dim)),
+                return ge::GRAPH_FAILED);
         }
     }
-    OP_CHECK_IF(inputShapeY.GetShapeSize() < 0 || inputShapeDy.GetShapeSize() < 0 || outShapeZ.GetShapeSize() < 0,
-                OP_LOGE(context->GetNodeName(), "Shape element count exceeds int64 range"), return ge::GRAPH_FAILED);
+    const int64_t yElementCount = inputShapeY.GetShapeSize();
+    const int64_t dyElementCount = inputShapeDy.GetShapeSize();
+    const int64_t zElementCount = outShapeZ.GetShapeSize();
+    OP_CHECK_IF(yElementCount < 0 || dyElementCount < 0 || zElementCount < 0,
+                OP_LOGE(context->GetNodeName(), "Shape element count exceeds int64 range: y=%lld, dy=%lld, z=%lld.",
+                        static_cast<long long>(yElementCount), static_cast<long long>(dyElementCount),
+                        static_cast<long long>(zElementCount)),
+                return ge::GRAPH_FAILED);
     bool outputMatchesY = yStorageShape.GetDimNum() == zStorageShape.GetDimNum();
     for (size_t i = 0; outputMatchesY && i < yStorageShape.GetDimNum(); ++i) {
         outputMatchesY = yStorageShape.GetDim(i) == zStorageShape.GetDim(i);
@@ -146,6 +157,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 static ge::graphStatus AcoshGradTilingFunc(gert::TilingContext* context)
 {
     if (context == nullptr) {
+        OP_LOGE("AcoshGrad", "AcoshGradTilingFunc: context is null");
         return ge::GRAPH_FAILED;
     }
     OP_LOGD(context->GetNodeName(), "Begin the tiling process for Arch35 architecture");
@@ -176,8 +188,8 @@ static ge::graphStatus AcoshGradTilingFunc(gert::TilingContext* context)
 
     int64_t ubBlockSize = Ops::Base::GetUbBlockSize(context);
     OP_CHECK_IF(ubBlockSize <= 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ubBlockSize", "0",
-                                                      "ubBlockSize must be positive"),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ubBlockSize",
+                                                      std::to_string(ubBlockSize), "ubBlockSize must be positive"),
                 return ge::GRAPH_FAILED);
     tiling->totalNum = totalIdx;
     tiling->blockFactor = CeilAlign(CeilDiv(totalIdx, coreNum), ubBlockSize);
