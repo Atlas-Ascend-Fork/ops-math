@@ -23,7 +23,7 @@
 namespace NsCumulativeLogsumexp {
 using namespace AscendC;
 
-constexpr uint32_t THREAD_NUM = 512;
+constexpr uint32_t THREAD_NUM = CUMULATIVE_LOGSUMEXP_THREADS;
 
 template <typename T>
 __simt_callee__ __aicore__ inline float LoadAsFloat(__gm__ T* input, int64_t offset)
@@ -111,6 +111,106 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void CumulativeLogsumexpK
     }
 }
 
+// Each lane scans a contiguous slice. Merge slice summaries before emitting
+// the per-element prefix, so the full axis is distributed across the block.
+struct SliceSum {
+    float maximum;
+    float remainder;
+};
+
+__simt_callee__ __aicore__ inline SliceSum MergeSlices(SliceSum a, SliceSum b)
+{
+    if (a.maximum != a.maximum || b.maximum != b.maximum) {
+        return {a.maximum + b.maximum, 0.0f};
+    }
+    if (a.maximum < b.maximum) {
+        SliceSum tmp = a;
+        a = b;
+        b = tmp;
+    }
+    if (isinf(a.maximum)) {
+        return a;
+    }
+    float scale = expf(b.maximum - a.maximum);
+    return {a.maximum, a.remainder + (scale + scale * b.remainder)};
+}
+
+__simt_callee__ __aicore__ inline SliceSum WarpPrefix(SliceSum value, uint32_t lane)
+{
+    for (uint32_t offset = 1; offset < 32; offset *= 2) {
+        SliceSum prev{asc_shfl_up(value.maximum, offset), asc_shfl_up(value.remainder, offset)};
+        if (lane >= offset) {
+            value = MergeSlices(prev, value);
+        }
+    }
+    return value;
+}
+
+template <typename T, bool warpPerRow>
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SliceKernel(__gm__ T* x, __gm__ T* y, uint32_t rows,
+                                                                        uint32_t axisNum, uint32_t innerNum,
+                                                                        bool exclusive, bool reverse,
+                                                                        __ubuf__ float* scratch)
+{
+    uint32_t thread = threadIdx.x;
+    uint32_t lane = thread % 32;
+    uint32_t warp = thread / 32;
+    constexpr uint32_t warps = THREAD_NUM / 32;
+    const float empty = -__builtin_inff();
+    constexpr uint32_t scanThreads = warpPerRow ? 32 : THREAD_NUM;
+    uint32_t width = (axisNum + scanThreads - 1) / scanThreads;
+    uint32_t begin = (warpPerRow ? lane : thread) * width;
+    uint32_t end = begin + width < axisNum ? begin + width : axisNum;
+    uint32_t firstRow = warpPerRow ? blockIdx.x * warps + warp : blockIdx.x;
+    uint32_t rowStride = warpPerRow ? gridDim.x * warps : gridDim.x;
+    for (uint32_t row = firstRow; row < rows; row += rowStride) {
+        uint32_t base = row / innerNum * axisNum * innerNum + row % innerNum;
+        LogSumExpState local{empty, 0.0f, 0.0f};
+        for (uint32_t j = begin; j < end; ++j) {
+            uint32_t offset = base + (reverse ? axisNum - 1 - j : j) * innerNum;
+            Accumulate(local, LoadAsFloat<T>(x, offset));
+        }
+        SliceSum sum = WarpPrefix({local.maximum, local.remainder}, lane);
+        if constexpr (!warpPerRow) {
+            if (lane == 31) {
+                scratch[warp] = sum.maximum;
+                scratch[warps + warp] = sum.remainder;
+            }
+            asc_syncthreads();
+            if (warp == 0) {
+                SliceSum warpSum{empty, 0.0f};
+                if (lane < warps) {
+                    warpSum = {scratch[lane], scratch[warps + lane]};
+                }
+                warpSum = WarpPrefix(warpSum, lane);
+                if (lane < warps) {
+                    scratch[lane] = warpSum.maximum;
+                    scratch[warps + lane] = warpSum.remainder;
+                }
+            }
+            asc_syncthreads();
+        }
+        SliceSum prefix{asc_shfl_up(sum.maximum, 1U), asc_shfl_up(sum.remainder, 1U)};
+        if (lane == 0) {
+            prefix = {empty, 0.0f};
+        }
+        if constexpr (!warpPerRow) {
+            if (warp > 0) {
+                prefix = MergeSlices({scratch[warp - 1], scratch[warps + warp - 1]}, prefix);
+            }
+            asc_syncthreads();
+        }
+        LogSumExpState state{prefix.maximum, prefix.remainder, 0.0f};
+        float acc = prefix.maximum + log1pf(prefix.remainder);
+        for (uint32_t j = begin; j < end; ++j) {
+            uint32_t offset = base + (reverse ? axisNum - 1 - j : j) * innerNum;
+            float previous = acc;
+            acc = Accumulate(state, LoadAsFloat<T>(x, offset));
+            StoreFromFloat<T>(y, offset, exclusive ? previous : acc);
+        }
+    }
+}
+
 class CumulativeLogsumexpSimt {
 public:
     template <typename T>
@@ -118,6 +218,22 @@ public:
     {
         __gm__ T* xGm = (__gm__ T*)x;
         __gm__ T* yGm = (__gm__ T*)y;
+        if (tiling->scanMode == CUMULATIVE_LOGSUMEXP_WARP_SCAN) {
+            asc_vf_call<SliceKernel<T, true>>(
+                dim3(THREAD_NUM), xGm, yGm, static_cast<uint32_t>(tiling->outerNum * tiling->innerNum),
+                static_cast<uint32_t>(tiling->axisNum), static_cast<uint32_t>(tiling->innerNum), tiling->exclusive != 0,
+                tiling->reverse != 0, (__ubuf__ float*)nullptr);
+            return;
+        }
+        if (tiling->scanMode == CUMULATIVE_LOGSUMEXP_BLOCK_SCAN) {
+            LocalMemAllocator<Hardware::UB> allocator;
+            auto scratch = allocator.Alloc<float>(CUMULATIVE_LOGSUMEXP_SCRATCH_FLOATS);
+            asc_vf_call<SliceKernel<T, false>>(
+                dim3(THREAD_NUM), xGm, yGm, static_cast<uint32_t>(tiling->outerNum * tiling->innerNum),
+                static_cast<uint32_t>(tiling->axisNum), static_cast<uint32_t>(tiling->innerNum), tiling->exclusive != 0,
+                tiling->reverse != 0, (__ubuf__ float*)scratch.GetPhyAddr());
+            return;
+        }
         Simt::VF_CALL<CumulativeLogsumexpKernel<T>>(Simt::Dim3(THREAD_NUM), xGm, yGm, tiling->totalNum,
                                                     tiling->outerNum, tiling->axisNum, tiling->innerNum,
                                                     tiling->exclusive, tiling->reverse);
