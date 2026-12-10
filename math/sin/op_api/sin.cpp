@@ -1,7 +1,7 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License")
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
@@ -35,8 +35,8 @@ inline static const aclTensor* SinAiCore(const aclTensor* self, aclTensor* sinOu
     // 使用框架宏ADD_TO_LAUNCHER_LIST_AICORE，将AiCore Sin算子加入任务队列
     // Sin是算子的OpType，self是算子的输入，sinOut是算子的输出
     auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(Sin, OP_INPUT(self), OP_OUTPUT(sinOut));
-    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(
-        retAicore != ACLNN_SUCCESS, return nullptr, "Sin ADD_TO_LAUNCHER_LIST_AICORE failed.");
+    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(retAicore != ACLNN_SUCCESS, return nullptr,
+                                         "Sin ADD_TO_LAUNCHER_LIST_AICORE failed.");
     return sinOut;
 }
 

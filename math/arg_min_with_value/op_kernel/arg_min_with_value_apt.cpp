@@ -1,7 +1,7 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License")
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
@@ -33,12 +33,12 @@
 using namespace ArgMaxWithValue;
 
 extern "C" __global__ __aicore__ void arg_min_with_value(GM_ADDR x, GM_ADDR indice, GM_ADDR values, GM_ADDR workspace,
-    GM_ADDR tiling)
+                                                         GM_ADDR tiling)
 {
     if (workspace == nullptr) {
         return;
     }
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0); 
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
     GET_TILING_DATA(tilingData, tiling);
     TPipe pipe;
     if constexpr (ORIG_DTYPE_X == DT_INT64) {
@@ -54,7 +54,7 @@ extern "C" __global__ __aicore__ void arg_min_with_value(GM_ADDR x, GM_ADDR indi
             ArgMaxWithValue::ArgMaxWithValueCopy<DTYPE_X, DTYPE_INDICE, true, true> op;
             op.Init(x, indice, values, workspace, &tilingData, &pipe);
             op.Process();
-        }  else if(TILING_KEY_IS(TILING_KEY_ARA_CUT_A_AND_NEXT_A)){
+        } else if (TILING_KEY_IS(TILING_KEY_ARA_CUT_A_AND_NEXT_A)) {
             ArgMaxWithValue::ArgMaxWithValueArACutAAndNextA<DTYPE_X, int64_t, DTYPE_INDICE, true, true> op;
             op.Init(x, indice, values, workspace, &tilingData, &pipe);
             op.Process();
@@ -88,7 +88,7 @@ extern "C" __global__ __aicore__ void arg_min_with_value(GM_ADDR x, GM_ADDR indi
             ArgMaxWithValue::ArgMaxWithValueCopy<DTYPE_X, DTYPE_INDICE, true, true> op;
             op.Init(x, indice, values, workspace, &tilingData, &pipe);
             op.Process();
-        } else if(TILING_KEY_IS(TILING_KEY_ARA_CUT_A_AND_NEXT_A)){
+        } else if (TILING_KEY_IS(TILING_KEY_ARA_CUT_A_AND_NEXT_A)) {
             ArgMaxWithValue::ArgMaxWithValueArACutAAndNextA<DTYPE_X, int32_t, DTYPE_INDICE, true, true> op;
             op.Init(x, indice, values, workspace, &tilingData, &pipe);
             op.Process();

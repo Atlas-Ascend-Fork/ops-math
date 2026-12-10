@@ -1,7 +1,7 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd.2025. All rights reserved.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
@@ -47,9 +47,8 @@ int Init(int32_t deviceId, aclrtStream* stream)
 }
 
 template <typename T>
-int CreateAclTensor(
-    const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr, aclDataType dataType,
-    aclTensor** tensor)
+int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
+                    aclDataType dataType, aclTensor** tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
     // 调用aclrtMalloc申请device侧内存
@@ -66,9 +65,8 @@ int CreateAclTensor(
     }
 
     // 调用aclCreateTensor接口创建aclTensor
-    *tensor = aclCreateTensor(
-        shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
-        *deviceAddr);
+    *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
+                              shape.data(), shape.size(), *deviceAddr);
     return 0;
 }
 
@@ -84,9 +82,9 @@ int main()
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     std::vector<int64_t> uniqueLenShape = {1};
     std::vector<int64_t> uniqueIndicesShape = {8};
-    std::vector<int64_t> indexShape = {8,4};
+    std::vector<int64_t> indexShape = {8, 4};
     std::vector<int64_t> valueShape = {8};
-    std::vector<int64_t> newIndexShape = {8,4};
+    std::vector<int64_t> newIndexShape = {8, 4};
     std::vector<int64_t> newValueShape = {8};
     void* uniqueLenDeviceAddr = nullptr;
     void* uniqueIndicesDeviceAddr = nullptr;
@@ -102,35 +100,19 @@ int main()
     aclTensor* newValue = nullptr;
     std::vector<int32_t> uniqueLenData = {8};
     std::vector<int32_t> uniqueIndicesData = {5, 1, 6, 4, 7, 0, 3, 2};
-    std::vector<int32_t> indexData = {
-        17, 17,  1,  0,	 
-         3, 17,  1,  8,
-        19, 10, 13,  6,
-        13, 16,  0, 15,
-        19, 14,  5, 15,
-         2,  8, 18,  5,
-         5,  2,  0, 13,
-         4,  5,  9,  1
-    };
-    std::vector<float> valueData = {148.2500, -706.5000,  178.6250,  399.5000, -795.5000, -171.8750, 
-        388.7500, -171.6250};
-    std::vector<int32_t> newIndexData = {
-        0, 0, 0, 0,
-        0, 0, 0, 0, 
-        0, 0, 0, 0, 
-        0, 0, 0, 0, 
-        0, 0, 0, 0, 
-        0, 0, 0, 0, 
-        0, 0, 0, 0, 
-        0, 0, 0, 0
-    };
+    std::vector<int32_t> indexData = {17, 17, 1, 0,  3, 17, 1,  8, 19, 10, 13, 6,  13, 16, 0, 15,
+                                      19, 14, 5, 15, 2, 8,  18, 5, 5,  2,  0,  13, 4,  5,  9, 1};
+    std::vector<float> valueData = {148.2500, -706.5000, 178.6250, 399.5000, -795.5000, -171.8750, 388.7500, -171.6250};
+    std::vector<int32_t> newIndexData = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     std::vector<float> newValueData = {0, 0, 0, 0, 0, 0, 0, 0};
 
     // 创建in aclTensor
     ret = CreateAclTensor(uniqueLenData, uniqueLenShape, &uniqueLenDeviceAddr, aclDataType::ACL_INT32, &uniqueLen);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建in aclTensor
-    ret = CreateAclTensor(uniqueIndicesData, uniqueIndicesShape, &uniqueIndicesDeviceAddr, aclDataType::ACL_INT32, &uniqueIndices);
+    ret = CreateAclTensor(uniqueIndicesData, uniqueIndicesShape, &uniqueIndicesDeviceAddr, aclDataType::ACL_INT32,
+                          &uniqueIndices);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建in aclTensor
     ret = CreateAclTensor(indexData, indexShape, &indexDeviceAddr, aclDataType::ACL_INT32, &index);
@@ -149,8 +131,10 @@ int main()
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 调用aclnnCoalesceSparse第一段接口
-    ret = aclnnCoalesceSparseGetWorkspaceSize(uniqueLen, uniqueIndices, index, value, newIndex, newValue, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCoalesceSparseGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnCoalesceSparseGetWorkspaceSize(uniqueLen, uniqueIndices, index, value, newIndex, newValue,
+                                              &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCoalesceSparseGetWorkspaceSize failed. ERROR: %d\n", ret);
+              return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;
     if (workspaceSize > static_cast<uint64_t>(0)) {
@@ -168,9 +152,8 @@ int main()
     // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
     auto indexSize = GetShapeSize(newIndexShape);
     std::vector<int32_t> resultIndexData(indexSize, 0);
-    ret = aclrtMemcpy(
-        resultIndexData.data(), resultIndexData.size() * sizeof(int32_t), newIndexDeviceAddr, indexSize * sizeof(int32_t),
-        ACL_MEMCPY_DEVICE_TO_HOST);
+    ret = aclrtMemcpy(resultIndexData.data(), resultIndexData.size() * sizeof(int32_t), newIndexDeviceAddr,
+                      indexSize * sizeof(int32_t), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
     for (int64_t i = 0; i < indexSize; i++) {
         LOG_PRINT("result[%ld] is: %d\n", i, resultIndexData[i]);
@@ -178,9 +161,8 @@ int main()
 
     auto valueSize = GetShapeSize(newValueShape);
     std::vector<float> resultValueData(valueSize, 0);
-    ret = aclrtMemcpy(
-        resultValueData.data(), resultValueData.size() * sizeof(resultValueData[0]), newValueDeviceAddr, valueSize * sizeof(resultValueData[0]),
-        ACL_MEMCPY_DEVICE_TO_HOST);
+    ret = aclrtMemcpy(resultValueData.data(), resultValueData.size() * sizeof(resultValueData[0]), newValueDeviceAddr,
+                      valueSize * sizeof(resultValueData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
     for (int64_t i = 0; i < valueSize; i++) {
         LOG_PRINT("result[%ld] is: %f\n", i, resultValueData[i]);
