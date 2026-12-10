@@ -111,9 +111,9 @@ static bool CheckPromoteType(const aclTensorList* tensors, const aclTensor* y)
         op::DataType curType = (*tensors)[i]->GetDataType();
         op::DataType promotedType = op::PromoteType(curType, promoteType);
         if (promotedType == DataType::DT_UNDEFINED) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "tensor %lu dtype %s and dtype %s can not promote to dtype %s.", i,
-                    op::ToString(curType).GetString(), op::ToString(promoteType).GetString(),
-                    op::ToString(promotedType).GetString());
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "tensor %lu dtype %s and the common dtype %s of previous tensors can not promote dtype.", i,
+                    op::ToString(curType).GetString(), op::ToString(promoteType).GetString());
             return false;
         }
         promoteType = promotedType;
@@ -613,6 +613,13 @@ aclnnStatus aclnnCatGetWorkspaceSize(const aclTensorList* tensors, int64_t dim, 
 
     aclTensorList* tensorList = EraseDim1EmptyTensor(tensors, uniqueExecutor.get());
     if (tensorList != nullptr && tensorList->Size() == 0) {
+        OP_CHECK_NULL(out, return ACLNN_ERR_PARAM_NULLPTR);
+        auto outShape = out->GetViewShape();
+        if (outShape.GetDimNum() != 1 || outShape.GetDim(0) != 0) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The shape of out [%s] should be [0] when all inputs are empty.",
+                    op::ToString(outShape).GetString());
+            return ACLNN_ERR_PARAM_INVALID;
+        }
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
