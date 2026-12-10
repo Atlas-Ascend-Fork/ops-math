@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <cmath>
 #include "aclnn_stateless_exponential.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
@@ -60,9 +61,9 @@ static inline bool CheckDtypeValid(const aclTensor* self, const aclTensor* seedT
 
 static inline bool CheckLambdability(double lambd)
 {
-    if (lambd <= 0) {
+    if (!std::isfinite(lambd) || lambd <= 0) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "The value of lambd has to be greater than 0 (extremely small values that underflow to 0 in "
+                "The value of lambd has to be finite and greater than 0 (extremely small values that underflow to 0 in "
                 "double-to-fp32 conversion, i.e. not representable in fp32, are also rejected), but current is %g.",
                 lambd);
         return false;

@@ -18,6 +18,7 @@
  *           double->fp32 下溢为 0 后的拒绝发生在 tiling 阶段(由 op_host UT 覆盖)
  *   异常域: lambd<=0、nullptr、不支持的 dtype、seed/offset 维度非 1、self 超 8 维
  */
+#include <limits>
 #include "gtest/gtest.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/tensor_desc.h"
@@ -241,6 +242,48 @@ TEST_F(l2_stateless_exponential_test, case_lambd_negative)
     auto offsetDesc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
     int64_t offset = 0;
     double lambd = -1.0;
+    auto ut = OP_API_UT(aclnnStatelessExponentialTensor, INPUT(selfDesc, seedDesc, offsetDesc, offset, lambd),
+                        OUTPUT());
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_stateless_exponential_test, case_lambd_nan)
+{
+    auto selfDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto seedDesc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
+    auto offsetDesc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
+    int64_t offset = 0;
+    double lambd = std::numeric_limits<double>::quiet_NaN();
+    auto ut = OP_API_UT(aclnnStatelessExponentialTensor, INPUT(selfDesc, seedDesc, offsetDesc, offset, lambd),
+                        OUTPUT());
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_stateless_exponential_test, case_lambd_pos_inf)
+{
+    auto selfDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto seedDesc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
+    auto offsetDesc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
+    int64_t offset = 0;
+    double lambd = std::numeric_limits<double>::infinity();
+    auto ut = OP_API_UT(aclnnStatelessExponentialTensor, INPUT(selfDesc, seedDesc, offsetDesc, offset, lambd),
+                        OUTPUT());
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_stateless_exponential_test, case_lambd_neg_inf)
+{
+    auto selfDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto seedDesc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
+    auto offsetDesc = TensorDesc({1}, ACL_INT64, ACL_FORMAT_ND);
+    int64_t offset = 0;
+    double lambd = -std::numeric_limits<double>::infinity();
     auto ut = OP_API_UT(aclnnStatelessExponentialTensor, INPUT(selfDesc, seedDesc, offsetDesc, offset, lambd),
                         OUTPUT());
     uint64_t workspace_size = 0;
