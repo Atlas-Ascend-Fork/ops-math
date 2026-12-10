@@ -12,6 +12,7 @@
 #include <limits>
 #include <string>
 #include <gtest/gtest.h>
+#include "base/err_msg.h"
 #include "base/registry/op_impl_space_registry_v2.h"
 #include "experiment/metadef/common/util/error_manager/error_manager.h"
 #include "tiling_case_executor.h"
@@ -19,6 +20,18 @@
 
 namespace {
 constexpr int64_t MAX_ELEMENTS = std::numeric_limits<int64_t>::max();
+
+// Math Host UT 入口不加载 nnopbase 的错误码注册配置，未注册的 EZ1014 不会被
+// ErrorManager 正式记录。参照 reciprocal_grad UT 的做法，在本用例内注册同一
+// ErrMessage/Arglist（定义见 opbase docs EZ1014-Execution_Error），使
+// NullContext 用例的 infer_shape 断言能读取 ErrorManager 的正式记录。
+constexpr const char kEz1014ErrorMessage[] = R"json({"error_info_list":[
+    {"errClass":"Nnopbase Errors","errTitle":"Execution_Error",
+     "ErrCode":"EZ1014",
+     "ErrMessage":"Failed to execute operator %s. Reason: %s.",
+     "Arglist":"opName, reason",
+     "suggestion":{"Possible Cause":"N/A","Solution":"1.If the inferShape function does not exist, check whether the inferShape function is registered successfully. 2.If the inferShape function fails to be executed, check the implementation logic of the inferShape function."}}
+]})json";
 
 gert::TilingContextPara MakeContext(const gert::Shape& inputShape, const gert::Shape& outputShape,
                                     ge::DataType inputType = ge::DT_FLOAT, ge::DataType outputType = ge::DT_FLOAT,
@@ -138,9 +151,8 @@ TEST_F(AtanhTilingTest, MissingOutputShapeReportsStageErrorOnce)
 
     const auto reports = errors.GetRawErrorMessages();
     ASSERT_EQ(reports.size(), 1U);
-    EXPECT_EQ(reports[0].error_id, "EZ1008");
-    EXPECT_EQ(reports[0].args_map.at("opName"), "Atanh");
-    EXPECT_EQ(reports[0].args_map.at("reason"), "GetOutputShape(0) returned no shape for y.");
+    EXPECT_EQ(reports[0].error_id, "EZ9999");
+    EXPECT_NE(reports[0].error_message.find("outputY is nullptr!"), std::string::npos);
 }
 
 TEST_F(AtanhTilingTest, MissingTilingOutputSlotsReportStageErrorOnce)
@@ -172,10 +184,8 @@ TEST_F(AtanhTilingTest, MissingTilingOutputSlotsReportStageErrorOnce)
         EXPECT_EQ(status, ge::GRAPH_FAILED);
         const auto reports = errors.GetRawErrorMessages();
         ASSERT_EQ(reports.size(), 1U);
-        EXPECT_EQ(reports[0].error_id, "EZ1008");
-        EXPECT_EQ(reports[0].args_map.at("opName"), "Atanh");
-        EXPECT_EQ(reports[0].args_map.at("reason"),
-                  std::string(testCase.call) + " failed, status=" + std::to_string(ge::GRAPH_FAILED));
+        EXPECT_EQ(reports[0].error_id, "EZ9999");
+        EXPECT_NE(reports[0].error_message.find(std::string(testCase.call) + " failed, status="), std::string::npos);
     }
 }
 
@@ -188,12 +198,14 @@ TEST_F(AtanhTilingTest, NullContextReportsStageErrorOnce)
     ASSERT_NE(implementation->tiling, nullptr);
     ASSERT_NE(implementation->infer_shape, nullptr);
     auto& errors = ErrorManager::GetInstance();
+    ASSERT_EQ(error_message::RegisterFormatErrorMessage(kEz1014ErrorMessage, sizeof(kEz1014ErrorMessage) - 1), 0);
     ASSERT_EQ(errors.Init(), 0);
     errors.GetRawErrorMessages();
     EXPECT_EQ(implementation->tiling(nullptr), ge::GRAPH_FAILED);
     auto reports = errors.GetRawErrorMessages();
     ASSERT_EQ(reports.size(), 1U);
-    EXPECT_EQ(reports[0].error_id, "EZ1008");
+    EXPECT_EQ(reports[0].error_id, "EZ9999");
+    EXPECT_NE(reports[0].error_message.find("Tiling context is null."), std::string::npos);
     EXPECT_EQ(implementation->infer_shape(nullptr), ge::GRAPH_FAILED);
     reports = errors.GetRawErrorMessages();
     ASSERT_EQ(reports.size(), 1U);

@@ -185,21 +185,14 @@ ge::graphStatus ExpSegsumGradTilingArch35::RunTiling()
                 return ge::GRAPH_FAILED);
 
     fe::PlatFormInfos* platformInfoPtr = tilingContext->GetPlatformInfo();
-    OP_CHECK_IF(platformInfoPtr == nullptr,
-                REPORT_PREDEFINED_ERR_MSG("EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                                          (std::vector<const char*>{tilingContext->GetNodeName(),
-                                                                    "platformInfo is unavailable; check platform "
-                                                                    "metadata configuration."})),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     uint32_t coreNumPlatform = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF((static_cast<int32_t>(coreNumPlatform) <= 0),
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{tilingContext->GetNodeName(),
-                                              (std::string("Failed to get coreNum; actual=") +
-                                               std::to_string(coreNumPlatform) + "; check platform resource metadata.")
-                                                  .c_str()})),
+    OP_CHECK_IF(coreNumPlatform == 0,
+                OP_LOGE(tilingContext->GetNodeName(),
+                        "Failed to get coreNum; actual=%u; it must be greater than 0; check platform resource "
+                        "metadata.",
+                        coreNumPlatform),
                 return ge::GRAPH_FAILED);
     // POD batchStart/batchEnd arrays are sized EXP_SEGSUM_GRAD_MAX_CORE_ARCH35; clamp defensively.
     if (coreNumPlatform > EXP_SEGSUM_GRAD_MAX_CORE_ARCH35) {
@@ -207,13 +200,11 @@ ge::graphStatus ExpSegsumGradTilingArch35::RunTiling()
     }
     uint64_t ubSizePlatform = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatform);
-    OP_CHECK_IF((static_cast<int64_t>(ubSizePlatform) <= 0),
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{tilingContext->GetNodeName(),
-                                              (std::string("Failed to get ubSize; actual=") +
-                                               std::to_string(ubSizePlatform) + "; check platform resource metadata.")
-                                                  .c_str()})),
+    OP_CHECK_IF(ubSizePlatform == 0,
+                OP_LOGE(tilingContext->GetNodeName(),
+                        "Failed to get ubSize; actual=%lu; it must be greater than 0; check platform resource "
+                        "metadata.",
+                        ubSizePlatform),
                 return ge::GRAPH_FAILED);
 
     if (batches == 0 || tailDimLength == 0) {
@@ -234,13 +225,7 @@ ge::graphStatus ExpSegsumGradTilingArch35::RunTiling()
     }
 
     auto tiling = tilingContext->GetTilingData<ExpSegsumGradTilingDataArch35>();
-    OP_CHECK_IF(tiling == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{tilingContext->GetNodeName(),
-                                              "Tiling data buffer is unavailable; check tiling data registration and "
-                                              "workspace capacity."})),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, tiling);
     *tiling = ExpSegsumGradTilingDataArch35{};
     FillTilingData(tiling);
 
@@ -254,8 +239,7 @@ ge::graphStatus ExpSegsumGradTilingArch35::RunTiling()
 
     size_t sysWsSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t* workspaces = tilingContext->GetWorkspaceSizes(1);
-    OP_CHECK_IF(workspaces == nullptr, OP_LOGE_WITH_INVALID_INPUT(tilingContext->GetNodeName(), "workspace"),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, workspaces);
     workspaces[0] = WORK_SPACE_SIZE + sysWsSize;
 
     return ge::GRAPH_SUCCESS;

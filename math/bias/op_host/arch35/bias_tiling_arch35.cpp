@@ -40,15 +40,6 @@ constexpr uint32_t SCH_MODE_FP32 = BIAS_TPL_SCH_MODE_FLOAT32;
 constexpr uint32_t SCH_MODE_FP16 = BIAS_TPL_SCH_MODE_FLOAT16;
 constexpr uint32_t SCH_MODE_BF16 = BIAS_TPL_SCH_MODE_BFLOAT16;
 
-ge::graphStatus ReportTilingExecutionFailure(const char* opName, const std::string& reason)
-{
-    const std::vector<const char*> keys = {"opName", "reason"};
-    const std::vector<const char*> values = {opName, reason.c_str()};
-    REPORT_PREDEFINED_ERR_MSG("EZ1008", keys, values);
-    OP_LOGE_WITHOUT_REPORT(opName, "%s", reason.c_str());
-    return ge::GRAPH_FAILED;
-}
-
 int64_t GetAttrInt(const gert::RuntimeAttrs* attrs, size_t index, int64_t defaultValue)
 {
     if (attrs == nullptr || attrs->GetAttrNum() <= index) {
@@ -227,7 +218,8 @@ ge::graphStatus GetPlatformInfo(gert::TilingContext* context, int64_t& coreNum, 
     if (platformInfo == nullptr) {
         auto compileInfoPtr = static_cast<const BiasCompileInfo*>(context->GetCompileInfo());
         if (compileInfoPtr == nullptr) {
-            return ReportTilingExecutionFailure(context->GetNodeName(), "compile info is null");
+            OP_LOGE(context->GetNodeName(), "Platform information and compile info are both null.");
+            return ge::GRAPH_FAILED;
         }
         coreNum = compileInfoPtr->coreNum;
         ubSize = compileInfoPtr->ubSize;
@@ -300,12 +292,9 @@ ge::graphStatus TilingForBias(gert::TilingContext* context)
     OP_LOGD("TilingForBias", "Enter TilingForBias");
 
     auto* tiling = context->GetTilingData<BiasTilingData>();
-    if (tiling == nullptr) {
-        return ReportTilingExecutionFailure(context->GetNodeName(), "tiling data is null");
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(memset_s(tiling, sizeof(BiasTilingData), 0, sizeof(BiasTilingData)) != EOK,
-                ReportTilingExecutionFailure(context->GetNodeName(), "memset tiling data failed"),
-                return ge::GRAPH_FAILED);
+                OP_LOGE(context->GetNodeName(), "memset tiling data failed"), return ge::GRAPH_FAILED);
 
     uint32_t schMode = 0;
     ge::DataType xDType = GetShapeAttrsInfo(context, schMode);
@@ -416,21 +405,17 @@ ge::graphStatus TilingForBias(gert::TilingContext* context)
 ge::graphStatus TilingParseForBias(gert::TilingParseContext* context)
 {
     auto compileInfoPtr = context->GetCompiledInfo<BiasCompileInfo>();
-    if (compileInfoPtr == nullptr) {
-        return ReportTilingExecutionFailure(context->GetNodeName(), "compile info storage is null in TilingParse");
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-    if (platformInfoPtr == nullptr) {
-        return ReportTilingExecutionFailure(context->GetNodeName(), "platform info is null in TilingParse");
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     compileInfoPtr->coreNum = ascendcPlatform.GetCoreNumAiv();
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
     OP_CHECK_IF(compileInfoPtr->coreNum == 0 || compileInfoPtr->ubSize == 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-                    context->GetNodeName(), "totalCoreNum,ubSize",
-                    std::to_string(compileInfoPtr->coreNum) + ", " + std::to_string(compileInfoPtr->ubSize),
-                    "The values of totalCoreNum and ubSize must be greater than 0"),
+                OP_LOGE(context->GetNodeName(),
+                        "Failed to get coreNum or ubSize; actual: coreNum=%lu, ubSize=%lu; they must be greater "
+                        "than 0; check platform resource metadata.",
+                        compileInfoPtr->coreNum, compileInfoPtr->ubSize),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
