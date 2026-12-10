@@ -41,10 +41,12 @@ static ge::graphStatus InferShapeForComplex(gert::InferShapeContext* context)
         OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "imag");
         return ge::GRAPH_FAILED;
     }
+    std::string dtypeMismatchReason = "real and imag dtype must be the same, but real dtype is " +
+                                      std::to_string(static_cast<int>(realDesc->GetDataType()));
     OP_CHECK_IF(realDesc->GetDataType() != imagDesc->GetDataType(),
                 OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "imag",
                                                       std::to_string(static_cast<int>(imagDesc->GetDataType())).c_str(),
-                                                      "real and imag dtype must be the same"),
+                                                      dtypeMismatchReason.c_str()),
                 return GRAPH_FAILED);
     // 对 real、imag 做广播得到输出 out 的 shape
     return Ops::Base::InferShape4Broadcast(context, INPUT_COUNT);

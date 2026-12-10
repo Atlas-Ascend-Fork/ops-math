@@ -98,15 +98,21 @@ ge::graphStatus ComplexTiling::DoOpTiling()
 
     const auto inputDtype = outputDtype == ge::DT_COMPLEX64 ? ge::DT_FLOAT : ge::DT_FLOAT16;
     if (realDesc->GetDataType() != inputDtype || imagDesc->GetDataType() != inputDtype) {
-        OP_LOGE(context_->GetNodeName(), "Input dtypes do not match the Complex output dtype.");
+        OP_LOGE(context_->GetNodeName(),
+                "Input dtypes do not match the Complex output dtype: real dtype %d, imag dtype %d, expected %d.",
+                static_cast<int>(realDesc->GetDataType()), static_cast<int>(imagDesc->GetDataType()),
+                static_cast<int>(inputDtype));
         return ge::GRAPH_FAILED;
     }
 
     // Validate the logical broadcast result before dispatching either tiling path.
     const auto& outputShape = output->GetShape();
     if (!IsValidBroadcast(real->GetShape(), imag->GetShape(), outputShape)) {
-        OP_LOGE(context_->GetNodeName(), "Complex requires input ranks <= %llu and an output shape matching broadcast.",
-                static_cast<unsigned long long>(BROADCAST_MAX_DIMS));
+        OP_LOGE(context_->GetNodeName(),
+                "Complex requires input ranks <= %llu and an output shape matching broadcast, real shape %s, "
+                "imag shape %s, out shape %s.",
+                static_cast<unsigned long long>(BROADCAST_MAX_DIMS), Ops::Base::ToString(real->GetShape()).c_str(),
+                Ops::Base::ToString(imag->GetShape()).c_str(), Ops::Base::ToString(outputShape).c_str());
         return ge::GRAPH_FAILED;
     }
     for (size_t i = 0; i < outputShape.GetDimNum(); ++i) {
