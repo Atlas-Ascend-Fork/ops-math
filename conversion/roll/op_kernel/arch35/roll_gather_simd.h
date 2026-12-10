@@ -30,7 +30,7 @@ class RollGatherSimd {
 public:
     __aicore__ inline RollGatherSimd(TPipe* pipe, const RollTilingData* tiling) : pipe_(pipe), tilingData_(tiling){};
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace);
-    __aicore__ inline void CopyIn(int64_t index, int32_t len);
+    __aicore__ inline void CopyIn(int64_t index, int64_t len);
     template <typename IntType, typename IndexType, bool isShiftH>
     __aicore__ inline void CalculateFullCHWIndex(__ubuf__ IndexType* indexLocalAddr, uint16_t& tmplSize);
     template <typename IntType, typename IndexType>
@@ -38,15 +38,15 @@ public:
     template <typename IntType, typename IndexType>
     __aicore__ inline void CalculateFullWIndex(__ubuf__ IndexType* indexLocalAddr, uint16_t& tmplSize);
     __aicore__ inline void findTargetSplit(uint16_t& gatherTmplsplit, bool& isEqual);
-    __aicore__ inline void CopyOut(int64_t outindex, int32_t Count);
+    __aicore__ inline void CopyOut(int64_t outindex, int64_t Count);
     __aicore__ inline void ComputeOutIndex(int64_t inputIndex, int64_t& outputIndex, uint16_t& gatherTmplsplit,
-                                           int32_t& Count);
+                                           int64_t& Count);
     __aicore__ inline void Process();
 
 private:
     template <typename IndexType>
-    __aicore__ inline void Gather(LocalTensor<T>& xTensor, LocalTensor<T>& gatherTmpl, int32_t Count, uint16_t tmplSize,
-                                  int32_t addrShift);
+    __aicore__ inline void Gather(LocalTensor<T>& xTensor, LocalTensor<T>& gatherTmpl, int64_t Count, uint16_t tmplSize,
+                                  int64_t addrShift);
 
 private:
     const RollTilingData* tilingData_;
@@ -59,7 +59,7 @@ private:
     GlobalTensor<T> xGm_;
     GlobalTensor<T> yGm_;
 
-    int32_t hwLen;
+    int64_t hwLen;
     int64_t curCoreBaseIndex_ = 0;
     int64_t blockIdx_ = 0;
     int64_t inputIndices_[MAX_DIM_NUM] = {0};
@@ -108,7 +108,7 @@ __aicore__ inline void RollGatherSimd<T, isShiftW>::Init(GM_ADDR x, GM_ADDR y, G
 }
 
 template <typename T, bool isShiftW>
-__aicore__ inline void RollGatherSimd<T, isShiftW>::CopyIn(int64_t index, int32_t len)
+__aicore__ inline void RollGatherSimd<T, isShiftW>::CopyIn(int64_t index, int64_t len)
 {
     LocalTensor<T> xTensor = xInQue_.AllocTensor<T>();
     DataCopyExtParams dataCopyParams;
@@ -122,7 +122,7 @@ __aicore__ inline void RollGatherSimd<T, isShiftW>::CopyIn(int64_t index, int32_
 }
 
 template <typename T, bool isShiftW>
-__aicore__ inline void RollGatherSimd<T, isShiftW>::CopyOut(int64_t outindex, int32_t Count)
+__aicore__ inline void RollGatherSimd<T, isShiftW>::CopyOut(int64_t outindex, int64_t Count)
 {
     LocalTensor<T> AlienTensor = AlienBuf.DeQue<T>();
     DataCopyExtParams dataCopyParams;
@@ -180,15 +180,15 @@ __aicore__ inline void RollGatherSimd<T, isShiftW>::Process()
     bool isEqual = false;
     uint16_t movTmplsplit = gatherTmplsplit;
     findTargetSplit(movTmplsplit, isEqual);
-    for (int32_t loopNum = 0; loopNum < curCoreUbParam.UbCount; loopNum++) {
-        int32_t curUbFactor;
+    for (int64_t loopNum = 0; loopNum < curCoreUbParam.UbCount; loopNum++) {
+        int64_t curUbFactor;
         if (loopNum == curCoreUbParam.UbCount - 1) {
             curUbFactor = curCoreUbParam.UbTailFactor;
         } else {
             curUbFactor = curCoreUbParam.UbFactor;
         }
-        int32_t CopyLoop = 1;
-        int32_t loopSize = curUbFactor;
+        int64_t CopyLoop = 1;
+        int64_t loopSize = curUbFactor;
         if (!isEqual) {
             CopyLoop = curUbFactor /
                        (tilingData_->strides[movTmplsplit] * tilingData_->shapes[movTmplsplit]); // 必然整除
@@ -196,10 +196,10 @@ __aicore__ inline void RollGatherSimd<T, isShiftW>::Process()
         }
         CopyIn(curCoreBaseIndex_, curUbFactor);
         LocalTensor<T> xTensor = xInQue_.DeQue<T>();
-        for (uint16_t i = 0; i < CopyLoop; i++) {
-            int32_t Count = 0;
-            int32_t countLoopSize = loopSize;
-            int32_t addrShift = i * loopSize;
+        for (int64_t i = 0; i < CopyLoop; i++) {
+            int64_t Count = 0;
+            int64_t countLoopSize = loopSize;
+            int64_t addrShift = i * loopSize;
             while (countLoopSize > 0) {
                 int64_t outIndex = 0;
                 if (gatherTmplsplit != movTmplsplit) {
@@ -339,7 +339,7 @@ __aicore__ inline void RollGatherSimd<T, isShiftW>::CalculateFullHWIndex(__ubuf_
             AscendC::Reg::Add(calculateVReg, calculateVReg, helpAddVReg, fullMaskReg);
         }
         AscendC::Reg::Adds(calculateVReg, calculateVReg, negShiftHWScalar, fullMaskReg);
-        AscendC::Reg::Duplicate(helpAddVReg, hwLen, helpAddHWMaskReg);
+        AscendC::Reg::Duplicate(helpAddVReg, HWScalar, helpAddHWMaskReg);
         AscendC::Reg::Add(calculateVReg, calculateVReg, helpAddVReg, fullMaskReg);
         AscendC::Reg::Move(indexVReg, (Reg::RegTensor<IndexType>&)calculateVReg);
         AscendC::Reg::StoreUnAlign(indexLocalAddr, indexVReg, u0, copyLenth);
@@ -416,7 +416,7 @@ __aicore__ inline void RollGatherSimd<T, isShiftW>::findTargetSplit(uint16_t& mo
 template <typename T, bool isShiftW>
 __aicore__ inline void RollGatherSimd<T, isShiftW>::ComputeOutIndex(int64_t inputIndex, int64_t& outputIndex,
                                                                     uint16_t& movTmplsplit,
-                                                                    int32_t& Count) //, int64_t& count)
+                                                                    int64_t& Count) //, int64_t& count)
 {
     for (int64_t dim = 0; dim < tilingData_->dimNum; dim++) {
         inputIndices_[dim] = inputIndex / tilingData_->strides[dim];
@@ -440,7 +440,7 @@ __aicore__ inline void RollGatherSimd<T, isShiftW>::ComputeOutIndex(int64_t inpu
 template <typename T, bool isShiftW>
 template <typename IndexType>
 __aicore__ inline void RollGatherSimd<T, isShiftW>::Gather(LocalTensor<T>& xTensor, LocalTensor<T>& gatherTmpl,
-                                                           int32_t Count, uint16_t tmplSize, int32_t addrShift)
+                                                           int64_t Count, uint16_t tmplSize, int64_t addrShift)
 {
     LocalTensor<T> AlienTensor = AlienBuf.AllocTensor<T>();
     auto dstPtr = (__ubuf__ T*)AlienTensor.GetPhyAddr();
