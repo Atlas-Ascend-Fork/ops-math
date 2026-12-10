@@ -298,6 +298,7 @@ TEST_F(circular_pad2d_backward_test, case_15)
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
+// 空gradOutput且前导维与self不一致（首维0≠2），空/非空均需校验前导维一致性，返回161002
 TEST_F(circular_pad2d_backward_test, case_empty_grad_output_nonzero_grad_input)
 {
     auto grad_output_tensor_desc = TensorDesc({0, 3, 5, 6}, ACL_FLOAT, ACL_FORMAT_ND);
@@ -308,5 +309,5 @@ TEST_F(circular_pad2d_backward_test, case_empty_grad_output_nonzero_grad_input)
                         OUTPUT(grad_input_desc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }

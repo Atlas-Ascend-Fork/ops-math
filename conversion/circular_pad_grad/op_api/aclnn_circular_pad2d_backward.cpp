@@ -49,12 +49,10 @@ static bool CheckShape(const aclTensor* gradOutput, const aclTensor* self, const
              return false);
 
     // gradOutput 前导维度需与 self 一致（文档：gradOutput shape 与正向 output 一致）
-    // 空 tensor 场景（gradOutput 前导维为 0）由下方"空tensor处理"分支短路，此处跳过校验
-    if (!gradOutput->IsEmpty()) {
-        for (size_t i = 0; i + CIRCULAR_PAD_2D_LAST_DIM_NUM < static_cast<size_t>(selfDimnum); ++i) {
-            OP_CHECK(gradOutput->GetViewShape().GetDim(i) == self->GetViewShape().GetDim(i),
-                     OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradOutput leading dim should be same as self."), return false);
-        }
+    // 空/非空均校验：合法空梯度仅限前导维与 self 一致且为 0（0-batch），否则返回 161002
+    for (size_t i = 0; i + CIRCULAR_PAD_2D_LAST_DIM_NUM < static_cast<size_t>(selfDimnum); ++i) {
+        OP_CHECK(gradOutput->GetViewShape().GetDim(i) == self->GetViewShape().GetDim(i),
+                 OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradOutput leading dim should be same as self."), return false);
     }
 
     // check the last 2 dim value of out. 0, 1, 2, 3 are indexes
