@@ -39,14 +39,16 @@ static ge::graphStatus InferShapeForDot(gert::InferShapeContext* context)
     if (!IsUnknownRank(*inputXShape)) {
         // -2 no need check dim num
         OP_CHECK_IF(inputXShape->GetDimNum() != SUPPORTED_DIM_NUM,
-                    OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "input",
+                    OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "input_x",
+                                                             std::to_string(inputXShape->GetDimNum()),
                                                              "The input_x dim of input must be 1"),
                     return ge::GRAPH_FAILED);
     }
     if (!IsUnknownRank(*inputYShape)) {
         // -2 no need check dim num
         OP_CHECK_IF(inputYShape->GetDimNum() != SUPPORTED_DIM_NUM,
-                    OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "input",
+                    OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "input_y",
+                                                             std::to_string(inputYShape->GetDimNum()),
                                                              "The input_y dim of input must be 1"),
                     return ge::GRAPH_FAILED);
     }
@@ -54,8 +56,10 @@ static ge::graphStatus InferShapeForDot(gert::InferShapeContext* context)
                       IsUnknownShape(*inputYShape));
     if (!isDynamic) {
         OP_CHECK_IF(inputXShape->GetDim(0) != inputYShape->GetDim(0),
-                    OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "input",
-                                                             "The 0-dim of input_x and input_y not match"),
+                    OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
+                        context->GetNodeName(), "input_x, input_y",
+                        std::to_string(inputXShape->GetDim(0)) + ", " + std::to_string(inputYShape->GetDim(0)),
+                        "The 0-dim of input_x and input_y not match"),
                     return ge::GRAPH_FAILED);
     }
 

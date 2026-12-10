@@ -50,9 +50,8 @@ graphStatus InferShape(gert::InferShapeContext* context)
         return InferShapeFailure(context->GetNodeName(), "steps attribute is missing");
     }
     if (*stepsAttr < 0) {
-        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "input",
-                                                 std::to_string(static_cast<long>(*stepsAttr)),
-                                                 "LogSpaceD InferShape rejects negative");
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "steps", std::to_string(*stepsAttr),
+                                              "LogSpaceD InferShape rejects negative steps");
         return GRAPH_FAILED;
     }
     const float* startAttr = attrs->GetFloat(START_ATTR_INDEX);
@@ -62,10 +61,10 @@ graphStatus InferShape(gert::InferShapeContext* context)
         return InferShapeFailure(context->GetNodeName(), "start, end, or base attribute is missing");
     }
     if (!std::isfinite(*startAttr) || !std::isfinite(*endAttr) || !std::isfinite(*baseAttr)) {
-        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
-            context->GetNodeName(), "end",
-            (std::to_string(*startAttr) + ", " + std::to_string(*endAttr) + ", " + std::to_string(*baseAttr)).c_str(),
-            "LogSpaceD InferShape requires finite start end");
+        OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(
+            context->GetNodeName(), "start, end, base",
+            std::to_string(*startAttr) + ", " + std::to_string(*endAttr) + ", " + std::to_string(*baseAttr),
+            "LogSpaceD InferShape requires finite start, end and base");
         return GRAPH_FAILED;
     }
 

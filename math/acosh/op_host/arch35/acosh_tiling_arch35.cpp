@@ -84,8 +84,8 @@ static ge::graphStatus ParseInputAndCheckDtype(gert::TilingContext* context, int
         return ge::GRAPH_FAILED);
     *totalNum = inputStorageShape.GetShapeSize();
     OP_CHECK_IF(*totalNum < 0,
-                OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context->GetNodeName(), "negative", std::to_string(*totalNum),
-                                                       "invalid negative shape size"),
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "input", std::to_string(*totalNum),
+                                                          "invalid negative shape size"),
                 return ge::GRAPH_FAILED);
 
     auto inputDesc = context->GetInputDesc(0);
@@ -103,13 +103,15 @@ static ge::graphStatus ParseInputAndCheckDtype(gert::TilingContext* context, int
     OP_CHECK_NULL_WITH_CONTEXT(context, outputDesc);
     const auto& outputStorageShape = outputShape->GetStorageShape();
     OP_CHECK_IF(outputStorageShape.GetDimNum() > MAX_DIM_NUM,
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "input",
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "output",
                                                          std::to_string(outputStorageShape.GetDimNum()),
                                                          "output rank must be <= 8"),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(inputStorageShape.GetShapeSize() != outputStorageShape.GetShapeSize(),
-                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "input",
-                                                         "input and output shape sizes must be equal"),
+                OP_LOGE_FOR_INVALID_SHAPESIZES_WITH_REASON(context->GetNodeName(), "input, output",
+                                                           std::to_string(inputStorageShape.GetShapeSize()) + ", " +
+                                                               std::to_string(outputStorageShape.GetShapeSize()),
+                                                           "input and output shape sizes must be equal"),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(outputDesc->GetDataType() != *dtype,
                 OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "input",
