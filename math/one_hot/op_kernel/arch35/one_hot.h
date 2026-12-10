@@ -38,9 +38,8 @@ class OneHot {
 public:
     __aicore__ inline OneHot(){};
 
-    __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR depth, GM_ADDR on_value, GM_ADDR off_value, GM_ADDR y, GM_ADDR workspace,
-        const OneHotTilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR depth, GM_ADDR on_value, GM_ADDR off_value, GM_ADDR y,
+                                GM_ADDR workspace, const OneHotTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -78,9 +77,8 @@ private:
 };
 
 template <typename T1, typename T2, typename T3>
-__aicore__ inline void OneHot<T1, T2, T3>::Init(
-    GM_ADDR x, GM_ADDR depth, GM_ADDR on_value, GM_ADDR off_value, GM_ADDR y, GM_ADDR workspace,
-    const OneHotTilingData* tilingData)
+__aicore__ inline void OneHot<T1, T2, T3>::Init(GM_ADDR x, GM_ADDR depth, GM_ADDR on_value, GM_ADDR off_value,
+                                                GM_ADDR y, GM_ADDR workspace, const OneHotTilingData* tilingData)
 {
     tiling = tilingData;
     totalInputDim_ = tiling->prefixDim * tiling->suffixDim;
@@ -111,8 +109,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(BOUND_THREAD_NUM) inline void SimtComputeFor
     int64_t startOffset, int64_t coreFactor, int64_t depth, T3 offValue, T3 onValue, uint64_t factor1,
     uint64_t factorOut1, uint64_t factorOut2, __gm__ T1* inputData, __gm__ T3* outputData)
 {
-    for (int64_t idx = static_cast<int64_t>(threadIdx.x); idx < coreFactor;
-         idx += static_cast<int64_t>(blockDim.x)) {
+    for (int64_t idx = static_cast<int64_t>(threadIdx.x); idx < coreFactor; idx += static_cast<int64_t>(blockDim.x)) {
         int64_t gmIdx = startOffset + idx;
         int64_t i = gmIdx / factor1;
         int64_t j = gmIdx % factor1;
@@ -133,8 +130,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(BOUND_THREAD_NUM) inline void SimtCompute(
     int32_t startOffset, int32_t coreFactor, int64_t depth, T3 offValue, T3 onValue, uint64_t factor1,
     uint64_t factorOut1, uint64_t factorOut2, uint32_t m, uint32_t shift, __gm__ T1* inputData, __gm__ T3* outputData)
 {
-    for (uint32_t idx = static_cast<int32_t>(threadIdx.y); idx < coreFactor;
-         idx += static_cast<int32_t>(blockDim.y)) {
+    for (uint32_t idx = static_cast<int32_t>(threadIdx.y); idx < coreFactor; idx += static_cast<int32_t>(blockDim.y)) {
         int32_t gmIdx = startOffset + idx;
         uint32_t t = __umulhi(gmIdx, m);
         t = t + gmIdx;
@@ -158,13 +154,30 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(BOUND_THREAD_NUM) inline void SimtComputeDep
     int32_t startOffset, int32_t coreFactor, int64_t depth, T3 offValue, T3 onValue, uint64_t factor1,
     uint64_t factorOut1, uint64_t factorOut2, uint32_t m, uint32_t shift, __gm__ T1* inputData, __gm__ T3* outputData)
 {
-    for (uint32_t idx = static_cast<int32_t>(threadIdx.x); idx < coreFactor;
-         idx += static_cast<int32_t>(blockDim.x)) {
+    for (uint32_t idx = static_cast<int32_t>(threadIdx.x); idx < coreFactor; idx += static_cast<int32_t>(blockDim.x)) {
         int32_t gmIdx = startOffset + idx;
         uint32_t t = __umulhi(gmIdx, m);
         t = t + gmIdx;
         int32_t i = t >> shift;
         int32_t j = gmIdx - i * factor1;
+        int64_t dstOffset = i * factorOut1 + j;
+        if (inputData[gmIdx] < depth && inputData[gmIdx] >= 0) {
+            outputData[dstOffset] = onValue;
+        } else {
+            outputData[dstOffset] = offValue;
+        }
+    }
+}
+
+template <typename T1, typename T2, typename T3>
+__simt_vf__ __aicore__ LAUNCH_BOUND(BOUND_THREAD_NUM) inline void SimtComputeDepthFor64(
+    int64_t startOffset, int64_t coreFactor, int64_t depth, T3 offValue, T3 onValue, uint64_t factor1,
+    uint64_t factorOut1, uint64_t factorOut2, __gm__ T1* inputData, __gm__ T3* outputData)
+{
+    for (int64_t idx = static_cast<int64_t>(threadIdx.x); idx < coreFactor; idx += static_cast<int64_t>(blockDim.x)) {
+        int64_t gmIdx = startOffset + idx;
+        int64_t i = gmIdx / factor1;
+        int64_t j = gmIdx % factor1;
         int64_t dstOffset = i * factorOut1 + j;
         if (inputData[gmIdx] < depth && inputData[gmIdx] >= 0) {
             outputData[dstOffset] = onValue;
@@ -195,9 +208,15 @@ __aicore__ inline void OneHot<T1, T2, T3>::Process()
     __gm__ T3* outputData = outputGm.GetPhyAddr(0);
     if (depth_ == 1) {
         auto threadsPerBlock = cce::dim3{static_cast<unsigned int>(THREAD_NUM)};
-        asc_vf_call<SimtComputeDepth<T1, T2, T3>>(
-            threadsPerBlock, startOffset, coreFactor, depth_, offValue_, onValue_, factor1, factorOut1, factorOut2, m_,
-            shift_, inputData, outputData);
+        if (unlikely(startOffset + coreFactor - 1 > INT32_MAX)) {
+            asc_vf_call<SimtComputeDepthFor64<T1, T2, T3>>(threadsPerBlock, startOffset, coreFactor, depth_, offValue_,
+                                                           onValue_, factor1, factorOut1, factorOut2, inputData,
+                                                           outputData);
+        } else {
+            asc_vf_call<SimtComputeDepth<T1, T2, T3>>(
+                threadsPerBlock, static_cast<int32_t>(startOffset), static_cast<int32_t>(coreFactor), depth_, offValue_,
+                onValue_, factor1, factorOut1, factorOut2, m_, shift_, inputData, outputData);
+        }
     } else {
         int32_t dimX = THREAD_NUM / coreFactor == 0 ? 1 : THREAD_NUM / coreFactor;
         int32_t dimY = THREAD_NUM / dimX == 0 ? 1 : THREAD_NUM / dimX;
@@ -207,14 +226,13 @@ __aicore__ inline void OneHot<T1, T2, T3>::Process()
             dimY = dimY / BLOCK_SIZE * BLOCK_SIZE == 0 ? 1 : dimY / BLOCK_SIZE * BLOCK_SIZE;
         }
         auto threadsPerBlock = cce::dim3{static_cast<unsigned int>(dimX), static_cast<unsigned int>(dimY)};
-        if (unlikely(startOffset > INT32_MAX)) {
-            asc_vf_call<SimtComputeFor64<T1, T2, T3>>(
-                threadsPerBlock, startOffset, coreFactor, depth_, offValue_, onValue_, factor1, factorOut1, factorOut2,
-                inputData, outputData);
+        if (unlikely(startOffset + coreFactor - 1 > INT32_MAX)) {
+            asc_vf_call<SimtComputeFor64<T1, T2, T3>>(threadsPerBlock, startOffset, coreFactor, depth_, offValue_,
+                                                      onValue_, factor1, factorOut1, factorOut2, inputData, outputData);
         } else {
-            asc_vf_call<SimtCompute<T1, T2, T3>>(
-                threadsPerBlock, static_cast<int32_t>(startOffset), static_cast<int32_t>(coreFactor), depth_, offValue_,
-                onValue_, factor1, factorOut1, factorOut2, m_, shift_, inputData, outputData);
+            asc_vf_call<SimtCompute<T1, T2, T3>>(threadsPerBlock, static_cast<int32_t>(startOffset),
+                                                 static_cast<int32_t>(coreFactor), depth_, offValue_, onValue_, factor1,
+                                                 factorOut1, factorOut2, m_, shift_, inputData, outputData);
         }
     }
 }
