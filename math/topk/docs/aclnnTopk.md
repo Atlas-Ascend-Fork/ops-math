@@ -29,7 +29,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnTopkGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnTopk”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnTopkGetWorkspaceSize(
   const aclTensor* self,
   int64_t          k,
@@ -42,7 +42,7 @@ aclnnStatus aclnnTopkGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnTopk(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -276,7 +276,7 @@ target_link_libraries(opapi_test PRIVATE
 
 否则链接阶段会报`undefined reference to aclnnTopk`（以及`aclnnTopkGetWorkspaceSize`）错误。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

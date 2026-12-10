@@ -43,7 +43,7 @@ $$
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnReciprocalGetWorkspaceSize”或者“aclnnInplaceReciprocalGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnReciprocal”或者“aclnnInplaceReciprocal”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnReciprocalGetWorkspaceSize(
   const aclTensor* self,
   aclTensor*       out,
@@ -51,7 +51,7 @@ aclnnStatus aclnnReciprocalGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnReciprocal(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -59,14 +59,14 @@ aclnnStatus aclnnReciprocal(
   aclrtStream    stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceReciprocalGetWorkspaceSize(
   const aclTensor* selfRef,
   uint64_t*        workspaceSize,
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceReciprocal(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -377,7 +377,7 @@ aclnnStatus aclnnInplaceReciprocal(
 
 **aclnnReciprocal示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -510,7 +510,7 @@ int main() {
 
 **aclnnInplaceReciprocal示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

@@ -34,7 +34,7 @@ $$
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnMaskedSelectGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnMaskedSelect”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnMaskedSelectGetWorkspaceSize(
   const aclTensor*     self,
   const aclTensor*     mask,
@@ -43,7 +43,7 @@ aclnnStatus aclnnMaskedSelectGetWorkspaceSize(
   aclOpExecutor**      executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnMaskedSelect(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -236,13 +236,13 @@ aclnnStatus aclnnMaskedSelect(
 
 - 广播场景功能支持，但是不保证性能，广播场景是通过额外插入BroadcastTo算子解决。
 
-- 空 Tensor 语义：当 self、mask、out 均为有效 Tensor 指针，且通过第一段接口的参数检查后，若 self、mask 或 out 任一元素数为 0，第一段接口返回 SUCCESS、workspaceSize 为 0，不执行类型转换、选择或 out 写入，即视为合法的 no-op。
+- 空Tensor语义：当self、mask、out均为有效Tensor指针，且通过第一段接口的参数检查后，若self、mask或out任一元素数为0，第一段接口返回SUCCESS、workspaceSize为0，不执行类型转换、选择或out写入，即视为合法的no-op。
 
 ## 调用示例
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

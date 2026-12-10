@@ -41,7 +41,7 @@ aclnnBitwiseXorScalar和aclnnInplaceBitwiseXorScalar实现相同的功能，使�
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnBitwiseXorScalarGetWorkspaceSize”或者“aclnnInplaceBitwiseXorScalarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnBitwiseXorScalar”或者“aclnnInplaceBitwiseXorScalar”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnBitwiseXorScalarGetWorkspaceSize(
   const aclTensor*   self,
   const aclScalar*   other,
@@ -50,7 +50,7 @@ aclnnStatus aclnnBitwiseXorScalarGetWorkspaceSize(
   aclOpExecutor**    executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnBitwiseXorScalar(
   void*           workspace,
   uint64_t        workspaceSize,
@@ -58,7 +58,7 @@ aclnnStatus aclnnBitwiseXorScalar(
   aclrtStream     stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceBitwiseXorScalarGetWorkspaceSize(
   aclTensor*       selfRef,
   const aclScalar* other,
@@ -66,7 +66,7 @@ aclnnStatus aclnnInplaceBitwiseXorScalarGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceBitwiseXorScalar(
   void*           workspace,
   uint64_t        workspaceSize,
@@ -420,7 +420,7 @@ aclnnStatus aclnnInplaceBitwiseXorScalar(
 
 **aclnnBitwiseXorScalar示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -562,7 +562,7 @@ int main() {
 
 **aclnnInplaceBitwiseXorScalar示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

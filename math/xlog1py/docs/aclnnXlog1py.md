@@ -43,7 +43,7 @@ $$
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnXlog1pyGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnXlog1py"接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnXlog1pyGetWorkspaceSize(
   const aclTensor  *x,
   const aclTensor  *y,
@@ -52,7 +52,7 @@ aclnnStatus aclnnXlog1pyGetWorkspaceSize(
   aclOpExecutor    **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnXlog1py(
   void              *workspace,
   uint64_t           workspaceSize,
@@ -234,7 +234,7 @@ aclnnStatus aclnnXlog1py(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 // 示例用途：演示FLOAT输入的两段式接口调用，覆盖同shape、broadcast及x为0（含y为NaN）的用例。
 // 输入输出：z = x * log1p(y)；y为NaN时优先输出NaN，否则x为0时输出0。
 // 成功判据：有限值的相对误差（golden接近0时为绝对误差）不超过0.001，NaN需匹配；预期PASS=3  FAIL=0。

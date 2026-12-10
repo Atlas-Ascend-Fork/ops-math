@@ -33,13 +33,13 @@
 
   其中，$x$代表self，$y$代表other。
 
-  上述三个写法在 $x$、$y$ 均为有限值时等价；当 $x$、$y$ 含 $\pm\infty$ 或 NaN 时，$|x-y|$ 会得到非有限结果，等价关系不成立，输出见下文「约束说明」中的特殊值约束。
+  上述三个写法在 $x$、$y$ 均为有限值时等价；当 $x$、$y$ 含 $\pm\infty$ 或NaN时，$|x-y|$ 会得到非有限结果，等价关系不成立，输出见下文「约束说明」中的特殊值约束。
 
 ## 函数原型
 
   每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnLogAddExp2GetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnLogAddExp2”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnLogAddExp2GetWorkspaceSize(
   const aclTensor*     self,
   const aclTensor*     other,
@@ -48,7 +48,7 @@ aclnnStatus aclnnLogAddExp2GetWorkspaceSize(
   aclOpExecutor**      executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnLogAddExp2(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -238,23 +238,23 @@ aclnnStatus aclnnLogAddExp2(
 
 - 确定性计算：
   - aclnnLogAddExp2默认确定性实现。
-- 特殊值约束：$x$、$y$ 含 $\pm\infty$ 或 NaN 时，输出按下表确定。
+- 特殊值约束：$x$、$y$ 含 $\pm\infty$ 或NaN时，输出按下表确定。
 
   | 输入 | 输出out | 说明 |
   |----|-------|------|
-  | 任一为 +inf，另一侧非 NaN | +inf | $2^{+\infty}$ 上溢为 +inf，$\log_2(+\infty)$ 仍为 +inf。 |
-  | $x$、$y$ 均为 -inf | -inf | $2^{-\infty}$ 为 0，两数之和为 0，$\log_2 0$ 为 -inf。 |
-  | 一侧为 -inf，另一侧为有限值 | 该有限值 | $2^{-\infty}$ 为 0，结果退化为另一侧本身。 |
-  | 任一为 NaN，另一侧非 +inf | NaN | NaN 向输出传播。 |
+  | 任一为 +inf，另一侧非NaN | +inf | $2^{+\infty}$ 上溢为 +inf，$\log_2(+\infty)$ 仍为 +inf。 |
+  | $x$、$y$ 均为 -inf | -inf | $2^{-\infty}$ 为0，两数之和为0，$\log_2 0$ 为 -inf。 |
+  | 一侧为 -inf，另一侧为有限值 | 该有限值 | $2^{-\infty}$ 为0，结果退化为另一侧本身。 |
+  | 任一为NaN，另一侧非 +inf | NaN | NaN向输出传播。 |
   | $x$、$y$ 均为有限值 | 按计算公式计算 | 稳定写法与直接计算等价。 |
 
-  表中未列出的组合（一侧 NaN、一侧 +inf）不建议依赖，调用方需自行处理。
+  表中未列出的组合（一侧NaN、一侧 +inf）不建议依赖，调用方需自行处理。
 
 ## 调用示例
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

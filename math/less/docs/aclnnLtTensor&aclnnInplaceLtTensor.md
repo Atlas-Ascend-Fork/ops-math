@@ -39,7 +39,7 @@
   - aclnnInplaceLtTensor：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnLtTensorGetWorkspaceSize”或者“aclnnInplaceLtTensorGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnLtTensor”或者“aclnnInplaceLtTensor”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnLtTensorGetWorkspaceSize(
   const aclTensor*     self,
   const aclTensor*     other,
@@ -48,7 +48,7 @@ aclnnStatus aclnnLtTensorGetWorkspaceSize(
   aclOpExecutor**      executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnLtTensor(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -56,7 +56,7 @@ aclnnStatus aclnnLtTensor(
   aclrtStream    stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLtTensorGetWorkspaceSize(
   const aclTensor*     selfRef,
   const aclTensor*     other,
@@ -64,7 +64,7 @@ aclnnStatus aclnnInplaceLtTensorGetWorkspaceSize(
   aclOpExecutor**      executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLtTensor(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -442,7 +442,7 @@ aclnnStatus aclnnInplaceLtTensor(
 
 **aclnnLtTensor示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -634,7 +634,7 @@ int main() {
 
 **aclnnInplaceLtTensor示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

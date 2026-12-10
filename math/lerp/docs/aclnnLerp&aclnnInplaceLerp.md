@@ -38,7 +38,7 @@ $$
   - aclnnInplaceLerp：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnLerpGetWorkspaceSize”或者“aclnnInplaceLerpGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnLerp”或者“aclnnInplaceLerp”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnLerpGetWorkspaceSize(
   const aclTensor*          self,
   const aclTensor*          end,
@@ -48,7 +48,7 @@ aclnnStatus aclnnLerpGetWorkspaceSize(
   aclOpExecutor**           executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnLerp(
   void*                     workspace,
   uint64_t                  workspaceSize,
@@ -56,7 +56,7 @@ aclnnStatus aclnnLerp(
   const aclrtStream         stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLerpGetWorkspaceSize(
   aclTensor*                selfRef,
   const aclTensor*          end,
@@ -65,7 +65,7 @@ aclnnStatus aclnnInplaceLerpGetWorkspaceSize(
   aclOpExecutor**           executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLerp(
   void*                     workspace,
   uint64_t                  workspaceSize,
@@ -434,7 +434,7 @@ aclnnStatus aclnnInplaceLerp(
 
 aclnnLerp
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -588,7 +588,7 @@ int main() {
 
 aclnnInplaceLerp
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

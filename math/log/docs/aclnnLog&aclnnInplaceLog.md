@@ -40,7 +40,7 @@ $$
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnLogGetWorkspaceSize”或者“aclnnInplaceLogGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnLog”或者“aclnnInplaceLog”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnLogGetWorkspaceSize(
   const aclTensor*          self,
   aclTensor*                out,
@@ -48,7 +48,7 @@ aclnnStatus aclnnLogGetWorkspaceSize(
   aclOpExecutor**           executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnLog(
   void*                     workspace,
   uint64_t                  workspaceSize,
@@ -56,14 +56,14 @@ aclnnStatus aclnnLog(
   aclrtStream               stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLogGetWorkspaceSize(
   aclTensor*                selfRef,
   uint64_t*                 workspaceSize,
   aclOpExecutor**           executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLog(
   void*                     workspace,
   uint64_t                  workspaceSize,
@@ -370,7 +370,7 @@ aclnnStatus aclnnInplaceLog(
 
 **aclnnLog示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -503,7 +503,7 @@ int main() {
 
 **aclnnInplaceLog示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

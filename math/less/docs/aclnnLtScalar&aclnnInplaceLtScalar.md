@@ -40,7 +40,7 @@
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnLtScalarGetWorkspaceSize”或者“aclnnInplaceLtScalarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnLtScalar”或者“aclnnInplaceLtScalar”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnLtScalarGetWorkspaceSize(
   const aclTensor*     self,
   const aclScalar*     other,
@@ -49,7 +49,7 @@ aclnnStatus aclnnLtScalarGetWorkspaceSize(
   aclOpExecutor**      executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnLtScalar(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -57,7 +57,7 @@ aclnnStatus aclnnLtScalar(
   aclrtStream    stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLtScalarGetWorkspaceSize(
   const aclTensor*     selfRef,
   const aclScalar*     other,
@@ -65,7 +65,7 @@ aclnnStatus aclnnInplaceLtScalarGetWorkspaceSize(
   aclOpExecutor**      executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLtScalar(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -411,7 +411,7 @@ aclnnStatus aclnnInplaceLtScalar(
 
 **aclnnLtScalar示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -562,7 +562,7 @@ int main() {
 
 **aclnnInplaceLtScalar示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

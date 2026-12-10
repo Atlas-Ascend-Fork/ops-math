@@ -37,7 +37,7 @@
   - aclnnInplaceSin：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnSinGetWorkspaceSize”或者“aclnnInplaceSinGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnSin”或者“aclnnInplaceSin”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnSinGetWorkspaceSize(
   const aclTensor *self,
   aclTensor       *out,
@@ -45,7 +45,7 @@ aclnnStatus aclnnSinGetWorkspaceSize(
   aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnSin(
   void          *workspace,
   uint64_t       workspaceSize,
@@ -53,14 +53,14 @@ aclnnStatus aclnnSin(
   aclrtStream    stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceSinGetWorkspaceSize(
   aclTensor      *selfRef,
   uint64_t       *workspaceSize,
   aclOpExecutor **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceSin(
   void          *workspace,
   uint64_t       workspaceSize,
@@ -378,7 +378,7 @@ aclnnStatus aclnnInplaceSin(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

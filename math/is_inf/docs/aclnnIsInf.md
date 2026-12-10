@@ -31,15 +31,15 @@
   $$
 
 - 示例：
-  - 若 x = [9, 6, 3]，isinf(x) 的结果是 [False, False, False]。
-  - 若 x = [[-3.14, inf], [2.7183, nan]]，isinf(x) 的结果是 [[False, True], [False, False]]。
+  - 若x = [9, 6, 3]，isinf(x) 的结果是 [False, False, False]。
+  - 若x = [[-3.14, inf], [2.7183, nan]]，isinf(x) 的结果是 [[False, True], [False, False]]。
   因此，整型、布尔类型的数据都是有界的，其判定结果不会为True。
 
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnIsInfGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnIsInf”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnIsInfGetWorkspaceSize(
   const aclTensor *x,
   const aclTensor *out,
@@ -47,7 +47,7 @@ aclnnStatus aclnnIsInfGetWorkspaceSize(
   aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnIsInf(
   void          *workspace,
   uint64_t       workspaceSize,
@@ -219,7 +219,7 @@ aclnnStatus aclnnIsInf(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

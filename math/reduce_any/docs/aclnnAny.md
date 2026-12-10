@@ -33,7 +33,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnAnyGetWorkspaceSize”接口获取入参并根据流程计算所需workspace大小，再调用“aclnnAny”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnAnyGetWorkspaceSize(
   const aclTensor   *self,
   const aclIntArray *dim,
@@ -43,7 +43,7 @@ aclnnStatus aclnnAnyGetWorkspaceSize(
   aclOpExecutor    **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnAny(
   void             *workspace,
   uint64_t          workspaceSize,
@@ -233,7 +233,7 @@ aclnnStatus aclnnAny(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include "acl/acl.h"
 #include "aclnnop/aclnn_any.h"
 #include <iostream>

@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-- 接口功能：计算给定输入 Tensor 的逐元素逻辑非。如果未指定输出类型，输出 Tensor 是 bool 类型。如果输入 Tensor 不是 bool 类型，则将零视为 False，非零视为 True。
+- 接口功能：计算给定输入Tensor的逐元素逻辑非。如果未指定输出类型，输出Tensor是bool类型。如果输入Tensor不是bool类型，则将零视为False，非零视为True。
 
 - 计算公式：
 
@@ -42,7 +42,7 @@ $$
   - aclnnInplaceLogicalNot：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnLogicalNotGetWorkspaceSize”或者“aclnnInplaceLogicalNotGetWorkspaceSize”接口获取入参并根据流程计算所需workspace大小，再调用“aclnnLogicalNot”或者“aclnnInplaceLogicalNot”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnLogicalNotGetWorkspaceSize(
   const aclTensor*     self,
   aclTensor*           out,
@@ -50,7 +50,7 @@ aclnnStatus aclnnLogicalNotGetWorkspaceSize(
   aclOpExecutor**      executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnLogicalNot(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -58,14 +58,14 @@ aclnnStatus aclnnLogicalNot(
   aclrtStream    stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLogicalNotGetWorkspaceSize(
   aclTensor*           selfRef,
   uint64_t*            workspaceSize,
   aclOpExecutor**      executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLogicalNot(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -372,7 +372,7 @@ aclnnStatus aclnnInplaceLogicalNot(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include "acl/acl.h"
 #include "aclnnop/aclnn_logical_not.h"
 #include <iostream>

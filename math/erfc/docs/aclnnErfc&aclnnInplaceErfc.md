@@ -39,7 +39,7 @@ aclnnErfc和aclnnInplaceErfc实现相同的功能，使用区别如下，请根�
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnErfcGetWorkspaceSize"或者"aclnnInplaceErfcGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnErfc"或者"aclnnInplaceErfc"接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnErfcGetWorkspaceSize(
   const aclTensor*   self,
   aclTensor*         out,
@@ -47,7 +47,7 @@ aclnnStatus aclnnErfcGetWorkspaceSize(
   aclOpExecutor**    executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnErfc(
   void*                workspace,
   uint64_t             workspaceSize,
@@ -55,14 +55,14 @@ aclnnStatus aclnnErfc(
   const aclrtStream    stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceErfcGetWorkspaceSize(
   const aclTensor*   selfRef,
   uint64_t*          workspaceSize,
   aclOpExecutor**    executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceErfc(
   void*              workspace,
   uint64_t           workspaceSize,
@@ -373,7 +373,7 @@ aclnnStatus aclnnInplaceErfc(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

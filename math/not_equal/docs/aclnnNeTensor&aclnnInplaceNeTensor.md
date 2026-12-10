@@ -41,7 +41,7 @@ $$
   - aclnnInplaceNeTensor：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnNeTensorGetWorkspaceSize”或者“aclnnInplaceNeTensorGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnNeTensor”或者“aclnnInplaceNeTensor”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnNeTensorGetWorkspaceSize(
     const aclTensor *self,
     const aclTensor *other,
@@ -50,7 +50,7 @@ aclnnStatus aclnnNeTensorGetWorkspaceSize(
     aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnNeTensor(
     void             *workspace,
     uint64_t          workspaceSize,
@@ -58,7 +58,7 @@ aclnnStatus aclnnNeTensor(
     aclrtStream       stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNeTensorGetWorkspaceSize(
     aclTensor       *selfRef,
     const aclTensor *other,
@@ -66,7 +66,7 @@ aclnnStatus aclnnInplaceNeTensorGetWorkspaceSize(
     aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNeTensor(
     void             *workspace,
     uint64_t          workspaceSize,
@@ -408,7 +408,7 @@ aclnnStatus aclnnInplaceNeTensor(
 
 **aclnnNeTensor&aclnnInplaceNeTensor接口调用示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

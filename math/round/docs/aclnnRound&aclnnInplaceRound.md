@@ -32,7 +32,7 @@
   - aclnnInplaceRound：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnRoundGetWorkspaceSize”或者“aclnnInplaceRoundGetWorkspaceSize”接口获取入参并根据流程计算所需workspace大小，再调用“aclnnRound”或者“aclnnInplaceRound”接口执行计算。
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnRoundGetWorkspaceSize(
     const aclTensor* self,
     aclTensor*       out,
@@ -40,7 +40,7 @@
     aclOpExecutor**  executor)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnRound(
     void*             workspace,
     uint64_t          workspaceSize,
@@ -48,14 +48,14 @@
     const aclrtStream stream)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnInplaceRoundGetWorkspaceSize(
     const aclTensor* selfRef,
     uint64_t*        workspaceSize,
     aclOpExecutor**  executor)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnInplaceRound(
     void*             workspace,
     uint64_t          workspaceSize,
@@ -371,7 +371,7 @@
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include "acl/acl.h"
 #include "aclnnop/aclnn_round.h"
 #include <iostream>

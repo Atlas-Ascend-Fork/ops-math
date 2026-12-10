@@ -31,13 +31,13 @@
   out_i = min(input0_i, input1_i,...)
   $$
 
-  其中，input0_i、input1_i 分别对应 tensors 列表中第0个、第1个tensor的第 i 个元素，后续输入依次类推。
+  其中，input0_i、input1_i分别对应tensors列表中第0个、第1个tensor的第i个元素，后续输入依次类推。
 
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnMinNGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnMinN”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnMinNGetWorkspaceSize(
   const aclTensorList *tensors,
   aclTensor           *out,
@@ -45,7 +45,7 @@ aclnnStatus aclnnMinNGetWorkspaceSize(
   aclOpExecutor       **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnMinN(
   void           *workspace,
   uint64_t        workspaceSize,
@@ -223,7 +223,7 @@ aclnnStatus aclnnMinN(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

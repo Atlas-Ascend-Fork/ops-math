@@ -41,7 +41,7 @@ $$
   - aclnnInplaceNeScalar：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnNeScalarGetWorkspaceSize”或“aclnnInplaceNeScalarGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnNeScalar”或“aclnnInplaceNeScalar”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnNeScalarGetWorkspaceSize(
     const aclTensor *self,
     const aclScalar *other,
@@ -50,7 +50,7 @@ aclnnStatus aclnnNeScalarGetWorkspaceSize(
     aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnNeScalar(
     void             *workspace,
     uint64_t          workspaceSize,
@@ -58,7 +58,7 @@ aclnnStatus aclnnNeScalar(
     const aclrtStream stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNeScalarGetWorkspaceSize(
     aclTensor       *selfRef,
     const aclScalar *other,
@@ -66,7 +66,7 @@ aclnnStatus aclnnInplaceNeScalarGetWorkspaceSize(
     aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNeScalar(
     void             *workspace,
     uint64_t          workspaceSize,
@@ -412,7 +412,7 @@ aclnnStatus aclnnInplaceNeScalar(
 
 **aclnnNeScalar&aclnnInplaceNeScalar接口调用示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

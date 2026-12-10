@@ -39,7 +39,7 @@
   - aclnnInplaceAddcdiv：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnAddcdivGetWorkspaceSize”或者“aclnnInplaceAddcdivGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnAddcdiv”或者“aclnnInplaceAddcdiv”接口执行计算。
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnAddcdivGetWorkspaceSize(
     const aclTensor* self,
     const aclTensor* tensor1,
@@ -50,7 +50,7 @@
     aclOpExecutor**  executor)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnAddcdiv(
     void*             workspace,
     uint64_t          workspaceSize,
@@ -58,7 +58,7 @@
     const aclrtStream stream)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnInplaceAddcdivGetWorkspaceSize(
     const aclTensor* selfRef,
     const aclTensor* tensor1,
@@ -68,7 +68,7 @@
     aclOpExecutor**  executor)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnInplaceAddcdiv(
     void*             workspace,
     uint64_t          workspaceSize,
@@ -505,7 +505,7 @@
 
 **aclnnAddcdiv示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -668,7 +668,7 @@ int main() {
 
 **aclnnInplaceAddcdiv示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

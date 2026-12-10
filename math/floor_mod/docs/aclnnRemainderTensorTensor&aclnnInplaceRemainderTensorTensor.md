@@ -307,7 +307,7 @@
 - 确定性计算：
   - aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor默认确定性实现。
 
-- 当 self（aclnnRemainderTensorTensor）/ selfRef（aclnnInplaceRemainderTensorTensor）的数据类型为 INT32 时，优先保障在范围 [-2^24, 2^24] 内的功能和精度。
+- 当self（aclnnRemainderTensorTensor）/ selfRef（aclnnInplaceRemainderTensorTensor）的数据类型为INT32时，优先保障在范围 [-2^24, 2^24] 内的功能和精度。
 
 <!-- npu="910,310p" id18 -->
 - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：暂不支持BFLOAT16数据类型。
@@ -325,7 +325,7 @@
 
 **aclnnRemainderTensorTensor示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -472,7 +472,7 @@ int main() {
 
 **aclnnInplaceRemainderTensorTensor示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

@@ -43,7 +43,7 @@ $$
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnLogicalAndGetWorkspaceSize”或者“aclnnInplaceLogicalAndGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnLogicalAnd”或者“aclnnInplaceLogicalAnd”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnLogicalAndGetWorkspaceSize(
   const aclTensor*     self,
   const aclTensor*     other,
@@ -52,7 +52,7 @@ aclnnStatus aclnnLogicalAndGetWorkspaceSize(
   aclOpExecutor**      executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnLogicalAnd(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -60,7 +60,7 @@ aclnnStatus aclnnLogicalAnd(
   aclrtStream    stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLogicalAndGetWorkspaceSize(
   aclTensor*           selfRef,
   const aclTensor*     other,
@@ -68,7 +68,7 @@ aclnnStatus aclnnInplaceLogicalAndGetWorkspaceSize(
   aclOpExecutor**      executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceLogicalAnd(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -425,7 +425,7 @@ aclnnStatus aclnnInplaceLogicalAnd(
 
 **aclnnLogicalAnd示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -570,7 +570,7 @@ int main() {
 
 **aclnnInplaceLogicalAnd示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

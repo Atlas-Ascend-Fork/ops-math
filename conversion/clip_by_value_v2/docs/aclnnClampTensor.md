@@ -408,7 +408,7 @@ int main() {
 }
 ```
 
-示例预期输出（aclnnClampTensor（INT8，self={0,1,0,3,0,5,0,7}，clipValueMin={1,3,0,0,0,0,0,0}，clipValueMax={5,5,3,3,4,5,6,6}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+示例预期输出（aclnnClampTensor（INT8，self={0,1,0,3,0,5,0,7}，clipValueMin={1,3,0,0,0,0,0,0}，clipValueMax={5,5,3,3,4,5,6,6}）；按接口公式CPU参考计算，与NPU运行结果一致）：
 
 ```text
 result[0] is: 1

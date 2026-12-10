@@ -41,7 +41,7 @@ aclnnBitwiseOrTensor和aclnnInplaceBitwiseOrTensor实现相同的功能，使用
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnBitwiseOrTensorGetWorkspaceSize"或者"aclnnInplaceBitwiseOrTensorGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnBitwiseOrTensor"或者"aclnnInplaceBitwiseOrTensor"接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnBitwiseOrTensorGetWorkspaceSize(
   const aclTensor*   self,
   const aclTensor*   other,
@@ -50,7 +50,7 @@ aclnnStatus aclnnBitwiseOrTensorGetWorkspaceSize(
   aclOpExecutor**    executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnBitwiseOrTensor(
   void*           workspace,
   uint64_t        workspaceSize,
@@ -58,7 +58,7 @@ aclnnStatus aclnnBitwiseOrTensor(
   aclrtStream     stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceBitwiseOrTensorGetWorkspaceSize(
   aclTensor*       selfRef,
   const aclTensor* other,
@@ -66,7 +66,7 @@ aclnnStatus aclnnInplaceBitwiseOrTensorGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceBitwiseOrTensor(
   void*           workspace,
   uint64_t        workspaceSize,
@@ -403,7 +403,7 @@ aclnnStatus aclnnInplaceBitwiseOrTensor(
 
 **aclnnBitwiseOrTensor示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -547,7 +547,7 @@ int main() {
 
 **aclnnInplaceBitwiseOrTensor示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

@@ -461,7 +461,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
 
 - **kGroupSize**
   - pertensor/perchannel：必须等于0
-  - pergroup：必须大于 0，且weightScale第0维等于ceildiv(K, kGroupSize)
+  - pergroup：必须大于0，且weightScale第0维等于ceildiv(K, kGroupSize)
 
 - **xDtype**
   - FLOAT16/BFLOAT16
@@ -521,7 +521,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
 
 - **kGroupSize**
   - pertensor/perchannel：必须等于0
-  - pergroup：必须大于 0，且weightScale第0维等于ceildiv(K, kGroupSize)
+  - pergroup：必须大于0，且weightScale第0维等于ceildiv(K, kGroupSize)
 
 - **xDtype**
   - FLOAT16/BFLOAT16
@@ -691,7 +691,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - 不支持空tensor（若提供）
 
 - **kGroupSize**
-  - 必须大于 0，且weightScale第0维等于ceildiv(K, kGroupSize)
+  - 必须大于0，且weightScale第0维等于ceildiv(K, kGroupSize)
 
 - **xDtype**
   - FLOAT16/BFLOAT16

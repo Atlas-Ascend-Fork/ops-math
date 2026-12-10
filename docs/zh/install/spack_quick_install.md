@@ -315,4 +315,4 @@ $HOME/spack/var/spack/environments
 
 ## 九、更多Spack操作请参考官方文档
 
-[Spack 官方文档](https://spack.readthedocs.io/en/latest/)
+[Spack官方文档](https://spack.readthedocs.io/en/latest/)

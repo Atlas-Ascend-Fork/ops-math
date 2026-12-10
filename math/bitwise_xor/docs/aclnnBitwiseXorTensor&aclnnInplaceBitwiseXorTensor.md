@@ -41,7 +41,7 @@ aclnnBitwiseXorTensor和aclnnInplaceBitwiseXorTensor实现相同的功能，使�
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnBitwiseXorTensorGetWorkspaceSize"或者"aclnnInplaceBitwiseXorTensorGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnBitwiseXorTensor"或者"aclnnInplaceBitwiseXorTensor"接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnBitwiseXorTensorGetWorkspaceSize(
   const aclTensor*   self,
   const aclTensor*   other,
@@ -50,7 +50,7 @@ aclnnStatus aclnnBitwiseXorTensorGetWorkspaceSize(
   aclOpExecutor**    executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnBitwiseXorTensor(
   void*           workspace,
   uint64_t        workspaceSize,
@@ -58,7 +58,7 @@ aclnnStatus aclnnBitwiseXorTensor(
   aclrtStream     stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceBitwiseXorTensorGetWorkspaceSize(
   aclTensor*       selfRef,
   const aclTensor* other,
@@ -66,7 +66,7 @@ aclnnStatus aclnnInplaceBitwiseXorTensorGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceBitwiseXorTensor(
   void*           workspace,
   uint64_t        workspaceSize,
@@ -425,7 +425,7 @@ aclnnStatus aclnnInplaceBitwiseXorTensor(
 
 **aclnnBitwiseXorTensor示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -571,7 +571,7 @@ int main() {
 
 **aclnnInplaceBitwiseXorTensor示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

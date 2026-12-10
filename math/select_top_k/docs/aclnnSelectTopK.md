@@ -260,21 +260,21 @@ flowchart LR
 
 该分流保持输入原维数，不额外Reshape，也不从原输入回读值。按值排序时调用
 `SortWithIndex(values, indices, lastDim, largest, true)`，同时重排值和原轴索引；
-只有 order=1 执行此排序，
+只有order=1执行此排序，
 order=0直接使用Radix的值和原轴索引，不保证输出顺序，相同值的索引选择不保证稳定。
 INT64中间索引直接透传；当前接口轴长上限内实际使用INT32中间索引。
 
-该路径要求配套的Topk/RadixTopK实现支持上述 K≥8 门控；有序分流还要求
+该路径要求配套的Topk/RadixTopK实现支持上述K≥8门控；有序分流还要求
 SortWithIndex在A2/A3上支持FP16/BF16值和原轴索引的同步排序。
 NaN输出沿用aclnnTopk的规范化行为（FP16/BF16为0x7fff），不保留其原始载荷和符号；
-非 NaN 值和未命中此分流的 SelectTopK 路径保持原值位模式。
+非NaN值和未命中此分流的SelectTopK路径保持原值位模式。
 所有准备、选择、SortWithIndex、Cast和输出恢复均计入完整L2成本。
 
 ## 调用示例
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <cstdio>
 #include <memory>
 #include <type_traits>

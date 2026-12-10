@@ -39,7 +39,7 @@ aclnnFloor和aclnnInplaceFloor实现相同的功能，使用区别如下，请�
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnFloorGetWorkspaceSize"或者"aclnnInplaceFloorGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnFloor"或者"aclnnInplaceFloor"接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnFloorGetWorkspaceSize(
   const aclTensor*   self,
   aclTensor*         out,
@@ -47,7 +47,7 @@ aclnnStatus aclnnFloorGetWorkspaceSize(
   aclOpExecutor**    executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnFloor(
   void*              workspace,
   uint64_t           workspaceSize,
@@ -55,14 +55,14 @@ aclnnStatus aclnnFloor(
   aclrtStream        stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceFloorGetWorkspaceSize(
   aclTensor*         selfRef,
   uint64_t*          workspaceSize,
   aclOpExecutor**    executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceFloor(
   void*              workspace,
   uint64_t           workspaceSize,
@@ -372,8 +372,10 @@ aclnnStatus aclnnInplaceFloor(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+
+```cpp
 #include <cstdio>
+>>>>>>> master
 #include <vector>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_floor.h"
@@ -505,8 +507,9 @@ int main() {
 
 **aclnnInplaceFloor示例代码：**
 
-```Cpp
+```cpp
 #include <cstdio>
+>>>>>>> master
 #include <vector>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_floor.h"

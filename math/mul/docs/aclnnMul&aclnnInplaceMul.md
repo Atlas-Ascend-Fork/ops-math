@@ -40,7 +40,7 @@ aclnnMul和aclnnInplaceMul实现相同的功能，使用区别如下，请根据
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnMulGetWorkspaceSize”或者“aclnnInplaceMulGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnMul”或者“aclnnInplaceMul”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnMulGetWorkspaceSize(
   const aclTensor *self,
   const aclTensor *other,
@@ -49,7 +49,7 @@ aclnnStatus aclnnMulGetWorkspaceSize(
   aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnMul(
   void           *workspace,
   uint64_t        workspaceSize,
@@ -57,7 +57,7 @@ aclnnStatus aclnnMul(
   aclrtStream     stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceMulGetWorkspaceSize(
   aclTensor       *selfRef,
   const aclTensor *other,
@@ -65,7 +65,7 @@ aclnnStatus aclnnInplaceMulGetWorkspaceSize(
   aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceMul(
   void           *workspace,
   uint64_t        workspaceSize,
@@ -419,7 +419,7 @@ aclnnStatus aclnnInplaceMul(
 
 **aclnnMul示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -564,7 +564,7 @@ int main() {
 
 **aclnnInplaceMul示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

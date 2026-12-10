@@ -45,7 +45,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnPowTensorTensorGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnPowTensorTensor”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnPowTensorTensorGetWorkspaceSize(
   const aclTensor*  self,
   const aclTensor*  exponent,
@@ -54,7 +54,7 @@ aclnnStatus aclnnPowTensorTensorGetWorkspaceSize(
   aclOpExecutor**   executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnPowTensorTensor(
   void*             workspace,
   uint64_t          workspaceSize,
@@ -62,7 +62,7 @@ aclnnStatus aclnnPowTensorTensor(
   aclrtStream       stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplacePowTensorTensorGetWorkspaceSize(
   const aclTensor*  self,
   const aclTensor*  exponent,
@@ -70,7 +70,7 @@ aclnnStatus aclnnInplacePowTensorTensorGetWorkspaceSize(
   aclOpExecutor**   executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplacePowTensorTensor(
   void*             workspace,
   uint64_t          workspaceSize,
@@ -433,7 +433,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
 
 **aclnnPowTensorTensor示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -578,7 +578,7 @@ int main() {
 
 **aclnnInplacePowTensorTensor示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

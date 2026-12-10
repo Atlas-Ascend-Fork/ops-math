@@ -34,7 +34,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnNegGetWorkspaceSize”或者“aclnnInplaceNegGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnNeg”或者“aclnnInplaceNeg”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnNegGetWorkspaceSize(
     const aclTensor *self,
     aclTensor       *out,
@@ -42,7 +42,7 @@ aclnnStatus aclnnNegGetWorkspaceSize(
     aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnNeg(
     void             *workspace,
     uint64_t          workspaceSize,
@@ -50,14 +50,14 @@ aclnnStatus aclnnNeg(
     const aclrtStream stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNegGetWorkspaceSize(
     aclTensor       *selfRef,
     uint64_t        *workspaceSize,
     aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceNeg(
     void             *workspace,
     uint64_t          workspaceSize,
@@ -367,7 +367,7 @@ aclnnStatus aclnnInplaceNeg(
 
 aclnnNeg示例代码：
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -500,7 +500,7 @@ int main() {
 
 **aclnnInplaceNeg接口调用示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

@@ -76,7 +76,7 @@ aclnnStatus aclnnDiagFlat(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>表示填充到对角线的Tensor。</td>
-      <td>支持空Tensor：numel(self) = 0时，|diagonal| &gt; 0输出 |diagonal| × |diagonal| 的全零方阵，|diagonal| = 0输出 0 × 0。</td>
+      <td>支持空Tensor：numel(self) = 0时，|diagonal| &gt; 0输出 |diagonal| × |diagonal| 的全零方阵，|diagonal| = 0输出0 × 0。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、BFLOAT16。</td>
       <td>ND</td>
       <td>1-8</td>
@@ -95,7 +95,7 @@ aclnnStatus aclnnDiagFlat(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出为二维方阵，边长 n = numel(self) + |diagonal|。</td>
+      <td>输出为二维方阵，边长n = numel(self) + |diagonal|。</td>
       <td>-</td>
       <td>与self保持一致</td>
       <td>ND</td>

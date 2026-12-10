@@ -36,7 +36,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnGeTensorGetWorkspaceSize”或者“aclnnInplaceGeTensorGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的op执行器，再调用“aclnnGeTensor”或者“aclnnInplaceGeTensor”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnGeTensorGetWorkspaceSize(
   const aclTensor*  self,
   const aclTensor*  other,
@@ -45,7 +45,7 @@ aclnnStatus aclnnGeTensorGetWorkspaceSize(
   aclOpExecutor**   executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnGeTensor(
   void*                workspace,
   uint64_t             workspaceSize,
@@ -53,7 +53,7 @@ aclnnStatus aclnnGeTensor(
   const aclrtStream    stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceGeTensorGetWorkspaceSize(
   aclTensor*        selfRef,
   const aclTensor*  other,
@@ -61,7 +61,7 @@ aclnnStatus aclnnInplaceGeTensorGetWorkspaceSize(
   aclOpExecutor**   executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceGeTensor(
   void*                workspace,
   uint64_t             workspaceSize,
@@ -408,7 +408,7 @@ aclnnStatus aclnnInplaceGeTensor(
 
 **aclnnGeTensor示例代码**：
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -550,7 +550,7 @@ int main() {
 
 **aclnnInplaceGeTensor示例代码**：
 
-```Cpp
+```cpp
   #include <iostream>
   #include <vector>
   #include "acl/acl.h"

@@ -586,7 +586,7 @@ int main() {
 }
 ```
 
-示例预期输出（aclnnHardtanh / aclnnInplaceHardtanh（FLOAT，clipValueMin=1.2、clipValueMax=2.4，self={0,1,2,3,4,5,6,7}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+示例预期输出（aclnnHardtanh / aclnnInplaceHardtanh（FLOAT，clipValueMin=1.2、clipValueMax=2.4，self={0,1,2,3,4,5,6,7}）；按接口公式CPU参考计算，与NPU运行结果一致）：
 
 ```text
 result[0] is: 1.200000

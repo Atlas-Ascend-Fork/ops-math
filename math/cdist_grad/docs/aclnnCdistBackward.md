@@ -41,13 +41,13 @@
   - $\mathrm{diff} = x1 - x2$：变量差值
   - $\mathrm{cdist} = \sqrt[p]{\sum (x1 - x2)^p}$：$p$ -范数距离
 
-  上述闭式仅在 $cdist > 0$ 时适用。对于接口支持的各个 $p$ 模式，当 $cdist = 0$（x1 与 x2 在该点对上完全重合）时，该点对 x1 的梯度贡献按0处理。
+  上述闭式仅在 $cdist > 0$ 时适用。对于接口支持的各个 $p$ 模式，当 $cdist = 0$（x1与x2在该点对上完全重合）时，该点对x1的梯度贡献按0处理。
 
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnCdistBackwardGetWorkspaceSize”接口获取入参并根据流程计算所需workspace大小，再调用“aclnnCdistBackward”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnCdistBackwardGetWorkspaceSize(
     const aclTensor *grad,
     const aclTensor *x1,
@@ -59,7 +59,7 @@ aclnnStatus aclnnCdistBackwardGetWorkspaceSize(
     aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnCdistBackward(
     void*          workspace,
     uint64_t       workspaceSize,
@@ -280,7 +280,7 @@ aclnnStatus aclnnCdistBackward(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

@@ -46,7 +46,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnHypotGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnHypot”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnHypotGetWorkspaceSize(
   const aclTensor*     self,
   const aclTensor*     other,
@@ -55,7 +55,7 @@ aclnnStatus aclnnHypotGetWorkspaceSize(
   aclOpExecutor**      executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnHypot(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -274,7 +274,7 @@ aclnnStatus aclnnHypot(
 
 完整可编译运行示例见算子目录 `examples/test_aclnn_hypot.cpp`。核心代码如下：
 
-```Cpp
+```cpp
 /**
  * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of

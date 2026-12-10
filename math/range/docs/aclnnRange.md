@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-- 接口功能：从start起始到end结束按照step的间隔取值，生成长度为 $\lfloor\frac{end-start}{step}\rfloor+1$ 的序列，并写入至少为1维的out张量（out 为 INT32/INT64 时，式中的 start、end、step 为按 out 数据类型转换后的值）。其中，步长step是张量中相邻两个值的间隔。
+- 接口功能：从start起始到end结束按照step的间隔取值，生成长度为 $\lfloor\frac{end-start}{step}\rfloor+1$ 的序列，并写入至少为1维的out张量（out为INT32/INT64时，式中的start、end、step为按out数据类型转换后的值）。其中，步长step是张量中相邻两个值的间隔。
 
 - 计算公式：
 
@@ -35,7 +35,7 @@ $$
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnRangeGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的OP执行器，再调用“aclnnRange”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnRangeGetWorkspaceSize(
   const aclScalar *start,
   const aclScalar *end,
@@ -45,7 +45,7 @@ aclnnStatus aclnnRangeGetWorkspaceSize(
   aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnRange(
   void          *workspace,
   uint64_t       workspaceSize,
@@ -103,7 +103,7 @@ aclnnStatus aclnnRange(
       <td>step</td>
       <td>输入</td>
       <td>获取值的步长。</td>
-      <td>需要满足step不等于0，当 start == end时，输出单元素张量[start]。</td>
+      <td>需要满足step不等于0，当start == end时，输出单元素张量[start]。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -231,7 +231,7 @@ aclnnStatus aclnnRange(
 - 确定性计算：
   - aclnnRange默认确定性实现。
 
-- 整型输出语义：out 为 INT32/INT64 时，start、end、step 会先按 out 的数据类型转换（向零取整）后再参与长度推导和取值计算，因此 start/step 的小数部分会被丢弃。例如 start=0、end=9、step=1.5、out=INT32 时，step 转换为 1，推导长度为 10，输出为 0、1、…、9。若 out 的元素个数小于推导长度（如 7），则仅前 out 元素个数个值会被写入，其余 out 元素不会被写入（取值未定义）；建议 out 元素个数与推导长度一致。
+- 整型输出语义：out为INT32/INT64时，start、end、step会先按out的数据类型转换（向零取整）后再参与长度推导和取值计算，因此start/step的小数部分会被丢弃。例如start=0、end=9、step=1.5、out=INT32时，step转换为1，推导长度为10，输出为0、1、…、9。若out的元素个数小于推导长度（如7），则仅前out元素个数个值会被写入，其余out元素不会被写入（取值未定义）；建议out元素个数与推导长度一致。
 
 - **注意**：输入数据类型为float时，受限于数据类型本身的精度误差，对out的输出大小计算请采用float。如果用户采用double计算输出，double结果可能小于float结果，此时Tiling侧会进行校验告警。
 
@@ -239,7 +239,7 @@ aclnnStatus aclnnRange(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

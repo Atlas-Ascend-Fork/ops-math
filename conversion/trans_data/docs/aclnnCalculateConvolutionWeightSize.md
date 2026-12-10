@@ -149,7 +149,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考<a href="../../../docs/zh/context/compile_and_run_sample.md">编译与运行样例</a>。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

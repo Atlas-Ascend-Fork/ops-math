@@ -388,7 +388,7 @@ int main() {
 }
 ```
 
-示例预期输出（aclnnClampMin（self/out 为 DOUBLE，clipValueMin=2.0，self={0,1,0,3,0,5,0,7}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+示例预期输出（aclnnClampMin（self/out为DOUBLE，clipValueMin=2.0，self={0,1,0,3,0,5,0,7}）；按接口公式CPU参考计算，与NPU运行结果一致）：
 
 ```text
 result[0] is: 2.000000

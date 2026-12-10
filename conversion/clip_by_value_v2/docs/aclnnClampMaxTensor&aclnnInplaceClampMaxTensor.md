@@ -583,7 +583,7 @@ int main() {
 }
 ```
 
-示例预期输出（aclnnClampMaxTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMax={1,1,1,2,2,2,3,3}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+示例预期输出（aclnnClampMaxTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMax={1,1,1,2,2,2,3,3}）；按接口公式CPU参考计算，与NPU运行结果一致）：
 
 ```text
 result[0] is: 0.000000
@@ -756,7 +756,7 @@ int main() {
 }
 ```
 
-示例预期输出（aclnnInplaceClampMaxTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMax={1,1,1,2,2,2,3,3}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+示例预期输出（aclnnInplaceClampMaxTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMax={1,1,1,2,2,2,3,3}）；按接口公式CPU参考计算，与NPU运行结果一致）：
 
 ```text
 result[0] is: 0.000000

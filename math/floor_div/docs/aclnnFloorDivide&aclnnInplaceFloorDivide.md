@@ -39,7 +39,7 @@ aclnnFloorDivide和aclnnInplaceFloorDivide实现相同的功能，使用区别�
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnFloorDivideGetWorkspaceSize”或者“aclnnInplaceFloorDivideGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnFloorDivide”或者“aclnnInplaceFloorDivide”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnFloorDivideGetWorkspaceSize(
   const aclTensor*   self,
   const aclTensor*   other,
@@ -48,7 +48,7 @@ aclnnStatus aclnnFloorDivideGetWorkspaceSize(
   aclOpExecutor**    executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnFloorDivide(
   void*              workspace,
   uint64_t           workspaceSize,
@@ -56,7 +56,7 @@ aclnnStatus aclnnFloorDivide(
   aclrtStream        stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceFloorDivideGetWorkspaceSize(
   aclTensor*         selfRef,
   const aclTensor*   other,
@@ -64,7 +64,7 @@ aclnnStatus aclnnInplaceFloorDivideGetWorkspaceSize(
   aclOpExecutor**    executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceFloorDivide(
   void*              workspace,
   uint64_t           workspaceSize,
@@ -407,7 +407,7 @@ aclnnStatus aclnnInplaceFloorDivide(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

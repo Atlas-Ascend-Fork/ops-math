@@ -39,7 +39,7 @@ aclnnDivMods和aclnnInplaceDivMods实现相同的功能，使用区别如下，�
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnDivModsGetWorkspaceSize”或者“aclnnInplaceDivModsGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnDivMods”或者“aclnnInplaceDivMods”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnDivModsGetWorkspaceSize(
   const aclTensor*   self,
   const aclScalar*   other,
@@ -49,7 +49,7 @@ aclnnStatus aclnnDivModsGetWorkspaceSize(
   aclOpExecutor**    executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnDivMods(
   void*              workspace,
   uint64_t           workspaceSize,
@@ -57,7 +57,7 @@ aclnnStatus aclnnDivMods(
   aclrtStream        stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceDivModsGetWorkspaceSize(
   aclTensor*         selfRef,
   const aclScalar*   other,
@@ -66,7 +66,7 @@ aclnnStatus aclnnInplaceDivModsGetWorkspaceSize(
   aclOpExecutor**    executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceDivMods(
   void*              workspace,
   uint64_t           workspaceSize,
@@ -450,7 +450,7 @@ aclnnStatus aclnnInplaceDivMods(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

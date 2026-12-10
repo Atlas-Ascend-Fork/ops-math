@@ -35,7 +35,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnGeScalarGetWorkspaceSize”或“aclnnInplaceGeScalarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnGeScalar”或“aclnnInplaceGeScalar”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnGeScalarGetWorkspaceSize(
   const aclTensor*  self,
   const aclScalar*  other,
@@ -44,7 +44,7 @@ aclnnStatus aclnnGeScalarGetWorkspaceSize(
   aclOpExecutor**   executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnGeScalar(
   void*                workspace,
   uint64_t             workspaceSize,
@@ -52,7 +52,7 @@ aclnnStatus aclnnGeScalar(
   const aclrtStream    stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceGeScalarGetWorkspaceSize(
   aclTensor*        selfRef,
   const aclScalar*  other,
@@ -60,7 +60,7 @@ aclnnStatus aclnnInplaceGeScalarGetWorkspaceSize(
   aclOpExecutor**   executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceGeScalar(
   void*             workspace,
   uint64_t          workspaceSize,
@@ -394,7 +394,7 @@ aclnnStatus aclnnInplaceGeScalar(
 
 **aclnnGeScalar示例代码**：
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -536,7 +536,7 @@ int main() {
 
 **aclnnInplaceGeScalar示例代码**：
 
-```Cpp
+```cpp
   #include <iostream>
   #include <vector>
   #include "acl/acl.h"

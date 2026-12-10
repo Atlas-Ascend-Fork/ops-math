@@ -34,7 +34,7 @@
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnRoundDecimalsGetWorkspaceSize”或者“aclnnInplaceRoundDecimalsGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnRoundDecimals”或者“aclnnInplaceRoundDecimals”接口执行计算。
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnRoundDecimalsGetWorkspaceSize(
     const aclTensor* self,
     int64_t          decimals,
@@ -43,7 +43,7 @@
     aclOpExecutor**  executor)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnRoundDecimals(
     void*             workspace,
     uint64_t          workspaceSize,
@@ -51,7 +51,7 @@
     aclrtStream       stream)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnInplaceRoundDecimalsGetWorkspaceSize(
     aclTensor*       selfRef,
     int64_t          decimals,
@@ -59,7 +59,7 @@
     aclOpExecutor**  executor)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnInplaceRoundDecimals(
     void*             workspace,
     uint64_t          workspaceSize,
@@ -391,7 +391,7 @@ decimals取值为整数：正数表示小数点后舍入位数，负数表示小
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

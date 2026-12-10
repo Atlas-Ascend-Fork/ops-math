@@ -573,7 +573,7 @@ int main() {
 }
 ```
 
-示例预期输出（aclnnClampMinTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMin={2,1,1,2,2,6,6,9}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+示例预期输出（aclnnClampMinTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMin={2,1,1,2,2,6,6,9}）；按接口公式CPU参考计算，与NPU运行结果一致）：
 
 ```text
 result[0] is: 2.000000
@@ -747,7 +747,7 @@ int main() {
 }
 ```
 
-示例预期输出（aclnnInplaceClampMinTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMin={2,1,1,2,2,6,6,9}）；按接口公式 CPU 参考计算，与 NPU 运行结果一致）：
+示例预期输出（aclnnInplaceClampMinTensor（DOUBLE，self={0,1,2,3,4,5,6,7}，clipValueMin={2,1,1,2,2,6,6,9}）；按接口公式CPU参考计算，与NPU运行结果一致）：
 
 ```text
 result[0] is: 2.000000

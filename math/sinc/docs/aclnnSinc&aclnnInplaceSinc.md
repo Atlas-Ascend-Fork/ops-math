@@ -44,7 +44,7 @@
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnSincGetWorkspaceSize”或者“aclnnInplaceSincGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnSinc”或者“aclnnInplaceSinc”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnSincGetWorkspaceSize(
   const aclTensor *self,
   aclTensor       *out,
@@ -52,7 +52,7 @@ aclnnStatus aclnnSincGetWorkspaceSize(
   aclOpExecutor  **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnSinc(
   void          *workspace,
   uint64_t       workspaceSize,
@@ -60,14 +60,14 @@ aclnnStatus aclnnSinc(
   aclrtStream    stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceSincGetWorkspaceSize(
   aclTensor      *selfRef,
   uint64_t       *workspaceSize,
   aclOpExecutor **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplaceSinc(
   void          *workspace,
   uint64_t       workspaceSize,
@@ -377,7 +377,7 @@ aclnnStatus aclnnInplaceSinc(
 
 **aclnnSinc示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -510,7 +510,7 @@ int main() {
 
 **aclnnInplaceSinc示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

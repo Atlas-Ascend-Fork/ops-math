@@ -56,7 +56,7 @@
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnRemainderTensorScalarGetWorkspaceSize”或者“aclnnInplaceRemainderTensorScalarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnRemainderTensorScalar”或者“aclnnInplaceRemainderTensorScalar”接口执行计算。
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnRemainderTensorScalarGetWorkspaceSize(
     const aclTensor* self,
     const aclScalar* other,
@@ -65,7 +65,7 @@
     aclOpExecutor**  executor)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnRemainderTensorScalar(
     void*          workspace,
     uint64_t       workspaceSize,
@@ -73,7 +73,7 @@
     aclrtStream    stream)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnInplaceRemainderTensorScalarGetWorkspaceSize(
     aclTensor*       selfRef,
     const aclScalar* other,
@@ -81,7 +81,7 @@
     aclOpExecutor**  executor)
   ```
 
-  ```Cpp
+  ```cpp
   aclnnStatus aclnnInplaceRemainderTensorScalar(
     void*          workspace,
     uint64_t       workspaceSize,
@@ -436,7 +436,7 @@
 
 **aclnnRemainderTensorScalar示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -579,7 +579,7 @@ int main() {
 
 **aclnnInplaceRemainderTensorScalar示例代码：**
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

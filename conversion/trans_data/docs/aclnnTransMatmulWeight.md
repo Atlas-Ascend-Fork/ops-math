@@ -25,20 +25,20 @@
 
 需要和[aclnnCalculateMatmulWeightSize](./aclnnCalculateMatmulWeightSize.md)、[aclnnCalculateMatmulWeightSizeV2](./aclnnCalculateMatmulWeightSizeV2.md)接口配套使用，用于创建一个对于Matmul算子计算性能亲和的weight Tensor。支持FLOAT16、BFLOAT16、INT8数据类型。
 
-转为 FRACTAL_NZ 时：view shape 保持输入 ND 逻辑 shape，storage format/shape 更新为 NZ。排布与 [aclnnNpuFormatCast](../../npu_format_cast/docs/aclnnNpuFormatCast.md) 的 ND→NZ 通式相同（`[..., ceil(N/C0), ceil(M/16), 16, C0]`，`NZ[..., n1, m1, m0, n0] = ND[..., 16*m1+m0, C0*n1+n0]`）；C0 对 FLOAT16/BFLOAT16 为 16，对 INT8 为 32。须与权重大小计算接口配套分配容量；有效元素按通式校验或经 NZ→ND 回转检查，补齐区不纳入判定。
+转为FRACTAL_NZ时：view shape保持输入ND逻辑shape，storage format/shape更新为NZ。排布与 [aclnnNpuFormatCast](../../npu_format_cast/docs/aclnnNpuFormatCast.md) 的ND→NZ通式相同（`[..., ceil(N/C0), ceil(M/16), 16, C0]`，`NZ[..., n1, m1, m0, n0] = ND[..., 16*m1+m0, C0*n1+n0]`）；C0对FLOAT16/BFLOAT16为16，对INT8为32。须与权重大小计算接口配套分配容量；有效元素按通式校验或经NZ→ND回转检查，补齐区不纳入判定。
 
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnTransMatmulWeightGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnTransMatmulWeight”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnTransMatmulWeightGetWorkspaceSize(
     aclTensor      *mmWeightRef,
     uint64_t       *workspaceSize,
     aclOpExecutor **executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnTransMatmulWeight(
     void          *workspace,
     uint64_t       workspaceSize,
@@ -201,7 +201,7 @@ aclnnStatus aclnnTransMatmulWeight(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include <cmath>

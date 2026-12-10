@@ -30,7 +30,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnHistcGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnHistc”接口执行计算。
 
-```Cpp
+```cpp
 aclnnStatus aclnnHistcGetWorkspaceSize(
   const aclTensor* self,
   int64_t          bins,
@@ -41,7 +41,7 @@ aclnnStatus aclnnHistcGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnHistc(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -190,7 +190,7 @@ aclnnStatus aclnnHistc(
       <td>传入的min大于max。</td>
     </tr>
     <tr>
-      <td>min 或 max 为 NaN，或任一边界为无穷大且两者不相等。对浮点 self，同号且相等的无穷大表示自动取统计范围。</td>
+      <td>min或max为NaN，或任一边界为无穷大且两者不相等。对浮点self，同号且相等的无穷大表示自动取统计范围。</td>
     </tr>
     <tr>
       <td>out的shape维度不为1。</td>
@@ -253,7 +253,7 @@ aclnnStatus aclnnHistc(
 
 ## 约束说明
 
-- `self` 的任一维长度为 0 且其他参数合法时，输出为 `bins` 个零。
+- `self` 的任一维长度为0且其他参数合法时，输出为 `bins` 个零。
 - 取值范围：`bins`需大于0且不超过2147483647；`min`不得大于`max`；`min`/`max`需为有限值（仅允许两者同为+inf或同为-inf）。
 - `min == max`时，先按self元素的最小值/最大值重算统计上下限；重算后仍相等时，按邻接可表示值向两侧展开后统计。
 - `out`的元素个数必须等于`bins`，且数据类型需可转换为self的数据类型。
@@ -271,7 +271,7 @@ aclnnStatus aclnnHistc(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
