@@ -84,7 +84,7 @@ static bool CheckFormat(const aclTensor* self, const aclTensor* out)
 
     // self格式只支持ND
     if (IsPrivateFormat(self->GetStorageFormat())) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only supports ND.");
         return false;
     }
 

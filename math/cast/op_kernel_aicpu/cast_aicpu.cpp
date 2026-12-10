@@ -625,7 +625,7 @@ uint32_t CastCpuKernel::ValidateDataType()
     int x_type_size = GetSizeByDataType(x_data_type_);
     int y_type_size = GetSizeByDataType(y_data_type_);
     if (x_type_size <= 0 || y_type_size <= 0) {
-        KERNEL_LOG_ERROR("Input type size and output type size should greater than 0, "
+        KERNEL_LOG_ERROR("Input type size and output type size should be greater than 0, "
                          "input data type: [%s], input data size: [%d], "
                          "output data type: [%s], output data size: [%d]",
                          DTypeStr(x_data_type_).c_str(), x_type_size, DTypeStr(y_data_type_).c_str(), y_type_size);

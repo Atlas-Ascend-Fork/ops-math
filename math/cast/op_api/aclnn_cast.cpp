@@ -98,7 +98,8 @@ static bool CheckDtypeValid(const aclTensor* self, const DataType dtype)
     bool isSupport = CheckType(dtype, supportList);
     // 检查参数dtype是否在Cast算子的输出数据类型支持列表内
     if (!isSupport) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The param dtype not implemented for %s, should be in dtype support list %s.",
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "The param dtype %s is not implemented. It should be in the dtype support list %s.",
                 op::ToString(dtype).GetString(), op::ToString(supportList).GetString());
         return false;
     }
@@ -146,7 +147,7 @@ aclnnStatus aclnnCastGetWorkspaceSize(const aclTensor* self, const aclDataType d
 
     // 输入为int4时，self必须是连续的tensor
     if (out->GetDataType() == DataType::DT_INT4 && !IsContiguous(self)) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input tensor must be contiguous if dst_type in INT4");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input tensor must be contiguous if dst_type is INT4");
         return ACLNN_ERR_PARAM_INVALID;
     }
 

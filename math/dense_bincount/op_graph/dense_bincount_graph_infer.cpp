@@ -33,13 +33,13 @@ IMPLEMT_VERIFIER(DenseBincount, VerifyDenseBincount)
 {
     const auto inputShape = op.GetInputDesc(INPUT_INDEX).GetShape();
     if (!IsRankAtMost(inputShape, MAX_INPUT_RANK)) {
-        OP_LOGE("DenseBincount", "input rank must be at most 2.");
+        OP_LOGE("DenseBincount", "input rank %zu must be at most 2.", inputShape.GetDimNum());
         return GRAPH_FAILED;
     }
 
     const auto sizeShape = op.GetInputDesc(SIZE_INDEX).GetShape();
     if (!IsUnknownRank(sizeShape) && sizeShape.GetDimNum() > 1U) {
-        OP_LOGE("DenseBincount", "size must be a scalar or 1D tensor.");
+        OP_LOGE("DenseBincount", "size rank %zu must be at most 1 (scalar or 1D tensor).", sizeShape.GetDimNum());
         return GRAPH_FAILED;
     }
 

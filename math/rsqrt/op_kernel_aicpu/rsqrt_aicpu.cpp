@@ -97,12 +97,12 @@ std::uint32_t RsqrtCpuKernel::Compute(CpuKernelContext& ctx)
 {
     KERNEL_HANDLE_ERROR(NormalCheck(ctx, kRsqrtInputNum, kRsqrtOutputNum), "Check Rsqrt params failed.");
     if (ctx.Input(0)->GetDataType() != ctx.Output(0)->GetDataType()) {
-        KERNEL_LOG_ERROR("The data type of the input [%s] need be the same as the output [%s]",
+        KERNEL_LOG_ERROR("The data type of the input [%s] needs to be the same as that of the output [%s]",
                          DTypeStr(ctx.Input(0)->GetDataType()).c_str(), DTypeStr(ctx.Output(0)->GetDataType()).c_str());
         return static_cast<std::uint32_t>(KERNEL_STATUS_PARAM_INVALID);
     }
     if (ctx.Input(0)->GetDataSize() != ctx.Output(0)->GetDataSize()) {
-        KERNEL_LOG_ERROR("The data size of the input [%lu] need be the same as the output [%lu]",
+        KERNEL_LOG_ERROR("The data size of the input [%lu] needs to be the same as that of the output [%lu]",
                          ctx.Input(0)->GetDataSize(), ctx.Output(0)->GetDataSize());
         return static_cast<std::uint32_t>(KERNEL_STATUS_PARAM_INVALID);
     }

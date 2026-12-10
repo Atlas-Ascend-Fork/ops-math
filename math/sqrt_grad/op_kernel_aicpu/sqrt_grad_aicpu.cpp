@@ -66,7 +66,7 @@ uint32_t SqrtGradCpuKernel::Compute(CpuKernelContext& ctx)
         SQRTGRAD_COMPUTE_CASE(DT_DOUBLE, double, ctx)
 
         default:
-            KERNEL_LOG_ERROR("SqrtGrad kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR("SqrtGrad kernel data type [%s] is not supported.", DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
 
