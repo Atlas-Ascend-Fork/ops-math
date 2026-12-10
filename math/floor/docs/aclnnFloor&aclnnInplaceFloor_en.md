@@ -375,6 +375,7 @@ aclnnStatus aclnnInplaceFloor(
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
+#include <cstdio>
 #include <vector>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_floor.h"
@@ -507,6 +508,7 @@ int main() {
 **aclnnInplaceFloor sample code:**
 
 ```Cpp
+#include <cstdio>
 #include <vector>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_floor.h"
