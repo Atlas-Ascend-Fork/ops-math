@@ -25,7 +25,10 @@ constexpr uint16_t BLOCK_SIZE = Ops::Base::GetUbBlockSize();
 constexpr uint16_t RESULT_ELEMENT_CNT = 4;
 constexpr uint16_t DOUBLE_UNIFORM_RESULT = 2;
 constexpr float DOUBLE_MULTIPLE = 2.0f;
-constexpr float PI = 3.14159265358979323846f;
+// Split 2*pi into high and low float parts for accurately computing angle 2*pi*u, avoiding extra rounding from
+// single-precision constant
+constexpr float TWO_PI_HI = 6.28318548f;     // High part of 2*pi
+constexpr float TWO_PI_LO = -1.74845553e-7f; // Low part of 2*pi
 constexpr uint64_t K_Reserved_Per_Output = 256;
 constexpr uint64_t GROUP_SIZE = 2;
 constexpr uint64_t USED_THREAD = 1024;
@@ -38,7 +41,8 @@ __simt_callee__ __aicore__ inline void BoxMullerFloat(const float x0, const floa
     if (u1 < eps) {
         u1 = eps;
     }
-    float v1 = static_cast<float>(DOUBLE_MULTIPLE * PI * x1);
+    // Compute angle using high and low parts so the result is rounded only once
+    float v1 = fmaf(TWO_PI_HI, x1, TWO_PI_LO * x1);
     float u2 = sqrtf(-DOUBLE_MULTIPLE * logf(u1));
     sincosf(v1, f0, f1);
     *f0 *= u2;
