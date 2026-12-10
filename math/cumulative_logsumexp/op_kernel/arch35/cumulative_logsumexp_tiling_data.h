@@ -13,6 +13,12 @@
 
 #include <cstdint>
 
+constexpr uint32_t CUMULATIVE_LOGSUMEXP_THREADS = 512;
+constexpr uint32_t CUMULATIVE_LOGSUMEXP_SCRATCH_FLOATS = 2 * CUMULATIVE_LOGSUMEXP_THREADS / 32;
+
+constexpr int64_t CUMULATIVE_LOGSUMEXP_BLOCK_SCAN = 1;
+constexpr int64_t CUMULATIVE_LOGSUMEXP_WARP_SCAN = 2;
+
 struct CumulativeLogsumexpTilingData {
     int64_t totalNum = 0;
     int64_t outerNum = 0;
@@ -20,6 +26,7 @@ struct CumulativeLogsumexpTilingData {
     int64_t innerNum = 0;
     int64_t exclusive = 0;
     int64_t reverse = 0;
+    int64_t scanMode = 0;
 };
 
 #endif // CUMULATIVE_LOGSUMEXP_TILING_DATA_H

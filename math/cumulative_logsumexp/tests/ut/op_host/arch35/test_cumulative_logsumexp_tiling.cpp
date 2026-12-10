@@ -14,6 +14,7 @@
 #include "err_mgr.h"
 #include "tiling_case_executor.h"
 #include "tiling_context_faker.h"
+#include "math/cumulative_logsumexp/op_kernel/arch35/cumulative_logsumexp_tiling_data.h"
 #include "math/cumulative_logsumexp/op_kernel/arch35/cumulative_logsumexp_tiling_key.h"
 
 class CumulativeLogsumexpTiling : public testing::Test {
@@ -22,6 +23,36 @@ protected:
 
     static void TearDownTestCase() { std::cout << "CumulativeLogsumexpTiling TearDown" << std::endl; }
 };
+
+TEST_F(CumulativeLogsumexpTiling, select_slice_kernel_and_provision_scratch)
+{
+    constexpr int64_t cores = 8;
+    int32_t axis = 1;
+    int64_t compileInfo = 0;
+    for (const int64_t rows : {1, 4095, 4096, 65536}) {
+        gert::TilingContextPara para(
+            "CumulativeLogsumexp",
+            {
+                {{{rows, 32}, {rows, 32}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &axis},
+            },
+            {{{{rows, 32}, {rows, 32}}, ge::DT_FLOAT16, ge::FORMAT_ND}},
+            {
+                gert::TilingContextPara::OpAttr("exclusive", Ops::Math::AnyValue::CreateFrom<bool>(false)),
+                gert::TilingContextPara::OpAttr("reverse", Ops::Math::AnyValue::CreateFrom<bool>(false)),
+            },
+            &compileInfo, cores);
+        auto bundle = BuildTilingContext(para);
+        ASSERT_EQ(RunTiling(bundle, para), ge::GRAPH_SUCCESS);
+        auto* data = bundle.context->GetTilingData<CumulativeLogsumexpTilingData>();
+        ASSERT_NE(data, nullptr);
+        const int64_t expectedMode = rows == 1          ? CUMULATIVE_LOGSUMEXP_BLOCK_SCAN :
+                                     rows < cores * 512 ? CUMULATIVE_LOGSUMEXP_WARP_SCAN :
+                                                          0;
+        EXPECT_EQ(data->scanMode, expectedMode);
+        EXPECT_EQ(bundle.context->GetDynUBufSize(), rows == 1 ? 128U : 0U);
+    }
+}
 
 TEST_F(CumulativeLogsumexpTiling, fp32_rank3_axis1_inclusive_forward)
 {
@@ -43,7 +74,7 @@ TEST_F(CumulativeLogsumexpTiling, fp32_rank3_axis1_inclusive_forward)
         &compileInfo, 8);
 
     uint64_t expectTilingKey = GET_TPL_TILING_KEY(CUMULATIVE_LOGSUMEXP_TPL_SCH_MODE_FLOAT);
-    std::string expectTilingData = "24 2 3 4 0 0 ";
+    std::string expectTilingData = "24 2 3 4 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 
@@ -72,7 +103,7 @@ TEST_F(CumulativeLogsumexpTiling, fp16_negative_axis_exclusive_reverse)
         &compileInfo, 64);
 
     uint64_t expectTilingKey = GET_TPL_TILING_KEY(CUMULATIVE_LOGSUMEXP_TPL_SCH_MODE_FLOAT16);
-    std::string expectTilingData = "105 15 7 1 1 1 ";
+    std::string expectTilingData = "105 15 7 1 1 1 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -97,7 +128,7 @@ TEST_F(CumulativeLogsumexpTiling, int16_axis_scalar_supported)
         &compileInfo);
 
     uint64_t expectTilingKey = GET_TPL_TILING_KEY(CUMULATIVE_LOGSUMEXP_TPL_SCH_MODE_FLOAT16);
-    std::string expectTilingData = "128 1 8 16 0 1 ";
+    std::string expectTilingData = "128 1 8 16 0 1 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -217,7 +248,7 @@ TEST_F(CumulativeLogsumexpTiling, accepts_rank_eight)
         &compileInfo, 8);
 
     uint64_t expectTilingKey = GET_TPL_TILING_KEY(CUMULATIVE_LOGSUMEXP_TPL_SCH_MODE_FLOAT16);
-    std::string expectTilingData = "1 1 1 1 0 0 ";
+    std::string expectTilingData = "1 1 1 1 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

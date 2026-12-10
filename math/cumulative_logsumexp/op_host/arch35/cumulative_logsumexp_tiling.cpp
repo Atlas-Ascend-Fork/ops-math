@@ -178,6 +178,27 @@ static ge::graphStatus CumulativeLogsumexpTilingFunc(gert::TilingContext* contex
         usedCoreNum = 1;
     }
     context->SetBlockDim(usedCoreNum);
+    const int64_t rows = tiling->totalNum / tiling->axisNum;
+    // Use one thread per row when independent rows can fill every thread on all active cores.
+    if (tiling->totalNum > 0 && tiling->totalNum <= INT32_MAX && tiling->axisNum >= 32 &&
+        (tiling->axisNum >= CUMULATIVE_LOGSUMEXP_THREADS || rows < usedCoreNum * CUMULATIVE_LOGSUMEXP_THREADS)) {
+        constexpr uint32_t warpsPerCore = CUMULATIVE_LOGSUMEXP_THREADS / 32;
+        if (tiling->axisNum < CUMULATIVE_LOGSUMEXP_THREADS && rows >= usedCoreNum * warpsPerCore) {
+            tiling->scanMode = CUMULATIVE_LOGSUMEXP_WARP_SCAN;
+        } else {
+            constexpr uint32_t scratchBytes = CUMULATIVE_LOGSUMEXP_SCRATCH_FLOATS * sizeof(float);
+            constexpr uint64_t dcacheBytes = 128U * 1024U;
+            uint64_t ubBytes = 0;
+            auto platform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+            platform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubBytes);
+            if (ubBytes >= dcacheBytes + scratchBytes) {
+                OP_CHECK_IF(context->SetDynUBufSize(scratchBytes) != ge::GRAPH_SUCCESS,
+                            OP_LOGE_WITHOUT_REPORT(context, "failed to configure slice kernel scratch space"),
+                            return ge::GRAPH_FAILED);
+                tiling->scanMode = CUMULATIVE_LOGSUMEXP_BLOCK_SCAN;
+            }
+        }
+    }
 
     size_t* workspaceSizes = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, workspaceSizes);
