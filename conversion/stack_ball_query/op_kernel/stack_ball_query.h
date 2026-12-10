@@ -53,7 +53,6 @@ public:
         this->typeIntBlockSize = ALIGN_32 / sizeof(COUNT_T);
         this->centerXyzEachSegmentLength = this->centerXyzEachSegmentLength / BUFFER_NUM;
         this->xyzEachSegmentLength = this->xyzEachSegmentLength / BUFFER_NUM;
-        this->idxEachSegmentLength = this->idxEachSegmentLength / BUFFER_NUM;
 
         // 本核实际处理的中心点数量：尾核为 tailCenterXyzPerCore，其余为 centerXyzPerCore。
         // 原实现按 Ceil(total, coreNum) 声明 GM 长度，会高估尾核长度，配合 32B 对齐搬运造成越界读。
@@ -233,47 +232,28 @@ private:
 
     __aicore__ inline void SendResultToGm(bool forceSend)
     {
-        PipeBarrier<PIPE_ALL>();
-        ;
-
-        int tailLen = this->resultOffset % this->idxEachSegmentLength;
-        if (forceSend or tailLen == 0) {
-            int lenToSend = this->idxEachSegmentLength;
-            if (tailLen != 0) {
-                lenToSend = tailLen;
-            }
-
-            int sendTail = lenToSend % 8;
-            int64_t gmOffset = this->sampleNum * this->offsetCenterXyzStart + this->resultOffset - lenToSend;
-            if (sendTail == 0) {
-                if (g_coreType == AIC) {
-                    return;
-                }
-                DataCopy(idxGm[gmOffset], resultOut, lenToSend);
-            } else {
-                if (g_coreType == AIC) {
-                    return;
-                }
-                // 非 32B 对齐尾段：按真实长度搬运。原实现为凑齐 32B 块而在 idx 起始处
-                // 产生负偏移读写（越界），此处不再使用对齐块读写。
-#if defined(__CCE_AICORE__) && (__CCE_AICORE__ == 100)
-                // Ascend910A(dav_c100) 没有 DataCopyPad 的 UB->GM 重载：逐元素写回。
-                for (int k = 0; k < lenToSend; ++k) {
-                    idxGm.SetValue(gmOffset + k, resultOut.GetValue(k));
-                }
-#else
-                DataCopyExtParams copyParams{1, static_cast<uint32_t>(lenToSend * sizeof(int32_t)), 0, 0, 0};
-                DataCopyPad(idxGm[gmOffset], resultOut, copyParams);
-#endif
-            }
-            PipeBarrier<PIPE_ALL>();
-            ;
+        if (this->resultOffset == 0) {
+            return;
         }
+        int segLen = this->idxEachSegmentLength / 2;
+        int tailLen = this->resultOffset % segLen;
+        int lenToSend = 0;
+        if (tailLen == 0) {
+            lenToSend = segLen;
+        } else if (forceSend) {
+            lenToSend = tailLen;
+        } else {
+            return;
+        }
+        FlushResultSegment(lenToSend);
     }
 
     __aicore__ inline void SetResultAndTrySend(int currentN)
     {
-        this->resultOut.SetValue(this->resultOffset % this->idxEachSegmentLength, currentN);
+        int segLen = this->idxEachSegmentLength / 2;
+        int slot = (this->resultOffset / segLen) % 2;
+        int pos = this->resultOffset % segLen;
+        this->resultOut.SetValue(slot * segLen + pos, currentN);
         this->resultOffset += 1;
         SendResultToGm(false);
     }
@@ -327,6 +307,89 @@ private:
         Add(distanceEachSegment, distanceEachSegment, distanceZ, this->xyzEachSegmentLength);
     }
 
+    // 把刚刚填满/收尾的结果段写回 GM。结果 UB tile 均分为两个交替半区（double buffer），
+    // 相邻两次写回的源半区不同，因此在每次 UB->GM 搬运前放且只放一次 V/S->MTE3 顺序同步，
+    // 既能保证写入可见，又避免当前段被下一次填充覆盖（无需每段额外的收尾屏障）。
+    __aicore__ inline void FlushResultSegment(int lenToSend)
+    {
+        if (g_coreType == AIC) {
+            return;
+        }
+        int segLen = this->idxEachSegmentLength / 2;
+        int64_t gmOffset = this->sampleNum * this->offsetCenterXyzStart + this->resultOffset - lenToSend;
+        int slot = static_cast<int>(((this->resultOffset - lenToSend) / segLen) % 2);
+        // 唯一一次 V/S -> MTE3 顺序同步：保证本段的标量/向量写入在搬运前全部落地。
+        PipeBarrier<PIPE_ALL>();
+        int sendTail = lenToSend % 8;
+        if (sendTail == 0) {
+            DataCopy(idxGm[gmOffset], resultOut[slot * segLen], lenToSend);
+        } else {
+            // 非 32B 对齐尾段：按真实长度搬运，不使用对齐块读写。
+#if defined(__CCE_AICORE__) && (__CCE_AICORE__ == 100)
+            // Ascend910A(dav_c100) 没有 DataCopyPad 的 UB->GM 重载：逐元素写回。
+            for (int k = 0; k < lenToSend; ++k) {
+                idxGm.SetValue(gmOffset + k, resultOut.GetValue(slot * segLen + k));
+            }
+#else
+            DataCopyExtParams copyParams{1, static_cast<uint32_t>(lenToSend * sizeof(int32_t)), 0, 0, 0};
+            DataCopyPad(idxGm[gmOffset], resultOut[slot * segLen], copyParams);
+#endif
+        }
+    }
+
+    // 向量化补齐一行剩余槽位：把 padLen 个 fillValue 用 Duplicate 写入当前结果段，
+    // 段满时按段写回，跨段时切到另一半区继续，避免逐元素标量填充与逐元素屏障。
+    // Duplicate 的 UB 目的地址必须 32B 对齐：仅在某行首个未对齐段头/行末段尾用
+    // 不超过 7 个标量元素做对齐补齐，其余全部走对齐的向量 Duplicate。
+    __aicore__ inline void FillPadding(int32_t fillValue, int padLen)
+    {
+        constexpr int kAlignElems = 8; // 32 字节 / sizeof(int32_t)
+        int segLen = this->idxEachSegmentLength / 2;
+        while (padLen > 0) {
+            int slot = (this->resultOffset / segLen) % 2;
+            int pos = this->resultOffset % segLen;
+            int absPos = slot * segLen + pos;
+            int misalign = absPos % kAlignElems;
+            if (misalign != 0) {
+                int head = kAlignElems - misalign;
+                if (head > padLen) {
+                    head = padLen;
+                }
+                if (head > segLen - pos) {
+                    head = segLen - pos;
+                }
+                for (int k = 0; k < head; ++k) {
+                    this->resultOut.SetValue(absPos + k, fillValue);
+                }
+                this->resultOffset += head;
+                padLen -= head;
+                if (this->resultOffset % segLen == 0) {
+                    FlushResultSegment(segLen);
+                }
+                continue;
+            }
+            int space = segLen - pos;
+            int chunk = (padLen < space) ? padLen : space;
+            int alignedLen = chunk & ~(kAlignElems - 1);
+            if (alignedLen > 0) {
+                Duplicate(this->resultOut[absPos], fillValue, alignedLen);
+                this->resultOffset += alignedLen;
+                padLen -= alignedLen;
+                chunk -= alignedLen;
+            }
+            if (chunk > 0) {
+                for (int k = 0; k < chunk; ++k) {
+                    this->resultOut.SetValue(absPos + alignedLen + k, fillValue);
+                }
+                this->resultOffset += chunk;
+                padLen -= chunk;
+            }
+            if (this->resultOffset % segLen == 0) {
+                FlushResultSegment(segLen);
+            }
+        }
+    }
+
     __aicore__ inline void GetXyzSliceAndCalDis(int currentBIndex)
     {
         this->resultNum = 0;
@@ -377,15 +440,11 @@ private:
         if (resultNum == 0) {
             // 无任何候选点：按参考语义整行保持 -1，剩余槽位不得填 0。
             this->firstResult = -1;
-            this->resultNum += 1;
-            this->SetResultAndTrySend(-1);
         }
 
-        for (int i = resultNum; i < sampleNum; i++) {
-            this->SetResultAndTrySend(this->firstResult);
-            PipeBarrier<PIPE_ALL>();
-            ;
-        }
+        // 前 resultNum 个真实命中索引已按序写入；其余 (sampleNum - resultNum) 个槽位
+        // 统一用 firstResult 向量化补齐（resultNum==0 时即整行 -1）。
+        this->FillPadding(static_cast<int32_t>(this->firstResult), this->sampleNum - this->resultNum);
     }
 
     __aicore__ inline void RunPerCluster(int segmentLoopIndex, int clusterIndex)
@@ -450,7 +509,7 @@ private:
     uint32_t centerXyzCoreCount{0};
     int centerXyzEachSegmentLength = 2048;
     int xyzEachSegmentLength = 2048;
-    int idxEachSegmentLength = 2048;
+    int idxEachSegmentLength = 16384;
 
     float maxRadius{};
     int32_t sampleNum{};
