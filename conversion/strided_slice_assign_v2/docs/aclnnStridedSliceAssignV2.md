@@ -31,7 +31,7 @@ StridedSliceAssignV2是一种张量切片赋值操作，它可以将张量inputV
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用`aclnnStridedSliceAssignV2GetWorkspaceSize`接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用`aclnnStridedSliceAssignV2`接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用`aclnnStridedSliceAssignV2GetWorkspaceSize`或者`aclnnStridedSliceAssignV2TensorGetWorkspaceSize`接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用`aclnnStridedSliceAssignV2`接口执行计算。
 
 ```cpp
 aclnnStatus aclnnStridedSliceAssignV2GetWorkspaceSize(
@@ -41,6 +41,18 @@ aclnnStatus aclnnStridedSliceAssignV2GetWorkspaceSize(
     const aclIntArray *end,
     const aclIntArray *strides,
     const aclIntArray *axesOptional,
+    uint64_t          *workspaceSize,
+    aclOpExecutor    **executor)
+```
+
+```cpp
+aclnnStatus aclnnStridedSliceAssignV2TensorGetWorkspaceSize(
+    aclTensor         *varRef,
+    const aclTensor   *inputValue,
+    const aclTensor   *begin,
+    const aclTensor   *end,
+    const aclTensor   *strides,
+    const aclTensor   *axesOptional,
     uint64_t          *workspaceSize,
     aclOpExecutor    **executor)
 ```
@@ -195,6 +207,148 @@ aclnnStatus aclnnStridedSliceAssignV2(
   </tbody>
   </table>
 
+## aclnnStridedSliceAssignV2TensorGetWorkspaceSize
+
+- **参数说明：**
+
+  <table style="table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
+  <col style="width: 120px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
+  <col style="width: 145px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度(shape)</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>varRef（aclTensor*）</td>
+      <td>输入/输出</td>
+      <td>输入Tensor。</td>
+      <td>-</td>
+      <td>FLOAT16、FLOAT、BFLOAT16、INT32、INT64、DOUBLE、INT8</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>inputValue（aclTensor*）</td>
+      <td>输入</td>
+      <td>替换切片内容的Tensor。</td>
+      <td>shape与rank需要与varRef计算得出的切片shape保持一致。</td>
+      <td>FLOAT16、FLOAT、BFLOAT16、INT32、INT64、DOUBLE、INT8</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>begin（aclTensor*）</td>
+      <td>输入</td>
+      <td>切片位置的起始索引。</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>1维</td>
+      <td>x</td>
+    </tr>
+    <tr>
+      <td>end（aclTensor*）</td>
+      <td>输入</td>
+      <td>切片位置的终止索引。</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>1维</td>
+      <td>x</td>
+    </tr>
+    <tr>
+      <td>strides（aclTensor*）</td>
+      <td>输入</td>
+      <td>切片步长。</td>
+      <td>strides取值可以为正数或负数。</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>1维</td>
+      <td>x</td>
+    </tr>
+    <tr>
+      <td>axesOptional（aclTensor*）</td>
+      <td>输入</td>
+      <td>可选参数，切片的轴。</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>1维</td>
+      <td>x</td>
+    </tr>
+    <tr>
+      <td>workspaceSize（uint64_t*）</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor（aclOpExecutor**）</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody></table>
+
+<!-- npu="A3,910b" id10 -->
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：strides不支持负数，varRef最后一维对应的strides取值必须为1。
+<!-- end id10 -->
+
+- **返回值：**
+
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
+
+  第一段接口完成入参校验，出现以下场景时报错：
+  <table style="table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的varRef、inputValue、begin、end或strides是空指针。</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_PARAM_INVALID</td>
+      <td>161002</td>
+      <td>输入和输出的数据类型不在支持的范围之内。</td>
+    </tr>
+  </tbody>
+  </table>
+
 ## aclnnStridedSliceAssignV2
 
 - **参数说明：**
@@ -218,7 +372,7 @@ aclnnStatus aclnnStridedSliceAssignV2(
     <tr>
       <td>workspaceSize</td>
       <td>输入</td>
-      <td>在Device侧申请的workspace大小，由第一段接口aclnnStridedSliceAssignV2GetWorkspaceSize获取。</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnStridedSliceAssignV2GetWorkspaceSize或者aclnnStridedSliceAssignV2TensorGetWorkspaceSize获取。</td>
     </tr>
     <tr>
       <td>executor</td>
