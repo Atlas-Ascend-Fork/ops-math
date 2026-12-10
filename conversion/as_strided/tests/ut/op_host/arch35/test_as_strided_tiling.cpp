@@ -614,3 +614,103 @@ TEST_F(AsStridedTiling, as_strided_tiling_parallel_aware_950_501_unchanged)
         &compileInfo);
     ExpectParallelAwareBlockNum(tilingContextPara, 15U, 72U);
 }
+
+// ====== issue-012 构造用例: dualcut ComputeRemainUB 末维 int64 达 int32 表示范围外 ======
+// 末维(int8)取 2^31/2^32(旧实现 finalDimAlign int32 截断为 -2^31/0), stride=1 命中
+// CheckDualCut Case#1(最小 stride 轴 == 单切分轴, 1B <= 128B), 断言 tiling 全链路输出合法:
+// dualcut 不产生负 dim/垃圾切分数据, 命中失败时优雅回落单切分 NDDMA 主模板(int8 key=1)
+static void ExpectHugeLastDimTilingSane(const gert::TilingContextPara& tilingContextPara, uint32_t numCore)
+{
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, info)) << "tiling must succeed for huge last dim";
+    EXPECT_EQ(info.tilingKey, 1U); // int8 NDDMA 主模板
+    // 极端 1D shape 单切分 blockNum 为 UB tile 循环数(可远超核数), 仅约束非零
+    EXPECT_GE(info.blockNum, 1U);
+    ASSERT_EQ(info.workspaceSizes.size(), 1U);
+    EXPECT_EQ(info.workspaceSizes[0], 16777216U);
+    ASSERT_GE(info.tilingDataSize, sizeof(AsStridedTilingData));
+    const AsStridedTilingData* td = reinterpret_cast<const AsStridedTilingData*>(info.tilingData.get());
+    EXPECT_GE(td->blockNum, 1U);
+    EXPECT_LE(td->blockNum, numCore * 65536U); // 远超 tile 循环上限即视为异常
+    EXPECT_GE(td->ubFactor, 1U);
+    EXPECT_GE(td->innerAxisFactor, 1U);
+    for (int32_t v : td->innerAxis) {
+        EXPECT_GE(v, 0);
+    }
+    for (int64_t v : td->gmShape) {
+        EXPECT_GE(v, 0);
+    }
+    for (int64_t v : td->gmInStride) {
+        EXPECT_GE(v, 0);
+    }
+    for (int64_t v : td->gmOutStride) {
+        EXPECT_GE(v, 0);
+    }
+    for (int64_t v : td->outStrideArr) {
+        EXPECT_GE(v, 0);
+    }
+    for (uint32_t v : td->nddmaLoop) {
+        EXPECT_LE(v, 262144U);
+    }
+}
+
+TEST_F(AsStridedTiling, as_strided_tiling_dualcut_lastdim_2p31)
+{
+    optiling::AsStridedCompileInfo compileInfo = {64, 262144};
+    std::vector<int64_t> sizeValues = {2147483648}; // 2^31, int32 截断后为 -2147483648
+    std::vector<int64_t> strideValues = {1};
+    std::vector<int64_t> offsetValues = {0};
+    gert::TilingContextPara tilingContextPara("AsStrided",
+                                              {{{{2147483648}, {2147483648}}, ge::DT_INT8, ge::FORMAT_ND},
+                                               {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, sizeValues.data()},
+                                               {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, strideValues.data()},
+                                               {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, offsetValues.data()}},
+                                              {
+                                                  {
+                                                      {{{2147483648}, {2147483648}}, ge::DT_INT8, ge::FORMAT_ND},
+                                                  },
+                                              },
+                                              &compileInfo);
+    ExpectHugeLastDimTilingSane(tilingContextPara, 64);
+}
+
+TEST_F(AsStridedTiling, as_strided_tiling_dualcut_lastdim_2p32)
+{
+    optiling::AsStridedCompileInfo compileInfo = {64, 262144};
+    std::vector<int64_t> sizeValues = {4294967296}; // 2^32, int32 截断后为 0
+    std::vector<int64_t> strideValues = {1};
+    std::vector<int64_t> offsetValues = {0};
+    gert::TilingContextPara tilingContextPara("AsStrided",
+                                              {{{{4294967296}, {4294967296}}, ge::DT_INT8, ge::FORMAT_ND},
+                                               {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, sizeValues.data()},
+                                               {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, strideValues.data()},
+                                               {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, offsetValues.data()}},
+                                              {
+                                                  {
+                                                      {{{4294967296}, {4294967296}}, ge::DT_INT8, ge::FORMAT_ND},
+                                                  },
+                                              },
+                                              &compileInfo);
+    ExpectHugeLastDimTilingSane(tilingContextPara, 64);
+}
+
+// 2D: 末维 2^31 + 外维 2, 外维 stride=2^31(字节步长仍在 MTE 32 位限内), 同样命中 dualcut
+TEST_F(AsStridedTiling, as_strided_tiling_dualcut_lastdim_2p31_with_outer)
+{
+    optiling::AsStridedCompileInfo compileInfo = {64, 262144};
+    std::vector<int64_t> sizeValues = {2, 2147483648};
+    std::vector<int64_t> strideValues = {2147483648, 1};
+    std::vector<int64_t> offsetValues = {0};
+    gert::TilingContextPara tilingContextPara("AsStrided",
+                                              {{{{4294967296}, {4294967296}}, ge::DT_INT8, ge::FORMAT_ND},
+                                               {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, sizeValues.data()},
+                                               {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, strideValues.data()},
+                                               {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, offsetValues.data()}},
+                                              {
+                                                  {
+                                                      {{{2, 2147483648}, {2, 2147483648}}, ge::DT_INT8, ge::FORMAT_ND},
+                                                  },
+                                              },
+                                              &compileInfo);
+    ExpectHugeLastDimTilingSane(tilingContextPara, 64);
+}

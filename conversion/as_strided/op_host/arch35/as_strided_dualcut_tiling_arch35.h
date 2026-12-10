@@ -536,7 +536,9 @@ int64_t DualCutAxisSeeker::ComputeSetAxisProd(unsigned int axisSet)
 int64_t DualCutAxisSeeker::ComputeRemainUB(int64_t ubSize, unsigned int axisSet)
 {
     uint32_t finalDimCode = this->outputAxis[dimNums - 1].code;
-    int32_t finalDimAlign = this->outputAxis[dimNums - 1].dim;
+    // 末维 dim 为 int64(可达 2^32 量级), int32 截断存在回绕隐患; 当前触发路径不可达(末维超
+    // ubBound 时永远不进 axisSet), 改 int64 为防御性加固, 行为零变化
+    int64_t finalDimAlign = this->outputAxis[dimNums - 1].dim;
     finalDimAlign = ((finalDimAlign + this->alignedFactor - 1) / this->alignedFactor) * this->alignedFactor;
     if ((axisSet & finalDimCode) > 0) {
         axisSet = axisSet ^ finalDimCode;
