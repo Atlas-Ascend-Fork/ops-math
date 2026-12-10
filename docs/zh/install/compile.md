@@ -377,9 +377,15 @@
 
 > 说明：执行UT用例依赖googletest单元测试框架，详细介绍参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
 
+部分 `opkernel` UT 数据生成脚本依赖 `torch`。如果运行 UT 的 `python3` 环境中已安装 PyTorch，可以直接继续。否则，运行 `opkernel` UT 前，请在该环境中安装 CPU 版 PyTorch。
+
 ```bash
-# 安装根目录下test相关requirements.txt依赖
-pip3 install -r tests/requirements.txt
+python3 -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+```
+
+```bash
+# 在同一个 Python 环境中安装通用测试依赖
+python3 -m pip install -r tests/requirements.txt
 # 方式1: 编译并执行指定算子和对应功能的UT测试用例（选其一）
 bash build.sh -u --[opapi|ophost|opkernel|opkernel_aicpu] --ops=abs
 # 方式2: 编译并执行所有的UT测试用例

@@ -379,9 +379,15 @@ After the source package is deployed, execute UT test cases through build.sh in 
 
 > Note: Executing UT test cases depends on the googletest unit test framework. For details, visit the [GoogleTest website](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests).
 
+Some `opkernel` UT data generation scripts require `torch`. If PyTorch is already installed in the `python3` environment that runs the UTs, continue with the general test dependencies. Otherwise, install the CPU build of PyTorch in that environment before running `opkernel` UTs.
+
 ```bash
-# Install the test-related requirements.txt dependencies under the root directory
-pip3 install -r tests/requirements.txt
+python3 -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+```
+
+```bash
+# Install the general test dependencies in the same Python environment
+python3 -m pip install -r tests/requirements.txt
 # Method 1: Compile and execute the UT test cases of the specified operator and corresponding function (choose one)
 bash build.sh -u --[opapi|ophost|opkernel|opkernel_aicpu] --ops=abs
 # Method 2: Compile and execute all UT test cases
