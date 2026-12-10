@@ -83,7 +83,6 @@ OpTilingConfig StatelessTruncatedNormalV2Tiling::BuildOpConfig()
     };
     // StatelessTruncatedNormalV2: key/counter are read directly from GM by kernel
     // Tiling fills seed=0, offset=0 as placeholders (same pattern as stateless_normal)
-    // CalcExecutionPoliciesForBlocks uses offset=0 as base, so kernelOffset is pure relative increment
     config.getSeedAndOffset = [](gert::TilingContext* /*ctx*/, int64_t& seed, int64_t& offset) {
         seed = 0;
         offset = 0;
@@ -94,7 +93,7 @@ OpTilingConfig StatelessTruncatedNormalV2Tiling::BuildOpConfig()
     config.DcacheSize = DCACHE_SIZE;
     config.isNeedSyncAll = false;
     config.coreAlignSize = CORE_ALIGN_SIZE;
-    config.enableSplitBlocks = true;
+    config.enableSplitBlocks = false;
     return config;
 }
 
@@ -105,32 +104,6 @@ ge::graphStatus StatelessTruncatedNormalV2Tiling::DoSimtBlockTiling()
     int64_t threadNum = Ops::Base::CeilAlign(simtTilingData_.outputSize, THREAD_DISPOSAL_NUM);
     int64_t coreNum = Ops::Base::CeilAlign(threadNum, MAX_THREAD_NUM);
     simtTilingData_.usedCoreNum = std::min(coreNum, totalCoreNum_);
-    return ge::GRAPH_SUCCESS;
-}
-
-ge::graphStatus StatelessTruncatedNormalV2Tiling::UniqueProcess()
-{
-    // 0-dim scalar / empty-tensor fix (post-split, pre-serialize):
-    // The output StorageShape for a 0-dim scalar is dirty (ndim=1, dim0=huge) because
-    // IMPL_OP_INFERSHAPE sets gert OriginShape while tiling reads GE StorageShape (set
-    // by canndev COMMON_INFER_FUNC_REG at graph compile time — two separate registries).
-    // This dirty shape causes Is32bitIndexable() to fail (GetMaxOffsetBytes ~3.9e9 > 2.1e9),
-    // CalcSplitBlocks wrongly splits the scalar into 2 blocks, and the splitBlockCount>1
-    // pre-accumulation adds +4 to kernelOffset, producing wrong Philox output.
-    //
-    // UniqueProcess() runs AFTER FillUnifiedSimtTilingData (split) and BEFORE
-    // WriteBackToContext (serialize), so we renormalize <=1-element outputs to a clean
-    // single block here. This aligns with TF's num_elements()-driven semantics.
-    // For genuine 1-element tensors (shape=[1]) the common path already yields identical
-    // values, so this is a no-op; for numel>1 the branch is never entered.
-    if (simtTilingData_.outputSize <= 1) {
-        simtTilingData_.splitBlockCount = 1;
-        simtTilingData_.splitBlocks[0].numel = simtTilingData_.outputSize;
-        simtTilingData_.splitBlocks[0].gmOffset = 0;
-        simtTilingData_.splitBlocks[0].kernelOffset = 0;
-        simtTilingData_.splitBlocks[0].grid = 1;
-        simtTilingData_.splitBlocks[0].totalThreads = SIMT_THREAD_GROUP_SIZE;
-    }
     return ge::GRAPH_SUCCESS;
 }
 

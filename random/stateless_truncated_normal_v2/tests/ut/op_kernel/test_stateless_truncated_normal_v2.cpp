@@ -17,8 +17,9 @@
 
 #include "stateless_truncated_normal_v2_tiling.h"
 
-extern "C" __global__ __aicore__ void stateless_truncated_normal_v2(
-    GM_ADDR shape, GM_ADDR key, GM_ADDR counter, GM_ADDR alg, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
+extern "C" __global__ __aicore__ void stateless_truncated_normal_v2(GM_ADDR shape, GM_ADDR key, GM_ADDR counter,
+                                                                    GM_ADDR alg, GM_ADDR y, GM_ADDR workspace,
+                                                                    GM_ADDR tiling);
 
 namespace {
 
@@ -29,42 +30,7 @@ constexpr uint32_t kNumBlocks = 1;
 constexpr int64_t kElementCount = 256;
 constexpr uint64_t kTilingKey = 100;
 
-// GPU equivalent constants (must match base class constants in random_tiling_arch35.h)
-constexpr int64_t GPU_BLOCK_SIZE = 256;
-constexpr int64_t SM_COUNT = 78;
-constexpr int64_t MAX_THREADS_PER_SM = 2048;
-constexpr int64_t MAX_GENERATOR_OFFSETS = 4;
-
-inline size_t Align32(size_t size)
-{
-    return (size + 31U) / 32U * 32U;
-}
-
-inline void CalcBlockPolicy(int64_t numel, int64_t& grid, int64_t& totalThreads, int64_t& counterOffset)
-{
-    grid = (numel + GPU_BLOCK_SIZE - 1) / GPU_BLOCK_SIZE;
-    int64_t blocksPerSM = MAX_THREADS_PER_SM / GPU_BLOCK_SIZE;
-    if (grid > SM_COUNT * blocksPerSM) {
-        grid = SM_COUNT * blocksPerSM;
-    }
-    totalThreads = grid * GPU_BLOCK_SIZE;
-    int64_t unroll = 4;
-    int64_t threadsPerRound = totalThreads * unroll;
-    int64_t roundsNeeded = (numel + threadsPerRound - 1) / threadsPerRound;
-    counterOffset = roundsNeeded * MAX_GENERATOR_OFFSETS;
-}
-
-inline void FillSingleBlock(RandomUnifiedSimtTilingDataStruct* tilingData, int64_t numel)
-{
-    tilingData->splitBlockCount = 1;
-    tilingData->splitBlocks[0].numel = numel;
-    tilingData->splitBlocks[0].gmOffset = 0;
-    int64_t counterOffset = 0;
-    CalcBlockPolicy(numel, tilingData->splitBlocks[0].grid,
-                    tilingData->splitBlocks[0].totalThreads,
-                    counterOffset);
-    tilingData->splitBlocks[0].kernelOffset = 0;
-}
+inline size_t Align32(size_t size) { return (size + 31U) / 32U * 32U; }
 
 inline float ReadAsFloat(const uint8_t* buf, int64_t idx)
 {
@@ -72,8 +38,7 @@ inline float ReadAsFloat(const uint8_t* buf, int64_t idx)
 }
 } // namespace
 
-class StatelessTruncatedNormalV2KernelTest : public testing::Test {
-};
+class StatelessTruncatedNormalV2KernelTest : public testing::Test {};
 
 // Test 1: Basic truncated normal generation - verify output in (-2, 2)
 TEST_F(StatelessTruncatedNormalV2KernelTest, smoke_truncated_normal)
@@ -101,7 +66,6 @@ TEST_F(StatelessTruncatedNormalV2KernelTest, smoke_truncated_normal)
     tilingData->outputSize = kElementCount;
     tilingData->seed = 0;
     tilingData->offset = 0;
-    FillSingleBlock(tilingData, kElementCount);
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     ICPU_SET_TILING_KEY(kTilingKey);
@@ -152,7 +116,6 @@ TEST_F(StatelessTruncatedNormalV2KernelTest, smoke_different_key)
     tilingData->outputSize = kElementCount;
     tilingData->seed = 0;
     tilingData->offset = 0;
-    FillSingleBlock(tilingData, kElementCount);
 
     // Run with key=100
     *reinterpret_cast<uint64_t*>(key) = 100ULL;
@@ -169,8 +132,7 @@ TEST_F(StatelessTruncatedNormalV2KernelTest, smoke_different_key)
     ICPU_RUN_KF(stateless_truncated_normal_v2, kNumBlocks, shape, key, counter, alg, y2, workspace, tiling);
 
     // Different keys should produce different outputs
-    EXPECT_NE(std::memcmp(y1, y2, kElementCount * kOutputElemSize), 0)
-        << "Different keys produced identical output";
+    EXPECT_NE(std::memcmp(y1, y2, kElementCount * kOutputElemSize), 0) << "Different keys produced identical output";
 
     AscendC::GmFree(shape);
     AscendC::GmFree(key);
@@ -206,7 +168,6 @@ TEST_F(StatelessTruncatedNormalV2KernelTest, determinism)
     tilingData->outputSize = kElementCount;
     tilingData->seed = 0;
     tilingData->offset = 0;
-    FillSingleBlock(tilingData, kElementCount);
 
     // Run 1
     std::memset(y1, 0, kElementCount * kOutputElemSize);
@@ -258,7 +219,6 @@ TEST_F(StatelessTruncatedNormalV2KernelTest, smoke_large_key_counter)
     tilingData->outputSize = kElementCount;
     tilingData->seed = 0;
     tilingData->offset = 0;
-    FillSingleBlock(tilingData, kElementCount);
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     ICPU_SET_TILING_KEY(kTilingKey);

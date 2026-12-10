@@ -21,14 +21,10 @@
 #include "../../../../op_host/arch35/stateless_truncated_normal_v2_tiling_arch35.h"
 
 class StatelessTruncatedNormalV2TilingTest : public testing::Test {
- protected:
-  static void SetUpTestCase() {
-    std::cout << "StatelessTruncatedNormalV2TilingTest SetUp" << std::endl;
-  }
+protected:
+    static void SetUpTestCase() { std::cout << "StatelessTruncatedNormalV2TilingTest SetUp" << std::endl; }
 
-  static void TearDownTestCase() {
-    std::cout << "StatelessTruncatedNormalV2TilingTest TearDown" << std::endl;
-  }
+    static void TearDownTestCase() { std::cout << "StatelessTruncatedNormalV2TilingTest TearDown" << std::endl; }
 };
 
 // Test 1: int32 shape, fp32 output, 2D
@@ -39,21 +35,56 @@ TEST_F(StatelessTruncatedNormalV2TilingTest, test_int32_fp32_2d)
     uint64_t keyValue = 42;
     uint64_t counterValue[2] = {0, 0};
     int32_t algValue = 1;
-    gert::TilingContextPara tilingContextPara(
-        "StatelessTruncatedNormalV2",
-        {
-            {{{2,}, {2,}}, ge::DT_INT32, ge::FORMAT_ND, true, shapeValue.data()},
-            {{{1,}, {1,}}, ge::DT_UINT64, ge::FORMAT_ND, true, &keyValue},
-            {{{2,}, {2,}}, ge::DT_UINT64, ge::FORMAT_ND, true, counterValue},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &algValue},
-        },
-        {
-            {{{32, 64}, {32, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   shapeValue.data()},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &keyValue},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{32, 64}, {32, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 100;
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
@@ -67,21 +98,63 @@ TEST_F(StatelessTruncatedNormalV2TilingTest, test_int32_fp16_1d)
     uint64_t keyValue = 100;
     uint64_t counterValue[2] = {1, 2};
     int32_t algValue = 1;
-    gert::TilingContextPara tilingContextPara(
-        "StatelessTruncatedNormalV2",
-        {
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, shapeValue.data()},
-            {{{1,}, {1,}}, ge::DT_UINT64, ge::FORMAT_ND, true, &keyValue},
-            {{{2,}, {2,}}, ge::DT_UINT64, ge::FORMAT_ND, true, counterValue},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &algValue},
-        },
-        {
-            {{{512,}, {512,}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        {
-            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   shapeValue.data()},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &keyValue},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{
+                                                        512,
+                                                    },
+                                                    {
+                                                        512,
+                                                    }},
+                                                   ge::DT_FLOAT16,
+                                                   ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 100;
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
@@ -95,21 +168,56 @@ TEST_F(StatelessTruncatedNormalV2TilingTest, test_int32_bf16_4d)
     uint64_t keyValue = 999;
     uint64_t counterValue[2] = {100, 200};
     int32_t algValue = 1;
-    gert::TilingContextPara tilingContextPara(
-        "StatelessTruncatedNormalV2",
-        {
-            {{{4,}, {4,}}, ge::DT_INT32, ge::FORMAT_ND, true, shapeValue.data()},
-            {{{1,}, {1,}}, ge::DT_UINT64, ge::FORMAT_ND, true, &keyValue},
-            {{{2,}, {2,}}, ge::DT_UINT64, ge::FORMAT_ND, true, counterValue},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &algValue},
-        },
-        {
-            {{{4, 8, 16, 32}, {4, 8, 16, 32}}, ge::DT_BF16, ge::FORMAT_ND},
-        },
-        {
-            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(27)},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        4,
+                                                    },
+                                                    {
+                                                        4,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   shapeValue.data()},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &keyValue},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{4, 8, 16, 32}, {4, 8, 16, 32}}, ge::DT_BF16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(27)},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 100;
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
@@ -123,21 +231,56 @@ TEST_F(StatelessTruncatedNormalV2TilingTest, test_int64_fp32_3d)
     uint64_t keyValue = 55;
     uint64_t counterValue[2] = {0, 0};
     int32_t algValue = 1;
-    gert::TilingContextPara tilingContextPara(
-        "StatelessTruncatedNormalV2",
-        {
-            {{{3,}, {3,}}, ge::DT_INT64, ge::FORMAT_ND, true, shapeValue.data()},
-            {{{1,}, {1,}}, ge::DT_UINT64, ge::FORMAT_ND, true, &keyValue},
-            {{{2,}, {2,}}, ge::DT_UINT64, ge::FORMAT_ND, true, counterValue},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &algValue},
-        },
-        {
-            {{{8, 16, 32}, {8, 16, 32}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        3,
+                                                    },
+                                                    {
+                                                        3,
+                                                    }},
+                                                   ge::DT_INT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   shapeValue.data()},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &keyValue},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{8, 16, 32}, {8, 16, 32}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 100;
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
@@ -151,21 +294,56 @@ TEST_F(StatelessTruncatedNormalV2TilingTest, test_int64_fp16_2d)
     uint64_t keyValue = 12345;
     uint64_t counterValue[2] = {67890, 11111};
     int32_t algValue = 1;
-    gert::TilingContextPara tilingContextPara(
-        "StatelessTruncatedNormalV2",
-        {
-            {{{2,}, {2,}}, ge::DT_INT64, ge::FORMAT_ND, true, shapeValue.data()},
-            {{{1,}, {1,}}, ge::DT_UINT64, ge::FORMAT_ND, true, &keyValue},
-            {{{2,}, {2,}}, ge::DT_UINT64, ge::FORMAT_ND, true, counterValue},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &algValue},
-        },
-        {
-            {{{100, 200}, {100, 200}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        {
-            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_INT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   shapeValue.data()},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &keyValue},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{100, 200}, {100, 200}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 100;
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
@@ -179,21 +357,56 @@ TEST_F(StatelessTruncatedNormalV2TilingTest, test_int64_bf16_5d)
     uint64_t keyValue = 777;
     uint64_t counterValue[2] = {0, 1};
     int32_t algValue = 1;
-    gert::TilingContextPara tilingContextPara(
-        "StatelessTruncatedNormalV2",
-        {
-            {{{5,}, {5,}}, ge::DT_INT64, ge::FORMAT_ND, true, shapeValue.data()},
-            {{{1,}, {1,}}, ge::DT_UINT64, ge::FORMAT_ND, true, &keyValue},
-            {{{2,}, {2,}}, ge::DT_UINT64, ge::FORMAT_ND, true, counterValue},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &algValue},
-        },
-        {
-            {{{3, 4, 5, 6, 7}, {3, 4, 5, 6, 7}}, ge::DT_BF16, ge::FORMAT_ND},
-        },
-        {
-            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(27)},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        5,
+                                                    },
+                                                    {
+                                                        5,
+                                                    }},
+                                                   ge::DT_INT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   shapeValue.data()},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &keyValue},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{3, 4, 5, 6, 7}, {3, 4, 5, 6, 7}}, ge::DT_BF16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(27)},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 100;
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
@@ -203,25 +416,60 @@ TEST_F(StatelessTruncatedNormalV2TilingTest, test_int64_bf16_5d)
 TEST_F(StatelessTruncatedNormalV2TilingTest, test_0dim_scalar)
 {
     optiling::RandomOperatorCompileInfo compileInfo = {40, 196608};
-    int32_t shapeDummy = 0;  // valid pointer required by faker even for 0-element tensor
+    int32_t shapeDummy = 0; // valid pointer required by faker even for 0-element tensor
     uint64_t keyValue = 42;
     uint64_t counterValue[2] = {0, 0};
     int32_t algValue = 1;
-    gert::TilingContextPara tilingContextPara(
-        "StatelessTruncatedNormalV2",
-        {
-            {{{0,}, {0,}}, ge::DT_INT32, ge::FORMAT_ND, true, &shapeDummy},
-            {{{1,}, {1,}}, ge::DT_UINT64, ge::FORMAT_ND, true, &keyValue},
-            {{{2,}, {2,}}, ge::DT_UINT64, ge::FORMAT_ND, true, counterValue},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &algValue},
-        },
-        {
-            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        0,
+                                                    },
+                                                    {
+                                                        0,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &shapeDummy},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &keyValue},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 100;
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
@@ -235,21 +483,56 @@ TEST_F(StatelessTruncatedNormalV2TilingTest, test_large_output)
     uint64_t keyValue = 88;
     uint64_t counterValue[2] = {0, 0};
     int32_t algValue = 1;
-    gert::TilingContextPara tilingContextPara(
-        "StatelessTruncatedNormalV2",
-        {
-            {{{2,}, {2,}}, ge::DT_INT32, ge::FORMAT_ND, true, shapeValue.data()},
-            {{{1,}, {1,}}, ge::DT_UINT64, ge::FORMAT_ND, true, &keyValue},
-            {{{2,}, {2,}}, ge::DT_UINT64, ge::FORMAT_ND, true, counterValue},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &algValue},
-        },
-        {
-            {{{1024, 1024}, {1024, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   shapeValue.data()},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &keyValue},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{1024, 1024}, {1024, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 100;
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
@@ -263,21 +546,63 @@ TEST_F(StatelessTruncatedNormalV2TilingTest, test_key_dtype_error)
     int32_t keyValue = 42;
     uint64_t counterValue[2] = {0, 0};
     int32_t algValue = 1;
-    gert::TilingContextPara tilingContextPara(
-        "StatelessTruncatedNormalV2",
-        {
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, shapeValue.data()},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &keyValue},
-            {{{2,}, {2,}}, ge::DT_UINT64, ge::FORMAT_ND, true, counterValue},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &algValue},
-        },
-        {
-            {{{1024,}, {1024,}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   shapeValue.data()},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &keyValue},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{
+                                                        1024,
+                                                    },
+                                                    {
+                                                        1024,
+                                                    }},
+                                                   ge::DT_FLOAT,
+                                                   ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                              },
+                                              &compileInfo);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }
 
@@ -289,21 +614,63 @@ TEST_F(StatelessTruncatedNormalV2TilingTest, test_counter_shape_error)
     uint64_t keyValue = 42;
     uint64_t counterValue = 0;
     int32_t algValue = 1;
-    gert::TilingContextPara tilingContextPara(
-        "StatelessTruncatedNormalV2",
-        {
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, shapeValue.data()},
-            {{{1,}, {1,}}, ge::DT_UINT64, ge::FORMAT_ND, true, &keyValue},
-            {{{1,}, {1,}}, ge::DT_UINT64, ge::FORMAT_ND, true, &counterValue},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &algValue},
-        },
-        {
-            {{{1024,}, {1024,}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   shapeValue.data()},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &keyValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{
+                                                        1024,
+                                                    },
+                                                    {
+                                                        1024,
+                                                    }},
+                                                   ge::DT_FLOAT,
+                                                   ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                              },
+                                              &compileInfo);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }
 
@@ -315,20 +682,131 @@ TEST_F(StatelessTruncatedNormalV2TilingTest, test_key_shape_error)
     uint64_t keyValue[2] = {42, 43};
     uint64_t counterValue[2] = {0, 0};
     int32_t algValue = 1;
-    gert::TilingContextPara tilingContextPara(
-        "StatelessTruncatedNormalV2",
-        {
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, shapeValue.data()},
-            {{{2,}, {2,}}, ge::DT_UINT64, ge::FORMAT_ND, true, keyValue},
-            {{{2,}, {2,}}, ge::DT_UINT64, ge::FORMAT_ND, true, counterValue},
-            {{{1,}, {1,}}, ge::DT_INT32, ge::FORMAT_ND, true, &algValue},
-        },
-        {
-            {{{1024,}, {1024,}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   shapeValue.data()},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   keyValue},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{
+                                                        1024,
+                                                    },
+                                                    {
+                                                        1024,
+                                                    }},
+                                                   ge::DT_FLOAT,
+                                                   ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                              },
+                                              &compileInfo);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// Test 12: >2GB output (4.25GB fp32) stays a single launch, no split blocks
+TEST_F(StatelessTruncatedNormalV2TilingTest, test_over_2gb_no_split_blocks)
+{
+    optiling::RandomOperatorCompileInfo compileInfo = {40, 196608};
+    std::vector<int32_t> shapeValue = {2048, 519, 1000};
+    uint64_t keyValue = 42;
+    uint64_t counterValue[2] = {0, 0};
+    int32_t algValue = 1;
+    gert::TilingContextPara tilingContextPara("StatelessTruncatedNormalV2",
+                                              {
+                                                  {{{
+                                                        3,
+                                                    },
+                                                    {
+                                                        3,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   shapeValue.data()},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &keyValue},
+                                                  {{{
+                                                        2,
+                                                    },
+                                                    {
+                                                        2,
+                                                    }},
+                                                   ge::DT_UINT64,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   counterValue},
+                                                  {{{
+                                                        1,
+                                                    },
+                                                    {
+                                                        1,
+                                                    }},
+                                                   ge::DT_INT32,
+                                                   ge::FORMAT_ND,
+                                                   true,
+                                                   &algValue},
+                                              },
+                                              {
+                                                  {{{2048, 519, 1000}, {2048, 519, 1000}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {"dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                              },
+                                              &compileInfo);
+
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    ASSERT_GE(tilingInfo.tilingDataSize, sizeof(RandomUnifiedSimtTilingDataStruct));
+    const auto* tilingData = reinterpret_cast<const RandomUnifiedSimtTilingDataStruct*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(tilingData->outputSize, 2048LL * 519LL * 1000LL);
+    EXPECT_EQ(tilingData->splitBlockCount, 0);
+    EXPECT_GT(tilingData->usedCoreNum, 0);
+    EXPECT_EQ(tilingInfo.blockNum, static_cast<size_t>(tilingData->usedCoreNum));
 }

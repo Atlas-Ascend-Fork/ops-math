@@ -24,11 +24,11 @@ namespace optiling {
 class StatelessTruncatedNormalV2Tiling : public RandomTilingArch35 {
 public:
     explicit StatelessTruncatedNormalV2Tiling(gert::TilingContext* context)
-        : RandomTilingArch35(context, BuildOpConfig()) {}
+        : RandomTilingArch35(context, BuildOpConfig())
+    {}
 
 protected:
     ge::graphStatus DoSimtBlockTiling() override;
-    ge::graphStatus UniqueProcess() override;
 
 private:
     static OpTilingConfig BuildOpConfig();
