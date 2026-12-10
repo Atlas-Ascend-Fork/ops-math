@@ -153,14 +153,17 @@ ge::graphStatus RadixTopKTiling::GetShapeAttrsInfo()
     OP_CHECK_IF(constDataPtr == nullptr, OP_LOGE_WITH_INVALID_INPUT(opName_, "k"), return ge::GRAPH_FAILED);
     int32_t kValue = static_cast<int32_t>(*constDataPtr);
     OP_CHECK_IF(
-        kValue == 0,
+        kValue <= 0,
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName_, "k", std::to_string(kValue).c_str(), "k must be greater than 0"),
         return ge::GRAPH_FAILED);
     tilingData_.kValue = kValue;
 
+    // sorted / largest 为可选属性（注册默认值均为 true），未设置时沿用默认值，与 dim 属性口径一致
     auto attrs = context_->GetAttrs();
-    tilingData_.sorted = *attrs->GetAttrPointer<bool>(ATTR_INDEX_SORTED);
-    tilingData_.largest = *attrs->GetAttrPointer<bool>(ATTR_INDEX_LARGEST);
+    const bool* sortedPtr = (attrs == nullptr) ? nullptr : attrs->GetAttrPointer<bool>(ATTR_INDEX_SORTED);
+    const bool* largestPtr = (attrs == nullptr) ? nullptr : attrs->GetAttrPointer<bool>(ATTR_INDEX_LARGEST);
+    tilingData_.sorted = (sortedPtr == nullptr) ? true : *sortedPtr;
+    tilingData_.largest = (largestPtr == nullptr) ? true : *largestPtr;
     isLargeShape_ = tilingData_.sortLen > LARGE_SORT_LEN;
     isInt64Shape_ = tilingData_.sortLen > INT32_SORT_LEN_MAX;
     // int64 模板输出 int64 索引，防御性校验输出 dtype 匹配（int32 组合不允许超 int32 shape）
@@ -178,7 +181,7 @@ ge::graphStatus RadixTopKTiling::GetShapeAttrsInfo()
     }
 
     // dim 属性须为 -1（最后一维）或 rank-1，否则报错；aclnn 层会先行转置。
-    auto attrsDim = attrs->GetAttrPointer<int64_t>(ATTR_INDEX_DIM);
+    auto attrsDim = (attrs == nullptr) ? nullptr : attrs->GetAttrPointer<int64_t>(ATTR_INDEX_DIM);
     if (attrsDim != nullptr && dimNum > 0) {
         int64_t lastDim = static_cast<int64_t>(dimNum) - 1;
         OP_CHECK_IF(((*attrsDim != -1) && (*attrsDim != lastDim)),
@@ -186,7 +189,12 @@ ge::graphStatus RadixTopKTiling::GetShapeAttrsInfo()
                     return ge::GRAPH_FAILED);
     }
 
-    xDType_ = context_->GetInputDesc(INPUT_X)->GetDataType();
+    auto xDesc = context_->GetInputDesc(INPUT_X);
+    if (xDesc == nullptr) {
+        OP_LOGE_WITH_INVALID_INPUT(context_->GetNodeName(), "x");
+        return ge::GRAPH_FAILED;
+    }
+    xDType_ = xDesc->GetDataType();
     xDtypeSize_ = ge::GetSizeByDataType(xDType_);
 
     // SelectTopK 子门控：窗口 k ≤ 4096 ∧ sortLen ≥ 12e6，且 indices 为 int32、非 int64 shape；

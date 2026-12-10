@@ -52,7 +52,7 @@ gert::TilingContextPara MakeRadixTopKTilingContext(const gert::StorageShape& xSh
                                                    int32_t kValue, bool sorted = true, int64_t dim = -1,
                                                    bool largest = true, int64_t indicesDtype = 3,
                                                    ge::DataType outIndicesDtype = ge::DT_INT32,
-                                                   uint64_t ubSize = UB_SIZE)
+                                                   uint64_t ubSize = UB_SIZE, bool withAttrs = true)
 {
     g_kValue = kValue;
     gert::StorageShape kShape({1}, {1});
@@ -63,23 +63,25 @@ gert::TilingContextPara MakeRadixTopKTilingContext(const gert::StorageShape& xSh
 
     auto* compileInfoPtr = new optiling::RadixTopKCompileInfo(compileInfo);
 
-    return gert::TilingContextPara(
-        "RadixTopK",
-        {
-            {xShape, xDtype, ge::FORMAT_ND},
-            {kShape, ge::DT_INT32, ge::FORMAT_ND, true, &g_kValue},
-        },
-        {
-            {xShape, xDtype, ge::FORMAT_ND},
-            {xShape, outIndicesDtype, ge::FORMAT_ND},
-        },
-        {
-            gert::TilingContextPara::OpAttr("sorted", Ops::Math::AnyValue::CreateFrom<bool>(sorted)),
-            gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(dim)),
-            gert::TilingContextPara::OpAttr("largest", Ops::Math::AnyValue::CreateFrom<bool>(largest)),
-            gert::TilingContextPara::OpAttr("indices_dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(indicesDtype)),
-        },
-        compileInfoPtr, /*coreNum=*/64, /*ubSize=*/ubSize);
+    // withAttrs=false 用于构造属性整体缺省的上下文（验证可选属性回退注册默认值）
+    std::vector<gert::TilingContextPara::OpAttr> attrs;
+    if (withAttrs) {
+        attrs.emplace_back("sorted", Ops::Math::AnyValue::CreateFrom<bool>(sorted));
+        attrs.emplace_back("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(dim));
+        attrs.emplace_back("largest", Ops::Math::AnyValue::CreateFrom<bool>(largest));
+        attrs.emplace_back("indices_dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(indicesDtype));
+    }
+
+    return gert::TilingContextPara("RadixTopK",
+                                   {
+                                       {xShape, xDtype, ge::FORMAT_ND},
+                                       {kShape, ge::DT_INT32, ge::FORMAT_ND, true, &g_kValue},
+                                   },
+                                   {
+                                       {xShape, xDtype, ge::FORMAT_ND},
+                                       {xShape, outIndicesDtype, ge::FORMAT_ND},
+                                   },
+                                   attrs, compileInfoPtr, /*coreNum=*/64, /*ubSize=*/ubSize);
 }
 
 // radix 键编码 bit0..bit3 = sorted/largest/isLargeShape/isInt64Shape，SelectTopK 占 bit4
@@ -379,6 +381,26 @@ TEST_F(RadixTopKTilingTest, i64_shape_reject_int32_indices)
         {{1, static_cast<int64_t>(SORT_LEN)}, {1, static_cast<int64_t>(SORT_LEN)}}, ge::DT_FLOAT16, 1001);
     TilingInfo tilingInfo;
     EXPECT_FALSE(ExecuteTiling(tilingCtx, tilingInfo)) << "sortLen 超 int32 上限且 indices 非 int64 时必须失败";
+}
+
+TEST_F(RadixTopKTilingTest, reject_non_positive_k)
+{
+    for (const int32_t k : {0, -1}) {
+        SCOPED_TRACE(k);
+        auto tilingCtx = MakeRadixTopKTilingContext({{1024}, {1024}}, ge::DT_FLOAT16, k, true, -1, true);
+        TilingInfo tilingInfo;
+        EXPECT_FALSE(ExecuteTiling(tilingCtx, tilingInfo)) << "k 必须为正整数";
+    }
+}
+
+TEST_F(RadixTopKTilingTest, missing_attrs_use_registered_defaults)
+{
+    // sorted/largest 为可选属性（注册默认值均为 true），属性整体缺省时应回退默认值而不是报错
+    auto tilingCtx = MakeRadixTopKTilingContext({{1024}, {1024}}, ge::DT_FLOAT16, 16, true, -1, true, 3, ge::DT_INT32,
+                                                UB_SIZE, /*withAttrs=*/false);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingCtx, tilingInfo)) << "属性缺省时必须使用注册默认值";
+    EXPECT_EQ(static_cast<uint64_t>(tilingInfo.tilingKey), ComputeExpectedTilingKey(true, true, 1024));
 }
 
 // ---- SelectTopK 路径 UT：TilingKey 分发与回落（radix 16 键 + SelectTopK 4 键）----
