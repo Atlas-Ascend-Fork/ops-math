@@ -209,5 +209,10 @@ ge::graphStatus TilingFuncSinh(gert::TilingContext* context)
     return FillTilingData(context, totalLength, blockLength, tileLength, static_cast<uint32_t>(blocks));
 }
 
-IMPL_OP_OPTILING(Sinh).Tiling(TilingFuncSinh);
+// The RegBase kernel emits empty compile info and gets platform data at runtime.
+struct SinhCompileInfo {};
+
+static ge::graphStatus TilingParseForSinh(gert::TilingParseContext*) { return ge::GRAPH_SUCCESS; }
+
+IMPL_OP_OPTILING(Sinh).Tiling(TilingFuncSinh).TilingParse<SinhCompileInfo>(TilingParseForSinh);
 } // namespace optiling
