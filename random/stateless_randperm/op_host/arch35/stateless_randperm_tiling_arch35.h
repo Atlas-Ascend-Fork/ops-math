@@ -26,7 +26,7 @@
 #include "../../op_kernel/stateless_randperm_struct.h"
 #include "../../../../math/sort/op_kernel/arch35/sort_tiling_data.h"
 
-namespace optiling{
+namespace optiling {
 static constexpr uint16_t INPUT_IDX_N = 0;
 static constexpr uint16_t INPUT_IDX_SEED = 1;
 static constexpr uint16_t INPUT_IDX_OFFSET = 2;
@@ -42,8 +42,9 @@ struct StatelessRandpermCompileInfo {
 class StatelessRandpermTiling : public Ops::Base::TilingBaseClass {
 public:
     explicit StatelessRandpermTiling(gert::TilingContext* context)
-    : Ops::Base::TilingBaseClass(context), opName_(context->GetNodeName())
+        : Ops::Base::TilingBaseClass(context), opName_(context->GetNodeName())
     {}
+
 protected:
     bool IsCapable() override;
     // 1、获取平台信息比如CoreNum、UB/L1/L0C资源大小
@@ -62,9 +63,10 @@ protected:
     ge::graphStatus PostTiling() override;
 
     void DumpTilingInfo() override;
+
 private:
     StatelessRandpermTilingData* tilingData_;
-    SortRegBaseTilingDataForRandperm* sortTilingData_;
+    SortRegBaseTilingDataForRandperm sortTilingData_{};
     uint64_t tilingKey_;
     uint64_t tilingKeyForSort_;
     size_t workSpaceSize_;
@@ -102,5 +104,5 @@ private:
     void ThreadBlockNumCalc(uint32_t threadNum, uint32_t& factor, uint32_t& factorTail);
     void SetTilingData();
 };
-}
+} // namespace optiling
 #endif
