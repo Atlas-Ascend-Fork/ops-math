@@ -253,12 +253,12 @@ TEST_F(RandomUniformIntV2InferShapeTest, random_uniform_int_v2_infershape_unknow
     RunInferShapeCase(dims, ge::DT_INT32, &data, nullptr, ge::GRAPH_SUCCESS, {-2}, {1});
 }
 
-// Verify unknown-shape (-1) input yields unknown-shape output
+// Verify unknown-shape (-1) input yields unknown-rank output (output rank = x_shape element count, unknown)
 TEST_F(RandomUniformIntV2InferShapeTest, random_uniform_int_v2_infershape_unknown_shape)
 {
     std::vector<int64_t> dims = {-1};
     std::vector<int32_t> data = {5};
-    RunInferShapeCase(dims, ge::DT_INT32, &data, nullptr, ge::GRAPH_SUCCESS, {-1}, {1});
+    RunInferShapeCase(dims, ge::DT_INT32, &data, nullptr, ge::GRAPH_SUCCESS, {-2}, {1});
 }
 
 // Verify the normal int64 shape path

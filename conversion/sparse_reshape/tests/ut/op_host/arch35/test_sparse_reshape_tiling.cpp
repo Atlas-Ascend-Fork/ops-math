@@ -334,7 +334,8 @@ TEST(SparseReshapeZeroTiling, ExplicitZeroDimension)
             gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND),
         },
         {}, &compileInfo, 64, 262144, 4096);
-    const std::string expected = "0 8589934594 0 3 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 3 0 0 0 0 0 0 0 ";
+    // 空张量（shape 含 0 维）时 ComputeStrides 提前返回，inputStrides/outputStrides 全 0
+    const std::string expected = "0 8589934594 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 ";
     ExecuteTestCase(para, ge::GRAPH_SUCCESS, 0, expected, {16777216});
 }
 
@@ -378,4 +379,26 @@ TEST(SparseReshapeZeroTiling, NonemptyIndicesCannotUseEmptyShape)
         },
         {}, &compileInfo, 64, 262144, 4096);
     ExecuteTestCase(para, ge::GRAPH_FAILED);
+}
+
+// 空张量（含 0 维 + 超大维度）时 stride 累乘会溢出，但 stride 不会被使用，应跳过溢出校验并成功
+TEST(SparseReshapeZeroTiling, EmptyTensorSkipsStrideOverflow)
+{
+    struct SparseReshapeCompileInfo {
+    } compileInfo;
+    int64_t shape[] = {0, 4294967296LL, 4294967296LL};
+    int64_t newShape[] = {0, 4294967296LL, 4294967296LL};
+    gert::TilingContextPara para(
+        "SparseReshape",
+        {
+            gert::TilingContextPara::TensorDescription({{0, 3}, {0, 3}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{3}, {3}}, ge::DT_INT64, ge::FORMAT_ND, true, shape),
+            gert::TilingContextPara::TensorDescription({{3}, {3}}, ge::DT_INT64, ge::FORMAT_ND, true, newShape),
+        },
+        {
+            gert::TilingContextPara::TensorDescription({{0, 3}, {0, 3}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{3}, {3}}, ge::DT_INT64, ge::FORMAT_ND),
+        },
+        {}, &compileInfo, 64, 262144, 4096);
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16777216});
 }

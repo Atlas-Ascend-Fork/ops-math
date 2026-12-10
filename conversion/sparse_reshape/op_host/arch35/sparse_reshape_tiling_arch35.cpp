@@ -147,6 +147,13 @@ static ge::graphStatus ComputeStrides(gert::TilingContext* context, const int64_
     if (rank <= 0) {
         return ge::GRAPH_SUCCESS;
     }
+    // 空张量（任一维为 0）的 stride 不会被 kernel 使用（nnz==0 早退），跳过溢出校验，
+    // 避免 shape=[0, 2^32, 2^32] 这类合法空张量在尾维累乘处被误拒。
+    for (int32_t d = 0; d < rank; d++) {
+        if (shape[d] == 0) {
+            return ge::GRAPH_SUCCESS;
+        }
+    }
     strides[rank - 1] = 1;
     for (int32_t d = rank - 2; d >= 0; d--) {
         OP_CHECK_IF(!MultiplyShapeDims(strides[d + 1], shape[d + 1], strides[d]),
@@ -241,13 +248,12 @@ static ge::graphStatus ComputeSparseReshapeTiling(gert::TilingContext* context, 
     OP_CHECK_IF(ReadAndResolveShapes(context, inputRank, outputRank, shapeData, resolvedShape) != ge::GRAPH_SUCCESS,
                 OP_LOGE_WITHOUT_REPORT(context, "ReadAndResolveShapes failed"), return ge::GRAPH_FAILED);
     auto indicesDesc = context->GetInputDesc(IDX_INDICES);
-    auto shapeDesc = context->GetInputDesc(IDX_SHAPE);
     OP_CHECK_NULL_WITH_CONTEXT(context, indicesDesc);
-    OP_CHECK_NULL_WITH_CONTEXT(context, shapeDesc);
-    if (indicesDesc->GetDataType() == ge::DT_INT32 || shapeDesc->GetDataType() == ge::DT_INT32) {
+    // Kernel writes y_shape with T = DTYPE_INDICES (sparse_reshape.cpp), so representability
+    // depends on the indices dtype rather than the declared output dtype.
+    if (indicesDesc->GetDataType() == ge::DT_INT32) {
         for (int32_t d = 0; d < outputRank; d++) {
-            OP_CHECK_IF(resolvedShape[d] < std::numeric_limits<int32_t>::min() ||
-                            resolvedShape[d] > std::numeric_limits<int32_t>::max(),
+            OP_CHECK_IF(resolvedShape[d] > std::numeric_limits<int32_t>::max(),
                         OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
                             context->GetNodeName(), "new_shape", std::to_string(resolvedShape[d]).c_str(),
                             "the resolved dimension of new_shape must be representable in the output dtype"),

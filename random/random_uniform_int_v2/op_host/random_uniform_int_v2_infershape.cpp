@@ -26,13 +26,13 @@ ge::graphStatus RandomUniformIntV2InferShapeImpl(const T* shapeDims, gert::Shape
                                                  const char* nodeName)
 {
     if (shapeDims == nullptr) {
-        OP_LOGW(nodeName, "x_shape const data is null, set output to unknown.");
+        OP_LOGW(nodeName, "shape const data is null, set output to unknown.");
         Ops::Base::SetUnknownShape(static_cast<int64_t>(shapeSize), outputShape);
         return ge::GRAPH_SUCCESS;
     }
     for (size_t i = 0U; i < shapeSize; i++) {
         if (shapeDims[i] < 0) {
-            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(nodeName, "x_shape",
+            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(nodeName, "shape",
                                                   std::to_string(static_cast<int64_t>(shapeDims[i])).c_str(),
                                                   "dimension value must be non-negative");
             return ge::GRAPH_FAILED;
@@ -58,18 +58,13 @@ static ge::graphStatus InferShapeForRandomUniformIntV2(gert::InferShapeContext* 
     constShape->SetDim(0, 1);
 
     auto xShapeSize = inputShape->GetShapeSize();
-    if (Ops::Base::IsUnknownRank(*inputShape)) {
-        OP_LOGI(context->GetNodeName(), "x_shape is unknown rank(-2), set output to unknown rank.");
+    if (Ops::Base::IsUnknownRank(*inputShape) || Ops::Base::IsUnknownShape(*inputShape)) {
+        OP_LOGI(context->GetNodeName(), "shape is unknown rank(-2) or unknown shape(-1), set output to unknown rank.");
         Ops::Base::SetUnknownRank(*outputShape);
         return ge::GRAPH_SUCCESS;
     }
-    if (Ops::Base::IsUnknownShape(*inputShape)) {
-        OP_LOGI(context->GetNodeName(), "x_shape is unknown shape(-1), set output to unknown shape.");
-        Ops::Base::SetUnknownShape(static_cast<int64_t>(inputShape->GetDimNum()), *outputShape);
-        return ge::GRAPH_SUCCESS;
-    }
     if (xShapeSize < 0) {
-        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "x_shape", std::to_string(xShapeSize).c_str(),
+        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "shape", std::to_string(xShapeSize).c_str(),
                                                   "shape_size must be >= 0");
         return ge::GRAPH_FAILED;
     }
