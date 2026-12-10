@@ -1187,17 +1187,25 @@ bool InitTopkNonLastSmallAxisInfo(gert::TilingContext* context, const gert::Shap
     info.blockUbSize = static_cast<uint32_t>(computeInfo.ubBlockAlignSize);
     ComputeTopkAxisDimProducts(inputShape, axis, info);
 
-    if (info.lastAxis <= 0 || info.innerSize <= 0 || info.outerSize <= 0 ||
-        info.lastAxis > topkV2DataInfo::NON_LAST_SMALL_AXIS_THRESHOLD || computeInfo.kValue <= 0 ||
-        computeInfo.kValue > info.lastAxis) {
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-            context->GetNodeName(), "axis, k",
-            (std::to_string(info.lastAxis) + ", " + std::to_string(computeInfo.kValue)).c_str(),
-            "The value of axis must be positive and less than or equal to threshold, and the value of k must be within "
-            "the range [1, axis].");
-        return false;
+    std::string reason;
+    if (info.lastAxis <= 0) {
+        reason = "Input axis length must be positive";
+    } else if (info.innerSize <= 0 || info.outerSize <= 0) {
+        reason = "innerSize and outerSize must be positive (actual innerSize=" + std::to_string(info.innerSize) +
+                 ", outerSize=" + std::to_string(info.outerSize) + ")";
+    } else if (info.lastAxis > topkV2DataInfo::NON_LAST_SMALL_AXIS_THRESHOLD) {
+        reason = "Input axis length must be in [1, " + std::to_string(topkV2DataInfo::NON_LAST_SMALL_AXIS_THRESHOLD) +
+                 "]";
+    } else if (computeInfo.kValue <= 0 || computeInfo.kValue > info.lastAxis) {
+        reason = "Output axis length (k) must be in [1, " + std::to_string(info.lastAxis) + "]";
+    } else {
+        return true;
     }
-    return true;
+    reason += " for non-last-axis small-axis tiling on dim " + std::to_string(axis);
+    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+        context->GetNodeName(), "input axis length, output axis length",
+        (std::to_string(info.lastAxis) + ", " + std::to_string(computeInfo.kValue)).c_str(), reason.c_str());
+    return false;
 }
 
 ge::graphStatus SetupTopkNonLastSmallAxisTmpUb(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
