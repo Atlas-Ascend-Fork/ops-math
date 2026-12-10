@@ -185,6 +185,7 @@ class StackBallQueryKernelSpec:
             xyz_counts = xyz_batch_cnt.to(torch.int64)
             center_counts = center_xyz_batch_cnt.to(torch.int64)
             self.batch_size = int(xyz_counts.shape[0])
+            self.device = xyz.device
 
             self.skip = (
                 self.M == 0
@@ -195,8 +196,6 @@ class StackBallQueryKernelSpec:
 
             if self.skip:
                 return
-
-            self.device = xyz.device
 
             self.xyz_counts = xyz_counts.tolist()
             self.center_counts = center_counts.tolist()
