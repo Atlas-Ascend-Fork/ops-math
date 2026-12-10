@@ -113,13 +113,45 @@ aclnnStatus CheckParams(const aclTensor* self, int64_t k, int64_t dim, aclDataTy
     const auto& shape = self->GetViewShape();
     const int64_t rank = shape.GetDimNum();
     const auto dtype = self->GetDataType();
-    if (rank < 1 || rank > MAX_INPUT_RANK || dim < -rank || dim >= rank || k < 0 || k > INT32_MAX ||
-        (indicesType != ACL_INT32 && indicesType != ACL_INT64) ||
-        (order != ACLNN_SELECT_TOP_K_ORDER_VALUE && order != ACLNN_SELECT_TOP_K_ORDER_NONE) ||
-        mode < ACLNN_SELECT_TOP_K_OUTPUT_VALUES || mode > ACLNN_SELECT_TOP_K_OUTPUT_BOTH ||
-        (dtype != op::DataType::DT_FLOAT && dtype != op::DataType::DT_FLOAT16 && dtype != op::DataType::DT_BF16) ||
-        !IsPlainFormat(self)) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: invalid rank/dim/k, dtype, ND format, order or output mode");
+    if (rank < 1 || rank > MAX_INPUT_RANK) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: input rank %ld is out of the supported range [1, %ld]", rank,
+                MAX_INPUT_RANK);
+        return ACLNN_ERR_PARAM_INVALID;
+    }
+    if (dim < -rank || dim >= rank) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: param 'dim' out of range [-%ld, %ld], got %ld (rank=%ld)", rank,
+                rank - 1, dim, rank);
+        return ACLNN_ERR_PARAM_INVALID;
+    }
+    if (k < 0 || k > INT32_MAX) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: param 'k' out of range [0, %d], got %ld", INT32_MAX, k);
+        return ACLNN_ERR_PARAM_INVALID;
+    }
+    if (indicesType != ACL_INT32 && indicesType != ACL_INT64) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: param 'indicesType' must be ACL_INT32 or ACL_INT64, got %d",
+                static_cast<int32_t>(indicesType));
+        return ACLNN_ERR_PARAM_INVALID;
+    }
+    if (order != ACLNN_SELECT_TOP_K_ORDER_VALUE && order != ACLNN_SELECT_TOP_K_ORDER_NONE) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: param 'order' must be %ld (value) or %ld (none), got %ld",
+                static_cast<int64_t>(ACLNN_SELECT_TOP_K_ORDER_VALUE),
+                static_cast<int64_t>(ACLNN_SELECT_TOP_K_ORDER_NONE), order);
+        return ACLNN_ERR_PARAM_INVALID;
+    }
+    if (mode < ACLNN_SELECT_TOP_K_OUTPUT_VALUES || mode > ACLNN_SELECT_TOP_K_OUTPUT_BOTH) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: param 'outputMode' out of range [%ld, %ld], got %ld",
+                static_cast<int64_t>(ACLNN_SELECT_TOP_K_OUTPUT_VALUES),
+                static_cast<int64_t>(ACLNN_SELECT_TOP_K_OUTPUT_BOTH), mode);
+        return ACLNN_ERR_PARAM_INVALID;
+    }
+    if (dtype != op::DataType::DT_FLOAT && dtype != op::DataType::DT_FLOAT16 && dtype != op::DataType::DT_BF16) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: input dtype %d is not supported, expect FLOAT, FLOAT16 or BF16",
+                static_cast<int32_t>(dtype));
+        return ACLNN_ERR_PARAM_INVALID;
+    }
+    if (!IsPlainFormat(self)) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SelectTopK: input must be ND format, got %d",
+                static_cast<int32_t>(self->GetViewFormat()));
         return ACLNN_ERR_PARAM_INVALID;
     }
     dim = dim < 0 ? dim + rank : dim;
