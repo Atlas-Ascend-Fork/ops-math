@@ -96,7 +96,7 @@ aclnnStatus aclnnPermute(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出的tensor</td>
-      <td>shape由dims和self的shape共同决定，满足out.shape[i] = self.shape[dims[i]]，dtype需要与self一致。</td>
+      <td>shape由dims和self的shape共同决定，满足out.shape[i] = self.shape[dims[i]]，dtype需要与self一致。支持空Tensor。</td>
       <td>FLOAT、FLOAT16、DOUBLE、UINT64、INT64、UINT32、INT32、UINT16、INT16、UINT8、INT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN</td>
       <td>ND</td>
       <td>≤8</td>

@@ -75,7 +75,7 @@ aclnnStatus aclnnReplicationPad1d(
       <th>使用说明</th>
       <th>数据类型</th>
       <th>数据格式</th>
-      <th>维度（shape）</th>
+      <th>维度(shape)</th>
       <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
@@ -83,7 +83,7 @@ aclnnStatus aclnnReplicationPad1d(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待填充的原输入数据。</td>
-      <td>-</td>
+      <td>支持空Tensor（仅支持batch维为0、其余维度非0的空Tensor）。</td>
       <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT32、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
       <td>ND</td>
       <td>2-3</td>
@@ -103,7 +103,7 @@ aclnnStatus aclnnReplicationPad1d(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>填充后的输出结果。</td>
-      <td>输出shape中，除被填充的最后一维外，需要与self一致，out最后一维度的数值等于self最后一维度的数值加padding前两个值。</td>
+      <td>输出shape中，除被填充的最后一维外，需要与self一致，out最后一维度的数值等于self最后一维度的数值加padding前两个值。支持空Tensor（仅支持batch维为0、其余维度非0的空Tensor）。</td>
       <td>与self一致</td>
       <td>ND</td>
       <td>维度与self保持一致</td>

@@ -207,7 +207,7 @@ aclnnStatus aclnnRepeat(
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data type and data format of self and out are out of the supported range.</td>
+      <td>The data type or data format of self and out is unsupported.</td>
     </tr>
     <tr>
       <td>The types of self and out do not match.</td>
@@ -227,7 +227,7 @@ aclnnStatus aclnnRepeat(
     <tr>
       <td rowspan="2">ACLNN_ERR_INNER_NULLPTR</td>
       <td rowspan="2">561103</td>
-      <td>The kernel fails to execute because the intermediate result is null.</td>
+      <td>The kernel fails to execute because the intermediate result is a null pointer.</td>
     </tr>
     <tr>
       <td>The repeat operation is performed on more than 4 dimensions at a time.</td>

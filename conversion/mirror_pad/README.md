@@ -96,3 +96,4 @@ paddings的形状需要为[rank, 2]，其中rank为输入x的维度数。
 | aclnn调用 | [test_aclnn_reflection_pad_1d](./examples/test_aclnn_reflection_pad_1d.cpp) | 通过[aclnnReflectionPad1d](./docs/aclnnReflectionPad1d.md)接口方式调用REFLECT情况下的mirror_pad算子，填充输入tensor的最后一维。 |
 | aclnn调用 | [test_aclnn_reflection_pad_2d](./examples/test_aclnn_reflection_pad_2d.cpp) | 通过[aclnnReflectionPad2d](./docs/aclnnReflectionPad2d.md)接口方式调用REFLECT情况下的mirror_pad算子，填充输入tensor的最后两维。 |
 | aclnn调用 | [test_aclnn_reflection_pad_3d](./examples/test_aclnn_reflection_pad_3d.cpp) | 通过[aclnnReflectionPad3d](./docs/aclnnReflectionPad3d.md)接口方式调用REFLECT情况下的mirror_pad算子，填充输入tensor的最后三维。 |
+| 图模式调用 | [test_geir_mirror_pad](./examples/test_geir_mirror_pad.cpp) | 通过[算子IR](./op_graph/mirror_pad_proto.h)构图方式调用mirror_pad算子。 |

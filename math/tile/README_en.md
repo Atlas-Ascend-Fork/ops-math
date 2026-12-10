@@ -126,7 +126,7 @@ The values in repeats must be greater than or equal to 0.
 - Deterministic computation:
   - By default, the implementation is deterministic.
 
-## Invocation Example
+## Invocation Description
 
 | Invocation Method   | Sample Code           | Description                                         |
 | ---------------- | --------------------------- | --------------------------------------------------- |

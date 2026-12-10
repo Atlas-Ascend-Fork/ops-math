@@ -103,7 +103,7 @@ aclnnStatus aclnnReflectionPad3d(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待填充的原输入数据。</td>
-      <td>维度支持四维或五维，在最后三维做填充。</td>
+      <td>维度支持四维或五维，在最后三维做填充。支持空Tensor（仅支持batch维为0、其余维度非0的空Tensor）。</td>
       <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT32、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
       <td>ND</td>
       <td>4-5</td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnReflectionPad3d(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>填充后的输出结果。</td>
-      <td>维度与self一致，out倒数第三维度的数值等于self倒数第三维度的数值加padding后两个值，out倒数第二维度的数值等于self倒数第二维度的数值加padding中间两个值，out最后一维度的数值等于self最后一维度的数值加padding前两个值。</td>
+      <td>维度与self一致，out倒数第三维度的数值等于self倒数第三维度的数值加padding后两个值，out倒数第二维度的数值等于self倒数第二维度的数值加padding中间两个值，out最后一维度的数值等于self最后一维度的数值加padding前两个值。支持空Tensor（仅支持batch维为0、其余维度非0的空Tensor）。</td>
       <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT32、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
       <td>ND</td>
       <td>4-5</td>
@@ -182,8 +182,8 @@ aclnnStatus aclnnReflectionPad3d(
       <td>Tensor为空指针。</td>
     </tr>
     <tr>
-      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="7">161002</td>
+      <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="8">161002</td>
       <td>self、padding和out的数据类型或数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -199,6 +199,9 @@ aclnnStatus aclnnReflectionPad3d(
       <td>padding的数值大于等于self对应维度的值。</td>
     </tr>
     <tr>
+      <td>self维度加padding后得到负数或溢出的输出维度大小。</td>
+    </tr>
+    <tr>
       <td>out后三维度的值不等于self后三维度的值加对应padding。</td>
     </tr>
     <tr>
@@ -207,7 +210,7 @@ aclnnStatus aclnnReflectionPad3d(
     <tr>
       <td>ACLNN_ERR_INNER_NULLPTR</td>
       <td>561103</td>
-      <td>padding含负值。</td>
+      <td>内部执行器或中间Tensor为空指针。</td>
     </tr>
   </tbody>
   </table>
