@@ -85,6 +85,8 @@ jobs:
           cd ${{ steps.process_checkout.outputs.path }}
           source /usr/local/Ascend/cann/bin/setenv.bash 2>/dev/null || true
           source /opt/conda/bin/activate python312
+          pip3 install -r requirements.txt
+          pip3 install en-dtypes openpyxl
           bash scripts/ci/ops_st_test.sh --pr_filelist=./pr_filelist.txt
       -
         name: package_st_results
