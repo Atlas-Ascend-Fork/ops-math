@@ -18,7 +18,6 @@
 #include <limits>
 #include <set>
 #include <string>
-#include <vector>
 #include "log/log.h"
 #include "util/math_util.h"
 #include "util/platform_util.h"
@@ -33,26 +32,14 @@ constexpr uint32_t WS_SYS_SIZE = 0U;
 
 struct AtanhCompileInfo {};
 
-static ge::graphStatus ReportTilingFailure(const char* opName, const char* reason)
-{
-    const std::vector<const char*> keys = {"opName", "reason"};
-    const std::vector<const char*> values = {opName, reason};
-    REPORT_PREDEFINED_ERR_MSG("EZ1008", keys, values);
-    OP_LOGE_WITHOUT_REPORT(opName, "%s", reason);
-    return ge::GRAPH_FAILED;
-}
-
 static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, int64_t& coreNum)
 {
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-    if (platformInfoPtr == nullptr) {
-        return ReportTilingFailure(context->GetNodeName(), "Platform information is null.");
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     coreNum = ascendcPlatform.GetCoreNumAiv();
-    if (coreNum == 0) {
-        return ReportTilingFailure(context->GetNodeName(), "The number of AIV cores must be greater than zero.");
-    }
+    OP_CHECK_IF(coreNum == 0, OP_LOGE(context->GetNodeName(), "The number of AIV cores must be greater than zero."),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -62,9 +49,7 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     OP_CHECK_IF(inputX == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x"), return ge::GRAPH_FAILED);
     const auto& inputShapeX = inputX->GetStorageShape();
     auto outputY = context->GetOutputShape(0);
-    if (outputY == nullptr) {
-        return ReportTilingFailure(context->GetNodeName(), "GetOutputShape(0) returned no shape for y.");
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context, outputY);
     OP_CHECK_IF(
         inputShapeX != outputY->GetStorageShape(),
         OP_LOGE_FOR_INVALID_SHAPE(context->GetNodeName(), "y", Ops::Base::ToString(outputY->GetStorageShape()).c_str(),
@@ -105,9 +90,7 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
         return ge::GRAPH_FAILED;
     }
     auto outputDesc = context->GetOutputDesc(0);
-    if (outputDesc == nullptr) {
-        return ReportTilingFailure(context->GetNodeName(), "GetOutputDesc(0) returned no descriptor for y.");
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context, outputDesc);
     OP_CHECK_IF(
         outputDesc->GetDataType() != dataType,
         OP_LOGE_FOR_INVALID_DTYPE(context->GetNodeName(), "y", Ops::Base::ToString(outputDesc->GetDataType()).c_str(),
@@ -119,7 +102,8 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
 static ge::graphStatus AtanhTilingFunc(gert::TilingContext* context)
 {
     if (context == nullptr) {
-        return ReportTilingFailure("Atanh", "Tiling context is null.");
+        OP_LOGE("Atanh", "Tiling context is null.");
+        return ge::GRAPH_FAILED;
     }
     OP_LOGD(context->GetNodeName(), "Begin the tiling process for Arch35 architecture");
     int64_t coreNum = 0;
@@ -134,15 +118,11 @@ static ge::graphStatus AtanhTilingFunc(gert::TilingContext* context)
     }
 
     AtanhTilingData* tiling = context->GetTilingData<AtanhTilingData>();
-    if (tiling == nullptr) {
-        return ReportTilingFailure(context->GetNodeName(), "Tiling data is null.");
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     const auto clearStatus = memset_s(tiling, sizeof(AtanhTilingData), 0, sizeof(AtanhTilingData));
-    if (clearStatus != EOK) {
-        return ReportTilingFailure(
-            context->GetNodeName(),
-            ("memset_s failed to initialize tiling data, status=" + std::to_string(clearStatus)).c_str());
-    }
+    OP_CHECK_IF(clearStatus != EOK,
+                OP_LOGE(context->GetNodeName(), "memset_s failed to initialize tiling data, status=%d.", clearStatus),
+                return ge::GRAPH_FAILED);
 
     tiling->totalNum = totalNum;
     // blockDim 必须封顶在物理 AIV 核数；SIMT 核内用 grid-stride 覆盖全部元素。
@@ -156,16 +136,13 @@ static ge::graphStatus AtanhTilingFunc(gert::TilingContext* context)
     }
 
     const auto blockDimStatus = context->SetBlockDim(static_cast<uint32_t>(usedCoreNum));
-    if (blockDimStatus != ge::GRAPH_SUCCESS) {
-        const std::string reason = "SetBlockDim(" + std::to_string(usedCoreNum) +
-                                   ") failed, status=" + std::to_string(blockDimStatus);
-        return ReportTilingFailure(context->GetNodeName(), reason.c_str());
-    }
+    OP_CHECK_IF(blockDimStatus != ge::GRAPH_SUCCESS,
+                OP_LOGE(context->GetNodeName(), "SetBlockDim(%u) failed, status=%u.",
+                        static_cast<uint32_t>(usedCoreNum), blockDimStatus),
+                return ge::GRAPH_FAILED);
 
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
-    if (currentWorkspace == nullptr) {
-        return ReportTilingFailure(context->GetNodeName(), "Workspace sizes are null.");
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
     currentWorkspace[0] = WS_SYS_SIZE;
 
     uint64_t tilingKey = 0;
@@ -181,11 +158,9 @@ static ge::graphStatus AtanhTilingFunc(gert::TilingContext* context)
         return ge::GRAPH_FAILED;
     }
     const auto tilingKeyStatus = context->SetTilingKey(tilingKey);
-    if (tilingKeyStatus != ge::GRAPH_SUCCESS) {
-        const std::string reason = "SetTilingKey(" + std::to_string(tilingKey) +
-                                   ") failed, status=" + std::to_string(tilingKeyStatus);
-        return ReportTilingFailure(context->GetNodeName(), reason.c_str());
-    }
+    OP_CHECK_IF(tilingKeyStatus != ge::GRAPH_SUCCESS,
+                OP_LOGE(context->GetNodeName(), "SetTilingKey(%lu) failed, status=%u.", tilingKey, tilingKeyStatus),
+                return ge::GRAPH_FAILED);
     OP_LOGI(context->GetNodeName(), "[TilingData] totalNum=%ld", tiling->totalNum);
     return ge::GRAPH_SUCCESS;
 }
