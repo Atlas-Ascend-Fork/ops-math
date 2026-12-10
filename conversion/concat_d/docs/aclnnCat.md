@@ -99,7 +99,7 @@ aclnnStatus aclnnCat(
       <td>-</td>
       <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、DOUBLE、COMPLEX64、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0、FLOAT4_E1M2、FLOAT4_E2M1</td>
       <td>ND</td>
-      <td>-</td>
+      <td>由tensors和dim推导出的级联结果</td>
       <td>√</td>
     </tr>
     <tr>
@@ -154,8 +154,8 @@ aclnnStatus aclnnCat(
       <td>传入的tensors或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
       <td>tensors列表中tensor的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -172,6 +172,9 @@ aclnnStatus aclnnCat(
     </tr>
     <tr>
       <td>tensors列表中tensor的维数大于8。</td>
+    </tr>
+    <tr>
+      <td>out的shape与推导出的级联结果不一致（单元素场景除外）。</td>
     </tr>
   </tbody>
   </table>

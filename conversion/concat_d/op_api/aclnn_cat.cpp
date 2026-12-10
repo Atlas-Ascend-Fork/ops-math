@@ -503,6 +503,9 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
     }
 
     if (tensorListA.size() == 1) {
+        // 单 tensor 路径与多 tensor 路径保持同一 out 形状契约：形状不符应在首段返回 161002，
+        // 不能落到 ViewCopy 内部返回 561103（ACLNN_ERR_INNER_NULLPTR）。
+        CHECK_RET(CheckShapeAndScalarSame(tensorListA[0], out), ACLNN_ERR_PARAM_INVALID);
         // FP4 类型: TensorMove 的 AICORE 不支持 FP4，大数据量回退 AICPU 也不支持，导致报错。
         // 改为走 ConcatD 路径（ConcatD 支持单 tensor 和空 tensor）
         bool isFP4 = (promoteType == DataType::DT_FLOAT4_E1M2 || promoteType == DataType::DT_FLOAT4_E2M1);

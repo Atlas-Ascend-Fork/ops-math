@@ -360,3 +360,31 @@ TEST_F(l2_cat_test, dtype_promote_undefined)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+TEST_F(l2_cat_test, cat_single_tensor_out_shape_mismatch)
+{
+    auto tensor_desc = TensorDesc({2}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{1, 2});
+    auto tensor_list_desc = TensorListDesc({tensor_desc});
+    int64_t dim = 0;
+    uint64_t workspace_size = 0;
+
+    // rank 不一致且元素数不为 1：应在首段返回参数错误
+    auto out_tensor_desc = TensorDesc({2, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnCat, INPUT(tensor_list_desc, dim), OUTPUT(out_tensor_desc));
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+
+    // 元素数不一致：应在首段返回参数错误
+    out_tensor_desc = TensorDesc({3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut1 = OP_API_UT(aclnnCat, INPUT(tensor_list_desc, dim), OUTPUT(out_tensor_desc));
+    aclRet = ut1.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+
+    // 单元素场景保持等价语义
+    auto scalar_desc = TensorDesc({1}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{1});
+    auto scalar_list_desc = TensorListDesc({scalar_desc});
+    out_tensor_desc = TensorDesc({1, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut2 = OP_API_UT(aclnnCat, INPUT(scalar_list_desc, dim), OUTPUT(out_tensor_desc));
+    aclRet = ut2.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
