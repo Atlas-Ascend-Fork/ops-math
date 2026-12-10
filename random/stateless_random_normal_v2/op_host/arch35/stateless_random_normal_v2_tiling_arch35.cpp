@@ -13,6 +13,7 @@
  * \brief
  */
 #include "stateless_random_normal_v2_tiling_arch35.h"
+#include <cinttypes>
 #include <string>
 #include "platform/platform_info.h"
 #include "platform/platform_ascendc.h"
@@ -51,14 +52,17 @@ ge::graphStatus StatelessRandomNormalV2Tiling::GetPlatformInfo()
     } else {
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
         auto aivNum = ascendcPlatform.GetCoreNumAiv();
-        OP_CHECK_IF((aivNum <= 0), OP_LOGE(opName, "StatelessRandomNormalV2Tiling fails to get coreNum."),
+        OP_CHECK_IF((aivNum <= 0),
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "coreNum", std::to_string(aivNum).c_str(),
+                                                          "coreNum must be greater than 0"),
                     return ge::GRAPH_FAILED);
         coreNum_ = aivNum;
         uint64_t ubSizePlatForm;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
         OP_CHECK_IF((ubSizePlatForm <= REGBASE_CCEC_CACHE_SIZE),
-                    OP_LOGE(opName, "ubSize %lu is less than REGBASE_CCEC_CACHE_SIZE %u, please check", ubSizePlatForm,
-                            REGBASE_CCEC_CACHE_SIZE),
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        opName, "ubSize", std::to_string(ubSizePlatForm).c_str(),
+                        "ubSize (bytes) must not be less than REGBASE_CCEC_CACHE_SIZE (bytes) required by the kernel"),
                     return ge::GRAPH_FAILED);
         ubSize_ = ubSizePlatForm - REGBASE_CCEC_CACHE_SIZE;
         isArch92_ = IsArch92(ascendcPlatform.GetCurNpuArch());
@@ -187,7 +191,7 @@ uint64_t StatelessRandomNormalV2Tiling::GetTilingKey() const
 {
     uint64_t tilingKey = 100;
     tilingKey += outputDtypeVal_;
-    OP_LOGD(opName, "tilingKey = %lld.", tilingKey);
+    OP_LOGD(opName, "tilingKey = %" PRIu64 ".", tilingKey);
     return tilingKey;
 }
 

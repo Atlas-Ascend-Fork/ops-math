@@ -56,7 +56,11 @@ std::vector<PatternUniqPtr> RandomStandardNormalFusionPass::Patterns()
     std::vector<PatternUniqPtr> patternGraphs;
 
     if (!IsTargetVersion()) {
-        OP_LOGD(kPassName.c_str(), "GE runtime version < %d, skip pass.", GE_COMPILER_VERSION_910);
+        int32_t runtimeVersion = 0;
+        if (aclsysGetVersionNum) {
+            aclsysGetVersionNum(const_cast<char*>("ge_compiler"), &runtimeVersion);
+        }
+        OP_LOGD(kPassName.c_str(), "GE runtime version %d < %d, skip pass.", runtimeVersion, GE_COMPILER_VERSION_910);
         return patternGraphs;
     }
 
@@ -89,8 +93,10 @@ bool RandomStandardNormalFusionPass::MeetRequirements(const std::unique_ptr<Matc
 
     // 2. Get captured RandomStandardNormal node
     NodeIo nodeIo;
-    if (matchResult->GetCapturedTensor(kCaptureIdx, nodeIo) != SUCCESS) {
-        OP_LOGE(kPassName.c_str(), "Failed to get captured tensor.");
+    const auto captureRet = matchResult->GetCapturedTensor(kCaptureIdx, nodeIo);
+    if (captureRet != SUCCESS) {
+        OP_LOGE(kPassName.c_str(), "Failed to get captured tensor, capture index=%ld, ret=%d.",
+                static_cast<int64_t>(kCaptureIdx), static_cast<int>(captureRet));
         return false;
     }
 

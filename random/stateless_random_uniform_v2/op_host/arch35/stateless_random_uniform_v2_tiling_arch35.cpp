@@ -9,6 +9,7 @@
  */
 
 #include "stateless_random_uniform_v2_tiling_arch35.h"
+#include <cinttypes>
 #include <string>
 #include "platform/platform_info.h"
 #include "log/log.h"
@@ -26,10 +27,13 @@ ge::graphStatus StatelessRandomUniformV2Tiling::GetPlatformInfo()
 {
     auto compileInfoPtr = reinterpret_cast<const StatelessRandomUniformV2CompileInfo*>(context_->GetCompileInfo());
     OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context_, "compile info is null"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF((compileInfoPtr->aivNum <= 0), OP_LOGE(opName, "StatelessRandomUniformV2Tiling fails to get coreNum."),
+    OP_CHECK_IF((compileInfoPtr->aivNum <= 0),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "coreNum", std::to_string(compileInfoPtr->aivNum).c_str(),
+                                                      "coreNum must be greater than 0"),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF((compileInfoPtr->ubSize <= 0),
-                OP_LOGE(opName, "ubSize %lu is invalid, must be greater than 0.", compileInfoPtr->ubSize),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "ubSize", std::to_string(compileInfoPtr->ubSize).c_str(),
+                                                      "ubSize (bytes) must be greater than 0"),
                 return ge::GRAPH_FAILED);
     coreNum_ = compileInfoPtr->aivNum;
     ubSize_ = compileInfoPtr->ubSize;
@@ -167,7 +171,7 @@ uint64_t StatelessRandomUniformV2Tiling::GetTilingKey() const
 {
     uint64_t tilingKey = 100;
     tilingKey += outputDtypeVal_;
-    OP_LOGD(opName, "tilingKey = %lld.", tilingKey);
+    OP_LOGD(opName, "tilingKey = %" PRIu64 ".", tilingKey);
     return tilingKey;
 }
 

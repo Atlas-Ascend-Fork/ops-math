@@ -77,11 +77,13 @@ static inline bool CheckDim(const aclTensor* self, const aclTensor* seedTensor, 
     auto offsetShape = offsetTensor->GetViewShape();
 
     if (seedShape.GetDimNum() != ONE) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dimensions of seedTensor must be 1.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dimensions of seedTensor must be 1, but current is %zu.",
+                seedShape.GetDimNum());
         return false;
     }
     if (offsetShape.GetDimNum() != ONE) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dimensions of offsetTensor must be 1.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dimensions of offsetTensor must be 1, but current is %zu.",
+                offsetShape.GetDimNum());
         return false;
     }
     return true;

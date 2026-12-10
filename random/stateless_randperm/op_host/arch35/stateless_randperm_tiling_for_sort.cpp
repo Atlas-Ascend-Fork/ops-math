@@ -109,8 +109,8 @@ ge::graphStatus CheckInputAndOutput(gert::TilingContext* context, SortTileInfo& 
     }
     sortTileInfo.blockUbSize = Ops::Base::GetUbBlockSize(context);
     sortTileInfo.ubSize = ubSize - SIMT_UB; // 侵入修改：MODIFY
-    OP_LOGI(context->GetNodeName(), "ubSize is %u, simtDcache is %u, blockUbSize %u", sortTileInfo.ubSize, SIMT_UB,
-            sortTileInfo.blockUbSize); // 侵入修改：MODIFY
+    OP_LOGI(context->GetNodeName(), "ubSize is %u bytes, simtDcache is %u bytes, blockUbSize %u bytes",
+            sortTileInfo.ubSize, SIMT_UB, sortTileInfo.blockUbSize); // 侵入修改：MODIFY
     auto inputShapePtr = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputShapePtr);
     const gert::Shape& inputShape = Ops::Base::EnsureNotScalar(inputShapePtr->GetStorageShape());
@@ -151,7 +151,7 @@ ge::graphStatus CheckInputAndOutput(gert::TilingContext* context, SortTileInfo& 
 ge::graphStatus SortCheckParams(gert::TilingContext* context, SortTileInfo& sortTileInfo)
 {
     OP_CHECK_IF(CheckInputAndOutput(context, sortTileInfo) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(), "CheckInputAndOutput failed"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "CheckInputAndOutput failed"), return ge::GRAPH_FAILED);
     auto inputDescPtr = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDescPtr);
     ge::DataType dataType = inputDescPtr->GetDataType();
@@ -259,7 +259,7 @@ bool IsRadixSortOneCore(SortTileInfo& sortTileInfo)
     remainUb = (remainUb / int64_t(sortTileInfo.blockUbSize)) * int64_t(sortTileInfo.blockUbSize);
     SetSortTmpSize(sortTileInfo.dataType, sortTileInfo.sortAxisNum, sortTileInfo.isDescend, sortTileInfo);
     int64_t tmpUb = static_cast<int64_t>(sortTileInfo.tmpUbSize);
-    OP_LOGI("RadixSortTiling", "remainUb is %ld, tmpUb is %ld", remainUb, tmpUb);
+    OP_LOGI("RadixSortTiling", "remainUb is %ld bytes, tmpUb is %ld bytes", remainUb, tmpUb);
     return tmpUb <= remainUb;
 }
 
@@ -274,7 +274,7 @@ void AdjTmpUb(SortTileInfo& sortTileInfo, uint32_t tileData, uint32_t ubExtra, u
     uint32_t remainUbNew = ComputeRemainUb(sortTileInfo, tileData, ubExtra, tileFactor) - sortTileInfo.tmpUbSize;
     remainUbNew = remainUbNew > sortTileInfo.blockUbSize ? (remainUbNew - sortTileInfo.blockUbSize) : uint32_t(0);
     uint32_t alignUbSize = (remainUbNew / sortTileInfo.blockUbSize) * sortTileInfo.blockUbSize;
-    OP_LOGI("RadixSortTiling", "alignUbSize %u", alignUbSize);
+    OP_LOGI("RadixSortTiling", "alignUbSize %u bytes", alignUbSize);
     sortTileInfo.tmpUbSize = sortTileInfo.tmpUbSize + alignUbSize; // 剩余的ub都给tmpUbsize
 }
 
@@ -304,7 +304,10 @@ bool NeedAdjTileData(SortTileInfo& sortTileInfo, uint32_t& tileData, uint32_t la
     }
     if (sortTileInfo.unSortDimNum == int64_t(1) || (lastDimTileNum >= sortTileInfo.maxCoreNum)) {
         // b为1时，尽量均匀分核，同时保证处理的最小的tile_data为1024
-        OP_LOGI("RadixSortTiling", "unSortDimNum is 1 and lastDimTileNum is greater than allCore");
+        OP_LOGI("RadixSortTiling",
+                "unSortDimNum is %ld, lastDimTileNum is %u, maxCoreNum is %u: unSortDimNum is 1 or lastDimTileNum "
+                "reaches core num",
+                sortTileInfo.unSortDimNum, lastDimTileNum, sortTileInfo.maxCoreNum);
         ComputeTileDataOne(sortTileInfo, lastDimTileNum, ubExtra, tileData, tileFactor);
         return true;
     }
@@ -320,7 +323,8 @@ bool NeedAdjTileData(SortTileInfo& sortTileInfo, uint32_t& tileData, uint32_t la
     }
     if (sortTileInfo.unSortDimNum > int64_t(1) && lastDimTileNum > uint32_t(1)) {
         // b大于1且h轴循环次数小于总核数，也就是b轴核数大于1
-        OP_LOGI("RadixSortTiling", "unSortDimNum is one, lastDimTileNum is greater than one");
+        OP_LOGI("RadixSortTiling", "unSortDimNum is %ld (greater than 1), lastDimTileNum is %u (greater than 1)",
+                sortTileInfo.unSortDimNum, lastDimTileNum);
         int64_t newTileData = sortTileInfo.sortAxisNum / int64_t(lastDimTileNum);
         tileData = CeilDivMul<uint32_t>(newTileData, int64_t(BIN_NUM));
         lastDimTileNum = CeilDiv(sortTileInfo.sortAxisNum, int64_t(tileData));
@@ -554,7 +558,12 @@ void GetMergeSort(gert::TilingContext* context, SortTileInfo& sortTileInfo)
 {
     uint32_t alignNum = CeilDivMul<uint32_t>(int64_t(sortTileInfo.sortAxisNum), int64_t(sortTileInfo.blockUbSize));
     if (alignNum == 0) {
-        OP_LOGE(context->GetNodeName(), "alignNum is 0");
+        // 对齐本文件其它平台/配置值校验的 EZ0026 写法，保留 sortAxisNum / blockUbSize 诊断信息
+        std::string
+            reasonMsg = "alignNum derived from sortAxisNum and blockUbSize must be greater than 0, sortAxisNum=" +
+                        std::to_string(sortTileInfo.sortAxisNum) +
+                        ", blockUbSize=" + std::to_string(sortTileInfo.blockUbSize);
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "alignNum", "0", reasonMsg.c_str());
         return;
     }
     uint32_t tileData = TILE_DATA_NUM;
@@ -603,7 +612,7 @@ ge::graphStatus RadixSortTiling(gert::TilingContext* context, int32_t maxCoreNum
                 OP_LOGE(context->GetNodeName(), "memset tilingdata failed"), return ge::GRAPH_FAILED);
     SortTileInfo sortTileInfo;
     OP_CHECK_IF(SortCheckParams(context, sortTileInfo) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(), "check params failed"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "SortCheckParams failed"), return ge::GRAPH_FAILED);
     sortTileInfo.maxCoreNum = static_cast<uint32_t>(maxCoreNum);
     int64_t int32Max = static_cast<int64_t>(std::numeric_limits<int32_t>::max());
     uint64_t isInt32 = static_cast<uint64_t>((sortTileInfo.sortAxisNum <= int32Max));

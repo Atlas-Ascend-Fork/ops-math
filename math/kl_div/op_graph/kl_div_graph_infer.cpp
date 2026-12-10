@@ -22,7 +22,7 @@ using namespace ge;
 namespace ops {
 static ge::graphStatus InferDtype4SameInput(gert::InferDataTypeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "do inferDataType for output is same input");
+    OP_LOGD(context->GetNodeName(), "do inferDataType; output dtype is the same as the input.");
     auto inputXDtype = context->GetInputDataType(0);
     auto inputTargetDtype = context->GetInputDataType(1);
     OP_CHECK_IF(inputXDtype != inputTargetDtype,

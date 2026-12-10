@@ -50,7 +50,7 @@ static Status ParseParamsRandomNormal(const Message* op_src, ge::Operator& op_de
     }
     if (shape_list.empty()) {
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(GetOpName(op_dest).c_str(), "shape", "empty",
-                                              "Attr of shape must not be null.");
+                                              "Attr of shape must not be empty.");
         return FAILED;
     }
 
@@ -84,7 +84,8 @@ static Status ParseOpToGraphRandomNormal(const ge::Operator& op, ge::Graph& grap
     op.GetAttr("shape", shape);
 
     if (shape.empty()) {
-        OP_LOGE(GetOpName(op).c_str(), "Attr of shape must not be null.");
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(GetOpName(op).c_str(), "shape", "empty",
+                                              "Attr of shape must not be empty.");
         return FAILED;
     }
 

@@ -65,15 +65,24 @@ OpTilingConfig StatelessBernoulliTiling::BuildOpConfig()
         // shape consistently with InferShape, not the promoted placeholder value.
         if (logicalShape.GetDimNum() == 0 || logicalShape.GetShapeSize() == 0) {
             OP_CHECK_IF(logicalShape.GetShapeSize() != storageShape.GetShapeSize(),
-                        OP_LOGE(ctx->GetNodeName(), "shape origin and storage element counts must match."),
+                        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                            ctx->GetNodeName(), "shape",
+                            ("origin element count " + std::to_string(logicalShape.GetShapeSize()) +
+                             ", storage element count " + std::to_string(storageShape.GetShapeSize()))
+                                .c_str(),
+                            "origin and storage element counts of shape must match"),
                         return ge::GRAPH_FAILED);
             const auto* outputShape = ctx->GetOutputShape(OUTPUT_IDX_Y);
             OP_CHECK_NULL_WITH_CONTEXT(ctx, outputShape);
             const auto& outStorage = outputShape->GetStorageShape();
             const auto& outOrigin = outputShape->GetOriginShape();
             OP_CHECK_IF(outOrigin.GetDimNum() != 0 || outStorage.GetShapeSize() != 1,
-                        OP_LOGE(ctx->GetNodeName(),
-                                "An empty shape list requires a logical rank-zero output with one storage element."),
+                        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                            ctx->GetNodeName(), "y",
+                            ("origin rank " + std::to_string(outOrigin.GetDimNum()) + ", storage element count " +
+                             std::to_string(outStorage.GetShapeSize()))
+                                .c_str(),
+                            "an empty shape list requires a rank-zero output with one storage element"),
                         return ge::GRAPH_FAILED);
             size = 1;
             return ge::GRAPH_SUCCESS;
@@ -129,7 +138,8 @@ ge::graphStatus StatelessBernoulliTiling::ScanAndCoalesce(const gert::Shape& out
                 probStride *= probDim;
             } else {
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-                    context_->GetNodeName(), "prob", std::to_string(probDim).c_str(),
+                    context_->GetNodeName(), "prob",
+                    ("prob dim " + std::to_string(probDim) + ", output dim " + std::to_string(outDim)).c_str(),
                     "prob shape is not broadcastable to output shape at this dimension");
                 return ge::GRAPH_FAILED;
             }
@@ -171,8 +181,10 @@ ge::graphStatus StatelessBernoulliTiling::ComputeProbBroadcastTable(const gert::
         return ge::GRAPH_FAILED;
     }
     if (probDimNum > outDimNum) {
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "prob", std::to_string(probDimNum).c_str(),
-                                              "prob rank must not exceed output rank for broadcast");
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+            context_->GetNodeName(), "prob",
+            ("prob rank " + std::to_string(probDimNum) + ", output rank " + std::to_string(outDimNum)).c_str(),
+            "prob rank must not exceed output rank for broadcast");
         return ge::GRAPH_FAILED;
     }
     int64_t segSizes[MAX_BROADCAST_DIMS] = {0};
@@ -192,7 +204,9 @@ ge::graphStatus StatelessBernoulliTiling::ComputeProbBroadcastTable(const gert::
 
 ge::graphStatus StatelessBernoulliTiling::DoSimtBlockTiling()
 {
-    OP_CHECK_IF((totalCoreNum_ <= 0), OP_LOGE(opName_, "totalCoreNum is %ld, must be greater than 0.", totalCoreNum_),
+    OP_CHECK_IF((totalCoreNum_ <= 0),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName_, "totalCoreNum", std::to_string(totalCoreNum_).c_str(),
+                                                      "totalCoreNum must be greater than 0"),
                 return ge::GRAPH_FAILED);
 
     // probMode: 读取显式属性 (1=标量, 0=张量), 缺省为张量语义

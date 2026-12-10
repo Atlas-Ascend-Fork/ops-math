@@ -30,13 +30,6 @@ static constexpr uint64_t TILING_KEY_BF16 = 2;
 static constexpr uint64_t TILING_KEY_FP32 = 3;
 static constexpr uint32_t NUM_FOUR = 4;
 
-// 空指针检查仅写日志不注册错误码，GetNodeName为空时回退到字面算子名（参照官方整改基线）
-static const char* OpNameOf(gert::TilingContext* ctx)
-{
-    const char* name = ctx->GetNodeName();
-    return name == nullptr ? "SimThreadExponential" : name;
-}
-
 OpTilingConfig SimThreadExponentialTilingSimt::BuildOpConfig()
 {
     OpTilingConfig config;
@@ -47,22 +40,13 @@ OpTilingConfig SimThreadExponentialTilingSimt::BuildOpConfig()
 
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& size) {
         auto attrs = ctx->GetAttrs();
-        if (attrs == nullptr) {
-            OP_LOGE_WITHOUT_REPORT(OpNameOf(ctx), "attrs is nullptr");
-            return ge::GRAPH_FAILED;
-        }
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, attrs);
         const auto* countAttr = attrs->GetAttrPointer<int64_t>(0);
-        if (countAttr == nullptr) {
-            OP_LOGE_WITHOUT_REPORT(OpNameOf(ctx), "countAttr is nullptr");
-            return ge::GRAPH_FAILED;
-        }
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, countAttr);
         size = *countAttr;
 
         auto outputShape = ctx->GetOutputShape(OUTPUT_IDX_SELF);
-        if (outputShape == nullptr) {
-            OP_LOGE_WITHOUT_REPORT(OpNameOf(ctx), "outputShape is nullptr");
-            return ge::GRAPH_FAILED;
-        }
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, outputShape);
         auto outTensor = outputShape->GetStorageShape();
         int64_t outputShapeSize = outTensor.GetShapeSize();
         if (size != outputShapeSize) {
@@ -78,21 +62,12 @@ OpTilingConfig SimThreadExponentialTilingSimt::BuildOpConfig()
 
     config.getSeedAndOffset = [](gert::TilingContext* ctx, int64_t& seed, int64_t& offset) {
         auto attrs = ctx->GetAttrs();
-        if (attrs == nullptr) {
-            OP_LOGE_WITHOUT_REPORT(OpNameOf(ctx), "attrs is nullptr");
-            return ge::GRAPH_FAILED;
-        }
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, attrs);
         const auto* seedAttr = attrs->GetAttrPointer<int64_t>(2);
-        if (seedAttr == nullptr) {
-            OP_LOGE_WITHOUT_REPORT(OpNameOf(ctx), "seedAttr is nullptr");
-            return ge::GRAPH_FAILED;
-        }
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, seedAttr);
         seed = *seedAttr;
         const auto* offsetAttr = attrs->GetAttrPointer<int64_t>(3);
-        if (offsetAttr == nullptr) {
-            OP_LOGE_WITHOUT_REPORT(OpNameOf(ctx), "offsetAttr is nullptr");
-            return ge::GRAPH_FAILED;
-        }
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, offsetAttr);
         offset = *offsetAttr;
         if (offset % OFFSET_MULTIPLE != 0) {
             std::string valueStr = std::to_string(offset);
@@ -108,15 +83,21 @@ OpTilingConfig SimThreadExponentialTilingSimt::BuildOpConfig()
         {1,
          [](gert::TilingContext* ctx) -> bool {
              auto attrs = ctx->GetAttrs();
-             if (attrs == nullptr)
+             // 校验回调返回 bool，不能使用自带 return 的 OP_CHECK_NULL_WITH_CONTEXT；
+             // 空指针出口在此以 OP_LOGE 正式上报 EZ9999（基类外层 "Attr %d check failed" 仅写 PLOG）
+             if (attrs == nullptr) {
+                 OP_LOGE(ctx->GetNodeName(), "attrs is nullptr");
                  return false;
+             }
              const auto* lambdAttr = attrs->GetAttrPointer<float>(1);
-             if (lambdAttr == nullptr)
+             if (lambdAttr == nullptr) {
+                 OP_LOGE(ctx->GetNodeName(), "attr lambd is nullptr");
                  return false;
+             }
              if (*lambdAttr <= 0.0f) {
                  std::string valueStr = std::to_string(*lambdAttr);
-                 std::string reasonMsg = "lambd must be greater than 0";
-                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(ctx->GetNodeName(), "attr lambd", valueStr.c_str(),
+                 std::string reasonMsg = "lambda must be greater than 0";
+                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(ctx->GetNodeName(), "attr lambda", valueStr.c_str(),
                                                        reasonMsg.c_str());
                  return false;
              }
@@ -135,23 +116,14 @@ OpTilingConfig SimThreadExponentialTilingSimt::BuildOpConfig()
 ge::graphStatus SimThreadExponentialTilingSimt::UniqueProcess()
 {
     auto attrs = context_->GetAttrs();
-    if (attrs == nullptr) {
-        OP_LOGE_WITHOUT_REPORT(OpNameOf(context_), "attrs is nullptr");
-        return ge::GRAPH_FAILED;
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
 
     const auto* lambdAttr = attrs->GetAttrPointer<float>(1);
-    if (lambdAttr == nullptr) {
-        OP_LOGE_WITHOUT_REPORT(OpNameOf(context_), "lambdAttr is nullptr");
-        return ge::GRAPH_FAILED;
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context_, lambdAttr);
     simtTilingData_.prob = *lambdAttr;
 
     auto outputDesc = context_->GetOutputDesc(OUTPUT_IDX_SELF);
-    if (outputDesc == nullptr) {
-        OP_LOGE_WITHOUT_REPORT(OpNameOf(context_), "outputDesc is nullptr");
-        return ge::GRAPH_FAILED;
-    }
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outputDesc);
     auto outputDtype = outputDesc->GetDataType();
     if (outputDtype == ge::DT_FLOAT16) {
         tilingKey_ = TILING_KEY_FP16;

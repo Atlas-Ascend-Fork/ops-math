@@ -152,12 +152,15 @@ static ge::graphStatus Tiling4KLDivAscendC(gert::TilingContext* context, const K
     ReduceOpInputParam opInput;
     if (reduction == "none") {
         OP_CHECK_IF((ReduceOpTmpl::GetInputParam(context, opInput, 0) == ge::GRAPH_FAILED),
-                    OP_LOGE(context->GetNodeName(), "[None] ReduceOp get x input param failed"),
+                    OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "x",
+                                                             "[None] ReduceOp get x input param failed"),
                     return ge::GRAPH_FAILED);
         opInput.axes.clear();
     } else {
-        OP_CHECK_IF((ReduceOpTmpl::GetInputParam(context, opInput, 0, 1, 0) == ge::GRAPH_FAILED),
-                    OP_LOGE(context->GetNodeName(), "ReduceOp get x input param failed"), return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            (ReduceOpTmpl::GetInputParam(context, opInput, 0, 1, 0) == ge::GRAPH_FAILED),
+            OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "x", "ReduceOp get x input param failed"),
+            return ge::GRAPH_FAILED);
     }
     OP_CHECK_IF(CheckDtype(context) == ge::GRAPH_FAILED,
                 OP_LOGE_WITHOUT_REPORT(context, "callee=CheckDtype rc=%u; preserve first error",
@@ -172,10 +175,12 @@ static ge::graphStatus Tiling4KLDivAscendC(gert::TilingContext* context, const K
     auto tilingData = context->GetTilingData<KLDivV2TilingData>();
     OP_CHECK_IF((DoTilingAscendC(context, compileInfo, opInput, key, &(tilingData->reduceTiling), reduction) ==
                  ge::GRAPH_FAILED),
-                OP_LOGE(context->GetNodeName(), "DoTiling Failed for KLDiv"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(),
+                                       "DoTilingAscendC failed; callee already reported first error, propagate"),
+                return ge::GRAPH_FAILED);
 
     OP_CHECK_IF(SetEmptyValue(context, tilingData, reduction) == ge::GRAPH_FAILED,
-                OP_LOGE(context, "SetEmptyValue failed"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context, "SetEmptyValue failed; preserve first error"), return ge::GRAPH_FAILED);
 
     auto it = STR_2_INT.find(reduction);
     OP_CHECK_IF(it == STR_2_INT.end(),
@@ -212,35 +217,41 @@ static ge::graphStatus TilingPrepare4ReduceOp(ContextT* context, ReduceOpCompile
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->vectorCoreNum = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF((compileInfo->vectorCoreNum == 0UL),
-                OP_LOGE(context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, vectorCoreNum:%lu",
-                        compileInfo->vectorCoreNum),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "vectorCoreNum",
+                                                      std::to_string(compileInfo->vectorCoreNum).c_str(),
+                                                      "vectorCoreNum from platform info must be positive"),
                 return ge::GRAPH_FAILED);
 
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    OP_CHECK_IF((ubSize <= CACHE_BUF_SIZE),
-                OP_LOGE(context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, ubSize:%lu, at least:%lu.", ubSize,
-                        CACHE_BUF_SIZE),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (ubSize <= CACHE_BUF_SIZE),
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+            context->GetNodeName(), "ubSize", std::to_string(ubSize).c_str(),
+            ("ubSize from platform info must be greater than " + std::to_string(CACHE_BUF_SIZE) + " bytes").c_str()),
+        return ge::GRAPH_FAILED);
     compileInfo->ubSize = ubSize;
 
     compileInfo->cacheLineSize = GetCacheLineSize(context);
     OP_CHECK_IF((compileInfo->cacheLineSize == 0UL),
-                OP_LOGE(context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, cacheLineSize:%lu.",
-                        compileInfo->cacheLineSize),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "cacheLineSize",
+                                                      std::to_string(compileInfo->cacheLineSize).c_str(),
+                                                      "cacheLineSize from platform info must be positive"),
                 return ge::GRAPH_FAILED);
 
     compileInfo->ubBlockSize = GetUbBlockSize(context);
-    OP_CHECK_IF(
-        (compileInfo->ubBlockSize == 0UL),
-        OP_LOGE(context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, ubBlockSize:%lu.", compileInfo->ubBlockSize),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((compileInfo->ubBlockSize == 0UL),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ubBlockSize",
+                                                      std::to_string(compileInfo->ubBlockSize).c_str(),
+                                                      "ubBlockSize from platform info must be positive"),
+                return ge::GRAPH_FAILED);
 
     compileInfo->vRegSize = GetVRegSize(context);
-    OP_CHECK_IF(
-        (compileInfo->vRegSize == 0UL),
-        OP_LOGE(context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, vRegSize:%lu.", compileInfo->vRegSize),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((compileInfo->vRegSize == 0UL),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "vRegSize",
+                                                      std::to_string(compileInfo->vRegSize).c_str(),
+                                                      "vRegSize from platform info must be positive"),
+                return ge::GRAPH_FAILED);
 
     OP_LOGD(context->GetNodeName(), "GetCoreNum:%lu, ubSize:%lu, cacheLineSize:%lu, ubBlockSize:%lu, vRegSize:%lu",
             compileInfo->vectorCoreNum, compileInfo->ubSize, compileInfo->cacheLineSize, compileInfo->ubBlockSize,

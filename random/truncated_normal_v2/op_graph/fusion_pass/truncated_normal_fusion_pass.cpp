@@ -51,8 +51,10 @@ std::vector<PatternUniqPtr> TruncatedNormalFusionPass::Patterns()
     OP_LOGD(kPassName.c_str(), "Enter Patterns");
     std::vector<PatternUniqPtr> patternGraphs;
 
+    int32_t geVersion = 0;
+    (void)random_fusion_pass_common::IsVersion900(geVersion); // 仅用于日志输出当前版本值
     if (!IsTargetVersion()) {
-        OP_LOGD(kPassName.c_str(), "GE runtime version < %d, skip pass.", GE_COMPILER_VERSION_910);
+        OP_LOGD(kPassName.c_str(), "GE runtime version %d < %d, skip pass.", geVersion, GE_COMPILER_VERSION_910);
         return patternGraphs;
     }
 
@@ -107,13 +109,13 @@ bool TruncatedNormalFusionPass::MeetRequirements(const std::unique_ptr<MatchResu
 
     NodeIo nodeIo;
     if (matchResult->GetCapturedTensor(kCaptureIdxNode, nodeIo) != SUCCESS) {
-        OP_LOGE(kPassName.c_str(), "Failed to GetCaptured tensor.");
+        OP_LOGE(kPassName.c_str(), "Failed to GetCaptured tensor, index %ld.", kCaptureIdxNode);
         return false;
     }
     AscendString nodeType;
     nodeIo.node.GetType(nodeType);
     if (std::string(nodeType.GetString()) != "TruncatedNormal") {
-        OP_LOGD(kPassName.c_str(), "Node type is not TruncatedNormal, skip.");
+        OP_LOGD(kPassName.c_str(), "Node type %s is not TruncatedNormal, skip.", nodeType.GetString());
         return false;
     }
 
@@ -141,7 +143,7 @@ std::unique_ptr<Graph> TruncatedNormalFusionPass::Replacement(const std::unique_
 
     NodeIo nodeIo;
     if (matchResult->GetCapturedTensor(kCaptureIdxNode, nodeIo) != SUCCESS) {
-        OP_LOGE(kPassName.c_str(), "Failed to GetCaptured tensor in Replacement.");
+        OP_LOGE(kPassName.c_str(), "Failed to GetCaptured tensor in Replacement, index %ld.", kCaptureIdxNode);
         return nullptr;
     }
 

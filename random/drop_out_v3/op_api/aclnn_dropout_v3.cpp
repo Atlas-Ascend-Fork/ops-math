@@ -280,15 +280,18 @@ static inline bool CheckDim(const aclTensor* seedTensor, const aclTensor* offset
     auto maskOutShape = maskOut->GetViewShape();
 
     if (seedShape.GetDimNum() != ONE) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dimensions of seedTensor must be 1.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dimensions of seedTensor must be 1, but current is %zu.",
+                seedShape.GetDimNum());
         return false;
     }
     if (offsetShape.GetDimNum() != ONE) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dimensions of offsetTensor must be 1.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dimensions of offsetTensor must be 1, but current is %zu.",
+                offsetShape.GetDimNum());
         return false;
     }
     if (maskOutShape.GetDimNum() != ONE) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dimensions of maskOut must be 1.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dimensions of maskOut must be 1, but current is %zu.",
+                maskOutShape.GetDimNum());
         return false;
     }
     return true;

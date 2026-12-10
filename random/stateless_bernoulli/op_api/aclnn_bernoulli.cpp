@@ -223,13 +223,17 @@ static bool CheckShapeTensor(const aclTensor* self, const aclTensor* prob, const
     const auto& target = self->GetViewShape();
     const auto& source = prob->GetViewShape();
     if (source.GetDimNum() > target.GetDimNum()) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "prob rank must not exceed self rank.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "prob rank must not exceed self rank, but got prob rank %zu and self rank %zu.", source.GetDimNum(),
+                target.GetDimNum());
         return false;
     }
     const size_t leading = target.GetDimNum() - source.GetDimNum();
     for (size_t dim = 0; dim < source.GetDimNum(); ++dim) {
         if (source.GetDim(dim) != 1 && source.GetDim(dim) != target.GetDim(leading + dim)) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "prob shape is not broadcastable to self shape.");
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "prob shape is not broadcastable to self shape at dim %zu: prob dim %ld, self dim %ld.", dim,
+                    source.GetDim(dim), target.GetDim(leading + dim));
             return false;
         }
     }

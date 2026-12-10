@@ -40,9 +40,16 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        coreNum == 0,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum", std::to_string(coreNum).c_str(),
+                                              "coreNum from platform info must be greater than 0"),
+        return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ubSize == 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ubSize", std::to_string(ubSize).c_str(),
+                                                      "ubSize from platform info must be greater than 0"),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -130,23 +137,29 @@ static ge::graphStatus ValidateOutputShape(gert::TilingContext* context, const g
     }
     auto outputShape = outputY->GetStorageShape();
     if (outputShape.GetDimNum() != rank - 1) {
-        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "y",
-                                                  std::to_string(outputShape.GetDimNum()).c_str(),
-                                                  "output rank must be input rank minus 1");
+        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+            context->GetNodeName(), "y", std::to_string(outputShape.GetDimNum()).c_str(),
+            ("output rank must be input rank minus 1, input rank=" + std::to_string(rank)).c_str());
         return ge::GRAPH_FAILED;
     }
     for (size_t i = 0; i + 2 < rank; ++i) {
         if (outputShape.GetDim(i) >= 0 && outputShape.GetDim(i) != inputShape.GetDim(i)) {
-            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "y",
-                                                  std::to_string(outputShape.GetDim(i)).c_str(),
-                                                  "output batch dimensions must match the input");
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                context->GetNodeName(), "y", std::to_string(outputShape.GetDim(i)).c_str(),
+                ("output batch dimensions must match the input, dim index=" + std::to_string(i) +
+                 ", expected input dim=" + std::to_string(inputShape.GetDim(i)))
+                    .c_str());
             return ge::GRAPH_FAILED;
         }
     }
     int64_t outDiag = outputShape.GetDim(rank - 2);
     if (outDiag >= 0 && outDiag != d) {
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "y", std::to_string(outDiag).c_str(),
-                                              "output diagonal length must equal min(last two input dims)");
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+            context->GetNodeName(), "y", std::to_string(outDiag).c_str(),
+            ("output diagonal length must equal min(last two input dims), input last two dims are " +
+             std::to_string(inputShape.GetDim(rank - 2)) + " and " + std::to_string(inputShape.GetDim(rank - 1)) +
+             ", expected=" + std::to_string(d))
+                .c_str());
         return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;
@@ -213,10 +226,12 @@ static ge::graphStatus CheckDtype(gert::TilingContext* context)
 static ge::graphStatus SetupMemoryAndWorkspace(gert::TilingContext* context, uint64_t ubSize)
 {
     auto res = context->SetLocalMemorySize(static_cast<uint32_t>(ubSize - DCACHE_SIZE - STATIC_UB_ESTIMATE));
-    OP_CHECK_IF((res != ge::GRAPH_SUCCESS),
-                OP_LOGE(context, "SetLocalMemorySize failed, ubSize=%lu, DCACHE_SIZE=%u, STATIC_UB_ESTIMATE=%u", ubSize,
-                        DCACHE_SIZE, STATIC_UB_ESTIMATE),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (res != ge::GRAPH_SUCCESS),
+        OP_LOGE(context,
+                "SetLocalMemorySize failed, ubSize=%lu bytes, DCACHE_SIZE=%u bytes, STATIC_UB_ESTIMATE=%u bytes",
+                ubSize, DCACHE_SIZE, STATIC_UB_ESTIMATE),
+        return ge::GRAPH_FAILED);
 
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     uint64_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
@@ -231,8 +246,10 @@ static ge::graphStatus MatrixDiagPartTilingFunc(gert::TilingContext* context)
     OP_LOGD(context, "Enter TilingMatrixDiagPart");
     uint64_t ubSize;
     int64_t coreNum;
-    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
+        OP_LOGE_WITHOUT_REPORT(context, "MatrixDiagPartTilingFunc: GetPlatformInfo failed; preserve first error"),
+        return ge::GRAPH_FAILED);
 
     int64_t d = 0;
     int64_t n = 0;
@@ -267,7 +284,9 @@ static ge::graphStatus MatrixDiagPartTilingFunc(gert::TilingContext* context)
     context->SetBlockDim(needCoreNum);
 
     OP_CHECK_IF(SetupMemoryAndWorkspace(context, ubSize) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "SetupMemoryAndWorkspace error"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(
+                    context, "MatrixDiagPartTilingFunc: SetupMemoryAndWorkspace failed; preserve first error"),
+                return ge::GRAPH_FAILED);
 
     uint64_t tilingKey = GET_TPL_TILING_KEY(MODE_DEFAULT);
     context->SetTilingKey(tilingKey);

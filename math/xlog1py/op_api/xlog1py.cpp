@@ -8,7 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-
 /**
  * @file xlog1py.cpp
  * @brief ACLNN L0 API 实现 - xlog1py 算子
@@ -30,24 +29,20 @@ namespace l0op {
 
 OP_TYPE_REGISTER(Xlog1py);
 
-static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
-    DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16
-};
+static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {DataType::DT_FLOAT, DataType::DT_FLOAT16,
+                                                                              DataType::DT_BF16};
 
 static bool IsAiCoreSupport(const aclTensor* x, const aclTensor* y)
 {
     auto npuArch = GetCurrentPlatformInfo().GetCurNpuArch();
     OP_CHECK(npuArch == NpuArch::DAV_3510,
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                     "Xlog1py only supported on ascend950 (DAV_3510). npuArch=%d.",
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Xlog1py only supported on ascend950 (DAV_3510). npuArch=%d.",
                      static_cast<int>(npuArch)),
              return false);
     OP_CHECK(CheckType(x->GetDataType(), AICORE_DTYPE_SUPPORT_LIST) &&
-             CheckType(y->GetDataType(), AICORE_DTYPE_SUPPORT_LIST),
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                     "Xlog1py dtype not supported: x_dtype=%d, y_dtype=%d.",
-                     static_cast<int>(x->GetDataType()),
-                     static_cast<int>(y->GetDataType())),
+                 CheckType(y->GetDataType(), AICORE_DTYPE_SUPPORT_LIST),
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Xlog1py dtype not supported: x_dtype=%d, y_dtype=%d.",
+                     static_cast<int>(x->GetDataType()), static_cast<int>(y->GetDataType())),
              return false);
     return true;
 }
@@ -55,21 +50,18 @@ static bool IsAiCoreSupport(const aclTensor* x, const aclTensor* y)
 static bool Xlog1pyInferShape(const op::Shape& xShape, const op::Shape& yShape, op::Shape& outShape)
 {
     OP_CHECK(BroadcastInferShape(xShape, yShape, outShape),
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Xlog1py shape broadcast failed."),
-             return false);
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Xlog1py shape broadcast failed."), return false);
     return true;
 }
 
-static const aclTensor* Xlog1pyAiCore(const aclTensor* x, const aclTensor* y,
-                                       const aclTensor* out, aclOpExecutor* executor)
+static const aclTensor* Xlog1pyAiCore(const aclTensor* x, const aclTensor* y, const aclTensor* out,
+                                      aclOpExecutor* executor)
 {
     L0_DFX(Xlog1pyAiCore, x, y, out);
 
-    auto ret = ADD_TO_LAUNCHER_LIST_AICORE(Xlog1py,
-        OP_INPUT(x, y), OP_OUTPUT(out));
+    auto ret = ADD_TO_LAUNCHER_LIST_AICORE(Xlog1py, OP_INPUT(x, y), OP_OUTPUT(out));
     OP_CHECK(ret == ACLNN_SUCCESS,
-             OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Xlog1pyAiCore failed."),
-             return nullptr);
+             OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Xlog1pyAiCore ADD_TO_LAUNCHER_LIST_AICORE failed."), return nullptr);
     return out;
 }
 
@@ -79,13 +71,11 @@ const aclTensor* Xlog1py(const aclTensor* x, const aclTensor* y, aclOpExecutor* 
     const aclTensor* out = nullptr;
 
     OP_CHECK(Xlog1pyInferShape(x->GetViewShape(), y->GetViewShape(), outShape),
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Xlog1py infer shape failed."),
-             return nullptr);
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Xlog1py infer shape failed."), return nullptr);
 
     out = executor->AllocTensor(outShape, x->GetDataType());
 
-    OP_CHECK(IsAiCoreSupport(x, y),
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Xlog1py IsAiCoreSupport check failed."),
+    OP_CHECK(IsAiCoreSupport(x, y), OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Xlog1py IsAiCoreSupport check failed."),
              return nullptr);
 
     return Xlog1pyAiCore(x, y, out, executor);

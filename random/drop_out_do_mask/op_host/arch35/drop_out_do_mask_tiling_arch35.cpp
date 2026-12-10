@@ -131,8 +131,13 @@ bool DropOutDoMaskTiling::IsDv121()
 ge::graphStatus DropOutDoMaskTiling::DoOpTiling()
 {
     typeSize_ = ge::GetSizeByDataType(dType_);
-    OP_CHECK_IF(typeSize_ <= 0, OP_LOGE(context_->GetNodeName(), "Failed to get dataType size."),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        typeSize_ <= 0,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+            context_->GetNodeName(), "typeSize", std::to_string(typeSize_).c_str(),
+            ("Failed to get dataType size, typeSize must be greater than 0, dType=" + Ops::Base::ToString(dType_))
+                .c_str()),
+        return ge::GRAPH_FAILED);
     // total: ub/db
     // used: x*typesize (x), x/8 (mask), x*typesize(out)
     // A6 (DAV_9201/DAV_9202) 使用 32 对齐与更小的 UB 最小因子，其余平台沿用 256 对齐

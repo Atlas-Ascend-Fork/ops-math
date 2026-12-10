@@ -60,9 +60,16 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t* u
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     *coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(*coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        *coreNum == 0,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum", std::to_string(*coreNum).c_str(),
+                                              "coreNum from platform info must be greater than 0"),
+        return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, *ubSize);
-    OP_CHECK_IF(*ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*ubSize == 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ubSize", std::to_string(*ubSize).c_str(),
+                                                      "ubSize from platform info must be greater than 0"),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -81,11 +88,11 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t* 
     // empty-tensor success short-circuit) and slip past the total-based checks
     // below; reject them per-axis before the total is used.
     for (size_t i = 0; i < inputShapeX.GetDimNum(); ++i) {
-        OP_CHECK_IF(
-            inputShapeX.GetDim(i) < 0,
-            OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "x", std::to_string(*totalIdx).c_str(),
-                                                      "invalid input shape size (negative dim)"),
-            return ge::GRAPH_FAILED);
+        OP_CHECK_IF(inputShapeX.GetDim(i) < 0,
+                    OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+                        context->GetNodeName(), "x", std::to_string(inputShapeX.GetDim(i)).c_str(),
+                        "invalid input shape size (negative dim); every dim must be >= 0"),
+                    return ge::GRAPH_FAILED);
     }
 
     // With all dims non-negative, a negative total can only be the INT64_MIN

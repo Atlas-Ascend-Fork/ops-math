@@ -55,7 +55,7 @@ uint32_t InvGradCpuKernel::Compute(CpuKernelContext& ctx)
             result = InvGradCompute<std::complex<double>>(ctx);
             break;
         default:
-            KERNEL_LOG_ERROR("InvGrad kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR("InvGrad kernel data type [%s] is not supported.", DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     if (result != KERNEL_STATUS_OK) {
@@ -73,11 +73,11 @@ uint32_t InvGradCpuKernel::InvGradParamCheck(const CpuKernelContext& ctx) const
     DataType input0_type = input_0->GetDataType();
     DataType input1_type = input_1->GetDataType();
     KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-                       "The data type of input0 [%s] need be same with "
+                       "The data type of input0 [%s] must be the same as "
                        "input1 [%s].",
                        DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str())
-    KERNEL_LOG_DEBUG("InvGradCpuKernel[%s], input0: size[%lu];"
-                     "input1: size[%lu], output: size[%lu].",
+    KERNEL_LOG_DEBUG("InvGradCpuKernel[%s], input0: size[%lu bytes];"
+                     "input1: size[%lu bytes], output: size[%lu bytes].",
                      ctx.GetOpType().c_str(), input_0->GetDataSize(), input_1->GetDataSize(), output->GetDataSize());
 
     return KERNEL_STATUS_OK;

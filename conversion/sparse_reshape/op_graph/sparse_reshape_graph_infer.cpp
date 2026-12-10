@@ -21,7 +21,7 @@ namespace ops {
 
 static ge::graphStatus InferDataTypeForSparseReshape(gert::InferDataTypeContext* context)
 {
-    OP_LOGI("Begin InferDataTypeForSparseReshape");
+    OP_LOGD(context->GetNodeName(), "Begin InferDataTypeForSparseReshape");
     const ge::DataType indicesDataType = context->GetInputDataType(0);
     const ge::DataType shapeDataType = context->GetInputDataType(1);
     context->SetOutputDataType(0, indicesDataType);

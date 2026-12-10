@@ -221,7 +221,8 @@ ge::graphStatus TensorEqualTiling::PostTiling()
     OP_LOGD(opName_, "TensorEqualTiling PostTiling.");
 
     auto res = context_->SetBlockDim(static_cast<uint32_t>(usedCoreNum_));
-    OP_CHECK_IF((res != ge::GRAPH_SUCCESS), OP_LOGE(opName_, "SetBlockDim failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF((res != ge::GRAPH_SUCCESS), OP_LOGE(opName_, "TensorEqualTiling PostTiling: SetBlockDim failed."),
+                return ge::GRAPH_FAILED);
     context_->SetScheduleMode(1); // SyncAll need set
     context_->SetTilingKey(tilingKey_);
     tilingData_.SaveToBuffer(context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());
@@ -295,7 +296,10 @@ ge::graphStatus TilingPrepare4TensorEqual(gert::TilingParseContext* context)
     uint64_t ubSizePlatForm = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     compileInfo->ubSizePlatForm = static_cast<int64_t>(ubSizePlatForm);
-    OP_CHECK_IF((compileInfo->ubSizePlatForm <= 0), OP_LOGE(context->GetNodeName(), "Failed to get ub size"),
+    OP_CHECK_IF((compileInfo->ubSizePlatForm <= 0),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ubSize",
+                                                      std::to_string(compileInfo->ubSizePlatForm).c_str(),
+                                                      "ubSize from platform information must be greater than 0"),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }

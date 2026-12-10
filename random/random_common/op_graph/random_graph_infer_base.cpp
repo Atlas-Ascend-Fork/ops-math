@@ -56,12 +56,24 @@ ge::graphStatus CommonInferType(gert::InferDataTypeContext* context, int32_t mod
             outDtype = *supportDtype.begin();
             break;
         default:
-            OP_LOGE(context->GetNodeName(), "Invalid mode value: %d", mode);
+            OP_LOGE(context->GetNodeName(),
+                    "Invalid mode value: %d, supported modes are MODE_ATTR(%d), MODE_INPUT_EQUAL_OUTPUT(%d) and "
+                    "MODE_ONE_TYPE(%d)",
+                    mode, static_cast<int>(MODE_ATTR), static_cast<int>(MODE_INPUT_EQUAL_OUTPUT),
+                    static_cast<int>(MODE_ONE_TYPE));
             return ge::GRAPH_FAILED;
     }
 
+    std::string dtList;
+    for (const auto& dtype : supportDtype) {
+        if (!dtList.empty()) {
+            dtList += ", ";
+        }
+        dtList += Ops::Base::ToString(dtype);
+    }
     OP_CHECK_IF(isCheck && supportDtype.count(outDtype) == 0,
-                OP_LOGE(context->GetNodeName(), "Unsupported dtype: %s", Ops::Base::ToString(outDtype).c_str()),
+                OP_LOGE(context->GetNodeName(), "Unsupported dtype: %s, supported dtypes are: %s",
+                        Ops::Base::ToString(outDtype).c_str(), dtList.empty() ? "none" : dtList.c_str()),
                 return ge::GRAPH_FAILED);
 
     context->SetOutputDataType(0, outDtype);
