@@ -1,4 +1,4 @@
-/* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+/**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -24,7 +24,6 @@ static ge::graphStatus InferShape4Round(gert::InferShapeContext* context)
     OP_LOGI("Begin InferShape4Round");
     return Ops::Base::InferShape4Elewise(context);
 }
-
 
 IMPL_OP_INFERSHAPE(Round).InferShape(InferShape4Round);
 } // namespace ops

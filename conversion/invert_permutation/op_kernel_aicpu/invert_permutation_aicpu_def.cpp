@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -14,7 +14,7 @@
 namespace ops {
 class InvertPermutation : public OpDef {
 public:
-    explicit InvertPermutation(const char *name) : OpDef(name)
+    explicit InvertPermutation(const char* name) : OpDef(name)
     {
         this->Input("x").DataType({ge::DT_INT32, ge::DT_INT64});
         this->Output("y").DataType({ge::DT_INT32, ge::DT_INT64});
