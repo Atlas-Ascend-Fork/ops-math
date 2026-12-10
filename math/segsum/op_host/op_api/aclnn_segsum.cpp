@@ -93,6 +93,7 @@ static bool CheckShape(const aclTensor* self, const aclTensor* out)
 
 static bool CheckFormat(const aclTensor* self, const aclTensor* out)
 {
+    const bool isA5 = op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND950;
     Format selfFormat = self->GetStorageFormat();
     Format outFormat = out->GetStorageFormat();
     if (selfFormat != outFormat) {
@@ -100,9 +101,8 @@ static bool CheckFormat(const aclTensor* self, const aclTensor* out)
                 op::ToString(selfFormat).GetString(), op::ToString(outFormat).GetString());
         return false;
     }
-    if (selfFormat != Format::FORMAT_ND) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input format should be ND. Actual: input[%s].",
-                op::ToString(selfFormat).GetString());
+    if (isA5 ? op::IsPrivateFormat(selfFormat) : selfFormat != op::Format::FORMAT_ND) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Unsupported storage format: %s.", op::ToString(selfFormat).GetString());
         return false;
     }
     return true;
