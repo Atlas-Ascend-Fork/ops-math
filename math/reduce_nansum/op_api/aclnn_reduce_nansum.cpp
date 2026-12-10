@@ -51,9 +51,9 @@ static const std::initializer_list<op::DataType> ASCEND950_DTYPE_SUPPORT_LIST = 
 
 static const std::initializer_list<op::DataType> GetDtypeSupportList()
 {
-    // 950 上 nansum 仅支持浮点（fp32/fp16/bf16），910B 系列（910B/910_93/RegBase）支持完整类型
+    // 950/960dt/960pr 上 nansum 仅支持浮点（fp32/fp16/bf16），910B 系列（910B/910_93/RegBase）支持完整类型
     auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
-    if (curArch == Ops::Base::DAV_3510) {
+    if (curArch == Ops::Base::DAV_3510 || curArch == Ops::Base::DAV_9201 || curArch == Ops::Base::DAV_9202) {
         return ASCEND950_DTYPE_SUPPORT_LIST;
     }
     return ASCEND910B_DTYPE_SUPPORT_LIST;
@@ -69,9 +69,10 @@ static bool CheckNotNull(const aclTensor* self, const aclIntArray* dim, const ac
 
 static bool CheckDtypeValid(const aclTensor* self, aclDataType dtype, const aclTensor* out)
 {
-    // nansum只在ascend910B和ascend950上支持
+    // nansum在ascend910B、ascend950、ascend960dt和ascend960pr上支持
     auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
-    if (curArch != Ops::Base::DAV_2201 && curArch != Ops::Base::DAV_3510) {
+    if (curArch != Ops::Base::DAV_2201 && curArch != Ops::Base::DAV_3510 && curArch != Ops::Base::DAV_9201 &&
+        curArch != Ops::Base::DAV_9202) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "ReduceNansum is not supported on this device.");
         return false;
     }

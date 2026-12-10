@@ -53,7 +53,8 @@ static inline bool IsV2AiCoreSupport(const aclTensor* self)
     }
     // 获取芯片类型
     auto curArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
-    if (curArch == Ops::Base::DAV_2201 || curArch == Ops::Base::DAV_3510) {
+    if (curArch == Ops::Base::DAV_2201 || curArch == Ops::Base::DAV_3510 || curArch == Ops::Base::DAV_9201 ||
+        curArch == Ops::Base::DAV_9202) {
         return CheckType(self->GetDataType(), V2_AICORE_DTYPE_SUPPORT_LIST);
     }
     return false;
