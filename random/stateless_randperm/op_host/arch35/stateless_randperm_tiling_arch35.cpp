@@ -364,9 +364,10 @@ ge::graphStatus StatelessRandpermTiling::SortTilingBridge()
     OP_CHECK_IF(sortTilingContext == nullptr, OP_LOGE(opName_, "tilingBuilder failed."), return GRAPH_FAILED);
     auto ret = statelessRandpermTiling::SortTilingSimt(sortTilingContext, totalCoreNum_);
     OP_CHECK_IF(ret != GRAPH_SUCCESS, OP_LOGE_WITHOUT_REPORT(opName_, "SortTilingSimt failed."), return GRAPH_FAILED);
-    sortTilingData_ = reinterpret_cast<SortRegBaseTilingDataForRandperm*>(
+    auto sortTilingDataPtr = reinterpret_cast<SortRegBaseTilingDataForRandperm*>(
         sortTilingContext->GetTilingData<SortRegBaseTilingData>());
-    OP_CHECK_IF(sortTilingData_ == nullptr, OP_LOGE(opName_, "sortTilingData is nullptr."), return GRAPH_FAILED);
+    OP_CHECK_IF(sortTilingDataPtr == nullptr, OP_LOGE(opName_, "sortTilingData is nullptr."), return GRAPH_FAILED);
+    sortTilingData_ = *sortTilingDataPtr;
     needCoreNumForSort_ = sortTilingContext->GetBlockDim();
     tilingKeyForSort_ = sortTilingContext->GetTilingKey();
     size_t* userWorkSpaceSize = sortTilingContext->GetWorkspaceSizes(1);
@@ -485,7 +486,7 @@ ge::graphStatus StatelessRandpermTiling::GetWorkspaceSize()
 
 void StatelessRandpermTiling::SetTilingData()
 {
-    tilingData_->sortTilingData = *sortTilingData_;
+    tilingData_->sortTilingData = sortTilingData_;
     tilingData_->n = n_;
     tilingData_->randomBits = randomBits_;
     tilingData_->islandFactor = islandFactor_;
