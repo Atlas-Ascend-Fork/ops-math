@@ -79,10 +79,22 @@ static graphStatus InferShapeForTopKV2D(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
     const gert::Tensor* input_k_tensor = context->GetInputTensor(1U);
     OP_CHECK_NULL_WITH_CONTEXT(context, input_k_tensor);
-    const int32_t* k = input_k_tensor->GetData<int32_t>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, k);
+    const int32_t* topCountData = input_k_tensor->GetData<int32_t>();
+    int64_t topCount = ge::UNKNOWN_DIM;
+    if (topCountData == nullptr) {
+        OP_LOGW(context->GetNodeName(),
+                "Input k (index 1) has no data; infer the selected output dimension as unknown. "
+                "Use Const k for a fixed value or provide k data before runtime shape inference.");
+    } else {
+        topCount = *topCountData;
+        if (topCount < 0) {
+            OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(context->GetNodeName(), "k", std::to_string(topCount),
+                                                   "k must be non-negative");
+            return GRAPH_FAILED;
+        }
+    }
     const int64_t* dim = attrs->GetInt(1U);
-    return InferShapeForTopKV2DCommon(context, *k, dim);
+    return InferShapeForTopKV2DCommon(context, topCount, dim);
 }
 
 // 与 V1 TopKInferCommon 行为对齐：values 跟随输入 x 的 dtype，indices 固定为 DT_INT32

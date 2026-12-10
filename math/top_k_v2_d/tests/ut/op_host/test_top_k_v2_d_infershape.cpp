@@ -11,6 +11,8 @@
 #include <gtest/gtest.h>
 #include <iostream>
 #include <string>
+#include <cstdint>
+#include <vector>
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 #include "op_infer_datatype_context_builder.h"
@@ -22,6 +24,87 @@ protected:
 
     static void TearDownTestCase() { std::cout << "TopKV2DInfershape TearDown" << std::endl; }
 };
+
+static gert::InfershapeContextPara MakeTopKV2DPara(int32_t* topCount, int64_t dim = -1,
+                                                   const std::vector<size_t>& nullInputIndices = {})
+{
+    return gert::InfershapeContextPara("TopKV2D",
+                                       {
+                                           {{{4, 6}, {4, 6}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                           {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, topCount != nullptr, topCount},
+                                           {{{4, 6}, {4, 6}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                       },
+                                       {
+                                           {{{4, 6}, {4, 6}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                           {{{4, 6}, {4, 6}}, ge::DT_INT32, ge::FORMAT_ND},
+                                       },
+                                       {
+                                           {"sorted", Ops::Math::AnyValue::CreateFrom<bool>(true)},
+                                           {"dim", Ops::Math::AnyValue::CreateFrom<int64_t>(dim)},
+                                           {"largest", Ops::Math::AnyValue::CreateFrom<bool>(true)},
+                                       },
+                                       {}, {}, nullInputIndices);
+}
+
+TEST_F(TopKV2DInfershape, ConstK)
+{
+    int32_t topCount = 3;
+    auto para = MakeTopKV2DPara(&topCount);
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{4, 3}, {4, 3}});
+}
+
+TEST_F(TopKV2DInfershape, ConstKAlongFirstAxis)
+{
+    int32_t topCount = 2;
+    auto para = MakeTopKV2DPara(&topCount, 0);
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{2, 6}, {2, 6}});
+}
+
+TEST_F(TopKV2DInfershape, NegativeKFails)
+{
+    for (int32_t topCount : {-1, -2}) {
+        auto para = MakeTopKV2DPara(&topCount);
+        ExecuteTestCase(para, ge::GRAPH_FAILED, {});
+    }
+}
+
+TEST_F(TopKV2DInfershape, ZeroK)
+{
+    int32_t topCount = 0;
+    auto para = MakeTopKV2DPara(&topCount);
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{4, 0}, {4, 0}});
+}
+
+TEST_F(TopKV2DInfershape, RuntimeKWithoutData)
+{
+    auto para = MakeTopKV2DPara(nullptr);
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{4, -1}, {4, -1}});
+}
+
+TEST_F(TopKV2DInfershape, RuntimeKWithoutDataAlongFirstAxis)
+{
+    auto para = MakeTopKV2DPara(nullptr, 0);
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{-1, 6}, {-1, 6}});
+}
+
+TEST_F(TopKV2DInfershape, ConstKAlongNegativeAxis)
+{
+    int32_t topCount = 2;
+    auto para = MakeTopKV2DPara(&topCount, -2);
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{2, 6}, {2, 6}});
+}
+
+TEST_F(TopKV2DInfershape, RuntimeKWithoutDataAlongNegativeAxis)
+{
+    auto para = MakeTopKV2DPara(nullptr, -2);
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{-1, 6}, {-1, 6}});
+}
+
+TEST_F(TopKV2DInfershape, MissingKTensorFails)
+{
+    auto para = MakeTopKV2DPara(nullptr, -1, {1});
+    ExecuteTestCase(para, ge::GRAPH_FAILED, {});
+}
 
 // ===== InferDataType：values 跟随输入 x，indices 固定 DT_INT32（与 V1 TopKInferCommon 对齐） =====
 
