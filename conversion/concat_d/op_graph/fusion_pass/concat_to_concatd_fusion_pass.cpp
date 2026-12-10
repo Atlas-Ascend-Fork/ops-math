@@ -117,14 +117,14 @@ bool ReadConcatDim(const GNode& matchedNode, int32_t concatDimIdx, int64_t& conc
         // 用 memcpy_s 读取常量数据，避免 reinterpret_cast
         int32_t dim32 = 0;
         if (memcpy_s(&dim32, sizeof(dim32), rawData, sizeof(dim32)) != EOK) {
-            OP_LOGD(kPassName.c_str(), "Failed to read the INT32 concat_dim constant; skipping node.");
+            OP_LOGD(kPassName.c_str(), "Read concat_dim const data failed, skip node.");
             return false;
         }
         concatDim = static_cast<int64_t>(dim32);
     } else if (dimDtype == DT_INT64) {
         int64_t dim64 = 0;
         if (memcpy_s(&dim64, sizeof(dim64), rawData, sizeof(dim64)) != EOK) {
-            OP_LOGD(kPassName.c_str(), "Failed to read the INT64 concat_dim constant; skipping node.");
+            OP_LOGD(kPassName.c_str(), "Read concat_dim const data failed, skip node.");
             return false;
         }
         concatDim = dim64;
@@ -355,7 +355,7 @@ Status ConcatToConcatDFusionPass::Run(GraphPtr& graph, CustomPassContext& passCo
             nodeOk = false;
         }
         if (!nodeOk) {
-            OP_LOGE(kPassName.c_str(), "Node %s failed to build boundary.", nodeNameStr.GetString());
+            OP_LOGW(kPassName.c_str(), "Node %s failed to build boundary, skip node.", nodeNameStr.GetString());
             continue;
         }
 
@@ -397,7 +397,8 @@ Status ConcatToConcatDFusionPass::Run(GraphPtr& graph, CustomPassContext& passCo
         auto y = BuildConcatDTree(replaceGraphBuilder, dataHolders, keepIdxs, matchedNode, concatDim);
         std::shared_ptr<Graph> replaceGraphPtr = replaceGraphBuilder.BuildAndReset({y});
         if (replaceGraphPtr == nullptr) {
-            OP_LOGE(kPassName.c_str(), "Node %s failed to build replacement graph.", nodeNameStr.GetString());
+            OP_LOGW(kPassName.c_str(), "Node %s failed to build replacement graph, skip node.",
+                    nodeNameStr.GetString());
             continue;
         }
 
@@ -417,9 +418,8 @@ Status ConcatToConcatDFusionPass::Run(GraphPtr& graph, CustomPassContext& passCo
             }
             const Status inferStatus = GeUtils::InferShape(*replaceGraphPtr, inputShapes);
             if (inferStatus != SUCCESS) {
-                OP_LOGE_WITHOUT_REPORT(kPassName.c_str(),
-                                       "GeUtils::InferShape failed for node %s, status=%d, skip node.",
-                                       nodeNameStr.GetString(), static_cast<int32_t>(inferStatus));
+                OP_LOGW(kPassName.c_str(), "GeUtils::InferShape failed for node %s, status=%d, skip node.",
+                        nodeNameStr.GetString(), static_cast<int32_t>(inferStatus));
                 continue;
             }
         }
@@ -492,7 +492,7 @@ Status ConcatToConcatDFusionPass::Run(GraphPtr& graph, CustomPassContext& passCo
         }
 
         ++fusedCount;
-        OP_LOGI(kPassName.c_str(), "%s node %s --> ConcatD fusion SUCCESS (concat_dim=%ld, data inputs=%ld of %zu).",
+        OP_LOGD(kPassName.c_str(), "%s node %s --> ConcatD fusion SUCCESS (concat_dim=%ld, data inputs=%ld of %zu).",
                 opType.c_str(), nodeNameStr.GetString(), concatDim, dataInputNum, dataIdxs.size());
     }
 

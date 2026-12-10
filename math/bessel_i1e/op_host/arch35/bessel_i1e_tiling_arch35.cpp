@@ -57,9 +57,9 @@ static ge::graphStatus GetPlatformInfo(const gert::TilingContext* context, uint6
     }
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     *coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(*coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*coreNum == 0, OP_LOGE(context, "coreNum is 0, expected greater than 0"), return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, *ubSize);
-    OP_CHECK_IF(*ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*ubSize == 0, OP_LOGE(context, "ubSize is 0 bytes, expected greater than 0"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -85,11 +85,11 @@ static ge::graphStatus GetShapeAttrsInfo(const gert::TilingContext* context, int
     }
     auto outShapeY = EnsureNotScalar(outY->GetStorageShape());
 
-    OP_CHECK_IF(
-        inputShapeX != outShapeY,
-        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "y", Ops::Base::ToString(outShapeY).c_str(),
-                                              "BesselI1e: output shape must match input shape"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(inputShapeX != outShapeY,
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                    context->GetNodeName(), "y", Ops::Base::ToString(outShapeY).c_str(),
+                    "BesselI1e: output shape must match input shape " + Ops::Base::ToString(inputShapeX)),
+                return ge::GRAPH_FAILED);
 
     for (size_t i = 0; i < inputShapeX.GetDimNum(); ++i) {
         OP_CHECK_IF(
@@ -102,12 +102,12 @@ static ge::graphStatus GetShapeAttrsInfo(const gert::TilingContext* context, int
     const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
     auto inputDesc = context->GetInputDesc(0);
     if (inputDesc == nullptr) {
-        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x tensor descriptor");
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x");
         return ge::GRAPH_FAILED;
     }
     auto outputDesc = context->GetOutputDesc(0);
     if (outputDesc == nullptr) {
-        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y tensor descriptor");
+        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y");
         return ge::GRAPH_FAILED;
     }
     *dataType = inputDesc->GetDataType();
@@ -161,11 +161,10 @@ static ge::graphStatus BesselI1eTilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(totalIdx < 0,
                 OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
                     context->GetNodeName(), "x", std::to_string(totalIdx).c_str(),
-                    "BesselI1e: invalid input shape size (negative dim or size overflow)"),
+                    "BesselI1e: input shape size must be non-negative (negative dimension or size overflow)"),
                 return ge::GRAPH_FAILED);
     if (totalIdx == 0) {
-        OP_CHECK_IF(context->SetBlockDim(1) != ge::GRAPH_SUCCESS,
-                    OP_LOGE(context, "Failed to set block dimension to 1 for an empty tensor."),
+        OP_CHECK_IF(context->SetBlockDim(1) != ge::GRAPH_SUCCESS, OP_LOGE(context, "Failed to set block dim"),
                     return ge::GRAPH_FAILED);
         return ge::GRAPH_SUCCESS;
     }
@@ -186,8 +185,7 @@ static ge::graphStatus BesselI1eTilingFunc(gert::TilingContext* context)
     tiling->ubFactor = Ops::Base::FloorAlign(ubFactorByBudget < maxUbFactor ? ubFactorByBudget : maxUbFactor,
                                              ubBlockSize / TYPE_SIZE_FP32);
 
-    OP_CHECK_IF(context->SetBlockDim(usedCoreNum) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "Failed to set block dimension to %ld for a nonempty tensor.", usedCoreNum),
+    OP_CHECK_IF(context->SetBlockDim(usedCoreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "Failed to set block dim"),
                 return ge::GRAPH_FAILED);
 
     OP_LOGI(context->GetNodeName(), "[TilingData] totalNum=%ld, blockFactor=%ld, ubFactor=%ld", tiling->totalNum,

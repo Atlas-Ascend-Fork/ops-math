@@ -418,7 +418,7 @@ bool CheckSliceInfo(GNode& concatNode, const SortedSlices& sorted)
         tmpDims.emplace_back(sorted.tailOffsets[i] + sliceOutputDims1[i]);
     }
     if (tmpDims != concatOutputDims) {
-        OP_LOGD(kPassName.c_str(), "Slice(1) should be corresponds to ConcatV2 input(1), skip node.");
+        OP_LOGD(kPassName.c_str(), "Slice(1) should correspond to ConcatV2 input(1), skip node.");
         return false;
     }
     return true;

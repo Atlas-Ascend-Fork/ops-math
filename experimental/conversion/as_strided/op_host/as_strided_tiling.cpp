@@ -140,7 +140,7 @@ static bool ReadIntTensorToShape(gert::TilingContext* context, size_t inputIndex
         return ReadTensorToShape<int64_t>(context, tensor, inputName, shape);
     }
 
-    OP_LOGE(context, "%s only supports int32/int64", inputName);
+    OP_LOGE(context, "%s has dtype %s, expected int32 or int64", inputName, Ops::Base::ToString(dtype).c_str());
     return false;
 }
 
@@ -173,7 +173,7 @@ static bool ReadOptionalIntScalar(gert::TilingContext* context, size_t inputInde
         return ReadScalarTensor<int64_t>(context, tensor, inputName, value);
     }
 
-    OP_LOGE(context, "%s only supports int32/int64", inputName);
+    OP_LOGE(context, "%s has dtype %s, expected int32 or int64", inputName, Ops::Base::ToString(dtype).c_str());
     return false;
 }
 

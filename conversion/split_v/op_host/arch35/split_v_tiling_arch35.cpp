@@ -1600,11 +1600,11 @@ graphStatus Tiling4SplitV(TilingContext* context)
     OP_LOGD(context->GetNodeName(), "AscendC splitV tiling start");
     int32_t maxCoreNum = static_cast<int32_t>(compile_info->core_num);
     uint32_t ubSizePlatform = compile_info->ubSizePlatform;
-    OP_CHECK_IF(ubSizePlatform <= 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-                    context->GetNodeName(), "ub_size", std::to_string(ubSizePlatform).c_str(),
-                    "SplitV tiling requires a positive UB capacity in bytes from compile info."),
-                return GRAPH_FAILED);
+    OP_CHECK_IF(
+        ubSizePlatform <= 0,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ub_size", std::to_string(ubSizePlatform).c_str(),
+                                              "The value of ub_size must be greater than 0."),
+        return GRAPH_FAILED);
     int32_t isSameLen = 0;
     OP_CHECK_IF(SplitVTilingAscendC(context, maxCoreNum, ubSizePlatform, isSameLen) != ge::GRAPH_SUCCESS,
                 OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "AscendC splitV tiling function call failed"),

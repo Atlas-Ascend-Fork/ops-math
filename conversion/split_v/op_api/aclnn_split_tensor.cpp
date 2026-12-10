@@ -220,8 +220,9 @@ static aclnnStatus SplitLoopCalculation(const aclTensor* self, const aclIntArray
         for (int64_t resIndex = 0; resIndex < static_cast<int64_t>(splitRes->Size()); resIndex++) {
             if ((resIndex + sliceIndex * splitLoopSize) >= out->Size()) {
                 OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                        "Index value exceeds the out size range, resIndex=%ld, sliceIndex=%zu, out->Size=%lu", resIndex,
-                        sliceIndex, out->Size());
+                        "Index value exceeds the out size range, resIndex=%ld, sliceIndex=%zu, splitLoopSize=%ld, "
+                        "out->Size=%lu",
+                        resIndex, sliceIndex, splitLoopSize, out->Size());
                 return ACLNN_ERR_PARAM_INVALID;
             }
             auto splitCast = l0op::Cast((*splitRes)[resIndex],

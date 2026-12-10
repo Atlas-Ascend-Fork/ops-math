@@ -950,13 +950,13 @@ inline static bool CheckDualCut(gert::Shape& outStride, const AsStridedTilingPar
 
     OP_CHECK_IF(
         ((minimumStrideAxisIdx == tilingParam.tilingAxisIdx) && (minimumStridedByte <= DUAL_CUT_CONDITION2)),
-        OP_LOGW("CheckDualCut", "Case#1: Minimum Stride Axis cutted by Sole cut and smaller than 128B, do dual cut"),
+        OP_LOGW("CheckDualCut", "Case#1: Minimum Stride Axis cut by Sole cut and at most 128 bytes, do dual cut"),
         return true);
 
     for (uint32_t i = 0; i < tilingParam.tilingAxisIdx; i++) {
         OP_CHECK_IF(
             (byteStrides[i] <= DUAL_CUT_CONDITION1),
-            OP_LOGW("CheckDualCut", "Case#2: Sole cut outer axis have axis stride smaller than 64 Byte, do dual cut"),
+            OP_LOGW("CheckDualCut", "Case#2: Sole cut outer axis has a stride of at most 64 bytes, do dual cut"),
             return true);
     }
 
@@ -1003,11 +1003,11 @@ void ProcessB64Data(gert::TilingContext* context, gert::Shape& outSize, gert::Sh
     auto outStrideSize = outStride.GetDimNum();
 
     // 情况一：不需要进行处理：
-    OP_CHECK_IF((outShapeSize < TILING_NDDMA_LEN), OP_LOGD(context, "the outShape size is less 5, do not process"),
+    OP_CHECK_IF((outShapeSize < TILING_NDDMA_LEN), OP_LOGD(context, "the outShape size is less than 5, do not process"),
                 return);
 
     OP_CHECK_IF((outShapeSize >= TILING_ARRAY_LEN - 2),
-                OP_LOGD(context, "the outShape size is more than or equal 8, do not process"), return);
+                OP_LOGD(context, "the outShape size is greater than or equal to 8, do not process"), return);
 
     // 情况二：最后一维stride不为1，并且shape大于等于5维，补充一维size=1, stride=1
     if (outStrideSize > 0 && outStride[outStrideSize - 1] != 1) {
@@ -1615,7 +1615,7 @@ static ge::graphStatus TilingForAsStridedArch35(gert::TilingContext* context)
     }
 
     OP_LOGI("AsStridedOutSizeInfoMath", "the out size is:[%s].", Ops::Base::ToString(runInfo.outputSize).c_str());
-    OP_LOGI("AsStridedOutStridedInfoMath", "the out strided is:[%s].",
+    OP_LOGI("AsStridedOutStridedInfoMath", "the output stride is: [%s].",
             Ops::Base::ToString(runInfo.outputStride).c_str());
     OP_LOGI("AsStridedStorageOffset", "the storage offset is:[%ld].", storage_offset);
 

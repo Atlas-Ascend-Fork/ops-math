@@ -414,7 +414,7 @@ static bool TryProcessNonContiguous(op::FVector<const aclTensor*> tensorList, in
                                                tensorList[i]->GetStorageShape(), tensorList[i]->GetViewStrides(),
                                                tensorList[i]->GetViewOffset());
         if (viewTensor == nullptr) {
-            OP_LOGW("aclnnCat create non contiguous view failed, fallback to contiguous path.");
+            OP_LOGW("aclnnCat failed to create a non-contiguous view, falling back to the contiguous path.");
             return false;
         }
         tensorListA.emplace_back(viewTensor);
@@ -429,8 +429,7 @@ static bool TryProcessNonContiguous(op::FVector<const aclTensor*> tensorList, in
                 auto tensorAllocList = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
                 auto concatTensor = l0op::ConcatD(tensorAllocList, dim, executor);
                 if (concatTensor == nullptr) {
-                    OP_LOGW(
-                        "ConcatD rejected a full batch of non-contiguous inputs; falling back to the contiguous path.");
+                    OP_LOGW("aclnnCat non contiguous ConcatD rejected, fallback to contiguous path.");
                     return false;
                 }
                 tensorListB.emplace_back(concatTensor);
@@ -444,8 +443,7 @@ static bool TryProcessNonContiguous(op::FVector<const aclTensor*> tensorList, in
                 auto aclTensorListTail = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
                 auto concatTensorTail = l0op::ConcatD(aclTensorListTail, dim, executor);
                 if (concatTensorTail == nullptr) {
-                    OP_LOGW("ConcatD rejected the final partial batch of non-contiguous inputs; falling back to the "
-                            "contiguous path.");
+                    OP_LOGW("aclnnCat non contiguous ConcatD rejected, fallback to contiguous path.");
                     return false;
                 }
                 tensorListB.emplace_back(concatTensorTail);
@@ -538,8 +536,7 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
                 CHECK_RET(contiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
                 auto castOut = l0op::Cast(contiguous, promoteType, executor);
                 if (castOut == nullptr) {
-                    OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                            "Failed to cast a contiguous Cat input from %s to the promoted dtype %s.",
+                    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Result type %s can't be cast to the desired output type %s.",
                             op::ToString(contiguous->GetDataType()).GetString(), op::ToString(promoteType).GetString());
                     return ACLNN_ERR_INNER_NULLPTR;
                 }
@@ -576,7 +573,7 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
     CHECK_RET(CheckShapeAndScalarSame(tensorListA.front(), out), ACLNN_ERR_PARAM_INVALID);
     auto castOut = l0op::Cast(tensorListA.front(), out->GetDataType(), executor);
     if (castOut == nullptr) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Failed to cast the concatenated result from %s to output dtype %s.",
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Result type %s can't be cast to the desired output type %s.",
                 op::ToString(tensorListA.front()->GetDataType()).GetString(),
                 op::ToString(out->GetDataType()).GetString());
         return ACLNN_ERR_INNER_NULLPTR;
