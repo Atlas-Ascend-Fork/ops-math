@@ -1,4 +1,4 @@
-/* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+/**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -14,11 +14,12 @@
 
 using namespace ge;
 namespace ops {
-static ge::graphStatus InferShapeForAcos(gert::InferShapeContext *context) {
-  OP_LOGI("Begin InferShapeForAcos");
-  return Ops::Base::InferShape4Elewise(context);
+static ge::graphStatus InferShapeForAcos(gert::InferShapeContext* context)
+{
+    OP_LOGI("Begin InferShapeForAcos");
+    return Ops::Base::InferShape4Elewise(context);
 }
 
 IMPL_OP_INFERSHAPE(Acos).InferShape(InferShapeForAcos);
-}
+} // namespace ops
 // namespace ops

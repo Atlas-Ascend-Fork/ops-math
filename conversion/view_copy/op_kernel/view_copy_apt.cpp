@@ -1,7 +1,7 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License")
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
@@ -84,13 +84,14 @@ using namespace ViewCopy;
 #define PURE_MOVE_ALIGNBITWIDTH_4 10004
 #define PURE_MOVE_ALIGNBITWIDTH_8 10008
 
-extern "C" __global__ __aicore__ void view_copy(
-    GM_ADDR dst, GM_ADDR dstSize, GM_ADDR dstStride, GM_ADDR dstStorageOffset, GM_ADDR src,GM_ADDR srcSize,
-    GM_ADDR srcStride, GM_ADDR srcStorageOffset, GM_ADDR out, GM_ADDR workspace, GM_ADDR tiling)
+extern "C" __global__ __aicore__ void view_copy(GM_ADDR dst, GM_ADDR dstSize, GM_ADDR dstStride,
+                                                GM_ADDR dstStorageOffset, GM_ADDR src, GM_ADDR srcSize,
+                                                GM_ADDR srcStride, GM_ADDR srcStorageOffset, GM_ADDR out,
+                                                GM_ADDR workspace, GM_ADDR tiling)
 {
     TPipe pipe;
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    // 纯搬运模板 
+    // 纯搬运模板
     // 个位 位宽 1/2/4/8
     if (TILING_KEY_IS(PURE_MOVE_ALIGNBITWIDTH_1)) {
         GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingDataPureMoveAlign, tilingData, tiling);
@@ -122,7 +123,7 @@ extern "C" __global__ __aicore__ void view_copy(
     // 百位 SIMD/SIMT 1/2
     // 十位 dim 1/2/3/4/5/8
     // 个位 位宽 1/2/4/8
-   if (TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_1)) {
+    if (TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_1)) {
         ViewCopy::ViewCopyDim1<int8_t> op(pipe, &tilingData);
         op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
         op.Process();
