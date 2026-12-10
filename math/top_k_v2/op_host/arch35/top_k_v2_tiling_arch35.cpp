@@ -983,8 +983,8 @@ void CalcSortParallelAndHistParams(topkV2DataInfo::SortTileInfo& sortTileInfo)
     if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
         ubSizeNum = sortTileInfo.tmpUbSize / static_cast<uint32_t>(sizeof(int64_t));
     }
-    uint32_t allNumGloblHist = topkV2DataInfo::BIN_NUM * lastDimTileNum * sortTileInfo.dtypeSize *
-                               sortTileInfo.unsortedDimParallel;
+    uint64_t allNumGloblHist = static_cast<uint64_t>(topkV2DataInfo::BIN_NUM) * lastDimTileNum *
+                               sortTileInfo.dtypeSize * sortTileInfo.unsortedDimParallel;
     uint32_t allNumExcusiveBin = topkV2DataInfo::BIN_NUM * sortTileInfo.dtypeSize * sortTileInfo.unsortedDimParallel;
     uint32_t oneCoreSize = Ops::Base::CeilDiv(static_cast<uint64_t>(allNumGloblHist),
                                               static_cast<uint64_t>(sortTileInfo.coreNumNeed));

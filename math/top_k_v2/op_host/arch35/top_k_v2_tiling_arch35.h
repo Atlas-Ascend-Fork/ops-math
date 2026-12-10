@@ -48,7 +48,7 @@ TILING_DATA_FIELD_DEF(int64_t, outputLastDimValue);
 TILING_DATA_FIELD_DEF(int64_t, lastDimTileNumTimes);
 // sort field
 TILING_DATA_FIELD_DEF(uint32_t, tilingKeyForSort);
-TILING_DATA_FIELD_DEF(uint32_t, sortLoopTimesForSort);
+TILING_DATA_FIELD_DEF(uint64_t, sortLoopTimesForSort);
 TILING_DATA_FIELD_DEF(uint32_t, unsortedDimParallelForSort);
 TILING_DATA_FIELD_DEF(uint64_t, unsortedDimNumForSort);
 TILING_DATA_FIELD_DEF(uint32_t, lastDimTileNumForSort);

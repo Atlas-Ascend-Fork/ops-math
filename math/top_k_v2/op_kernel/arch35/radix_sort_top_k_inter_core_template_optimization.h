@@ -149,14 +149,14 @@ struct RadixSortTopKMultiCoreOptimization {
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ProcessSingleLoop(GlobalTensor<T> inputX, int32_t sortLoopRound);
+    __aicore__ inline void ProcessSingleLoop(GlobalTensor<T> inputX, uint64_t sortLoopRound);
     __aicore__ inline void ProcessTileTopK(GlobalTensor<T> inputX, uint32_t unsortedAxisId);
     __aicore__ inline void ProcessOneTile(GlobalTensor<T> inputX, uint32_t unsortedAxisId, uint32_t tileId,
                                           int32_t remainTileDataNum);
     __aicore__ inline void ComputeTileTopK(LocalTensor<T> topkOutValue, LocalTensor<int32_t> topkOutIndexValue,
                                            LocalTensor<T> xLocal, LocalTensor<uint8_t> shareTmpBuffer,
                                            int32_t currTileNum);
-    __aicore__ inline void ProcessFinalTopK(int32_t sortLoopRound);
+    __aicore__ inline void ProcessFinalTopK(uint64_t sortLoopRound);
     __aicore__ inline void ComputeFinalTopK(LocalTensor<T> topkOutValue, LocalTensor<int32_t> topkOutIndexValue,
                                             LocalTensor<T> xLocal, LocalTensor<int32_t> xIndexLocal,
                                             LocalTensor<uint8_t> shareTmpBuffer);
@@ -190,9 +190,9 @@ public:
     uint32_t totalDataNum_ = 0;
     uint32_t numTileData_ = 0;
     uint32_t nowTileSize_ = 0;
-    uint32_t unsortedDimNum_ = 0;
+    uint64_t unsortedDimNum_ = 0;
     uint32_t unsortedDimParallel_ = 0;
-    uint32_t sortLoopTimes_ = 0;
+    uint64_t sortLoopTimes_ = 0;
     uint32_t lastDimRealCore_ = 0;
     uint32_t topKApiTmpSize_ = 0;
     uint32_t topkValueInput_ = 0;
@@ -253,7 +253,7 @@ template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO, bool I
 __aicore__ inline void
 RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONIC_SORT>::Process()
 {
-    for (int32_t i = 0; i < this->sortLoopTimes_; i++) {
+    for (uint64_t i = 0; i < this->sortLoopTimes_; i++) {
         uint64_t loopOffset = i * unsortedDimParallel_ * totalDataNum_;
         ProcessSingleLoop(inputValueGm_[loopOffset], i);
     }
@@ -262,10 +262,10 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
 template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO,
                                                           IS_BITONIC_SORT>::ProcessSingleLoop(GlobalTensor<T> inputX,
-                                                                                              int32_t sortLoopRound)
+                                                                                              uint64_t sortLoopRound)
 {
     uint32_t unsortedAxisId = GetBlockIdx() / lastDimRealCore_;
-    uint32_t unsortedDimIndex = unsortedAxisId + sortLoopRound * unsortedDimParallel_;
+    uint64_t unsortedDimIndex = unsortedAxisId + sortLoopRound * unsortedDimParallel_;
     // inUnsortedDimRange决定是否执行本次计算流程，超出Batch轴数量范围不执行
     bool inUnsortedDimRange = unsortedDimIndex >= unsortedDimNum_ ? false : true;
     // 超出需要的核心数不执行
@@ -305,7 +305,7 @@ __aicore__ inline void
 RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONIC_SORT>::ProcessOneTile(
     GlobalTensor<T> inputX, uint32_t unsortedAxisId, uint32_t tileId, int32_t remainTileDataNum)
 {
-    uint64_t tileOffset = tileId * numTileData_;
+    uint64_t tileOffset = static_cast<uint64_t>(tileId) * numTileData_;
     int32_t currTileNum = TopkGetMin<int32_t>(remainTileDataNum, static_cast<int32_t>(numTileData_));
     uint32_t inputXUnsortedAxisOffset = unsortedAxisId * totalDataNum_;
     CopyDataIn(inputX[inputXUnsortedAxisOffset], tileOffset, currTileNum);
@@ -387,7 +387,7 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
 
 template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO,
-                                                          IS_BITONIC_SORT>::ProcessFinalTopK(int32_t sortLoopRound)
+                                                          IS_BITONIC_SORT>::ProcessFinalTopK(uint64_t sortLoopRound)
 {
     // copy data from gm to ub
     uint32_t realLastAxisDim = unsortedDimParallel_;
