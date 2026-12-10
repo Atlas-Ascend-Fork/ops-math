@@ -15,6 +15,8 @@
 
 #include <iostream>
 #include <cstring>
+#include <string>
+#include <vector>
 #include "register/op_impl_registry.h"
 #include "platform/platform_info.h"
 #include "op_host/tiling_base_util.h"
@@ -24,18 +26,26 @@
 #include "util/const_util.h"
 
 namespace optiling {
+
+static ge::graphStatus ReportTilingFailure(const char* opName, const char* reason)
+{
+    const std::vector<const char*> keys = {"opName", "reason"};
+    const std::vector<const char*> values = {opName, reason};
+    REPORT_PREDEFINED_ERR_MSG("EZ1008", keys, values);
+    OP_LOGE_WITHOUT_REPORT(opName, "%s", reason);
+    return ge::GRAPH_FAILED;
+}
+
 ge::graphStatus BincountTiling::Init()
 {
     OP_LOGD(context_->GetNodeName(), "BincountTiling init enter.");
     if (tilingData_ == nullptr) {
         tilingData_ = context_->GetTilingData<BincountTilingData>();
-        OP_CHECK_IF(
-            tilingData_ == nullptr, OP_LOGE(context_->GetNodeName(), "get tilingdata ptr failed"),
-            return ge::GRAPH_FAILED);
+        OP_CHECK_IF(tilingData_ == nullptr, OP_LOGE(context_->GetNodeName(), "get tilingdata ptr failed"),
+                    return ge::GRAPH_FAILED);
     }
-    OP_CHECK_IF(
-        (memset_s(tilingData_, sizeof(BincountTilingData), 0, sizeof(BincountTilingData)) != EOK),
-        OP_LOGE(context_->GetNodeName(), "memset tilingdata failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF((memset_s(tilingData_, sizeof(BincountTilingData), 0, sizeof(BincountTilingData)) != EOK),
+                OP_LOGE(context_->GetNodeName(), "memset tilingdata failed"), return ge::GRAPH_FAILED);
     OP_LOGD(context_->GetNodeName(), "BincountTiling init exit.");
     return ge::GRAPH_SUCCESS;
 }
@@ -45,9 +55,8 @@ ge::graphStatus BincountTiling::BincountGetPlatformData(const AscendCBincountCom
     coreNum_ = compileInfo->totalCoreNum;
     ubSize_ = static_cast<int64_t>(compileInfo->totalUbSize - SIMD_SIMT_DCACHE_SIZE);
     isDetermine_ = context_->GetDeterministic() == 1 ? 1 : 0;
-    OP_LOGI(
-        context_->GetNodeName(), "BincountGetPlatformData ubSize is %ld, coreNum_ is %ld, isDetermine is %ld", ubSize_,
-        coreNum_, isDetermine_);
+    OP_LOGI(context_->GetNodeName(), "BincountGetPlatformData ubSize is %ld, coreNum_ is %ld, isDetermine is %ld",
+            ubSize_, coreNum_, isDetermine_);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -55,28 +64,24 @@ ge::graphStatus BincountTiling::CheckShape()
 {
     auto arrShape = context_->GetInputShape(INPUT_IDX_ARRAY);
     OP_CHECK_NULL_WITH_CONTEXT(context_, arrShape);
-    OP_CHECK_IF(
-        arrShape->GetStorageShape().GetDimNum() != DIM_1,
-        OP_LOGE_FOR_INVALID_SHAPEDIM(
-            context_->GetNodeName(), "array", std::to_string(arrShape->GetStorageShape().GetDimNum()).c_str(), "1D"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(arrShape->GetStorageShape().GetDimNum() != DIM_1,
+                OP_LOGE_FOR_INVALID_SHAPEDIM(context_->GetNodeName(), "array",
+                                             std::to_string(arrShape->GetStorageShape().GetDimNum()).c_str(), "1D"),
+                return ge::GRAPH_FAILED);
 
     auto weightsShape = context_->GetInputShape(INPUT_IDX_WEIGHTS);
     OP_CHECK_NULL_WITH_CONTEXT(context_, weightsShape);
-    OP_CHECK_IF(
-        weightsShape->GetStorageShape().GetDimNum() != DIM_1,
-        OP_LOGE_FOR_INVALID_SHAPEDIM(
-            context_->GetNodeName(), "weights", std::to_string(weightsShape->GetStorageShape().GetDimNum()).c_str(),
-            "1D"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(weightsShape->GetStorageShape().GetDimNum() != DIM_1,
+                OP_LOGE_FOR_INVALID_SHAPEDIM(context_->GetNodeName(), "weights",
+                                             std::to_string(weightsShape->GetStorageShape().GetDimNum()).c_str(), "1D"),
+                return ge::GRAPH_FAILED);
 
     auto binsShape = context_->GetOutputShape(OUTPUT_IDX_BINS);
     OP_CHECK_NULL_WITH_CONTEXT(context_, binsShape);
-    OP_CHECK_IF(
-        binsShape->GetStorageShape().GetDimNum() != DIM_1,
-        OP_LOGE_FOR_INVALID_SHAPEDIM(
-            context_->GetNodeName(), "bins", std::to_string(binsShape->GetStorageShape().GetDimNum()).c_str(), "1D"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(binsShape->GetStorageShape().GetDimNum() != DIM_1,
+                OP_LOGE_FOR_INVALID_SHAPEDIM(context_->GetNodeName(), "bins",
+                                             std::to_string(binsShape->GetStorageShape().GetDimNum()).c_str(), "1D"),
+                return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -86,41 +91,38 @@ ge::graphStatus BincountTiling::CheckDtype()
     auto inputDesc = context_->GetInputDesc(INPUT_IDX_ARRAY);
     OP_CHECK_NULL_WITH_CONTEXT(context_, inputDesc);
     auto arrayDataType = inputDesc->GetDataType();
-    OP_CHECK_IF(
-        arrayDataType != ge::DT_INT32,
-        OP_LOGE_FOR_INVALID_DTYPE(
-            context_->GetNodeName(), "array", ge::TypeUtils::DataTypeToSerialString(arrayDataType).c_str(), "INT32"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(arrayDataType != ge::DT_INT32,
+                OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "array",
+                                          ge::TypeUtils::DataTypeToSerialString(arrayDataType).c_str(), "INT32"),
+                return ge::GRAPH_FAILED);
 
     auto sizeDesc = context_->GetInputDesc(INPUT_IDX_SIZE);
     OP_CHECK_NULL_WITH_CONTEXT(context_, sizeDesc);
     auto sizeDataType = sizeDesc->GetDataType();
-    OP_CHECK_IF(
-        sizeDataType != ge::DT_INT32,
-        OP_LOGE_FOR_INVALID_DTYPE(
-            context_->GetNodeName(), "size", ge::TypeUtils::DataTypeToSerialString(sizeDataType).c_str(), "INT32"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(sizeDataType != ge::DT_INT32,
+                OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "size",
+                                          ge::TypeUtils::DataTypeToSerialString(sizeDataType).c_str(), "INT32"),
+                return ge::GRAPH_FAILED);
 
     auto weightsDesc = context_->GetInputDesc(INPUT_IDX_WEIGHTS);
     OP_CHECK_NULL_WITH_CONTEXT(context_, weightsDesc);
     auto weightsDataType = weightsDesc->GetDataType();
     OP_CHECK_IF(
         !(weightsDataType == ge::DT_FLOAT || weightsDataType == ge::DT_INT32 || weightsDataType == ge::DT_INT64),
-        OP_LOGE_FOR_INVALID_DTYPE(
-            context_->GetNodeName(), "weights", ge::TypeUtils::DataTypeToSerialString(weightsDataType).c_str(),
-            "FLOAT, INT32 or INT64"),
+        OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "weights",
+                                  ge::TypeUtils::DataTypeToSerialString(weightsDataType).c_str(),
+                                  "FLOAT, INT32 or INT64"),
         return ge::GRAPH_FAILED);
 
     auto outputBinsDesc = context_->GetOutputDesc(OUTPUT_IDX_BINS);
     OP_CHECK_NULL_WITH_CONTEXT(context_, outputBinsDesc);
     auto outputBinsDataType = outputBinsDesc->GetDataType();
-    OP_CHECK_IF(
-        !(outputBinsDataType == ge::DT_FLOAT || outputBinsDataType == ge::DT_INT32 ||
-          outputBinsDataType == ge::DT_INT64),
-        OP_LOGE_FOR_INVALID_DTYPE(
-            context_->GetNodeName(), "bins", ge::TypeUtils::DataTypeToSerialString(outputBinsDataType).c_str(),
-            "FLOAT, INT32 or INT64"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(!(outputBinsDataType == ge::DT_FLOAT || outputBinsDataType == ge::DT_INT32 ||
+                  outputBinsDataType == ge::DT_INT64),
+                OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "bins",
+                                          ge::TypeUtils::DataTypeToSerialString(outputBinsDataType).c_str(),
+                                          "FLOAT, INT32 or INT64"),
+                return ge::GRAPH_FAILED);
 
     if (outputBinsDataType != weightsDataType) {
         std::string dtypeMsg = ge::TypeUtils::DataTypeToSerialString(weightsDataType) + " and " +
@@ -145,20 +147,20 @@ ge::graphStatus BincountTiling::CheckInputParams()
     OP_CHECK_NULL_WITH_CONTEXT(context_, inputSizeShape);
     gert::Shape sizeShape = Ops::Base::EnsureNotScalar(inputSizeShape->GetStorageShape());
     int32_t sizeDims = sizeShape.GetDimNum();
-    OP_CHECK_IF(
-        sizeDims != DIM_1,
-        OP_LOGE_FOR_INVALID_SHAPEDIM(context_->GetNodeName(), "size", std::to_string(sizeDims).c_str(), "1D"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(sizeDims != DIM_1,
+                OP_LOGE_FOR_INVALID_SHAPEDIM(context_->GetNodeName(), "size", std::to_string(sizeDims).c_str(), "1D"),
+                return ge::GRAPH_FAILED);
     int64_t sizeContent = 0;
-    OP_CHECK_IF(
-        (!Ops::Base::GetConstInt(context_, DIM_1, sizeContent)), OP_LOGE(context_->GetNodeName(), "get size failed"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((!Ops::Base::GetConstInt(context_, DIM_1, sizeContent)),
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(
+                    context_->GetNodeName(), "size",
+                    "The constant value of size must be resolvable at graph compile time, otherwise tiling fails"),
+                return ge::GRAPH_FAILED);
     OP_LOGI(context_->GetNodeName(), "sizeContent is %ld", sizeContent);
-    OP_CHECK_IF(
-        sizeContent < 0,
-        OP_LOGE_FOR_INVALID_VALUE(
-            context_->GetNodeName(), "size", std::to_string(sizeContent).c_str(), "greater than or equal to 0"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(sizeContent < 0,
+                OP_LOGE_FOR_INVALID_VALUE(context_->GetNodeName(), "size", std::to_string(sizeContent).c_str(),
+                                          "greater than or equal to 0"),
+                return ge::GRAPH_FAILED);
     inputSize_ = sizeContent;
 
     auto inputWeightsShape = context_->GetInputShape(INPUT_IDX_WEIGHTS);
@@ -176,7 +178,9 @@ ge::graphStatus BincountTiling::CheckInputParams()
     if (outputBinsLength != inputSize_) {
         OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
             context_->GetNodeName(), "bins", std::to_string(outputBinsLength).c_str(),
-            ("The shape size of parameter bins must be equal to the shape size of parameter size " + std::to_string(inputSize_)).c_str());
+            ("The shape size of parameter bins must be equal to the shape size of parameter size " +
+             std::to_string(inputSize_))
+                .c_str());
         return ge::GRAPH_FAILED;
     }
     binsShapeSize_ = outputBinsLength;
@@ -240,14 +244,19 @@ ge::graphStatus BincountTiling::ComputeTilingSimtNotDetermine()
     OP_LOGD(context_->GetNodeName(), "ComputeTilingSimtNotDetermine enter.");
     ubLoopNum_ = Ops::Base::CeilDiv(binsShapeSize_, ubNumCanUse_);
     formerLength_ = Ops::Base::CeilDiv(arrayShapeSize_, coreNum_); // split core by input array
-    OP_CHECK_IF(
-        formerLength_ == 0, OP_LOGE(context_->GetNodeName(), "formerLength_ must not be 0."), return ge::GRAPH_FAILED);
-    needXCoreNum_ = Ops::Base::CeilDiv(arrayShapeSize_, formerLength_); // we need X core number to process input
+    if (formerLength_ == 0) {
+        return ReportTilingFailure(
+            context_->GetNodeName(),
+            ("The array shape size is " + std::to_string(arrayShapeSize_) +
+             ", must be greater than 0 to split the input across " + std::to_string(coreNum_) + " cores")
+                .c_str());
+    }
+    needXCoreNum_ = Ops::Base::CeilDiv(arrayShapeSize_, formerLength_);  // we need X core number to process input
     tailLength_ = arrayShapeSize_ - (needXCoreNum_ - 1) * formerLength_; // remained data
 
     clearYFactor_ = Ops::Base::CeilDiv(binsShapeSize_, coreNum_);
-    OP_CHECK_IF(
-        clearYFactor_ == 0, OP_LOGE(context_->GetNodeName(), "clearYFactor_ must not be 0."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(clearYFactor_ == 0, OP_LOGE(context_->GetNodeName(), "clearYFactor_ must not be 0."),
+                return ge::GRAPH_FAILED);
     clearYCoreNum_ = Ops::Base::CeilDiv(binsShapeSize_, clearYFactor_);
     clearYTail_ = binsShapeSize_ - (clearYCoreNum_ - 1) * clearYFactor_;
     needCoreNum_ = std::max(needXCoreNum_, clearYCoreNum_);
@@ -260,9 +269,13 @@ ge::graphStatus BincountTiling::ComputeTilingSimtDetermine()
     OP_LOGD(context_->GetNodeName(), "ComputeTilingSimtDetermine enter.");
     // deterministic
     binsFormerLength_ = Ops::Base::CeilDiv(binsShapeSize_, coreNum_); // split core by output bins
-    OP_CHECK_IF(
-        binsFormerLength_ == 0, OP_LOGE(context_->GetNodeName(), "binsFormerLength_ must not be 0."),
-        return ge::GRAPH_FAILED);
+    if (binsFormerLength_ == 0) {
+        return ReportTilingFailure(
+            context_->GetNodeName(),
+            ("The bins shape size is " + std::to_string(binsShapeSize_) +
+             ", must be greater than 0 to split the output across " + std::to_string(coreNum_) + " cores")
+                .c_str());
+    }
     needBinsCoreNum_ = Ops::Base::CeilDiv(binsShapeSize_, binsFormerLength_); // we need core number to process output
     binsTailLength_ = binsShapeSize_ - (needBinsCoreNum_ - 1) * binsFormerLength_; // remained data
     needCoreNum_ = needBinsCoreNum_;
@@ -272,16 +285,15 @@ ge::graphStatus BincountTiling::ComputeTilingSimtDetermine()
 
 void BincountTiling::PrintTilingData()
 {
-    OP_LOGI(
-        context_->GetNodeName(),
-        "Bincount tilingData needCoreNum_ is %ld, size is %ld,"
-        "ubNumCanUse is %ld, ubLoopNum is %ld, needXCoreNum is %ld, formerLength is %ld, tailLength is %ld,"
-        "clearYCoreNum is %ld, clearYFactor is %ld, clearYTail is %ld, binsFormerLength is %ld"
-        "needBinsCoreNum is %ld, binsTailLength is %ld",
-        needCoreNum_, tilingData_->size, tilingData_->ubNumCanUse, tilingData_->ubLoopNum, tilingData_->needXCoreNum,
-        tilingData_->formerLength, tilingData_->tailLength, tilingData_->clearYCoreNum, tilingData_->clearYFactor,
-        tilingData_->clearYTail, tilingData_->binsFormerLength, tilingData_->needBinsCoreNum,
-        tilingData_->binsTailLength);
+    OP_LOGI(context_->GetNodeName(),
+            "Bincount tilingData needCoreNum_ is %ld, size is %ld,"
+            "ubNumCanUse is %ld, ubLoopNum is %ld, needXCoreNum is %ld, formerLength is %ld, tailLength is %ld,"
+            "clearYCoreNum is %ld, clearYFactor is %ld, clearYTail is %ld, binsFormerLength is %ld"
+            "needBinsCoreNum is %ld, binsTailLength is %ld",
+            needCoreNum_, tilingData_->size, tilingData_->ubNumCanUse, tilingData_->ubLoopNum,
+            tilingData_->needXCoreNum, tilingData_->formerLength, tilingData_->tailLength, tilingData_->clearYCoreNum,
+            tilingData_->clearYFactor, tilingData_->clearYTail, tilingData_->binsFormerLength,
+            tilingData_->needBinsCoreNum, tilingData_->binsTailLength);
     return;
 }
 
@@ -301,8 +313,8 @@ ge::graphStatus BincountTiling::SetTilingData()
     tilingData_->needBinsCoreNum = needBinsCoreNum_;
     tilingData_->binsTailLength = binsTailLength_;
     tilingData_->arraySize = arrayShapeSize_;
-    OP_LOGI(
-        context_->GetNodeName(), "schId is %ld, outputDtype is %ld, isWeight is %ld", schId_, outputDtype_, isWeight_);
+    OP_LOGI(context_->GetNodeName(), "schId is %ld, outputDtype is %ld, isWeight is %ld", schId_, outputDtype_,
+            isWeight_);
     const uint64_t tilingKey = GET_TPL_TILING_KEY(schId_, outputDtype_, isWeight_);
     OP_LOGI(context_->GetNodeName(), "tilingKey is %ld", tilingKey);
     context_->SetTilingKey(tilingKey);
@@ -338,11 +350,9 @@ static ge::graphStatus Tiling4Bincount(gert::TilingContext* context)
         return ge::GRAPH_FAILED;
     }
     if (tilingObject.CheckInputParams() != ge::GRAPH_SUCCESS) {
-        OP_LOGE(context->GetNodeName(), "CheckInputParams return failed.");
         return ge::GRAPH_FAILED;
     }
     if (tilingObject.ComputeTilingStrategy() != ge::GRAPH_SUCCESS) {
-        OP_LOGE(context->GetNodeName(), "ComputeTilingStrategy return failed.");
         return ge::GRAPH_FAILED;
     }
     if (tilingObject.SetTilingData() != ge::GRAPH_SUCCESS) {
@@ -361,16 +371,14 @@ static ge::graphStatus TilingPrepare4Bincount(gert::TilingParseContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->totalCoreNum = static_cast<int32_t>(ascendcPlatform.GetCoreNumAiv());
-    OP_CHECK_IF(
-        (compileInfo->totalCoreNum <= 0), OP_LOGE(context->GetNodeName(), "coreNum is invalid, must greater than zero"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((compileInfo->totalCoreNum <= 0),
+                OP_LOGE(context->GetNodeName(), "coreNum is invalid, must greater than zero"), return ge::GRAPH_FAILED);
 
     uint64_t ubSizePlatForm = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     compileInfo->totalUbSize = static_cast<int64_t>(ubSizePlatForm);
-    OP_CHECK_IF(
-        (compileInfo->totalUbSize <= 0), OP_LOGE(context->GetNodeName(), "ubSize is invalid, must greater than zero"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((compileInfo->totalUbSize <= 0),
+                OP_LOGE(context->GetNodeName(), "ubSize is invalid, must greater than zero"), return ge::GRAPH_FAILED);
     OP_LOGD(context->GetNodeName(), "totalUbSize is %lu.", compileInfo->totalUbSize);
 
     return ge::GRAPH_SUCCESS;

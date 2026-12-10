@@ -13,6 +13,7 @@
  * \brief
  */
 
+#include <string>
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 
@@ -25,23 +26,27 @@ static constexpr int Y_IDX = 0;
 
 ge::graphStatus InferShape4AdjacentDifference(gert::InferShapeContext* context)
 {
-  OP_LOGI(context->GetNodeName(), "Begin to do InferShape4AdjacentDifference");
-  OP_CHECK_IF(
-    (context->GetComputeNodeInputNum() != INPUT_NODE_NUM || context->GetComputeNodeOutputNum() != OUTPUT_NODE_NUM),
-    OP_LOGE(context->GetNodeName(), "Get input or output num failed, infershape failed."),
-    return ge::GRAPH_FAILED);
+    OP_LOGI(context->GetNodeName(), "Begin to do InferShape4AdjacentDifference");
+    OP_CHECK_IF(
+        (context->GetComputeNodeInputNum() != INPUT_NODE_NUM || context->GetComputeNodeOutputNum() != OUTPUT_NODE_NUM),
+        OP_LOGE_FOR_INVALID_GRAPH_NODE(context->GetNodeName(),
+                                       ("AdjacentDifference requires exactly 1 input and 1 output; got " +
+                                        std::to_string(context->GetComputeNodeInputNum()) + " inputs and " +
+                                        std::to_string(context->GetComputeNodeOutputNum()) + " outputs")
+                                           .c_str()),
+        return ge::GRAPH_FAILED);
 
-  const gert::Shape* xShape = context->GetInputShape(X_IDX);
-  OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
+    const gert::Shape* xShape = context->GetInputShape(X_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
 
-  gert::Shape* yShape = context->GetOutputShape(Y_IDX);
-  OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    gert::Shape* yShape = context->GetOutputShape(Y_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
 
-  *yShape = *xShape;
+    *yShape = *xShape;
 
-  OP_LOGI(context->GetNodeName(), "end to do InferShape4AdjacentDifference");
-  return ge::GRAPH_SUCCESS;
+    OP_LOGI(context->GetNodeName(), "end to do InferShape4AdjacentDifference");
+    return ge::GRAPH_SUCCESS;
 }
 
 IMPL_OP_INFERSHAPE(AdjacentDifference).InferShape(InferShape4AdjacentDifference);
-}  // namespace ops
+} // namespace ops
