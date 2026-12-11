@@ -11,7 +11,7 @@
 /*!
  * \file exp_segsum_grad_tiling_data.h
  * \brief POD tiling data struct shared by arch35 host tiling and kernel (Ascend950).
- *        Field layout mirrors the A2 ExpSegsumGradTilingData so the compute logic is preserved.
+ *        Batch bounds use INT64 to preserve the full batch range.
  */
 
 #ifndef EXP_SEGSUM_GRAD_TILING_DATA_ARCH35_H
@@ -28,8 +28,8 @@ struct ExpSegsumGradTilingDataArch35 {
     int64_t batches = 0;
     int64_t tailDimLength = 0;
     int64_t slideSize = 0; // Batch count for tiling key 2, element count for the other keys.
-    int32_t batchStart[EXP_SEGSUM_GRAD_MAX_CORE_ARCH35] = {0};
-    int32_t batchEnd[EXP_SEGSUM_GRAD_MAX_CORE_ARCH35] = {0};
+    int64_t batchStart[EXP_SEGSUM_GRAD_MAX_CORE_ARCH35] = {0};
+    int64_t batchEnd[EXP_SEGSUM_GRAD_MAX_CORE_ARCH35] = {0};
 };
 
 #endif // EXP_SEGSUM_GRAD_TILING_DATA_ARCH35_H
