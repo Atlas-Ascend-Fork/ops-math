@@ -114,24 +114,6 @@ main() {
   fi
   local opc_info_csv="${binary_temp_conf_dir}/_${soc_version_lower}_tmp.csv"
 
-  # 拆模板分组规格前置校验: ASCEND_KERNEL_GROUPS 中每个算子键都必须能在 opc info csv 中找到,
-  # 否则该分组规格会被静默忽略(整算子不拆), 导致各机器任务分配失衡, 因此直接报错退出。
-  # csv 三列分别为 op_type / python 文件名 / op 名, 三者任一命中即视为存在;
-  # 文件名匹配兼容 xxx_apt.py 变体(\r 去除是为兼容 Windows 换行)。
-  if [[ -n "${ASCEND_KERNEL_GROUPS}" && -f "${opc_info_csv}" ]]; then
-    for _kg_entry in ${ASCEND_KERNEL_GROUPS//;/ }; do
-      _kg_key="${_kg_entry%%=*}"
-      if ! awk -F',' -v k="${_kg_key}" '
-            {sub(/\r$/, "", $3)}
-            $1 == k {found = 1}
-            $2 ~ ("(^|/)" k "(_apt)?\\.py$") {found = 1}
-            $3 == k {found = 1}
-            END {exit(found ? 0 : 1)}' "${opc_info_csv}"; then
-        echo "[ERROR] op:${_kg_key} is specified in ASCEND_KERNEL_GROUPS but not found in ${opc_info_csv}, will ignore"
-        exit 1
-      fi
-    done
-  fi
   # step0: gen task
   opc_task_cmd_file="${task_path}/${OPC_TASK_NAME}"
   out_task_cmd_file="${task_path}/${OUT_TASK_NAME}"
@@ -283,51 +265,23 @@ main() {
   local thread_num=$(get_thread_num_with_json_config "${binary_config_file}")
   echo "[INFO] op:${op_type} thread_num = ${thread_num}"
 
-  # 收集本算子的拆模板分组规格: ASCEND_KERNEL_GROUPS 形如 "op=N-M;op=N-M",
-  # 键可能是 op_type、python 文件名前缀或去掉 _apt 后缀的前缀, 三者任一匹配即归属本算子;
-  # 多个规格以逗号拼接(并集语义), 无匹配则保持为空。
-  local _kg_specs=""
-  if [[ -n "${ASCEND_KERNEL_GROUPS}" ]]; then
-    for _kg_entry in ${ASCEND_KERNEL_GROUPS//;/ }; do
-      _kg_key="${_kg_entry%%=*}"
-      if [[ "${_kg_key}" != "${op_type}"  && "${_kg_key}" != "${op_file_name_prefix}" && "${_kg_key}" != "${op_file_name_prefix%_apt}" ]]; then
-        continue
-      fi
-      _kg_specs="${_kg_specs:+${_kg_specs},}${_kg_entry#*=}"
-    done
-  fi
-  local binary_config_name=${binary_config_file##*/}
-  local binary_config_name_prefix=${binary_config_name%.*}
-  local binary_config_input="${binary_config_file}"
-  # 存在分组规格时, 在配置生成阶段就按 N-M 规则预先过滤出本机组负责的 kernel,
-  # 写入独立的 <name>_kg.json 作为后续输入; 这样 thread_num 等于本机组实际 kernel 数,
-  # 下方按 i 枚举任务时不再为其他机组的 kernel 生成空任务。
-  if [[ -n "${_kg_specs}" ]]; then
-    binary_config_input="${binary_config_new_path}/${binary_config_name_prefix}_kg.json"
-    ${python_arg} gen_opc_json_with_kernel_groups.py ${binary_config_file} ${binary_config_input} "${_kg_specs}" || {
-      echo "[ERROR] op:${op_type} failed to generate kernel group binary config for ${_kg_specs}" >&2
-      exit 1
-    }
-    # 过滤后 kernel 数量变化, 需基于过滤后的配置重新计算线程数
-    get_thread_num_with_json_config ${binary_config_input}
-    thread_num=$?
-    echo "[INFO] op:${op_type} thread_num after kernel group filter = ${thread_num}"
-  fi
-
   for impl_mode in ${impl_list_array[@]}; do
     impl_mode_name=$impl_mode
     if [ ${#var_array[@]} -ge 2 ]; then
       impl_mode_name="all"
     fi
+    # gen new json file for impl_mode from ${binary_config_file}
+    local binary_config_name=${binary_config_file##*/}
+    local binary_config_name_prefix=${binary_config_name%.*}
     local binary_config_new_full_path="${binary_config_new_path}/${binary_config_name_prefix}_${impl_mode_name}.json"
     if [[ "${source_fallback}" == "true" ]]; then
-      generate_source_binary_config "${python_arg}" "${binary_config_input}" "${binary_config_new_full_path}" \
+      generate_source_binary_config "${python_arg}" "${binary_config_file}" "${binary_config_new_full_path}" \
         "${impl_mode_name}" "${thread_num}" || {
         echo "[ERROR] op:${op_type} failed to generate source binary config for ${impl_mode_name}" >&2
         exit 1
       }
     else
-      ${python_arg} gen_opc_json_with_impl_mode.py ${binary_config_input} ${binary_config_new_full_path} ${impl_mode_name}
+      ${python_arg} gen_opc_json_with_impl_mode.py ${binary_config_file} ${binary_config_new_full_path} ${impl_mode_name}
       ${python_arg} gen_opc_json_with_threadnum.py ${binary_config_new_full_path} ${thread_num}
     fi
     # get new file with thread

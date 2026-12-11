@@ -17,7 +17,7 @@ import json
 
 def read_json_file(file_path):
     try:
-        with open(file_path, "r", encoding="utf-8") as f:
+        with open(file_path, "r", encoding='utf-8') as f:
             data = json.load(f)
             return data
     except Exception as e:
@@ -39,10 +39,8 @@ def write_json_file(file_path, merged_data):
 
 def merge_json_files(config_path):
     pattern = os.path.join(config_path, "*.json")
-    files = sorted(glob.glob(pattern))
-    result_file = os.path.join(
-        config_path, os.path.basename(config_path) + "_binary.json"
-    )
+    files = glob.glob(pattern)
+    result_file = os.path.join(config_path, os.path.basename(config_path) + "_binary.json")
     if result_file in files:
         files.remove(result_file)
     print("ops config files:", result_file)
@@ -58,24 +56,11 @@ def merge_json_files(config_path):
             merged_data["op_list"] = []
         elif merged_data["op_type"] != op_type:
             other_op_type = merged_data["op_type"]
-            raise RuntimeError(
-                f"in dir:{config_path} have different op config [{op_type} vs {other_op_type}]."
-            )
+            raise RuntimeError(f"in dir:{config_path} have different op config [{op_type} vs {other_op_type}].")
         if "op_list" in data:
             op_list = data["op_list"]
             if op_list:
-                existing = {
-                    entry.get("bin_filename") for entry in merged_data["op_list"]
-                }
-                for entry in op_list:
-                    key = entry.get("bin_filename")
-                    if key is not None and key in existing:
-                        print(
-                            f"warning: duplicate bin_filename {key} in {file}, skip it."
-                        )
-                        continue
-                    merged_data["op_list"].append(entry)
-                    existing.add(key)
+                merged_data["op_list"].extend(op_list)
 
     write_json_file(result_file, merged_data)
 
