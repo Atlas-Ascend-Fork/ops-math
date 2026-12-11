@@ -82,7 +82,14 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
         shapeSize = 1;
         uint32_t shapeRank = constShape.GetDimNum();
         for (uint32_t idx = 0; idx < shapeRank; idx++) {
-            shapeSize *= static_cast<int64_t>(constShape.GetDim(idx));
+            int64_t dim = static_cast<int64_t>(constShape.GetDim(idx));
+            if (dim < 0) {
+                std::string valueStr = std::to_string(dim);
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(ctx->GetNodeName(), "input shape", valueStr.c_str(),
+                                                         "each dim of input shape must be nonnegative");
+                return ge::GRAPH_FAILED;
+            }
+            shapeSize *= dim;
         }
         if (shapeSize == 0) {
             std::string valueStr = std::to_string(shapeSize);
@@ -108,7 +115,14 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
         auto offsetTensor = ctx->GetOptionalInputTensor(IN_OFFSET_IDX);
         uint32_t offsetElemCount = 0;
         if (offsetTensor != nullptr) {
-            offsetElemCount = static_cast<uint32_t>(offsetTensor->GetShapeSize());
+            int64_t offsetShapeSize = offsetTensor->GetShapeSize();
+            if (offsetShapeSize < 0 || offsetShapeSize > 2) {
+                std::string valueStr = std::to_string(offsetShapeSize);
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(ctx->GetNodeName(), "offset", valueStr.c_str(),
+                                                          "offset element count must be in [0, 2]");
+                return ge::GRAPH_FAILED;
+            }
+            offsetElemCount = static_cast<uint32_t>(offsetShapeSize);
         }
         key[0] = offsetElemCount;
 
