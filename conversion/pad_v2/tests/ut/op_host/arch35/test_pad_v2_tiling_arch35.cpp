@@ -622,3 +622,67 @@ TEST_F(PadV2TilingTest, pad_v2_tiling_max_padding_019)
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
+
+// ====================================================================
+// 4. 裁剪分支行跨度溢出测试（gcw_HpX39bRh/changhuifen#49）
+// ====================================================================
+
+/**
+ * 测试点：行字节数达到 4GB 时不得进入 TwoDimSmallShape 模板
+ * 场景：x int8 [4, 2^32+128]，尾轴两侧各裁 2^31 列，y [4, 128]；
+ *       该模板行间 srcStride 按 uint32 下发，行字节数 2^32+128 会回绕，
+ *       导致各行输出都取自第 0 行
+ * 预期：TilingKey = 10101（MoveAlignLastDim，int64 寻址逐行搬运）
+ */
+TEST_F(PadV2TilingTest, pad_v2_tiling_slice_row_bytes_exceed_u32_020)
+{
+    optiling::PadV3CompileInfo compileInfo = {64, 196608, 196608, 1, 1, "Ascend950"};
+
+    gert::StorageShape xShape = {{4, 4294967424}, {4, 4294967424}};
+    gert::StorageShape paddingsShape = {{2, 2}, {2, 2}};
+    gert::StorageShape constantValuesShape = {{1}, {1}};
+    gert::StorageShape yShape = {{4, 128}, {4, 128}};
+
+    vector<int32_t> paddingsValue = {0, 0, -2147483648, -2147483648}; // 行字节数 2^32+128 的裁剪
+    vector<int8_t> constantValuesValue = {0};
+
+    gert::TilingContextPara tilingContextPara(
+        "PadV2",
+        {{xShape, ge::DT_INT8, ge::FORMAT_ND},
+         {paddingsShape, ge::DT_INT32, ge::FORMAT_ND, true, paddingsValue.data()},
+         {constantValuesShape, ge::DT_INT8, ge::FORMAT_ND, true, constantValuesValue.data()}},
+        {{yShape, ge::DT_INT8, ge::FORMAT_ND}}, &compileInfo);
+
+    uint64_t expectTilingKey = 10101; // MoveAlignLastDim 降级路径
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+/**
+ * 测试点：行字节数低于 4GB 时仍进入 TwoDimSmallShape 性能特化模板
+ * 场景：x int8 [4, 256]，尾轴两侧各裁 64 列，y [4, 128]
+ * 预期：TilingKey = 10400（TwoDimSmallShape 模板保持不变）
+ */
+TEST_F(PadV2TilingTest, pad_v2_tiling_slice_row_bytes_within_u32_021)
+{
+    optiling::PadV3CompileInfo compileInfo = {64, 196608, 196608, 1, 1, "Ascend950"};
+
+    gert::StorageShape xShape = {{4, 256}, {4, 256}};
+    gert::StorageShape paddingsShape = {{2, 2}, {2, 2}};
+    gert::StorageShape constantValuesShape = {{1}, {1}};
+    gert::StorageShape yShape = {{4, 128}, {4, 128}};
+
+    vector<int32_t> paddingsValue = {0, 0, -64, -64};
+    vector<int8_t> constantValuesValue = {0};
+
+    gert::TilingContextPara tilingContextPara(
+        "PadV2",
+        {{xShape, ge::DT_INT8, ge::FORMAT_ND},
+         {paddingsShape, ge::DT_INT32, ge::FORMAT_ND, true, paddingsValue.data()},
+         {constantValuesShape, ge::DT_INT8, ge::FORMAT_ND, true, constantValuesValue.data()}},
+        {{yShape, ge::DT_INT8, ge::FORMAT_ND}}, &compileInfo);
+
+    uint64_t expectTilingKey = 10400; // TwoDimSmallShape 分支
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
