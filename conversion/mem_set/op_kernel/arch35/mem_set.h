@@ -72,7 +72,7 @@ __aicore__ inline void MemSet<inputCount>::Process()
         } else {
             perCoreSizes_[i] = tilingData_.perCoreSizes[i];
         }
-        if (perCoreSizes_[i] == 0){
+        if (perCoreSizes_[i] == 0) {
             continue;
         }
         switch (tilingData_.listType[i]) {
@@ -131,7 +131,7 @@ __aicore__ inline void MemSet<inputCount>::DupProcess(int i, bool isFloat)
             dupSize = perLoopSize;
         }
         DupCounter<T>(i, isFloat, dupSize);
-        CopyOut<T>(xGm, j * perLoopSize, dupSize);
+        CopyOut<T>(xGm, static_cast<int64_t>(j) * perLoopSize, dupSize);
     }
 }
 
