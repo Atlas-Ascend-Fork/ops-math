@@ -27,10 +27,7 @@
 // E9 remediation: replace generic internal error codes with registered codes
 
 namespace optiling {
-void AddLoraTiling::Reset()
-{
-    tilingData_.SetDataPtr(context_->GetRawTilingData()->GetData());
-}
+void AddLoraTiling::Reset() { tilingData_.SetDataPtr(context_->GetRawTilingData()->GetData()); }
 
 ge::graphStatus AddLoraTiling::GetPlatformInfo()
 {
@@ -38,28 +35,31 @@ ge::graphStatus AddLoraTiling::GetPlatformInfo()
     OP_CHECK_IF(platformInfo == nullptr,
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{"AddLora", "Tiling framework object platformInfo is unavailable; check "
-                                                         "context construction and platform metadata."})),
+                    (std::vector<const char*>{"AddLora", "Failed to get platform info during tiling. "
+                                                         "Check the CANN installation and NPU driver; "
+                                                         "if the problem persists, contact technical support."})),
                 return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     auto coreNum = ascendcPlatform.GetCoreNum();
     OP_CHECK_IF(coreNum <= 0,
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{"AddLora",
-                                              (std::string("Platform core count must be greater than zero; actual=") +
-                                               std::to_string(coreNum) + "; check platform resource metadata.")
-                                                  .c_str()})),
+                    (std::vector<const char*>{"AddLora", (std::string("Failed to get available core count (actual=") +
+                                                          std::to_string(coreNum) +
+                                                          "). Check the NPU driver and device status; "
+                                                          "if the problem persists, contact technical support.")
+                                                             .c_str()})),
                 return ge::GRAPH_FAILED);
     uint64_t ubSizePlatForm;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     OP_CHECK_IF(ubSizePlatForm <= 0,
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{"AddLora",
-                                              (std::string("Platform UB bytes must be greater than zero; actual=") +
-                                               std::to_string(ubSizePlatForm) + "; check platform resource metadata.")
-                                                  .c_str()})),
+                    (std::vector<const char*>{"AddLora", (std::string("Failed to get available UB size (actual=") +
+                                                          std::to_string(ubSizePlatForm) +
+                                                          "). Check the NPU driver and device status; "
+                                                          "if the problem persists, contact technical support.")
+                                                             .c_str()})),
                 return ge::GRAPH_FAILED);
     coreNum_ = ascendcPlatform.GetCoreNumAic();
     isAscend310P_ = ascendcPlatform.GetSocVersion() == platform_ascendc::SocVersion::ASCEND310P;
@@ -88,7 +88,7 @@ ge::graphStatus AddLoraTiling::GetShapeAttrsInfo()
 
 ge::graphStatus AddLoraTiling::CheckInputDataType()
 {
-    const gert::CompileTimeTensorDesc *yDesc = yParaInfo_.desc;
+    const gert::CompileTimeTensorDesc* yDesc = yParaInfo_.desc;
     OP_CHECK_IF(yDesc == nullptr, OP_LOGE_WITH_INVALID_INPUT("AddLora", "y"), return ge::GRAPH_FAILED);
     ge::DataType yDataType = yDesc->GetDataType();
     OP_CHECK_IF(
@@ -96,7 +96,7 @@ ge::graphStatus AddLoraTiling::CheckInputDataType()
         OP_LOGE_FOR_INVALID_DTYPE("AddLora", "y", ge::TypeUtils::DataTypeToSerialString(yDataType).c_str(), "FLOAT16"),
         return ge::GRAPH_FAILED);
 
-    const gert::CompileTimeTensorDesc *xDesc = xParaInfo_.desc;
+    const gert::CompileTimeTensorDesc* xDesc = xParaInfo_.desc;
     OP_CHECK_IF(xDesc == nullptr, OP_LOGE_WITH_INVALID_INPUT("AddLora", "x"), return ge::GRAPH_FAILED);
     ge::DataType xDataType = xDesc->GetDataType();
     OP_CHECK_IF(
@@ -104,7 +104,7 @@ ge::graphStatus AddLoraTiling::CheckInputDataType()
         OP_LOGE_FOR_INVALID_DTYPE("AddLora", "x", ge::TypeUtils::DataTypeToSerialString(xDataType).c_str(), "FLOAT16"),
         return ge::GRAPH_FAILED);
 
-    const gert::CompileTimeTensorDesc *weightBDesc = weightBParaInfo_.desc;
+    const gert::CompileTimeTensorDesc* weightBDesc = weightBParaInfo_.desc;
     OP_CHECK_IF(weightBDesc == nullptr, OP_LOGE_WITH_INVALID_INPUT("AddLora", "weightB"), return ge::GRAPH_FAILED);
     ge::DataType weightBDataType = weightBDesc->GetDataType();
     OP_CHECK_IF(weightBDataType != ge::DT_FLOAT16,
@@ -112,34 +112,32 @@ ge::graphStatus AddLoraTiling::CheckInputDataType()
                                           ge::TypeUtils::DataTypeToSerialString(weightBDataType).c_str(), "FLOAT16"),
                 return ge::GRAPH_FAILED);
 
-    const gert::Tensor *weightATensor = weightAParaInfo_.tensor;
-    const gert::CompileTimeTensorDesc *weightADesc = weightAParaInfo_.desc;
+    const gert::Tensor* weightATensor = weightAParaInfo_.tensor;
+    const gert::CompileTimeTensorDesc* weightADesc = weightAParaInfo_.desc;
     if (weightATensor != nullptr && weightADesc != nullptr) {
         ge::DataType weightADataType = weightADesc->GetDataType();
-        OP_CHECK_IF(weightADataType != ge::DT_FLOAT16,
-                    OP_LOGE_FOR_INVALID_DTYPE("AddLora", "weightA",
-                                              ge::TypeUtils::DataTypeToSerialString(weightADataType).c_str(), "FLOAT16"),
-                    return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            weightADataType != ge::DT_FLOAT16,
+            OP_LOGE_FOR_INVALID_DTYPE("AddLora", "weightA",
+                                      ge::TypeUtils::DataTypeToSerialString(weightADataType).c_str(), "FLOAT16"),
+            return ge::GRAPH_FAILED);
     }
     return ge::GRAPH_SUCCESS;
 }
 
-bool AddLoraTiling::IsCapable()
-{
-    return true;
-}
+bool AddLoraTiling::IsCapable() { return true; }
 
 ge::graphStatus AddLoraTiling::CheckInputTensorShape()
 {
     // Check base input tensors
-    const gert::StorageShape *yShape = yParaInfo_.shape;
+    const gert::StorageShape* yShape = yParaInfo_.shape;
     OP_CHECK_IF(yShape == nullptr, OP_LOGE_WITH_INVALID_INPUT("AddLora", "y"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(yShape->GetStorageShape().GetDimNum() != 2,
                 OP_LOGE_FOR_INVALID_SHAPEDIM("AddLora", "y",
                                              std::to_string(yShape->GetStorageShape().GetDimNum()).c_str(), "2"),
                 return ge::GRAPH_FAILED);
-    
-    const gert::StorageShape *xShape = xParaInfo_.shape;
+
+    const gert::StorageShape* xShape = xParaInfo_.shape;
     OP_CHECK_IF(xShape == nullptr, OP_LOGE_WITH_INVALID_INPUT("AddLora", "x"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(xShape->GetStorageShape().GetDimNum() != 2,
                 OP_LOGE_FOR_INVALID_SHAPEDIM("AddLora", "x",
@@ -158,7 +156,7 @@ ge::graphStatus AddLoraTiling::CheckInputTensorShape()
     H3_ = static_cast<uint32_t>(yShape->GetStorageShape().GetDim(DIM_INDEX_ONE));
     H1_ = static_cast<uint32_t>(xShape->GetStorageShape().GetDim(DIM_INDEX_ONE));
 
-    const gert::StorageShape *weightBShape = weightBParaInfo_.shape;
+    const gert::StorageShape* weightBShape = weightBParaInfo_.shape;
     OP_CHECK_IF(weightBShape == nullptr, OP_LOGE_WITH_INVALID_INPUT("AddLora", "weightB"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(weightBShape->GetStorageShape().GetDimNum() != 4,
                 OP_LOGE_FOR_INVALID_SHAPEDIM("AddLora", "weightB",
@@ -179,7 +177,7 @@ ge::graphStatus AddLoraTiling::CheckInputTensorShape()
                     "Dimension 2 of weightB must be less than or equal to dimension 1 of y."),
                 return ge::GRAPH_FAILED);
 
-    const gert::StorageShape *indicesShape = indicesParaInfo_.shape;
+    const gert::StorageShape* indicesShape = indicesParaInfo_.shape;
     OP_CHECK_IF(indicesShape == nullptr, OP_LOGE_WITH_INVALID_INPUT("AddLora", "indices"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(indicesShape->GetStorageShape().GetDimNum() != 1,
                 OP_LOGE_FOR_INVALID_SHAPEDIM("AddLora", "indices",
@@ -199,29 +197,30 @@ ge::graphStatus AddLoraTiling::CheckInputTensorShape()
 
 ge::graphStatus AddLoraTiling::CheckOptionalInputTensorShape()
 {
-    const gert::StorageShape *xShape = xParaInfo_.shape;
-    const gert::StorageShape *weightBShape = weightBParaInfo_.shape;
-    const gert::Tensor *weightATensor = weightAParaInfo_.tensor;
+    const gert::StorageShape* xShape = xParaInfo_.shape;
+    const gert::StorageShape* weightBShape = weightBParaInfo_.shape;
+    const gert::Tensor* weightATensor = weightAParaInfo_.tensor;
     if (weightATensor != nullptr && weightBShape != nullptr) {
         OP_CHECK_IF(weightATensor->GetStorageShape().GetDim(DIM_INDEX_ZERO) !=
                             weightBShape->GetStorageShape().GetDim(DIM_INDEX_ZERO) ||
                         weightATensor->GetStorageShape().GetDim(DIM_INDEX_ONE) !=
                             weightBShape->GetStorageShape().GetDim(DIM_INDEX_ONE),
                     OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON("AddLora", "weightA,weightB",
-                                                           (Ops::Base::ToString(weightATensor->GetStorageShape()) + "," +
-                                                            Ops::Base::ToString(weightBShape->GetStorageShape()))
+                                                           (Ops::Base::ToString(weightATensor->GetStorageShape()) +
+                                                            "," + Ops::Base::ToString(weightBShape->GetStorageShape()))
                                                                .c_str(),
                                                            "Dimensions 0 and 1 of weightA and weightB must match."),
                     return ge::GRAPH_FAILED);
 
-        OP_CHECK_IF(weightATensor->GetStorageShape().GetDim(DIM_INDEX_TWO) !=
-                        weightBShape->GetStorageShape().GetDim(DIM_INDEX_THREE),
-                    OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON("AddLora", "weightA,weightB",
-                                                           (Ops::Base::ToString(weightATensor->GetStorageShape()) + "," +
-                                                            Ops::Base::ToString(weightBShape->GetStorageShape()))
-                                                               .c_str(),
-                                                           "Dimension 2 of weightA must equal dimension 3 of weightB (R)."),
-                    return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            weightATensor->GetStorageShape().GetDim(DIM_INDEX_TWO) !=
+                weightBShape->GetStorageShape().GetDim(DIM_INDEX_THREE),
+            OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON("AddLora", "weightA,weightB",
+                                                   (Ops::Base::ToString(weightATensor->GetStorageShape()) + "," +
+                                                    Ops::Base::ToString(weightBShape->GetStorageShape()))
+                                                       .c_str(),
+                                                   "Dimension 2 of weightA must equal dimension 3 of weightB (R)."),
+            return ge::GRAPH_FAILED);
         addLoraFlag_ = 1;
     }
 
@@ -245,18 +244,13 @@ ge::graphStatus AddLoraTiling::CheckInputAttrLimit()
     OP_CHECK_IF(attrs_ == nullptr,
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{"AddLora",
-                                              "GetAttrs returned null; check the TilingContext attribute container."})),
+                    (std::vector<const char*>{"AddLora", "Failed to get operator attributes during tiling. "
+                                                         "Check the model construction and operator configuration; "
+                                                         "if the problem persists, contact technical support."})),
                 return ge::GRAPH_FAILED);
 
-    const int64_t *layerIdxPtr = attrs_->GetAttrPointer<int64_t>(LAYER_IDX_ATTR_INDEX);
-    OP_CHECK_IF(
-        layerIdxPtr == nullptr,
-        REPORT_PREDEFINED_ERR_MSG(
-            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{"AddLora", "Registered optional attribute layer_idx is unavailable; check "
-                                                 "context construction and default-attribute materialization."})),
-        return ge::GRAPH_FAILED);
+    const int64_t* layerIdxPtr = attrs_->GetAttrPointer<int64_t>(LAYER_IDX_ATTR_INDEX);
+    OP_CHECK_IF(layerIdxPtr == nullptr, OP_LOGE_WITH_INVALID_INPUT("AddLora", "layer_idx"), return ge::GRAPH_FAILED);
     layerIdx_ = static_cast<uint32_t>(*layerIdxPtr);
     OP_CHECK_IF(
         layerIdx_ >= L_,
@@ -266,14 +260,8 @@ ge::graphStatus AddLoraTiling::CheckInputAttrLimit()
                 .c_str()),
         return ge::GRAPH_FAILED);
 
-    const float *scalePtr = attrs_->GetAttrPointer<float>(SCALE_ATTR_INDEX);
-    OP_CHECK_IF(
-        scalePtr == nullptr,
-        REPORT_PREDEFINED_ERR_MSG(
-            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{"AddLora", "Registered optional attribute scale is unavailable; check context "
-                                                 "construction and default-attribute materialization."})),
-        return ge::GRAPH_FAILED);
+    const float* scalePtr = attrs_->GetAttrPointer<float>(SCALE_ATTR_INDEX);
+    OP_CHECK_IF(scalePtr == nullptr, OP_LOGE_WITH_INVALID_INPUT("AddLora", "scale"), return ge::GRAPH_FAILED);
     scale_ = *scalePtr;
 
     return CheckYSliceAttrs();
@@ -281,14 +269,8 @@ ge::graphStatus AddLoraTiling::CheckInputAttrLimit()
 
 ge::graphStatus AddLoraTiling::CheckYSliceAttrs()
 {
-    const int64_t *yOffsetPtr = attrs_->GetAttrPointer<int64_t>(Y_OFFSET_ATTR_INDEX);
-    OP_CHECK_IF(
-        yOffsetPtr == nullptr,
-        REPORT_PREDEFINED_ERR_MSG(
-            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{"AddLora", "Registered optional attribute y_offset is unavailable; check context "
-                                                 "construction and default-attribute materialization."})),
-        return ge::GRAPH_FAILED);
+    const int64_t* yOffsetPtr = attrs_->GetAttrPointer<int64_t>(Y_OFFSET_ATTR_INDEX);
+    OP_CHECK_IF(yOffsetPtr == nullptr, OP_LOGE_WITH_INVALID_INPUT("AddLora", "y_offset"), return ge::GRAPH_FAILED);
     int64_t yOffsetValue = *yOffsetPtr;
     OP_CHECK_IF(yOffsetValue < 0,
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("AddLora", "y_offset", std::to_string(yOffsetValue).c_str(),
@@ -302,25 +284,20 @@ ge::graphStatus AddLoraTiling::CheckYSliceAttrs()
             (std::string("y_offset must be less than y dimension 1, which is ") + std::to_string(H3_) + ".").c_str()),
         return ge::GRAPH_FAILED);
 
-    const int64_t *ySliceSizePtr = attrs_->GetAttrPointer<int64_t>(Y_SLICE_SIZE_ATTR_INDEX);
-    OP_CHECK_IF(
-        ySliceSizePtr == nullptr,
-        REPORT_PREDEFINED_ERR_MSG(
-            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{"AddLora", "Registered optional attribute y_slice_size is unavailable; check "
-                                                 "context construction and default-attribute materialization."})),
-        return ge::GRAPH_FAILED);
+    const int64_t* ySliceSizePtr = attrs_->GetAttrPointer<int64_t>(Y_SLICE_SIZE_ATTR_INDEX);
+    OP_CHECK_IF(ySliceSizePtr == nullptr, OP_LOGE_WITH_INVALID_INPUT("AddLora", "y_slice_size"),
+                return ge::GRAPH_FAILED);
     int64_t ySliceSizeValue = *ySliceSizePtr;
     if (ySliceSizeValue == Y_SLICE_SIZE_DEFAULT) {
         ySliceSize_ = H2_;
     } else {
-        OP_CHECK_IF(
-            ySliceSizeValue < 0,
-            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("AddLora", "y_slice_size", std::to_string(ySliceSizeValue).c_str(),
-                                                  (std::string("y_slice_size must be non-negative or the default value ") +
-                                                   std::to_string(Y_SLICE_SIZE_DEFAULT) + ".")
-                                                      .c_str()),
-            return ge::GRAPH_FAILED);
+        OP_CHECK_IF(ySliceSizeValue < 0,
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        "AddLora", "y_slice_size", std::to_string(ySliceSizeValue).c_str(),
+                        (std::string("y_slice_size must be non-negative or the default value ") +
+                         std::to_string(Y_SLICE_SIZE_DEFAULT) + ".")
+                            .c_str()),
+                    return ge::GRAPH_FAILED);
         ySliceSize_ = static_cast<uint32_t>(ySliceSizeValue);
     }
     OP_CHECK_IF(
@@ -361,7 +338,7 @@ ge::graphStatus AddLoraTiling::CheckInputLimits()
                 OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON("AddLora", "weightB", std::to_string(L_).c_str(),
                                                           "Dimension 1 (layer count) must not exceed 32."),
                 return ge::GRAPH_FAILED);
-    
+
     OP_CHECK_IF(H1_ > MAX_HIDDEN_SIZE,
                 OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON("AddLora", "x", std::to_string(H1_).c_str(),
                                                           "Dimension 1 (H1) must not exceed 131072."),
@@ -393,14 +370,12 @@ ge::graphStatus AddLoraTiling::CheckInputLimits()
 
 ge::graphStatus AddLoraTiling::DoOpTiling()
 {
-    if ((CheckInputDataType() != ge::GRAPH_SUCCESS) ||
-        (CheckInputTensorShape() != ge::GRAPH_SUCCESS) ||
-        (CheckOptionalInputTensorShape() != ge::GRAPH_SUCCESS) ||
-        (CheckInputAttrLimit() != ge::GRAPH_SUCCESS) ||
+    if ((CheckInputDataType() != ge::GRAPH_SUCCESS) || (CheckInputTensorShape() != ge::GRAPH_SUCCESS) ||
+        (CheckOptionalInputTensorShape() != ge::GRAPH_SUCCESS) || (CheckInputAttrLimit() != ge::GRAPH_SUCCESS) ||
         (CheckInputLimits() != ge::GRAPH_SUCCESS)) {
         return ge::GRAPH_FAILED;
     }
-    
+
     uint32_t maxCore = static_cast<uint32_t>(coreNum_) * VECTORDOUBLE;
     if (isAscend310P_) {
         maxCore = static_cast<uint32_t>(coreNum_);
@@ -459,16 +434,19 @@ ge::graphStatus AddLoraTiling::GetWorkspaceSize()
     OP_CHECK_IF(workspaces == nullptr,
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{"AddLora", "Tiling framework object workspaces is unavailable; check "
-                                                         "context construction and platform metadata."})),
+                    (std::vector<const char*>{"AddLora", "Failed to get workspace during tiling. "
+                                                         "Check the CANN installation and operator registration; "
+                                                         "if the problem persists, contact technical support."})),
                 return ge::GRAPH_FAILED);
     size_t sysWorkspaceSize = WORKSIZE;
     /* usrWorkspaceSize = workspace for other gm */
-    size_t usrWorkspaceSize =
-        tilingData_.get_batch() * tilingData_.get_H1() * sizeof(uint16_t) +
-        Ops::Base::CeilDiv(tilingData_.get_batch(), CUBESIZE) * CUBESIZE * tilingData_.get_R() * sizeof(uint16_t) +
-        Ops::Base::CeilDiv(tilingData_.get_batch(), CUBESIZE) * CUBESIZE * tilingData_.get_H2() * sizeof(uint16_t) +
-        Ops::Base::CeilDiv(tilingData_.get_batch(), CUBESIZE) * CUBESIZE * sizeof(uint32_t) * 3 + 1024 * 1024;
+    size_t usrWorkspaceSize = tilingData_.get_batch() * tilingData_.get_H1() * sizeof(uint16_t) +
+                              Ops::Base::CeilDiv(tilingData_.get_batch(), CUBESIZE) * CUBESIZE * tilingData_.get_R() *
+                                  sizeof(uint16_t) +
+                              Ops::Base::CeilDiv(tilingData_.get_batch(), CUBESIZE) * CUBESIZE * tilingData_.get_H2() *
+                                  sizeof(uint16_t) +
+                              Ops::Base::CeilDiv(tilingData_.get_batch(), CUBESIZE) * CUBESIZE * sizeof(uint32_t) * 3 +
+                              1024 * 1024;
     workspaces[0] = sysWorkspaceSize + usrWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
@@ -479,12 +457,12 @@ ge::graphStatus AddLoraTiling::PostTiling()
     OP_CHECK_IF(tilingData_.GetDataSize() % sizeof(uint64_t) != 0,
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{
-                        "AddLora", (std::string("Serialized tiling data bytes must be aligned to 8; actual=") +
-                                    std::to_string(tilingData_.GetDataSize()) + "; check the tiling data definition.")
-                                       .c_str()})),
+                    (std::vector<const char*>{"AddLora", (std::string("Internal tiling data alignment error (size=") +
+                                                          std::to_string(tilingData_.GetDataSize()) +
+                                                          "). This is an internal error; contact technical support.")
+                                                             .c_str()})),
                 return ge::GRAPH_FAILED);
-    
+
     tilingData_.SaveToBuffer(context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());
     auto numBlocks = tilingData_.get_usedCoreNum();
     context_->SetBlockDim(numBlocks);
