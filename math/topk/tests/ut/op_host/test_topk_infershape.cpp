@@ -37,6 +37,13 @@ static std::vector<gert::InfershapeContextPara::OpAttr> MakeTopKAttrs(int64_t di
             gert::InfershapeContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(dim))};
 }
 
+// dim 为可选属性，仅传入 sorted(0)、largest(1)，模拟未携带 dim
+static std::vector<gert::InfershapeContextPara::OpAttr> MakeTopKAttrsWithoutDim()
+{
+    return {gert::InfershapeContextPara::OpAttr("sorted", Ops::Math::AnyValue::CreateFrom<bool>(true)),
+            gert::InfershapeContextPara::OpAttr("largest", Ops::Math::AnyValue::CreateFrom<bool>(true))};
+}
+
 static void ExecuteTopKShapeCase(const std::initializer_list<int64_t>& xShape, int32_t k, int64_t dim,
                                  ge::graphStatus expect, const std::vector<std::vector<int64_t>>& expectOutputShape)
 {
@@ -142,6 +149,71 @@ TEST_F(TopKInfershape, topk_k_data_null_dim0_degrades_to_unknown)
                                                       MakeTopKAttrs(0));
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, {{-1, 6}, {-1, 6}});
 }
+
+// 输入 x 为未知 rank（[-2]）→ 两个输出保持未知 rank，不再按 k 推导
+TEST_F(TopKInfershape, topk_infer_shape_unknown_rank)
+{
+    ExecuteTopKShapeCase({-2}, 1, -1, ge::GRAPH_SUCCESS, {{-2}, {-2}});
+}
+
+// 未知 rank 下 rank 无意义，dim 越界不再误报失败
+TEST_F(TopKInfershape, topk_infer_shape_unknown_rank_dim_out_of_range_ignored)
+{
+    ExecuteTopKShapeCase({-2}, 1, 5, ge::GRAPH_SUCCESS, {{-2}, {-2}});
+}
+
+// 未知 rank + 编译态 k 非常量（数据不可读）→ 输出同样保持未知 rank
+TEST_F(TopKInfershape, topk_k_data_null_unknown_rank)
+{
+    gert::InfershapeContextPara infershapeContextPara("TopK",
+                                                      {
+                                                          {{{-2}, {-2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, nullptr},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      },
+                                                      MakeTopKAttrs(-1));
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, {{-2}, {-2}});
+}
+
+// 未携带 dim 属性（默认 -1）→ 沿最后一维推导
+TEST_F(TopKInfershape, topk_infer_shape_dim_attr_absent_default_last_axis)
+{
+    int32_t k = 2;
+    gert::InfershapeContextPara infershapeContextPara("TopK",
+                                                      {
+                                                          {{{4, 6}, {4, 6}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &k},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      },
+                                                      MakeTopKAttrsWithoutDim());
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, {{4, 2}, {4, 2}});
+}
+
+// 输入 x 的 shape 指针为空 → 失败
+TEST_F(TopKInfershape, topk_infer_shape_x_shape_null_fail)
+{
+    int32_t k = 2;
+    gert::InfershapeContextPara infershapeContextPara("TopK",
+                                                      {
+                                                          {{{4, 6}, {4, 6}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &k},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      },
+                                                      MakeTopKAttrs(-1), {}, {}, {0});
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
+}
+
+// 输入 x 为标量（rank 为 0）→ 失败
+TEST_F(TopKInfershape, topk_infer_shape_scalar_x_fail) { ExecuteTopKShapeCase({}, 1, -1, ge::GRAPH_FAILED, {}); }
 
 TEST_F(TopKInfershape, topk_infer_datatype)
 {
