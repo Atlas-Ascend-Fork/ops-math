@@ -90,6 +90,22 @@ static bool CheckDtypeValid(const aclScalar* self, const aclTensor* other)
     return true;
 }
 
+static bool IsWideIntegralType(op::DataType dtype)
+{
+    return dtype == op::DataType::DT_INT32 || dtype == op::DataType::DT_UINT32 || dtype == op::DataType::DT_INT64 ||
+           dtype == op::DataType::DT_UINT64;
+}
+
+static bool NeedPromoteToFloat32(op::DataType selfDtype, op::DataType otherDtype, op::DataType outDtype)
+{
+    if (!IsRegBase()) {
+        return false;
+    }
+    const bool hasIntegral = IsIntegralType(selfDtype, false) || IsIntegralType(otherDtype, false);
+    const bool hasWideIntegral = IsWideIntegralType(selfDtype) || IsWideIntegralType(otherDtype);
+    return hasWideIntegral || (hasIntegral && outDtype == op::DataType::DT_FLOAT);
+}
+
 static bool CheckPromoteType(const aclScalar* self, const aclTensor* other, const aclTensor* out,
                              op::DataType& promoteType)
 {
@@ -98,6 +114,9 @@ static bool CheckPromoteType(const aclScalar* self, const aclTensor* other, cons
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dtype %s and other dtype %s can not promote dtype.",
                      op::ToString(self->GetDataType()).GetString(), op::ToString(other->GetDataType()).GetString()),
              return false);
+    if (NeedPromoteToFloat32(self->GetDataType(), other->GetDataType(), out->GetDataType())) {
+        promoteType = op::DataType::DT_FLOAT;
+    }
     promoteType = IsFloatingType(promoteType) ? promoteType : op::DataType::DT_FLOAT;
     promoteType = (promoteType == op::DataType::DT_DOUBLE) ? op::DataType::DT_FLOAT : promoteType;
     // 检查推导后的数据类型能否转换为输出的数据类型

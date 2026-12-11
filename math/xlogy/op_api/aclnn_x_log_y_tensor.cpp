@@ -71,10 +71,31 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other)
     return true;
 }
 
-static bool CheckPromoteType(const aclTensor* self, const aclTensor* other, op::DataType& promoteType)
+static bool IsWideIntegralType(op::DataType dtype)
+{
+    return dtype == op::DataType::DT_INT32 || dtype == op::DataType::DT_UINT32 || dtype == op::DataType::DT_INT64 ||
+           dtype == op::DataType::DT_UINT64;
+}
+
+static bool NeedPromoteToFloat32(op::DataType selfDtype, op::DataType otherDtype, op::DataType outDtype)
+{
+    if (!IsRegBase()) {
+        return false;
+    }
+    const bool hasIntegral = IsIntegralType(selfDtype, false) || IsIntegralType(otherDtype, false);
+    const bool hasWideIntegral = IsWideIntegralType(selfDtype) || IsWideIntegralType(otherDtype);
+    return hasWideIntegral || (hasIntegral && outDtype == op::DataType::DT_FLOAT);
+}
+
+static bool CheckPromoteType(const aclTensor* self, const aclTensor* other, const aclTensor* out,
+                             op::DataType& promoteType)
 {
     promoteType = op::PromoteType(self->GetDataType(), other->GetDataType());
     promoteType = (IsIntegralType(promoteType, true)) ? op::DataType::DT_FLOAT : promoteType;
+    if (promoteType != DataType::DT_UNDEFINED &&
+        NeedPromoteToFloat32(self->GetDataType(), other->GetDataType(), out->GetDataType())) {
+        promoteType = op::DataType::DT_FLOAT;
+    }
     // 检查self和other能否做数据类型推导
     if (promoteType == DataType::DT_UNDEFINED) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "self dtype %s and other dtype %s can not promote dtype.",
@@ -106,7 +127,7 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclTensor* other, co
     CHECK_RET(CheckDtypeValid(self, other), ACLNN_ERR_PARAM_INVALID);
 
     // 3. 检查self和other能否做数据类型推导以及推导的数据类型能否转换为输出数据类型
-    CHECK_RET(CheckPromoteType(self, other, promoteType), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckPromoteType(self, other, out, promoteType), ACLNN_ERR_PARAM_INVALID);
 
     // 4. 检查双输入是否能broadcast
     CHECK_RET(CheckShape(self, other, out), ACLNN_ERR_PARAM_INVALID);
