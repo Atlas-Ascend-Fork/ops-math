@@ -15,6 +15,7 @@
 #include "xlogy_tiling_arch35.h"
 #include "../../op_kernel/arch35/xlogy_struct.h"
 #include <algorithm>
+#include <limits>
 #include <sstream>
 #include <graph/utils/type_utils.h>
 #include "register/op_impl_registry.h"
@@ -78,6 +79,26 @@ bool PadAndSqueeze(const std::vector<std::vector<int64_t>>& input_shapes,
             max_dim = std::max(max_dim, padded_out[i][d]);
         }
         if (!all_one) {
+            // Adjacent contiguous dimensions can share one DMA dimension when
+            // every input and output has the same broadcast state on both axes.
+            bool merge = !maximum_bro_shape.empty() && max_dim > 0 && maximum_bro_shape.back() > 0 &&
+                         maximum_bro_shape.back() <= std::numeric_limits<int64_t>::max() / max_dim;
+            for (int64_t i = 0; i < num_inputs && merge; ++i) {
+                merge = (normal_input_shapes[i].back() == 1) == (padded_in[i][d] == 1);
+            }
+            for (int64_t i = 0; i < num_outputs && merge; ++i) {
+                merge = (normal_output_shapes[i].back() == 1) == (padded_out[i][d] == 1);
+            }
+            if (merge) {
+                maximum_bro_shape.back() *= max_dim;
+                for (int64_t i = 0; i < num_inputs; ++i) {
+                    normal_input_shapes[i].back() *= padded_in[i][d];
+                }
+                for (int64_t i = 0; i < num_outputs; ++i) {
+                    normal_output_shapes[i].back() *= padded_out[i][d];
+                }
+                continue;
+            }
             maximum_bro_shape.push_back(max_dim);
             for (int64_t i = 0; i < num_inputs; i++)
                 normal_input_shapes[i].push_back(padded_in[i][d]);
@@ -206,12 +227,14 @@ ge::graphStatus XlogyTiling::GetShapeInfo()
     auto compileInfo = reinterpret_cast<const XlogyCompileInfo*>(ctx_->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(ctx_, compileInfo);
 
+    int64_t raw_rank = 0;
     // 读输入 shape
     for (size_t i = 0; i < ctx_->GetComputeNodeInfo()->GetInputsNum(); ++i) {
         auto shape = ctx_->GetInputShape(i);
         OP_CHECK_NULL_WITH_CONTEXT(ctx_, shape);
         std::vector<int64_t> dims;
         gert::Shape s = shape->GetStorageShape();
+        raw_rank = std::max(raw_rank, static_cast<int64_t>(s.GetDimNum()));
         for (size_t d = 0; d < s.GetDimNum(); ++d)
             dims.push_back(s.GetDim(d));
         raw_input_shapes_.push_back(dims);
@@ -223,6 +246,7 @@ ge::graphStatus XlogyTiling::GetShapeInfo()
         OP_CHECK_NULL_WITH_CONTEXT(ctx_, shape);
         std::vector<int64_t> dims;
         gert::Shape s = shape->GetStorageShape();
+        raw_rank = std::max(raw_rank, static_cast<int64_t>(s.GetDimNum()));
         for (size_t d = 0; d < s.GetDimNum(); ++d)
             dims.push_back(s.GetDim(d));
         raw_output_shapes_.push_back(dims);
@@ -254,13 +278,15 @@ ge::graphStatus XlogyTiling::GetShapeInfo()
         return GRAPH_FAILED;
     }
 
-    PadAndSqueeze(raw_input_shapes_, raw_output_shapes_, max_bro_shape_, normal_input_shapes_, normal_output_shapes_);
-    rank_ = (int64_t)max_bro_shape_.size();
-    if (rank_ > kMaxRank) {
-        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(ctx_->GetNodeName(), "x1/x2", std::to_string(rank_).c_str(),
+    // Validate the original rank before squeezing or merging dimensions.
+    if (raw_rank > kMaxRank) {
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(ctx_->GetNodeName(), "x1/x2", std::to_string(raw_rank).c_str(),
                                                  "input rank must be within [0, 8]");
         return ge::GRAPH_FAILED;
     }
+
+    PadAndSqueeze(raw_input_shapes_, raw_output_shapes_, max_bro_shape_, normal_input_shapes_, normal_output_shapes_);
+    rank_ = (int64_t)max_bro_shape_.size();
 
     OP_LOGI(ctx_->GetNodeName(), "Xlogy GetShapeInfo done rank %ld phys_nodes %ld ub %lu core %lu", rank_, phys_nodes_,
             compileInfo->ubSize, compileInfo->coreNum);
