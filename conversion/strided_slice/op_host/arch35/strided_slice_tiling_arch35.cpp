@@ -143,7 +143,19 @@ void StrideSliceTiling::CalInputOutputSize()
         inputProd *= inputShape.GetDim(i);
         inputShapeProd_[i] = inputProd;
     }
-    if (outputShapeProd_[0] > MAX_UINT32_NUM || inputShapeProd_[0] > MAX_UINT32_NUM) {
+    // 32 位 SIMT 模板用 uint32 快速除法反解下标，内部 dividend + __umulhi(dividend, magic)
+    // 在 dividend >= 2^(32-shift)*divisor 时会因 uint32 回绕算错（对所有除数的最小安全上限约为 2^31），
+    // 因此 output 总量不能超过 INT32_MAX。
+    // 输入侧 inputIndex 为 uint32，总量可到 UINT32_MAX；但 begin/strides 按 int32 传递，
+    // 任一输入维超过 INT32_MAX 时会被截断，需走 64 位 big-shape/NDDMA 路径。
+    bool isInputIndexUnsafe = inputShapeProd_[0] > MAX_UINT32_NUM;
+    for (int64_t i = 0; i < shapeSize; ++i) {
+        if (inputShape.GetDim(i) > INT32_MAX) {
+            isInputIndexUnsafe = true;
+            break;
+        }
+    }
+    if (outputShapeProd_[0] > INT32_MAX || isInputIndexUnsafe) {
         isShapeExceedUint32_ = true;
     }
     if (outputShapeProd_[0] <= SIMT_MIN_OUTPUT_SIZE) {
