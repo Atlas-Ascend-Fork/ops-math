@@ -12,7 +12,7 @@
 source get_threadnum_with_op.sh
 
 main() {
-  echo "[INFO]excute file: $0"
+  echo "[INFO]execute file: $0"
   if test $# -lt 3; then
     echo "[ERROR]input error"
     echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {opc_info_csv}(optional)"
@@ -35,8 +35,7 @@ main() {
 
   bash build_binary_single_op_gen_task.sh $op_type $soc_version $output_path $task_path $enable_mssanitizer $enable_debug $enable_oom
 
-  get_thread_num
-  thread_num=$?
+  thread_num=$(get_thread_num)
 
   bash build_binary_single_op_exe_task.sh $task_path $thread_num $output_path
 }

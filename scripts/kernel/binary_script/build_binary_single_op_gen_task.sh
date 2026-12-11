@@ -205,8 +205,7 @@ main() {
   opc_soc_version=$(trans_soc ${soc_version})
 
   # 所有算子的kernel  onebyone 进行编译
-  get_thread_num_with_json_config ${binary_config_file}
-  local thread_num=$?
+  local thread_num=$(get_thread_num_with_json_config "${binary_config_file}")
   echo "[INFO] op:${op_type} thread_num = ${thread_num}"
 
   for impl_mode in ${impl_list_array[@]}; do

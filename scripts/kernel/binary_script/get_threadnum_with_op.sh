@@ -13,21 +13,24 @@ function get_thread_num() {
   local _thread_num=1
   _thread_num=$(cat /proc/cpuinfo | grep "processor" | wc -l)
   if [ "${_thread_num}" == "" ]; then
-     return 1
+     echo 1
+     return
   fi
-  return ${_thread_num}
+  echo "${_thread_num}"
 }
 
 function get_thread_num_with_json_config() {
   local _thread_num=1
-  local _binary_config_full_path=$1
+  local _binary_config_full_path="$1"
   local _core_num=$(cat /proc/cpuinfo | grep "processor" | wc -l)
-  _thread_num=$(cat ${_binary_config_full_path} | grep bin_filename | wc -l)
+  _thread_num=$(cat "${_binary_config_full_path}" | grep bin_filename | wc -l)
   if [ "${_thread_num}" == "" ]; then
-     return 1
+     echo 1
+     return
   fi
-  if [ ${_thread_num} -gt ${_core_num} ]; then
-     return ${_core_num}
+  if [ "${_thread_num}" -gt "${_core_num}" ]; then
+     echo "${_core_num}"
+     return
   fi
-  return ${_thread_num}
+  echo "${_thread_num}"
 }
