@@ -36,13 +36,10 @@ static ge::graphStatus InferShape4AddLora(gert::InferShapeContext* context)
 
     // get output shapes
     gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    OP_CHECK_IF(yShape == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1014", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{(context->GetNodeName() == nullptr ? "AddLora" : context->GetNodeName()),
-                                              "Output shape y_out is unavailable; check InferShape context "
-                                              "construction and operator registration."})),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        yShape == nullptr,
+        OP_LOGE_WITH_INVALID_INPUT((context->GetNodeName() == nullptr ? "AddLora" : context->GetNodeName()), "y_out"),
+        return ge::GRAPH_FAILED);
 
     yShape->SetDimNum(DIM_TWO);
     for (size_t i = 0; i < DIM_TWO; i++) {
