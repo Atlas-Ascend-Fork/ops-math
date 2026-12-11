@@ -47,7 +47,7 @@ $$z = \zeta(x, q) = \sum_{n=0}^{\infty} \frac{1}{(q+n)^x}$$
     <tr>
     <td>q</td>
     <td>输入</td>
-    <td>输入张量，Hurwitz zeta函数的偏移参数，必须与x具有相同的数据类型。</td>
+    <td>输入张量，Hurwitz zeta函数的偏移参数，数据类型和数据大小均须与x一致，不支持广播。</td>
     <td>FLOAT、DOUBLE</td>
     <td>ND</td>
     </tr>
@@ -59,11 +59,6 @@ $$z = \zeta(x, q) = \sum_{n=0}^{\infty} \frac{1}{(q+n)^x}$$
     <td>ND</td>
     </tr>
 </tbody></table>
-
-## 约束说明
-
-- 输入x和q的数据类型必须一致。
-- 输入x和q的数据大小必须一致（不支持broadcast）。
 
 ## 调用说明
 
