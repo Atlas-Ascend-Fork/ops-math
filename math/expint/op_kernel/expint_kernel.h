@@ -138,22 +138,205 @@ static constexpr float B7[10] = {
     -1.086076102793126632978E-9f,
 };
 
+// Region IDs follow the original Cephes intervals. REGION_MIXED evaluates all
+// intervals for tiles crossing boundaries; IDs >= REGION_TWO_TO_FOUR need exp(x)/x.
+constexpr uint32_t REGION_NON_POSITIVE = 0U;
+constexpr uint32_t REGION_ZERO_TO_TWO = 1U;
+constexpr uint32_t REGION_TWO_TO_FOUR = 2U;
+constexpr uint32_t REGION_FOUR_TO_EIGHT = 3U;
+constexpr uint32_t REGION_EIGHT_TO_SIXTEEN = 4U;
+constexpr uint32_t REGION_SIXTEEN_TO_THIRTY_TWO = 5U;
+constexpr uint32_t REGION_THIRTY_TWO_TO_SIXTY_FOUR = 6U;
+constexpr uint32_t REGION_AT_LEAST_SIXTY_FOUR = 7U;
+constexpr uint32_t REGION_MIXED = 8U;
+
+// Keep the existing 256-byte vector step and 32-byte-aligned statistic stores.
+constexpr uint32_t EXPINT_VECTOR_ELEMENTS = 64U; // 256 bytes / sizeof(float).
+constexpr uint32_t TILE_MIN_STAT_OFFSET = 0;
+constexpr uint32_t TILE_MAX_STAT_OFFSET = 8; // 32 bytes / sizeof(uint32_t).
+// Retain the measured crossover: smaller tiles skip the min/max classifier.
+constexpr int64_t TILE_CLASSIFY_MIN_ELEMENTS = 256;
+
+// Ordered IEEE-754 keys: invert negative bits, flip the sign bit for positives.
+// This avoids flushing subnormal values while classifying a tile on the host pipe.
+constexpr uint32_t FP32_SIGN_BIT = 0x80000000U;
+constexpr uint32_t ORDERED_POSITIVE_ZERO = FP32_SIGN_BIT;
+constexpr uint32_t ORDERED_NEGATIVE_ZERO = ORDERED_POSITIVE_ZERO - 1U;
+constexpr uint32_t ORDERED_TWO = 0xc0000000U;        // float32(2): 0x40000000, with sign bit flipped.
+constexpr uint32_t FP32_EXPONENT_STEP = 0x00800000U; // One exponent step doubles a positive power of two.
+constexpr uint32_t ORDERED_SIXTY_FOUR = ORDERED_TWO +
+                                        (REGION_AT_LEAST_SIXTY_FOUR - REGION_TWO_TO_FOUR) * FP32_EXPONENT_STEP;
+constexpr uint32_t ORDERED_KEY_MAX = 0xffffffffU;
+
+constexpr float ONE = 1.0f;                // multiplicative identity / reciprocal numerator
+constexpr float ZERO = 0.0f;               // additive identity / zero boundary
+constexpr float INTERVAL_BOUND_2 = 2.0f;   // Interval 1/2 boundary
+constexpr float INTERVAL_BOUND_4 = 4.0f;   // Interval 2/3 boundary
+constexpr float INTERVAL_BOUND_8 = 8.0f;   // Interval 3/4 boundary
+constexpr float INTERVAL_BOUND_16 = 16.0f; // Interval 4/5 boundary
+constexpr float INTERVAL_BOUND_32 = 32.0f; // Interval 5/6 boundary
+constexpr float INTERVAL_BOUND_64 = 64.0f; // Interval 6/7 boundary
+
+// Keep the original Cephes coefficients and multiply/add order in registers.
+template <size_t N>
+__simd_callee__ inline void ExpintRegHorner(AscendC::Reg::RegTensor<float>& result, AscendC::Reg::RegTensor<float>& x,
+                                            const float (&coeffs)[N], AscendC::Reg::MaskReg mask)
+{
+    AscendC::Reg::RegTensor<float> temp;
+    AscendC::Reg::Duplicate(result, coeffs[0]);
+#pragma unroll
+    for (size_t i = 1; i < N; ++i) {
+        AscendC::Reg::Mul(temp, result, x, mask);
+        AscendC::Reg::Adds(result, temp, coeffs[i], mask);
+    }
+}
+
+// Classify an entire UB tile before evaluating rational intervals. NaN propagation
+// falls back to the mixed path; ignored NaNs still retain their initialized NaN output.
+// IEEE-754 ordered integer keys preserve subnormal signs and avoid FTZ classification errors.
+__simd_vf__ inline void ClassifyExpintTileVF(__ubuf__ float* input, __ubuf__ uint32_t* stats, uint32_t count)
+{
+    using namespace AscendC;
+    using namespace AscendC::Reg;
+    RegTensor<uint32_t> low, high, bits, ordered, negativeKey, positiveKey, loInput, hiInput;
+    RegTensor<uint32_t> ones, zeros, signBit, loValue, hiValue;
+    MaskReg all = CreateMask<uint32_t, MaskPattern::ALL>();
+    MaskReg first = CreateMask<uint32_t, MaskPattern::VL1>();
+    Duplicate(ones, ORDERED_KEY_MAX);
+    Duplicate(zeros, 0U);
+    Duplicate(signBit, FP32_SIGN_BIT);
+    Duplicate(low, ORDERED_KEY_MAX);
+    Duplicate(high, 0U);
+    uint32_t remaining = count;
+    for (uint32_t offset = 0; offset < count; offset += EXPINT_VECTOR_ELEMENTS) {
+        MaskReg mask = UpdateMask<uint32_t>(remaining);
+        MaskReg negative;
+        LoadAlign(bits, reinterpret_cast<__ubuf__ uint32_t*>(input + offset));
+        Compares<uint32_t, CMPMODE::GE>(negative, bits, FP32_SIGN_BIT, all);
+        Xor(negativeKey, bits, ones, all);
+        Xor(positiveKey, bits, signBit, all);
+        Select(ordered, negativeKey, positiveKey, negative);
+        Select(loInput, ordered, ones, mask);
+        Select(hiInput, ordered, zeros, mask);
+        Min(low, low, loInput, all);
+        Max(high, high, hiInput, all);
+    }
+    Reduce<ReduceType::MIN>(loValue, low, all);
+    Reduce<ReduceType::MAX>(hiValue, high, all);
+    StoreAlign(stats + TILE_MIN_STAT_OFFSET, loValue, first);
+    StoreAlign(stats + TILE_MAX_STAT_OFFSET, hiValue, first);
+}
+
+__simd_vf__ inline void FusedExpintVF(__ubuf__ float* input, __ubuf__ float* output, uint32_t count,
+                                      uint32_t regionMode)
+{
+    using namespace AscendC;
+    using namespace AscendC::Reg;
+    RegTensor<float> x, one, reciprocal, exponential, expOverX, p, q, ratio, temp, value, result, logarithm;
+    MaskReg mask, region;
+    Duplicate(one, ONE);
+    uint32_t remaining = count;
+    for (uint32_t offset = 0; offset < count; offset += EXPINT_VECTOR_ELEMENTS) {
+        mask = UpdateMask<float>(remaining);
+        LoadAlign(x, input + offset);
+        Duplicate(result, __builtin_nanf(""));
+        if (regionMode >= REGION_TWO_TO_FOUR) {
+            Div(reciprocal, one, x, mask);
+            Exp(exponential, x, mask);
+            Div(expOverX, exponential, x, mask);
+        }
+        if (regionMode == REGION_MIXED || regionMode == REGION_AT_LEAST_SIXTY_FOUR) {
+            Compares<float, CMPMODE::GE>(region, x, INTERVAL_BOUND_64, mask);
+            ExpintRegHorner(p, reciprocal, A7, region);
+            ExpintRegHorner(q, reciprocal, B7, region);
+            Div(ratio, p, q, region);
+            Mul(temp, reciprocal, ratio, region);
+            Adds(temp, temp, ONE, region);
+            Mul(value, expOverX, temp, region);
+            Select(result, value, result, region);
+        }
+        if (regionMode == REGION_MIXED || regionMode == REGION_THIRTY_TWO_TO_SIXTY_FOUR) {
+            Compares<float, CMPMODE::GE>(region, x, INTERVAL_BOUND_32, mask);
+            Compares<float, CMPMODE::LT>(region, x, INTERVAL_BOUND_64, region);
+            ExpintRegHorner(p, reciprocal, A6, region);
+            ExpintRegHorner(q, reciprocal, B6, region);
+            Div(ratio, p, q, region);
+            Mul(temp, reciprocal, ratio, region);
+            Adds(temp, temp, ONE, region);
+            Mul(value, expOverX, temp, region);
+            Select(result, value, result, region);
+        }
+        if (regionMode == REGION_MIXED || regionMode == REGION_SIXTEEN_TO_THIRTY_TWO) {
+            Compares<float, CMPMODE::GE>(region, x, INTERVAL_BOUND_16, mask);
+            Compares<float, CMPMODE::LT>(region, x, INTERVAL_BOUND_32, region);
+            ExpintRegHorner(p, reciprocal, A5, region);
+            ExpintRegHorner(q, reciprocal, B5, region);
+            Div(ratio, p, q, region);
+            Mul(temp, reciprocal, ratio, region);
+            Adds(temp, temp, ONE, region);
+            Mul(value, expOverX, temp, region);
+            Select(result, value, result, region);
+        }
+        if (regionMode == REGION_MIXED || regionMode == REGION_EIGHT_TO_SIXTEEN) {
+            Compares<float, CMPMODE::GE>(region, x, INTERVAL_BOUND_8, mask);
+            Compares<float, CMPMODE::LT>(region, x, INTERVAL_BOUND_16, region);
+            ExpintRegHorner(p, reciprocal, A4, region);
+            ExpintRegHorner(q, reciprocal, B4, region);
+            Div(ratio, p, q, region);
+            Mul(temp, reciprocal, ratio, region);
+            Adds(temp, temp, ONE, region);
+            Mul(value, expOverX, temp, region);
+            Select(result, value, result, region);
+        }
+        if (regionMode == REGION_MIXED || regionMode == REGION_FOUR_TO_EIGHT) {
+            Compares<float, CMPMODE::GE>(region, x, INTERVAL_BOUND_4, mask);
+            Compares<float, CMPMODE::LT>(region, x, INTERVAL_BOUND_8, region);
+            ExpintRegHorner(p, reciprocal, A3, region);
+            ExpintRegHorner(q, reciprocal, B3, region);
+            Div(ratio, p, q, region);
+            Mul(temp, reciprocal, ratio, region);
+            Adds(temp, temp, ONE, region);
+            Mul(value, expOverX, temp, region);
+            Select(result, value, result, region);
+        }
+        if (regionMode == REGION_MIXED || regionMode == REGION_TWO_TO_FOUR) {
+            Compares<float, CMPMODE::GE>(region, x, INTERVAL_BOUND_2, mask);
+            Compares<float, CMPMODE::LT>(region, x, INTERVAL_BOUND_4, region);
+            ExpintRegHorner(p, reciprocal, A2, region);
+            ExpintRegHorner(q, reciprocal, B2, region);
+            Div(ratio, p, q, region);
+            Mul(temp, reciprocal, ratio, region);
+            Adds(temp, temp, ONE, region);
+            Mul(value, expOverX, temp, region);
+            Select(result, value, result, region);
+        }
+        if (regionMode == REGION_MIXED || regionMode == REGION_ZERO_TO_TWO) {
+            Compares<float, CMPMODE::GT>(region, x, ZERO, mask);
+            Compares<float, CMPMODE::LT>(region, x, INTERVAL_BOUND_2, region);
+            ExpintRegHorner(p, x, A1, region);
+            ExpintRegHorner(q, x, B1, region);
+            Div(ratio, p, q, region);
+            Mul(temp, ratio, x, region);
+            Adds(temp, temp, EULER_GAMMA, region);
+            Ln(logarithm, x, region);
+            Add(value, temp, logarithm, region);
+            Select(result, value, result, region);
+        }
+        Compares<float, CMPMODE::EQ>(region, x, ZERO, mask);
+        Duplicate(value, -__builtin_inff());
+        Select(result, value, result, region);
+        StoreAlign(output + offset, result, mask);
+    }
+}
+
 template <typename T>
 class ExpintKernel {
     static constexpr int BUFFER_NUM = 2;
     static constexpr bool NEED_CAST = !std::is_same_v<T, float>;
-    static constexpr int64_t CMP_ALIGN = 64;          // 256 bytes / 4 bytes per float
-    static constexpr int64_t MASK_ELEM_PER_FLOAT = 8; // Compare bit-packed mask: 8 element bits per byte
-    static constexpr int64_t MASK_ALIGN = 32;         // mask buffer alignment in bytes
-    static constexpr float ONE = 1.0f;                // multiplicative identity / reciprocal numerator
-    static constexpr float ZERO = 0.0f;               // additive identity / zero boundary
-    static constexpr float TAIL_PAD_VALUE = 1.0f;     // Ei(1) finite: safe fill for alignment tail lanes
-    static constexpr float INTERVAL_BOUND_2 = 2.0f;   // Interval 1/2 boundary
-    static constexpr float INTERVAL_BOUND_4 = 4.0f;   // Interval 2/3 boundary
-    static constexpr float INTERVAL_BOUND_8 = 8.0f;   // Interval 3/4 boundary
-    static constexpr float INTERVAL_BOUND_16 = 16.0f; // Interval 4/5 boundary
-    static constexpr float INTERVAL_BOUND_32 = 32.0f; // Interval 5/6 boundary
-    static constexpr float INTERVAL_BOUND_64 = 64.0f; // Interval 6/7 boundary
+    static constexpr int64_t CMP_ALIGN = EXPINT_VECTOR_ELEMENTS; // 256 bytes / 4 bytes per float
+    static constexpr int64_t MASK_ELEM_PER_FLOAT = 8;            // Compare bit-packed mask: 8 element bits per byte
+    static constexpr int64_t MASK_ALIGN = 32;                    // mask buffer alignment in bytes
+    static constexpr float TAIL_PAD_VALUE = 1.0f;                // Ei(1) finite: safe fill for alignment tail lanes
 
 public:
     __aicore__ inline ExpintKernel() {}
@@ -268,139 +451,42 @@ __aicore__ inline void ExpintKernel<T>::HornerEval(LocalTensor<float> acc, Local
 template <typename T>
 __aicore__ inline void ExpintKernel<T>::Compute(LocalTensor<float> xInput, LocalTensor<float> yLocal, int64_t count)
 {
-    LocalTensor<float> tmp1 = tmpBuf1_.Get<float>();
-    LocalTensor<float> tmp2 = tmpBuf2_.Get<float>();
-    LocalTensor<float> scratch = scratchBuf_.Get<float>();
-
-    int64_t n = ((count + CMP_ALIGN - 1) / CMP_ALIGN) * CMP_ALIGN;
-
-    // Use yLocal directly as result buffer (separate result TBuf has issues on Ascend950)
-    LocalTensor<float>& result = yLocal;
-    LocalTensor<float> oldResult = oldResultBuf_.Get<float>();
-    LocalTensor<uint8_t> mask = maskBuf_.Get<uint8_t>();
-
-    // No overflow clamp: the raw input feeds the direct Cephes computation (TF-aligned).
-    LocalTensor<float>& xFp32 = xInput;
-
-    // Interval 7 (x >= 64): asymptotic expansion, direct exp(x) — matches the
-    // Cephes/TF reference semantics: x > ~88.72 saturates to +inf (expf overflow),
-    // x = +inf yields inf * 0 = NaN.
-    Duplicate(tmp1, ONE, n);
-    Div(result, tmp1, xFp32, n);              // w = 1/x
-    HornerEval(tmp1, tmp2, result, A7, n);    // P7(w)
-    HornerEval(tmp2, scratch, result, B7, n); // Q7(w)
-    Div(scratch, tmp1, tmp2, n);              // P7/Q7
-    Exp(tmp2, xFp32, n);                      // e^x
-    Div(tmp1, tmp2, xFp32, n);                // e^x/x
-    Mul(tmp2, result, scratch, n);            // w * P7/Q7
-    Adds(tmp2, tmp2, ONE, n);                 // w * P7/Q7 + 1
-    Mul(result, tmp1, tmp2, n);               // e^x/x * (w*P7/Q7 + 1)
-
-    // Intervals 6-2: rational approximation with Select merge
-    // Interval 6 (32 <= x < 64)
-    Adds(oldResult, result, ZERO, n);
-    Duplicate(tmp1, ONE, n);
-    Div(result, tmp1, xFp32, n); // w = 1/x
-    HornerEval(tmp1, tmp2, result, A6, n);
-    HornerEval(tmp2, scratch, result, B6, n);
-    Div(scratch, tmp1, tmp2, n);
-    Exp(tmp2, xFp32, n);
-    Div(tmp1, tmp2, xFp32, n);
-    Mul(tmp2, result, scratch, n);
-    Adds(tmp2, tmp2, ONE, n);
-    Mul(result, tmp1, tmp2, n);
-    Duplicate(tmp1, INTERVAL_BOUND_64, n);
-    Compare(mask, xFp32, tmp1, CMPMODE::LT, n);
-    Select(result, mask, result, oldResult, SELMODE::VSEL_TENSOR_TENSOR_MODE, n);
-
-    // Interval 5 (16 <= x < 32)
-    Adds(oldResult, result, ZERO, n);
-    Duplicate(tmp1, ONE, n);
-    Div(result, tmp1, xFp32, n);
-    HornerEval(tmp1, tmp2, result, A5, n);
-    HornerEval(tmp2, scratch, result, B5, n);
-    Div(scratch, tmp1, tmp2, n);
-    Exp(tmp2, xFp32, n);
-    Div(tmp1, tmp2, xFp32, n);
-    Mul(tmp2, result, scratch, n);
-    Adds(tmp2, tmp2, ONE, n);
-    Mul(result, tmp1, tmp2, n);
-    Duplicate(tmp1, INTERVAL_BOUND_32, n);
-    Compare(mask, xFp32, tmp1, CMPMODE::LT, n);
-    Select(result, mask, result, oldResult, SELMODE::VSEL_TENSOR_TENSOR_MODE, n);
-
-    // Interval 4 (8 <= x < 16)
-    Adds(oldResult, result, ZERO, n);
-    Duplicate(tmp1, ONE, n);
-    Div(result, tmp1, xFp32, n);
-    HornerEval(tmp1, tmp2, result, A4, n);
-    HornerEval(tmp2, scratch, result, B4, n);
-    Div(scratch, tmp1, tmp2, n);
-    Exp(tmp2, xFp32, n);
-    Div(tmp1, tmp2, xFp32, n);
-    Mul(tmp2, result, scratch, n);
-    Adds(tmp2, tmp2, ONE, n);
-    Mul(result, tmp1, tmp2, n);
-    Duplicate(tmp1, INTERVAL_BOUND_16, n);
-    Compare(mask, xFp32, tmp1, CMPMODE::LT, n);
-    Select(result, mask, result, oldResult, SELMODE::VSEL_TENSOR_TENSOR_MODE, n);
-
-    // Interval 3 (4 <= x < 8)
-    Adds(oldResult, result, ZERO, n);
-    Duplicate(tmp1, ONE, n);
-    Div(result, tmp1, xFp32, n);
-    HornerEval(tmp1, tmp2, result, A3, n);
-    HornerEval(tmp2, scratch, result, B3, n);
-    Div(scratch, tmp1, tmp2, n);
-    Exp(tmp2, xFp32, n);
-    Div(tmp1, tmp2, xFp32, n);
-    Mul(tmp2, result, scratch, n);
-    Adds(tmp2, tmp2, ONE, n);
-    Mul(result, tmp1, tmp2, n);
-    Duplicate(tmp1, INTERVAL_BOUND_8, n);
-    Compare(mask, xFp32, tmp1, CMPMODE::LT, n);
-    Select(result, mask, result, oldResult, SELMODE::VSEL_TENSOR_TENSOR_MODE, n);
-
-    // Interval 2 (2 <= x < 4)
-    Adds(oldResult, result, ZERO, n);
-    Duplicate(tmp1, ONE, n);
-    Div(result, tmp1, xFp32, n);
-    HornerEval(tmp1, tmp2, result, A2, n);
-    HornerEval(tmp2, scratch, result, B2, n);
-    Div(scratch, tmp1, tmp2, n);
-    Exp(tmp2, xFp32, n);
-    Div(tmp1, tmp2, xFp32, n);
-    Mul(tmp2, result, scratch, n);
-    Adds(tmp2, tmp2, ONE, n);
-    Mul(result, tmp1, tmp2, n);
-    Duplicate(tmp1, INTERVAL_BOUND_4, n);
-    Compare(mask, xFp32, tmp1, CMPMODE::LT, n);
-    Select(result, mask, result, oldResult, SELMODE::VSEL_TENSOR_TENSOR_MODE, n);
-
-    // Interval 1 (0 < x < 2): Ei(x) = gamma + ln(x) + x * P1(x)/Q1(x)
-    HornerEval(tmp1, tmp2, xFp32, A1, n);
-    Adds(scratch, result, ZERO, n);
-    HornerEval(tmp2, oldResult, xFp32, B1, n);
-    Div(oldResult, tmp1, tmp2, n);
-    Mul(tmp1, oldResult, xFp32, n);
-    Adds(tmp1, tmp1, EULER_GAMMA, n);
-    Ln(tmp2, xFp32, n);
-    Add(oldResult, tmp1, tmp2, n);
-    Duplicate(tmp1, INTERVAL_BOUND_2, n);
-    Compare(mask, xFp32, tmp1, CMPMODE::LT, n);
-    Select(result, mask, oldResult, scratch, SELMODE::VSEL_TENSOR_TENSOR_MODE, n);
-
-    // x < 0 -> NaN
-    Duplicate(tmp1, ZERO, n);
-    Compare(mask, xInput, tmp1, CMPMODE::LT, n);
-    Duplicate(tmp1, std::numeric_limits<float>::quiet_NaN(), n);
-    Select(result, mask, tmp1, result, SELMODE::VSEL_TENSOR_TENSOR_MODE, n);
-
-    // x == 0 -> -inf (exact comparison)
-    Duplicate(tmp1, ZERO, n);
-    Compare(mask, xInput, tmp1, CMPMODE::EQ, n);
-    Duplicate(tmp1, -std::numeric_limits<float>::infinity(), n);
-    Select(result, mask, tmp1, result, SELMODE::VSEL_TENSOR_TENSOR_MODE, n);
+    uint32_t regionMode = REGION_MIXED;
+    if (count >= TILE_CLASSIFY_MIN_ELEMENTS) {
+        auto stats = scratchBuf_.Get<uint32_t>();
+        asc_vf_call<ClassifyExpintTileVF>((__ubuf__ float*)xInput.GetPhyAddr(), (__ubuf__ uint32_t*)stats.GetPhyAddr(),
+                                          static_cast<uint32_t>(count));
+        SetFlag<HardEvent::V_S>(0);
+        WaitFlag<HardEvent::V_S>(0);
+        const uint32_t low = stats.GetValue(TILE_MIN_STAT_OFFSET);
+        const uint32_t high = stats.GetValue(TILE_MAX_STAT_OFFSET);
+        if (high <= ORDERED_POSITIVE_ZERO) {
+            // All signed zeros map to adjacent ordered keys; negative inputs return NaN.
+            if (low >= ORDERED_NEGATIVE_ZERO) {
+                AscendC::Duplicate(yLocal, -__builtin_inff(), static_cast<uint32_t>(count));
+                return;
+            }
+            if (high < ORDERED_NEGATIVE_ZERO) {
+                AscendC::Duplicate(yLocal, __builtin_nanf(""), static_cast<uint32_t>(count));
+                return;
+            }
+            regionMode = REGION_NON_POSITIVE;
+        } else if (low >= ORDERED_SIXTY_FOUR) {
+            regionMode = REGION_AT_LEAST_SIXTY_FOUR;
+        } else if (low > ORDERED_POSITIVE_ZERO && high < ORDERED_TWO) {
+            regionMode = REGION_ZERO_TO_TWO;
+        } else {
+            for (uint32_t interval = REGION_TWO_TO_FOUR; interval <= REGION_THIRTY_TWO_TO_SIXTY_FOUR; ++interval) {
+                const uint32_t lower = ORDERED_TWO + (interval - REGION_TWO_TO_FOUR) * FP32_EXPONENT_STEP;
+                if (low >= lower && high < lower + FP32_EXPONENT_STEP) {
+                    regionMode = interval;
+                    break;
+                }
+            }
+        }
+    }
+    asc_vf_call<FusedExpintVF>((__ubuf__ float*)xInput.GetPhyAddr(), (__ubuf__ float*)yLocal.GetPhyAddr(),
+                               static_cast<uint32_t>(count), regionMode);
 }
 
 template <typename T>
