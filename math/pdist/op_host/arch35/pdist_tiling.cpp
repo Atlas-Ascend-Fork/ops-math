@@ -89,7 +89,7 @@ static ge::graphStatus PdistTilingFunc(gert::TilingContext* context)
                 return ge::GRAPH_FAILED);
 
     if (!PdistIsRegbaseArch(ascendcPlatform)) {
-        OP_LOGE(context, "SOC Version[%d] is not support.", static_cast<int32_t>(ascendcPlatform.GetSocVersion()));
+        OP_LOGE(context, "SOC Version[%d] is not supported.", static_cast<int32_t>(ascendcPlatform.GetSocVersion()));
         return ge::GRAPH_FAILED;
     }
 
@@ -119,22 +119,34 @@ static ge::graphStatus PdistTilingFunc(gert::TilingContext* context)
     auto outputDesc = context->GetOutputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, outputDesc);
     OP_CHECK_IF(outputDesc->GetDataType() != xDType,
-                OP_LOGE(context, "y dtype must be the same as x dtype, but got x=%d, y=%d.",
-                        static_cast<int32_t>(xDType), static_cast<int32_t>(outputDesc->GetDataType())),
+                OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(
+                    context->GetNodeName(), "x, y",
+                    Ops::Base::ToString(xDType) + ", " + Ops::Base::ToString(outputDesc->GetDataType()),
+                    "y dtype must be the same as x dtype"),
                 return ge::GRAPH_FAILED);
 
-    OP_CHECK_IF(nSize < 2, OP_LOGE(context, "N must be >= 2 (at least one row pair), but got %ld.", nSize),
+    OP_CHECK_IF(nSize < 2,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "N", std::to_string(nSize),
+                                                      "N must be greater than or equal to 2"),
                 return ge::GRAPH_FAILED);
-    OP_CHECK_IF(mSize < 1, OP_LOGE(context, "M must be >= 1, but got %ld.", mSize), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(nSize > 65535, OP_LOGE(context, "N must be <= 65535, but got %ld.", nSize), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(mSize > 65535, OP_LOGE(context, "M must be <= 65535, but got %ld.", mSize), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(mSize < 1,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "M", std::to_string(mSize),
+                                                      "M must be greater than or equal to 1"),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(nSize > 65535,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "N", std::to_string(nSize),
+                                                      "N must be less than or equal to 65535"),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(mSize > 65535,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "M", std::to_string(mSize),
+                                                      "M must be less than or equal to 65535"),
+                return ge::GRAPH_FAILED);
 
     int64_t outputLen = nSize * (nSize - 1) / 2;
     OP_CHECK_IF(
         outputShape->GetStorageShape().GetDimNum() != 1 || outputShape->GetStorageShape().GetDim(0) != outputLen,
-        OP_LOGE(context, "y must be 1-D [N*(N-1)/2] = [%ld], but got %zuD with dim0=%ld.", outputLen,
-                outputShape->GetStorageShape().GetDimNum(),
-                outputShape->GetStorageShape().GetDimNum() == 1 ? outputShape->GetStorageShape().GetDim(0) : -1),
+        OP_LOGE_FOR_INVALID_SHAPE(context->GetNodeName(), "y", Ops::Base::ToString(outputShape->GetStorageShape()),
+                                  "[" + std::to_string(outputLen) + "]"),
         return ge::GRAPH_FAILED);
 
     // Attr p (float, default 2.0): p >= 0 or +inf, NaN/negative rejected.
@@ -146,7 +158,9 @@ static ge::graphStatus PdistTilingFunc(gert::TilingContext* context)
             pVal = static_cast<double>(*pPtr);
         }
     }
-    OP_CHECK_IF(std::isnan(pVal) || pVal < 0.0, OP_LOGE(context, "p must be >= 0 or +inf, but got %lf.", pVal),
+    OP_CHECK_IF(std::isnan(pVal) || pVal < 0.0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "p", std::to_string(pVal),
+                                                      "p must be greater than or equal to 0 or +inf"),
                 return ge::GRAPH_FAILED);
 
     double invP = 0.0;
@@ -187,7 +201,7 @@ static ge::graphStatus PdistTilingFunc(gert::TilingContext* context)
 
     OP_LOGI(context,
             "Pdist tiling completed: blockDim=%u, aivNum=%u, N=%ld, M=%ld, B=%ld, p=%lf, branch=%lu, "
-            "tilingKey=%lu, workspaceSize=%zu.",
+            "tilingKey=%lu, workspaceSize=%zu bytes.",
             blockDim, aivNum, nSize, mSize, bSize, pVal, branch, tilingKey, workspaceSize);
     return ge::GRAPH_SUCCESS;
 }

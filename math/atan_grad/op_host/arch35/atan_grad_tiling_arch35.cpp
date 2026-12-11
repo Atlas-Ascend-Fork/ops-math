@@ -66,7 +66,10 @@ static ge::graphStatus QueryPlatform(gert::TilingContext* context, uint64_t& ubS
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     coreNum = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF(ubSize == 0 || coreNum == 0,
-                OP_LOGE(context, "platform info invalid: ubSize=%lu coreNum=%ld", ubSize, coreNum),
+                OP_LOGE(context,
+                        "platform info invalid: ubSize and coreNum must be greater than zero, "
+                        "but got ubSize=%lu coreNum=%ld",
+                        ubSize, coreNum),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -152,8 +155,9 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
 
     const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16};
     OP_CHECK_IF(supportedDtype.count(dataType) == 0,
-                OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON("AtanGrad", "y", std::to_string(static_cast<int>(dataType)),
-                                                      "unsupported dtype"),
+                OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
+                    "AtanGrad", "y", std::to_string(static_cast<int>(dataType)),
+                    "unsupported dtype, supported dtypes are [DT_FLOAT16, DT_FLOAT, DT_BF16]"),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }

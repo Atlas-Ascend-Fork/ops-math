@@ -67,7 +67,7 @@ inline static aclnnStatus CheckParamsLogic(const aclTensor* self, float p, const
 
     // 范数p要求为非负数
     if (p < 0 || std::isnan(p)) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "pdist only supports non-negative p values.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "pdist only supports non-negative p values, but got p = %f.", p);
         return ACLNN_ERR_PARAM_INVALID;
     }
     return ACLNN_SUCCESS;

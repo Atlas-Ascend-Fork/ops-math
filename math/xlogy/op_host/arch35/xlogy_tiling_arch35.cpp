@@ -288,8 +288,8 @@ ge::graphStatus XlogyTiling::GetShapeInfo()
     PadAndSqueeze(raw_input_shapes_, raw_output_shapes_, max_bro_shape_, normal_input_shapes_, normal_output_shapes_);
     rank_ = (int64_t)max_bro_shape_.size();
 
-    OP_LOGI(ctx_->GetNodeName(), "Xlogy GetShapeInfo done rank %ld phys_nodes %ld ub %lu core %lu", rank_, phys_nodes_,
-            compileInfo->ubSize, compileInfo->coreNum);
+    OP_LOGI(ctx_->GetNodeName(), "Xlogy GetShapeInfo done rank %ld phys_nodes %ld ub %lu bytes core %lu", rank_,
+            phys_nodes_, compileInfo->ubSize, compileInfo->coreNum);
 
     return GRAPH_SUCCESS;
 }
@@ -380,10 +380,10 @@ ge::graphStatus XlogyTiling::DoTilingAndSet()
             tiling->multicore.total_tiles, tiling->multicore.tiles_main, tiling->multicore.cores_tail, num_in, num_out);
 
     for (int64_t i = 0; i < num_in; i++)
-        OP_LOGI(ctx_->GetNodeName(), "Xlogy TilingData input[%ld]: shape=%s stride=%s", i,
+        OP_LOGD(ctx_->GetNodeName(), "Xlogy TilingData input[%ld]: shape=%s stride=%s", i,
                 Arr2String(tiling->input_shapes[i], R).c_str(), Arr2String(tiling->input_strides[i], R).c_str());
     for (int64_t i = 0; i < num_out; i++)
-        OP_LOGI(ctx_->GetNodeName(), "Xlogy TilingData output[%ld]: shape=%s stride=%s", i,
+        OP_LOGD(ctx_->GetNodeName(), "Xlogy TilingData output[%ld]: shape=%s stride=%s", i,
                 Arr2String(tiling->output_shapes[i], R).c_str(), Arr2String(tiling->output_strides[i], R).c_str());
 
     return GRAPH_SUCCESS;

@@ -135,7 +135,9 @@ ge::graphStatus ComputeChunkLength(gert::TilingContext* context, uint64_t ubSize
     const int64_t vectorLength = static_cast<int64_t>(elementsPerVector);
     chunkLength = (averageChunkLength + vectorLength - 1) / vectorLength * vectorLength;
     OP_CHECK_IF(chunkLength > maxChunkLength,
-                OP_LOGE(context, "SubMulConcat: balanced chunk length exceeds UB capacity"), return ge::GRAPH_FAILED);
+                OP_LOGE(context, "balanced chunk length %ld exceeds UB capacity, the max chunk length is %ld",
+                        chunkLength, maxChunkLength),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -165,8 +167,11 @@ ge::graphStatus TilingForSubMulConcat(gert::TilingContext* context)
         chunkCountPerRow = 1 + (rowLength - 1) / chunkLength;
     }
     int64_t totalChunkCount = 0;
-    OP_CHECK_IF(!SafeMultiply(rowCount, chunkCountPerRow, totalChunkCount),
-                OP_LOGE(context, "SubMulConcat: total chunk count overflows int64_t"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        !SafeMultiply(rowCount, chunkCountPerRow, totalChunkCount),
+        OP_LOGE(context, "SubMulConcat: total chunk count overflows int64_t, rowCount=%ld, chunkCountPerRow=%ld",
+                rowCount, chunkCountPerRow),
+        return ge::GRAPH_FAILED);
 
     SubMulConcatTilingData tilingData;
     tilingData.set_rowCount(rowCount);

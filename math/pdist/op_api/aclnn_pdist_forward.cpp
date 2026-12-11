@@ -63,7 +63,7 @@ static bool CheckPValid(const aclScalar* pScalar)
 {
     float pVal = pScalar->ToFloat();
     if (pVal < 0) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "pScalar only supports non-negative p values.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "pScalar only supports non-negative p values, but got p = %f.", pVal);
         return false;
     }
     return true;

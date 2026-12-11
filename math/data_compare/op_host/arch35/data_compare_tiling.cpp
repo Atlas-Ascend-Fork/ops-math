@@ -44,16 +44,18 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t* u
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
 
     *coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(*coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*coreNum == 0, OP_LOGE(context, "coreNum is 0, but must be greater than 0"), return ge::GRAPH_FAILED);
 
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, *ubSize);
-    OP_CHECK_IF(*ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*ubSize == 0, OP_LOGE(context, "ubSize is 0, but must be greater than 0"), return ge::GRAPH_FAILED);
 
     *blockSize = Ops::Base::GetUbBlockSize(context);
-    OP_CHECK_IF(*blockSize == 0, OP_LOGE(context, "blockSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*blockSize == 0, OP_LOGE(context, "blockSize is 0, but must be greater than 0"),
+                return ge::GRAPH_FAILED);
 
     *cacheLineSize = Ops::Base::GetCacheLineSize(context);
-    OP_CHECK_IF(*cacheLineSize == 0, OP_LOGE(context, "cacheLineSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*cacheLineSize == 0, OP_LOGE(context, "cacheLineSize is 0, but must be greater than 0"),
+                return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -102,8 +104,10 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, ShapeAttr
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDescX2);
     ge::DataType dataType = inputDesc->GetDataType();
     OP_CHECK_IF(dataType != inputDescX2->GetDataType(),
-                OP_LOGE(context, "x1 dtype %d != x2 dtype %d", static_cast<int>(dataType),
-                        static_cast<int>(inputDescX2->GetDataType())),
+                OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(
+                    context->GetNodeName(), "x1, x2",
+                    Ops::Base::ToString(dataType) + ", " + Ops::Base::ToString(inputDescX2->GetDataType()),
+                    "x1 and x2 must have the same dtype"),
                 return ge::GRAPH_FAILED);
     // format 兜底校验（注册白名单仅 FORMAT_ND；图模式下显式声明的非 ND format 此处拦截）
     OP_CHECK_IF(
@@ -125,9 +129,11 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, ShapeAttr
     info->rtol = (rtolPtr != nullptr) ? *rtolPtr : 1e-3f;
     // 契约取值域 [0, 1e38]；NaN 不参与任何比较也为假，可一并拦截
     OP_CHECK_IF(!(info->atol >= 0.0f && info->atol <= kMaxTolerance),
-                OP_LOGE(context, "atol value %f is out of range [0, 1e38]", info->atol), return ge::GRAPH_FAILED);
+                OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "atol", std::to_string(info->atol), "[0, 1e38]"),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(!(info->rtol >= 0.0f && info->rtol <= kMaxTolerance),
-                OP_LOGE(context, "rtol value %f is out of range [0, 1e38]", info->rtol), return ge::GRAPH_FAILED);
+                OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "rtol", std::to_string(info->rtol), "[0, 1e38]"),
+                return ge::GRAPH_FAILED);
 
     for (int64_t i = 0; i < x1Rank; ++i) {
         int64_t dim = x1Shape.GetDim(static_cast<size_t>(i));
@@ -177,7 +183,7 @@ static void LogTilingData(gert::TilingContext* context, const DataCompareTilingD
             "aSplitChunkCnt=%ld aBigCoreLoopCnt=%ld aSmallCoreLoopCnt=%ld aBigCoreCnt=%d usedCoreNum=%d "
             "aSplitAxisIdx=%d rSplitAxisIdx=%d aUbFactor=%ld aUbFactorAlign=%ld rUbFactor=%ld "
             "rUbFactorAlign=%ld innerAProd=%ld innerAProdAlign=%ld innerRProd=%ld innerRProdAlign=%ld "
-            "rLoopCntTotal=%ld preReduceUbSize=%ld postReduceUbSize=%ld tmpBufUbSize=%ld cacheBufUbSize=%ld "
+            "rLoopCntTotal=%ld preReduceUbSize=%ld postReduceUbSize=%ld tmpBufUbSize=%ld cacheBufUbSize=%ld (bytes) "
             "rGroupCnt=%ld atol=%f rtol=%f",
             tiling->axisNum, tiling->axisShape[0], tiling->axisShape[1], tiling->axisStride[0], tiling->axisStride[1],
             tiling->aLoopCntTotal, tiling->aSplitChunkCnt, tiling->aBigCoreLoopCnt, tiling->aSmallCoreLoopCnt,
@@ -254,7 +260,8 @@ static ge::graphStatus ComputeUbFactorTailR(gert::TilingContext* context, DataCo
     constexpr int64_t kOutBufBytes = 32; // fp32 标量输出缓冲：CeilAlign(sizeof(float), 32B)
     const int64_t bsElem = static_cast<int64_t>(blockSize) / typeSize;
     OP_CHECK_IF(bsElem < 1,
-                OP_LOGE(context, "invalid bsElem=%ld, blockSize=%lu, typeSize=%ld", bsElem, blockSize, typeSize),
+                OP_LOGE(context, "invalid bsElem=%ld, blockSize=%lu, typeSize=%ld, bsElem must be >= 1", bsElem,
+                        blockSize, typeSize),
                 return ge::GRAPH_FAILED);
 
     // Kernel Init 实际 UB 占用（按对齐后 rUbFactorAlign 计）：
@@ -380,7 +387,6 @@ static ge::graphStatus SetWorkspaceSize(gert::TilingContext* context, const Data
 
 static ge::graphStatus DataCompareTilingFunc(gert::TilingContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin the tiling process for Arch35 architecture");
     OP_LOGD(context->GetNodeName(), "Begin DataCompareTilingFunc");
 
     uint64_t ubSize = 0;

@@ -60,9 +60,9 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t* u
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     *coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(*coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*coreNum == 0, OP_LOGE(context, "coreNum is 0, expected greater than 0"), return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, *ubSize);
-    OP_CHECK_IF(*ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*ubSize == 0, OP_LOGE(context, "ubSize is 0 bytes, expected greater than 0"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -95,8 +95,8 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t* 
 
     // GetShapeSize 在维乘积溢出时返回 INT64_MIN 哨兵值，须在进入分块计算前拒绝
     OP_CHECK_IF(*totalIdx < 0,
-                OP_LOGE(context->GetNodeName(), "The total element num of x is invalid (dim product overflow), got %ld",
-                        *totalIdx),
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "x", std::to_string(*totalIdx),
+                                                          "the dimension product of x overflows int64"),
                 return ge::GRAPH_FAILED);
 
     auto inputDesc = context->GetInputDesc(0);
@@ -166,7 +166,8 @@ static ge::graphStatus BesselI0eTilingFunc(gert::TilingContext* context)
 
     // 多核切分：将总元素按核数均分，按 UB 块大小对齐
     int64_t ubBlockSize = GetUbBlockSize(context);
-    OP_CHECK_IF(ubBlockSize == 0, OP_LOGE(context, "ubBlockSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ubBlockSize == 0, OP_LOGE(context, "ubBlockSize is 0, expected greater than 0"),
+                return ge::GRAPH_FAILED);
     tiling->blockFactor = CeilAlign(CeilDiv(totalIdx, coreNum), ubBlockSize);
     int64_t usedCoreNum = CeilDiv(totalIdx, tiling->blockFactor);
 

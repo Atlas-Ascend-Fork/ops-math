@@ -122,7 +122,7 @@ static aclnnStatus doGetWorkspaceSize(aclTensor* input, const aclScalar* inputDi
 
     // 检查Format
     if (IsPrivateFormat(input->GetStorageFormat())) {
-        OP_LOGW("Format only support ND、NCHW、NHWC、HWCN、NDHWC、NCDHW.");
+        OP_LOGW("Format only supports ND, NCHW, NHWC, HWCN, NDHWC and NCDHW.");
     }
 
     // dtype未指定时按input的数据类型计算（此时out的数据类型已在CheckDtypeValid中校验与input一致）

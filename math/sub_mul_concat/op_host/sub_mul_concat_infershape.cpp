@@ -45,7 +45,8 @@ ge::graphStatus CheckInputShape(gert::InferShapeContext* context, const gert::Sh
     for (size_t i = 0; i < dimNum; ++i) {
         int64_t dim = shape->GetDim(i);
         if (!IsValidDimension(dim)) {
-            OP_LOGE(context->GetNodeName(), "Invalid %s dimension %zu: %ld.", name, i, dim);
+            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), name, Ops::Base::ToString(*shape),
+                                                  "each dimension must be greater than or equal to 0");
             return ge::GRAPH_FAILED;
         }
     }
@@ -78,14 +79,16 @@ static ge::graphStatus InferShapeForSubMulConcat(gert::InferShapeContext* contex
     }
     const int64_t axis = GetAxis(context);
     if (axis != AXIS_LAST && axis != AXIS_LAST_ALT) {
-        OP_LOGE(context->GetNodeName(), "Invalid axis: expected -1 or 2, but got %ld.", axis);
+        OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "axis", std::to_string(axis), "-1 or 2");
         return ge::GRAPH_FAILED;
     }
     for (size_t i = 0; i < INPUT_DIMNUM; ++i) {
         int64_t xDim = x_shape->GetDim(i);
         int64_t yDim = y_shape->GetDim(i);
         if (xDim >= 0 && yDim >= 0 && xDim != yDim) {
-            OP_LOGE(context->GetNodeName(), "x and y shapes must be identical.");
+            OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context->GetNodeName(), "x, y",
+                                                   Ops::Base::ToString(*x_shape) + ", " + Ops::Base::ToString(*y_shape),
+                                                   "x and y shapes must be identical");
             return ge::GRAPH_FAILED;
         }
     }

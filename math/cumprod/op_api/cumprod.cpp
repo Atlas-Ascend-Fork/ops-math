@@ -29,7 +29,7 @@ const aclTensor* Cumprod(const aclTensor* x, const aclScalar* axis, bool exclusi
     static internal::AicpuTaskSpace space("Cumprod", ge::DEPEND_IN_SHAPE, true);
     auto ret = ADD_TO_LAUNCHER_LIST_AICPU(Cumprod, OP_ATTR_NAMES({"exclusive", "reverse", "Tidx"}), OP_INPUT(x, axis),
                                           OP_OUTPUT(out), OP_ATTR(exclusive, reverse, ge::DataType::DT_INT32));
-    OP_LOGI("cumprod ret:%d, out:%p\n", ret, out);
+    OP_LOGI("cumprod ret:%d, out:%p", ret, out);
     CHECK_RET(ret == ACLNN_SUCCESS, nullptr);
     return out;
 }

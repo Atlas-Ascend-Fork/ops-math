@@ -595,10 +595,11 @@ static ge::graphStatus ComputeRUbFactor(gert::TilingContext* context, ReduceStdV
     OP_CHECK_IF(lastR < 0, OP_LOGE(context, "no R axis after preprocessing"), return ge::GRAPH_FAILED);
 
     const int64_t rIMax = ComputeRiMax(ctx);
-    OP_CHECK_IF(rIMax < 1,
-                OP_LOGE(context, "r_i_max < 1 (UB cannot hold one R element): aUFA=%ld iAPA=%ld", ctx.aUbFactorAlign,
-                        ctx.innerAProdAlign),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        rIMax < 1,
+        OP_LOGE(context, "r_i_max=%ld < 1 (UB cannot hold one R element), expected in [1, ...): aUFA=%ld iAPA=%ld",
+                rIMax, ctx.aUbFactorAlign, ctx.innerAProdAlign),
+        return ge::GRAPH_FAILED);
 
     ctx.innerRProd = 1;
     ctx.innerRProdAlign = 1;
@@ -1243,7 +1244,8 @@ static ge::graphStatus TryFillDensePattern(gert::TilingContext* context, ReduceS
         ctx.isGroup = false;
     else {
         OP_CHECK_IF(context->SetScheduleMode(1) != ge::GRAPH_SUCCESS,
-                    OP_LOGE(context, "Failed to set ScheduleMode for compact reduction"), return ge::GRAPH_FAILED);
+                    OP_LOGE(context, "Failed to set ScheduleMode for compact reduction, mode=%d", 1),
+                    return ge::GRAPH_FAILED);
     }
     OP_LOGI(context, "compact pattern mode=%d axis=%d block=%ld rows=%ld prefixes=%ld cores=%d", mode, axis, block,
             rows, prefixes, ctx.usedCoreNum);
@@ -1279,7 +1281,7 @@ static ge::graphStatus SetWorkspaceSize(gert::TilingContext* context, const Redu
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     size_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     ws[0] = usrSize + sysWorkspaceSize;
-    OP_LOGI(context, "set ws size:%lu, usrSize:%lu", ws[0], usrSize);
+    OP_LOGI(context, "set ws size:%lu bytes, usrSize:%lu bytes", ws[0], usrSize);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -1291,7 +1293,8 @@ static ge::graphStatus FillAndLogTilingData(gert::TilingContext* context, const 
     ReduceStdV2UpdateTilingData* td = context->GetTilingData<ReduceStdV2UpdateTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, td);
     OP_CHECK_IF(memset_s(td, sizeof(ReduceStdV2UpdateTilingData), 0, sizeof(ReduceStdV2UpdateTilingData)) != EOK,
-                OP_LOGE(context, "memset tilingdata error"), return ge::GRAPH_FAILED);
+                OP_LOGE(context, "memset tilingdata error, size=%zu", sizeof(ReduceStdV2UpdateTilingData)),
+                return ge::GRAPH_FAILED);
 
     AxisStrideArray axisStride{};
     ComputeAxisStrides(ctx, axisStride);
@@ -1396,7 +1399,8 @@ static ge::graphStatus FillEmptyTilingData(gert::TilingContext* context, const R
     ReduceStdV2UpdateTilingData* td = context->GetTilingData<ReduceStdV2UpdateTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, td);
     OP_CHECK_IF(memset_s(td, sizeof(ReduceStdV2UpdateTilingData), 0, sizeof(ReduceStdV2UpdateTilingData)) != EOK,
-                OP_LOGE(context, "memset tilingdata error"), return ge::GRAPH_FAILED);
+                OP_LOGE(context, "memset tilingdata error, size=%zu", sizeof(ReduceStdV2UpdateTilingData)),
+                return ge::GRAPH_FAILED);
 
     if (ctx.emptyKind == ReduceStdV2UpdateEmptyKind::EMPTY_A) {
         OP_LOGI(context, "ReduceStdV2Update EMPTY_A: dtype=%d usedCoreNum=0 (kernel early-exit)",
@@ -1503,12 +1507,11 @@ static ge::graphStatus CheckGmStrideRepresentable(gert::TilingContext* context, 
         }
         strideElems *= sz;
     }
-    OP_CHECK_IF(strideElems * ctx.dtypeSize > kUint32Max,
-                OP_LOGE(context,
-                        "axis[%d] GM stride %ld bytes exceeds uint32 limit %ld; input tensor too large for "
-                        "block-stride copy, input name=x, legal range=[0, 4GiB) bytes per axis stride",
-                        idx1, strideElems * ctx.dtypeSize, kUint32Max),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        strideElems * ctx.dtypeSize > kUint32Max,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "x", std::to_string(strideElems * ctx.dtypeSize),
+                                              "the GM stride of x in bytes must be in [0, 4GiB)"),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -1584,14 +1587,19 @@ static ge::graphStatus ReduceStdV2UpdateTilingFunc(gert::TilingContext* context)
     if (useGroup) {
         ComputeGroupSplit(ctx);
         OP_CHECK_IF(context->SetScheduleMode(1) != ge::GRAPH_SUCCESS,
-                    OP_LOGE(context->GetNodeName(), "Failed to set ScheduleMode!"), return ge::GRAPH_FAILED);
+                    OP_LOGE(context->GetNodeName(), "Failed to set ScheduleMode!, mode=%d", 1),
+                    return ge::GRAPH_FAILED);
         // group Phase1 每组独立建缓存树（DoOneAChunkGroup/Phase1OutputToWorkspace），
         // 树规模由每组 chunk 数 rCount = ceil(rLoopCntTotal/rGroupCnt) 决定（大组多 1 chunk）
         const int64_t groupTreeCount = (ctx.rLoopCntTotal + ctx.rGroupCnt - 1) / ctx.rGroupCnt;
-        OP_CHECK_IF(CheckCacheTreeSpan(context, groupTreeCount, cacheLaneN) != ge::GRAPH_SUCCESS, ,
+        OP_CHECK_IF(CheckCacheTreeSpan(context, groupTreeCount, cacheLaneN) != ge::GRAPH_SUCCESS,
+                    OP_LOGE_WITHOUT_REPORT(context, "CheckCacheTreeSpan failed, groupTreeCount=%ld, cacheLaneN=%ld",
+                                           groupTreeCount, cacheLaneN),
                     return ge::GRAPH_FAILED);
     } else {
-        OP_CHECK_IF(CheckCacheTreeSpan(context, ctx.rLoopCntTotal, cacheLaneN) != ge::GRAPH_SUCCESS, ,
+        OP_CHECK_IF(CheckCacheTreeSpan(context, ctx.rLoopCntTotal, cacheLaneN) != ge::GRAPH_SUCCESS,
+                    OP_LOGE_WITHOUT_REPORT(context, "CheckCacheTreeSpan failed, rLoopCntTotal=%ld, cacheLaneN=%ld",
+                                           ctx.rLoopCntTotal, cacheLaneN),
                     return ge::GRAPH_FAILED);
     }
     ComputeUbSizes(ctx);
@@ -1617,7 +1625,9 @@ static ge::graphStatus ReduceStdV2UpdateTilingFunc(gert::TilingContext* context)
     // fast-contig 快速路径判定（round1 新增）：在 memset 清 0 与既有字段填充之后追加 fast 字段；
     //   未命中门控时字段全 0，下方流程与基线逐字段一致（含 TilingKey/BlockDim/workspace 决策）。
     TryFillFastContigTiling(context, ctx);
-    OP_CHECK_IF(TryFillDensePattern(context, ctx) != ge::GRAPH_SUCCESS, , return ge::GRAPH_FAILED);
+    OP_CHECK_IF(TryFillDensePattern(context, ctx) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context, "TryFillDensePattern failed, please check the error log above"),
+                return ge::GRAPH_FAILED);
 
     const auto* fastTd = context->GetTilingData<ReduceStdV2UpdateTilingData>();
     const bool dense = fastTd->fastContig == 4 || fastTd->fastContig == 5;
