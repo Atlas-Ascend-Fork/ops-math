@@ -172,10 +172,18 @@ static ge::graphStatus LogSpaceTilingFunc(gert::TilingContext* context)
         if (isIntOut) {
             const double lo = (startF < endF) ? static_cast<double>(startF) : static_cast<double>(endF);
             const double hi = (startF < endF) ? static_cast<double>(endF) : static_cast<double>(startF);
-            const int64_t nmin = static_cast<int64_t>(std::floor(lo));
-            const int64_t nmax = static_cast<int64_t>(std::ceil(hi));
-            int64_t cnt = nmax - nmin + 1;
-            if (cnt >= 1 && cnt <= 96) { // 范围在 96 内才启用，超出则禁用（极端大动态范围，整数幂多溢出）
+            double first = std::floor(lo);
+            double last = std::ceil(hi);
+            constexpr int32_t capacity = sizeof(tiling->baseN) / sizeof(tiling->baseN[0]);
+            if (last - first >= capacity && baseF != 1.0f) {
+                // Prioritize powers between one and the INT32 saturation boundary.
+                const double limit = std::ceil(31.0 * std::log(2.0) / std::fabs(lnBaseD));
+                first = std::fmax(first, baseF > 1.0f ? 0.0 : -limit);
+                last = std::fmin(last, baseF > 1.0f ? limit : 0.0);
+            }
+            if (first <= last && last - first < capacity && lo > INT32_MIN / 2 && hi < INT32_MAX / 2) {
+                const int32_t nmin = static_cast<int32_t>(first);
+                const int32_t cnt = static_cast<int32_t>(last - first) + 1;
                 tiling->nmin = static_cast<int32_t>(nmin);
                 tiling->nCount = static_cast<int32_t>(cnt);
                 for (int64_t k = 0; k < cnt; ++k) {

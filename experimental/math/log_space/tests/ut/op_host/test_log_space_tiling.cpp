@@ -252,6 +252,19 @@ TEST_F(LogSpaceTiling, Int16NegativeExponentRange)
     EXPECT_EQ(tilingData.useDfV, 0);
 }
 
+TEST_F(LogSpaceTiling, WideInt32RangeKeepsRepresentablePowers)
+{
+    auto para = BuildTilingContext({97}, ge::DT_INT32, 0.0f, 96.0f, 97, 2.0f);
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(para, info));
+    auto data = GetTilingData(info);
+    ASSERT_EQ(data.nmin, 0);
+    ASSERT_GE(data.nCount, 31);
+    for (int exponent = 0; exponent <= 30; ++exponent) {
+        EXPECT_FLOAT_EQ(data.baseN[exponent], std::ldexp(1.0f, exponent));
+    }
+}
+
 // ---------------- df-V 路径（int8/uint8 大值） ----------------
 TEST_F(LogSpaceTiling, Int8DfVEnabledOnLargeValue)
 {
