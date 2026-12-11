@@ -28,7 +28,7 @@ English | [简体中文](./README.md)
 
 - The shape of `x1` must be (1,), and the data type must be int32.
 - `x2` must be a one-dimensional tensor, and its data type must be uint64.
-- This operator has no output tensor, and is used only as an internal switching node in a graph. Standalone execution is not yet supported, and the invocation sample only verifies graph building and shape inference.
+- This operator has no output tensor, and is used only as an internal switching node in a graph. Standalone execution is not yet supported, and the invocation sample only verifies graph building and graph registration.
 
 ## Invocation Description
 
