@@ -15,7 +15,6 @@
 #include "register/op_impl_registry.h"
 #include "exe_graph/runtime/infer_datatype_context.h"
 #include "util/shape_util.h"
-#include <cinttypes>
 #include <string>
 
 #include "log/log.h"
@@ -27,14 +26,14 @@ static constexpr int INPUT_X_INDEX = 0;
 using namespace ge;
 namespace ops {
 
-static bool InferShapeForTopKV2DCommon(gert::InferShapeContext* context, int64_t k, const int64_t* dim)
+static graphStatus InferShapeForTopKV2DCommon(gert::InferShapeContext* context, int64_t k, const int64_t* dim)
 {
     const gert::Shape* input_x_shape = context->GetInputShape(INPUT_X_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context, input_x_shape);
+    const char* opName = (context->GetNodeName() == nullptr) ? "TopKV2D" : context->GetNodeName();
     size_t dim_size = input_x_shape->GetDimNum();
     if (dim_size <= 0) {
-        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x",
-                                                 std::to_string(static_cast<int64_t>(dim_size)).c_str(),
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(opName, "x", std::to_string(static_cast<int64_t>(dim_size)).c_str(),
                                                  "the rank of x must be more than 0");
         return GRAPH_FAILED;
     }
@@ -45,10 +44,9 @@ static bool InferShapeForTopKV2DCommon(gert::InferShapeContext* context, int64_t
         if (sorted_axis < 0) {
             sorted_axis += dim_size;
         }
-        if (sorted_axis >= static_cast<int64_t>(dim_size)) {
-            OP_LOGE(context->GetNodeName(),
-                    "Axis [%" PRId64 "] normalizes to [%" PRId64 "], which must be less than input x rank [%zu].", *dim,
-                    sorted_axis, dim_size);
+        if (sorted_axis < 0 || sorted_axis >= static_cast<int64_t>(dim_size)) {
+            const std::string expectedRange = "[-" + std::to_string(dim_size) + ", " + std::to_string(dim_size) + ")";
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "dim", std::to_string(*dim).c_str(), expectedRange.c_str());
             return GRAPH_FAILED;
         }
     }

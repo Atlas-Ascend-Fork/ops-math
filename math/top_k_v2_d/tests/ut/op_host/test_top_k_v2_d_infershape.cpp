@@ -12,10 +12,12 @@
 #include <iostream>
 #include <string>
 #include <cstdint>
+#include <map>
 #include <vector>
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 #include "op_infer_datatype_context_builder.h"
+#include "base/err_mgr.h"
 #include "base/registry/op_impl_space_registry_v2.h"
 
 class TopKV2DInfershape : public testing::Test {
@@ -104,6 +106,43 @@ TEST_F(TopKV2DInfershape, MissingKTensorFails)
 {
     auto para = MakeTopKV2DPara(nullptr, -1, {1});
     ExecuteTestCase(para, ge::GRAPH_FAILED, {});
+}
+
+TEST_F(TopKV2DInfershape, DimOutOfRangeFails)
+{
+    int32_t topCount = 2;
+    for (int64_t dim : {2, -3}) {
+        auto para = MakeTopKV2DPara(&topCount, dim);
+        ExecuteTestCase(para, ge::GRAPH_FAILED, {});
+    }
+}
+
+TEST_F(TopKV2DInfershape, DimOutOfRangeReportsOneFormalError)
+{
+    ASSERT_EQ(error_message::ErrMgrInit(error_message::ErrorMessageMode::INTERNAL_MODE), 0);
+    (void)error_message::GetErrMgrRawErrorMessages();
+    ASSERT_TRUE(error_message::GetErrMgrRawErrorMessages().empty());
+    int32_t topCount = 2;
+    auto para = MakeTopKV2DPara(&topCount, -3);
+    ExecuteTestCase(para, ge::GRAPH_FAILED, {});
+    const auto messages = error_message::GetErrMgrRawErrorMessages();
+    ASSERT_EQ(messages.size(), 1U);
+    const auto& message = messages.front();
+    ASSERT_NE(message.error_id, nullptr);
+    EXPECT_EQ(std::string(message.error_id.get()), "EZ0026");
+    ASSERT_EQ(message.args_key.size(), 4U);
+    ASSERT_EQ(message.args_value.size(), 4U);
+    std::map<std::string, std::string> actual;
+    for (size_t i = 0; i < message.args_key.size(); ++i) {
+        ASSERT_NE(message.args_key[i], nullptr);
+        ASSERT_NE(message.args_value[i], nullptr);
+        EXPECT_TRUE(actual.emplace(message.args_key[i].get(), message.args_value[i].get()).second);
+    }
+    EXPECT_EQ(actual.at("param_name"), "dim");
+    EXPECT_EQ(actual.at("op_name"), "TopKV2D");
+    EXPECT_EQ(actual.at("incorrect_value"), "-3");
+    EXPECT_EQ(actual.at("reason"), "[-2, 2)");
+    EXPECT_TRUE(error_message::GetErrMgrRawErrorMessages().empty());
 }
 
 // ===== InferDataType：values 跟随输入 x，indices 固定 DT_INT32（与 V1 TopKInferCommon 对齐） =====

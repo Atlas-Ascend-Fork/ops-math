@@ -31,7 +31,7 @@ bool MulOverflow(const int64_t lhs, const int64_t rhs)
 }
 
 ge::graphStatus InferNegOneDimForEmptyTensorX(const gert::Shape& x_shape, gert::Shape* y_shape, int64_t neg_index,
-                                              bool target_has_zero, int64_t shape_des_size)
+                                              bool target_has_zero, int64_t shape_des_size, const char* opName)
 {
     // target has no 0: the -1 dim is the only dim that can make the output empty
     if (!target_has_zero) {
@@ -42,13 +42,15 @@ ge::graphStatus InferNegOneDimForEmptyTensorX(const gert::Shape& x_shape, gert::
     int64_t x_shape_size = 1;
     for (size_t i = 0U; i < x_shape.GetDimNum(); ++i) {
         if (x_shape.GetDim(i) < 0) {
-            OP_LOGE("Reshape", "x dim[%zu] is %ld, cannot infer the -1 dim of shape input for empty tensor x!", i,
-                    x_shape.GetDim(i));
+            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                opName, "x", Ops::Base::ToString(x_shape).c_str(),
+                "contains a negative dim, cannot infer the -1 dim of shape for empty tensor x");
             return ge::GRAPH_FAILED;
         }
         if (x_shape.GetDim(i) != 0) {
             if (MulOverflow(x_shape_size, x_shape.GetDim(i))) {
-                OP_LOGE("Reshape", "The product of the x dims overflows int64 at dim[%zu]!", i);
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(opName, "x", Ops::Base::ToString(x_shape).c_str(),
+                                                          "the product of the dims of x overflows int64");
                 return ge::GRAPH_FAILED;
             }
             x_shape_size = x_shape_size * x_shape.GetDim(i);
@@ -61,7 +63,7 @@ ge::graphStatus InferNegOneDimForEmptyTensorX(const gert::Shape& x_shape, gert::
 
 template <typename T>
 ge::graphStatus InferShapeForEmptyTensorX(const gert::Shape& x_shape, const T* reshape_data, const size_t reshape_size,
-                                          gert::Shape* y_shape)
+                                          gert::Shape* y_shape, const char* opName)
 {
     int64_t neg_index = -1;
     int64_t num_of_neg_1 = 0;
@@ -78,13 +80,16 @@ ge::graphStatus InferShapeForEmptyTensorX(const gert::Shape& x_shape, const T* r
         if (reshape_data[i] == 0) {
             target_has_zero = true;
         } else if (reshape_data[i] < 0) {
-            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON("Reshape", "shape",
+            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(opName, "shape",
                                                   std::to_string(static_cast<int64_t>(reshape_data[i])).c_str(),
                                                   "each dim of the target shape must be -1 or non-negative");
             return ge::GRAPH_FAILED;
         } else {
             if (MulOverflow(shape_des_size, static_cast<int64_t>(reshape_data[i]))) {
-                OP_LOGE("Reshape", "The product of the target dims overflows int64 at dim[%zu]!", i);
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+                    opName, "shape", std::to_string(static_cast<int64_t>(reshape_data[i])).c_str(),
+                    (std::string("the product of the target dims overflows int64 at dim[") + std::to_string(i) + "]")
+                        .c_str());
                 return ge::GRAPH_FAILED;
             }
             shape_des_size = shape_des_size * reshape_data[i];
@@ -96,22 +101,30 @@ ge::graphStatus InferShapeForEmptyTensorX(const gert::Shape& x_shape, const T* r
     }
     // target contains one -1
     if (num_of_neg_1 == 1) {
-        return InferNegOneDimForEmptyTensorX(x_shape, y_shape, neg_index, target_has_zero, shape_des_size);
+        return InferNegOneDimForEmptyTensorX(x_shape, y_shape, neg_index, target_has_zero, shape_des_size, opName);
     }
     // more than one -1 in target
     if (num_of_neg_1 > 1) {
-        OP_LOGE("Reshape", "Only one dim of shape input can be -1, while the count is %ld!", num_of_neg_1);
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "shape", std::to_string(num_of_neg_1).c_str(),
+                                              "only one dim of the target shape can be -1");
         return ge::GRAPH_FAILED;
     }
     // no -1 and no 0 in target
-    OP_LOGE("Reshape", "Target shape has no 0 or -1 dim, cannot infer shape for empty tensor x!");
+    gert::Shape target_shape;
+    target_shape.SetDimNum(reshape_size);
+    for (size_t i = 0U; i < reshape_size; ++i) {
+        target_shape.SetDim(i, static_cast<int64_t>(reshape_data[i]));
+    }
+    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+        opName, "shape", Ops::Base::ToString(target_shape).c_str(),
+        "the target shape must contain a 0 or -1 dim to infer shape for empty tensor x");
     return ge::GRAPH_FAILED;
 }
 
 // case 5 impl, see the case 5 comment in InferShapeForReshape for the 0/-1 semantics
 template <typename T>
 ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* reshape_dims, const size_t reshape_size,
-                                      const bool literal_zero, gert::Shape* y_shape)
+                                      const bool literal_zero, gert::Shape* y_shape, const char* opName)
 {
     constexpr T kUnknownDim = -1;
     constexpr size_t kNoInferIndex = std::numeric_limits<size_t>::max();
@@ -141,13 +154,19 @@ ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* resha
                 continue;
             }
             if (i >= x_shape.GetDimNum()) {
-                OP_LOGE("Reshape", "shape dim[%zu] is 0, but x has only %zu dims, cannot copy from the dim of x!", i,
-                        x_shape.GetDimNum());
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    opName, "shape", std::to_string(i).c_str(),
+                    (std::string("the dim of shape at this index is 0, but x has only ") +
+                     std::to_string(x_shape.GetDimNum()) + " dims, cannot copy from the dim of x")
+                        .c_str());
                 return ge::GRAPH_FAILED;
             }
             if (x_shape.GetDim(i) < -1) {
-                OP_LOGE("Reshape", "shape dim[%zu] is 0, but x dim is %ld, cannot copy from the dim of x!", i,
-                        x_shape.GetDim(i));
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    opName, "shape", std::to_string(i).c_str(),
+                    (std::string("the dim of shape at this index is 0, but x dim is ") +
+                     std::to_string(x_shape.GetDim(i)) + ", cannot copy from the dim of x")
+                        .c_str());
                 return ge::GRAPH_FAILED;
             }
             const auto copied_dim = x_shape.GetDim(i);
@@ -157,13 +176,21 @@ ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* resha
                 copied_unknown_dim[i] = true;
             } else if (x_is_dynamic) {
                 if (MulOverflow(dynamic_infer_product, copied_dim)) {
-                    OP_LOGE("Reshape", "The dynamic infer product overflows int64 when copying x dim[%zu]!", i);
+                    OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+                        opName, "shape", std::to_string(copied_dim).c_str(),
+                        (std::string("the dynamic infer product overflows int64 when copying x dim[") +
+                         std::to_string(i) + "]")
+                            .c_str());
                     return ge::GRAPH_FAILED;
                 }
                 dynamic_infer_product *= copied_dim;
             } else {
                 if (MulOverflow(output_shape_size, copied_dim)) {
-                    OP_LOGE("Reshape", "The output shape size overflows int64 when copying x dim[%zu]!", i);
+                    OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+                        opName, "shape", std::to_string(copied_dim).c_str(),
+                        (std::string("the product of the target dims overflows int64 when copying x dim[") +
+                         std::to_string(i) + "]")
+                            .c_str());
                     return ge::GRAPH_FAILED;
                 }
                 output_shape_size *= copied_dim;
@@ -171,27 +198,29 @@ ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* resha
         } else if (reshape_dims[i] == kUnknownDim) {
             if (x_is_dynamic) {
                 if (dynamic_infer_idx != kNoInferIndex) {
-                    OP_LOGE("Reshape",
-                            "Only one dim of shape input can be -1, while both shape[%zu] and shape[%zu] "
-                            "are -1!",
-                            dynamic_infer_idx, i);
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        opName, "shape", "-1",
+                        (std::string("only one dim of the target shape can be -1, while both shape[") +
+                         std::to_string(dynamic_infer_idx) + "] and shape[" + std::to_string(i) + "] are -1")
+                            .c_str());
                     return ge::GRAPH_FAILED;
                 }
                 y_shape->SetDim(i, ge::UNKNOWN_DIM);
                 dynamic_infer_idx = i;
             } else {
                 if (infer_index != kNoInferIndex) {
-                    OP_LOGE("Reshape",
-                            "Only one dim of shape input can be -1, while both shape[%zu] and shape[%zu] "
-                            "are -1!",
-                            infer_index, i);
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        opName, "shape", "-1",
+                        (std::string("only one dim of the target shape can be -1, while both shape[") +
+                         std::to_string(infer_index) + "] and shape[" + std::to_string(i) + "] are -1")
+                            .c_str());
                     return ge::GRAPH_FAILED;
                 }
                 y_shape->SetDim(i, 1);
                 infer_index = i;
             }
         } else if (reshape_dims[i] < 0) {
-            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON("Reshape", "shape",
+            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(opName, "shape",
                                                   std::to_string(static_cast<int64_t>(reshape_dims[i])).c_str(),
                                                   "each dim of the target shape must be -1 or non-negative");
             return ge::GRAPH_FAILED;
@@ -199,13 +228,21 @@ ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* resha
             y_shape->SetDim(i, reshape_dims[i]);
             if (x_is_dynamic) {
                 if (MulOverflow(dynamic_infer_product, static_cast<int64_t>(reshape_dims[i]))) {
-                    OP_LOGE("Reshape", "The dynamic infer product overflows int64 at target dim[%zu]!", i);
+                    OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+                        opName, "shape", std::to_string(static_cast<int64_t>(reshape_dims[i])).c_str(),
+                        (std::string("the dynamic infer product overflows int64 at target dim[") + std::to_string(i) +
+                         "]")
+                            .c_str());
                     return ge::GRAPH_FAILED;
                 }
                 dynamic_infer_product *= reshape_dims[i];
             } else {
                 if (MulOverflow(output_shape_size, static_cast<int64_t>(reshape_dims[i]))) {
-                    OP_LOGE("Reshape", "The output shape size overflows int64 at target dim[%zu]!", i);
+                    OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+                        opName, "shape", std::to_string(static_cast<int64_t>(reshape_dims[i])).c_str(),
+                        (std::string("the product of the target dims overflows int64 at target dim[") +
+                         std::to_string(i) + "]")
+                            .c_str());
                     return ge::GRAPH_FAILED;
                 }
                 output_shape_size *= reshape_dims[i];
@@ -216,7 +253,8 @@ ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* resha
     // from the effective x size when the only unknown dims of x are the copied ones (RT1.0)
     if (x_is_dynamic) {
         if (has_literal_zero) {
-            OP_LOGE("Reshape", "The output shape contains a literal 0 dim, cannot match the unknown size of x!");
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "shape", "0",
+                                                  "a literal 0 dim is not allowed when x has unknown dims");
             return ge::GRAPH_FAILED;
         }
         int64_t effective_x_size = 1;
@@ -229,7 +267,8 @@ ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* resha
             }
             const auto dim_value = copied_unknown_dim[i] ? 1 : x_dim;
             if (MulOverflow(effective_x_size, dim_value)) {
-                OP_LOGE("Reshape", "The effective x shape size overflows int64 at dim[%zu]!", i);
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(opName, "x", Ops::Base::ToString(x_shape).c_str(),
+                                                          "the product of the dims of x overflows int64");
                 return ge::GRAPH_FAILED;
             }
             effective_x_size *= dim_value;
@@ -238,8 +277,12 @@ ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* resha
             return ge::GRAPH_SUCCESS;
         }
         if ((dynamic_infer_product <= 0) || ((effective_x_size % dynamic_infer_product) != 0)) {
-            OP_LOGE("Reshape", "The effective x shape size %ld cannot be divided by the known output shape size %ld!",
-                    effective_x_size, dynamic_infer_product);
+            OP_LOGE_FOR_INVALID_SHAPESIZES_WITH_REASON(
+                opName, "x, shape",
+                (std::string("x=") + std::to_string(effective_x_size) +
+                 ", shape=" + std::to_string(dynamic_infer_product))
+                    .c_str(),
+                "the shape size of x cannot be divided by the known product of the target shape");
             return ge::GRAPH_FAILED;
         }
         y_shape->SetDim(dynamic_infer_idx, effective_x_size / dynamic_infer_product);
@@ -247,23 +290,29 @@ ge::graphStatus ReshapeInferShapeImpl(const gert::Shape& x_shape, const T* resha
     }
     if (infer_index == kNoInferIndex) {
         if (output_shape_size != x_shape_size) {
-            OP_LOGE("Reshape", "The output shape size %ld is not equal to x shape size %ld!", output_shape_size,
-                    x_shape_size);
+            OP_LOGE_FOR_INVALID_SHAPESIZES_WITH_REASON(
+                opName, "x, shape",
+                (std::string("x=") + std::to_string(x_shape_size) + ", shape=" + std::to_string(output_shape_size))
+                    .c_str(),
+                "the product of the target shape must equal the shape size of x");
             return ge::GRAPH_FAILED;
         }
         return ge::GRAPH_SUCCESS;
     }
     // x is not an empty tensor here
     if (output_shape_size == 0) {
-        OP_LOGE("Reshape", "The output shape contains a 0 dim, cannot infer the -1 dim for the non-empty x!");
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+            opName, "shape", "0", "the target shape contains a 0 dim, cannot infer the -1 dim for the non-empty x");
         return ge::GRAPH_FAILED;
     }
     if ((x_shape_size % output_shape_size) == 0) {
         y_shape->SetDim(infer_index, x_shape_size / output_shape_size);
         return ge::GRAPH_SUCCESS;
     }
-    OP_LOGE("Reshape", "x shape size %ld cannot be divided by the known output shape size %ld!", x_shape_size,
-            output_shape_size);
+    OP_LOGE_FOR_INVALID_SHAPESIZES_WITH_REASON(
+        opName, "x, shape",
+        (std::string("x=") + std::to_string(x_shape_size) + ", shape=" + std::to_string(output_shape_size)).c_str(),
+        "the shape size of x cannot be divided by the known product of the target shape");
     return ge::GRAPH_FAILED;
 }
 } // namespace
@@ -276,6 +325,7 @@ static ge::graphStatus InferShapeForReshape(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, x_shape);
     OP_CHECK_NULL_WITH_CONTEXT(context, shape_tensor);
     OP_CHECK_NULL_WITH_CONTEXT(context, y_shape);
+    const char* opName = (context->GetNodeName() == nullptr) ? "Reshape" : context->GetNodeName();
 
     // _allowzero is a private attr set by name by the ONNX plugin, materialized after the IR
     // segment (node value first, the default 1 as fallback), so it always sits at the last index
@@ -296,7 +346,7 @@ static ge::graphStatus InferShapeForReshape(gert::InferShapeContext* context)
         OP_CHECK_NULL_WITH_CONTEXT(context, shape_input_shape);
         OP_LOGD(context, "Shape data is not got on compile stage. Infer output rank from the shape of shape input.");
         if (shape_input_shape->GetDimNum() > 1U) {
-            OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "shape",
+            OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(opName, "shape",
                                                      std::to_string(shape_input_shape->GetDimNum()).c_str(),
                                                      "the rank of the shape input must not be larger than 1");
             return ge::GRAPH_FAILED;
@@ -308,8 +358,10 @@ static ge::graphStatus InferShapeForReshape(gert::InferShapeContext* context)
             return ge::GRAPH_SUCCESS;
         }
         if (y_rank > static_cast<int64_t>(gert::Shape::kMaxDimNum)) {
-            OP_LOGE(context, "Element num of shape input is %ld, larger than kMaxDimNum which is %zu!", y_rank,
-                    gert::Shape::kMaxDimNum);
+            OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(opName, "shape", std::to_string(y_rank).c_str(),
+                                                     std::string("the element num of the shape input must not exceed "
+                                                                 "kMaxDimNum (") +
+                                                         std::to_string(gert::Shape::kMaxDimNum) + ")");
             return ge::GRAPH_FAILED;
         }
         y_shape->SetDimNum(static_cast<size_t>(y_rank));
@@ -322,7 +374,7 @@ static ge::graphStatus InferShapeForReshape(gert::InferShapeContext* context)
     const auto reshape_size = shape_tensor->GetShapeSize();
     // case 2: element num of shape input is invalid
     if (reshape_size < 0) {
-        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "shape", std::to_string(reshape_size).c_str(),
+        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(opName, "shape", std::to_string(reshape_size).c_str(),
                                                   "the element num of the shape input cannot be less than 0");
         return ge::GRAPH_FAILED;
     }
@@ -340,7 +392,7 @@ static ge::graphStatus InferShapeForReshape(gert::InferShapeContext* context)
         }
         const auto x_size = x_shape->GetShapeSize();
         if (has_zero_dim || (!has_unknown_dim && (x_size != 1))) {
-            OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "x", std::to_string(x_size).c_str(),
+            OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(opName, "x", std::to_string(x_size).c_str(),
                                                       "reshaping to scalar requires the x shape size to be 1");
             return ge::GRAPH_FAILED;
         }
@@ -349,8 +401,10 @@ static ge::graphStatus InferShapeForReshape(gert::InferShapeContext* context)
         return ge::GRAPH_SUCCESS;
     }
     if (static_cast<uint64_t>(reshape_size) > gert::Shape::kMaxDimNum) {
-        OP_LOGE(context, "Element num of shape input is %ld, larger than kMaxDimNum which is %zu!", reshape_size,
-                gert::Shape::kMaxDimNum);
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(opName, "shape", std::to_string(reshape_size).c_str(),
+                                                 std::string("the element num of the shape input must not exceed "
+                                                             "kMaxDimNum (") +
+                                                     std::to_string(gert::Shape::kMaxDimNum) + ")");
         return ge::GRAPH_FAILED;
     }
     const auto target_size = static_cast<size_t>(reshape_size);
@@ -358,7 +412,7 @@ static ge::graphStatus InferShapeForReshape(gert::InferShapeContext* context)
     // the data is about to be read, other dtypes would be misread as int64 or read out of range
     const auto shape_dtype = shape_tensor->GetDataType();
     if ((shape_dtype != ge::DT_INT32) && (shape_dtype != ge::DT_INT64)) {
-        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "shape", Ops::Base::ToString(shape_dtype).c_str(),
+        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(opName, "shape", Ops::Base::ToString(shape_dtype).c_str(),
                                               "supported dtypes are DT_INT32 and DT_INT64");
         return ge::GRAPH_FAILED;
     }
@@ -366,17 +420,19 @@ static ge::graphStatus InferShapeForReshape(gert::InferShapeContext* context)
     // case 4: x is an empty tensor (shape size is 0)
     if (x_shape->GetShapeSize() == 0) {
         if (shape_dtype == ge::DT_INT32) {
-            return InferShapeForEmptyTensorX(*x_shape, shape_tensor->GetData<int32_t>(), target_size, y_shape);
+            return InferShapeForEmptyTensorX(*x_shape, shape_tensor->GetData<int32_t>(), target_size, y_shape, opName);
         }
-        return InferShapeForEmptyTensorX(*x_shape, shape_tensor->GetData<int64_t>(), target_size, y_shape);
+        return InferShapeForEmptyTensorX(*x_shape, shape_tensor->GetData<int64_t>(), target_size, y_shape, opName);
     }
     // case 5: normal or dynamic x, -1 as unknown dim; 0 copies the x dim when _allowzero is 0,
     // otherwise it is a literal dim value
     const bool literal_zero = (allowzero != 0);
     if (shape_dtype == ge::DT_INT32) {
-        return ReshapeInferShapeImpl(*x_shape, shape_tensor->GetData<int32_t>(), target_size, literal_zero, y_shape);
+        return ReshapeInferShapeImpl(*x_shape, shape_tensor->GetData<int32_t>(), target_size, literal_zero, y_shape,
+                                     opName);
     }
-    return ReshapeInferShapeImpl(*x_shape, shape_tensor->GetData<int64_t>(), target_size, literal_zero, y_shape);
+    return ReshapeInferShapeImpl(*x_shape, shape_tensor->GetData<int64_t>(), target_size, literal_zero, y_shape,
+                                 opName);
 }
 
 static ge::graphStatus InferDataTypeForReshape(gert::InferDataTypeContext* context)

@@ -30,13 +30,16 @@ static ge::graphStatus InferShape4CompareAndBitpack(gert::InferShapeContext* con
     OP_CHECK_NULL_WITH_CONTEXT(context, thresholdShape);
     gert::Shape* yShape = context->GetOutputShape(kOutputYIdx);
     OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    const char* opName = (context->GetNodeName() == nullptr) ? "CompareAndBitpack" : context->GetNodeName();
 
-    OP_CHECK_IF(
-        xShape->GetDimNum() == 0,
-        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", "0D", "the rank of x must be at least 1"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(xShape->GetDimNum() == 0,
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(opName, "x", "0D", "the rank of x must be at least 1"),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(!Ops::Base::IsUnknownRank(*thresholdShape) && thresholdShape->GetDimNum() != 0,
-                OP_LOGE(context->GetNodeName(), "The threshold must be a scalar."), return ge::GRAPH_FAILED);
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(opName, "threshold",
+                                                         std::to_string(thresholdShape->GetDimNum()).c_str(),
+                                                         "the rank of threshold must be 0 (scalar)"),
+                return ge::GRAPH_FAILED);
 
     *yShape = *xShape;
     const size_t lastDimIdx = xShape->GetDimNum() - 1;
@@ -45,7 +48,7 @@ static ge::graphStatus InferShape4CompareAndBitpack(gert::InferShapeContext* con
         return ge::GRAPH_SUCCESS;
     }
     OP_CHECK_IF(lastDim % kBitsPerByte != 0,
-                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "x", Ops::Base::ToString(*xShape).c_str(),
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(opName, "x", Ops::Base::ToString(*xShape).c_str(),
                                                       "the last dimension of x must be divisible by 8"),
                 return ge::GRAPH_FAILED);
 
