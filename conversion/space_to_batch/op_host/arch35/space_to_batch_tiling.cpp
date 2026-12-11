@@ -161,13 +161,8 @@ ge::graphStatus SpaceToBatchTiling::ParamCheck()
             return ge::GRAPH_FAILED);
     }
 
-    // kernel 侧用 uint32 计算通道/拷贝长度，C >= 2^32 会回绕导致越界，host 直接拦截
-    constexpr int64_t kMaxChannel = static_cast<int64_t>(UINT32_MAX);
-    OP_CHECK_IF(inShape_[STB_AXIS_C] > kMaxChannel,
-                OP_LOGE(context_, "x channel size C=%ld is too large (max %ld), exceeds uint32 tiling/copy limit",
-                        inShape_[STB_AXIS_C], kMaxChannel),
-                return ge::GRAPH_FAILED);
-
+    // C >= 2^32 放行：kernel 的通道数/拷贝长度/偏移已改用 64 位计算（见 space_to_batch.h），
+    // 不再在 host 侧拦截；实际仅受 HBM 容量与执行时间约束。
     // block_size attribute
     auto attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
