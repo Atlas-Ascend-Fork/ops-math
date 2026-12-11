@@ -143,7 +143,7 @@ END_TILING_DATA_DEF;
 REGISTER_TILING_DATA_CLASS(ConcatTilingDataArraysCompactOp, ConcatTilingDataArraysCompact)
 
 // compact 版本: blockFactor/tailBlockFactor/uoDim0/uoDim1/sameShapeTensorDim1 改 int32, catDim1 保留 int64
-// 准入: 所有 tensor 的 dim1 < UINT32_MAX(4294967295)
+// 准入: 所有 tensor 的 dim1 < INT32_MAX，非连续场景所有 strideList 须 <= UINT32_MAX
 BEGIN_TILING_DATA_DEF(ConcatTilingDataCompact)
 TILING_DATA_FIELD_DEF(int16_t, ubSplitDim1);
 TILING_DATA_FIELD_DEF(int16_t, dim);

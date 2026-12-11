@@ -499,12 +499,22 @@ inline static void GenTilingKey(ConcatTilingParam& param)
     int64_t isInputShapeSame = (shapeSame && !param.isGather && !param.isRowConcat) ? 1 : 2;
     int64_t isFirstDim = DIGIT_TWO;
 
-    // 判断是否可用 compact: 所有 tensor 的 dim1 < INT32_MAX
+    // 判断是否可用 compact: 所有 tensor 的 dim1 < INT32_MAX，且非连续场景所有 stride 可由 uint32 表示
+    // （compact 变体 mergedInfo 为 uint32，strideList 为断点轴物理 stride、无 dim1 上界约束，
+    //  超过 UINT32_MAX 时 static_cast 窄化回绕，kernel 侧 GM 寻址/srcStride 静默出错）
     bool canCompact = true;
     for (const auto& dim1 : param.tensorListDim1) {
         if (static_cast<uint64_t>(dim1) >= COMPACT_THRESHOLD) {
             canCompact = false;
             break;
+        }
+    }
+    if (canCompact && param.isNonContiguous) {
+        for (int64_t t = 0; t < param.tensorNum; t++) {
+            if (param.strideList[t] > std::numeric_limits<uint32_t>::max()) {
+                canCompact = false;
+                break;
+            }
         }
     }
 
@@ -1430,12 +1440,21 @@ static bool TilingForPureCopy(ConcatTilingParam& param)
             param.ubSize = param.ubSize / DIGIT_TWO;
         }
         param.bufferSize = param.ubSize / param.dtypeSize;
-        // 判断是否可用 compact
+        // 判断是否可用 compact: dim1 与非连续场景 stride 均须可由 uint32 表示
+        // （PureCopy 支持 legacy 非连续，compact 变体 mergedInfo 为 uint32，stride 越界窄化回绕）
         bool canCompact = true;
         for (const auto& dim1 : param.tensorListDim1) {
             if (static_cast<uint64_t>(dim1) >= COMPACT_THRESHOLD) {
                 canCompact = false;
                 break;
+            }
+        }
+        if (canCompact && param.isNonContiguous) {
+            for (int64_t t = 0; t < param.tensorNum; t++) {
+                if (param.strideList[t] > std::numeric_limits<uint32_t>::max()) {
+                    canCompact = false;
+                    break;
+                }
             }
         }
         if (param.blockSplitAxis == 0) {
@@ -1798,7 +1817,7 @@ static ge::graphStatus ValidateAndSetStride(gert::TilingContext* context, Concat
         // 连续输入（非 view 或无有效 stride）：strideList 记录合轴后 dim0 行方向的自然 stride
         param.strideList[i] = param.strideDim >= 0 ? MergeDim(param.tensorList[i], param.strideDim + 1, size) :
                                                      MergeDim(param.tensorList[i], 0, size);
-        param.concatDimList[i] = static_cast<uint32_t>(param.tensorList[i][param.dim]);
+        param.concatDimList[i] = static_cast<uint64_t>(param.tensorList[i][param.dim]);
         return ge::GRAPH_SUCCESS;
     }
 
@@ -1825,7 +1844,7 @@ static ge::graphStatus ValidateAndSetStride(gert::TilingContext* context, Concat
             }
         }
         param.strideList[i] = static_cast<uint64_t>(nonStrideI->GetStride(param.strideDim));
-        param.concatDimList[i] = static_cast<uint32_t>(param.tensorList[i][param.dim]);
+        param.concatDimList[i] = static_cast<uint64_t>(param.tensorList[i][param.dim]);
         return ge::GRAPH_SUCCESS;
     }
 
@@ -1833,7 +1852,7 @@ static ge::graphStatus ValidateAndSetStride(gert::TilingContext* context, Concat
     if (breakAxis == -1) {
         param.strideList[i] = param.strideDim >= 0 ? MergeDim(param.tensorList[i], param.strideDim + 1, size) :
                                                      MergeDim(param.tensorList[i], 0, size);
-        param.concatDimList[i] = static_cast<uint32_t>(param.tensorList[i][param.dim]);
+        param.concatDimList[i] = static_cast<uint64_t>(param.tensorList[i][param.dim]);
         return ge::GRAPH_SUCCESS;
     }
 
@@ -1862,7 +1881,7 @@ static ge::graphStatus ValidateAndSetStride(gert::TilingContext* context, Concat
     }
 
     // concatDimList：每个输入在 concat 轴的 size（维度不限）
-    param.concatDimList[i] = static_cast<uint32_t>(param.tensorList[i][param.dim]);
+    param.concatDimList[i] = static_cast<uint64_t>(param.tensorList[i][param.dim]);
     if (breakAxis >= param.dim) {
         // 末维断点（末维 stride != 1）不进非连续适配，报错回退连续逻辑
         OP_CHECK_IF(breakAxis == size - 1,
@@ -1877,7 +1896,7 @@ static ge::graphStatus ValidateAndSetStride(gert::TilingContext* context, Concat
         param.isGather = 1;
         param.gatherSeg = MergeDim(param.tensorList[i], breakAxis + 1, size);
         param.strideList[i] = static_cast<uint64_t>(nonStrideI->GetStride(breakAxis));
-        param.concatDimList[i] = static_cast<uint32_t>(param.tensorList[i][param.dim]);
+        param.concatDimList[i] = static_cast<uint64_t>(param.tensorList[i][param.dim]);
     } else {
         // 断点 < concat 轴：dim1 段连续，走既有"rows x cols + 行 stride(DataCopyPad)"搬运。
         // 仅放行断点 == concat 轴-1(legacy 位置): 严格更早的断点使 2D 行块内行距非均匀,
@@ -2009,7 +2028,7 @@ static ge::graphStatus MergeDimsForEarlyBreakAxis(gert::TilingContext* context, 
         param.mergedStrideList.push_back(
             {nonStrideI->GetStride(globalBreakAxis), nonStrideI->GetStride(globalBreakAxis + 1)});
         param.strideList[i] = static_cast<uint64_t>(nonStrideI->GetStride(globalBreakAxis));
-        param.concatDimList[i] = static_cast<uint32_t>(cols);
+        param.concatDimList[i] = static_cast<uint64_t>(cols);
         shp = std::vector<int64_t>{rows, cols};
     }
     param.dim = 1;
