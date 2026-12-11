@@ -132,7 +132,7 @@ TEST_F(AtanhTilingTest, SupportsPublicFormats)
     }
 }
 
-TEST_F(AtanhTilingTest, MissingOutputShapeReportsStageErrorOnce)
+TEST_F(AtanhTilingTest, MissingOutputShapeReportsParameterErrorOnce)
 {
     const auto params = MakeContext({4}, {4});
     auto bundle = BuildTilingContext(params);
@@ -151,8 +151,8 @@ TEST_F(AtanhTilingTest, MissingOutputShapeReportsStageErrorOnce)
 
     const auto reports = errors.GetRawErrorMessages();
     ASSERT_EQ(reports.size(), 1U);
-    EXPECT_EQ(reports[0].error_id, "EZ9999");
-    EXPECT_NE(reports[0].error_message.find("outputY is nullptr!"), std::string::npos);
+    EXPECT_EQ(reports[0].error_id, "EZ0004");
+    EXPECT_EQ(reports[0].args_map.at("param_name"), "y");
 }
 
 TEST_F(AtanhTilingTest, MissingTilingOutputSlotsReportStageErrorOnce)
@@ -185,7 +185,9 @@ TEST_F(AtanhTilingTest, MissingTilingOutputSlotsReportStageErrorOnce)
         const auto reports = errors.GetRawErrorMessages();
         ASSERT_EQ(reports.size(), 1U);
         EXPECT_EQ(reports[0].error_id, "EZ9999");
-        EXPECT_NE(reports[0].error_message.find(std::string(testCase.call) + " failed, status="), std::string::npos);
+        EXPECT_NE(reports[0].error_message.find(std::string(testCase.call) +
+                                                " failed, status=" + std::to_string(ge::GRAPH_FAILED)),
+                  std::string::npos);
     }
 }
 
@@ -209,6 +211,7 @@ TEST_F(AtanhTilingTest, NullContextReportsStageErrorOnce)
     EXPECT_EQ(implementation->infer_shape(nullptr), ge::GRAPH_FAILED);
     reports = errors.GetRawErrorMessages();
     ASSERT_EQ(reports.size(), 1U);
-    EXPECT_EQ(reports[0].error_id, "EZ1014");
+    EXPECT_EQ(reports[0].error_id, "EZ9999");
+    EXPECT_NE(reports[0].error_message.find("Atanh: InferShape context is null."), std::string::npos);
 }
 } // namespace

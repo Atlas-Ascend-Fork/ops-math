@@ -185,13 +185,12 @@ ge::graphStatus ExpSegsumGradTilingArch35::RunTiling()
                 return ge::GRAPH_FAILED);
 
     fe::PlatFormInfos* platformInfoPtr = tilingContext->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, platformInfoPtr);
+    OP_CHECK_IF(platformInfoPtr == nullptr,
+                OP_LOGE(tilingContext, "ExpSegsumGrad platform information is unavailable."), return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     uint32_t coreNumPlatform = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(coreNumPlatform == 0,
-                OP_LOGE(tilingContext->GetNodeName(),
-                        "Failed to get coreNum; actual=%u; it must be greater than 0; check platform resource "
-                        "metadata.",
+    OP_CHECK_IF((static_cast<int32_t>(coreNumPlatform) <= 0),
+                OP_LOGE(tilingContext->GetNodeName(), "Expected a positive platform AIV core count, but got %u.",
                         coreNumPlatform),
                 return ge::GRAPH_FAILED);
     // POD batchStart/batchEnd arrays are sized EXP_SEGSUM_GRAD_MAX_CORE_ARCH35; clamp defensively.
@@ -200,10 +199,8 @@ ge::graphStatus ExpSegsumGradTilingArch35::RunTiling()
     }
     uint64_t ubSizePlatform = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatform);
-    OP_CHECK_IF(ubSizePlatform == 0,
-                OP_LOGE(tilingContext->GetNodeName(),
-                        "Failed to get ubSize; actual=%lu; it must be greater than 0; check platform resource "
-                        "metadata.",
+    OP_CHECK_IF((static_cast<int64_t>(ubSizePlatform) <= 0),
+                OP_LOGE(tilingContext->GetNodeName(), "Expected a positive platform UB size, but got %lu bytes.",
                         ubSizePlatform),
                 return ge::GRAPH_FAILED);
 
@@ -225,21 +222,35 @@ ge::graphStatus ExpSegsumGradTilingArch35::RunTiling()
     }
 
     auto tiling = tilingContext->GetTilingData<ExpSegsumGradTilingDataArch35>();
-    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, tiling);
+    OP_CHECK_IF(tiling == nullptr,
+                OP_LOGE(tilingContext, "ExpSegsumGrad tiling data buffer is unavailable. Required size is %zu bytes.",
+                        sizeof(ExpSegsumGradTilingDataArch35)),
+                return ge::GRAPH_FAILED);
     *tiling = ExpSegsumGradTilingDataArch35{};
     FillTilingData(tiling);
 
-    tilingContext->SetBlockDim(needCoreNum);
-    tilingContext->SetTilingKey(tilingKey);
+    const auto blockStatus = tilingContext->SetBlockDim(needCoreNum);
+    OP_CHECK_IF(
+        blockStatus != ge::GRAPH_SUCCESS,
+        OP_LOGE(tilingContext, "ExpSegsumGrad SetBlockDim(%u) failed with status %u.", needCoreNum, blockStatus),
+        return blockStatus);
+    const auto keyStatus = tilingContext->SetTilingKey(tilingKey);
+    OP_CHECK_IF(keyStatus != ge::GRAPH_SUCCESS,
+                OP_LOGE(tilingContext, "ExpSegsumGrad SetTilingKey(%u) failed with status %u.", tilingKey, keyStatus),
+                return keyStatus);
     if (tilingKey == COMMON_TILING_KEY) {
-        OP_CHECK_IF(tilingContext->SetScheduleMode(SCHEDULE_MODE) != ge::GRAPH_SUCCESS,
-                    OP_LOGE_WITHOUT_REPORT(tilingContext->GetNodeName(), "ExpSegsumGrad arch35 SetScheduleMode failed"),
+        const auto status = tilingContext->SetScheduleMode(SCHEDULE_MODE);
+        OP_CHECK_IF(status != ge::GRAPH_SUCCESS,
+                    OP_LOGE(tilingContext, "ExpSegsumGrad failed to set schedule mode %u. Status: %u.",
+                            static_cast<uint32_t>(SCHEDULE_MODE), status),
                     return ge::GRAPH_FAILED);
     }
 
     size_t sysWsSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t* workspaces = tilingContext->GetWorkspaceSizes(1);
-    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, workspaces);
+    OP_CHECK_IF(workspaces == nullptr,
+                OP_LOGE(tilingContext, "ExpSegsumGrad tiling workspace size slot 0 is unavailable."),
+                return ge::GRAPH_FAILED);
     workspaces[0] = WORK_SPACE_SIZE + sysWsSize;
 
     return ge::GRAPH_SUCCESS;

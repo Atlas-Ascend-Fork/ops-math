@@ -69,7 +69,10 @@ inline ge::graphStatus SetTilingKey4FillDiagonalV2(gert::TilingContext* context,
     } else {
         tilingKey = 0;
     }
-    context->SetTilingKey(tilingKey);
+    if (const auto status = context->SetTilingKey(tilingKey); status != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context, "SetTilingKey(%lu) failed with status %u.", static_cast<unsigned long>(tilingKey), status);
+        return status;
+    }
     OP_LOGD(context, "Tiling key is %ld.", tilingKey);
     return ge::GRAPH_SUCCESS;
 }
@@ -208,7 +211,10 @@ static ge::graphStatus SaveFillDiagonalV2Tiling(gert::TilingContext* context, co
     if (SetTilingKey4FillDiagonalV2(context, params.step, params.end, params.wrap) == ge::GRAPH_FAILED) {
         return ge::GRAPH_FAILED;
     }
-    context->SetBlockDim(usedCoreNum);
+    if (const auto status = context->SetBlockDim(usedCoreNum); status != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context, "SetBlockDim(%u) failed with status %u.", static_cast<unsigned int>(usedCoreNum), status);
+        return status;
+    }
     size_t* currentWorkspaceSize = context->GetWorkspaceSizes(1);
     currentWorkspaceSize[0] = params.compileInfo->sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;

@@ -90,7 +90,8 @@ static Status ParseOpToGraphTrilu(const ge::Operator& op_dest, ge::Graph& graph)
         output_indexs.emplace_back(trilu, vector<std::size_t>{0});
         graph.SetInputs(inputs).SetOutputs(output_indexs);
     } else {
-        OP_LOGE(GetOpName(op_dest).c_str(), "input node number can only be 1 or 2.");
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(GetOpName(op_dest).c_str(), "input count", std::to_string(input_node_num),
+                                              "Trilu supports one input (x) or two inputs (x and k)");
         return FAILED;
     }
     return SUCCESS;

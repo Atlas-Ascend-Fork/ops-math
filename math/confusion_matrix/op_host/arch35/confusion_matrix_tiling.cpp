@@ -49,7 +49,7 @@ ge::graphStatus ConfusionMatrixTiling::ConfusionMatrixGetPlatformData(
     ubSize_ = static_cast<int64_t>(compileInfo->totalUbSize - SIMD_SIMT_DCACHE_SIZE);
     isDetermine_ = context_->GetDeterministic() == 1 ? 1 : 0;
     OP_LOGI(context_->GetNodeName(),
-            "ConfusionMatrixGetPlatformData ubSize is %ld, coreNum_ is %ld, isDetermine is %ld", ubSize_, coreNum_,
+            "ConfusionMatrix platform data: usable UB=%ld bytes, core count=%ld, deterministic=%ld", ubSize_, coreNum_,
             isDetermine_);
     return ge::GRAPH_SUCCESS;
 }
@@ -323,10 +323,10 @@ ge::graphStatus ConfusionMatrixTiling::ComputeTilingSimtDetermine()
 void ConfusionMatrixTiling::PrintTilingData()
 {
     OP_LOGI(context_->GetNodeName(),
-            "ConfusionMatrix tilingData needCoreNum_ is %ld, numClasses is %ld,"
-            "ubNumCanUse is %ld, ubLoopNum is %ld, needXCoreNum is %ld, formerLength is %ld, tailLength is %ld,"
-            "clearYCoreNum is %ld, clearYFactor is %ld, clearYTail is %ld, binsFormerLength is %ld"
-            "needBinsCoreNum is %ld, binsTailLength is %ld",
+            "ConfusionMatrix tiling data: needCoreNum=%ld, numClasses=%ld, "
+            "ubNumCanUse=%ld, ubLoopNum=%ld, needXCoreNum=%ld, formerLength=%ld, tailLength=%ld, "
+            "clearYCoreNum=%ld, clearYFactor=%ld, clearYTail=%ld, binsFormerLength=%ld, "
+            "needBinsCoreNum=%ld, binsTailLength=%ld",
             needCoreNum_, tilingData_->numClasses, tilingData_->ubNumCanUse, tilingData_->ubLoopNum,
             tilingData_->needXCoreNum, tilingData_->formerLength, tilingData_->tailLength, tilingData_->clearYCoreNum,
             tilingData_->clearYFactor, tilingData_->clearYTail, tilingData_->binsFormerLength,
@@ -356,11 +356,25 @@ ge::graphStatus ConfusionMatrixTiling::SetTilingData()
     OP_LOGI(context_->GetNodeName(), "schId is %ld, outputDtype is %ld, isWeight is %ld", schId_, outputDtype_,
             isWeight_);
     const uint64_t tilingKey = GET_TPL_TILING_KEY(schId_, outputDtype_, isWeight_);
-    OP_LOGI(context_->GetNodeName(), "tilingKey is %ld", tilingKey);
-    context_->SetTilingKey(tilingKey);
-    context_->SetBlockDim(needCoreNum_);
-    context_->SetLocalMemorySize(ubSize_);
-    context_->SetScheduleMode(1); // SyncAll need set
+    OP_LOGI(context_->GetNodeName(), "tilingKey is %lu", tilingKey);
+    if (const auto status = context_->SetTilingKey(tilingKey); status != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context_, "SetTilingKey(%lu) failed with status %u.", static_cast<unsigned long>(tilingKey), status);
+        return status;
+    }
+    if (const auto status = context_->SetBlockDim(needCoreNum_); status != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context_, "SetBlockDim(%u) failed with status %u.", static_cast<unsigned int>(needCoreNum_), status);
+        return status;
+    }
+    if (const auto status = context_->SetLocalMemorySize(ubSize_); status != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context_, "SetLocalMemorySize(%u bytes) failed with status %u.", static_cast<unsigned int>(ubSize_),
+                status);
+        return status;
+    }
+    // SyncAll need set
+    if (const auto status = context_->SetScheduleMode(1); status != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context_, "SetScheduleMode(%u) failed with status %u.", static_cast<unsigned int>(1), status);
+        return status;
+    }
     size_t* workspaces = context_->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
     // The sparse reduction needs one head per output bin and one link per input.
@@ -418,15 +432,19 @@ static ge::graphStatus TilingPrepare4ConfusionMatrix(gert::TilingParseContext* c
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->totalCoreNum = static_cast<int32_t>(ascendcPlatform.GetCoreNumAiv());
-    OP_CHECK_IF((compileInfo->totalCoreNum <= 0),
-                OP_LOGE(context->GetNodeName(), "coreNum is invalid, must greater than zero"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (compileInfo->totalCoreNum <= 0),
+        OP_LOGE(context->GetNodeName(), "Expected a positive AIV core count, but got %d.", compileInfo->totalCoreNum),
+        return ge::GRAPH_FAILED);
 
     uint64_t ubSizePlatForm = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     compileInfo->totalUbSize = static_cast<int64_t>(ubSizePlatForm);
-    OP_CHECK_IF((compileInfo->totalUbSize <= 0),
-                OP_LOGE(context->GetNodeName(), "ubSize is invalid, must greater than zero"), return ge::GRAPH_FAILED);
-    OP_LOGD(context->GetNodeName(), "totalUbSize is %lu.", compileInfo->totalUbSize);
+    OP_CHECK_IF(
+        (compileInfo->totalUbSize <= 0),
+        OP_LOGE(context->GetNodeName(), "Expected a positive UB size, but got %lu bytes.", compileInfo->totalUbSize),
+        return ge::GRAPH_FAILED);
+    OP_LOGD(context->GetNodeName(), "Total UB size is %lu bytes.", compileInfo->totalUbSize);
 
     return ge::GRAPH_SUCCESS;
 }

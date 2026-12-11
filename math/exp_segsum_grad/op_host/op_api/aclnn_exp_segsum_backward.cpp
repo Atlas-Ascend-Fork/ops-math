@@ -23,6 +23,7 @@
 #include "opdev/make_op_executor.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/platform.h"
+#include "log/log.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -69,8 +70,8 @@ static bool CheckShape(const aclTensor* gradOutput, const aclTensor* gradSelf, a
     auto gradSelfDimNum = gradSelfShape.GetDimNum();
     auto gradInputDimNum = gradInputShape.GetDimNum();
     if (gradOutputDimNum != FOURDIMS && gradOutputDimNum != FIVEDIMS) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected dimNum of gradOutput equals to %zu or %zu, but got sizes %zu.",
-                FOURDIMS, FIVEDIMS, gradOutputDimNum);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradOutput rank must be %zu or %zu, but got %zu.", FOURDIMS, FIVEDIMS,
+                gradOutputDimNum);
         return false;
     }
     if (gradOutputDimNum != gradSelfDimNum) {
@@ -95,10 +96,9 @@ static bool CheckShape(const aclTensor* gradOutput, const aclTensor* gradSelf, a
     }
     for (size_t dim = 0; dim < gradOutputDimNum; dim++) {
         if (gradOutputShape.GetDim(dim) != gradSelfShape.GetDim(dim)) {
-            OP_LOGE(
-                ACLNN_ERR_PARAM_INVALID,
-                "It is expected shape of gradSelf equals to shape of gradOutput, but got gradSelf: %s, gradOutput %s.",
-                op::ToString(gradSelfShape).GetString(), op::ToString(gradOutputShape).GetString());
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "gradSelf and gradOutput must have the same shape, but got gradSelf=%s and gradOutput=%s.",
+                    op::ToString(gradSelfShape).GetString(), op::ToString(gradOutputShape).GetString());
             return false;
         }
     }
@@ -121,19 +121,19 @@ static bool CheckFormat(const aclTensor* gradOutput, const aclTensor* gradSelf, 
     Format gradSelfFormat = gradSelf->GetStorageFormat();
     Format gradInputFormat = gradInput->GetStorageFormat();
     if (isA5 ? op::IsPrivateFormat(gradOutputFormat) : gradOutputFormat != op::Format::FORMAT_ND) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Unsupported storage format: %s.", op::ToString(gradOutputFormat).GetString());
+        OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(
+            "aclnnExpSegsumBackward", "gradOutput", op::ToString(gradOutputFormat).GetString(),
+            isA5 ? "Private storage formats are not supported on Ascend950" : "Only ND storage format is supported");
         return false;
     }
     if (gradSelfFormat != gradOutputFormat) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "It is expected format of gradSelf equals to format of gradOutput, but gradSelf[%s], gradOutput[%s].",
-                op::ToString(gradSelfFormat).GetString(), op::ToString(gradOutputFormat).GetString());
+        OP_LOGE_FOR_INVALID_FORMAT("aclnnExpSegsumBackward", "gradSelf", op::ToString(gradSelfFormat).GetString(),
+                                   op::ToString(gradOutputFormat).GetString());
         return false;
     }
     if (gradInputFormat != gradOutputFormat) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "It is expected format of gradInput equals to format of gradOutput, but gradInput[%s], gradOutput[%s].",
-                op::ToString(gradInputFormat).GetString(), op::ToString(gradOutputFormat).GetString());
+        OP_LOGE_FOR_INVALID_FORMAT("aclnnExpSegsumBackward", "gradInput", op::ToString(gradInputFormat).GetString(),
+                                   op::ToString(gradOutputFormat).GetString());
         return false;
     }
     return true;

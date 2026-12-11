@@ -38,8 +38,10 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, int64_t& co
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(coreNum == 0, OP_LOGE(context->GetNodeName(), "The number of AIV cores must be greater than zero."),
-                return ge::GRAPH_FAILED);
+    if (coreNum == 0) {
+        OP_LOGE(context->GetNodeName(), "Expected a positive AIV core count, but got %ld.", coreNum);
+        return ge::GRAPH_FAILED;
+    }
     return ge::GRAPH_SUCCESS;
 }
 
@@ -49,7 +51,8 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     OP_CHECK_IF(inputX == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x"), return ge::GRAPH_FAILED);
     const auto& inputShapeX = inputX->GetStorageShape();
     auto outputY = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outputY);
+    OP_CHECK_IF(outputY == nullptr, OP_LOGE_WITH_INVALID_INPUT(Ops::Base::GetOpInfo(context), "y"),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         inputShapeX != outputY->GetStorageShape(),
         OP_LOGE_FOR_INVALID_SHAPE(context->GetNodeName(), "y", Ops::Base::ToString(outputY->GetStorageShape()).c_str(),

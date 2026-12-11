@@ -56,10 +56,10 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     coreNum = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF(coreNum == 0,
-                OP_LOGE(context->GetNodeName(), "RealTiling failed to get AIV core number, actual=%ld.", coreNum),
+                OP_LOGE(context->GetNodeName(), "Expected a positive AIV core count, but got %ld.", coreNum),
                 return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    OP_CHECK_IF(ubSize == 0, OP_LOGE(context->GetNodeName(), "RealTiling failed to get UB size, actual=%lu.", ubSize),
+    OP_CHECK_IF(ubSize == 0, OP_LOGE(context->GetNodeName(), "Expected a positive UB size, but got %lu bytes.", ubSize),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -135,7 +135,7 @@ static ge::graphStatus RealTilingFunc(gert::TilingContext* context)
 {
     OP_LOGD(context->GetNodeName(), "Begin the tiling process for Arch35 architecture");
     // 1. Get platform info
-    uint64_t ubSize;
+    uint64_t ubSize = 0;
     int64_t coreNum;
     OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
                 OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "RealTiling failed to get platform info"),
@@ -162,7 +162,8 @@ static ge::graphStatus RealTilingFunc(gert::TilingContext* context)
 
     auto outputShapePtr = context->GetOutputShape(0);
     auto outputDesc = context->GetOutputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outputShapePtr);
+    OP_CHECK_IF(outputShapePtr == nullptr, OP_LOGE_WITH_INVALID_INPUT(Ops::Base::GetOpInfo(context), "output"),
+                return ge::GRAPH_FAILED);
     OP_CHECK_NULL_WITH_CONTEXT(context, outputDesc);
     const auto& outputStorageShape = outputShapePtr->GetStorageShape();
     OP_CHECK_IF(outputStorageShape.GetDimNum() > MAX_DIM_NUM,
@@ -217,22 +218,30 @@ static ge::graphStatus RealTilingFunc(gert::TilingContext* context)
     // Empty tensor: use BlockDim(1) with totalOutputNum=0 so kernel falls through with
     // loopCount = (blockLength_ + ubLength_ - 1) / ubLength_ = 0 and exits cleanly.
     // ubFactor must remain positive to avoid div-by-zero in the kernel loopCount expression.
+    uint32_t blockDim = 1;
     if (totalOutputNum == 0) {
         tiling->totalOutputNum = 0;
         tiling->blockFactor = 0;
         tiling->ubFactor = 1;
-        context->SetBlockDim(1);
-        return ge::GRAPH_SUCCESS;
+    } else {
+        tiling->totalOutputNum = totalOutputNum;
+        tiling->ubFactor = ComputeUbFactor(dtypeInfo.isComplex, dtypeInfo.typeSize, static_cast<int64_t>(ubSize),
+                                           ubBlockSize);
+        OP_CHECK_IF(tiling->ubFactor <= 0,
+                    OP_LOGE(context,
+                            "Real tiling cannot fit a tile in the platform UB. UB size=%lu bytes, "
+                            "block alignment=%ld, input dtype=%s.",
+                            ubSize, ubBlockSize, ToString(inputDesc->GetDataType()).c_str()),
+                    return ge::GRAPH_FAILED);
+        tiling->blockFactor = CeilAlign(CeilDiv(totalOutputNum, coreNum), ubBlockSize);
+        blockDim = static_cast<uint32_t>(CeilDiv(totalOutputNum, tiling->blockFactor));
     }
 
-    tiling->totalOutputNum = totalOutputNum;
-    tiling->blockFactor = CeilAlign(CeilDiv(totalOutputNum, coreNum), ubBlockSize);
-    tiling->ubFactor = ComputeUbFactor(dtypeInfo.isComplex, dtypeInfo.typeSize, static_cast<int64_t>(ubSize),
-                                       ubBlockSize);
-
-    context->SetBlockDim(CeilDiv(totalOutputNum, tiling->blockFactor));
-
-    return ge::GRAPH_SUCCESS;
+    const auto status = context->SetBlockDim(blockDim);
+    if (status != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context, "Real SetBlockDim(%u) failed with status %u.", blockDim, status);
+    }
+    return status;
 }
 
 static ge::graphStatus TilingParseForReal([[maybe_unused]] gert::TilingParseContext* context)

@@ -20,6 +20,7 @@
 #include "opdev/tensor_view_utils.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "op_api/aclnn_check.h"
+#include "log/log.h"
 
 using namespace op;
 
@@ -114,10 +115,16 @@ static bool CheckFormat(const aclTensor* self, const aclTensor* out)
     if (!IsRegBase(curArch)) {
         return true;
     }
-    OP_CHECK(!::IsPrivateFormat(self->GetStorageFormat()),
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Real does not support private input format on RegBase."), return false);
-    OP_CHECK(!::IsPrivateFormat(out->GetStorageFormat()),
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Real does not support private output format on RegBase."), return false);
+    OP_CHECK(
+        !::IsPrivateFormat(self->GetStorageFormat()),
+        OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON("aclnnReal", "self", op::ToString(self->GetStorageFormat()).GetString(),
+                                               "Private storage formats are not supported on RegBase"),
+        return false);
+    OP_CHECK(
+        !::IsPrivateFormat(out->GetStorageFormat()),
+        OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON("aclnnReal", "out", op::ToString(out->GetStorageFormat()).GetString(),
+                                               "Private storage formats are not supported on RegBase"),
+        return false);
     return true;
 }
 
@@ -128,7 +135,7 @@ static bool CheckInOutDtypeMatch(const aclTensor* self, const aclTensor* out)
     if (found != DTYPE_SUPPORT_LIST.end()) {
         return true;
     }
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "when dtype of input is [%s] output is [%s],the param is invalid.",
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Unsupported input and output data type combination: input=%s, output=%s.",
             ToString(self->GetDataType()).GetString(), ToString(out->GetDataType()).GetString());
     return false;
 }

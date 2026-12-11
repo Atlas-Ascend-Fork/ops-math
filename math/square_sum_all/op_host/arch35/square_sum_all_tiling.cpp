@@ -222,12 +222,15 @@ ge::graphStatus GetPlatformInfo(gert::TilingContext* context, int64_t& coreNum, 
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     const platform_ascendc::PlatformAscendC platform(platformInfo);
     coreNum = platform.GetCoreNumAiv();
-    OP_CHECK_IF(coreNum <= 0, OP_LOGE(context, "invalid AIV core count: %ld", coreNum), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(coreNum <= 0, OP_LOGE(context, "Expected a positive AIV core count, but got %ld.", coreNum),
+                return ge::GRAPH_FAILED);
 
     uint64_t platformUbSize = 0;
     platform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, platformUbSize);
-    OP_CHECK_IF(platformUbSize == 0 || platformUbSize > static_cast<uint64_t>(std::numeric_limits<int64_t>::max()),
-                OP_LOGE(context, "invalid UB size: %lu", platformUbSize), return ge::GRAPH_FAILED);
+    constexpr auto maxUbSize = static_cast<uint64_t>(std::numeric_limits<int64_t>::max());
+    OP_CHECK_IF(platformUbSize == 0 || platformUbSize > maxUbSize,
+                OP_LOGE(context, "Expected a UB size in [1, %lu] bytes, but got %lu bytes.", maxUbSize, platformUbSize),
+                return ge::GRAPH_FAILED);
     ubSize = static_cast<int64_t>(platformUbSize);
     systemWorkspaceSize = platform.GetLibApiWorkSpaceSize();
     return ge::GRAPH_SUCCESS;
@@ -287,7 +290,8 @@ ge::graphStatus BuildLegacyPlan(gert::TilingContext* context, int64_t totalEleme
     plan.tileElements = std::min((ubSize - fixedUbBytes) / bytesPerTileElement, MAX_TILE_ELEMENTS);
     plan.tileElements = plan.tileElements / VECTOR_ELEMENTS * VECTOR_ELEMENTS;
     OP_CHECK_IF(plan.tileElements < VECTOR_ELEMENTS,
-                OP_LOGE(context, "UB cannot hold one float32 vector tile: tileElements=%ld", plan.tileElements),
+                OP_LOGE(context, "A float32 vector tile requires at least %ld elements, but UB holds %ld elements.",
+                        VECTOR_ELEMENTS, plan.tileElements),
                 return ge::GRAPH_FAILED);
     plan.userWorkspaceBytes = plan.usedCoreNum * WORKSPACE_SLOT_BYTES * WORKSPACE_REGIONS;
     plan.ubRequirementBytes = fixedUbBytes + plan.tileElements * bytesPerTileElement;
@@ -328,8 +332,8 @@ ge::graphStatus WriteTilingResult(gert::TilingContext* context, int64_t totalEle
     ASCENDC_TPL_SEL_PARAM(context, plan.tilingKey);
 
     OP_LOGI(context,
-            "SquareSumAll tiling: N=%ld, key=%lu, cores=%ld, base=%ld, extra=%ld, tile=%ld, ub=%ld, "
-            "ubRequirement=%ld, workspace=%zu",
+            "SquareSumAll tiling: N=%ld, key=%lu, cores=%ld, base=%ld, extra=%ld, tile=%ld, "
+            "UB=%ld bytes, UB requirement=%ld bytes, workspace=%zu bytes",
             totalElements, plan.tilingKey, plan.usedCoreNum, tilingData->baseCoreElements, tilingData->extraCoreCount,
             plan.tileElements, ubSize, plan.ubRequirementBytes, workspaceSizes[0]);
     return ge::GRAPH_SUCCESS;

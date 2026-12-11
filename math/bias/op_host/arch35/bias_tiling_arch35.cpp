@@ -147,9 +147,10 @@ bool InferBiasShape(gert::TilingContext* context, std::vector<gert::Shape>& inpu
                     OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "bias",
                                                  std::to_string(biasShape.GetShapeSize()).c_str(), "1"),
                     return false);
-        OP_CHECK_IF(numAxes > 0 && axis + numAxes > xDimNum,
-                    OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "num_axes", std::to_string(numAxes).c_str(),
-                                              "axis + num_axes <= rank(x)"),
+        OP_CHECK_IF(numAxes > 0 && numAxes > xDimNum - axis,
+                    OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "num_axes", std::to_string(numAxes),
+                                              "at most " + std::to_string(xDimNum - axis) + " for normalized axis " +
+                                                  std::to_string(axis) + " and x rank " + std::to_string(xDimNum)),
                     return false);
         OP_CHECK_IF(numAxes > 0 && biasDimNum != numAxes,
                     OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "bias", std::to_string(biasDimNum).c_str(),
@@ -174,8 +175,9 @@ bool InferBiasShape(gert::TilingContext* context, std::vector<gert::Shape>& inpu
         }
     } else {
         OP_CHECK_IF(biasDimNum != 1 && axis + biasDimNum > xDimNum,
-                    OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "bias", std::to_string(biasDimNum).c_str(),
-                                                 "axis + rank(bias) <= rank(x)"),
+                    OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "bias", std::to_string(biasDimNum),
+                                                 "at most " + std::to_string(xDimNum - axis) + " for normalized axis " +
+                                                     std::to_string(axis) + " and x rank " + std::to_string(xDimNum)),
                     return false);
         if (biasDimNum == 1 && biasShape.GetDim(0) == 1) {
             for (int64_t i = 0; i < xDimNum; ++i)
@@ -200,8 +202,9 @@ bool InferBiasShape(gert::TilingContext* context, std::vector<gert::Shape>& inpu
         const int64_t xDim = xShape.GetDim(i);
         OP_CHECK_IF(
             biasDim != 1 && biasDim != xDim,
-            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "bias", ToString(broadcastBiasShape).c_str(),
-                                                  "Each broadcast bias dimension must be 1 or equal to x dimension."),
+            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "bias", ToString(broadcastBiasShape),
+                                                  "To match x shape " + ToString(xShape) + ", dimension " +
+                                                      std::to_string(i) + " must be 1 or " + std::to_string(xDim)),
             return false);
     }
 
@@ -226,10 +229,14 @@ ge::graphStatus GetPlatformInfo(gert::TilingContext* context, int64_t& coreNum, 
     } else {
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
         coreNum = ascendcPlatform.GetCoreNumAiv();
-        uint64_t ubSizePlatform;
+        uint64_t ubSizePlatform = 0;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatform);
         ubSize = ubSizePlatform;
     }
+    OP_CHECK_IF(coreNum <= 0 || ubSize <= 0,
+                OP_LOGE(context, "Bias requires positive platform AIV and UB sizes. Got %ld cores and %ld UB bytes.",
+                        coreNum, ubSize),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -247,7 +254,7 @@ ge::DataType GetShapeAttrsInfo(gert::TilingContext* context, uint32_t& schMode)
     }
     auto outputDesc = context->GetOutputDesc(OUTPUT_Y_INDEX);
     if (outputDesc == nullptr) {
-        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y");
+        OP_LOGE_WITH_INVALID_INPUT(Ops::Base::GetOpInfo(context), "y");
         return ge::DT_UNDEFINED;
     }
 
@@ -285,6 +292,20 @@ ge::DataType GetShapeAttrsInfo(gert::TilingContext* context, uint32_t& schMode)
         return ge::DT_UNDEFINED);
     return xDType;
 }
+
+ge::graphStatus SetTilingSchedule(gert::TilingContext* context, uint32_t blockDim, uint32_t scheduleMode)
+{
+    const auto blockStatus = context->SetBlockDim(blockDim);
+    OP_CHECK_IF(blockStatus != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "Bias SetBlockDim(%u) failed with status %u.", blockDim, blockStatus),
+                return blockStatus);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(scheduleMode);
+    const auto keyStatus = context->SetTilingKey(tilingKey);
+    if (keyStatus != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context, "Bias SetTilingKey(%lu) failed with status %u.", tilingKey, keyStatus);
+    }
+    return keyStatus;
+}
 } // namespace
 
 ge::graphStatus TilingForBias(gert::TilingContext* context)
@@ -307,12 +328,14 @@ ge::graphStatus TilingForBias(gert::TilingContext* context)
                 OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "GetPlatformInfo failed"), return ge::GRAPH_FAILED);
 
     size_t* workspaces = context->GetWorkspaceSizes(1);
+    OP_CHECK_IF(workspaces == nullptr, OP_LOGE(context, "Bias tiling workspace size slot 0 is unavailable."),
+                return ge::GRAPH_FAILED);
     workspaces[0] = WORKSPACE_SIZE;
 
     std::vector<gert::Shape> inputShapes;
-    OP_CHECK_IF(!InferBiasShape(context, inputShapes),
-                OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "bias", "invalid", "valid broadcast shape"),
-                return ge::GRAPH_FAILED);
+    if (!InferBiasShape(context, inputShapes)) {
+        return ge::GRAPH_FAILED;
+    }
 
     auto xStorageShape = context->GetInputShape(INPUT_X_INDEX);
     const gert::Shape& xShape = Ops::Base::EnsureNotScalar(xStorageShape->GetStorageShape());
@@ -325,9 +348,7 @@ ge::graphStatus TilingForBias(gert::TilingContext* context)
         tiling->ubTail = 0;
         tiling->ubOuter = 0;
         tiling->elemNum = 0;
-        context->SetBlockDim(1);
-        ASCENDC_TPL_SEL_PARAM(context, schMode);
-        return ge::GRAPH_SUCCESS;
+        return SetTilingSchedule(context, 1U, schMode);
     }
 
     Ops::Base::BroadcastTilingParams broadcastTilingParams;
@@ -341,7 +362,7 @@ ge::graphStatus TilingForBias(gert::TilingContext* context)
     }
     auto outputShape = context->GetOutputShape(0);
     if (outputShape == nullptr) {
-        OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y");
+        OP_LOGE_WITH_INVALID_INPUT(Ops::Base::GetOpInfo(context), "y");
         return ge::GRAPH_FAILED;
     }
     broadcastTilingParams.outShape = Ops::Base::EnsureNotScalar(outputShape->GetStorageShape());
@@ -397,9 +418,7 @@ ge::graphStatus TilingForBias(gert::TilingContext* context)
                                        0;
     }
 
-    context->SetBlockDim(broadcastTilingData.blockNum);
-    ASCENDC_TPL_SEL_PARAM(context, schMode);
-    return ge::GRAPH_SUCCESS;
+    return SetTilingSchedule(context, broadcastTilingData.blockNum, schMode);
 }
 
 ge::graphStatus TilingParseForBias(gert::TilingParseContext* context)
@@ -413,8 +432,7 @@ ge::graphStatus TilingParseForBias(gert::TilingParseContext* context)
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
     OP_CHECK_IF(compileInfoPtr->coreNum == 0 || compileInfoPtr->ubSize == 0,
                 OP_LOGE(context->GetNodeName(),
-                        "Failed to get coreNum or ubSize; actual: coreNum=%lu, ubSize=%lu; they must be greater "
-                        "than 0; check platform resource metadata.",
+                        "Expected a positive AIV core count and UB size, but got %lu cores and %lu bytes.",
                         compileInfoPtr->coreNum, compileInfoPtr->ubSize),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;

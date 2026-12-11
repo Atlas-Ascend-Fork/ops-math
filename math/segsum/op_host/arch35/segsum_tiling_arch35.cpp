@@ -190,32 +190,19 @@ ge::graphStatus SegsumTilingArch35::RunTiling()
                 return ge::GRAPH_FAILED);
 
     fe::PlatFormInfos* platformInfoPtr = tilingContext->GetPlatformInfo();
-    OP_CHECK_IF(platformInfoPtr == nullptr,
-                REPORT_PREDEFINED_ERR_MSG("EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                                          (std::vector<const char*>{tilingContext->GetNodeName(),
-                                                                    "platformInfo is unavailable; check platform "
-                                                                    "metadata configuration."})),
+    OP_CHECK_IF(platformInfoPtr == nullptr, OP_LOGE(tilingContext, "Segsum platform information is unavailable."),
                 return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     uint32_t coreNumPlatform = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF((static_cast<int32_t>(coreNumPlatform) <= 0),
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{tilingContext->GetNodeName(),
-                                              (std::string("Failed to get coreNum; actual=") +
-                                               std::to_string(coreNumPlatform) + "; check platform resource metadata.")
-                                                  .c_str()})),
+                OP_LOGE(tilingContext->GetNodeName(), "Expected a positive platform AIV core count, but got %u.",
+                        coreNumPlatform),
                 return ge::GRAPH_FAILED);
     uint64_t ubSizePlatform = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatform);
     OP_CHECK_IF((ubSizePlatform <= RESERVED_UB),
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{tilingContext->GetNodeName(),
-                                              (std::string("Failed to get ubSize; actual=") +
-                                               std::to_string(ubSizePlatform) + ", must be greater than " +
-                                               std::to_string(RESERVED_UB) + "; check platform resource metadata.")
-                                                  .c_str()})),
+                OP_LOGE(tilingContext, "Segsum platform UB has %lu bytes and must exceed the %lu-byte reservation.",
+                        ubSizePlatform, static_cast<uint64_t>(RESERVED_UB)),
                 return ge::GRAPH_FAILED);
 
     if (batches == 0 || tailDimLength == 0) {
@@ -233,21 +220,25 @@ ge::graphStatus SegsumTilingArch35::RunTiling()
 
     auto tiling = tilingContext->GetTilingData<SegsumTilingDataArch35>();
     OP_CHECK_IF(tiling == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{tilingContext->GetNodeName(),
-                                              "Tiling data buffer is unavailable; check tiling data registration and "
-                                              "workspace capacity."})),
+                OP_LOGE(tilingContext, "Segsum tiling data buffer is unavailable. Required size is %zu bytes.",
+                        sizeof(SegsumTilingDataArch35)),
                 return ge::GRAPH_FAILED);
     *tiling = SegsumTilingDataArch35{};
     FillTilingData(tiling);
 
-    tilingContext->SetBlockDim(needCoreNum);
-    tilingContext->SetTilingKey(GET_TPL_TILING_KEY(static_cast<uint64_t>(tilingKey)));
+    const auto blockStatus = tilingContext->SetBlockDim(needCoreNum);
+    OP_CHECK_IF(blockStatus != ge::GRAPH_SUCCESS,
+                OP_LOGE(tilingContext, "Segsum SetBlockDim(%u) failed with status %u.", needCoreNum, blockStatus),
+                return blockStatus);
+    const uint64_t encodedKey = GET_TPL_TILING_KEY(static_cast<uint64_t>(tilingKey));
+    const auto keyStatus = tilingContext->SetTilingKey(encodedKey);
+    OP_CHECK_IF(keyStatus != ge::GRAPH_SUCCESS,
+                OP_LOGE(tilingContext, "Segsum SetTilingKey(%lu) failed with status %u.", encodedKey, keyStatus),
+                return keyStatus);
 
     size_t sysWsSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t* workspaces = tilingContext->GetWorkspaceSizes(1);
-    OP_CHECK_IF(workspaces == nullptr, OP_LOGE_WITH_INVALID_INPUT(tilingContext->GetNodeName(), "workspace"),
+    OP_CHECK_IF(workspaces == nullptr, OP_LOGE(tilingContext, "Segsum tiling workspace size slot 0 is unavailable."),
                 return ge::GRAPH_FAILED);
     workspaces[0] = sysWsSize;
 

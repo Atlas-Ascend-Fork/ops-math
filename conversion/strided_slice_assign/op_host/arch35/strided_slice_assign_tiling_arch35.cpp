@@ -91,10 +91,10 @@ static ge::graphStatus ValidateDtype(gert::TilingContext* context)
     // input_value dtype == var dtype
     auto valueDesc = context->GetInputDesc(kInputValueIdx);
     OP_CHECK_NULL_WITH_CONTEXT(context, valueDesc);
-    OP_CHECK_IF(valueDesc->GetDataType() != varDtype,
-                OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "input_value",
-                                                      Ops::Base::ToString(valueDesc->GetDataType()).c_str(),
-                                                      "input_value dtype must match var"),
+    const auto valueDtype = valueDesc->GetDataType();
+    OP_CHECK_IF(valueDtype != varDtype,
+                OP_LOGE_FOR_INVALID_DTYPE(context->GetNodeName(), "input_value", Ops::Base::ToString(valueDtype),
+                                          Ops::Base::ToString(varDtype)),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -194,20 +194,20 @@ static ge::graphStatus ValidateSpecShapes(gert::TilingContext* context, int64_t&
 static ge::graphStatus ValidateShape(gert::TilingContext* context, const SliceAttrs& attrs)
 {
     size_t dimNum = 0;
-    OP_CHECK_IF(ValidateVarShape(context, dimNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "ValidateVarShape failed"),
-                return ge::GRAPH_FAILED);
     int64_t specLen = -1;
-    OP_CHECK_IF(ValidateSpecShapes(context, specLen) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "ValidateSpecShapes failed"), return ge::GRAPH_FAILED);
+    if (ValidateVarShape(context, dimNum) != ge::GRAPH_SUCCESS ||
+        ValidateSpecShapes(context, specLen) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
     // numReal = 消耗 var 维度的 spec 项数，必须 ≤ n
     int64_t numReal = 0;
     int64_t newAxisBits = 0;
     int64_t shrinkBits = 0;
     CountSpecDims(attrs, specLen, numReal, newAxisBits, shrinkBits);
     OP_CHECK_IF(numReal > static_cast<int64_t>(dimNum),
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "begin/end/strides",
-                                                      std::to_string(numReal).c_str(),
-                                                      "dense spec length must not exceed var dimNum"),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context->GetNodeName(), "begin/end/strides", std::to_string(numReal),
+                    "The number of slice axes must not exceed var rank " + std::to_string(dimNum)),
                 return ge::GRAPH_FAILED);
     // input_value dimNum == final rank = n - shrink 置位数 + new_axis 置位数
     // rank-0 scalar 的 input_value 在 GEIR/TTK 通路会被物化为 storage shape [1]（origin shape 仍为 ()），
@@ -241,13 +241,10 @@ static ge::graphStatus ValidateAttr(gert::TilingContext* context, const SliceAtt
 // ========== ValidateInputs 调度器 ==========
 static ge::graphStatus ValidateInputs(gert::TilingContext* context, const SliceAttrs& attrs)
 {
-    OP_CHECK_IF(ValidateDtype(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "ValidateDtype failed"),
-                return ge::GRAPH_FAILED);
-    OP_CHECK_IF(ValidateShape(context, attrs) != ge::GRAPH_SUCCESS, OP_LOGE(context, "ValidateShape failed"),
-                return ge::GRAPH_FAILED);
-    OP_CHECK_IF(ValidateAttr(context, attrs) != ge::GRAPH_SUCCESS, OP_LOGE(context, "ValidateAttr failed"),
-                return ge::GRAPH_FAILED);
-    return ge::GRAPH_SUCCESS;
+    if (ValidateDtype(context) != ge::GRAPH_SUCCESS || ValidateShape(context, attrs) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    return ValidateAttr(context, attrs);
 }
 
 static ge::graphStatus GetSliceAttrs(gert::TilingContext* context, SliceAttrs& attrs)
@@ -541,12 +538,14 @@ static ge::graphStatus Tiling4StridedSliceAssign(gert::TilingContext* context)
                 return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     int64_t coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(coreNum <= 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(coreNum <= 0, OP_LOGE(context, "Expected a positive AIV core count, but got %ld.", coreNum),
+                return ge::GRAPH_FAILED);
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(ValidateInputs(context, attrs) != ge::GRAPH_SUCCESS, OP_LOGE(context, "ValidateInputs failed"),
-                return ge::GRAPH_FAILED);
+    if (ValidateInputs(context, attrs) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
 
     auto beginShapePtr = context->GetInputShape(kBeginIdx); // 已在 ValidateShape 验空，防御性复查
     OP_CHECK_NULL_WITH_CONTEXT(context, beginShapePtr);
@@ -578,13 +577,25 @@ static ge::graphStatus Tiling4StridedSliceAssign(gert::TilingContext* context)
     size_t* ws = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, ws);
     ws[0] = static_cast<size_t>(ascendcPlatform.GetLibApiWorkSpaceSize());
-    context->SetBlockDim(tiling->needCoreNum);
-    OP_CHECK_IF(ubSize <= kDcacheSize + kStaticUbEstimate,
-                OP_LOGE(context, "ubSize %lu <= DCACHE_SIZE + STATIC_UB_ESTIMATE", ubSize), return ge::GRAPH_FAILED);
-    auto res = context->SetLocalMemorySize(static_cast<uint32_t>(ubSize - kDcacheSize - kStaticUbEstimate));
+    if (const auto status = context->SetBlockDim(tiling->needCoreNum); status != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context, "SetBlockDim(%u) failed with status %u.", static_cast<unsigned int>(tiling->needCoreNum),
+                status);
+        return status;
+    }
+    constexpr uint64_t reservedUbBytes = kDcacheSize + kStaticUbEstimate;
+    OP_CHECK_IF(
+        ubSize <= reservedUbBytes,
+        OP_LOGE(context, "UB size must exceed the %lu-byte reservation, but got %lu bytes.", reservedUbBytes, ubSize),
+        return ge::GRAPH_FAILED);
+    auto res = context->SetLocalMemorySize(static_cast<uint32_t>(ubSize - reservedUbBytes));
     OP_CHECK_IF(res != ge::GRAPH_SUCCESS, OP_LOGE(context, "SetLocalMemorySize failed, ubSize=%lu", ubSize),
                 return ge::GRAPH_FAILED);
-    context->SetTilingKey(GET_TPL_TILING_KEY(SSA_SCH_MODE_DEFAULT));
+    if (const auto status = context->SetTilingKey(GET_TPL_TILING_KEY(SSA_SCH_MODE_DEFAULT));
+        status != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context, "SetTilingKey(%lu) failed with status %u.",
+                static_cast<unsigned long>(GET_TPL_TILING_KEY(SSA_SCH_MODE_DEFAULT)), status);
+        return status;
+    }
     return ge::GRAPH_SUCCESS;
 }
 
