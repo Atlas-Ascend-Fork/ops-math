@@ -8,8 +8,11 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <limits>
+#include "math_onnx_json_util.h"
 #include "nlohmann/json.hpp"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "op_math_proto_extend.h"
 #include "conversion/split_v/op_graph/split_v_proto.h"
 #include "conversion/split/op_graph/split_proto.h"
@@ -19,55 +22,72 @@ using namespace ge;
 using ge::Operator;
 
 namespace domi {
-static Status ParseParamsSplitAttribute(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsSplitAttribute(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-    int axis = 0;
-    int num_outputs = 0;
-    std::vector<int64_t> split;
-    for (auto attr : node->attribute()) {
-        if (attr.name() == "axis") {
-            axis = attr.i();
-        } else if (attr.name() == "split") {
-            for (auto dim : attr.ints()) {
-                split.push_back(dim);
+    try {
+        int axis = 0;
+        bool has_num_outputs = false;
+        int64_t num_outputs_raw = 0;
+        std::vector<int64_t> split;
+        for (auto attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "axis") {
+                const auto axis_value = attr.value("i", int64_t{0});
+                if (axis_value < std::numeric_limits<int32_t>::min() ||
+                    axis_value > std::numeric_limits<int32_t>::max()) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "Split axis exceeds the range of the INT32 split_dim input.");
+                    return FAILED;
+                }
+                axis = static_cast<int32_t>(axis_value);
+            } else if (attr.value("name", std::string{}) == "split") {
+                for (auto dim : attr.value("ints", std::vector<int64_t>{})) {
+                    split.push_back(dim);
+                }
+            }
+            if (attr.value("name", std::string{}) == "num_outputs") {
+                num_outputs_raw = attr.value("i", int64_t{0});
+                has_num_outputs = true;
             }
         }
-        if (attr.name() == "num_outputs") {
-            num_outputs = attr.i();
+        int input_size = GetMathOnnxInputCount(op_src);
+        int output_size = GetMathOnnxOutputCount(op_src);
+        int split_size = (int)split.size();
+        if (split_size != 0 && split_size != output_size) {
+            OP_LOGE(GetOpName(op_dest).c_str(), "output size[%d] is not equal to split size[%d].", output_size,
+                    split_size);
+            return FAILED;
         }
-    }
-    int input_size = node->input_size();
-    int output_size = node->output_size();
-    int split_size = (int)split.size();
-    if (split_size != 0 && split_size != output_size) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "output size[%d] is not equal to split size[%d].", output_size, split_size);
-        return FAILED;
-    }
-    if (num_outputs != 0 && num_outputs != output_size) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "output size[%d] is not equal to num_outputs[%d].", output_size,
-                num_outputs);
-        return FAILED;
-    }
-    op_dest.SetAttr("split_dim", axis);
-    op_dest.SetAttr("size_splits", split);
-    op_dest.SetAttr("input_size", input_size);
-    op_dest.SetAttr("num_outputs", num_outputs);
-    op_dest.SetAttr("num_split", output_size);
-    op_dest.SetAttr("name", node->name());
+        int num_outputs = 0;
+        if (has_num_outputs) {
+            if (num_outputs_raw < std::numeric_limits<int32_t>::min() ||
+                num_outputs_raw > std::numeric_limits<int32_t>::max() ||
+                num_outputs_raw != static_cast<int64_t>(output_size)) {
+                OP_LOGE(GetOpName(op_dest).c_str(), "output size[%d] is not equal to num_outputs[%lld].", output_size,
+                        static_cast<long long>(num_outputs_raw));
+                return FAILED;
+            }
+            num_outputs = static_cast<int>(num_outputs_raw);
+        }
+        op_dest.SetAttr("split_dim", axis);
+        op_dest.SetAttr("size_splits", split);
+        op_dest.SetAttr("input_size", input_size);
+        op_dest.SetAttr("num_outputs", num_outputs);
+        op_dest.SetAttr("num_split", output_size);
+        op_dest.SetAttr("name", GetOpName(op_src));
 
-    return SUCCESS;
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
+        return FAILED;
+    }
 }
 
-static Status ParseParamsSplitNew(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsSplitNew(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    int input_size = node->input_size();
-    int output_size = node->output_size();
+    int input_size = GetMathOnnxInputCount(op_src);
+    int output_size = GetMathOnnxOutputCount(op_src);
     if (ParseParamsSplitAttribute(op_src, op_dest) != SUCCESS) {
         return FAILED;
     }
@@ -125,33 +145,44 @@ Status SingleSizeParse(const ge::Operator& op, const SplitNewProp& prop, ge::Ope
         return FAILED;
     }
     auto input_x_0 = op::Data((prop.ori_name + "_x").c_str()).set_attr_index(0);
-    if (prop.num_outputs == 0 && size_splits.empty()) {
+    if (size_splits.empty()) {
+        if (prop.num_split <= 0) {
+            OP_LOGE(GetOpName(op).c_str(), "num_split must be positive, got %d.", prop.num_split);
+            return FAILED;
+        }
+        const auto dims = op.GetInputDesc(0).GetShape().GetDims();
+        // GE 用 {-2} 表示未知秩；缺少形状时也必须将长度计算推迟到运行时。
+        const bool unknown_rank = dims.empty() || (dims.size() == 1 && dims.front() == -2);
+        if (!unknown_rank) {
+            const auto rank = static_cast<int64_t>(dims.size());
+            const int64_t axis = prop.split_dim;
+            if (axis < -rank || axis >= rank) {
+                OP_LOGE(GetOpName(op).c_str(), "Split axis %d is out of range for rank %ld.", prop.split_dim, rank);
+                return FAILED;
+            }
+            const int64_t dim_size = dims[axis < 0 ? axis + rank : axis];
+            if (prop.num_outputs != 0 && dim_size >= 0) {
+                if (dim_size % prop.num_split != 0) {
+                    OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                        GetOpName(op).c_str(), "input", nlohmann::json(dims).dump(),
+                        "This Split conversion requires the length of axis " + std::to_string(prop.split_dim) + " (" +
+                            std::to_string(dim_size) + ") to be divisible by the number of outputs (" +
+                            std::to_string(prop.num_split) + ")");
+                    return FAILED;
+                }
+                size_splits.assign(prop.num_split, dim_size / prop.num_split);
+            }
+        }
+    }
+    if (size_splits.empty()) {
         split_op = op::Split((prop.ori_name + "_Split").c_str())
                        .create_dynamic_output_y(prop.num_split)
                        .set_input_x(input_x_0)
                        .set_input_split_dim(const_split_dim_2)
                        .set_attr_num_split(prop.num_split);
     } else {
-        ge::Tensor size_splits_tensor;
-        if (size_splits.empty()) {
-            std::vector<int64_t> input_dim = op.GetInputDesc(0).GetShape().GetDims();
-            int64_t dim_size = input_dim[prop.split_dim];
-            int64_t split_size = dim_size / prop.num_split;
-            std::vector<int64_t> size_splits_num(prop.num_split, split_size);
-            if (dim_size % prop.num_split != 0) {
-                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
-                    GetOpName(op).c_str(), "input", nlohmann::json(input_dim).dump(),
-                    "This Split conversion requires the length of axis " + std::to_string(prop.split_dim) + " (" +
-                        std::to_string(dim_size) + ") to be divisible by the number of outputs (" +
-                        std::to_string(prop.num_split) + ")");
-                return FAILED;
-            }
-            std::vector<int64_t> dims = {(int64_t)size_splits_num.size()};
-            size_splits_tensor = Vec2Tensor(size_splits_num, dims, ge::DT_INT64);
-        } else {
-            std::vector<int64_t> dims = {(int64_t)size_splits.size()};
-            size_splits_tensor = Vec2Tensor(size_splits, dims, ge::DT_INT64);
-        }
+        const std::vector<int64_t> dims = {static_cast<int64_t>(size_splits.size())};
+        auto size_splits_tensor = Vec2Tensor(size_splits, dims, ge::DT_INT64);
         auto const_size_splits = op::Const((prop.ori_name + "_size_splits").c_str()).set_attr_value(size_splits_tensor);
         split_op = op::SplitV((prop.ori_name + "_SplitV").c_str())
                        .create_dynamic_output_y(prop.num_split)
@@ -217,7 +248,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::14::Split"), ge::AscendString("ai.onnx::15::Split"),
                    ge::AscendString("ai.onnx::16::Split"), ge::AscendString("ai.onnx::17::Split"),
                    ge::AscendString("ai.onnx::18::Split")})
-    .ParseParamsFn(ParseParamsSplitNew)
+    .ParseParamsByOperatorFn(ParseParamsSplitNew)
     .ParseOpToGraphFn(ParseOpToGraphSplitNew)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

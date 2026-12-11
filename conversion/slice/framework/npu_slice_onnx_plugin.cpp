@@ -8,56 +8,68 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
 #include "stub_ops.h"
+#include "base/err_msg.h"
 #include "conversion/slice/op_graph/slice_proto.h"
 
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
 
-static Status ParseParamsSlice(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsSlice(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = dynamic_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
+    try {
+        int op_input_size = GetMathOnnxInputCount(op_src);
+        int op_output_size = GetMathOnnxOutputCount(op_src);
+        op_dest.DynamicInputRegister("x", op_input_size);
+        op_dest.DynamicOutputRegister("y", op_output_size);
 
-    int op_input_size = node->input_size();
-    int op_output_size = node->output_size();
-    op_dest.DynamicInputRegister("x", op_input_size);
-    op_dest.DynamicOutputRegister("y", op_output_size);
+        op_dest.SetAttr("original_type", "npu::1::NPUSlice");
 
-    op_dest.SetAttr("original_type", "npu::1::NPUSlice");
-
-    std::vector<int> offsets = {};
-    std::vector<int> sizes = {};
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "offsetss" && attr.type() == ge::onnx::AttributeProto::INTS) {
-            for (int i = 0; i < attr.ints_size(); i++) {
-                offsets.push_back(attr.ints(i));
-            }
-        } else if (attr.name() == "sizes" && attr.type() == ge::onnx::AttributeProto::INTS) {
-            for (int i = 0; i < attr.ints_size(); i++) {
-                sizes.push_back(attr.ints(i));
+        std::vector<int> offsets = {};
+        std::vector<int> sizes = {};
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "offsetss" && attr.value("type", 0) == OnnxAttrType::INTS) {
+                for (const int64_t val : attr.value("ints", std::vector<int64_t>{})) {
+                    if (val < std::numeric_limits<int32_t>::min() || val > std::numeric_limits<int32_t>::max()) {
+                        OP_LOGE(GetOpName(op_dest).c_str(), "NPUSlice offsetss element exceeds INT32 range.");
+                        return FAILED;
+                    }
+                    offsets.push_back(static_cast<int>(val));
+                }
+            } else if (attr.value("name", std::string{}) == "sizes" && attr.value("type", 0) == OnnxAttrType::INTS) {
+                for (const int64_t val : attr.value("ints", std::vector<int64_t>{})) {
+                    if (val < std::numeric_limits<int32_t>::min() || val > std::numeric_limits<int32_t>::max()) {
+                        OP_LOGE(GetOpName(op_dest).c_str(), "NPUSlice sizes element exceeds INT32 range.");
+                        return FAILED;
+                    }
+                    sizes.push_back(static_cast<int>(val));
+                }
             }
         }
+
+        int64_t len_offsets = offsets.size();
+        int64_t len_sizes = sizes.size();
+        std::vector<int64_t> dims_offsets = {};
+        dims_offsets.push_back(len_offsets);
+        std::vector<int64_t> dims_sizes = {};
+        dims_sizes.push_back(len_sizes);
+
+        ge::Tensor tensor1 = Vec2Tensor(offsets, dims_offsets, ge::DT_INT32, ge::FORMAT_ND);
+        ge::Tensor tensor2 = Vec2Tensor(sizes, dims_sizes, ge::DT_INT32, ge::FORMAT_ND);
+        op_dest.SetAttr("offsetss", tensor1);
+        op_dest.SetAttr("sizes", tensor2);
+        op_dest.SetAttr("name", GetOpName(op_src));
+
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
+        return FAILED;
     }
-
-    int64_t len_offsets = offsets.size();
-    int64_t len_sizes = sizes.size();
-    std::vector<int64_t> dims_offsets = {};
-    dims_offsets.push_back(len_offsets);
-    std::vector<int64_t> dims_sizes = {};
-    dims_sizes.push_back(len_sizes);
-
-    ge::Tensor tensor1 = Vec2Tensor(offsets, dims_offsets, ge::DT_INT32, ge::FORMAT_ND);
-    ge::Tensor tensor2 = Vec2Tensor(sizes, dims_sizes, ge::DT_INT32, ge::FORMAT_ND);
-    op_dest.SetAttr("offsetss", tensor1);
-    op_dest.SetAttr("sizes", tensor2);
-    op_dest.SetAttr("name", node->name());
-
-    return SUCCESS;
 }
 
 static Status ParseOpToGraphSlice(const ge::Operator& op, ge::Graph& graph)
@@ -100,17 +112,13 @@ static Status ParseOpToGraphSlice(const ge::Operator& op, ge::Graph& graph)
 
 // register StrideAdd op info to GE
 REGISTER_CUSTOM_OP("PartitionedCall")
-  .FrameworkType(ONNX)
-  .OriginOpType({ge::AscendString("npu::1::NPUSlice"),
-                 ge::AscendString("ai.onnx::11::NPUSlice"),
-                 ge::AscendString("ai.onnx::12::NPUSlice"),
-                 ge::AscendString("ai.onnx::13::NPUSlice"),
-                 ge::AscendString("ai.onnx::14::NPUSlice"),
-                 ge::AscendString("ai.onnx::15::NPUSlice"),
-                 ge::AscendString("ai.onnx::16::NPUSlice"),
-                 ge::AscendString("ai.onnx::17::NPUSlice"),
-                 ge::AscendString("ai.onnx::18::NPUSlice")})
-  .ParseParamsFn(ParseParamsSlice)
-  .ParseOpToGraphFn(ParseOpToGraphSlice)
-  .ImplyType(ImplyType::TVM);
+    .FrameworkType(ONNX)
+    .OriginOpType({ge::AscendString("npu::1::NPUSlice"), ge::AscendString("ai.onnx::11::NPUSlice"),
+                   ge::AscendString("ai.onnx::12::NPUSlice"), ge::AscendString("ai.onnx::13::NPUSlice"),
+                   ge::AscendString("ai.onnx::14::NPUSlice"), ge::AscendString("ai.onnx::15::NPUSlice"),
+                   ge::AscendString("ai.onnx::16::NPUSlice"), ge::AscendString("ai.onnx::17::NPUSlice"),
+                   ge::AscendString("ai.onnx::18::NPUSlice")})
+    .ParseParamsByOperatorFn(ParseParamsSlice)
+    .ParseOpToGraphFn(ParseOpToGraphSlice)
+    .ImplyType(ImplyType::TVM);
 } // namespace domi

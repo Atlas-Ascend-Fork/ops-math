@@ -8,7 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "op_math_proto_extend.h"
 #include "conversion/strided_slice_v2/op_graph/strided_slice_v2_proto.h"
 
@@ -16,62 +18,56 @@ using namespace std;
 using namespace ge;
 using ge::Operator;
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
-static Status ParseParamSlice(const Message* op_src, ge::Operator& op_dest)
-{
-    const NodeProto* node = reinterpret_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-    return SUCCESS;
-}
+static Status ParseParamSlice(const ge::Operator& op_src, ge::Operator& op_dest) { return SUCCESS; }
 
-static Status ParseParamSliceCall(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamSliceCall(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = reinterpret_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-    std::vector<int64_t> ends = {};
-    std::vector<int64_t> starts = {};
-    std::vector<int64_t> axes = {};
+    try {
+        std::vector<int64_t> ends = {};
+        std::vector<int64_t> starts = {};
+        std::vector<int64_t> axes = {};
 
-    bool is_have_axes = false;
-    for (auto attr : node->attribute()) {
-        if (attr.name() == "ends") {
-            int num = attr.ints_size();
-            for (int i = 0; i < num; ++i) {
-                ends.push_back(attr.ints(i));
+        bool is_have_axes = false;
+        for (auto attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "ends") {
+                int num = static_cast<int>(attr.value("ints", std::vector<int64_t>{}).size());
+                for (int i = 0; i < num; ++i) {
+                    ends.push_back(attr.value("ints", std::vector<int64_t>{}).at(i));
+                }
+            } else if (attr.value("name", std::string{}) == "starts") {
+                int num = static_cast<int>(attr.value("ints", std::vector<int64_t>{}).size());
+                for (int i = 0; i < num; ++i) {
+                    starts.push_back(attr.value("ints", std::vector<int64_t>{}).at(i));
+                }
+            } else if (attr.value("name", std::string{}) == "axes") {
+                is_have_axes = true;
+                int num = static_cast<int>(attr.value("ints", std::vector<int64_t>{}).size());
+                for (int i = 0; i < num; ++i) {
+                    axes.push_back(attr.value("ints", std::vector<int64_t>{}).at(i));
+                }
+                op_dest.SetAttr("axes", axes);
             }
-        } else if (attr.name() == "starts") {
-            int num = attr.ints_size();
-            for (int i = 0; i < num; ++i) {
-                starts.push_back(attr.ints(i));
-            }
-        } else if (attr.name() == "axes") {
-            is_have_axes = true;
-            int num = attr.ints_size();
-            for (int i = 0; i < num; ++i) {
-                axes.push_back(attr.ints(i));
-            }
-            op_dest.SetAttr("axes", axes);
         }
-    }
-    if (ends.empty() || starts.empty()) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "attr must have ends and starts");
+        if (ends.empty() || starts.empty()) {
+            OP_LOGE(GetOpName(op_dest).c_str(), "attr must have ends and starts");
+            return FAILED;
+        }
+
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.SetAttr("end", ends);
+        op_dest.SetAttr("begin", starts);
+        op_dest.SetAttr("is_have_axes", is_have_axes);
+        op_dest.SetAttr("original_type", "ai.onnx::9::Slice");
+        op_dest.DynamicInputRegister("x", 1);
+        op_dest.DynamicOutputRegister("y", 1);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("end", ends);
-    op_dest.SetAttr("begin", starts);
-    op_dest.SetAttr("is_have_axes", is_have_axes);
-    op_dest.SetAttr("original_type", "ai.onnx::9::Slice");
-    op_dest.DynamicInputRegister("x", 1);
-    op_dest.DynamicOutputRegister("y", 1);
-    return SUCCESS;
 }
 
 static ge::Operator MakeConstOp(const ge::Operator& op, const std::string& attr_name)
@@ -118,7 +114,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
     .FrameworkType(ONNX)
     .OriginOpType(std::vector<ge::AscendString>{ge::AscendString("ai.onnx::8::Slice"),
                                                 ge::AscendString("ai.onnx::9::Slice")})
-    .ParseParamsFn(ParseParamSliceCall)
+    .ParseParamsByOperatorFn(ParseParamSliceCall)
     .ParseOpToGraphFn(ParseOpToGraphSlice)
     .ImplyType(ImplyType::TVM);
 
@@ -129,6 +125,6 @@ REGISTER_CUSTOM_OP("StridedSliceV2")
                    ge::AscendString("ai.onnx::14::Slice"), ge::AscendString("ai.onnx::15::Slice"),
                    ge::AscendString("ai.onnx::16::Slice"), ge::AscendString("ai.onnx::17::Slice"),
                    ge::AscendString("ai.onnx::18::Slice")})
-    .ParseParamsFn(ParseParamSlice)
+    .ParseParamsByOperatorFn(ParseParamSlice)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

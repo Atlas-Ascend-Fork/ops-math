@@ -8,8 +8,11 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
 #include "stub_ops.h"
+#include "base/err_msg.h"
 #include "conversion/pad_v3/op_graph/pad_v3_proto.h"
 #include "conversion/mirror_pad/op_graph/mirror_pad_proto.h"
 
@@ -18,79 +21,93 @@ using namespace ge;
 using ge::Operator;
 
 namespace domi {
-static Status parse_params_pad_v11(const Message* op_src, ge::Operator& op_dest)
+static Status parse_params_pad_v11(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = reinterpret_cast<const ge::onnx::NodeProto*>(op_src);
-    if (nullptr == node) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        std::string mode_value = "constant";
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "mode" && attr.value("type", 0) == OnnxAttrType::STRING) {
+                mode_value = attr.value("s", std::string{});
+            }
+        }
+        op_dest.SetAttr("paddings_contiguous", false);
+        op_dest.SetAttr("mode", mode_value);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    std::string mode_value = "constant";
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "mode" && attr.type() == ge::onnx::AttributeProto::STRING) {
-            mode_value = attr.s();
-        }
-    }
-    op_dest.SetAttr("paddings_contiguous", false);
-    op_dest.SetAttr("mode", mode_value);
-    return SUCCESS;
 }
 
-static Status parse_params_pad_v9(const Message* op_src, ge::Operator& op_dest)
+static Status parse_params_pad_v9(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = reinterpret_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
+    try {
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.DynamicInputRegister("x", 1);
+        op_dest.DynamicOutputRegister("output", 1);
+        op_dest.SetAttr("original_type", "ai.onnx::9::Pad");
 
-    op_dest.SetAttr("name", node->name());
-    op_dest.DynamicInputRegister("x", 1);
-    op_dest.DynamicOutputRegister("output", 1);
-    op_dest.SetAttr("original_type", "ai.onnx::9::Pad");
-
-    // attr max and min default value
-    std::vector<int32_t> v_pads;
-    bool set_pads_flag = false;
-    float value = 0.0;
-    std::string mode_value = "constant";
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "mode" && attr.type() == ge::onnx::AttributeProto::STRING) {
-            mode_value = attr.s();
-        } else if (attr.name() == "pads") {
-            set_pads_flag = true;
-            unsigned int len = attr.ints_size();
-            if (len & 1) {
-                OP_LOGE(
-                    GetOpName(op_dest).c_str(),
-                    "the length of pads must be even, but got %u, such as [x1_begin, x2_begin...x1_end, x2_end,...]",
-                    len);
-                return FAILED;
+        // attr max and min default value
+        std::vector<int32_t> v_pads;
+        bool set_pads_flag = false;
+        float value = 0.0;
+        std::string mode_value = "constant";
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "mode" && attr.value("type", 0) == OnnxAttrType::STRING) {
+                mode_value = attr.value("s", std::string{});
+            } else if (attr.value("name", std::string{}) == "pads") {
+                set_pads_flag = true;
+                const auto pads = attr.value("ints", std::vector<int64_t>{});
+                unsigned int len = static_cast<unsigned int>(pads.size());
+                if (len & 1) {
+                    OP_LOGE(GetOpName(op_dest).c_str(),
+                            "the length of pads must be even, but got %u, such as [x1_begin, x2_begin...x1_end, "
+                            "x2_end,...]",
+                            len);
+                    return FAILED;
+                }
+                unsigned int half = len / 2;
+                for (unsigned int i = 0; i < half; i++) {
+                    const int64_t begin_pad = pads.at(i);
+                    const int64_t end_pad = pads.at(i + half);
+                    if (begin_pad < std::numeric_limits<int32_t>::min() ||
+                        begin_pad > std::numeric_limits<int32_t>::max() ||
+                        end_pad < std::numeric_limits<int32_t>::min() ||
+                        end_pad > std::numeric_limits<int32_t>::max()) {
+                        OP_LOGE(GetOpName(op_dest).c_str(), "Pad pads element exceeds INT32 range.");
+                        return FAILED;
+                    }
+                    v_pads.push_back(static_cast<int32_t>(begin_pad));
+                    v_pads.push_back(static_cast<int32_t>(end_pad));
+                }
+            } else if (attr.value("name", std::string{}) == "value" && attr.value("type", 0) == OnnxAttrType::FLOAT) {
+                value = GetMathOnnxFloat(attr);
             }
-            unsigned int half = len / 2;
-            for (unsigned int i = 0; i < half; i++) {
-                v_pads.push_back(static_cast<int32_t>(attr.ints(i)));
-                v_pads.push_back(static_cast<int32_t>(attr.ints(i + half)));
-            }
-        } else if (attr.name() == "value" && attr.type() == ge::onnx::AttributeProto::FLOAT) {
-            value = attr.f();
         }
-    }
 
-    if (!set_pads_flag) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "The pads attribute is missing in the node.");
+        if (!set_pads_flag) {
+            OP_LOGE(GetOpName(op_dest).c_str(), "The pads attribute is missing in the node.");
+            return FAILED;
+        }
+
+        std::vector<int64_t> dims = {(int64_t)v_pads.size()};
+        ge::Tensor tensor1 = Vec2Tensor(v_pads, dims, ge::DT_INT32);
+        op_dest.SetAttr("paddings", tensor1);
+
+        ge::Tensor scalar_const_value = CreateScalar(value, ge::DT_FLOAT);
+        op_dest.SetAttr("constant_values", scalar_const_value);
+        op_dest.SetAttr("mode", mode_value);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    std::vector<int64_t> dims = {(int64_t)v_pads.size()};
-    ge::Tensor tensor1 = Vec2Tensor(v_pads, dims, ge::DT_INT32);
-    op_dest.SetAttr("paddings", tensor1);
-
-    ge::Tensor scalar_const_value = CreateScalar(value, ge::DT_FLOAT);
-    op_dest.SetAttr("constant_values", scalar_const_value);
-    op_dest.SetAttr("mode", mode_value);
-    return SUCCESS;
 }
 
 static Status ParseOpToGraphPad(const Operator& op, Graph& graph)
@@ -142,7 +159,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
     .FrameworkType(ONNX)
     .OriginOpType({ge::AscendString("ai.onnx::8::Pad"), ge::AscendString("ai.onnx::9::Pad"),
                    ge::AscendString("ai.onnx::10::Pad")})
-    .ParseParamsFn(parse_params_pad_v9)
+    .ParseParamsByOperatorFn(parse_params_pad_v9)
     .ParseOpToGraphFn(ParseOpToGraphPad)
     .ImplyType(ImplyType::TVM);
 
@@ -152,6 +169,6 @@ REGISTER_CUSTOM_OP("PadV3")
                    ge::AscendString("ai.onnx::13::Pad"), ge::AscendString("ai.onnx::14::Pad"),
                    ge::AscendString("ai.onnx::15::Pad"), ge::AscendString("ai.onnx::16::Pad"),
                    ge::AscendString("ai.onnx::17::Pad"), ge::AscendString("ai.onnx::18::Pad")})
-    .ParseParamsFn(parse_params_pad_v11)
+    .ParseParamsByOperatorFn(parse_params_pad_v11)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

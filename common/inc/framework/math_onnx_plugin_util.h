@@ -68,6 +68,14 @@ inline ge::Tensor CreateScalar(T val, ge::DataType dtype, ge::Format format = ge
     return ge::Tensor(desc, static_cast<const uint8_t*>(static_cast<const void*>(&val)), sizeof(T));
 }
 
+// Values of ONNX AttributeProto.AttributeType in the parser's JSON representation.
+namespace OnnxAttrType {
+constexpr int FLOAT = 1;
+constexpr int INT = 2;
+constexpr int STRING = 3;
+constexpr int INTS = 7;
+} // namespace OnnxAttrType
+
 // ONNX attribute dtype enum. Moved here from onnx_common.h (no protobuf dependency).
 enum class DataTypeOnnx {
     DTO_FLOAT = 1,       // float type

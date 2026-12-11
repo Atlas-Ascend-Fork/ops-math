@@ -8,7 +8,11 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "op_math_proto_extend.h"
 #include "conversion/identity/op_graph/identity_proto.h"
 #include "conversion/concat_d/op_graph/concat_d_proto.h"
@@ -17,43 +21,50 @@ using namespace std;
 using namespace ge;
 using ge::Operator;
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
 static const int DEFAULT_CONCAT_DIM = 0;
 
-static Status OpConcatUpdateInfo(const Message* op_src, ge::Operator& op_dest)
+static Status OpConcatUpdateInfo(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = dynamic_cast<const NodeProto*>(op_src);
-    if (nullptr == node) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        int concat_dim = 0;
+        bool set_axis_flag = false;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "axis" && attr.value("type", 0) == OnnxAttrType::INT) {
+                const int64_t axis_val = attr.value("i", int64_t{0});
+                if (axis_val < std::numeric_limits<int32_t>::min() || axis_val > std::numeric_limits<int32_t>::max()) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "Concat axis[%lld] exceeds INT32 range.",
+                            static_cast<long long>(axis_val));
+                    return FAILED;
+                }
+                concat_dim = static_cast<int>(axis_val);
+                set_axis_flag = true;
+                break;
+            }
+        }
+
+        if (!set_axis_flag) {
+            OP_LOGE(GetOpName(op_dest).c_str(), "onnx Concat op has no axis attr.");
+            concat_dim = DEFAULT_CONCAT_DIM;
+            return PARAM_INVALID;
+        }
+        op_dest.SetAttr("concat_dim", concat_dim);
+        op_dest.SetAttr("name", GetOpName(op_src));
+
+        int n = GetMathOnnxInputCount(op_src);
+        op_dest.SetAttr("N", n);
+        op_dest.DynamicInputRegister("x", n);
+        op_dest.DynamicOutputRegister("y", 1);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    int concat_dim = 0;
-    bool set_axis_flag = false;
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "axis" && attr.type() == ge::onnx::AttributeProto::INT) {
-            concat_dim = attr.i();
-            set_axis_flag = true;
-            break;
-        }
-    }
-
-    if (!set_axis_flag) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "onnx Concat op has no axis attr.");
-        concat_dim = DEFAULT_CONCAT_DIM;
-        return PARAM_INVALID;
-    }
-    op_dest.SetAttr("concat_dim", concat_dim);
-    op_dest.SetAttr("name", node->name());
-
-    int n = node->input_size();
-    op_dest.SetAttr("N", n);
-    op_dest.DynamicInputRegister("x", n);
-    op_dest.DynamicOutputRegister("y", 1);
-    return SUCCESS;
 }
 
-static Status ParseParamsConcatCall(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsConcatCall(const ge::Operator& op_src, ge::Operator& op_dest)
 {
     if (OpConcatUpdateInfo(op_src, op_dest) != SUCCESS) {
         return FAILED;
@@ -114,7 +125,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::14::Concat"), ge::AscendString("ai.onnx::15::Concat"),
                    ge::AscendString("ai.onnx::16::Concat"), ge::AscendString("ai.onnx::17::Concat"),
                    ge::AscendString("ai.onnx::18::Concat")})
-    .ParseParamsFn(ParseParamsConcatCall)
+    .ParseParamsByOperatorFn(ParseParamsConcatCall)
     .ParseOpToGraphFn(ParseOpToGraphConcat)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

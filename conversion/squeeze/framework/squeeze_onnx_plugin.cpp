@@ -8,61 +8,52 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 
 using domi::ONNX;
 
 namespace domi {
-static Status ParseParamsSqueeze(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsSqueeze(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    auto node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-
-    std::vector<int64_t> axes = {};
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "axes" && attr.type() == ge::onnx::AttributeProto::INTS) {
-            for (int i = 0; i < attr.ints_size(); i++) {
-                axes.push_back(attr.ints(i));
+    try {
+        std::vector<int64_t> axes = {};
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "axes" && attr.value("type", 0) == OnnxAttrType::INTS) {
+                for (int i = 0; i < static_cast<int>(attr.value("ints", std::vector<int64_t>{}).size()); i++) {
+                    axes.push_back(attr.value("ints", std::vector<int64_t>{}).at(i));
+                }
             }
         }
-    }
 
-    op_dest.SetAttr("axis", axes);
-    return SUCCESS;
-}
-
-static Status ParseParamsSqueezeV3(const Message* op_src, ge::Operator& op_dest)
-{
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+        op_dest.SetAttr("axis", axes);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-    return SUCCESS;
 }
+
+static Status ParseParamsSqueezeV3(const ge::Operator& op_src, ge::Operator& op_dest) { return SUCCESS; }
 
 // register Add op info to GE
 REGISTER_CUSTOM_OP("Squeeze")
     .FrameworkType(ONNX)
-    .OriginOpType({ge::AscendString("ai.onnx::8::Squeeze"),
-                   ge::AscendString("ai.onnx::9::Squeeze"),
-                   ge::AscendString("ai.onnx::10::Squeeze"),
-                   ge::AscendString("ai.onnx::11::Squeeze"),
+    .OriginOpType({ge::AscendString("ai.onnx::8::Squeeze"), ge::AscendString("ai.onnx::9::Squeeze"),
+                   ge::AscendString("ai.onnx::10::Squeeze"), ge::AscendString("ai.onnx::11::Squeeze"),
                    ge::AscendString("ai.onnx::12::Squeeze")})
-    .ParseParamsFn(ParseParamsSqueeze)
+    .ParseParamsByOperatorFn(ParseParamsSqueeze)
     .ImplyType(ImplyType::GELOCAL);
-  
+
 REGISTER_CUSTOM_OP("SqueezeV3")
     .FrameworkType(ONNX)
-    .OriginOpType({ge::AscendString("ai.onnx::13::Squeeze"),
-                   ge::AscendString("ai.onnx::14::Squeeze"),
-                   ge::AscendString("ai.onnx::15::Squeeze"),
-                   ge::AscendString("ai.onnx::16::Squeeze"),
-                   ge::AscendString("ai.onnx::17::Squeeze"),
-                   ge::AscendString("ai.onnx::18::Squeeze")})
-    .ParseParamsFn(ParseParamsSqueezeV3)
+    .OriginOpType({ge::AscendString("ai.onnx::13::Squeeze"), ge::AscendString("ai.onnx::14::Squeeze"),
+                   ge::AscendString("ai.onnx::15::Squeeze"), ge::AscendString("ai.onnx::16::Squeeze"),
+                   ge::AscendString("ai.onnx::17::Squeeze"), ge::AscendString("ai.onnx::18::Squeeze")})
+    .ParseParamsByOperatorFn(ParseParamsSqueezeV3)
     .ImplyType(ImplyType::GELOCAL);
-}  // namespace domi
+} // namespace domi

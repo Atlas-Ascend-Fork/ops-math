@@ -8,67 +8,56 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 
 using domi::ONNX;
 
 namespace domi {
 
-static Status ParseParamsUnsqueeze(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsUnsqueeze(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-
-    std::vector<int64_t> axes = {};
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "axes" && attr.type() == ge::onnx::AttributeProto::INTS) {
-            for (int i = 0; i < attr.ints_size(); i++) {
-                axes.push_back(attr.ints(i));
+    try {
+        std::vector<int64_t> axes = {};
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "axes" && attr.value("type", 0) == OnnxAttrType::INTS) {
+                for (int i = 0; i < static_cast<int>(attr.value("ints", std::vector<int64_t>{}).size()); i++) {
+                    axes.push_back(attr.value("ints", std::vector<int64_t>{}).at(i));
+                }
             }
         }
-    }
-    if (axes.size() == 0) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "axes is a required argument, please check it!");
-        return PARAM_INVALID;
-    }
-    op_dest.SetAttr("axes", axes);
-    return SUCCESS;
-}
-
-static Status ParseParamsUnsqueezeV3(const Message* op_src, ge::Operator& op_dest)
-{
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        ge::AscendString op_name;
-        (void)op_dest.GetName(op_name);
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+        if (axes.size() == 0) {
+            OP_LOGE(GetOpName(op_dest).c_str(), "axes is a required argument, please check it!");
+            return PARAM_INVALID;
+        }
+        op_dest.SetAttr("axes", axes);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-    return SUCCESS;
 }
+
+static Status ParseParamsUnsqueezeV3(const ge::Operator& op_src, ge::Operator& op_dest) { return SUCCESS; }
 
 // register Add op info to GE
 REGISTER_CUSTOM_OP("Unsqueeze")
     .FrameworkType(ONNX)
-    .OriginOpType({ge::AscendString("ai.onnx::8::Unsqueeze"),
-                   ge::AscendString("ai.onnx::9::Unsqueeze"),
-                   ge::AscendString("ai.onnx::10::Unsqueeze"),
-                   ge::AscendString("ai.onnx::11::Unsqueeze"),
+    .OriginOpType({ge::AscendString("ai.onnx::8::Unsqueeze"), ge::AscendString("ai.onnx::9::Unsqueeze"),
+                   ge::AscendString("ai.onnx::10::Unsqueeze"), ge::AscendString("ai.onnx::11::Unsqueeze"),
                    ge::AscendString("ai.onnx::12::Unsqueeze")})
-    .ParseParamsFn(ParseParamsUnsqueeze)
+    .ParseParamsByOperatorFn(ParseParamsUnsqueeze)
     .ImplyType(ImplyType::GELOCAL);
 
 REGISTER_CUSTOM_OP("UnsqueezeV3")
     .FrameworkType(ONNX)
-    .OriginOpType({ge::AscendString("ai.onnx::13::Unsqueeze"),
-                   ge::AscendString("ai.onnx::14::Unsqueeze"),
-                   ge::AscendString("ai.onnx::15::Unsqueeze"),
-                   ge::AscendString("ai.onnx::16::Unsqueeze"),
-                   ge::AscendString("ai.onnx::17::Unsqueeze"),
-                   ge::AscendString("ai.onnx::18::Unsqueeze")})
-    .ParseParamsFn(ParseParamsUnsqueezeV3)
+    .OriginOpType({ge::AscendString("ai.onnx::13::Unsqueeze"), ge::AscendString("ai.onnx::14::Unsqueeze"),
+                   ge::AscendString("ai.onnx::15::Unsqueeze"), ge::AscendString("ai.onnx::16::Unsqueeze"),
+                   ge::AscendString("ai.onnx::17::Unsqueeze"), ge::AscendString("ai.onnx::18::Unsqueeze")})
+    .ParseParamsByOperatorFn(ParseParamsUnsqueezeV3)
     .ImplyType(ImplyType::GELOCAL);
-}  // namespace domi
+} // namespace domi

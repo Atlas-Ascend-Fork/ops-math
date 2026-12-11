@@ -8,7 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "op_math_proto_extend.h"
 #include "math/cast/op_graph/cast_proto.h"
 #include "math/minimum/op_graph/minimum_proto.h"
@@ -27,14 +29,8 @@ constexpr int NO_MAX_IDX = 2;
 
 namespace domi {
 
-static Status ParseParamsClipV9(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsClipV9(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = reinterpret_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-
     // 1.add dynamic input and out
     const int input = 3;
     const int output = 1;
@@ -48,19 +44,24 @@ static Status ParseParamsClipV9(const Message* op_src, ge::Operator& op_dest)
     float max = 3.402823e+38;
     float min = -3.402823e+38;
 
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "max" && attr.type() == ge::onnx::AttributeProto::FLOAT) {
-            max = attr.f();
-        } else if (attr.name() == "min" && attr.type() == ge::onnx::AttributeProto::FLOAT) {
-            min = attr.f();
+    try {
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "max" && attr.value("type", 0) == OnnxAttrType::FLOAT) {
+                max = GetMathOnnxFloat(attr);
+            } else if (attr.value("name", std::string{}) == "min" && attr.value("type", 0) == OnnxAttrType::FLOAT) {
+                min = GetMathOnnxFloat(attr);
+            }
         }
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
     }
 
     ge::Tensor scalar_max = CreateScalar(max, ge::DT_FLOAT);
     op_dest.SetAttr("max", scalar_max);
     ge::Tensor scalar_min = CreateScalar(min, ge::DT_FLOAT);
     op_dest.SetAttr("min", scalar_min);
-    op_dest.SetAttr("name", node->name());
+    op_dest.SetAttr("name", GetOpName(op_src));
 
     return SUCCESS;
 }
@@ -93,7 +94,7 @@ static Status ParseOpToGraphClipV9(const Operator& op, Graph& graph)
     return SUCCESS;
 }
 
-static Status ParseParamsClipV11(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsClipV11(const ge::Operator& op_src, ge::Operator& op_dest)
 {
     // 1.add dynamic input and out
     const int input = 3;
@@ -105,24 +106,21 @@ static Status ParseParamsClipV11(const Message* op_src, ge::Operator& op_dest)
     op_dest.SetAttr("original_type", "ai.onnx::11::Clip");
 
     // 3.set attr if needed
-    const ge::onnx::NodeProto* node = reinterpret_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
 
     bool no_max = false;
     bool no_min = false;
-    int num = node->input_size();
+    std::vector<std::string> input_names;
+    const bool has_input_names = op_src.GetAttr("input", input_names) == ge::GRAPH_SUCCESS;
+    int num = GetMathOnnxInputCount(op_src);
     bool check_input_bad = false;
     if (num < ATTR_NUM) {
         check_input_bad = true;
     } else if (num == ATTR_NUM) {
-        no_min = (node->input(NO_MIN_IDX) == "");
+        no_min = (has_input_names && input_names[NO_MIN_IDX].empty());
         no_max = true;
     } else {
-        no_min = (node->input(NO_MIN_IDX) == "");
-        no_max = (node->input(NO_MAX_IDX) == "");
+        no_min = (has_input_names && input_names[NO_MIN_IDX].empty());
+        no_max = (has_input_names && input_names[NO_MAX_IDX].empty());
     }
     if (no_min && no_max) {
         check_input_bad = true;
@@ -134,7 +132,7 @@ static Status ParseParamsClipV11(const Message* op_src, ge::Operator& op_dest)
 
     op_dest.SetAttr("no_max", no_max);
     op_dest.SetAttr("no_min", no_min);
-    op_dest.SetAttr("name", node->name());
+    op_dest.SetAttr("name", GetOpName(op_src));
 
     return SUCCESS;
 }
@@ -183,7 +181,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
     .FrameworkType(ONNX)
     .OriginOpType({ge::AscendString("ai.onnx::8::Clip"), ge::AscendString("ai.onnx::9::Clip"),
                    ge::AscendString("ai.onnx::10::Clip")})
-    .ParseParamsFn(ParseParamsClipV9)
+    .ParseParamsByOperatorFn(ParseParamsClipV9)
     .ParseOpToGraphFn(ParseOpToGraphClipV9)
     .ImplyType(ImplyType::TVM);
 
@@ -193,7 +191,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::13::Clip"), ge::AscendString("ai.onnx::14::Clip"),
                    ge::AscendString("ai.onnx::15::Clip"), ge::AscendString("ai.onnx::16::Clip"),
                    ge::AscendString("ai.onnx::17::Clip"), ge::AscendString("ai.onnx::18::Clip")})
-    .ParseParamsFn(ParseParamsClipV11)
+    .ParseParamsByOperatorFn(ParseParamsClipV11)
     .ParseOpToGraphFn(ParseOpToGraphClipV11)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

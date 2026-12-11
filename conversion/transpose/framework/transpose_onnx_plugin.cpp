@@ -8,39 +8,50 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "conversion/transpose/op_graph/transpose_proto.h"
 
 using namespace ge;
 using ge::Operator;
 namespace domi {
 
-static Status ParseParamsTranspose(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsTranspose(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-
-    // update attribute perm if given
-    std::vector<int32_t> perm = {};
-    for (auto attr : node->attribute()) {
-        if (attr.name() == "perm") {
-            for (auto axis : attr.ints()) {
-                perm.push_back(axis);
+    try {
+        // update attribute perm if given
+        std::vector<int32_t> perm = {};
+        for (auto attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "perm") {
+                for (const int64_t axis : attr.value("ints", std::vector<int64_t>{})) {
+                    if (axis < std::numeric_limits<int32_t>::min() || axis > std::numeric_limits<int32_t>::max()) {
+                        OP_LOGE(GetOpName(op_dest).c_str(), "Transpose perm element exceeds INT32 range.");
+                        return FAILED;
+                    }
+                    perm.push_back(static_cast<int32_t>(axis));
+                }
             }
         }
+
+        const auto source_name = GetOpName(op_src);
+        op_dest.SetAttr("name", source_name.empty() ? GetOpName(op_dest) : source_name);
+        op_dest.SetAttr("perm", perm);
+
+        // add dynamic input and out
+        op_dest.DynamicInputRegister("args", GetMathOnnxInputCount(op_src));
+        op_dest.DynamicOutputRegister("output", 1);
+        op_dest.SetAttr("original_type", "ai.onnx::11::Transpose");
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
+        return FAILED;
     }
-
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("perm", perm);
-
-    // add dynamic input and out
-    op_dest.DynamicInputRegister("args", node->input_size());
-    op_dest.DynamicOutputRegister("output", 1);
-    op_dest.SetAttr("original_type", "ai.onnx::11::Transpose");
-    return SUCCESS;
 }
 
 static Status ParseOpToGraphTranspose(const ge::Operator& op, Graph& graph)
@@ -90,7 +101,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::14::Transpose"), ge::AscendString("ai.onnx::15::Transpose"),
                    ge::AscendString("ai.onnx::16::Transpose"), ge::AscendString("ai.onnx::17::Transpose"),
                    ge::AscendString("ai.onnx::18::Transpose")})
-    .ParseParamsFn(ParseParamsTranspose)
+    .ParseParamsByOperatorFn(ParseParamsTranspose)
     .ParseOpToGraphFn(ParseOpToGraphTranspose)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

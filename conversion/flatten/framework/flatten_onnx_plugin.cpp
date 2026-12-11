@@ -8,48 +8,46 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include "math_onnx_json_util.h"
 #include "stub_ops.h"
+#include "base/err_msg.h"
 
 using namespace std;
 using namespace ge;
 using ge::Operator;
 
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
 
-static Status ParseParamsFlatten(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsFlatten(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = dynamic_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        int64_t axis = 1;
+        for (auto attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "axis" && attr.value("type", 0) == OnnxAttrType::INT) {
+                axis = attr.value("i", int64_t{0});
+            }
+        }
+        op_dest.SetAttr("axis", axis);
+
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    int axis = 1;
-    for (auto attr : node->attribute()) {
-        if (attr.name() == "axis" && attr.type() == ge::onnx::AttributeProto::INT) {
-            axis = attr.i();
-        }
-    }
-    op_dest.SetAttr("axis", axis);
-
-    return SUCCESS;
 }
 
 REGISTER_CUSTOM_OP("Flatten")
-  .FrameworkType(ONNX)
-  .OriginOpType({ge::AscendString("ai.onnx::8::Flatten"),
-                 ge::AscendString("ai.onnx::9::Flatten"),
-                 ge::AscendString("ai.onnx::10::Flatten"),
-                 ge::AscendString("ai.onnx::11::Flatten"),
-                 ge::AscendString("ai.onnx::12::Flatten"),
-                 ge::AscendString("ai.onnx::13::Flatten"),
-                 ge::AscendString("ai.onnx::14::Flatten"),
-                 ge::AscendString("ai.onnx::15::Flatten"),
-                 ge::AscendString("ai.onnx::16::Flatten"),
-                 ge::AscendString("ai.onnx::17::Flatten"),
-                 ge::AscendString("ai.onnx::18::Flatten")})
-  .ParseParamsFn(ParseParamsFlatten)
-  .ImplyType(ImplyType::TVM);
-}  // namespace domi
+    .FrameworkType(ONNX)
+    .OriginOpType({ge::AscendString("ai.onnx::8::Flatten"), ge::AscendString("ai.onnx::9::Flatten"),
+                   ge::AscendString("ai.onnx::10::Flatten"), ge::AscendString("ai.onnx::11::Flatten"),
+                   ge::AscendString("ai.onnx::12::Flatten"), ge::AscendString("ai.onnx::13::Flatten"),
+                   ge::AscendString("ai.onnx::14::Flatten"), ge::AscendString("ai.onnx::15::Flatten"),
+                   ge::AscendString("ai.onnx::16::Flatten"), ge::AscendString("ai.onnx::17::Flatten"),
+                   ge::AscendString("ai.onnx::18::Flatten")})
+    .ParseParamsByOperatorFn(ParseParamsFlatten)
+    .ImplyType(ImplyType::TVM);
+} // namespace domi
