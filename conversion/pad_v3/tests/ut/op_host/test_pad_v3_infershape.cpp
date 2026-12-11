@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 #include <iostream>
+#include <limits>
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 #include "base/registry/op_impl_space_registry_v2.h"
@@ -750,4 +751,23 @@ TEST_F(PadV3InfershapeTest, pad_v3_infershape_const_scalar_input)
         {},
     };
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// Test scenario: paddings near INT64_MAX overflow the output dim computation, expect GRAPH_FAILED (issue #5884 dup7)
+TEST_F(PadV3InfershapeTest, pad_v3_infershape_case_9_overflow_paddings)
+{
+    gert::StorageShape xShape = {{1}, {1}};
+    std::vector<int64_t> padValues = {std::numeric_limits<int64_t>::max(), std::numeric_limits<int64_t>::max()};
+    gert::StorageShape padShape = {{2}, {2}};
+
+    gert::InfershapeContextPara infershapeContextPara("PadV3",
+                                                      {{xShape, ge::DT_INT32, ge::FORMAT_ND},
+                                                       {padShape, ge::DT_INT64, ge::FORMAT_ND, true, padValues.data()},
+                                                       {padShape, ge::DT_INT64, ge::FORMAT_ND}},
+                                                      {{{{-1}, {-1}}, ge::DT_INT32, ge::FORMAT_ND}});
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-1},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
 }

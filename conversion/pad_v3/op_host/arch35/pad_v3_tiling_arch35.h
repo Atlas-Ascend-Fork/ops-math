@@ -153,6 +153,7 @@ private:
     void MergeZeroPadRun(uint16_t& fastDim, uint16_t originalRank, uint64_t& collapsedShape, int64_t& collapsedPadFront,
                          int64_t& collapsedPadBack);
     bool IsUnitDimToDrop(uint64_t inShapeV, int64_t padFront, int64_t padBack);
+    bool IsSimtCoordinateInt32Safe(bool mirrorExpansion) const; // SIMT小核int32索引包络校验
     bool IsFp8Fp4Dtype();
     bool IsFp4Dtype();
     bool Is960Arch();

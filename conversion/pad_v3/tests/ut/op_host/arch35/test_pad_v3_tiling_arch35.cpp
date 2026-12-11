@@ -9,6 +9,8 @@
  */
 
 #include <iostream>
+#include <limits>
+#include <cstdint>
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
@@ -1282,4 +1284,203 @@ TEST_F(PadV3TilingTest, pad_v3_tiling_constant_gather_dim2)
     TilingInfo tilingInfo;
     ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
     EXPECT_EQ(tilingInfo.tilingKey, 30022);
+}
+
+// Test scenario: edge mode with padBack=INT64_MAX overflows outShape computation, expect GRAPH_FAILED (issue #5884
+// dup1)
+TEST_F(PadV3TilingTest, pad_v3_tiling_edge_overflow_out_shape)
+{
+    PadV3CompileInfo compileInfo = {0, 0, 0, 0, 0, false, "constant", 0, 0, 0, false, "ascend950"};
+
+    gert::StorageShape xShape = {{1}, {1}};
+    gert::StorageShape padShape = {{2}, {2}};
+    gert::StorageShape constantShape = {{1}, {1}};
+    int64_t pad_value[2] = {-1, std::numeric_limits<int64_t>::max()};
+    int64_t constantValue = 0;
+
+    gert::TilingContextPara tilingContextPara(
+        "PadV3",
+        {{xShape, ge::DT_INT8, ge::FORMAT_ND},
+         {padShape, ge::DT_INT64, ge::FORMAT_ND, true, pad_value},
+         {constantShape, ge::DT_INT8, ge::FORMAT_ND, true, &constantValue}},
+        {{{{1}, {1}}, ge::DT_INT8, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("edge")),
+         gert::TilingContextPara::OpAttr("paddings_contiguous", Ops::Math::AnyValue::CreateFrom<bool>(true))},
+        &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, "", {});
+}
+
+// Test scenario: reflect mode with INT64_MIN/INT64_MAX paddings, expect GRAPH_FAILED (issue #5884 dup3)
+TEST_F(PadV3TilingTest, pad_v3_tiling_reflect_extreme_paddings)
+{
+    PadV3CompileInfo compileInfo = {0, 0, 0, 0, 0, false, "constant", 0, 0, 0, false, "ascend950"};
+
+    gert::StorageShape xShape = {{1}, {1}};
+    gert::StorageShape padShape = {{2}, {2}};
+    gert::StorageShape constantShape = {{1}, {1}};
+    int64_t pad_value[2] = {std::numeric_limits<int64_t>::min(), std::numeric_limits<int64_t>::max()};
+    int64_t constantValue = 0;
+
+    gert::TilingContextPara tilingContextPara(
+        "PadV3",
+        {{xShape, ge::DT_INT8, ge::FORMAT_ND},
+         {padShape, ge::DT_INT64, ge::FORMAT_ND, true, pad_value},
+         {constantShape, ge::DT_INT8, ge::FORMAT_ND, true, &constantValue}},
+        {{{{1}, {1}}, ge::DT_INT8, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("reflect")),
+         gert::TilingContextPara::OpAttr("paddings_contiguous", Ops::Math::AnyValue::CreateFrom<bool>(true))},
+        &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, "", {});
+}
+
+// Test scenario: edge mode with paddings=[INT64_MAX-1,1] overflows unit dim drop and outShape, expect GRAPH_FAILED
+// (issue #5884 dup5)
+TEST_F(PadV3TilingTest, pad_v3_tiling_edge_overflow_unit_dim_drop)
+{
+    PadV3CompileInfo compileInfo = {0, 0, 0, 0, 0, false, "constant", 0, 0, 0, false, "ascend950"};
+
+    gert::StorageShape xShape = {{1}, {1}};
+    gert::StorageShape padShape = {{2}, {2}};
+    gert::StorageShape constantShape = {{1}, {1}};
+    int64_t pad_value[2] = {std::numeric_limits<int64_t>::max() - 1, 1};
+    int64_t constantValue = 0;
+
+    gert::TilingContextPara tilingContextPara(
+        "PadV3",
+        {{xShape, ge::DT_INT8, ge::FORMAT_ND},
+         {padShape, ge::DT_INT64, ge::FORMAT_ND, true, pad_value},
+         {constantShape, ge::DT_INT8, ge::FORMAT_ND, true, &constantValue}},
+        {{{{1}, {1}}, ge::DT_INT8, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("edge")),
+         gert::TilingContextPara::OpAttr("paddings_contiguous", Ops::Math::AnyValue::CreateFrom<bool>(true))},
+        &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, "", {});
+}
+
+// Test scenario: symmetric mode with collapsedPadFront *= inShape overflow, stopped merge then rejected by
+// non-negative check, expect GRAPH_FAILED (issue #5884 dup6)
+TEST_F(PadV3TilingTest, pad_v3_tiling_symmetric_overflow_merge_zero_pad_run)
+{
+    PadV3CompileInfo compileInfo = {0, 0, 0, 0, 0, false, "constant", 0, 0, 0, false, "ascend950"};
+
+    gert::StorageShape xShape = {{1, 2, 2}, {1, 2, 2}};
+    gert::StorageShape padShape = {{6}, {6}};
+    gert::StorageShape constantShape = {{1}, {1}};
+    int64_t pad_value[6] = {-(INT64_C(1) << 62) - 1, (INT64_C(1) << 62), 0, 0, 0, 0};
+    int64_t constantValue = 0;
+
+    gert::TilingContextPara tilingContextPara(
+        "PadV3",
+        {{xShape, ge::DT_INT8, ge::FORMAT_ND},
+         {padShape, ge::DT_INT64, ge::FORMAT_ND, true, pad_value},
+         {constantShape, ge::DT_INT8, ge::FORMAT_ND, true, &constantValue}},
+        {{{{1, 2, 2}, {1, 2, 2}}, ge::DT_INT8, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("symmetric")),
+         gert::TilingContextPara::OpAttr("paddings_contiguous", Ops::Math::AnyValue::CreateFrom<bool>(true))},
+        &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, "", {});
+}
+
+// Test scenario: circular mode with 2147483647 dim and -2147481601 crop, int32 coordinate envelope exceeded,
+// expect routing to CIRCULAR_SIMT_BIG_SIZE_BRANCH (issue #5884 dup16)
+TEST_F(PadV3TilingTest, pad_v3_tiling_circular_int32_envelope_exceeded)
+{
+    PadV3CompileInfo compileInfo = {0, 0, 0, 0, 0, false, "constant", 0, 0, 0, false, "ascend950"};
+
+    gert::StorageShape xShape = {{2147483647}, {2147483647}};
+    gert::StorageShape padShape = {{2}, {2}};
+    gert::StorageShape constantShape = {{1}, {1}};
+    int64_t pad_value[2] = {-2147481601, 2048};
+    int64_t constantValue = 0;
+
+    gert::TilingContextPara tilingContextPara(
+        "PadV3",
+        {{xShape, ge::DT_INT8, ge::FORMAT_ND},
+         {padShape, ge::DT_INT64, ge::FORMAT_ND, true, pad_value},
+         {constantShape, ge::DT_INT8, ge::FORMAT_ND, true, &constantValue}},
+        {{{{4094}, {4094}}, ge::DT_INT8, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("circular")),
+         gert::TilingContextPara::OpAttr("paddings_contiguous", Ops::Math::AnyValue::CreateFrom<bool>(true))},
+        &compileInfo);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    EXPECT_EQ(tilingInfo.tilingKey, 24001U);
+}
+
+// Test scenario: circular mode 2D with 2147483647 dim, int32 coordinate envelope exceeded on dim0,
+// expect routing to CIRCULAR_SIMT_BIG_SIZE_BRANCH (issue #5884 dup22)
+TEST_F(PadV3TilingTest, pad_v3_tiling_circular_int32_envelope_exceeded_2d)
+{
+    PadV3CompileInfo compileInfo = {0, 0, 0, 0, 0, false, "constant", 0, 0, 0, false, "ascend950"};
+
+    gert::StorageShape xShape = {{2147483647, 1}, {2147483647, 1}};
+    gert::StorageShape padShape = {{4}, {4}};
+    gert::StorageShape constantShape = {{1}, {1}};
+    int64_t pad_value[4] = {-2147481601, 2, 0, 1};
+    int64_t constantValue = 0;
+
+    gert::TilingContextPara tilingContextPara(
+        "PadV3",
+        {{xShape, ge::DT_INT8, ge::FORMAT_ND},
+         {padShape, ge::DT_INT64, ge::FORMAT_ND, true, pad_value},
+         {constantShape, ge::DT_INT8, ge::FORMAT_ND, true, &constantValue}},
+        {{{{4094, 2}, {4094, 2}}, ge::DT_INT8, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("circular")),
+         gert::TilingContextPara::OpAttr("paddings_contiguous", Ops::Math::AnyValue::CreateFrom<bool>(true))},
+        &compileInfo);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    EXPECT_EQ(tilingInfo.tilingKey, 24001U);
+}
+
+// Test scenario: edge mode 2D with 2147483647 dim, int32 coordinate envelope exceeded on dim0,
+// expect routing to EDGE_SIMT_BIG_SIZE_BRANCH (issue #5884 dup24)
+TEST_F(PadV3TilingTest, pad_v3_tiling_edge_int32_envelope_exceeded_2d)
+{
+    PadV3CompileInfo compileInfo = {0, 0, 0, 0, 0, false, "constant", 0, 0, 0, false, "ascend950"};
+
+    gert::StorageShape xShape = {{2147483647, 1}, {2147483647, 1}};
+    gert::StorageShape padShape = {{4}, {4}};
+    gert::StorageShape constantShape = {{1}, {1}};
+    int64_t pad_value[4] = {-2147481601, 2, 0, 1};
+    int64_t constantValue = 0;
+
+    gert::TilingContextPara tilingContextPara(
+        "PadV3",
+        {{xShape, ge::DT_INT8, ge::FORMAT_ND},
+         {padShape, ge::DT_INT64, ge::FORMAT_ND, true, pad_value},
+         {constantShape, ge::DT_INT8, ge::FORMAT_ND, true, &constantValue}},
+        {{{{4094, 2}, {4094, 2}}, ge::DT_INT8, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("edge")),
+         gert::TilingContextPara::OpAttr("paddings_contiguous", Ops::Math::AnyValue::CreateFrom<bool>(true))},
+        &compileInfo);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    EXPECT_EQ(tilingInfo.tilingKey, 23001U);
+}
+
+// Test scenario: symmetric mode with 1073741823 dim and mirror *2+1 intermediate overflow risk,
+// expect routing to SYMMETRIC_SIMT_BIG_SIZE_BRANCH (issue #5884 dup27)
+TEST_F(PadV3TilingTest, pad_v3_tiling_symmetric_int32_envelope_exceeded)
+{
+    PadV3CompileInfo compileInfo = {0, 0, 0, 0, 0, false, "constant", 0, 0, 0, false, "ascend950"};
+
+    gert::StorageShape xShape = {{1073741823}, {1073741823}};
+    gert::StorageShape padShape = {{2}, {2}};
+    gert::StorageShape constantShape = {{1}, {1}};
+    int64_t pad_value[2] = {-1073741823, 4096};
+    int64_t constantValue = 0;
+
+    gert::TilingContextPara tilingContextPara(
+        "PadV3",
+        {{xShape, ge::DT_INT8, ge::FORMAT_ND},
+         {padShape, ge::DT_INT64, ge::FORMAT_ND, true, pad_value},
+         {constantShape, ge::DT_INT8, ge::FORMAT_ND, true, &constantValue}},
+        {{{{4096}, {4096}}, ge::DT_INT8, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("symmetric")),
+         gert::TilingContextPara::OpAttr("paddings_contiguous", Ops::Math::AnyValue::CreateFrom<bool>(true))},
+        &compileInfo);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    EXPECT_EQ(tilingInfo.tilingKey, 22001U);
 }

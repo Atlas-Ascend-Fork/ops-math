@@ -70,8 +70,17 @@ static ge::graphStatus PadV3Infershape(const gert::InferShapeContext* context, c
         auto pad_front = paddings_value[index_cof * i];
         auto pad_end = paddings_value[index_cof * i + index_offset];
 
-        int64_t dim_value = x_shape->GetDim(i) == UNKNOWN_DIM_VALUE_ ? UNKNOWN_DIM_VALUE_ :
-                                                                       (x_shape->GetDim(i) + pad_front + pad_end);
+        int64_t dim_value = UNKNOWN_DIM_VALUE_;
+        if (x_shape->GetDim(i) != UNKNOWN_DIM_VALUE_ &&
+            (__builtin_add_overflow(x_shape->GetDim(i), static_cast<int64_t>(pad_front), &dim_value) ||
+             __builtin_add_overflow(dim_value, static_cast<int64_t>(pad_end), &dim_value))) {
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                context->GetNodeName(), "paddings",
+                (std::to_string(static_cast<int64_t>(pad_front)) + ", " + std::to_string(static_cast<int64_t>(pad_end)))
+                    .c_str(),
+                "The output shape is not representable: x_shape + pad_front + pad_end overflows");
+            return ge::GRAPH_FAILED;
+        }
         if (x_shape->GetDim(i) != UNKNOWN_DIM_VALUE_ && dim_value < 0) {
             OP_LOGE(context->GetNodeName(),
                     "The output shape at index %zu is %ld, but output shape CANNOT contain negative values. x_shape at "
@@ -128,9 +137,18 @@ static ge::graphStatus PadV3InferShapeWithPaddingsValues(const gert::InferShapeC
     for (size_t i = 0; i < input_dim_size; ++i) {
         auto pad_front_paddings = paddings_value[index_cof_paddings * i];
         auto pad_end_paddings = paddings_value[index_cof_paddings * i + index_offset_paddings];
-        int64_t dim_value = x_shape->GetDim(i) == UNKNOWN_DIM_VALUE_ ?
-                                UNKNOWN_DIM_VALUE_ :
-                                (x_shape->GetDim(i) + pad_front_paddings + pad_end_paddings);
+        int64_t dim_value = UNKNOWN_DIM_VALUE_;
+        if (x_shape->GetDim(i) != UNKNOWN_DIM_VALUE_ &&
+            (__builtin_add_overflow(x_shape->GetDim(i), static_cast<int64_t>(pad_front_paddings), &dim_value) ||
+             __builtin_add_overflow(dim_value, static_cast<int64_t>(pad_end_paddings), &dim_value))) {
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                context->GetNodeName(), "paddings",
+                (std::to_string(static_cast<int64_t>(pad_front_paddings)) + ", " +
+                 std::to_string(static_cast<int64_t>(pad_end_paddings)))
+                    .c_str(),
+                "The output shape is not representable: x_shape + pad_front + pad_end overflows");
+            return ge::GRAPH_FAILED;
+        }
         if (x_shape->GetDim(i) != UNKNOWN_DIM_VALUE_ && dim_value < 0) {
             OP_LOGE(context->GetNodeName(),
                     "The output shape at index %zu is %ld, but output shape CANNOT contain negative values. x_shape at "
