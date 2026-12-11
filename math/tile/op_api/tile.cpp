@@ -104,8 +104,19 @@ const aclTensor* Tile(const aclTensor* self, const aclIntArray* repeats, aclOpEx
             broadcastShape.AppendDim((*repeats)[i]);
         }
         for (size_t i = 0; i < self->GetViewShape().GetDimNum(); i++) {
-            broadcastShape.AppendDim(self->GetViewShape()[i] * (*repeats)[i + expandDim]);
+            int64_t outDim = 0;
+            if (__builtin_mul_overflow(self->GetViewShape()[i], (*repeats)[i + expandDim], &outDim)) {
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                        "repeat multiplication overflows int64 at dim %zu: selfDim=%ld repeat=%ld.", i,
+                        self->GetViewShape()[i], (*repeats)[i + expandDim]);
+                return nullptr;
+            }
+            broadcastShape.AppendDim(outDim);
         }
+    }
+    if (broadcastShape.GetShapeSize() == op::Shape::kInvalidDimValue) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "total element count of tile output shape overflows int64.");
+        return nullptr;
     }
     auto out = executor->AllocTensor(broadcastShape, self->GetDataType());
     auto repeatTensor = executor->ConvertToTensor(repeats, op::DataType::DT_INT64);

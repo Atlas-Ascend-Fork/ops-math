@@ -112,6 +112,44 @@ TEST_F(CosineSimilarityTiling, cosine_similarity_vec_path_large_outer_small_inne
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
+TEST_F(CosineSimilarityTiling, cosine_similarity_large_input_offset_uses_64bit)
+{
+    struct CosineSimilarityCompileInfo {
+    } compileInfo;
+    // shape (65537, 65536)、dim=1：输出仅 65537 行(<INT32_MAX)，但输入元素总数 2^32+2^16 > UINT32_MAX，
+    // 32 位模板的 uint32 行起始偏移会在最后一行回绕为 0，必须走 64 位模板。
+    gert::TilingContextPara tilingContextPara("CosineSimilarity",
+                                              {
+                                                  {{{65537, 65536}, {65537, 65536}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{65537, 65536}, {65537, 65536}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{65537}, {65537}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo, 64, 262144, 4096);
+    uint64_t expectTilingKey = 1; // 64-bit path
+    std::vector<size_t> expectWorkspaces = {16783872};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(CosineSimilarityTiling, cosine_similarity_fail_shape_product_overflow)
+{
+    struct CosineSimilarityCompileInfo {
+    } compileInfo;
+    // 单维合法，但 stride/元素总数超过 int64：需在生成 stride 时检测并返回失败，不能发生有符号溢出。
+    const int64_t big = 1LL << 32;
+    gert::TilingContextPara tilingContextPara("CosineSimilarity",
+                                              {
+                                                  {{{big, big}, {big, big}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{big, big}, {big, big}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{big}, {big}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo, 64, 262144, 4096);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
 TEST_F(CosineSimilarityTiling, cosine_similarity_fail_float16_inputs)
 {
     ExecuteInvalidDtypeTestCase(ge::DT_FLOAT16, ge::DT_FLOAT16);
