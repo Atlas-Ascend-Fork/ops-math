@@ -40,7 +40,7 @@ struct NormalBlockInfo {
     uint8_t position;
     int64_t headRows;
     int64_t tailRows;
-    uint32_t stride;
+    int64_t stride;
 };
 
 template <typename T, const bool IS_LOWER>
@@ -193,7 +193,7 @@ __aicore__ inline void SplitRowAndCol<T, IS_LOWER>::ComputeBlockInfo(int64_t blo
 
     info.gmOffset = highAxisIndex * planeArea_ + rowIndex * rowInner_ * col_ + colIndex * colInner_;
     info.stride = colInner_ * sizeof(T) / GetUbBlockSize() -
-                  CeilDiv(static_cast<uint32_t>(info.colActual * sizeof(T)), static_cast<uint32_t>(GetUbBlockSize()));
+                  CeilDiv(static_cast<int64_t>(info.colActual * sizeof(T)), static_cast<int64_t>(GetUbBlockSize()));
 }
 
 template <typename T, const bool IS_LOWER>
@@ -203,10 +203,11 @@ __aicore__ inline void SplitRowAndCol<T, IS_LOWER>::CopyIn(NormalBlockInfo& info
         return;
     }
 
+    // 3510/5102/516x/9201/9202 的 srcStride/dstStride 字段为 int64: GM 侧行宽步长按字节可达 2^32 以上,
+    // 强转 uint32 会截断导致行偏移错乱; UB 侧 stride 与 blockLen 受 bufferSize 上界保护, uint32 足够
     DataCopyExtParams copyInParam = {static_cast<uint16_t>(info.rowActual),
                                      static_cast<uint32_t>(info.colActual * sizeof(T)),
-                                     static_cast<uint32_t>((col_ - info.colActual) * sizeof(T)),
-                                     static_cast<uint32_t>(info.stride), static_cast<uint32_t>(0)};
+                                     static_cast<int64_t>((col_ - info.colActual) * sizeof(T)), info.stride, 0};
 
     DataCopyPadExtParams<T> copyInPadParam = {false, 0, 0, 0};
     if (info.position == ON_LINE) {
@@ -297,10 +298,9 @@ __aicore__ inline void SplitRowAndCol<T, IS_LOWER>::DoCopyVector(NormalBlockInfo
 template <typename T, const bool IS_LOWER>
 __aicore__ inline void SplitRowAndCol<T, IS_LOWER>::CopyOut(NormalBlockInfo& info)
 {
-    DataCopyExtParams copyOutParam = {
-        static_cast<uint16_t>(info.rowActual), static_cast<uint32_t>(info.colActual * sizeof(T)),
-        static_cast<uint32_t>(info.stride), static_cast<uint32_t>((col_ - info.colActual) * sizeof(T)),
-        static_cast<uint32_t>(0)};
+    DataCopyExtParams copyOutParam = {static_cast<uint16_t>(info.rowActual),
+                                      static_cast<uint32_t>(info.colActual * sizeof(T)), info.stride,
+                                      static_cast<int64_t>((col_ - info.colActual) * sizeof(T)), 0};
     if (info.position == ON_LINE) {
         LocalTensor<T> yLocal = outQueue_.DeQue<T>();
         AscendC::DataCopyPad(dstGm_[info.gmOffset], yLocal, copyOutParam);

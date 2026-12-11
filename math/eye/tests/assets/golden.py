@@ -123,19 +123,22 @@ def aclnn_eye_golden(n=0, m=0, out=None, **kwargs):
     Parameters follow @aclnnEyeGetWorkspaceSize without workspaceSize & executor.
     All the input Tensors are torch.Tensor.
     """
+    import torch
+
     if hasattr(n, "item"):
         n = n.item()
     if hasattr(m, "item"):
         m = m.item()
-    if m == 0:
-        m = n
-    orig_dtype = kwargs.get("output_dtypes", kwargs.get("tensor_dtypes", [None]))[0]
-    if orig_dtype:
-        import torch
-
+    if out is not None:
+        dt = out.dtype
+    else:
+        orig_dtype = (
+            kwargs.get("output_dtypes") or kwargs.get("tensor_dtypes") or [None]
+        )[0]
         dtype_map = {
             "float32": torch.float32,
             "float16": torch.float16,
+            "bfloat16": torch.bfloat16,
             "int8": torch.int8,
             "uint8": torch.uint8,
             "int16": torch.int16,
@@ -145,6 +148,4 @@ def aclnn_eye_golden(n=0, m=0, out=None, **kwargs):
             "double": torch.float64,
         }
         dt = dtype_map.get(orig_dtype, torch.float32)
-    else:
-        dt = torch.float32
     return [torch.eye(n, m, dtype=dt)]

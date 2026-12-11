@@ -1077,6 +1077,18 @@ static bool IsStrideAffect(gert::TilingContext* context, const AsStridedTilingPa
     return ((dualStrideMore64 < singleStrideMore64) || (singleConditionTailMore64 && singleConditionNotTailLess64));
 }
 
+// 并行度感知tiling仅960系(dav_9201/DAV_9202)启用: 960DT大UB(385024B)下UB装填优先策略
+// 导致blockNum大幅下降引入性能劣化; 950/350保持原有UB装填优先策略, 行为零变化
+inline static bool IsParallelAwareTilingArch(gert::TilingContext* context)
+{
+    auto platformInfo = context->GetPlatformInfo();
+    if (platformInfo == nullptr) {
+        return false;
+    }
+    auto curNpuArch = platform_ascendc::PlatformAscendC(platformInfo).GetCurNpuArch();
+    return (curNpuArch == Ops::Base::DAV_9201) || (curNpuArch == Ops::Base::DAV_9202);
+}
+
 ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTilingParam& tilingParam,
                                                                    gert::Shape outSize, gert::Shape outStride,
                                                                    AsStridedTilingData& tiling)
@@ -1124,6 +1136,18 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
                 tilingParam.tilingFlag = 1;
                 break;
             }
+            // 并行度感知: factor选取以blockNum打满可用核为目标, 而非UB装填率最大化
+            const bool parallelAware = IsParallelAwareTilingArch(context_);
+            uint64_t prefixFactor = 1;
+            uint64_t totalTiles = 0;
+            uint64_t wantBlocks = 0;
+            if (parallelAware) {
+                for (uint32_t k = 0; k < tilingParam.tilingAxisIdx; k++) {
+                    prefixFactor *= static_cast<uint64_t>(outSize[k]);
+                }
+                totalTiles = prefixFactor * static_cast<uint64_t>(outSize[i]);
+                wantBlocks = std::min(static_cast<uint64_t>(tilingParam.numCore), totalTiles);
+            }
             // 0.9: Priority schemes with average UB usage > 90%
             for (uint32_t j = tilingParam.ubSize; j >= (tilingParam.ubSize * 0.9); j--) {
                 if ((tilingParam.curAxisFactor % j) == 0) {
@@ -1143,6 +1167,10 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
                         if (tilingParam.ubSize < tempSize) {
                             continue;
                         }
+                        if (parallelAware && (prefixFactor * tilingParam.outerAxisFactor < wantBlocks)) {
+                            // 该整切方案并行度不足, 继续向更细粒度整切搜索
+                            continue;
+                        }
 
                         OP_LOGD(context_, "UB can use %u", j);
                         OP_LOGD(context_, "Can be total tiling");
@@ -1157,10 +1185,16 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
 
             if (tilingParam.tilingFlag == 0) {
                 OP_LOGD(context_, "There is no total tiling!");
-                tilingParam.innerAxisFactor = tilingParam.ubSize / tilingParam.preSize;
+                uint64_t ubMaxFactor = tilingParam.ubSize / tilingParam.preSize;
                 if (i != static_cast<int32_t>(outShapeSize - 1)) {
-                    tilingParam.innerAxisFactor = tilingParam.ubSize / (curProd / outSize[i]);
+                    ubMaxFactor = tilingParam.ubSize / (curProd / outSize[i]);
                 }
+                if (parallelAware) {
+                    // 在UB约束内取"打满可用核"所需的最小factor
+                    uint64_t wantFactor = (totalTiles + wantBlocks - 1) / wantBlocks;
+                    ubMaxFactor = std::max(uint64_t(1), std::min(wantFactor, ubMaxFactor));
+                }
+                tilingParam.innerAxisFactor = static_cast<uint32_t>(ubMaxFactor);
                 tilingParam.outerAxisFactor = (outSize[i] + tilingParam.innerAxisFactor - 1) /
                                               tilingParam.innerAxisFactor;
                 tilingParam.innerAxisFactorTail = (tilingParam.innerAxisFactor * tilingParam.outerAxisFactor ==
@@ -1287,12 +1321,40 @@ ge::graphStatus AsStridedTilingClass::NDDMAForAsStrided(AsStridedTilingParam& ti
             uint32_t baseThread = GetThreadNumFromPerBlock(baseParam.mainBlockFactor);
 
             // 第二步：从 b128 开始逐一试探合并, 合并后线程数不变小才接受
+            // pack 合并后 kernel 按合并宽度访问 x/y（as_strided_simt.h outputGmAddr[.] = inputGmAddr[.]），
+            // x 有效读取起点必须按 targetBytes 对齐，否则降级更小档位；storageOffset 整除性已由
+            // TryMergeSimtDtypeTo 校验。x 分配基址由内存分配器保证 >=256B 对齐，tiling 静态可见的
+            // 失配源仅剩 desc 层 view offset（GetInputOffset，单位：元素，运行期折入 GM 基址）；
+            // 不读取数据输入的 device 地址——IN_X 未声明 TilingInputsDataDependency，图编译期
+            // tiling 时该地址未分配/未定义。基址本身不对齐的极端场景（异构导入内存等）由 kernel 侧
+            // SimtStridedCopyElem 运行时守卫兜底（仅性能损失）。
+            // 注：y 的 offset 在 L2(aclnn) 层已折入 device_ptr，tiling 层 GetOutputOffset 恒 0 且无公开
+            // 输出地址接口，y 侧对齐无法在 tiling 判定（框架分配输出基址天然对齐，残余风险见缺陷报告）。
+            auto isPackViewOffsetAligned = [this, &tempTilingParam](uint32_t targetBytes) -> bool {
+                int64_t xOffsetElems = 0;
+                if (context_->InputIsView(IN_X)) {
+                    int64_t off = context_->GetInputOffset(IN_X);
+                    if (off > 0) {
+                        xOffsetElems = off;
+                    }
+                }
+                const uintptr_t xOffBytes = static_cast<uintptr_t>(xOffsetElems) * tempTilingParam.sizeofDtype;
+                if (xOffBytes % targetBytes != 0) {
+                    OP_LOGD(context_, "Simt pack skip B%u: x view offset %ld elems (%lu B) unaligned",
+                            targetBytes * BITS_PER_BYTE, xOffsetElems, static_cast<uint64_t>(xOffBytes));
+                    return false;
+                }
+                return true;
+            };
             bool merged = false;
             constexpr uint32_t MERGE_DTYPES[] = {INPUT_DTYPE_B128, INPUT_DTYPE_B64, INPUT_DTYPE_B32, INPUT_DTYPE_B16};
             constexpr uint32_t MERGE_COUNT = sizeof(MERGE_DTYPES) / sizeof(MERGE_DTYPES[0]);
             for (uint32_t t = 0; t < MERGE_COUNT; t++) {
                 uint32_t targetDtype = MERGE_DTYPES[t];
                 if (targetDtype <= tempTilingParam.sizeofDtype) {
+                    continue;
+                }
+                if (!isPackViewOffsetAligned(targetDtype)) {
                     continue;
                 }
                 AsStridedTilingParam testParam = tempTilingParam;
