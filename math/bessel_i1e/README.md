@@ -17,7 +17,7 @@ Copyright (c) 2026 Huawei Technologies Co., Ltd.
 | <term>Atlas推理系列产品</term>                       |    √     |
 | <term>Atlas训练系列产品</term>                       |    √     |
 
-> 说明：本仓交付Ascend C实现（注册ascend950、ascend910_93、ascend910b），支持Ascend 950PR&950DT系列产品、tlas A3系列产品、Atlas A2系列产品；而Atlas 200I/500 A2推理产品、Atlas推理系列产品、Atlas训练系列产品经CANN内置算子实现提供支持，共同构成上表产品覆盖。
+> 说明：本仓交付的 Ascend C 实现支持 Ascend 950PR&950DT 系列产品。Atlas A2 和 Atlas A3 系列产品的支持以所用 CANN 软件包为准。Atlas 200I/500 A2 推理产品、Atlas 推理系列产品和 Atlas 训练系列产品由 CANN 内置算子实现提供支持。
 
 ## 功能说明
 
