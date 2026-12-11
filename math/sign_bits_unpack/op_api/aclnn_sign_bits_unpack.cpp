@@ -141,7 +141,7 @@ static inline bool CheckValue(const aclTensor* self, int64_t size, const aclTens
 {
     // 检查size的值
     if (size <= 0) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Size value must bigger than zero.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Size value must be greater than zero, but got %ld.", size);
         return false;
     }
 
@@ -151,7 +151,9 @@ static inline bool CheckValue(const aclTensor* self, int64_t size, const aclTens
         return true;
     }
     if (selfDim > std::numeric_limits<int64_t>::max() / PACK_SIZE) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The number of elements in self is too large to unpack.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "The number of elements in self (%ld) exceeds the allowed maximum (%ld), too large to unpack.", selfDim,
+                std::numeric_limits<int64_t>::max() / PACK_SIZE);
         return false;
     }
     int64_t totalBits = selfDim * PACK_SIZE;
@@ -166,8 +168,8 @@ static inline bool CheckValue(const aclTensor* self, int64_t size, const aclTens
         return true;
     }
     if (size != outDimOneNum) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "The value of the first dimension of 'out' is incorrect and should be equal to size.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The first dimension of 'out' is %ld, expected %ld (equal to size).",
+                outDimOneNum, size);
         return false;
     }
 
@@ -177,9 +179,9 @@ static inline bool CheckValue(const aclTensor* self, int64_t size, const aclTens
         return true;
     }
     if (totalBits / size != outDimTwoNum) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID,
-            "The value of the second dimension of 'out' is incorrect and should be equal to self.numel() * 8 / size.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "The second dimension of 'out' is %ld, expected %ld (equal to self.numel() * 8 / size).", outDimTwoNum,
+                totalBits / size);
         return false;
     }
     return true;

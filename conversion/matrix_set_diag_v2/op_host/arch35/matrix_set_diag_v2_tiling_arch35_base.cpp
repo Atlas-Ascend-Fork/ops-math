@@ -154,7 +154,9 @@ ge::graphStatus MatrixSetDiagTilingBase::Tiling4CutTail()
     isBigShape_ = diagDataSize_ > MAX_UINT32_NUM;
 
     // 可用UB大小
-    OP_CHECK_IF((ubSize_ < SIMT_DCACHE_SIZE), OP_LOGE(context_, "ub size invalid"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ubSize_ < SIMT_DCACHE_SIZE),
+                OP_LOGE(context_, "ub size %lu is less than the minimum required %u", ubSize_, SIMT_DCACHE_SIZE),
+                return ge::GRAPH_FAILED);
 
     auto ret = context_->SetLocalMemorySize(ubSize_ - SIMT_DCACHE_SIZE);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "set local memory size failed."), return ret);
@@ -259,7 +261,9 @@ uint64_t MatrixSetDiagTilingBase::DetermineWayAndGetAdditionTileSize()
 ge::graphStatus MatrixSetDiagTilingBase::CalculateValidBufSize(uint64_t additionTileSize, uint64_t& validBufSize)
 {
     if (way_ == TPL_WAY_SIMT) {
-        OP_CHECK_IF((ubSize_ < SIMT_DCACHE_SIZE), OP_LOGE(context_, "ub size invalid"), return ge::GRAPH_FAILED);
+        OP_CHECK_IF((ubSize_ < SIMT_DCACHE_SIZE),
+                    OP_LOGE(context_, "ub size %lu is less than the minimum required %u", ubSize_, SIMT_DCACHE_SIZE),
+                    return ge::GRAPH_FAILED);
         auto ret = context_->SetLocalMemorySize(ubSize_ - SIMT_DCACHE_SIZE);
         OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "set local memory size failed."), return ret);
         validBufSize = (ubSize_ - SIMT_DCACHE_SIZE) / BUFFER_NUM;
@@ -272,7 +276,7 @@ ge::graphStatus MatrixSetDiagTilingBase::CalculateValidBufSize(uint64_t addition
 void MatrixSetDiagTilingBase::CalculateUbFactorAndCheck(uint64_t validBufSize)
 {
     uint64_t totalTailSize = (tailAxisDataSize_ + GetDiagBudgetSize()) * inputInfo_.dSize;
-    OP_LOGI(context_, "\ttotalTailSize %lu, validBufSize %lu", totalTailSize, validBufSize);
+    OP_LOGI(context_, "\ttotalTailSize %lu bytes, validBufSize %lu bytes", totalTailSize, validBufSize);
     if (totalTailSize == 0) {
         ubFactor_ = 1;
         return;
@@ -341,7 +345,8 @@ ge::graphStatus MatrixSetDiagTilingBase::GetSocInfo()
     ubBlockElements_ = ubBlockSize_ / inputInfo_.dSize;
     vectorSize_ = static_cast<uint64_t>(Ops::Base::GetVRegSize(context_));
     OP_CHECK_IF(vectorSize_ == 0U, OP_LOGE(context_, "Failed to get vector size."), return ge::GRAPH_FAILED);
-    OP_LOGI(context_, "soc info: ubSize %lu, coreNum %u, ubBlockSize %lu ", ubSize_, coreNum_, ubBlockSize_);
+    OP_LOGI(context_, "soc info: ubSize %lu bytes, coreNum %u, ubBlockSize %lu bytes ", ubSize_, coreNum_,
+            ubBlockSize_);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -349,7 +354,9 @@ ge::graphStatus MatrixSetDiagTilingBase::DoOpTiling()
 {
     uint64_t totalTailSize = (AlignBlock(tailAxisDataSize_) + AlignBlock(diagDataSize_)) * inputInfo_.dSize;
     bufferSize_ = ubSize_ / BUFFER_NUM;
-    OP_LOGI(context_, "bufferSize_ %lu, totalTailSize %lu, tailAxisDataSize_ %d, diagDataSize_ %d, inputInfo_.dSize %d",
+    OP_LOGI(context_,
+            "bufferSize_ %lu bytes, totalTailSize %lu bytes, tailAxisDataSize_ %d, diagDataSize_ %d, inputInfo_.dSize "
+            "%d",
             bufferSize_, totalTailSize, tailAxisDataSize_, diagDataSize_, inputInfo_.dSize);
     if (totalTailSize >= bufferSize_ ||
         (inputInfo_.dSize <= MAX_SMALL_DTYPE_SIZE &&

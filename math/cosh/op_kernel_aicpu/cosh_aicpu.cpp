@@ -90,25 +90,25 @@ inline std::uint32_t ExtraCheckCosh(const CpuKernelContext& ctx)
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (ctx.Input(0)->GetDataType() != ctx.Output(0)->GetDataType()) {
-        KERNEL_LOG_ERROR("The data type of the input [%s] need be the same as the output [%s].",
+        KERNEL_LOG_ERROR("The data type of the input [%s] needs to be the same as the output [%s].",
                          DTypeStr(ctx.Input(0)->GetDataType()).c_str(), DTypeStr(ctx.Output(0)->GetDataType()).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (ctx.Input(0)->GetDataSize() != ctx.Output(0)->GetDataSize()) {
-        KERNEL_LOG_ERROR("The data size of the input [%zu] need be the same as the output [%zu].",
+        KERNEL_LOG_ERROR("The data size of the input [%zu] needs to be the same as the output [%zu].",
                          ctx.Input(0)->GetDataSize(), ctx.Output(0)->GetDataSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     const std::vector<int64_t> input_dims_value = ctx.Input(0)->GetTensorShape()->GetDimSizes();
     const std::vector<int64_t> output_dims_value = ctx.Output(0)->GetTensorShape()->GetDimSizes();
     if (input_dims_value.size() != output_dims_value.size()) {
-        KERNEL_LOG_ERROR("The data dim size of the input [%zu] need be the same as the output [%zu].",
+        KERNEL_LOG_ERROR("The data dim size of the input [%zu] needs to be the same as the output [%zu].",
                          input_dims_value.size(), output_dims_value.size());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     for (size_t i = 0; i < input_dims_value.size(); ++i) {
         if (input_dims_value[i] != output_dims_value[i]) {
-            KERNEL_LOG_ERROR("The data dim of the input need be the same as the output.");
+            KERNEL_LOG_ERROR("The data dim of the input needs to be the same as the output.");
             return KERNEL_STATUS_PARAM_INVALID;
         }
     }

@@ -93,7 +93,10 @@ aclnnStatus aclnnErfcGetWorkspaceSize(const aclTensor* self, aclTensor* out, uin
     L2_DFX_PHASE_1(aclnnErfc, DFX_IN(self), DFX_OUT(out));
     // 固定写法，创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
-    CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
+    if (uniqueExecutor.get() == nullptr) {
+        OP_LOGE(ACLNN_ERR_INNER_CREATE_EXECUTOR, "Failed to create executor for aclnnErfc.");
+        return ACLNN_ERR_INNER_CREATE_EXECUTOR;
+    }
 
     // 固定写法，参数检查
     auto ret = CheckParamsErfc(self, out);

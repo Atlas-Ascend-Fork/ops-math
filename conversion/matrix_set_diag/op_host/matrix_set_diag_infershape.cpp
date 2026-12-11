@@ -39,7 +39,11 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
                                                          "The rank of x must be at least 2"),
                 return ge::GRAPH_FAILED);
     size_t sizeDiag = shapeDiag->GetDimNum();
-    OP_CHECK_IF(sizeDiag != sizeIn - 1, OP_LOGE(context->GetNodeName(), "diag dims must be input dims - 1"),
+    OP_CHECK_IF(sizeDiag != sizeIn - 1,
+                OP_LOGE(context->GetNodeName(),
+                        "diag dims must be input dims - 1, but got diag dims %zu and input "
+                        "dims %zu",
+                        sizeDiag, sizeIn),
                 return ge::GRAPH_FAILED);
 
     int64_t smallDimInput = std::min(shapeIn->GetDim(sizeIn - 1), shapeIn->GetDim(sizeIn - 2));
@@ -58,7 +62,11 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
         } else {
             if (shapeDiag->GetDim(i) != ge::UNKNOWN_DIM) {
                 OP_CHECK_IF(shapeIn->GetDim(i) != shapeDiag->GetDim(i),
-                            OP_LOGE(context->GetNodeName(), "dim %zu is not the same", i), return ge::GRAPH_FAILED);
+                            OP_LOGE(context->GetNodeName(),
+                                    "dim %zu is not the same, but got input dim %ld and diag "
+                                    "dim %ld",
+                                    i, shapeIn->GetDim(i), shapeDiag->GetDim(i)),
+                            return ge::GRAPH_FAILED);
             }
         }
     }

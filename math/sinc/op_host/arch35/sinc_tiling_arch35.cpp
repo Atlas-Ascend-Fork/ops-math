@@ -101,10 +101,13 @@ ge::graphStatus SincTiling::CheckShape()
     }
     const gert::Shape& outputZShape = Ops::Base::EnsureNotScalar(outputStorageShape->GetStorageShape());
 
-    OP_CHECK_IF(inputYShape != outputZShape,
-                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(tilingContext->GetNodeName(), "y", ToString(outputZShape).c_str(),
-                                                      "The shape of y must be equal to the shape of x"),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        inputYShape != outputZShape,
+        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(tilingContext->GetNodeName(), "y", ToString(outputZShape).c_str(),
+                                              ("The shape of y must be equal to the shape of x, but got y [" +
+                                               ToString(outputZShape) + "] and x [" + ToString(inputYShape) + "]")
+                                                  .c_str()),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 

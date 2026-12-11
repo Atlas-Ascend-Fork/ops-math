@@ -18,7 +18,11 @@ static ge::graphStatus MatrixSetDiagV2InferDataTypeFunc(gert::InferDataTypeConte
     auto inputDtype = context->GetInputDataType(0);
     OP_LOGD(context, "input dtype: %s", Ops::Base::ToString(inputDtype).c_str());
     auto diagDtype = context->GetInputDataType(1);
-    OP_CHECK_IF(inputDtype != diagDtype, OP_LOGE(context->GetNodeName(), "input and diag datatypes are not the same"),
+    OP_CHECK_IF(inputDtype != diagDtype,
+                OP_LOGE(context->GetNodeName(),
+                        "input and diag datatypes must be the same, but got input [%s] and "
+                        "diag [%s]",
+                        Ops::Base::ToString(inputDtype).c_str(), Ops::Base::ToString(diagDtype).c_str()),
                 return ge::GRAPH_FAILED);
 
     context->SetOutputDataType(0, inputDtype);

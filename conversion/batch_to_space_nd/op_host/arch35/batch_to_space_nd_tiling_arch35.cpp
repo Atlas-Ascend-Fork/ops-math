@@ -757,7 +757,9 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SIMT()
     isBigShape_ = xShapeSize_ > MAX_UINT32_NUM;
 
     // 可用UB大小
-    OP_CHECK_IF((ubSize_ < SIMT_DCACHE_SIZE), OP_LOGE(context_, "ub size invalid"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ubSize_ < SIMT_DCACHE_SIZE),
+                OP_LOGE(context_, "ub size %u is less than the minimum required size %u", ubSize_, SIMT_DCACHE_SIZE),
+                return ge::GRAPH_FAILED);
     uint32_t validBufSize = (ubSize_ - SIMT_DCACHE_SIZE) / SIMT_BUFFER_NUM;
     uint32_t usedBufSize = std::min(validBufSize, SIMT_MAX_UB_SIZE);
     auto ret = context_->SetLocalMemorySize(usedBufSize * SIMT_BUFFER_NUM);
@@ -834,7 +836,7 @@ ge::graphStatus BatchToSpaceNDTiling::GetSocInfo()
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     OP_CHECK_IF((ubSize == 0U), OP_LOGE(context_, "ubSize is 0"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF((ubSize > MAX_UINT32_NUM), OP_LOGE(context_, "ub size not support"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ubSize > MAX_UINT32_NUM), OP_LOGE(context_, "ub size is not supported"), return ge::GRAPH_FAILED);
     ubSize_ = ubSize;
     cacheLineSize_ = Ops::Base::GetCacheLineSize(context_);
     OP_CHECK_IF((cacheLineSize_ == 0U), OP_LOGE(context_, "Failed to get cache line size."), return ge::GRAPH_FAILED);

@@ -76,10 +76,13 @@ ge::graphStatus RintTiling::CheckShape()
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputStorageShape);
     const gert::Shape& outputYShape = EnsureNotScalar(outputStorageShape->GetStorageShape());
 
-    OP_CHECK_IF(inputXShape != outputYShape,
-                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(tilingContext->GetNodeName(), "y", ToString(outputYShape).c_str(),
-                                                      "The shape of y must be equal to the shape of x"),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        inputXShape != outputYShape,
+        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(tilingContext->GetNodeName(), "y", ToString(outputYShape).c_str(),
+                                              ("The shape of y must be equal to the shape of x, but got y [" +
+                                               ToString(outputYShape) + "] and x [" + ToString(inputXShape) + "]")
+                                                  .c_str()),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -116,7 +119,7 @@ ge::graphStatus RintTiling::RunTiling()
     size_t* currentWorkspace = tilingContext->GetWorkspaceSizes(1);
     currentWorkspace[0] = 0;
     const uint64_t tilingKey = GET_TPL_TILING_KEY(tiling->scheMode, dType);
-    OP_LOGD(tilingContext->GetNodeName(), "[TilingData] : tiling_Key=%ld", tilingKey);
+    OP_LOGD(tilingContext->GetNodeName(), "[TilingData] : tiling_Key=%lu", tilingKey);
     tilingContext->SetTilingKey(tilingKey);
     tilingContext->SetBlockDim(tiling->blockNum);
 

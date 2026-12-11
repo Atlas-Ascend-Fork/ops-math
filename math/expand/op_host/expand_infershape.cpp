@@ -110,7 +110,9 @@ static ge::graphStatus InferShape4Expand(gert::InferShapeContext* context)
             if (x_dim != 1 && x_dim != -1 && x_dim != out_dim) {
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
                     context->GetNodeName(), "x", std::to_string(x_dim).c_str(),
-                    "Each dim of x must be 1 or equal to the corresponding dim of shape for broadcast");
+                    ("Each dim of x must be 1 or equal to the corresponding dim of shape for broadcast, but got dim[" +
+                     std::to_string(i) + "]: x=" + std::to_string(x_dim) + ", out=" + std::to_string(out_dim) + "]")
+                        .c_str());
                 return ge::GRAPH_FAILED;
             }
         } else {

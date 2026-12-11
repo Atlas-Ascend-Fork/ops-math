@@ -135,7 +135,10 @@ ge::graphStatus DepthToSpaceTiling::CheckAttrValues(ge::Format xFormat)
         (depth % (paramInfo_.blockSize * paramInfo_.blockSize) != 0),
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
             tilingContext_->GetNodeName(), "block_size", std::to_string(paramInfo_.blockSize).c_str(),
-            "The value of block_size must be a divisor such that depth is divisible by the square of block_size"),
+            ("The value of block_size must be a divisor such that depth is divisible by the square of block_size, "
+             "but got depth=" +
+             std::to_string(depth) + " and block_size=" + std::to_string(paramInfo_.blockSize))
+                .c_str()),
         return ge::GRAPH_FAILED);
 
     OP_CHECK_IF((strcmp(paramInfo_.modePtr, "DCR") != 0 && strcmp(paramInfo_.modePtr, "CRD") != 0),

@@ -150,9 +150,12 @@ ge::graphStatus SpaceToBatchNDTiling::GetParams()
     OP_CHECK_NULL_WITH_CONTEXT(context_, outputDesc);
     OP_CHECK_IF(
         outputDesc->GetDataType() != inputDataType && outputDesc->GetDataType() != ge::DT_UNDEFINED,
-        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(context_->GetNodeName(), "x, y",
-                                               ge::TypeUtils::DataTypeToSerialString(outputDesc->GetDataType()).c_str(),
-                                               "The dtype of y must match the dtype of x"),
+        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(
+            context_->GetNodeName(), "x, y", ge::TypeUtils::DataTypeToSerialString(outputDesc->GetDataType()).c_str(),
+            ("The dtype of y must match the dtype of x, but got x [" +
+             std::string(ge::TypeUtils::DataTypeToSerialString(inputDataType)) + "] and y [" +
+             std::string(ge::TypeUtils::DataTypeToSerialString(outputDesc->GetDataType())) + "]")
+                .c_str()),
         return ge::GRAPH_FAILED);
 
     auto xInputShape = context_->GetInputShape(INPUT_IDX_X);
@@ -174,9 +177,11 @@ ge::graphStatus SpaceToBatchNDTiling::GetParams()
                     "The element count of block_shape must be in [1, " + std::to_string(MAX_SPATIAL) + "]"),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(blockShapeLen >= static_cast<int64_t>(inputRank),
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context_->GetNodeName(), "block_shape",
-                                                         std::to_string(blockShapeLen).c_str(),
-                                                         "The length of block_shape must be less than the rank of x"),
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                    context_->GetNodeName(), "block_shape", std::to_string(blockShapeLen).c_str(),
+                    ("The length of block_shape must be less than the rank of x, but got block_shape length " +
+                     std::to_string(blockShapeLen) + " and x rank " + std::to_string(inputRank))
+                        .c_str()),
                 return ge::GRAPH_FAILED);
 
     rank_ = static_cast<uint8_t>(inputRank);
@@ -253,9 +258,12 @@ ge::graphStatus SpaceToBatchNDTiling::ComputeShapes()
         }
         paddedShape_[i] = paddedDim;
         OP_CHECK_IF(paddedShape_[i] % blockShape_[i] != 0,
-                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "paddings",
-                                                          std::to_string(paddedShape_[i]).c_str(),
-                                                          "The padded spatial dim must be divisible by block_shape"),
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        context_->GetNodeName(), "paddings", std::to_string(paddedShape_[i]).c_str(),
+                        ("The padded spatial dim must be divisible by block_shape, but got axis " + std::to_string(i) +
+                         ": paddedShape=" + std::to_string(paddedShape_[i]) +
+                         " and blockShape=" + std::to_string(blockShape_[i]))
+                            .c_str()),
                     return ge::GRAPH_FAILED);
         if (!SafeMulI64(batchProd_, blockShape_[i], batchProd_)) {
             OP_LOGE(context_, "batch product overflow at axis %zu: batchProd=%ld blockShape=%ld", i, batchProd_,
@@ -513,7 +521,10 @@ ge::graphStatus SpaceToBatchNDTiling::ComputeAndSetTiling()
 {
     InitElementSizes();
     OP_CHECK_IF(bufferSizeElements_ == 0U || ubBlockElements_ == 0U || cacheLineElements_ == 0U,
-                OP_LOGE(context_, "dSize %d is too large for UB buffer/block/cacheline", dSize_),
+                OP_LOGE(context_,
+                        "dSize %d is too large for UB buffer/block/cacheline, ubBlockElements=%u, "
+                        "cacheLineElements=%u",
+                        dSize_, ubBlockElements_, cacheLineElements_),
                 return ge::GRAPH_FAILED);
 
     int64_t alignedInner = Ops::Base::CeilAlign(outShape_[rank_ - 1], static_cast<int64_t>(ubBlockElements_));

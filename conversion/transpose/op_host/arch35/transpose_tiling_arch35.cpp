@@ -407,8 +407,8 @@ ge::graphStatus TransposeNddmaTiling::CheckShapeInfo()
     for (int64_t i = 0; i < shapeInfo_.inShapeSize; i++) {
         if (shapeInfo_.inShape[shapeInfo_.perm[i]] != shapeInfo_.outShape[i]) {
             std::ostringstream oss;
-            oss << "The shape of y must be the same as the shape consisting of the axes of x. "
-                << "The " << i << "-th axis is determined by value " << shapeInfo_.perm[i] << " of perm. "
+            oss << "The shape of y must be the same as the shape consisting of the axes of x. " << "The " << i
+                << "-th axis is determined by value " << shapeInfo_.perm[i] << " of perm. "
                 << "When the value of perm is a negative number, the " << i << "-th axis is equal to the "
                 << std::abs(shapeInfo_.perm[i]) << "-th axis counted from the end of shape of x";
             OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
@@ -468,7 +468,7 @@ ge::graphStatus TransposeNddmaTiling::CheckReducedShapeInfo()
     OP_LOGD(tilingContext_->GetNodeName(), "Entering CheckReducedShapeInfo.");
     auto dim = shapeInfo_.dim;
     if (dim < 1) {
-        OP_LOGE(tilingContext_->GetNodeName(), "The dim of reducedShape is invalid, dim = %ld", dim);
+        OP_LOGE(tilingContext_->GetNodeName(), "The dim of reducedShape is invalid, dim = %ld, expected dim >= 1", dim);
         return ge::GRAPH_FAILED;
     }
 
@@ -539,7 +539,7 @@ ge::graphStatus TilingPrepareTransposeForAscendC(gert::TilingParseContext* conte
                 OP_LOGE(context->GetNodeName(), "Transpose Op GetHardwareInfo Failed, ubSize:%ld.", ci->ubSize),
                 return ge::GRAPH_FAILED);
 
-    OP_LOGD(context->GetNodeName(), "Transpose Op get coreNum:%ld, ubSize:%ld.", ci->coreNum, ci->ubSize);
+    OP_LOGD(context->GetNodeName(), "Transpose Op get coreNum:%ld, ubSize:%ld bytes.", ci->coreNum, ci->ubSize);
     return ge::GRAPH_SUCCESS;
 }
 

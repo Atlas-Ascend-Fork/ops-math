@@ -154,8 +154,9 @@ ge::graphStatus SpaceToBatchNDInferShapeHelper::CheckAndInfer()
                             padsVec_.GetDim(i * 2)),
                     return ge::GRAPH_FAILED);
         OP_CHECK_IF(!SafeAddI64(dimWithTop, padsVec_.GetDim(i * 2 + 1), paddedDim),
-                    OP_LOGE(context_, "spatial dim[%zu] + paddings[%zu]=%ld overflow", i, i * 2 + 1,
-                            padsVec_.GetDim(i * 2 + 1)),
+                    OP_LOGE(context_,
+                            "spatial dim[%zu]=%ld + paddings[%zu]=%ld overflows int64, sum must be within int64 range",
+                            i, dimWithTop, i * 2 + 1, padsVec_.GetDim(i * 2 + 1)),
                     return ge::GRAPH_FAILED);
         OP_CHECK_IF(paddedDim % bs != 0,
                     OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "paddings",

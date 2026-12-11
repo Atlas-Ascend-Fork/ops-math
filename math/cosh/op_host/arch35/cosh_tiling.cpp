@@ -216,7 +216,9 @@ static ge::graphStatus CoshTilingFunc(gert::TilingContext* context)
     tiling->ubFactor = ubFactorCandidate;
 
     // 显式上界保护：ubFactor × FP32_BUF_COUNT × FP32_TYPE_SIZE ≤ ubSize（防御性双重校验）。
-    OP_CHECK_IF(tiling->ubFactor <= 0, OP_LOGE(context, "Cosh: ubFactor <= 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(tiling->ubFactor <= 0,
+                OP_LOGE(context, "Cosh: ubFactor=%ld is invalid, must be greater than 0.", tiling->ubFactor),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(static_cast<uint64_t>(tiling->ubFactor) * FP32_BUF_COUNT * FP32_TYPE_SIZE > ubSize,
                 OP_LOGE(context, "Cosh: ubFactor=%ld exceeds UB capacity ubSize=%lu", tiling->ubFactor,
                         static_cast<unsigned long>(ubSize)),

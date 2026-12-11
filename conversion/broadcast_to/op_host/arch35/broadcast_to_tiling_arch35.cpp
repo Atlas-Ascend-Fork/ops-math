@@ -44,7 +44,8 @@ static ge::graphStatus Tiling4SingleAxis(gert::TilingContext* context, const ger
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizeU);
 
     if (coreNum == 0 || ubSizeU == 0) {
-        std::string reasonMsg = "Invalid hardware info: coreNum or ubSize is not positive.";
+        std::string reasonMsg = "Invalid hardware info: coreNum or ubSize is not positive, but got coreNum=" +
+                                std::to_string(coreNum) + " and ubSize=" + std::to_string(ubSizeU) + ".";
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "hardwareInfo", "unknown", reasonMsg.c_str());
         return ge::GRAPH_FAILED;
     }

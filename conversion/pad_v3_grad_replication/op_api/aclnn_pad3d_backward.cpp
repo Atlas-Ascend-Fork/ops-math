@@ -89,7 +89,7 @@ inline static bool CheckFormat(const aclTensor* gradOutput, const aclTensor* sel
     // 如果输入格式是私有格式，记录日志，直接报错
     if (op::IsPrivateFormat(gradOutput->GetStorageFormat()) || op::IsPrivateFormat(self->GetStorageFormat()) ||
         op::IsPrivateFormat(gradInput->GetStorageFormat())) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only supports ND.");
         return false;
     }
 
@@ -145,7 +145,11 @@ inline static bool CheckShape(const aclTensor* gradOutput, const aclTensor* self
     // gradOutput, self, gradInput维度需要一致
     OP_CHECK(
         gradOutput->GetViewShape().GetDimNum() == selfDimnum && gradInput->GetViewShape().GetDimNum() == selfDimnum,
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradOutput, self, gradInput dim should be same."), return false);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "gradOutput, self, gradInput dim should be same, but got gradOutput dim %zu, self dim %zu and "
+                "gradInput dim %zu.",
+                gradOutput->GetViewShape().GetDimNum(), selfDimnum, gradInput->GetViewShape().GetDimNum()),
+        return false);
 
     // padding长度为6
     OP_CHECK(padding->Size() == 6,
@@ -166,20 +170,31 @@ inline static bool CheckShape(const aclTensor* gradOutput, const aclTensor* self
                      (*padding)[3] < self->GetViewShape().GetDim(selfDimnum - 2) &&
                      (*padding)[4] < self->GetViewShape().GetDim(selfDimnum - 3) &&
                      (*padding)[5] < self->GetViewShape().GetDim(selfDimnum - 3),
-                 OP_LOGE(ACLNN_ERR_PARAM_INVALID, "padding size should be less than the corresponding self dimension."),
+                 OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                         "padding size should be less than the corresponding self dimension, but got padding [%ld, "
+                         "%ld, %ld, %ld, %ld, %ld] and self last three dims [%ld, %ld, %ld].",
+                         (*padding)[0], (*padding)[1], (*padding)[2], (*padding)[3], (*padding)[4], (*padding)[5],
+                         self->GetViewShape().GetDim(selfDimnum - 3), self->GetViewShape().GetDim(selfDimnum - 2),
+                         self->GetViewShape().GetDim(selfDimnum - 1)),
                  return false);
     }
 
     // check the last 2 dim value of out. 0, 1, 2, 3 are indexes
-    OP_CHECK(gradOutput->GetViewShape().GetDim(selfDimnum - 2) ==
-                     self->GetViewShape().GetDim(selfDimnum - 2) + (*padding)[2] + (*padding)[3] &&
-                 gradOutput->GetViewShape().GetDim(selfDimnum - 1) ==
-                     self->GetViewShape().GetDim(selfDimnum - 1) + (*padding)[0] + (*padding)[1] &&
-                 gradOutput->GetViewShape().GetDim(selfDimnum - 3) ==
-                     self->GetViewShape().GetDim(selfDimnum - 3) + (*padding)[4] + (*padding)[5],
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                     "gradOutput shape does not match the expected shape derived from input and padding."),
-             return false);
+    OP_CHECK(
+        gradOutput->GetViewShape().GetDim(selfDimnum - 2) ==
+                self->GetViewShape().GetDim(selfDimnum - 2) + (*padding)[2] + (*padding)[3] &&
+            gradOutput->GetViewShape().GetDim(selfDimnum - 1) ==
+                self->GetViewShape().GetDim(selfDimnum - 1) + (*padding)[0] + (*padding)[1] &&
+            gradOutput->GetViewShape().GetDim(selfDimnum - 3) ==
+                self->GetViewShape().GetDim(selfDimnum - 3) + (*padding)[4] + (*padding)[5],
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "gradOutput shape does not match the expected shape derived from input and padding, gradOutput last "
+                "three dims [%ld, %ld, %ld], self dims [%ld, %ld, %ld], padding [%ld, %ld, %ld, %ld, %ld, %ld].",
+                gradOutput->GetViewShape().GetDim(selfDimnum - 1), gradOutput->GetViewShape().GetDim(selfDimnum - 2),
+                gradOutput->GetViewShape().GetDim(selfDimnum - 3), self->GetViewShape().GetDim(selfDimnum - 1),
+                self->GetViewShape().GetDim(selfDimnum - 2), self->GetViewShape().GetDim(selfDimnum - 3), (*padding)[0],
+                (*padding)[1], (*padding)[2], (*padding)[3], (*padding)[4], (*padding)[5]),
+        return false);
     return true;
 }
 

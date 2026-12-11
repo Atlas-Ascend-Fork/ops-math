@@ -126,9 +126,11 @@ ge::graphStatus HistogramFixedWidthTiling::ParamCheck()
     OP_CHECK_NULL_WITH_CONTEXT(context_, outputShape);
     auto outputDataLength = outputShape->GetStorageShape().GetShapeSize();
     if (outputDataLength != bins_) {
-        OP_LOGE_FOR_INVALID_SHAPESIZES_WITH_REASON(context_->GetNodeName(), "y and nbins",
-                                                   std::to_string(outputDataLength).c_str(),
-                                                   "The shape sizes of y and nbins must be the same");
+        OP_LOGE_FOR_INVALID_SHAPESIZES_WITH_REASON(
+            context_->GetNodeName(), "y and nbins", std::to_string(outputDataLength).c_str(),
+            ("The shape sizes of y and nbins must be the same, but got outputDataLength=" +
+             std::to_string(outputDataLength) + " and bins=" + std::to_string(bins_))
+                .c_str());
         return ge::GRAPH_FAILED;
     }
 

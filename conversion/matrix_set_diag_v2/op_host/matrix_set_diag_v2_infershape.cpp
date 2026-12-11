@@ -103,12 +103,18 @@ ge::graphStatus MatrixSetDiagV2InferShapeHelper::CheckK()
     row_ = xShape_->GetDim(xDimNum_ - TAIL_AXIS_DIM_NUM);
     col_ = xShape_->GetDim(xDimNum_ - 1);
     OP_CHECK_IF(row_ != ge::UNKNOWN_DIM && lower_ <= -row_,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "k", Ops::Base::ToString(kVec_),
-                                                      "The value of k[1] must be less than last axis of input"),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context_->GetNodeName(), "k", Ops::Base::ToString(kVec_),
+                    ("The value of -k[0] must be less than the 2nd-to-last axis of input, but got k[0]=" +
+                     std::to_string(lower_) + " and 2nd-to-last axis=" + std::to_string(row_))
+                        .c_str()),
                 return ge::GRAPH_FAILED);
     OP_CHECK_IF(col_ != ge::UNKNOWN_DIM && upper_ >= col_,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "k", Ops::Base::ToString(kVec_),
-                                                      "The value of -k[0] must be less than -2nd axis of input"),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context_->GetNodeName(), "k", Ops::Base::ToString(kVec_),
+                    ("The value of k[1] must be less than the last axis of input, but got k[1]=" +
+                     std::to_string(upper_) + " and last axis=" + std::to_string(col_))
+                        .c_str()),
                 return ge::GRAPH_FAILED);
 
     if (lower_ == upper_) {

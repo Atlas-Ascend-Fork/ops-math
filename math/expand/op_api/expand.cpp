@@ -82,7 +82,8 @@ bool ExpandInfershape(const aclTensor* x, const op::Shape& shape, op::Shape& exp
     int64_t lenDiff = expandDimNum - xDimNum;
 
     if (lenDiff < 0) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "length of shape should not be less than input_x's dimension.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "length of shape %ld should not be less than input_x's dimension %ld.",
+                expandDimNum, xDimNum);
         return false;
     }
 

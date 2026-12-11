@@ -132,9 +132,12 @@ ge::graphStatus SpaceToBatchTiling::ParamCheck()
     OP_CHECK_NULL_WITH_CONTEXT(context_, yDesc);
     OP_CHECK_IF(
         yDesc->GetDataType() != xDtype,
-        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(context_->GetNodeName(), "x, y",
-                                               ge::TypeUtils::DataTypeToSerialString(yDesc->GetDataType()).c_str(),
-                                               "The dtype of y must be the same as the dtype of x"),
+        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(
+            context_->GetNodeName(), "x, y", ge::TypeUtils::DataTypeToSerialString(yDesc->GetDataType()).c_str(),
+            ("The dtype of y must be the same as the dtype of x, but got x [" +
+             std::string(ge::TypeUtils::DataTypeToSerialString(xDtype)) + "] and y [" +
+             std::string(ge::TypeUtils::DataTypeToSerialString(yDesc->GetDataType())) + "]")
+                .c_str()),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         yDesc->GetOriginFormat() != ge::FORMAT_NHWC,
@@ -218,14 +221,20 @@ ge::graphStatus SpaceToBatchTiling::ComputeOutShape()
                         padLeft, padRight),
                 return ge::GRAPH_FAILED);
 
-    OP_CHECK_IF(hPadded % blockSize_ != 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "x", std::to_string(hPadded).c_str(),
-                                                      "The padded H of x must be divisible by block_size"),
-                return ge::GRAPH_FAILED);
-    OP_CHECK_IF(wPadded % blockSize_ != 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "x", std::to_string(wPadded).c_str(),
-                                                      "The padded W of x must be divisible by block_size"),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        hPadded % blockSize_ != 0,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "x", std::to_string(hPadded).c_str(),
+                                              ("The padded H of x (" + std::to_string(hPadded) +
+                                               ") must be divisible by block_size (" + std::to_string(blockSize_) + ")")
+                                                  .c_str()),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        wPadded % blockSize_ != 0,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "x", std::to_string(wPadded).c_str(),
+                                              ("The padded W of x (" + std::to_string(wPadded) +
+                                               ") must be divisible by block_size (" + std::to_string(blockSize_) + ")")
+                                                  .c_str()),
+        return ge::GRAPH_FAILED);
 
     int64_t outN = 0;
     OP_CHECK_IF(!SafeMulI64(inShape_[STB_AXIS_N], blockSize_, outN) || !SafeMulI64(outN, blockSize_, outN),

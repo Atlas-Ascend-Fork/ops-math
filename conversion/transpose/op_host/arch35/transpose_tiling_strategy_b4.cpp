@@ -198,7 +198,10 @@ int64_t B4DualCutAxisSeeker::ComputeSetAxisProd(uint32_t axisSet) const
         if ((a.code & axisSet) != 0) {
             factor *= a.dim;
             if (factor <= 0) {
-                OP_LOGW(context_, "[HIF4DualCut] ComputeSetAxisProd overflow, axisSet=0x%x", axisSet);
+                OP_LOGW(context_,
+                        "[HIF4DualCut] ComputeSetAxisProd overflow, axisSet=0x%x, factor=%ld, expected "
+                        "factor > 0",
+                        axisSet, factor);
                 return INT64_MAX;
             }
         }
@@ -1174,8 +1177,10 @@ ge::graphStatus TransposeB4Strategy::RunDualCut()
     // The seeker is initialized in the constructor; run the dual-cut search here.
     bool ok = seeker_.FindDualCutAxis(effectiveUbSize, B4_HIF4_BUFFER_NUM);
     if (!ok) {
-        OP_LOGE(context_, "[HIF4DualCut] FindDualCutAxis failed — "
-                          "last dim too small or UB budget exhausted.");
+        OP_LOGE(context_,
+                "[HIF4DualCut] FindDualCutAxis failed — last dim too small or UB budget exhausted, "
+                "effectiveUbSize=%d, bufferNum=%d.",
+                effectiveUbSize, B4_HIF4_BUFFER_NUM);
         return ge::GRAPH_FAILED;
     }
 

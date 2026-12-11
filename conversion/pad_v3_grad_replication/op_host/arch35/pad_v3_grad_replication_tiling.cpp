@@ -64,13 +64,21 @@ ge::graphStatus PadV3GradReplicationTiling::Init()
 
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     coreNum_ = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(coreNum_ <= 0, OP_LOGE(context_->GetNodeName(), "Failed to get core num."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        coreNum_ <= 0,
+        OP_LOGE(context_->GetNodeName(), "Failed to get core num, coreNum is %u, expected greater than 0", coreNum_),
+        return ge::GRAPH_FAILED);
 
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize_);
-    OP_CHECK_IF(ubSize_ <= 0, OP_LOGE(context_->GetNodeName(), "Failed to get ub size."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        ubSize_ <= 0,
+        OP_LOGE(context_->GetNodeName(), "Failed to get ub size, ubSize is %lu, expected greater than 0", ubSize_),
+        return ge::GRAPH_FAILED);
 
     blockSize_ = static_cast<uint64_t>(Ops::Base::GetUbBlockSize(context_));
-    OP_CHECK_IF(blockSize_ == 0, OP_LOGE(context_->GetNodeName(), "Failed to get ub block size."),
+    OP_CHECK_IF(blockSize_ == 0,
+                OP_LOGE(context_->GetNodeName(),
+                        "Failed to get ub block size, blockSize is %lu, expected greater than 0", blockSize_),
                 return ge::GRAPH_FAILED);
 
     OP_LOGI(context_->GetNodeName(), "Init: coreNum=%u, ubSize=%lu, blockSize=%lu", coreNum_, ubSize_, blockSize_);
@@ -386,6 +394,9 @@ bool PadV3GradReplicationTiling::ApplyIndexLimit(uint32_t axis, uint64_t pL, uin
     if (maxDataBufElements != UINT64_MAX) {
         uint64_t dataBufElems = indexCoef * (static_cast<uint64_t>(splitSize_) + effectivePad);
         if (dataBufElems > maxDataBufElements) {
+            OP_LOGI(context_->GetNodeName(),
+                    "axis=%u dataBufElems=%lu exceeds maxDataBufElements=%lu, indexCoef=%lu, effectivePad=%lu", axis,
+                    dataBufElems, maxDataBufElements, indexCoef, effectivePad);
             // 单 tile 时 effectivePad = pL+pR 可能过大导致 uint16_t 不足，
             // 尝试切到多 tile（effectivePad 降为 maxSinglePad）
             bool forcedMultiTile = TryForceMultiTileForIndexLimit(axis, pL, pR, maxSinglePad, indexCoef,
@@ -448,7 +459,7 @@ bool PadV3GradReplicationTiling::TrySplitAxis(uint32_t axis, uint64_t ubAvailabl
 
     OP_LOGI(context_->GetNodeName(),
             "TrySplitAxis: axis=%u, worstFactor=%lu, innerProdUb=%lu, innerProdInGm=%lu, pL=%lu, pR=%lu, "
-            "perUnitBytes=%lu, fixedBytes=%lu, ubAvailable=%lu",
+            "perUnitBytes=%lu, fixedBytes=%lu, ubAvailable=%lu bytes",
             axis, worstFactor, innerProdUb, innerProdInGm, pL, pR, perUnitBytes, fixedBytes, ubAvailable);
 
     uint64_t unitsPerTile = 0;
