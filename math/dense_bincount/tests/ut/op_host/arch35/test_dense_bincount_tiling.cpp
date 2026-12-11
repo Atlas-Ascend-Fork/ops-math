@@ -29,7 +29,39 @@ const uint64_t ND_DETERMINISTIC_TILING_KEY = GET_TPL_TILING_KEY(SCH_MODE_ND_COUN
 const uint64_t ONE_D_DETERMINISTIC_TILING_KEY = GET_TPL_TILING_KEY(SCH_MODE_1D_COUNT_WEIGHT_DETERMINISTIC);
 constexpr uint64_t DETERMINISTIC_PARTIAL_BYTES = 64U;
 constexpr uint64_t DETERMINISTIC_HISTOGRAM_SLOT_BYTES = 128U;
+constexpr uint64_t DETERMINISTIC_HISTOGRAM_SCRATCH_BUDGET = 1024ULL * 1024ULL * 1024ULL;
 struct DenseBincountCompileInfo {};
+
+int64_t UtCeilDiv(int64_t a, int64_t b) { return (a + b - 1) / b; }
+
+// Mirrors the histogram tiling in dense_bincount_tiling.cpp so the workspace and
+// tile-count assertions follow the same derivation as the kernel instead of
+// pinning a specific policy value.
+struct HistogramExpect {
+    int64_t tiles;
+    size_t userWorkspace;
+};
+
+HistogramExpect ExpectedHistogram(int64_t numValues, int64_t outputSize, uint32_t usedCoreNum, bool is64)
+{
+    const int64_t budgetBins = static_cast<int64_t>(DETERMINISTIC_HISTOGRAM_SCRATCH_BUDGET /
+                                                    DETERMINISTIC_HISTOGRAM_SLOT_BYTES);
+    int64_t tileBins = outputSize < budgetBins ? outputSize : budgetBins;
+    if (tileBins < 1) {
+        tileBins = 1;
+    }
+    const int64_t tiles = UtCeilDiv(outputSize, tileBins);
+    const bool useList = tileBins > numValues;
+    const int64_t blockDim = is64 ? 512 : 1024;
+    const int64_t totalThreads = static_cast<int64_t>(usedCoreNum) * blockDim;
+    size_t userWorkspace = static_cast<size_t>(tileBins) * DETERMINISTIC_HISTOGRAM_SLOT_BYTES + 256U;
+    if (useList) {
+        const int64_t listStride = UtCeilDiv(numValues, totalThreads) + 1;
+        userWorkspace += static_cast<size_t>(totalThreads) * static_cast<size_t>(listStride) * sizeof(int32_t);
+    }
+    userWorkspace += 128U;
+    return {tiles, userWorkspace};
+}
 
 struct DenseBincountTilingCase {
     std::vector<int64_t> inputShape{2, 4};
@@ -271,8 +303,10 @@ TEST(DenseBincountTiling, deterministic_weighted_dispatch_and_workspace_boundari
     EXPECT_EQ(histogramResult.deterministicMode, 2U);
     EXPECT_EQ(histogramResult.deterministicPartitions, 0U);
     EXPECT_EQ(histogramResult.deterministicBufferBytes, 32U * 1024U);
-    EXPECT_EQ(histogramResult.workspaceSize,
-              baselineResult.workspaceSize + histogram.size * DETERMINISTIC_HISTOGRAM_SLOT_BYTES + 256U);
+    const auto histogramExpect = ExpectedHistogram(histogram.inputShape[0], histogram.size, histogramResult.usedCoreNum,
+                                                   histogram.inputDtype == ge::DT_INT64);
+    EXPECT_EQ(histogramResult.deterministicTiles, static_cast<uint32_t>(histogramExpect.tiles));
+    EXPECT_EQ(histogramResult.workspaceSize, baselineResult.workspaceSize + histogramExpect.userWorkspace);
 
     DenseBincountTilingCase partialBoundary;
     partialBoundary.inputShape = {64};
@@ -298,16 +332,20 @@ TEST(DenseBincountTiling, deterministic_weighted_dispatch_and_workspace_boundari
     const auto histogramBoundaryResult = RunTiling(histogramBoundary);
     ASSERT_EQ(histogramBoundaryResult.status, ge::GRAPH_SUCCESS);
     EXPECT_EQ(histogramBoundaryResult.deterministicMode, 2U);
+    const auto histogramBoundaryExpect = ExpectedHistogram(histogramBoundary.inputShape[0], histogramBoundary.size,
+                                                           histogramBoundaryResult.usedCoreNum,
+                                                           histogramBoundary.inputDtype == ge::DT_INT64);
     EXPECT_EQ(histogramBoundaryResult.workspaceSize,
-              baselineResult.workspaceSize + histogramBoundary.size * DETERMINISTIC_HISTOGRAM_SLOT_BYTES + 256U);
+              baselineResult.workspaceSize + histogramBoundaryExpect.userWorkspace);
 
     histogramBoundary.size = 524289;
     const auto tiledResult = RunTiling(histogramBoundary);
     ASSERT_EQ(tiledResult.status, ge::GRAPH_SUCCESS);
     EXPECT_EQ(tiledResult.deterministicMode, 2U);
-    EXPECT_EQ(tiledResult.deterministicTiles, 2U);
-    EXPECT_EQ(tiledResult.workspaceSize,
-              baselineResult.workspaceSize + 524288U * DETERMINISTIC_HISTOGRAM_SLOT_BYTES + 256U);
+    const auto tiledExpect = ExpectedHistogram(histogramBoundary.inputShape[0], histogramBoundary.size,
+                                               tiledResult.usedCoreNum, histogramBoundary.inputDtype == ge::DT_INT64);
+    EXPECT_EQ(tiledResult.deterministicTiles, static_cast<uint32_t>(tiledExpect.tiles));
+    EXPECT_EQ(tiledResult.workspaceSize, baselineResult.workspaceSize + tiledExpect.userWorkspace);
 }
 
 TEST(DenseBincountTiling, deterministic_tiled_histogram_covers_large_outputs)
@@ -321,13 +359,14 @@ TEST(DenseBincountTiling, deterministic_tiled_histogram_covers_large_outputs)
     ASSERT_EQ(large1DResult.status, ge::GRAPH_SUCCESS);
     EXPECT_EQ(large1DResult.key, ONE_D_DETERMINISTIC_TILING_KEY);
     EXPECT_EQ(large1DResult.deterministicMode, 2U);
-    EXPECT_EQ(large1DResult.deterministicTiles, 2U);
+    const auto large1DExpect = ExpectedHistogram(large1D.inputShape[0], large1D.size, large1DResult.usedCoreNum,
+                                                 large1D.inputDtype == ge::DT_INT64);
+    EXPECT_EQ(large1DResult.deterministicTiles, static_cast<uint32_t>(large1DExpect.tiles));
     auto large1DBaseline = large1D;
     large1DBaseline.deterministic = 0;
     const auto large1DBaselineResult = RunTiling(large1DBaseline);
     ASSERT_EQ(large1DBaselineResult.status, ge::GRAPH_SUCCESS);
-    EXPECT_EQ(large1DResult.workspaceSize,
-              large1DBaselineResult.workspaceSize + 524288U * DETERMINISTIC_HISTOGRAM_SLOT_BYTES + 256U);
+    EXPECT_EQ(large1DResult.workspaceSize, large1DBaselineResult.workspaceSize + large1DExpect.userWorkspace);
 
     DenseBincountTilingCase largeND;
     largeND.inputShape = {10, 41411};
@@ -338,7 +377,11 @@ TEST(DenseBincountTiling, deterministic_tiled_histogram_covers_large_outputs)
     ASSERT_EQ(largeNDResult.status, ge::GRAPH_SUCCESS);
     EXPECT_EQ(largeNDResult.key, ND_DETERMINISTIC_TILING_KEY);
     EXPECT_EQ(largeNDResult.deterministicMode, 2U);
-    EXPECT_EQ(largeNDResult.deterministicTiles, 779U);
+    const int64_t largeNDNumValues = largeND.inputShape[0] * largeND.inputShape[1];
+    const int64_t largeNDOutput = largeND.inputShape[0] * largeND.size;
+    const auto largeNDExpect = ExpectedHistogram(largeNDNumValues, largeNDOutput, largeNDResult.usedCoreNum,
+                                                 largeND.inputDtype == ge::DT_INT64);
+    EXPECT_EQ(largeNDResult.deterministicTiles, static_cast<uint32_t>(largeNDExpect.tiles));
 
     DenseBincountTilingCase binary;
     binary.inputShape = {34113756};

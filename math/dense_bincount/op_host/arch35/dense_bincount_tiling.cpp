@@ -46,11 +46,16 @@ constexpr uint32_t DETERMINISTIC_PARTIAL = 1U;
 constexpr uint32_t DETERMINISTIC_HISTOGRAM = 2U;
 constexpr uint64_t DETERMINISTIC_WORKSPACE_LIMIT = 16U * 1024U * 1024U;
 constexpr uint64_t DETERMINISTIC_PARTIAL_BYTES = 64U;
-constexpr uint64_t DETERMINISTIC_HISTOGRAM_LIMIT = 64U * 1024U * 1024U;
 constexpr uint64_t DETERMINISTIC_HISTOGRAM_SLOT_BYTES = 128U;
-constexpr uint64_t DETERMINISTIC_HISTOGRAM_TILE_BINS = DETERMINISTIC_HISTOGRAM_LIMIT /
-                                                       DETERMINISTIC_HISTOGRAM_SLOT_BYTES;
+// Scratch allowed for one reusable tile of exact-histogram slots. It is a
+// resource budget, not a tuned tile count: the tile is sized to the largest
+// range this budget affords (min(output, budget/slotBytes)), so the tile count
+// scales with the output width and small outputs collapse to a single tile.
+constexpr uint64_t DETERMINISTIC_HISTOGRAM_SCRATCH_BUDGET = 1024ULL * 1024ULL * 1024ULL;
 constexpr uint64_t DETERMINISTIC_PARTIAL_MAX_WORK = 16U * 1024U * 1024U;
+// SIMT block width the kernel launches per dtype (see THREAD_NUM in the kernel).
+constexpr int64_t SIMT_THREAD_NUM_32BIT = 1024;
+constexpr int64_t SIMT_THREAD_NUM_64BIT = 512;
 constexpr uint32_t DETERMINISTIC_ZERO_BUFFER_BYTES = 32U * 1024U;
 constexpr int64_t DETERMINISTIC_PARTITIONS_PER_CORE = 16;
 constexpr int64_t DETERMINISTIC_VALUES_PER_PARTITION = 256;
@@ -271,6 +276,9 @@ static ge::graphStatus ConfigureDenseBincountSchedule(gert::TilingContext* conte
     tiling->deterministicMode = DETERMINISTIC_NONE;
     tiling->deterministicPartitions = 0U;
     tiling->deterministicBufferBytes = 0U;
+    tiling->deterministicTileBins = 0U;
+    tiling->deterministicListStride = 0U;
+    tiling->deterministicBlockDim = 0U;
     if (deterministic) {
         if (UseDeterministicPartials(tiling->numValues, outputElements, tiling->usedCoreNum)) {
             tiling->deterministicMode = DETERMINISTIC_PARTIAL;
@@ -290,9 +298,40 @@ static ge::graphStatus ConfigureDenseBincountSchedule(gert::TilingContext* conte
             }
             tiling->deterministicMode = DETERMINISTIC_HISTOGRAM;
             tiling->deterministicBufferBytes = DETERMINISTIC_ZERO_BUFFER_BYTES;
-            tiling->deterministicTiles = static_cast<uint32_t>(
-                (static_cast<uint64_t>(outputElements) + DETERMINISTIC_HISTOGRAM_TILE_BINS - 1U) /
-                DETERMINISTIC_HISTOGRAM_TILE_BINS);
+            // One tile holds a contiguous range of exact-histogram slots and is
+            // reused for every output range. Size it as the largest the scratch
+            // budget allows: that minimizes the tile count (and therefore the
+            // per-tile software barrier and input rescan), while small outputs
+            // that fit the budget collapse to a single tile. Everything below is
+            // derived from the output width and the budget, not from a target
+            // tile count.
+            const int64_t budgetTileBins = static_cast<int64_t>(DETERMINISTIC_HISTOGRAM_SCRATCH_BUDGET /
+                                                                DETERMINISTIC_HISTOGRAM_SLOT_BYTES);
+            int64_t detTileBins = outputElements < budgetTileBins ? outputElements : budgetTileBins;
+            if (detTileBins < 1)
+                detTileBins = 1;
+            tiling->deterministicTileBins = static_cast<uint32_t>(detTileBins);
+            tiling->deterministicTiles = static_cast<uint32_t>(SafeCeilDiv(outputElements, detTileBins));
+            // Per-thread touched-bin segment, reserved only when the tile is
+            // wider than the input (the sparsity condition the kernel uses to
+            // pick the O(touched) segment sweep). Each input is appended exactly
+            // once across the run and a thread scans ceil(numValues/threads)
+            // inputs, so that plus one is its capacity. The capacity depends on
+            // the actual SIMT block width, which the kernel derives from dtype
+            // (1024 threads for 32-bit inputs, 512 for 64-bit), so mirror it here.
+            if (detTileBins > tiling->numValues) {
+                const auto* inputDesc = context->GetInputDesc(IDX_INPUT);
+                const int64_t threadNum = (inputDesc != nullptr && inputDesc->GetDataType() == ge::DT_INT64) ?
+                                              SIMT_THREAD_NUM_64BIT :
+                                              SIMT_THREAD_NUM_32BIT;
+                const int64_t totalThreads = static_cast<int64_t>(tiling->usedCoreNum) * threadNum;
+                const int64_t perThreadCap = SafeCeilDiv(tiling->numValues, totalThreads) + 1;
+                tiling->deterministicBlockDim = static_cast<uint32_t>(threadNum);
+                tiling->deterministicListStride = static_cast<uint32_t>(perThreadCap);
+            } else {
+                tiling->deterministicBlockDim = 0U;
+                tiling->deterministicListStride = 0U;
+            }
         }
     }
     const bool useRowPrivate = rank == 2 && binary && tiling->inputRows > 1 && tiling->inputRows <= usedCoreNum;
@@ -344,17 +383,22 @@ static ge::graphStatus SetDenseBincountWorkspace(gert::TilingContext* context,
         }
         userWorkspace = entries * DETERMINISTIC_PARTIAL_BYTES;
     } else if (tiling.deterministicMode == DETERMINISTIC_HISTOGRAM) {
-        const int64_t tileBins = outputElements < static_cast<int64_t>(DETERMINISTIC_HISTOGRAM_TILE_BINS) ?
-                                     outputElements :
-                                     static_cast<int64_t>(DETERMINISTIC_HISTOGRAM_TILE_BINS);
-        // One tile of exact slots plus 256 bytes for the monotonic phase
-        // counter of the in-kernel software barrier and its witness scratch
-        // (kept on a separate cache line from the counter).
-        userWorkspace = static_cast<uint64_t>(tileBins) * DETERMINISTIC_HISTOGRAM_SLOT_BYTES + 256U;
+        const uint64_t tileBins = static_cast<uint64_t>(tiling.deterministicTileBins);
+        const uint64_t blockDim = static_cast<uint64_t>(tiling.deterministicBlockDim);
+        const uint64_t listStride = static_cast<uint64_t>(tiling.deterministicListStride);
+        // One tile of exact slots plus 256 bytes for the monotonic phase counter
+        // of the in-kernel software barrier and its witness scratch. Only when the
+        // kernel selects the touched-list sweep (listStride != 0) do we reserve a
+        // private int32 segment per SIMT thread.
+        userWorkspace = tileBins * DETERMINISTIC_HISTOGRAM_SLOT_BYTES + 256U;
+        if (listStride != 0U) {
+            const uint64_t totalThreads = static_cast<uint64_t>(tiling.usedCoreNum) * blockDim;
+            userWorkspace += totalThreads * listStride * sizeof(int32_t);
+        }
+        userWorkspace += 128U;
     }
     const uint64_t systemWorkspace = platform.GetLibApiWorkSpaceSize();
-    // Current policies cap user workspace at 64 MiB; this remains a defensive
-    // guard for a platform reporting an invalid system workspace size.
+    // Defensive guard for a platform reporting an invalid system workspace size.
     if (userWorkspace > static_cast<uint64_t>(std::numeric_limits<size_t>::max()) ||
         systemWorkspace > static_cast<uint64_t>(std::numeric_limits<size_t>::max()) - userWorkspace) {
         OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "system and user workspace addition overflows size_t");

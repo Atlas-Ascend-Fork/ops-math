@@ -25,6 +25,9 @@ struct DenseBincountTilingData {
     uint32_t deterministicPartitions;
     uint32_t deterministicBufferBytes;
     uint32_t deterministicTiles;
+    uint32_t deterministicTileBins;
+    uint32_t deterministicListStride;
+    uint32_t deterministicBlockDim;
 };
 
 #endif // DENSE_BINCOUNT_TILING_DATA_H
