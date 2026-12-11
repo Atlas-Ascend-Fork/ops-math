@@ -45,11 +45,11 @@ private:
     __aicore__ inline void InitSortWorkspace(GM_ADDR workSpace, GM_ADDR value, GM_ADDR indices,
                                              const TopKV2TilingDataSimd* tilingData);
     __aicore__ inline void InitCalcTBufs(uint32_t tileNum, bool useVectorRadixGather);
-    __aicore__ inline void ProcessSingleTopK(int32_t loopTime);
+    __aicore__ inline void ProcessSingleTopK(uint64_t loopTime);
     __aicore__ inline void CalTileK(int32_t& boundaryBin, LocalTensor<T_INDEX> tileCusumLocal);
-    __aicore__ inline void GatherTileTopK2CopyOut(int32_t loopTime, UNSIGNED_TYPE threshold);
-    __aicore__ inline void CalTileTopK2CopyOut(int32_t loopTime);
-    __aicore__ inline void SortTopKRes(int32_t loopTime);
+    __aicore__ inline void GatherTileTopK2CopyOut(uint64_t loopTime, UNSIGNED_TYPE threshold);
+    __aicore__ inline void CalTileTopK2CopyOut(uint64_t loopTime);
+    __aicore__ inline void SortTopKRes(uint64_t loopTime);
     __aicore__ inline void CopyIn(uint64_t offset, uint32_t count);
     __aicore__ inline void CopyInAglign(uint64_t offset, uint32_t count);
     __aicore__ inline void CopyInSort(uint64_t offset, uint32_t count);
@@ -197,17 +197,17 @@ RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_SORT, T_INDEX
 
     if (needSortWithIndex_) {
         // sort 尾轴的大小
-        uint32_t lastAxisNumForSort = tilingData->lastAxisNumForSort;
+        uint64_t lastAxisNumForSort = tilingData->lastAxisNumForSort;
         // sort 外轴的大小
-        uint32_t unsortedDimNumForSort = tilingData->unsortedDimNumForSort;
-        uint64_t topkValuesGmOffset = lastAxisNumForSort * unsortedDimNumForSort;
+        uint64_t unsortedDimNumForSort = tilingData->unsortedDimNumForSort;
+        uint64_t topkValuesGmOffset = static_cast<uint64_t>(lastAxisNumForSort) * unsortedDimNumForSort;
         topkValuesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkValuesGmOffset * sizeof(T)), int64_t(oneBlock_)) /
                              sizeof(T);
         topkValuesGm_.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(workSpace + workSpaceOffset), topkValuesGmOffset);
         topkValuesGmAddr_ = workSpace + workSpaceOffset;
         workSpaceOffset += topkValuesGmOffset * sizeof(T);
 
-        uint64_t topkIndicesGmOffset = lastAxisNumForSort * unsortedDimNumForSort;
+        uint64_t topkIndicesGmOffset = static_cast<uint64_t>(lastAxisNumForSort) * unsortedDimNumForSort;
         topkIndicesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkIndicesGmOffset * sizeof(T_INDEX_TO)),
                                                         int64_t(oneBlock_)) /
                               sizeof(T_INDEX_TO);
@@ -259,8 +259,8 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
                                                IS_BITONIC_SORT>::Process()
 {
     // 是否有尾行处理，如果有尾行处理，多循环一次（可以迁移到Tiling侧计算）
-    int32_t loopCount = tailBatchNum_ == 0 ? this->sortLoopTimes_ : this->sortLoopTimes_ + 1;
-    for (int32_t i = 0; i < loopCount; i++) {
+    uint64_t loopCount = static_cast<uint64_t>(this->sortLoopTimes_) + (tailBatchNum_ != 0);
+    for (uint64_t i = 0; i < loopCount; i++) {
         ProcessSingleTopK(i);
     }
     if (needSortWithIndex_) {
@@ -297,7 +297,7 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
 template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST, bool IS_SORT, typename T_INDEX,
           typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_SORT, T_INDEX, T_INDEX_TO,
-                                               IS_BITONIC_SORT>::ProcessSingleTopK(int32_t loopTime)
+                                               IS_BITONIC_SORT>::ProcessSingleTopK(uint64_t loopTime)
 {
     if (this->blockIndex_ >= unsortedDimParallel_) {
         return;
@@ -322,10 +322,9 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     // 每块K的贡献度清零
     Duplicate(tileKLocal_, static_cast<int32_t>(topkV2::CLEAR_UB_VALUE), tileCount_);
     // 该核输入的offset
-    uint64_t inputGmOffset = unsortedDimParallel_ * loopTime * this->lastAxisNum_ +
-                             this->blockIndex_ * this->lastAxisNum_;
+    uint64_t inputGmOffset = (unsortedDimParallel_ * loopTime + this->blockIndex_) * this->lastAxisNum_;
     // 每个核统计直方图的offset
-    uint32_t cusumGmOffset = this->blockIndex_ * topkV2::RADIX_SORT_BIN_NUM * tileCount_;
+    uint64_t cusumGmOffset = this->blockIndex_ * topkV2::RADIX_SORT_BIN_NUM * tileCount_;
     for (int32_t round = (NUM_PASS - 1); round >= 0; round--) {
         if (updatedK_ > 0) {
             // 每块统计直方图累加结果，需清零
@@ -336,7 +335,7 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
             // 计算该高8位每块统计方图的结果，并累加到cusumLocal_，并搬运到tilesCusumGm_上，方便后面使用
             for (uint32_t tileId = 0; tileId < tileCount_; tileId++) {
                 uint32_t tileNum = this->numTileData_;
-                uint64_t tileOffset = static_cast<uint64_t>(tileId * tileNum);
+                uint64_t tileOffset = static_cast<uint64_t>(tileId) * tileNum;
                 if (tileId < tailTileNum_) {
                     tileNum += 1;
                     tileOffset += tileId;
@@ -443,11 +442,10 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
 template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST, bool IS_SORT, typename T_INDEX,
           typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_SORT, T_INDEX, T_INDEX_TO,
-                                               IS_BITONIC_SORT>::GatherTileTopK2CopyOut(int32_t loopTime,
+                                               IS_BITONIC_SORT>::GatherTileTopK2CopyOut(uint64_t loopTime,
                                                                                         UNSIGNED_TYPE threshold)
 {
-    uint64_t inputGmOffset = unsortedDimParallel_ * loopTime * this->lastAxisNum_ +
-                             this->blockIndex_ * this->lastAxisNum_;
+    uint64_t inputGmOffset = (unsortedDimParallel_ * loopTime + this->blockIndex_) * this->lastAxisNum_;
     AscendC::LocalTensor<T> valuesLocal = this->valuesQue_.template AllocTensor<T>();
     AscendC::LocalTensor<T_INDEX_TO> indicesLocal = this->indicesQue_.template AllocTensor<T_INDEX_TO>();
     uint32_t outputOffset = 0U;
@@ -524,7 +522,7 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     PipeBarrier<PIPE_ALL>();
     this->valuesQue_.template EnQue<T>(valuesLocal);
     this->indicesQue_.template EnQue<T_INDEX_TO>(indicesLocal);
-    uint64_t outputGmOffset = unsortedDimParallel_ * loopTime * this->k_ + this->blockIndex_ * this->k_;
+    uint64_t outputGmOffset = (unsortedDimParallel_ * loopTime + this->blockIndex_) * this->k_;
     CopyOut(outputGmOffset, this->k_);
 }
 
@@ -539,7 +537,7 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
         return;
     }
 
-    uint32_t cusumGmOffset = this->blockIndex_ * topkV2::RADIX_SORT_BIN_NUM * tileCount_;
+    uint64_t cusumGmOffset = this->blockIndex_ * topkV2::RADIX_SORT_BIN_NUM * tileCount_;
     for (uint32_t tileId = 0; tileId < tileCount_; tileId++) {
         DataCopyPadExtParams<T_INDEX> padParams{true, 0, 0, static_cast<T_INDEX>(0)};
         DataCopyExtParams dataCopyParam{static_cast<uint16_t>(1),
@@ -593,17 +591,16 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
 template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST, bool IS_SORT, typename T_INDEX,
           typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_SORT, T_INDEX, T_INDEX_TO,
-                                               IS_BITONIC_SORT>::CalTileTopK2CopyOut(int32_t loopTime)
+                                               IS_BITONIC_SORT>::CalTileTopK2CopyOut(uint64_t loopTime)
 {
-    uint64_t inputGmOffset = unsortedDimParallel_ * loopTime * this->lastAxisNum_ +
-                             this->blockIndex_ * this->lastAxisNum_;
+    uint64_t inputGmOffset = (unsortedDimParallel_ * loopTime + this->blockIndex_) * this->lastAxisNum_;
     uint64_t outputTileOffset = 0;
     for (uint32_t tileId = 0; tileId < tileCount_; tileId++) {
         if (tileKLocal_(tileId) == 0) {
             continue;
         }
         uint32_t tileNum = this->numTileData_;
-        uint64_t inputTileOffset = static_cast<uint64_t>(tileId * tileNum);
+        uint64_t inputTileOffset = static_cast<uint64_t>(tileId) * tileNum;
         if (tileId < tailTileNum_) {
             tileNum += 1;
             inputTileOffset += tileId;
@@ -645,7 +642,7 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
             this->indicesOutTbuf_.template FreeTensor(indicesTmp);
         }
         this->valuesQue_.template EnQue<T>(valuesLocal);
-        uint64_t outputGmOffset = unsortedDimParallel_ * loopTime * this->k_ + this->blockIndex_ * this->k_;
+        uint64_t outputGmOffset = (unsortedDimParallel_ * loopTime + this->blockIndex_) * this->k_;
         CopyOut(outputGmOffset + outputTileOffset, tileKLocal_(tileId));
         outputTileOffset += tileKLocal_(tileId);
         this->inputXQue_.template FreeTensor(xLocal);
@@ -708,9 +705,9 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
 template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST, bool IS_SORT, typename T_INDEX,
           typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_SORT, T_INDEX, T_INDEX_TO,
-                                               IS_BITONIC_SORT>::SortTopKRes(int32_t loopTime)
+                                               IS_BITONIC_SORT>::SortTopKRes(uint64_t loopTime)
 {
-    uint64_t outputGmOffset = unsortedDimParallel_ * loopTime * this->k_ + this->blockIndex_ * this->k_;
+    uint64_t outputGmOffset = (unsortedDimParallel_ * loopTime + this->blockIndex_) * this->k_;
 
     AscendC::LocalTensor<T> valuesLocal = this->valuesQue_.template AllocTensor<T>();
     AscendC::LocalTensor<T_INDEX_TO> indicesLocal = this->indicesQue_.template AllocTensor<T_INDEX_TO>();

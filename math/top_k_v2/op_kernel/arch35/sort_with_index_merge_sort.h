@@ -68,7 +68,7 @@ __aicore__ inline void SortWithIndexMergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE,
         return;
     }
 
-    for (int32_t i = 0; i < this->sortLoopTimes_; i++) {
+    for (uint64_t i = 0; i < this->sortLoopTimes_; i++) {
         this->sortLoopRound_ = i;
         uint64_t loopOffset = i * this->unsortedDimParallel_ * this->oneCoreRowNum_ * this->numTileData_;
         this->ProcessSingleBlockSort(this->inputValueGm_[loopOffset], this->presetIndexGm_[loopOffset]);

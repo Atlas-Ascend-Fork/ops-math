@@ -74,9 +74,10 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>
 __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, INDEX_TYPE>::ProcessSort()
 {
-    for (int32_t i = 0; i < this->sortLoopTimes_; i++) {
+    for (uint64_t i = 0; i < this->sortLoopTimes_; i++) {
         this->sortLoopRound_ = i;
-        uint64_t loopOffset = i * this->unsortedDimParallel_ * this->oneCoreRowNum_ * this->numTileData_;
+        uint64_t loopOffset = static_cast<uint64_t>(i) * this->unsortedDimParallel_ * this->oneCoreRowNum_ *
+                              this->numTileData_;
         ProcessSingleBlockSort(this->inputValueGm_[loopOffset], this->presetIndexGm_[loopOffset]);
     }
 }
@@ -87,15 +88,16 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
                                                                               GlobalTensor<INDEX_TYPE> presetIndices)
 {
     uint32_t tileId = GetBlockIdx();
-    uint32_t unsortedDimIndex = (GetBlockIdx() + this->sortLoopRound_ * this->unsortedDimParallel_) *
+    uint64_t unsortedDimIndex = (GetBlockIdx() + this->sortLoopRound_ * this->unsortedDimParallel_) *
                                 this->oneCoreRowNum_;
     if (unsortedDimIndex >= this->unsortedDimNum_) {
         return;
     }
-    uint32_t nowCoreRealRowNum = SortGetMin<uint32_t>((this->unsortedDimNum_ - unsortedDimIndex), this->oneCoreRowNum_);
+    uint32_t nowCoreRealRowNum = static_cast<uint32_t>(
+        SortGetMin<uint64_t>(this->unsortedDimNum_ - unsortedDimIndex, this->oneCoreRowNum_));
     AscendC::LocalTensor<uint32_t> tmpSortedValueIndexLocal;
     // offset
-    uint64_t tileOffset = tileId * this->numTileData_ * this->oneCoreRowNum_;
+    uint64_t tileOffset = static_cast<uint64_t>(tileId) * this->numTileData_ * this->oneCoreRowNum_;
     if (SortIsSame<int32_t, INDEX_TYPE>::value) {
         // int32 index get buffer
         AscendC::LocalTensor<T> sortedValueLocal = this->outValueQueue_.template AllocTensor<T>();
@@ -116,9 +118,9 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
         this->outIndexQueue_.template EnQue<INDEX_TYPE>(sortedValueIndexLocal);
         this->inQueueX_.FreeTensor(xLocal);
         // copy result out
-        uint64_t gmOffset = this->sortLoopRound_ * this->unsortedDimParallel_ * this->outputLastDimValue_ *
-                            this->oneCoreRowNum_;
-        uint64_t answerTileOffset = tileId * this->outputLastDimValue_ * this->oneCoreRowNum_;
+        uint64_t gmOffset = static_cast<uint64_t>(this->sortLoopRound_) * this->unsortedDimParallel_ *
+                            this->outputLastDimValue_ * this->oneCoreRowNum_;
+        uint64_t answerTileOffset = static_cast<uint64_t>(tileId) * this->outputLastDimValue_ * this->oneCoreRowNum_;
         this->CopyValue2Gm(gmOffset, answerTileOffset, this->outputLastDimValue_, nowCoreRealRowNum);
     } else {
         // int64 index
@@ -132,7 +134,7 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
 template <typename T, typename INDEX_TYPE>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM) __aicore__
     void CopyResultToGm(uint64_t tileOffset, uint32_t currTileSize, uint32_t oneCoreRowNum, uint32_t aglinNum,
-                        uint32_t loopOffset,
+                        uint64_t loopOffset,
                         __ubuf__ T* inputValueLocalAddr,          // 输入的value
                         __ubuf__ INDEX_TYPE* inputIndexLocalAddr, // 输入的index
                         __ubuf__ uint32_t* sortedIndexLocalAddr,  // 排序之后的索引
@@ -146,7 +148,7 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM) __aicore__
         uint32_t rowOffset = rowNumber * currTileSize;
         if (currTileSize > inLinePos) {
             uint32_t localSortedPosition = static_cast<uint32_t>(sortedIndexLocalAddr[i]) + rowNumber * aglinNum;
-            uint32_t dataFinalGlobalPos = loopOffset + tileOffset + rowOffset + inLinePos;
+            uint64_t dataFinalGlobalPos = loopOffset + tileOffset + rowOffset + inLinePos;
             // store to gm
             valueGmAddr[dataFinalGlobalPos] = inputValueLocalAddr[localSortedPosition];
             indexGmAddr[dataFinalGlobalPos] = inputIndexLocalAddr[localSortedPosition];
@@ -185,13 +187,18 @@ MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, INDEX_TYPE>::R
 
     // copy data to gm
     this->outIdxQueue_.template EnQue<uint32_t>(sortedIndexLocal);
-    uint64_t loopOffset = this->sortLoopRound_ * this->unsortedDimParallel_ * this->oneCoreRowNum_ * this->numTileData_;
+    sortedIndexLocal = this->outIdxQueue_.template DeQue<uint32_t>();
+    uint64_t loopOffset = static_cast<uint64_t>(this->sortLoopRound_) * this->unsortedDimParallel_ *
+                          this->oneCoreRowNum_ * this->numTileData_;
 
     Simt::VF_CALL<CopyResultToGm<T, INDEX_TYPE>>(
         Simt::Dim3(THREAD_DIM_NUM), tileOffset, currTileSize, oneCoreRowNum, aglinNum, loopOffset,
         (__ubuf__ T*)(inputValueLocal.GetPhyAddr()), (__ubuf__ INDEX_TYPE*)(inputIndexLocal.GetPhyAddr()),
         (__ubuf__ uint32_t*)(sortedIndexLocal.GetPhyAddr()), (__gm__ T*)(outValueGm.GetPhyAddr()),
         (__gm__ INDEX_TYPE*)(outIndexGm.GetPhyAddr()));
+    this->inQueueXValue_.FreeTensor(inputValueLocal);
+    this->inQueueXInt64Index_.FreeTensor(inputIndexLocal);
+    this->outIdxQueue_.FreeTensor(sortedIndexLocal);
 }
 
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>

@@ -442,10 +442,13 @@ void TileModeBigSize(uint64_t unsortedDimNum, uint32_t maxCoreNum, int64_t lastA
  * 进入条件:
  * 1. 能计算出正确的tileSize；
  */
-void TileTopkMoreCoreMode(uint64_t unsortedDimNum, uint32_t maxCoreNum, int64_t lastAxisNum,
-                          TopKV2TilingDataSimd& topkTilingData, topkV2DataInfo::TopkTileInfo& topkTileInfo,
-                          uint32_t nowTileSize)
+void TileTopkMoreCoreMode(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
+                          topkV2DataInfo::TopkTileInfo& topkTileInfo,
+                          const topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo, uint32_t nowTileSize)
 {
+    const uint64_t unsortedDimNum = computeInfo.unsortedDimNum;
+    const uint32_t maxCoreNum = computeInfo.maxCoreNum;
+    const int64_t lastAxisNum = computeInfo.lastAxisNum;
     uint32_t sortedDimParallelData = (nowTileSize * maxCoreNum) / 2;
     if (lastAxisNum <= sortedDimParallelData) {
         TileModeMediumSize(unsortedDimNum, maxCoreNum, lastAxisNum, topkTilingData, topkTileInfo, nowTileSize);
@@ -455,6 +458,10 @@ void TileTopkMoreCoreMode(uint64_t unsortedDimNum, uint32_t maxCoreNum, int64_t 
         }
         TileModeBigSize(unsortedDimNum, maxCoreNum, lastAxisNum, topkTilingData, topkTileInfo, nowTileSize);
     }
+    // The radix multi-core template also reuses this buffer for per-tile counts.
+    int64_t maxInputK = std::max(topkTileInfo.topKOutLastAxisNum, topkTileInfo.lastDimTileNum);
+    GetTopkApiTmpBufferSize(context, topkTilingData, topkTileInfo.ubRealLoadDataNum, maxInputK, computeInfo.isLargest,
+                            computeInfo.dataType, computeInfo.isSort, nowTileSize);
 }
 
 /**
@@ -986,8 +993,8 @@ void CalcSortParallelAndHistParams(topkV2DataInfo::SortTileInfo& sortTileInfo)
     if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
         ubSizeNum = sortTileInfo.tmpUbSize / static_cast<uint32_t>(sizeof(int64_t));
     }
-    uint32_t allNumGloblHist = topkV2DataInfo::BIN_NUM * lastDimTileNum * sortTileInfo.dtypeSize *
-                               sortTileInfo.unsortedDimParallel;
+    uint64_t allNumGloblHist = static_cast<uint64_t>(topkV2DataInfo::BIN_NUM) * lastDimTileNum *
+                               sortTileInfo.dtypeSize * sortTileInfo.unsortedDimParallel;
     uint32_t allNumExcusiveBin = topkV2DataInfo::BIN_NUM * sortTileInfo.dtypeSize * sortTileInfo.unsortedDimParallel;
     uint32_t oneCoreSize = Ops::Base::CeilDiv(static_cast<uint64_t>(allNumGloblHist),
                                               static_cast<uint64_t>(sortTileInfo.coreNumNeed));
@@ -1966,7 +1973,7 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         // topk核间模板优化，修改modeType, tilling不变
         TileMultiCoreOptimSize(topkTilingData, topkTileInfo, computeNowTileSizeInfo, nowTileSize);
     } else if (IsTopkRadixMoreCoreMode(context, topkTilingData, computeNowTileSizeInfo, nowTileSize)) {
-        TileTopkMoreCoreMode(unsortedDimNum, maxCoreNum, lastAxisNum, topkTilingData, topkTileInfo, nowTileSize);
+        TileTopkMoreCoreMode(context, topkTilingData, topkTileInfo, computeNowTileSizeInfo, nowTileSize);
     } else {
         // sortAndTopk模板处理超大尾轴
         return TileModeSortAndTopK(context, topkTilingData, computeNowTileSizeInfo);
@@ -1978,10 +1985,6 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         nowTileSize /= topkV2DataInfo::CONST_TWO;
     }
 
-    int64_t maxInputK = std::max(outLastAxisNum, topkTileInfo.lastDimTileNum);
-
-    GetTopkApiTmpBufferSize(context, topkTilingData, topkTileInfo.ubRealLoadDataNum, maxInputK, *isLargest, dataType,
-                            *isSorted, nowTileSize);
     int64_t lastDimTileNumTimesValue = (topkTileInfo.lastDimTileNum + maxCoreNum - 1) / maxCoreNum;
     OP_LOGD("[TopKV2Tiling]", "lastAxisNum: %ld, int32Max: %ld, isInInt32Range: %u, nowTileSize: %u", lastAxisNum,
             int32Max, isInInt32Range, nowTileSize);

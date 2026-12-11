@@ -9,9 +9,9 @@
  */
 
 /*!
-* \file sort_with_index_single_block.h
-* \brief sort_with_index singleblock mode impl
-*/
+ * \file sort_with_index_single_block.h
+ * \brief sort_with_index singleblock mode impl
+ */
 
 #ifndef SORT_WITH_INDEX_SINGLE_BLOCK_H
 #define SORT_WITH_INDEX_SINGLE_BLOCK_H
@@ -24,9 +24,12 @@ template <typename XType, bool IsDescend, typename IndexType>
 struct SortWithIndexSingleBlock : public RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType> {
 public:
     __aicore__ inline SortWithIndexSingleBlock() {}
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex,
-                                GM_ADDR workspace, const TopKV2TilingDataSimd* tilingData, TPipe* pipe);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR workspace,
+                                const TopKV2TilingDataSimd* tilingData, TPipe* pipe);
     __aicore__ inline void Process();
+
+private:
+    uint64_t sortLoopTimesForSort_ = 0;
 };
 
 template <typename XType, bool IsDescend, typename IndexType>
@@ -43,8 +46,8 @@ __aicore__ inline void SortWithIndexSingleBlock<XType, IsDescend, IndexType>::In
     this->lastDimRealCore_ = tilingData->lastDimNeedCoreForSort;
     this->totalDataNum_ = tilingData->lastAxisNumForSort;
     this->unsortedDimNum_ = tilingData->unsortedDimNumForSort;
-    this->sortLoopTimes_ = tilingData->sortLoopTimesForSort;
-    this->lastDimTileNum_  = tilingData->lastDimTileNumForSort;
+    sortLoopTimesForSort_ = tilingData->sortLoopTimesForSort;
+    this->lastDimTileNum_ = tilingData->lastDimTileNumForSort;
     this->unsortedDimParallel_ = tilingData->unsortedDimParallelForSort;
     this->oneCoreRowNum_ = tilingData->oneCoreRowNumForSort;
     this->sortAcApiNeedTmpBufferSize_ = tilingData->sortAcApiNeedBufferSizeForSort;
@@ -56,7 +59,7 @@ __aicore__ inline void SortWithIndexSingleBlock<XType, IsDescend, IndexType>::In
     this->pipe_->InitBuffer(this->inQueueIndex_, 1, ROUND_UP_AGLIN(this->numTileData_ * sizeof(IndexType)));
     this->pipe_->InitBuffer(this->yQueue_, 1, ROUND_UP_AGLIN(this->numTileData_ * sizeof(XType)));
     this->pipe_->InitBuffer(this->sortedIndexQueue_, 1, ROUND_UP_AGLIN(this->numTileData_ * sizeof(IndexType)));
-    this->pipe_->InitBuffer(this->sortedShareMemTbuf_, ROUND_UP_AGLIN(this->sortAcApiNeedTmpBufferSize_)); 
+    this->pipe_->InitBuffer(this->sortedShareMemTbuf_, ROUND_UP_AGLIN(this->sortAcApiNeedTmpBufferSize_));
 }
 
 template <typename XType, bool IsDescend, typename IndexType>
@@ -66,9 +69,9 @@ __aicore__ inline void SortWithIndexSingleBlock<XType, IsDescend, IndexType>::Pr
         return;
     }
 
-    for (uint64_t i = 0; i < this->sortLoopTimes_; i++) {
+    for (uint64_t i = 0; i < sortLoopTimesForSort_; i++) {
         uint64_t loopOffset = i * this->unsortedDimParallel_ * this->totalDataNum_ * this->oneCoreRowNum_;
         this->ProcessSingleBlock(this->xGm_[loopOffset], this->indexGm_[loopOffset], i);
-    } 
+    }
 }
 #endif // RADIX_SORT_WITH_INDEX_SINGLE_BLOCK_H

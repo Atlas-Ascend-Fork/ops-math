@@ -26,10 +26,11 @@ template <typename XType, bool IsDescend, typename IndexType>
 class RadixSortWithIndexSingleBlock {
 public:
     __aicore__ inline RadixSortWithIndexSingleBlock() {}
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex,
-                                GM_ADDR workspace, const SortWithIndexTilingDataSimt* tilingData, TPipe* pipe);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR workspace,
+                                const SortWithIndexTilingDataSimt* tilingData, TPipe* pipe);
     __aicore__ inline void Process();
-    __aicore__ inline void ProcessSingleBlock(GlobalTensor<XType> xGm, GlobalTensor<IndexType> indexGm, uint64_t loopRound);
+    __aicore__ inline void ProcessSingleBlock(GlobalTensor<XType> xGm, GlobalTensor<IndexType> indexGm,
+                                              uint64_t loopRound);
 
 private:
     __aicore__ inline void CopyIn(GlobalTensor<XType> inputX, uint64_t tileOffset, uint32_t tileData);
@@ -51,13 +52,13 @@ protected:
     TBuf<TPosition::VECCALC> sortedShareMemTbuf_;
     // LocalTensor
     LocalTensor<uint32_t> sortedLocalIndex_;
-    
+
     static constexpr SortConfig sortConfigSingle{SortType::RADIX_SORT, IsDescend};
     uint32_t blockIdx_ = 0;
     uint32_t totalDataNum_ = 0;
     uint32_t numTileData_ = 0;
     uint32_t sortLoopRound_ = 0;
-    uint32_t unsortedDimNum_ = 0;
+    uint64_t unsortedDimNum_ = 0;
     uint32_t unsortedDimParallel_ = 0;
     uint32_t lastDimTileNum_ = 0;
     uint32_t sortLoopTimes_ = 0;
@@ -68,13 +69,8 @@ protected:
 
 template <typename XType, bool IsDescend, typename IndexType>
 __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType>::Init(
-                                                                            GM_ADDR x,
-                                                                            GM_ADDR index,
-                                                                            GM_ADDR y,
-                                                                            GM_ADDR sortedIndex,
-                                                                            GM_ADDR workspace,
-                                                                            const SortWithIndexTilingDataSimt* tilingData,
-                                                                            TPipe* pipe)
+    GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR workspace,
+    const SortWithIndexTilingDataSimt* tilingData, TPipe* pipe)
 {
     xGm_.SetGlobalBuffer((__gm__ XType*)(x));
     indexGm_.SetGlobalBuffer((__gm__ IndexType*)(index));
@@ -86,7 +82,7 @@ __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType
     totalDataNum_ = tilingData->lastAxisNum;
     unsortedDimNum_ = tilingData->unsortedDimNum;
     sortLoopTimes_ = tilingData->sortLoopTimes;
-    lastDimTileNum_  = tilingData->lastDimTileNum;
+    lastDimTileNum_ = tilingData->lastDimTileNum;
     unsortedDimParallel_ = tilingData->unsortedDimParallel;
     oneCoreRowNum_ = tilingData->oneCoreRowNum;
     sortAcApiNeedTmpBufferSize_ = tilingData->sortAcApiNeedBufferSize;
@@ -98,7 +94,7 @@ __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType
     pipe_->InitBuffer(inQueueIndex_, 1, ROUND_UP_AGLIN(numTileData_ * sizeof(IndexType)));
     pipe_->InitBuffer(yQueue_, 1, ROUND_UP_AGLIN(numTileData_ * sizeof(XType)));
     pipe_->InitBuffer(sortedIndexQueue_, 1, ROUND_UP_AGLIN(numTileData_ * sizeof(IndexType)));
-    pipe_->InitBuffer(sortedShareMemTbuf_, ROUND_UP_AGLIN(sortAcApiNeedTmpBufferSize_)); 
+    pipe_->InitBuffer(sortedShareMemTbuf_, ROUND_UP_AGLIN(sortAcApiNeedTmpBufferSize_));
 }
 
 template <typename XType, bool IsDescend, typename IndexType>
@@ -107,11 +103,13 @@ __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType
     for (uint64_t i = 0; i < sortLoopTimes_; i++) {
         uint64_t loopOffset = i * unsortedDimParallel_ * totalDataNum_ * oneCoreRowNum_;
         ProcessSingleBlock(xGm_[loopOffset], indexGm_[loopOffset], i);
-    } 
+    }
 }
 
 template <typename XType, bool IsDescend, typename IndexType>
-__aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType>::CopyIn(GlobalTensor<XType> inputX, uint64_t tileOffset, uint32_t currTileSize)
+__aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType>::CopyIn(GlobalTensor<XType> inputX,
+                                                                                          uint64_t tileOffset,
+                                                                                          uint32_t currTileSize)
 {
     LocalTensor<XType> xLocal = inQueueX_.AllocTensor<XType>();
     uint32_t currTileSizeAlign = ROUND_UP_AGLIN(currTileSize * sizeof(XType)) / sizeof(XType);
@@ -129,7 +127,8 @@ __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType
 }
 
 template <typename XType, bool IsDescend, typename IndexType>
-__aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType>::CopyIndexIn(GlobalTensor<IndexType> inputIndex, uint64_t tileOffset, uint32_t currTileSize)
+__aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType>::CopyIndexIn(
+    GlobalTensor<IndexType> inputIndex, uint64_t tileOffset, uint32_t currTileSize)
 {
     LocalTensor<IndexType> xLocal = inQueueIndex_.AllocTensor<IndexType>();
     uint32_t currTileSizeAlign = ROUND_UP_AGLIN(currTileSize * sizeof(IndexType)) / sizeof(IndexType);
@@ -147,11 +146,12 @@ __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType
 }
 
 template <typename XType, bool IsDescend, typename IndexType>
-__aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType>::ProcessSingleBlock(GlobalTensor<XType> inputXGm, GlobalTensor<IndexType> indexGm, uint64_t loop)
+__aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType>::ProcessSingleBlock(
+    GlobalTensor<XType> inputXGm, GlobalTensor<IndexType> indexGm, uint64_t loop)
 {
     uint32_t currTileSize = numTileData_;
     uint32_t tileId = GetBlockIdx();
-    uint32_t unsortedDimIndex = (GetBlockIdx() + loop * unsortedDimParallel_) * oneCoreRowNum_;
+    uint64_t unsortedDimIndex = (GetBlockIdx() + loop * unsortedDimParallel_) * oneCoreRowNum_;
     if (unsortedDimIndex >= unsortedDimNum_) {
         return;
     }
@@ -160,7 +160,7 @@ __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType
     AscendC::LocalTensor<IndexType> sortedValueIndexLocal = sortedIndexQueue_.template AllocTensor<IndexType>();
     // offset
     uint64_t gmOffset = loop * unsortedDimParallel_ * totalDataNum_ * oneCoreRowNum_;
-    uint64_t tileOffset = tileId * numTileData_ * oneCoreRowNum_;
+    uint64_t tileOffset = static_cast<uint64_t>(tileId) * numTileData_ * oneCoreRowNum_;
     CopyIn(inputXGm, tileOffset, currTileSize);
     CopyIndexIn(indexGm, tileOffset, currTileSize);
 
@@ -169,7 +169,7 @@ __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType
     AscendC::LocalTensor<uint8_t> shareTmpBuffer = sortedShareMemTbuf_.template Get<uint8_t>();
     // need add static
     AscendC::Sort<XType, IndexType, false, sortConfigSingle>(sortedValueLocal, sortedValueIndexLocal, xLocal,
-                                                               xIndexLocal, shareTmpBuffer, currTileSize);                                                      
+                                                             xIndexLocal, shareTmpBuffer, currTileSize);
     PipeBarrier<PIPE_ALL>();
     yQueue_.template EnQue<XType>(sortedValueLocal);
     sortedIndexQueue_.template EnQue<IndexType>(sortedValueIndexLocal);
@@ -189,6 +189,6 @@ __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType
     AscendC::DataCopyPad(sortedIndexGm_[gmOffset + tileOffset], sortedValueIndexOutLocal, dataCopyParamIndex);
     sortedIndexQueue_.FreeTensor(sortedValueIndexOutLocal);
 }
-} // namespace
+} // namespace SortWithIndex
 
 #endif // RADIX_SORT_WITH_INDEX_SINGLE_BLOCK_H

@@ -34,9 +34,9 @@ struct RadixSortTopKSingleBlock : public RadixSortTopKBase<T, T_INDEX, T_INDEX_T
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline bool HasTileWork(int32_t loopTime) const;
-    __aicore__ inline void CopyInTile(int32_t loopTime);
-    __aicore__ inline void GetTileOffset(int32_t loopTime, uint32_t& parallelBatchNum, uint64_t& tileOffset,
+    __aicore__ inline bool HasTileWork(uint64_t loopTime) const;
+    __aicore__ inline void CopyInTile(uint64_t loopTime);
+    __aicore__ inline void GetTileOffset(uint64_t loopTime, uint32_t& parallelBatchNum, uint64_t& tileOffset,
                                          uint64_t& outTileOffset);
     __aicore__ inline void ComputeTopK(LocalTensor<T> xLocal, uint32_t parallelBatchNum);
     __aicore__ inline void CopyIn(uint64_t offset, uint32_t coun, uint32_t parallelBatchNum);
@@ -106,7 +106,7 @@ RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS_SORT, T_INDEX, T_INDEX
     if (pipeline_) {
         CopyInTile(0);
     }
-    for (int32_t i = 0; i < this->sortLoopTimes_; ++i) {
+    for (uint64_t i = 0; i < this->sortLoopTimes_; ++i) {
         if (!HasTileWork(i)) {
             continue;
         }
@@ -162,7 +162,7 @@ __aicore__ inline void RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS
 template <typename T, typename UNSIGNED_TYPE, bool IS_LARGEST, bool IS_SORT, typename T_INDEX, typename T_INDEX_TO,
           bool IS_BITONIC_SORT>
 __aicore__ inline bool RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS_SORT, T_INDEX, T_INDEX_TO,
-                                                IS_BITONIC_SORT>::HasTileWork(int32_t loopTime) const
+                                                IS_BITONIC_SORT>::HasTileWork(uint64_t loopTime) const
 {
     if (this->blockIndex_ >= unsortedDimParallel_) {
         return false;
@@ -174,7 +174,7 @@ __aicore__ inline bool RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS
 template <typename T, typename UNSIGNED_TYPE, bool IS_LARGEST, bool IS_SORT, typename T_INDEX, typename T_INDEX_TO,
           bool IS_BITONIC_SORT>
 __aicore__ inline void RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS_SORT, T_INDEX, T_INDEX_TO,
-                                                IS_BITONIC_SORT>::CopyInTile(int32_t loopTime)
+                                                IS_BITONIC_SORT>::CopyInTile(uint64_t loopTime)
 {
     if (!HasTileWork(loopTime)) {
         return;
@@ -193,7 +193,7 @@ template <typename T, typename UNSIGNED_TYPE, bool IS_LARGEST, bool IS_SORT, typ
           bool IS_BITONIC_SORT>
 __aicore__ inline void
 RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS_SORT, T_INDEX, T_INDEX_TO, IS_BITONIC_SORT>::GetTileOffset(
-    int32_t loopTime, uint32_t& parallelBatchNum, uint64_t& tileOffset, uint64_t& outTileOffset)
+    uint64_t loopTime, uint32_t& parallelBatchNum, uint64_t& tileOffset, uint64_t& outTileOffset)
 {
     parallelBatchNum = batchNumInUb_;
     tileOffset = this->blockIndex_ * parallelBatchNum * this->numTileData_;
