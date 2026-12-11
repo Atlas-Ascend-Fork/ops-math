@@ -52,8 +52,8 @@ private:
     int64_t slideSize = 0;
     int64_t batches = 1;
     int64_t tailDimLength = 1;
-    int32_t batchStart[EXP_SEGSUM_GRAD_MAX_CORE_ARCH35] = {0};
-    int32_t batchEnd[EXP_SEGSUM_GRAD_MAX_CORE_ARCH35] = {0};
+    int64_t batchStart[EXP_SEGSUM_GRAD_MAX_CORE_ARCH35] = {0};
+    int64_t batchEnd[EXP_SEGSUM_GRAD_MAX_CORE_ARCH35] = {0};
     uint32_t needCoreNum = 0;
     uint32_t tilingKey = 0;
 };

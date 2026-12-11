@@ -79,8 +79,8 @@ void ExpectBatchBounds(const ExpSegsumGradTilingDataArch35& tiling, int64_t batc
 
     auto averageBatches = (batches + EXP_SEGSUM_GRAD_MAX_CORE_ARCH35 - 1) / EXP_SEGSUM_GRAD_MAX_CORE_ARCH35;
     for (uint32_t i = 0; i < expectNeedCoreNum; ++i) {
-        EXPECT_EQ(tiling.batchStart[i], static_cast<int32_t>(i * averageBatches));
-        EXPECT_EQ(tiling.batchEnd[i], static_cast<int32_t>(std::min<int64_t>((i + 1) * averageBatches, batches)));
+        EXPECT_EQ(tiling.batchStart[i], i * averageBatches);
+        EXPECT_EQ(tiling.batchEnd[i], std::min<int64_t>((i + 1) * averageBatches, batches));
     }
     for (uint32_t i = expectNeedCoreNum; i < EXP_SEGSUM_GRAD_MAX_CORE_ARCH35; ++i) {
         EXPECT_EQ(tiling.batchStart[i], 0);
@@ -276,4 +276,38 @@ TEST_F(ExpSegsumGradTilingArch35Test, short_path_keeps_small_workloads_on_existi
     TilingInfo info;
     ASSERT_TRUE(ExecuteTiling(para, info));
     EXPECT_EQ(info.tilingKey, EXP_SEGSUM_GRAD_ARCH35_TILING_KEY_SMALL);
+}
+
+TEST_F(ExpSegsumGradTilingArch35Test, int32_max_batch_keeps_short_path_bounds)
+{
+    constexpr int64_t batches = (int64_t{1} << 31) - 1;
+    ExpSegsumGradCompileInfoArch35 compileInfo = {};
+    auto para = MakeTilingPara({batches, 1, 1, 1}, ge::DT_FLOAT16, &compileInfo);
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(para, info));
+    EXPECT_EQ(info.tilingKey, EXP_SEGSUM_GRAD_ARCH35_TILING_KEY_SHORT);
+    EXPECT_EQ(info.blockNum, EXP_SEGSUM_GRAD_MAX_CORE_ARCH35);
+    auto tiling = GetArch35TilingData(info);
+    ASSERT_NE(tiling, nullptr);
+    EXPECT_EQ(tiling->batches, batches);
+    ExpectAlignedBatchBounds(*tiling, batches, 1, 2, EXP_SEGSUM_GRAD_MAX_CORE_ARCH35);
+}
+
+TEST_F(ExpSegsumGradTilingArch35Test, batch_bounds_above_int32_are_preserved_in_tiling_data)
+{
+    for (int64_t batches : {int64_t{1} << 31, int64_t{1} << 32}) {
+        SCOPED_TRACE(batches);
+        ExpSegsumGradCompileInfoArch35 compileInfo = {};
+        auto para = MakeTilingPara({batches, 1, 1, 1}, ge::DT_FLOAT16, &compileInfo);
+        TilingInfo info;
+        ASSERT_TRUE(ExecuteTiling(para, info));
+        EXPECT_EQ(info.tilingKey, EXP_SEGSUM_GRAD_ARCH35_TILING_KEY_SMALL);
+        EXPECT_EQ(info.blockNum, EXP_SEGSUM_GRAD_MAX_CORE_ARCH35);
+        auto tiling = GetArch35TilingData(info);
+        ASSERT_NE(tiling, nullptr);
+        EXPECT_EQ(tiling->batches, batches);
+        ExpectBatchBounds(*tiling, batches, EXP_SEGSUM_GRAD_MAX_CORE_ARCH35);
+        ExpectAlignedBatchBounds(*tiling, batches, 1, 2, EXP_SEGSUM_GRAD_MAX_CORE_ARCH35);
+        EXPECT_EQ(tiling->batchEnd[EXP_SEGSUM_GRAD_MAX_CORE_ARCH35 - 1], batches);
+    }
 }
