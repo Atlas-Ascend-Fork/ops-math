@@ -1,0 +1,136 @@
+[
+ {
+  "id": 0,
+  "name": "torch.nansum",
+  "aclnn_name": "ReduceNansum",
+  "api_type": "execute_aclnn_reduce_nansum",
+  "aclnn_api_type": "aclnn_function",
+  "standard": {
+   "acc": {
+    "single_bm": {
+     "type": "high_performance"
+    }
+   },
+   "perf": "not_key"
+  },
+  "inputs": [
+   {
+    "name": "self",
+    "type": "tensor",
+    "required": true,
+    "dtype": "int32",
+    "shape": [],
+    "range_values": [
+     -5,
+     5
+    ],
+    "backward": true,
+    "align_32B": null,
+    "outlier_values": null
+   },
+   [
+    {
+     "name": "dim",
+     "type": "attr_tuple",
+     "required": true,
+     "dtype": "int",
+     "shape": null,
+     "range_values": 0,
+     "backward": false,
+     "align_32B": null,
+     "outlier_values": null
+    }
+   ],
+   {
+    "name": "keepDim",
+    "type": "attr",
+    "required": true,
+    "dtype": "bool",
+    "shape": null,
+    "range_values": false,
+    "backward": false,
+    "align_32B": null,
+    "outlier_values": null
+   },
+   {
+    "name": "dtype",
+    "type": "attr",
+    "required": true,
+    "dtype": "int",
+    "shape": null,
+    "range_values": 0,
+    "backward": false,
+    "align_32B": null,
+    "outlier_values": null
+   }
+  ],
+  "is_boundary": false
+ },
+ {
+  "id": 2,
+  "name": "torch.nansum",
+  "aclnn_name": "ReduceNansum",
+  "api_type": "execute_aclnn_reduce_nansum",
+  "aclnn_api_type": "aclnn_function",
+  "standard": {
+   "acc": {
+    "single_bm": {
+     "type": "high_performance"
+    }
+   },
+   "perf": "not_key"
+  },
+  "inputs": [
+   {
+    "name": "self",
+    "type": "tensor",
+    "required": true,
+    "dtype": "int16",
+    "shape": [],
+    "range_values": [
+     -5,
+     5
+    ],
+    "backward": true,
+    "align_32B": null,
+    "outlier_values": null
+   },
+   [
+    {
+     "name": "dim",
+     "type": "attr_tuple",
+     "required": true,
+     "dtype": "int",
+     "shape": null,
+     "range_values": 0,
+     "backward": false,
+     "align_32B": null,
+     "outlier_values": null
+    }
+   ],
+   {
+    "name": "keepDim",
+    "type": "attr",
+    "required": true,
+    "dtype": "bool",
+    "shape": null,
+    "range_values": false,
+    "backward": false,
+    "align_32B": null,
+    "outlier_values": null
+   },
+   {
+    "name": "dtype",
+    "type": "attr",
+    "required": true,
+    "dtype": "int",
+    "shape": null,
+    "range_values": 4,
+    "backward": false,
+    "align_32B": null,
+    "outlier_values": null
+   }
+  ],
+  "is_boundary": false
+ }
+]
