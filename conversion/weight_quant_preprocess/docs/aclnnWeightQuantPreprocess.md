@@ -102,7 +102,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>输入</td>
       <td>Matmul的权重矩阵</td>
       <td>不支持空tensor</td>
-      <td>float4_e2m1/int4/int8/float8_e4m3fn/hifloat8</td>
+      <td>float4_e2m1/INT4/INT8/float8_e4m3fn/hifloat8</td>
       <td>ND</td>
       <td>2-3</td>
       <td>仅转置场景支持</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>输入</td>
       <td>权重的反量化scale参数</td>
       <td>不支持空tensor</td>
-      <td>float8_e8m0/float16/bfloat16</td>
+      <td>float8_e8m0/FLOAT16/BFLOAT16</td>
       <td>ND/NCL/NCHW</td>
       <td>1-4</td>
       <td>仅转置场景支持</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>可选输入</td>
       <td>权重的反量化offset参数</td>
       <td>MM_A16S4/MM_A16INT8数据流支持透传（要求与weightScale同viewShape、同数据类型）；MM_A8F4_TCG数据流支持透传（offset语义约束由下游QuantBatchMatmulV4校验，下游T-CG场景当前不支持非空offset，建议传nullptr）；其余数据流不支持，必须为nullptr</td>
-      <td>float16/bfloat16</td>
+      <td>FLOAT16/BFLOAT16</td>
       <td>ND</td>
       <td>1-2</td>
       <td>仅转置场景支持</td>
@@ -132,7 +132,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>可选输入</td>
       <td>Matmul的偏置矩阵</td>
       <td>不支持空tensor，必须contiguous</td>
-      <td>float16/bfloat16</td>
+      <td>FLOAT16/BFLOAT16</td>
       <td>ND</td>
       <td>1-2</td>
       <td>不支持</td>
@@ -162,7 +162,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>输入</td>
       <td>权重在pergroup量化时K维度的group的大小</td>
       <td>-</td>
-      <td>int64</td>
+      <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -172,7 +172,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>输出</td>
       <td>预处理后的weight</td>
       <td>-</td>
-      <td>int8/int4/float8_e4m3fn/hifloat8/float4_e2m1</td>
+      <td>INT8/INT4/float8_e4m3fn/hifloat8/float4_e2m1</td>
       <td>ND/NZ</td>
       <td>2-5</td>
       <td>仅转置场景支持</td>
@@ -182,7 +182,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>输出</td>
       <td>预处理后的weightScale</td>
       <td>-</td>
-      <td>float16/bfloat16/fp8_e8m0</td>
+      <td>FLOAT16/BFLOAT16/fp8_e8m0</td>
       <td>ND/NCL/NCHW、FRACTAL_NZ_C0_2</td>
       <td>1-4</td>
       <td>仅转置场景支持</td>
@@ -192,7 +192,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>输出</td>
       <td>预处理后的weightOffset</td>
       <td>weightOffsetOptional非空时不可为nullptr，且要求与weightOffsetOptional同viewShape、同storageShape、同数据类型；其余场景必须为nullptr</td>
-      <td>float16/bfloat16</td>
+      <td>FLOAT16/BFLOAT16</td>
       <td>ND</td>
       <td>1-2</td>
       <td>仅转置场景支持</td>
@@ -202,7 +202,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>输出</td>
       <td>预处理后的bias</td>
       <td>必须contiguous</td>
-      <td>float16/bfloat16</td>
+      <td>FLOAT16/BFLOAT16</td>
       <td>ND</td>
       <td>1-2</td>
       <td>不支持</td>
@@ -212,7 +212,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>输出</td>
       <td>计算所需的workspace大小</td>
       <td>-</td>
-      <td>uint64*</td>
+      <td>UINT64*</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -334,7 +334,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - outWeightOffsetOptional也必须为nullptr
 
 - **biasOptional**
-  - 数据类型：float16/bfloat16
+  - 数据类型：FLOAT16/BFLOAT16
   - 格式：ND
   - 必须为contiguous
   - 不支持空tensor（若提供）
@@ -394,7 +394,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - outWeightOffsetOptional也必须为nullptr
 
 - **biasOptional**
-  - 数据类型：float16/bfloat16
+  - 数据类型：FLOAT16/BFLOAT16
   - 格式：ND
   - 必须为contiguous
   - 不支持空tensor（若提供）

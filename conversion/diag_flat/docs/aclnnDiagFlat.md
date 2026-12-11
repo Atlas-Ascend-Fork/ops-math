@@ -149,7 +149,7 @@ aclnnStatus aclnnDiagFlat(
     <tr>
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
-      <td>self和out的数据类型不在支持的范围之内，或numel(self) + |diagonal| 会导致int64输出尺寸溢出（含diagonal为INT64_MIN）。</td>
+      <td>self和out的数据类型不在支持的范围之内，或numel(self) + |diagonal| 会导致INT64输出尺寸溢出（含diagonal为INT64_MIN）。</td>
     </tr>
   </tbody>
   </table>

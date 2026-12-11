@@ -24,7 +24,7 @@
 ## 功能说明
 
 相比“aclnnInplaceRandom”接口没有from和to入参，默认从 [0, DTYPE_MAX_VALUE] 的离散均匀分布中采样整数填充selfRef张量。
-DTYPE_MAX_VALUE是selfRef数据类型能连续精确表示整型的最大值，比如selfRef是int32类型，DTYPE_MAX_VALUE是(2^31−1)，如果selfRef是float32类型，那DTYPE_MAX_VALUE是(2^24)。
+DTYPE_MAX_VALUE是selfRef数据类型能连续精确表示整型的最大值，比如selfRef是INT32类型，DTYPE_MAX_VALUE是(2^31−1)，如果selfRef是FLOAT32类型，那DTYPE_MAX_VALUE是(2^24)。
 
 ## 函数原型
 

@@ -78,7 +78,7 @@
       <td>累积编码空间设置过小，压缩存在溢出风险，需满足如下公式：(size(fixedOut) + size(mantissaOut)) &gt;= (len(inputTensor) + len(inputTensor) / 64 + 8448 * processCoreDim)。</td>
     </tr>
     <tr>
-      <td>size(fixedOut)小于512Byte，无法存储压缩元信息。</td>
+      <td>size(fixedOut)小于512字节，无法存储压缩元信息。</td>
     </tr>
     <tr>
       <td>输入的元素个数不为64的倍数或小于32768。</td>

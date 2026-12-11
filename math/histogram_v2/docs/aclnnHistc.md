@@ -244,7 +244,7 @@ aclnnStatus aclnnHistc(
   </table>
 
   <!-- npu="950" id9 -->
-  <term>Ascend 950PR&950DT系列产品</term>：`min`/`max` 标量在self为整数类型时按int64解释，在self为浮点类型（含BFLOAT16）时按float解释，标量需可无损转换为对应类型；标量超出self数据类型值域时，self与标量会共同提升后再计算。
+  <term>Ascend 950PR&950DT系列产品</term>：`min`/`max` 标量在self为整数类型时按INT64解释，在self为浮点类型（含BFLOAT16）时按float解释，标量需可无损转换为对应类型；标量超出self数据类型值域时，self与标量会共同提升后再计算。
   <!-- end id9 -->
 
 - **返回值：**

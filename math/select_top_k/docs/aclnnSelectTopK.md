@@ -238,7 +238,7 @@ aclnnStatus aclnnSelectTopK(
 
 ## RadixTopK调用路径
 
-在当前支持的轴长范围 `N≤INT32_MAX` 内，全轴（begin/end均为空）、同时输出值与索引、`indicesOffset=0`、`0<k≤N`，且为FP16/BF16的请求采用以下门控：
+在当前支持的轴长范围 `N≤INT32_MAX` 内，全轴（begin/end均为空）、同时输出值与索引、`indicesOffset=0`、`0<k≤N`，且为FLOAT16/BFLOAT16的请求采用以下门控：
 
 - `8≤k`
 - `12000000≤N<100000000`时要求`N>100*k`，`N≥100000000`时要求`N>50*k`
@@ -265,8 +265,8 @@ order=0直接使用Radix的值和原轴索引，不保证输出顺序，相同�
 INT64中间索引直接透传；当前接口轴长上限内实际使用INT32中间索引。
 
 该路径要求配套的Topk/RadixTopK实现支持上述K≥8门控；有序分流还要求
-SortWithIndex在A2/A3上支持FP16/BF16值和原轴索引的同步排序。
-NaN输出沿用aclnnTopk的规范化行为（FP16/BF16为0x7fff），不保留其原始载荷和符号；
+SortWithIndex在A2/A3上支持FLOAT16/BFLOAT16值和原轴索引的同步排序。
+NaN输出沿用aclnnTopk的规范化行为（FLOAT16/BFLOAT16为0x7fff），不保留其原始载荷和符号；
 非NaN值和未命中此分流的SelectTopK路径保持原值位模式。
 所有准备、选择、SortWithIndex、Cast和输出恢复均计入完整L2成本。
 

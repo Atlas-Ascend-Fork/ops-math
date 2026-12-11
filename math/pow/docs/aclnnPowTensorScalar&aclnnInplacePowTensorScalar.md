@@ -419,7 +419,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
 - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：该场景下，如果计算结果取值超过了设定的数据类型取值范围，则会以该数据类型的边界值作为结果返回。
 <!-- end id8 -->
 
-- exponent = 2场景下调用square算子，当输入self为int8时，只有结果在(-2048, 1920)范围内时保证精度无误差。
+- exponent = 2场景下调用square算子，当输入self为INT8时，只有结果在(-2048, 1920)范围内时保证精度无误差。
 
 ## 调用示例
 
