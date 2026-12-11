@@ -29,12 +29,6 @@ constexpr uint32_t DETERMINISTIC_PARTIAL = 1U;
 constexpr uint32_t DETERMINISTIC_HISTOGRAM = 2U;
 constexpr uint64_t DETERMINISTIC_PARTIAL_BYTES = 64U;
 constexpr uint64_t DETERMINISTIC_HISTOGRAM_SLOT_BYTES = 128U;
-// Mirrors the host-side histogram workspace limit: one tile of exact slots is
-// reused for every output range, so the workspace stays constant while the
-// tile count covers arbitrarily large outputs.
-constexpr uint64_t DETERMINISTIC_HISTOGRAM_LIMIT = 64U * 1024U * 1024U;
-constexpr int64_t DETERMINISTIC_HISTOGRAM_TILE_BINS = static_cast<int64_t>(DETERMINISTIC_HISTOGRAM_LIMIT /
-                                                                           DETERMINISTIC_HISTOGRAM_SLOT_BYTES);
 
 template <typename T, bool IS_1D>
 __simt_callee__ inline bool MapInputToOutput(T value, int64_t index, int64_t inputRows, int64_t inputCols, int64_t size,
@@ -497,11 +491,59 @@ __simt_callee__ inline uint64_t AddIntegerHistogram(__gm__ IntegerHistogram* slo
     return 0ULL;
 }
 
+// Finalizes one touched bin slot: the 8-bit exchange claim lets exactly one of
+// its entries across all cores observe the written flag and emit the output,
+// while the rest skip. Returns the reset words so the caller can force the
+// exchanges to retire before the phase barrier. Shared by both finalize walks
+// (the touched-list sweep and the small-tile slot scan).
+__simt_callee__ inline uint64_t FinalizeHistogramSlot(__gm__ IntegerHistogram* histogram, __gm__ float* tileOutput,
+                                                      int64_t lb)
+{
+    const uint64_t flags = asc_atomic_exch(&histogram[lb].words[12], 0ULL);
+    if ((flags & 8U) == 0U) {
+        return 0ULL;
+    }
+    ExactFloatAccumulator sum{histogram[lb].words[0],
+                              histogram[lb].words[1],
+                              histogram[lb].words[2],
+                              histogram[lb].words[3],
+                              histogram[lb].words[4],
+                              histogram[lb].words[5],
+                              false,
+                              false,
+                              false};
+    ExactFloatAccumulator negative{histogram[lb].words[6],
+                                   histogram[lb].words[7],
+                                   histogram[lb].words[8],
+                                   histogram[lb].words[9],
+                                   histogram[lb].words[10],
+                                   histogram[lb].words[11],
+                                   false,
+                                   false,
+                                   false};
+    MakeAccumulatorMagnitude(negative);
+    uint64_t carry = AddWithCarry(sum.limb0, negative.limb0);
+    carry = MergeAccumulatorWord(sum.limb1, negative.limb1, carry);
+    carry = MergeAccumulatorWord(sum.limb2, negative.limb2, carry);
+    carry = MergeAccumulatorWord(sum.limb3, negative.limb3, carry);
+    carry = MergeAccumulatorWord(sum.limb4, negative.limb4, carry);
+    (void)MergeAccumulatorWord(sum.limb5, negative.limb5, carry);
+    sum.hasNan = (flags & 1U) != 0U;
+    sum.hasPositiveInf = (flags & 2U) != 0U;
+    sum.hasNegativeInf = (flags & 4U) != 0U;
+    (void)asc_atomic_exch(tileOutput + lb, FinalizeExactFloat(sum));
+    uint64_t resetWitness = 0ULL;
+    for (uint32_t word = 0U; word < 12U; ++word) {
+        resetWitness += asc_atomic_exch(&histogram[lb].words[word], 0ULL);
+    }
+    return resetWitness;
+}
+
 template <typename T, uint32_t THREAD_NUM, bool IS_1D>
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void TiledDeterministicHistogram(
     uint32_t coreIdx, uint32_t coreNum, __gm__ T* input, __gm__ float* weights, int64_t numValues, int64_t inputRows,
     int64_t inputCols, int64_t size, __gm__ IntegerHistogram* histogram, __gm__ float* output, int64_t outputSize,
-    int64_t tiles)
+    int64_t histTileBins, int64_t tiles, int64_t listStride)
 {
     // One vector launch runs the whole tile loop. Cross-phase ordering cannot
     // rely on SyncAll (it only barriers the scalar cores, and vector work may
@@ -512,29 +554,46 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void TiledDeterministicHi
     // counter is monotonic, so the expected value is derived locally.
     constexpr int64_t wordsPerSlot = static_cast<int64_t>(DETERMINISTIC_HISTOGRAM_SLOT_BYTES) / 4;
     __gm__ uint32_t* slots = reinterpret_cast<__gm__ uint32_t*>(histogram);
-    const int64_t slotCapacity = outputSize < DETERMINISTIC_HISTOGRAM_TILE_BINS ? outputSize :
-                                                                                  DETERMINISTIC_HISTOGRAM_TILE_BINS;
+    const int64_t slotCapacity = outputSize < histTileBins ? outputSize : histTileBins;
     // The monotonic phase counter lives in the 32 bytes right behind the slot
     // array; the host sizes the workspace accordingly. The witness scratch
     // words sit another 128 bytes out, on their own cache line, so their
     // stores can never merge with the counter's line.
     __gm__ uint64_t* barrier = reinterpret_cast<__gm__ uint64_t*>(slots) + slotCapacity * wordsPerSlot / 2;
     __gm__ uint64_t* witnessScratch = barrier + 16;
+    // Per-thread touched-bin segments placed behind the fixed slot block, the
+    // phase counter and the witness scratch (histTileBins*128 + 256 bytes). Each
+    // thread appends to its own segment through a register cursor, so recording
+    // a touched bin is a plain store rather than a global atomic. A thread
+    // finalizes only its own slice; a bin touched by several threads is still
+    // written once because the slot exchange claim is global.
+    // The segment is used only when the tile is wider than the input (sparse
+    // output), where the O(touched) sweep beats the O(tileBins) scan; otherwise
+    // the scan already visits comparably few slots and the append is skipped.
+    const bool useList = histTileBins > numValues;
+    __gm__ int32_t* listBase = reinterpret_cast<__gm__ int32_t*>(
+        reinterpret_cast<__gm__ uint64_t*>(slots) + static_cast<int64_t>(histTileBins) * (wordsPerSlot / 2) + 32);
     const int64_t first = static_cast<int64_t>(coreIdx) * blockDim.x + threadIdx.x;
+    __gm__ int32_t* threadList = listBase + first * listStride;
     const int64_t stride = static_cast<int64_t>(coreNum) * blockDim.x;
     uint64_t phase = 0U;
+    int64_t cursor = 0;
     for (int64_t tile = 0; tile < tiles; ++tile) {
-        const int64_t tileStart = tile * DETERMINISTIC_HISTOGRAM_TILE_BINS;
+        const int64_t tileStart = tile * histTileBins;
         const int64_t remaining = outputSize - tileStart;
-        const int64_t tileBins = remaining < DETERMINISTIC_HISTOGRAM_TILE_BINS ? remaining :
-                                                                                 DETERMINISTIC_HISTOGRAM_TILE_BINS;
+        const int64_t tileBins = remaining < histTileBins ? remaining : histTileBins;
         const int64_t tileEnd = tileStart + tileBins;
+        const int64_t tileStartCursor = cursor;
         uint64_t witness = 0ULL;
         for (int64_t index = first; index < numValues; index += stride) {
             int64_t outputOffset = 0;
             if (MapInputToOutput<T, IS_1D>(input[index], index, inputRows, inputCols, size, outputOffset) &&
                 outputOffset >= tileStart && outputOffset < tileEnd) {
                 witness += AddIntegerHistogram(histogram + (outputOffset - tileStart), weights[index]);
+                if (useList) {
+                    threadList[cursor] = static_cast<int32_t>(outputOffset - tileStart);
+                    ++cursor;
+                }
             }
         }
         // Consuming every flag OR's returned word into the witness makes each
@@ -567,47 +626,19 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void TiledDeterministicHi
         asc_threadfence();
         __gm__ float* tileOutput = output + tileStart;
         uint64_t resetWitness = 0ULL;
-        for (int64_t index = first; index < tileBins; index += stride) {
-            // Atomic load bypasses the per-core cache: a plain load can return
-            // a flags word cached before another core's scatter OR landed, which
-            // skips the slot here and lets its value leak into the next tile.
-            const uint64_t flags = asc_atomic_add(&histogram[index].words[12], 0ULL);
-            if ((flags & 8U) == 0U) {
-                continue;
+        if (useList) {
+            // This thread appended only to its own segment, so it walks exactly
+            // the entries it recorded in this tile. Bins touched by other threads
+            // are recorded in their segments and claimed there.
+            for (int64_t li = tileStartCursor; li < cursor; ++li) {
+                resetWitness += FinalizeHistogramSlot(histogram, tileOutput, static_cast<int64_t>(threadList[li]));
             }
-            ExactFloatAccumulator sum{histogram[index].words[0],
-                                      histogram[index].words[1],
-                                      histogram[index].words[2],
-                                      histogram[index].words[3],
-                                      histogram[index].words[4],
-                                      histogram[index].words[5],
-                                      false,
-                                      false,
-                                      false};
-            ExactFloatAccumulator negative{histogram[index].words[6],
-                                           histogram[index].words[7],
-                                           histogram[index].words[8],
-                                           histogram[index].words[9],
-                                           histogram[index].words[10],
-                                           histogram[index].words[11],
-                                           false,
-                                           false,
-                                           false};
-            MakeAccumulatorMagnitude(negative);
-            uint64_t carry = AddWithCarry(sum.limb0, negative.limb0);
-            carry = MergeAccumulatorWord(sum.limb1, negative.limb1, carry);
-            carry = MergeAccumulatorWord(sum.limb2, negative.limb2, carry);
-            carry = MergeAccumulatorWord(sum.limb3, negative.limb3, carry);
-            carry = MergeAccumulatorWord(sum.limb4, negative.limb4, carry);
-            (void)MergeAccumulatorWord(sum.limb5, negative.limb5, carry);
-            sum.hasNan = (flags & 1U) != 0U;
-            sum.hasPositiveInf = (flags & 2U) != 0U;
-            sum.hasNegativeInf = (flags & 4U) != 0U;
-            (void)asc_atomic_exch(tileOutput + index, FinalizeExactFloat(sum));
-            for (uint32_t word = 0U; word < 12U; ++word) {
-                resetWitness += asc_atomic_exch(&histogram[index].words[word], 0ULL);
+        } else {
+            // Narrow tile: scan the slots with the global thread partition so
+            // each slot is claimed by exactly one thread across all cores.
+            for (int64_t lb = first; lb < tileBins; lb += stride) {
+                resetWitness += FinalizeHistogramSlot(histogram, tileOutput, lb);
             }
-            resetWitness += asc_atomic_exch(&histogram[index].words[12], 0ULL);
         }
         // Same completion-forcing contract for the slot resets: their returned
         // words land in the distant scratch so the exchanges retire before the
@@ -651,6 +682,28 @@ __aicore__ inline void ZeroHistogramTiles(uint32_t coreIdx, uint32_t coreNum, in
     if (coreIdx == 0U) {
         // Zero the monotonic phase counter behind the slot array (32 bytes).
         DataCopy(target[tileBins * wordsPerSlot], zeros, 8U);
+    }
+}
+
+// Zeroes the whole output through the MTE pipeline. A DMA clear sustains memory
+// bandwidth better than the scalar SIMT store loop on wide outputs, so the
+// deterministic path clears its output here. Full zero tiles are handed out
+// round-robin across cores; DataCopyPad covers the unaligned tail, so this works
+// for any outputSize without per-core alignment special-casing.
+__aicore__ inline void ZeroOutputDMA(uint32_t coreIdx, uint32_t coreNum, __gm__ float* output, int64_t outputSize,
+                                     const LocalTensor<uint32_t>& zeros, uint32_t bufferBytes)
+{
+    const int64_t tileWords = bufferBytes / sizeof(uint32_t);
+    const int64_t tiles = (outputSize + tileWords - 1) / tileWords;
+    GlobalTensor<uint32_t> target;
+    target.SetGlobalBuffer(reinterpret_cast<__gm__ uint32_t*>(output), outputSize);
+    for (int64_t tile = coreIdx; tile < tiles; tile += coreNum) {
+        const int64_t offset = tile * tileWords;
+        const int64_t remaining = outputSize - offset;
+        const uint32_t count = static_cast<uint32_t>(remaining < tileWords ? remaining : tileWords);
+        const DataCopyExtParams copyParams{static_cast<uint16_t>(1), static_cast<uint32_t>(count * sizeof(uint32_t)),
+                                           0U, 0U, 0U};
+        DataCopyPad(target[offset], zeros, copyParams);
     }
 }
 
@@ -1043,8 +1096,13 @@ public:
             }
             return;
         }
-        if (participates) {
-            asc_vf_call<InitializeOutput<THREAD_NUM>>(dim3(THREAD_NUM), coreIdx, coreNum, output_, outputSize);
+        // The deterministic path clears its output itself: the histogram path
+        // zeroes only untouched bins via DMA (ZeroOutputDMA) and the partial path
+        // rewrites every bin, so neither needs this scalar store loop.
+        if constexpr (!DETERMINISTIC) {
+            if (participates) {
+                asc_vf_call<InitializeOutput<THREAD_NUM>>(dim3(THREAD_NUM), coreIdx, coreNum, output_, outputSize);
+            }
         }
         SyncAll();
         if constexpr (DETERMINISTIC) {
@@ -1071,10 +1129,9 @@ public:
                 zeroQueue.EnQue(zeros);
                 zeros = zeroQueue.DeQue<uint32_t>();
                 const int64_t tiles = static_cast<int64_t>(tiling_.deterministicTiles);
-                const int64_t tileBins = outputSize < DETERMINISTIC_HISTOGRAM_TILE_BINS ?
-                                             outputSize :
-                                             DETERMINISTIC_HISTOGRAM_TILE_BINS;
+                const int64_t tileBins = static_cast<int64_t>(tiling_.deterministicTileBins);
                 if (participates) {
+                    ZeroOutputDMA(coreIdx, coreNum, output_, outputSize, zeros, tiling_.deterministicBufferBytes);
                     ZeroHistogramTiles(coreIdx, coreNum, tileBins, tiling_.deterministicBufferBytes, zeros, histogram);
                 }
                 const event_t zerosReady = static_cast<event_t>(pipe_->FetchEventID(HardEvent::MTE3_S));
@@ -1084,7 +1141,8 @@ public:
                 if (participates) {
                     asc_vf_call<TiledDeterministicHistogram<T, THREAD_NUM, IS_1D>>(
                         dim3(THREAD_NUM), coreIdx, coreNum, input_, weights_, tiling_.numValues, tiling_.inputRows,
-                        tiling_.inputCols, size, histogram, output_, outputSize, tiles);
+                        tiling_.inputCols, size, histogram, output_, outputSize, tileBins, tiles,
+                        static_cast<int64_t>(tiling_.deterministicListStride));
                 }
                 zeroQueue.FreeTensor(zeros);
             }
