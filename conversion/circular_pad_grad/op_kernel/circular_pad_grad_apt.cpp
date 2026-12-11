@@ -33,7 +33,9 @@ __aicore__ inline void PadV3GradSimt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM
     } else if constexpr (modeName == TPL_MODE_REFLECT || modeName == TPL_MODE_SYMMETRIC) {
         PadV3Grad::LaunchMirrorKernelSIMT<DTYPE_X, isBigShape, modeName>(x, y, tiling);
     } else if constexpr (modeName == TPL_MODE_CIRCULAR) {
-        PadV3Grad::LaunchCircularKernelSIMT<DTYPE_X, isBigShape>(x, y, tiling);
+        // CircularPadGrad 的 circular SIMT 分支统一按“先裁剪再在窗口内回绕”计算，与 CircularPad 正向一致；
+        // 该逻辑与 PadV3Grad 的区别只在同一维正负 padding 混用时出现
+        PadV3Grad::LaunchCircularKernelSIMT<DTYPE_X, isBigShape, true>(x, y, tiling);
     }
 }
 

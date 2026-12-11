@@ -84,7 +84,20 @@ inline static aclnnStatus CheckParams(const aclTensor* gradOutput, const aclTens
     // 3. 检查数据格式是否支持
     CHECK_RET(CheckFormat(gradOutput, self, gradInput), ACLNN_ERR_PARAM_INVALID);
 
-    // 4. 检查shape是否满足约束
+    // 4. 检查出参 gradInput 的存储不能内部重叠（stride-0 且维度大于 1 的广播视图）：
+    //    多个输出位置指向同一地址时，ViewCopy 的并行写入结果不确定，
+    //    对齐 torch assert_no_internal_overlap 的 out= 语义（torch 对此直接报错）
+    auto outStrides = gradInput->GetViewStrides();
+    for (size_t i = 0; i < outStrides.size(); ++i) {
+        OP_CHECK(!(gradInput->GetViewShape().GetDim(i) > 1 && outStrides[i] == 0),
+                 OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                         "gradInput dim %zu has size %lld but stride 0: more than one element of the written-to "
+                         "tensor refers to a single memory location, please clone() the tensor before the operation.",
+                         i, static_cast<long long>(gradInput->GetViewShape().GetDim(i))),
+                 return ACLNN_ERR_PARAM_INVALID);
+    }
+
+    // 5. 检查shape是否满足约束
     CHECK_RET(checkShapeFn(gradOutput, self, padding, gradInput), ACLNN_ERR_PARAM_INVALID);
 
     return ACLNN_SUCCESS;

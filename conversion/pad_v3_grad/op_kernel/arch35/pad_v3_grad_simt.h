@@ -36,16 +36,16 @@ __aicore__ inline void LaunchConstantKernelSIMT(GM_ADDR x, GM_ADDR y, GM_ADDR ti
     }
 }
 
-template <typename T, bool isBigShape>
+template <typename T, bool isBigShape, bool WRAP_IN_WINDOW = false>
 __aicore__ inline void LaunchCircularKernelSIMT(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
 {
     GET_TILING_DATA_WITH_STRUCT(PadV3GradACTilingData, tilingData, tiling);
     if constexpr (isBigShape) {
-        PadV3GradCircularSimt<T> op;
+        PadV3GradCircularSimt<T, WRAP_IN_WINDOW> op;
         op.Init(x, y, &tilingData);
         op.template Process<int64_t>();
     } else {
-        PadV3GradCircularSimt<T> op;
+        PadV3GradCircularSimt<T, WRAP_IN_WINDOW> op;
         op.Init(x, y, &tilingData);
         op.template Process<int32_t>();
     }
