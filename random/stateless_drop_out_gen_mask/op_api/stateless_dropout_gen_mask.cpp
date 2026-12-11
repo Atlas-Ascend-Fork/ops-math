@@ -89,10 +89,47 @@ static const aclTensor* StatelessDropoutGenMaskAiCore(const aclTensor* shape, co
 const aclTensor* StatelessDropoutGenMask(const aclIntArray* shape, const aclTensor* prob, const aclTensor* seed,
                                          const aclTensor* seed1, const aclTensor* offset, aclOpExecutor* executor)
 {
+    if (shape == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "shape of StatelessDropoutGenMask must not be nullptr.");
+        return nullptr;
+    }
+    if (prob == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "prob of StatelessDropoutGenMask must not be nullptr.");
+        return nullptr;
+    }
+    if (seed == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "seed of StatelessDropoutGenMask must not be nullptr.");
+        return nullptr;
+    }
+    if (seed1 == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "seed1 of StatelessDropoutGenMask must not be nullptr.");
+        return nullptr;
+    }
+    if (executor == nullptr) {
+        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "executor of StatelessDropoutGenMask is nullptr.");
+        return nullptr;
+    }
+    for (size_t i = 0; i < shape->Size(); i++) {
+        if ((*shape)[i] < 0) {
+            std::string valueStr = std::to_string((*shape)[i]);
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "shape element of StatelessDropoutGenMask must be nonnegative, but got %s.", valueStr.c_str());
+            return nullptr;
+        }
+    }
+
     auto outShape = op::Shape{inferShape(shape)};
     auto out = executor->AllocTensor(outShape, DataType::DT_UINT8);
+    if (out == nullptr) {
+        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "AllocTensor for out failed in StatelessDropoutGenMask.");
+        return nullptr;
+    }
 
     auto shapeTensor = executor->ConvertToTensor(shape, seed->GetDataType());
+    if (shapeTensor == nullptr) {
+        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ConvertToTensor for shape failed in StatelessDropoutGenMask.");
+        return nullptr;
+    }
     if (IsAiCoreSupport(out->GetDataType())) {
         return StatelessDropoutGenMaskAiCore(shapeTensor, prob, seed, seed1, offset, out, executor);
     } else {

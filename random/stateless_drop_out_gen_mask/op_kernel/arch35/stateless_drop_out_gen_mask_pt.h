@@ -66,7 +66,7 @@ private:
 
     float prob_ = 0.0f;
     uint32_t curUbProNum = 0;
-    uint32_t blockOffset_ = 0;
+    int64_t blockOffset_ = 0;
     uint32_t singleBufferProNum = 0;
 
     static constexpr Reg::CastTrait castTraitPt = {Reg::RegLayout::ZERO, Reg::SatMode::UNKNOWN,
@@ -215,7 +215,11 @@ __aicore__ inline void StatelessDropOutGenMaskPt<T>::Compute(uint32_t loopIdx, u
 template <typename T>
 __aicore__ inline void StatelessDropOutGenMaskPt<T>::Process()
 {
-    auto groupCnt = Ops::Base::CeilDiv(blockOffset_, RESULT_ELEMENT_CNT);
+    // 核数范围守卫：blockIdx_ 超出 tiling 分核数时直接退出，避免 blockOffset_ 越界导致 GM 越界写
+    if (blockIdx_ >= static_cast<uint32_t>(tiling_->usedCoreNum)) {
+        return;
+    }
+    auto groupCnt = Ops::Base::CeilDiv(static_cast<uint64_t>(blockOffset_), static_cast<uint64_t>(RESULT_ELEMENT_CNT));
     Skip(groupCnt);
 
     for (uint32_t idx = 0; idx < ubRepeatimes_; idx++) {
@@ -226,7 +230,7 @@ __aicore__ inline void StatelessDropOutGenMaskPt<T>::Process()
         Compute(idx, curUbProNum);
 
         LocalTensor<uint8_t> yOutput = outQueY_.DeQue<uint8_t>();
-        int64_t yOffset = (idx * singleBufferProNum) / byteBitRatio;
+        int64_t yOffset = static_cast<int64_t>(idx) * singleBufferProNum / byteBitRatio;
         uint32_t copyLength = static_cast<uint32_t>(Ops::Base::CeilDiv(curUbProNum, byteBitRatio) * sizeof(uint8_t));
         CopyOut(yOutput, outputGm_, 1, copyLength, yOffset);
         outQueY_.FreeTensor(yOutput);
