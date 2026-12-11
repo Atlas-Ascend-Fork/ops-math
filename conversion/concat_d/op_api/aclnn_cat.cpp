@@ -108,12 +108,15 @@ static bool CheckPromoteType(const aclTensorList* tensors, const aclTensor* y)
 {
     op::DataType promoteType = (*tensors)[0]->GetDataType();
     for (uint64_t i = 1; i < tensors->Size(); i++) {
-        promoteType = op::PromoteType((*tensors)[i]->GetDataType(), promoteType);
-        if (promoteType == DataType::DT_UNDEFINED) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "tensor %lu dtype %s and dtype %s can not promote dtype.", i,
-                    op::ToString((*tensors)[i]->GetDataType()).GetString(), op::ToString(promoteType).GetString());
+        op::DataType curType = (*tensors)[i]->GetDataType();
+        op::DataType promotedType = op::PromoteType(curType, promoteType);
+        if (promotedType == DataType::DT_UNDEFINED) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "tensor %lu dtype %s and the common dtype %s of previous tensors can not promote dtype.", i,
+                    op::ToString(curType).GetString(), op::ToString(promoteType).GetString());
             return false;
         }
+        promoteType = promotedType;
         if (promoteType == DataType::DT_COMPLEX128) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                     "tensor dtype has been promoted to %s, which has not been implemented yet.",
@@ -610,6 +613,13 @@ aclnnStatus aclnnCatGetWorkspaceSize(const aclTensorList* tensors, int64_t dim, 
 
     aclTensorList* tensorList = EraseDim1EmptyTensor(tensors, uniqueExecutor.get());
     if (tensorList != nullptr && tensorList->Size() == 0) {
+        OP_CHECK_NULL(out, return ACLNN_ERR_PARAM_NULLPTR);
+        auto outShape = out->GetViewShape();
+        if (outShape.GetDimNum() != 1 || outShape.GetDim(0) != 0) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The shape of out [%s] should be [0] when all inputs are empty.",
+                    op::ToString(outShape).GetString());
+            return ACLNN_ERR_PARAM_INVALID;
+        }
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;

@@ -24,20 +24,11 @@ using namespace std;
 
 class l2_cat_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        cout << "l2_cat_test SetUp" << endl;
-    }
+    static void SetUpTestCase() { cout << "l2_cat_test SetUp" << endl; }
 
-    static void TearDownTestCase()
-    {
-        cout << "l2_cat_test TearDown" << endl;
-    }
+    static void TearDownTestCase() { cout << "l2_cat_test TearDown" << endl; }
 
-    void TearDown() override
-    {
-        op::SetPlatformNpuArch(NpuArch::DAV_2201);
-    }
+    void TearDown() override { op::SetPlatformNpuArch(NpuArch::DAV_2201); }
 };
 
 TEST_F(l2_cat_test, cat_dtype_all_support)
@@ -48,8 +39,8 @@ TEST_F(l2_cat_test, cat_dtype_all_support)
         cout << "+++++++++++++++++++++++ start to test dtype " << String(dtype) << endl;
         auto tensor_1_desc = TensorDesc({3, 5}, dtype, ACL_FORMAT_ND)
                                  .Value(vector<float>{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15});
-        auto tensor_2_desc =
-            TensorDesc({2, 5}, dtype, ACL_FORMAT_ND).Value(vector<float>{16, 17, 18, 19, 20, 21, 22, 23, 24, 0});
+        auto tensor_2_desc = TensorDesc({2, 5}, dtype, ACL_FORMAT_ND)
+                                 .Value(vector<float>{16, 17, 18, 19, 20, 21, 22, 23, 24, 0});
         auto out_tensor_desc = TensorDesc({5, 5}, dtype, ACL_FORMAT_ND);
         auto tensor_list_desc = TensorListDesc({tensor_1_desc, tensor_2_desc});
 
@@ -69,8 +60,8 @@ TEST_F(l2_cat_test, cat_different_dtype_format)
 {
     auto tensor_1_desc = TensorDesc({3, 5}, ACL_FLOAT, ACL_FORMAT_ND)
                              .Value(vector<float>{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15});
-    auto tensor_2_desc =
-        TensorDesc({2, 5}, ACL_FLOAT16, ACL_FORMAT_ND).Value(vector<float>{16, 17, 18, 19, 20, 21, 22, 23, 24, 0});
+    auto tensor_2_desc = TensorDesc({2, 5}, ACL_FLOAT16, ACL_FORMAT_ND)
+                             .Value(vector<float>{16, 17, 18, 19, 20, 21, 22, 23, 24, 0});
     auto out_tensor_desc = TensorDesc({5, 5}, ACL_FLOAT, ACL_FORMAT_ND);
     auto tensor_list_desc = TensorListDesc({tensor_1_desc, tensor_2_desc});
     int64_t dim = 0;
@@ -85,8 +76,8 @@ TEST_F(l2_cat_test, cat_different_dtype_format)
     aclRet = ut1.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-    tensor_2_desc =
-        TensorDesc({2, 5}, ACL_FLOAT, ACL_FORMAT_NCHW).Value(vector<float>{16, 17, 18, 19, 20, 21, 22, 23, 24, 0});
+    tensor_2_desc = TensorDesc({2, 5}, ACL_FLOAT, ACL_FORMAT_NCHW)
+                        .Value(vector<float>{16, 17, 18, 19, 20, 21, 22, 23, 24, 0});
     out_tensor_desc = TensorDesc({5, 5}, ACL_FLOAT, ACL_FORMAT_ND);
     tensor_list_desc = TensorListDesc({tensor_1_desc, tensor_2_desc});
     auto ut2 = OP_API_UT(aclnnCat, INPUT(tensor_list_desc, dim), OUTPUT(out_tensor_desc));
@@ -109,8 +100,8 @@ TEST_F(l2_cat_test, cat_dtype_all_format)
         cout << "+++++++++++++++++++++++ start to test format " << format << endl;
         auto tensor_1_desc = TensorDesc({3, 5}, ACL_FLOAT, format)
                                  .Value(vector<float>{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15});
-        auto tensor_2_desc =
-            TensorDesc({2, 5}, ACL_FLOAT, format).Value(vector<float>{16, 17, 18, 19, 20, 21, 22, 23, 24, 0});
+        auto tensor_2_desc = TensorDesc({2, 5}, ACL_FLOAT, format)
+                                 .Value(vector<float>{16, 17, 18, 19, 20, 21, 22, 23, 24, 0});
         auto out_tensor_desc = TensorDesc({5, 5}, ACL_FLOAT, format);
         auto tensor_list_desc = TensorListDesc({tensor_1_desc, tensor_2_desc});
 
@@ -131,8 +122,8 @@ TEST_F(l2_cat_test, cat_nullptr)
     int64_t dim = 0;
     auto tensor_1_desc = TensorDesc({3, 5}, ACL_FLOAT, ACL_FORMAT_ND)
                              .Value(vector<float>{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15});
-    auto tensor_2_desc =
-        TensorDesc({2, 5}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{16, 17, 18, 19, 20, 21, 22, 23, 24, 0});
+    auto tensor_2_desc = TensorDesc({2, 5}, ACL_FLOAT, ACL_FORMAT_ND)
+                             .Value(vector<float>{16, 17, 18, 19, 20, 21, 22, 23, 24, 0});
     auto out_tensor_desc = TensorDesc({5, 5}, ACL_FLOAT, ACL_FORMAT_ND);
     auto tensor_list_desc = TensorListDesc({tensor_1_desc, tensor_2_desc});
 
@@ -149,8 +140,8 @@ TEST_F(l2_cat_test, cat_nullptr)
 TEST_F(l2_cat_test, cat_dim_all)
 {
     auto tensor_1_desc = TensorDesc({3, 2}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{1, 2, 3, 4, 5, 6});
-    auto tensor_2_desc =
-        TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{7, 8, 9, 10, 11, 12, 13, 14, 15});
+    auto tensor_2_desc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND)
+                             .Value(vector<float>{7, 8, 9, 10, 11, 12, 13, 14, 15});
     auto out_tensor_desc = TensorDesc({3, 5}, ACL_FLOAT, ACL_FORMAT_ND);
     auto tensor_list_desc = TensorListDesc({tensor_1_desc, tensor_2_desc});
 
@@ -304,6 +295,28 @@ TEST_F(l2_cat_test, cat_one_dim1_empty_tensor)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
+TEST_F(l2_cat_test, cat_all_dim1_empty_tensor_out_check)
+{
+    auto empty_desc = TensorDesc({0}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor_list_desc = TensorListDesc(2, empty_desc);
+
+    int64_t dim = 0;
+    uint64_t workspace_size = 0;
+    auto out_tensor_desc = TensorDesc({0}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnCat, INPUT(tensor_list_desc, dim), OUTPUT(out_tensor_desc));
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+
+    out_tensor_desc = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    ut = OP_API_UT(aclnnCat, INPUT(tensor_list_desc, dim), OUTPUT(out_tensor_desc));
+    aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+
+    auto ut_null = OP_API_UT(aclnnCat, INPUT(tensor_list_desc, dim), OUTPUT(nullptr));
+    aclRet = ut_null.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+}
+
 TEST_F(l2_cat_test, ascend310P_bfloat16)
 {
     op::SetPlatformNpuArch(NpuArch::DAV_2002);
@@ -324,6 +337,21 @@ TEST_F(l2_cat_test, dtype_promote_to_complex128)
     auto tensor_1_desc = TensorDesc({2, 3}, ACL_COMPLEX64, ACL_FORMAT_ND).ValueRange(0, 2);
     auto tensor_2_desc = TensorDesc({1, 3}, ACL_DOUBLE, ACL_FORMAT_ND).ValueRange(0, 2);
     auto out_tensor_desc = TensorDesc({3, 3}, ACL_COMPLEX64, ACL_FORMAT_ND);
+    auto tensor_list_desc = TensorListDesc({tensor_1_desc, tensor_2_desc});
+
+    int64_t dim = 0;
+    auto ut = OP_API_UT(aclnnCat, INPUT(tensor_list_desc, dim), OUTPUT(out_tensor_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_cat_test, dtype_promote_undefined)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_1_desc = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto tensor_2_desc = TensorDesc({1, 3}, ACL_UINT32, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto out_tensor_desc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
     auto tensor_list_desc = TensorListDesc({tensor_1_desc, tensor_2_desc});
 
     int64_t dim = 0;
