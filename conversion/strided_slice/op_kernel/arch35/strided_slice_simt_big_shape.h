@@ -67,16 +67,16 @@ private:
 template <typename T, int Dim>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__
     void StridedSliceDim1B64Compute(__gm__ T* inputGM, __gm__ volatile T* outputGM, const uint64_t outputSize,
-                                    const int32_t begin0, const int32_t strides0, int32_t blockIdx, int32_t blockNums)
+                                    const int64_t begin0, const int64_t strides0, int32_t blockIdx, int32_t blockNums)
 {
-    for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
-         idx += blockNums * Simt::GetThreadNum()) {
-        int32_t outputIndex[Dim] = {0};
-        uint32_t dstIdx = idx;
+    for (uint64_t idx = static_cast<uint64_t>(blockIdx) * blockDim.x + threadIdx.x; idx < outputSize;
+         idx += static_cast<uint64_t>(blockNums) * blockDim.x) {
+        int64_t outputIndex[Dim] = {0};
+        int64_t dstIdx = static_cast<int64_t>(idx);
         outputIndex[Dim - 1] = dstIdx;
 
-        uint32_t inputIndex = 0;
-        inputIndex += (begin0 + strides0 * outputIndex[DIM0_INDEX]);
+        uint64_t inputIndex = 0;
+        inputIndex += static_cast<uint64_t>(begin0 + strides0 * outputIndex[DIM0_INDEX]);
         outputGM[idx] = inputGM[inputIndex];
     }
 }
