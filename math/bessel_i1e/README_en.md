@@ -19,7 +19,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                       |    √     |
 | <term>Atlas training products</term>                       |    √     |
 
-> Note: This repository delivers the Ascend C implementation (registered for ascend950, ascend910_93, and ascend910b), which supports Ascend 950PR&950DT products, Atlas A3 products, and Atlas A2 products; the Atlas 200I/500 A2 inference products, Atlas inference products, and Atlas training products are supported through the built-in operator implementation of CANN. Together, they constitute the product coverage in the preceding table.
+> Note: The Ascend C implementation in this repository supports Ascend 950PR&950DT products. Support for Atlas A2 and Atlas A3 products depends on the CANN package in use. The built-in CANN implementation supports Atlas 200I/500 A2 inference products, Atlas inference products, and Atlas training products.
 
 ## Function Description
 
