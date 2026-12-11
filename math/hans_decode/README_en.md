@@ -39,7 +39,7 @@ English | [简体中文](./README.md)
       <td>mantissa</td>
       <td>Input</td>
       <td>Indicates the mantissa part of the input tensor to be decompressed.</td>
-      <td>INT32</td>
+      <td>FLOAT16, BFLOAT16, FLOAT32</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -66,14 +66,14 @@ English | [简体中文](./README.md)
     <tr>
       <td>out</td>
       <td>Output</td>
-      <td>Indicates the storage location of the exponent after decompression.</td>
+      <td>Indicates the original tensor restored after decompression.</td>
       <td>FLOAT16, BFLOAT16, FLOAT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>reshuff</td>
       <td>Optional attribute</td>
-      <td><ul><li>Indicates whether to refill on contiguous memory.</li><li>The default value is false.</li></ul></td>
+      <td><ul><li>true selects the compact reshuffled layout, and false selects the unreshuffled per-core layout.</li><li>The default value is false. It must match the value used during encoding.</li></ul></td>
       <td>Bool</td>
       <td>-</td>
     </tr>
@@ -82,8 +82,9 @@ English | [简体中文](./README.md)
 ## Constraint Description
 
 - The Ascend 950 implementation uses SIMD/SIMT collaborative decoding.
-- For Ascend 950, the data types of mantissa, fixed, var, and out must be the same as those of the original tensors during encoding.
-- For Ascend 950, fixed must contain at least 512 bytes of common header; the input code stream and the reshuff attribute must be consistent with the encoding side.
+- mantissa, fixed, var, and out must have the same data type as the original tensor used for encoding. pdf must have data type INT32.
+- The encoded stream, pdf, and reshuff must match the encoding operation. For length and fixed layout requirements, see [Constraints](./docs/aclnnHansDecode_en.md#constraints).
+- For Ascend 950, fixed must contain at least 512 bytes of common header.
 - For the test commands and coverage limitations of Ascend 950, see [Verification Description](../hans_encode/tests/README_en.md).
 
 ## Invocation Description

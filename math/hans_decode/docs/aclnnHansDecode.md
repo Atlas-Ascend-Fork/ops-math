@@ -35,11 +35,13 @@
 ## aclnnHansDecodeGetWorkspaceSize
 
 - **参数说明：**
-  - mantissa(aclTensor*,计算输入): 表示输入的待解压张量的尾数部分，Device侧的aclTensor，数据类型支持INT32，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND。
+
+  - mantissa(aclTensor*,计算输入): 表示输入的待解压张量的尾数部分，Device侧的aclTensor，数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与编码时的原始张量保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND。
+  - fixed(aclTensor*,计算输入)：表示压缩的第一段输出，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与mantissa保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
+  - var(aclTensor*,计算输入)：表示压缩时超过fixed空间后的部分，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与mantissa保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
   - pdf(aclTensor*,计算输入)：表示压缩时采用的指数位所在字节的概率密度分布，Device侧的aclTensor，数据类型支持INT32，shape要求为(1, 256)，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND。
-  - fixed(aclTensor*,计算输入)：表示压缩的第一段输出，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与inputTensor保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
-  - var(aclTensor*,计算输入)：表示压缩时超过fixed空间后的部分，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与inputTensor保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
-  - out(aclTensor*，计算输出)：表示解压恢复后的完整张量，Device侧的aclTensor。数据类型与inputTensor保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
+  - reshuff(bool，计算输入)：表示编码结果是否经过内存重整。true表示按重整后的紧凑布局解码，false表示按未重整的分核布局解码，必须与编码时的reshuff取值一致。
+  - out(aclTensor*，计算输出)：表示解压恢复后的完整张量，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与mantissa保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
   - workspaceSize(uint64_t*，出参): 返回需要在Device侧申请的workspace大小。
   - executor(aclOpExecutor**，出参): 返回op执行器，包含了算子计算流程。
 
@@ -47,7 +49,9 @@
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
-  第一段接口完成入参校验，出现以下场景时报错：
+  第一段接口执行参数和tiling校验，出现以下场景时报错：
+
+  下表中的mantissa长度校验将其元素个数与$\lfloor(B - 1)R / B\rfloor$比较，其中$R$为out的元素个数，$B$为mantissa每个元素的字节数。当前实现使用整数除法，向下取整；通过此项校验不代表码流与out已正确配对，调用方仍须满足下文的约束要求。
 
   <table style="table-layout: fixed; width: 1147px"><colgroup>
   <col style="width: 286px">
@@ -67,12 +71,14 @@
       <td>pdf、mantissa、fixed、var、out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
-      <td>pdf长度错误或mantissa长度错误。</td>
+      <td>ACLNN_ERR_PARAM_INVALID</td>
+      <td>161002</td>
+      <td>pdf、mantissa、fixed、var、out的数据类型不满足参数说明，或存储格式为私有格式。</td>
     </tr>
     <tr>
-      <td>pdf、mantissa、fixed、var、out不支持的数据类型。</td>
+      <td>ACLNN_ERR_INNER_TILING_ERROR</td>
+      <td>561002</td>
+      <td>pdf元素个数不为256，或mantissa未通过上述长度校验；对于<term>Ascend 950PR&950DT系列产品</term>，还包括fixed小于512字节的情况。</td>
     </tr>
   </tbody>
   </table>
@@ -122,6 +128,9 @@
 
 ## 约束说明
 
+- mantissa、fixed、var、out的数据类型必须一致，并与编码时的原始张量一致；pdf的数据类型为INT32。
+- out的元素个数须与编码时的原始张量相同。设该元素个数为$N$，每个元素的字节数为$B$（FLOAT16、BFLOAT16为2，FLOAT32为4），mantissa的元素个数须为$(B - 1)N / B$，对应$(B - 1)N$字节。
+- mantissa、fixed、var和pdf必须来自同一次编码，reshuff必须与编码时一致。reshuff为false时，fixed须保留编码时的字节数（逻辑元素个数乘以$B$）和分核布局；仅修改fixed的shape不会重新排列码流。
 - 确定性计算：
   - aclnnHansDecode默认确定性实现。
 

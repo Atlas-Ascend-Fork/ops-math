@@ -5,7 +5,7 @@
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT products</term>: Not supported
+- <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - <term>Atlas A3 products</term>: Supported
@@ -38,10 +38,10 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 
 - **Parameters:**
 
-  - inputTensor(aclTensor*, computed input): Represents the tensor to be compressed on the Device side. The data type supports FLOAT16, BFLOAT16, and FLOAT32. The size of each data element must be a multiple of 64 and greater than or equal to 32768. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
+  - inputTensor(aclTensor*, computed input): Represents the tensor to be compressed on the Device side. The data type supports FLOAT16, BFLOAT16, and FLOAT32. The number of elements must be a multiple of 64 and greater than or equal to 32768. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
   - pdfRef(aclTensor*, computed input/computed output): Represents the probability density distribution of the bytes containing the exponent bits of inputTensor on the Device side. The data type supports INT32. The shape must be (1, 256). [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
-  - statistic(bool, computed input): Specifies whether to perform PDF statistics.
-  - reshuff(bool, computed input): Specifies whether to perform memory reshuffling on the encoding results of all cores.
+  - statistic(bool, computed input): Specifies whether to perform PDF statistics. true recomputes the PDF from inputTensor and writes it to pdfRef; false uses the supplied pdfRef.
+  - reshuff(bool, computed input): Specifies whether to perform memory reshuffling on the encoding results of all cores. true compacts the per-core results, and false preserves the per-core layout. Decoding must use the same reshuff value.
   - mantissaOut(aclTensor*, computed output): Represents the mantissa part of the output on the Device side. The data type supports FLOAT16, BFLOAT16, and FLOAT32 and must be the same as that of inputTensor. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
   - fixedOut(aclTensor*, computed output): Represents the first output segment of the compression on the Device side. The data type supports FLOAT16, BFLOAT16, and FLOAT32 and must be the same as that of inputTensor. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
   - varOut(aclTensor*, computed output): Represents the output of the compressed data exceeding fixedOut on the Device side. The data type supports FLOAT16, BFLOAT16, and FLOAT32 and must be the same as that of inputTensor. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
@@ -52,7 +52,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 
   aclnnStatus: Return status code. For details, see [aclnnReturnCode](../../../docs/en/context/aclnn_return_code.md).
 
-  The first-phase API performs input parameter validation and returns an error in the following scenarios:
+  The first-phase API performs parameter and tiling validation and returns an error in the following scenarios:
 
   <table style="table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 286px">
@@ -69,24 +69,29 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>inputTensor, pdf, mantissaOut, fixedOut, or varOut is a null pointer.</td>
+      <td>inputTensor, pdfRef, mantissaOut, fixedOut, or varOut is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
-      <td>The length of pdf or mantissa is invalid.</td>
+      <td>ACLNN_ERR_PARAM_INVALID</td>
+      <td>161002</td>
+      <td>The data types of inputTensor, pdfRef, mantissaOut, fixedOut, or varOut do not meet the parameter requirements, or any of these tensors uses a private storage format.</td>
     </tr>
     <tr>
-      <td>The accumulated coding space is too small, and compression may overflow. The following formula must be satisfied: (size(fixedOut) + size(mantissaOut)) &gt;= (len(inputTensor) + len(inputTensor) / 64 + 8448 * processCoreDim).</td>
+      <td rowspan="5">ACLNN_ERR_INNER_TILING_ERROR</td>
+      <td rowspan="5">561002</td>
+      <td>pdfRef does not contain 256 elements, or the byte size of mantissaOut does not equal the input element count multiplied by (the input element width in bytes minus one).</td>
     </tr>
     <tr>
-      <td>size(fixedOut) is less than 512 Byte, and compression metadata cannot be stored.</td>
+      <td>fixedOut and varOut do not meet the product-specific output capacity requirements. See "Output capacity" below.</td>
+    </tr>
+    <tr>
+      <td>When reshuff is true, fixedOut is smaller than the product-specific upper bound for the complete encoded output.</td>
+    </tr>
+    <tr>
+      <td>fixedOut is smaller than 512 bytes and cannot store the compression metadata.</td>
     </tr>
     <tr>
       <td>The number of input elements is not a multiple of 64 or is less than 32768.</td>
-    </tr>
-    <tr>
-      <td>The data types of inputTensor, pdf, and outputMantissaTensorOut are not supported.</td>
     </tr>
   </tbody>
   </table>
@@ -138,6 +143,28 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 
 - Deterministic computation:
   - aclnnHansEncode defaults to a deterministic implementation.
+
+### Output capacity
+
+Let $N$ be the element count of inputTensor and $B$ its element width in bytes (2 for FLOAT16 and BFLOAT16, 4 for FLOAT32). For mantissaOut, fixedOut, and varOut, which have the same data type, $S(T)$ is the byte size of tensor $T$, equal to its logical element count multiplied by $B$.
+
+- The byte size of mantissaOut must be exactly $S(\mathrm{mantissaOut}) = (B - 1)N$. It does not contribute to the encoded capacity of fixedOut and varOut.
+- fixedOut must contain at least 512 bytes for compression metadata. varOut stores encoded data that exceeds the capacity of fixedOut.
+
+<!-- npu="A3,910b" id7 -->
+For Atlas A2 and Atlas A3 products, let $A$ be the available AIV core count reported by the platform. The actual processing core count is $C = \min(\lfloor N / 32768 \rfloor, A)$. The encoded capacity upper bound in bytes is:
+
+$$
+U = N + N / 64 + 8448C + 512
+$$
+
+- $S(\mathrm{fixedOut}) + S(\mathrm{varOut}) \ge U$ is required.
+- When reshuff is true, $S(\mathrm{fixedOut}) \ge U$ is also required.
+<!-- end id7 -->
+
+<!-- npu="950" id8 -->
+Ascend 950PR&950DT products use separate per-core capacity rules. See [Ascend 950 output capacity](../tests/README_en.md#ascend-950-output-capacity) for the requirements.
+<!-- end id8 -->
 
 ## Example
 

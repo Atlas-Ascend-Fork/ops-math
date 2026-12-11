@@ -37,7 +37,7 @@
       <td>mantissa</td>
       <td>输入</td>
       <td>表示输入的待解压张量的尾数部分。</td>
-      <td>INT32</td>
+      <td>FLOAT16、BFLOAT16、FLOAT32</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -64,14 +64,14 @@
     <tr>
       <td>out</td>
       <td>输出</td>
-      <td>表示解压缩后的指数存放位置。</td>
+      <td>表示解压缩后恢复的原始张量。</td>
       <td>FLOAT16、BFLOAT16、FLOAT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>reshuff</td>
       <td>可选属性</td>
-      <td><ul><li>表示是否在连续内存上进行重新填充。</li><li>默认值为false。</li></ul></td>
+      <td><ul><li>true表示按重整后的紧凑布局解码，false表示按未重整的分核布局解码。</li><li>默认值为false，必须与编码时的取值一致。</li></ul></td>
       <td>Bool</td>
       <td>-</td>
     </tr>
@@ -80,8 +80,9 @@
 ## 约束说明
 
 - Ascend 950 实现采用 SIMD/SIMT 协同解码。
-- Ascend 950 的 mantissa、fixed、var 和 out 数据类型须与编码时的原始张量一致。
-- Ascend 950 的 fixed 至少包含 512 字节公共头；输入码流及 reshuff 属性须与编码端保持一致。
+- mantissa、fixed、var和out的数据类型须一致，并与编码时的原始张量一致；pdf的数据类型为INT32。
+- 输入码流、pdf及reshuff属性须与编码端保持一致；长度和fixed布局要求见[约束说明](./docs/aclnnHansDecode.md#约束说明)。
+- Ascend 950 的 fixed 至少包含 512 字节公共头。
 - Ascend 950 的测试命令和覆盖限制见[验证说明](../hans_encode/tests/README.md)。
 
 ## 调用说明

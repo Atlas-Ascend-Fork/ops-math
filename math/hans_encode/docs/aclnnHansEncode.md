@@ -38,8 +38,8 @@
 
   - inputTensor(aclTensor*，计算输入)：表示输入的待压缩张量，Device侧的aclTensor，数据类型支持FLOAT16、BFLOAT16、FLOAT32，数据元素个数仅支持64的倍数且大于等于32768，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND。
   - pdfRef(aclTensor*，计算输入/计算输出)：表示inputTensor的指数位所在字节的概率密度分布，Device侧的aclTensor，数据类型支持INT32，shape要求为(1, 256)，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND。
-  - statistic(bool，计算输入)：表示是否进行pdf统计。
-  - reshuff(bool，计算输入)：表示是否对各核编码后的结果进行内存重整。
+  - statistic(bool，计算输入)：表示是否进行pdf统计。true表示根据inputTensor重新统计并写回pdfRef，false表示使用传入的pdfRef。
+  - reshuff(bool，计算输入)：表示是否对各核编码后的结果进行内存重整。true表示将各核结果重整为紧凑布局，false表示保留分核布局。解码时必须使用相同的reshuff取值。
   - mantissaOut(aclTensor*，计算输出)：表示输出的尾数部分，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与inputTensor保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
   - fixedOut(aclTensor*，计算输出)：表示压缩的第一段输出，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与inputTensor保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
   - varOut(aclTensor*，计算输出)：表示压缩超过fixedOut后的输出，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与inputTensor保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
@@ -50,7 +50,7 @@
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
-  第一段接口完成入参校验，出现以下场景时报错：
+  第一段接口执行参数和tiling校验，出现以下场景时报错：
 
   <table style="table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 286px">
@@ -67,24 +67,29 @@
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>inputTensor, pdf, mantissaOut, fixedOut, varOut是空指针。</td>
+      <td>inputTensor、pdfRef、mantissaOut、fixedOut、varOut是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
-      <td>pdf长度错误或mantissa长度错误。</td>
+      <td>ACLNN_ERR_PARAM_INVALID</td>
+      <td>161002</td>
+      <td>inputTensor、pdfRef、mantissaOut、fixedOut、varOut的数据类型不满足参数说明，或存储格式为私有格式。</td>
     </tr>
     <tr>
-      <td>累积编码空间设置过小，压缩存在溢出风险，需满足如下公式：(size(fixedOut) + size(mantissaOut)) &gt;= (len(inputTensor) + len(inputTensor) / 64 + 8448 * processCoreDim)。</td>
+      <td rowspan="5">ACLNN_ERR_INNER_TILING_ERROR</td>
+      <td rowspan="5">561002</td>
+      <td>pdfRef元素个数不为256，或mantissaOut字节数不等于输入元素个数乘以（输入元素字节数 - 1）。</td>
     </tr>
     <tr>
-      <td>size(fixedOut)小于512字节，无法存储压缩元信息。</td>
+      <td>fixedOut和varOut不满足对应产品的输出容量约束，详见下文“输出容量”。</td>
+    </tr>
+    <tr>
+      <td>reshuff为true时，fixedOut小于对应产品的完整编码容量上界。</td>
+    </tr>
+    <tr>
+      <td>fixedOut小于512字节，无法存储压缩元信息。</td>
     </tr>
     <tr>
       <td>输入的元素个数不为64的倍数或小于32768。</td>
-    </tr>
-    <tr>
-      <td>inputTensor, pdf, outputMantissaTensorOut数据类型不支持。</td>
     </tr>
   </tbody>
   </table>
@@ -136,6 +141,28 @@
 
 - 确定性计算：
   - aclnnHansEncode默认确定性实现。
+
+### 输出容量
+
+以下用$N$表示inputTensor的元素个数，$B$表示其每个元素的字节数（FLOAT16、BFLOAT16为2，FLOAT32为4）。对于同类型的mantissaOut、fixedOut和varOut，$S(T)$表示张量$T$的字节数，即其逻辑元素个数乘以$B$。
+
+- mantissaOut的字节数必须恰好为$S(\mathrm{mantissaOut}) = (B - 1)N$，不计入fixedOut与varOut的编码容量。
+- fixedOut至少需要512字节，用于存储压缩元信息；varOut用于存储超出fixedOut容量的编码数据。
+
+<!-- npu="A3,910b" id7 -->
+对于Atlas A2系列产品和Atlas A3系列产品，令$A$为平台可用的AIV核数，实际处理核数为$C = \min(\lfloor N / 32768 \rfloor, A)$。编码容量上界（字节）为：
+
+$$
+U = N + N / 64 + 8448C + 512
+$$
+
+- 必须满足$S(\mathrm{fixedOut}) + S(\mathrm{varOut}) \ge U$。
+- reshuff为true时，还必须满足$S(\mathrm{fixedOut}) \ge U$。
+<!-- end id7 -->
+
+<!-- npu="950" id8 -->
+Ascend 950PR&950DT系列产品采用独立的分核容量规则，具体要求参见[Ascend 950输出容量](../tests/README.md#ascend-950-output-capacity)。
+<!-- end id8 -->
 
 ## 调用示例
 

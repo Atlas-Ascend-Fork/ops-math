@@ -34,10 +34,12 @@ extern "C" aclnnStatus aclnnHansDecodeGetWorkspaceSize(const aclTensor* mantissa
                   workspaceSize != nullptr && executor != nullptr,
               ACLNN_ERR_PARAM_NULLPTR);
     const auto dtype = out->GetDataType();
-    CHECK_RET((dtype == DataType::DT_FLOAT || dtype == DataType::DT_FLOAT16 || dtype == DataType::DT_BF16) &&
-                  mantissa->GetDataType() == dtype && fixed->GetDataType() == dtype && var->GetDataType() == dtype &&
-                  pdf->GetDataType() == DataType::DT_INT32,
-              ACLNN_ERR_PARAM_INVALID);
+    const std::initializer_list<DataType> supportList = {DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16};
+    OP_CHECK_DTYPE_NOT_SUPPORT(out, supportList, return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK_DTYPE_NOT_MATCH(mantissa, dtype, return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK_DTYPE_NOT_MATCH(fixed, dtype, return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK_DTYPE_NOT_MATCH(var, dtype, return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK_DTYPE_NOT_MATCH(pdf, DataType::DT_INT32, return ACLNN_ERR_PARAM_INVALID);
     for (const auto tensor : {mantissa, fixed, var, pdf, out}) {
         CHECK_RET(!IsPrivateFormat(tensor->GetStorageFormat()), ACLNN_ERR_PARAM_INVALID);
     }

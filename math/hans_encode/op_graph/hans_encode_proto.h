@@ -19,36 +19,40 @@
 namespace ge {
 
 /**
-* @brief Losslessly compress the exponent bits of the input tensor.
-*
-* @par Inputs:
-* Two inputs, including:
-* @li input_tensor: A continuous tensor to be compressed. Number of elements must be a multiple of 64.
-* Must be one of the following types: bfloat16, float16, float32.
-* @li pdf: A tensor of type int32, with shape(1, 256). Exponential bit frequency distribution of input tensor.
-*
-* @par Attributes:
-* @li statistic: An optional bool, specifying whether to compute the statistic PDF. 
-* True: use the online statistical pdf;
-* False: use the input pdf. Defaults to false.
-* @li reshuff: An optional bool, specifying whether reshuff compression results on continuous memory. Default to false.
-* True: the result of multi-core compression is not reshuffled; 
-* False: the result of multi-core compression is reshuffled in memory. Default to false.
-*
-* @attention Constraints:
-* The sum of fixed tensor and var tensor size must be greater than
-* (size(input_tensor) + size(input_tensor) / 64 + 8448 * processCoreDim + 512).
-*
-* @par Outputs:
-* @li pdf: An int32 tensor specifying the exponential bit frequency distribution of the input tensor, 
-* valid when statistic is true.
-* @li mantissa: Mantissa output. The type must be the same as input_tensor.
-* @li fixed: Compress output part 1. The type must be the same as input_tensor.
-* @li var: Compress output part 2. The type must be the same as input_tensor.
-* 
-* @par Third-party framework compatibility
-* Compatible with the PyTorch operator HansEncode.
-*/
+ * @brief Losslessly compress the exponent bits of the input tensor.
+ *
+ * @par Inputs:
+ * Two inputs, including:
+ * @li input_tensor: A continuous tensor to be compressed. Number of elements must be a multiple of 64 and at least
+ * 32768. Must be one of the following types: bfloat16, float16, float32.
+ * @li pdf: A tensor of type int32, with shape(1, 256). Exponential bit frequency distribution of input tensor.
+ *
+ * @par Attributes:
+ * @li statistic: An optional bool, specifying whether to compute the statistic PDF.
+ * True: use the online statistical pdf;
+ * False: use the input pdf. Defaults to false.
+ * @li reshuff: An optional bool, specifying whether to reshuffle the per-core compression results in memory.
+ * True: compact the per-core results; false: preserve the unreshuffled per-core layout. Defaults to false.
+ * The decoder must use the same reshuff value as the encoder.
+ *
+ * @attention Constraints:
+ * The mantissa tensor must contain exactly (B - 1) * N bytes, where N is the input element count
+ * and B is the input element width in bytes. The fixed tensor must contain at least 512 bytes.
+ * On Atlas A2/A3, fixed bytes + var bytes must be at least U = N + N / 64 + 8448 * C + 512,
+ * where C = min(floor(N / 32768), available AIV cores). If reshuff is true, fixed bytes alone
+ * must be at least U. Ascend 950 uses separate per-core capacity rules; see
+ * math/hans_encode/tests/README.md (Ascend 950 output capacity).
+ *
+ * @par Outputs:
+ * @li pdf: An int32 tensor specifying the exponential bit frequency distribution of the input tensor,
+ * valid when statistic is true.
+ * @li mantissa: Mantissa output. The type must be the same as input_tensor.
+ * @li fixed: Compress output part 1. The type must be the same as input_tensor.
+ * @li var: Compress output part 2. The type must be the same as input_tensor.
+ *
+ * @par Third-party framework compatibility
+ * Compatible with the PyTorch operator HansEncode.
+ */
 REG_OP(HansEncode)
     .INPUT(input_tensor, TensorType({DT_BF16, DT_FLOAT16, DT_FLOAT}))
     .INPUT(pdf, TensorType({DT_INT32}))
@@ -60,7 +64,6 @@ REG_OP(HansEncode)
     .ATTR(reshuff, Bool, false)
     .OP_END_FACTORY_REG(HansEncode)
 
-}  // namespace ge
+} // namespace ge
 
-
-#endif  // OP_PROTO_HANS_ENCODE_PROTO_H_
+#endif // OP_PROTO_HANS_ENCODE_PROTO_H_

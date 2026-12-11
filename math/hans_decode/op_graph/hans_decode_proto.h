@@ -24,16 +24,17 @@ namespace ge {
  * Four inputs, including:
  * @li mantissa: Encode mantissa output. Must be one of the following types: bfloat16, float16, float32.
  * @li fixed: Compress output part 1. The type must be the same as mantissa.
- * @li var: Compress output part 1. The type must be the same as mantissa.
+ * @li var: Compression overflow beyond fixed. The type must be the same as mantissa.
  * @li pdf: A tensor of type int32, with shape(1, 256). Exponential bit frequency distribution of input tensor.
  *
  * @par Attributes:
- * @li reshuff: An optional bool, specifying whether reshuff results on continuous memory.
- * True: the result of multi-core compression is not reshuffled;
- * False: the result of multi-core compression is reshuffled in memory. Default to false.
+ * @li reshuff: An optional bool specifying the layout of the encoded stream. Must match the encoder.
+ * True: decode the compact reshuffled layout; false: decode the unreshuffled per-core layout. Defaults to false.
  *
  * @par Outputs:
- * output: A continuous tensor to be decompressed. The type must be the same as mantissa.
+ * output: The restored original tensor. Its type must be the same as mantissa and its element count
+ * must match the original encoding input. mantissa must contain exactly (B - 1) * N bytes, where
+ * B is the element width in bytes and N is the original encoding input element count.
  *
  * @par Third-party framework compatibility
  * Compatible with the PyTorch operator HansDecode.

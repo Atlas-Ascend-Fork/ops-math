@@ -35,10 +35,12 @@ extern "C" aclnnStatus aclnnHansEncodeGetWorkspaceSize(const aclTensor* inputTen
                   varOut != nullptr && workspaceSize != nullptr && executor != nullptr,
               ACLNN_ERR_PARAM_NULLPTR);
     const auto dtype = inputTensor->GetDataType();
-    CHECK_RET((dtype == DataType::DT_FLOAT || dtype == DataType::DT_FLOAT16 || dtype == DataType::DT_BF16) &&
-                  pdfRef->GetDataType() == DataType::DT_INT32 && mantissaOut->GetDataType() == dtype &&
-                  fixedOut->GetDataType() == dtype && varOut->GetDataType() == dtype,
-              ACLNN_ERR_PARAM_INVALID);
+    const std::initializer_list<DataType> supportList = {DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16};
+    OP_CHECK_DTYPE_NOT_SUPPORT(inputTensor, supportList, return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK_DTYPE_NOT_MATCH(pdfRef, DataType::DT_INT32, return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK_DTYPE_NOT_MATCH(mantissaOut, dtype, return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK_DTYPE_NOT_MATCH(fixedOut, dtype, return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK_DTYPE_NOT_MATCH(varOut, dtype, return ACLNN_ERR_PARAM_INVALID);
     for (const auto tensor : {inputTensor, static_cast<const aclTensor*>(pdfRef), mantissaOut, fixedOut, varOut}) {
         CHECK_RET(!IsPrivateFormat(tensor->GetStorageFormat()), ACLNN_ERR_PARAM_INVALID);
     }

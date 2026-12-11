@@ -37,12 +37,13 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 ## aclnnHansDecodeGetWorkspaceSize
 
 - **Parameters:**
--
-  - mantissa(aclTensor*, computation input): Indicates the mantissa part of the input tensor to be decompressed. It is a device-side aclTensor. The data type supports INT32. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported, and the [data format](../../../docs/en/context/data_format.md) supports ND.
+
+  - mantissa(aclTensor*, computation input): Indicates the mantissa part of the input tensor to be decompressed. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32 and must match the original tensor used for encoding. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported, and the [data format](../../../docs/en/context/data_format.md) supports ND.
+  - fixed(aclTensor*, computation input): Indicates the first-segment output of compression. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32 and must match mantissa. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
+  - var(aclTensor*, computation input): Indicates the part that exceeds the fixed space during compression. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32 and must match mantissa. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
   - pdf(aclTensor*, computation input): Indicates the probability density distribution of the bytes containing the exponent bits used during compression. It is a device-side aclTensor. The data type supports INT32. The required shape is (1, 256). [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported, and the [data format](../../../docs/en/context/data_format.md) supports ND.
-  - fixed(aclTensor*, computation input): Indicates the first-segment output of compression. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32. It must keep consistent with that of inputTensor. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
-  - var(aclTensor*, computation input): Indicates the part that exceeds the fixed space during compression. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32. It must keep consistent with that of inputTensor. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
-  - out(aclTensor*, computation output): Indicates the storage location of the exponents after decompression. It is a device-side aclTensor. The data type must keep consistent with that of inputTensor. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
+  - reshuff(bool, computation input): Indicates whether the encoded result was reshuffled in memory. true selects the compact reshuffled layout, and false selects the unreshuffled per-core layout. The value must match reshuff used during encoding.
+  - out(aclTensor*, computation output): Indicates the original tensor restored after decompression. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32 and must match mantissa. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
   - workspaceSize(uint64_t*, output parameter): Returns the size of the workspace to be allocated on the device.
   - executor(aclOpExecutor**, output parameter): Returns the op executor, which contains the computation process of the operator.
 
@@ -50,7 +51,9 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
-  The first-phase API performs input parameter validation and returns an error in the following scenarios:
+  The first-phase API performs parameter and tiling validation and returns an error in the following scenarios:
+
+  The mantissa length check in the table below compares its element count with $\lfloor(B - 1)R / B\rfloor$, where $R$ is the element count of out and $B$ is the element width of mantissa in bytes. The current implementation uses integer division, rounding down. Passing this check does not establish that the encoded stream and out match; callers must still satisfy the constraints below.
 
   <table style="table-layout: fixed; width: 1147px"><colgroup>
   <col style="width: 286px">
@@ -70,12 +73,14 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
       <td>pdf, mantissa, fixed, var, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
-      <td>Incorrect pdf length or mantissa length.</td>
+      <td>ACLNN_ERR_PARAM_INVALID</td>
+      <td>161002</td>
+      <td>The data types of pdf, mantissa, fixed, var, or out do not meet the parameter requirements, or any of these tensors uses a private storage format.</td>
     </tr>
     <tr>
-      <td>Unsupported data types of pdf, mantissa, fixed, var, and out.</td>
+      <td>ACLNN_ERR_INNER_TILING_ERROR</td>
+      <td>561002</td>
+      <td>pdf does not contain 256 elements, or mantissa fails the length check described above. On <term>Ascend 950PR&950DT products</term>, this code is also returned when fixed is smaller than 512 bytes.</td>
     </tr>
   </tbody>
   </table>
@@ -125,6 +130,9 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 
 ## Constraints
 
+- mantissa, fixed, var, and out must have the same data type as the original tensor used for encoding. pdf must have data type INT32.
+- out must have the same element count as the original tensor used for encoding. Let $N$ be that element count and $B$ the element width in bytes (2 for FLOAT16 and BFLOAT16, 4 for FLOAT32). mantissa must contain $(B - 1)N / B$ elements, corresponding to $(B - 1)N$ bytes.
+- mantissa, fixed, var, and pdf must come from the same encoding operation, and reshuff must match the value used for encoding. When reshuff is false, preserve the byte size (logical element count multiplied by $B$) and per-core layout of fixed used during encoding. Changing the shape of fixed alone does not rearrange the encoded stream.
 - Deterministic computation:
   - aclnnHansDecode defaults to a deterministic implementation.
 

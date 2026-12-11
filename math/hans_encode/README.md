@@ -36,14 +36,14 @@
     <tr>
       <td>input_tensor</td>
       <td>输入</td>
-      <td>表示输入的待压缩张量，数据元素大小仅支持64的倍数且大于等于32768。</td>
+      <td>表示输入的待压缩张量，元素个数仅支持64的倍数且大于等于32768。</td>
       <td>FLOAT16、BFLOAT16、FLOAT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>pdf</td>
-      <td>输出</td>
-      <td>表示inputTensor的指数位所在字节的概率密度分布，shape要求为(1, 256)。其中每一个元素的值表示其对应的索引，在input中出现的次数。</td>
+      <td>输入/输出</td>
+      <td>表示input_tensor的指数位所在字节的概率密度分布，shape要求为(1, 256)。statistic为false时使用传入的分布，为true时重新统计并写回。</td>
       <td>INT32</td>
       <td>ND</td>
     </tr>
@@ -76,9 +76,9 @@
       <td>-</td>
     </tr>
     <tr>
-      <td>reshuffle</td>
+      <td>reshuff</td>
       <td>可选属性</td>
-      <td><ul><li>表示是否对各核编码后的结果进行内存重整。</li><li>默认值为false。</li></ul></td>
+      <td><ul><li>true表示将各核编码结果重整为紧凑布局，false表示保留分核布局。</li><li>默认值为false，解码时必须使用相同的取值。</li></ul></td>
       <td>Bool</td>
       <td>-</td>
     </tr>
@@ -86,7 +86,8 @@
 
 ## 约束说明
 
-无
+- mantissa、fixed和var的数据类型须与input_tensor一致；pdf的数据类型为INT32。
+- mantissa的精确长度、fixed/var的容量要求以及产品差异见[输出容量](./docs/aclnnHansEncode.md#输出容量)。
 
 ## 调用说明
 

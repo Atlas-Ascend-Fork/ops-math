@@ -38,14 +38,14 @@ English | [简体中文](./README.md)
     <tr>
       <td>input_tensor</td>
       <td>Input</td>
-      <td>Indicates the input tensor to be compressed. The data element size supports only multiples of 64 and must be greater than or equal to 32768.</td>
+      <td>Indicates the input tensor to be compressed. The element count must be a multiple of 64 and greater than or equal to 32768.</td>
       <td>FLOAT16, BFLOAT16, FLOAT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>pdf</td>
-      <td>Output</td>
-      <td>Indicates the probability density distribution of the bytes containing the exponent bits of inputTensor. The shape is required to be (1, 256). The value of each element indicates the number of times its corresponding index appears in input.</td>
+      <td>Input/Output</td>
+      <td>Indicates the probability density distribution of the bytes containing the exponent bits of input_tensor. The shape must be (1, 256). When statistic is false, the supplied distribution is used; when true, it is recomputed and written back.</td>
       <td>INT32</td>
       <td>ND</td>
     </tr>
@@ -78,9 +78,9 @@ English | [简体中文](./README.md)
       <td>-</td>
     </tr>
     <tr>
-      <td>reshuffle</td>
+      <td>reshuff</td>
       <td>Optional attribute</td>
-      <td><ul><li>Indicates whether to perform memory reshuffling on the encoding results of all cores.</li><li>The default value is false.</li></ul></td>
+      <td><ul><li>true compacts the per-core encoding results, and false preserves the per-core layout.</li><li>The default value is false. Decoding must use the same value.</li></ul></td>
       <td>Bool</td>
       <td>-</td>
     </tr>
@@ -88,7 +88,8 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-None
+- mantissa, fixed, and var must have the same data type as input_tensor. pdf must have data type INT32.
+- For the exact mantissa length, fixed/var capacity requirements, and product differences, see [Output capacity](./docs/aclnnHansEncode_en.md#output-capacity).
 
 ## Invocation Description
 
