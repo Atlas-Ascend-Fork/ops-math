@@ -40,16 +40,22 @@ def _to_tensor(v):
 
 
 def _floor_divide(t1, t2):
-    """floor(x1 / x2)：bool 抬 float32（aclnn promote 规则）；fp16/bf16 抬 fp32
-    中间精度后回写（匹配 PrecisionReduceFlag）。"""
+    """floor(x1 / x2)：bool 抬为 other 的 dtype（表1 互推导规则）；fp16/bf16 抬 fp32
+    中间精度后回写（匹配 PrecisionReduceFlag）；浮点除法用 floor(a/b)，纯整数除法用 floor_divide。"""
     orig_dtype = t1.dtype
     if orig_dtype == torch.bool:
-        res = torch.floor_divide(t1.to(torch.float32), _to_tensor(t2).to(torch.float32))
-        return res.to(torch.bool)
+        other = _to_tensor(t2)
+        if other.dtype == torch.bool:
+            res = torch.floor(t1.to(torch.float32) / other.to(torch.float32))
+            return res.to(torch.bool)
+        return _floor_divide(t1.to(other.dtype), other)
     if orig_dtype in _FP_REDUCE:
-        res = torch.floor_divide(t1.to(torch.float32), _to_tensor(t2).to(torch.float32))
+        res = torch.floor(t1.to(torch.float32) / _to_tensor(t2).to(torch.float32))
         return res.to(orig_dtype)
-    return torch.floor_divide(t1, _to_tensor(t2))
+    other = _to_tensor(t2)
+    if torch.is_floating_point(t1) or torch.is_floating_point(other):
+        return torch.floor(t1 / other)
+    return torch.floor_divide(t1, other)
 
 
 def _cast_to_out(result, out):

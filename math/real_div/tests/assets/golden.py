@@ -199,10 +199,15 @@ class RealDivTestSpec:
 
         lhs = numpy.asarray(x1)
         rhs = numpy.asarray(x2)
+        # 整数输入仅在输出为整型时走精确截断除法（匹配 RealDiv_INT32/INT64）；
+        # 整型输入 + 浮点输出（RealDiv_INT32_FLOAT32）走 float 除法（内核先 cast 到 float 再除）。
+        _integer_output = {"int8", "int16", "int32", "int64", "uint8", "uint16"}
         if numpy.iscomplexobj(lhs) or numpy.iscomplexobj(rhs):
             res = lhs.astype(numpy.complex128) / rhs.astype(numpy.complex128)
-        elif numpy.issubdtype(lhs.dtype, numpy.integer) and numpy.issubdtype(
-            rhs.dtype, numpy.integer
+        elif (
+            numpy.issubdtype(lhs.dtype, numpy.integer)
+            and numpy.issubdtype(rhs.dtype, numpy.integer)
+            and out_dtype in _integer_output
         ):
             res = _integer_divide(lhs, rhs)
         else:

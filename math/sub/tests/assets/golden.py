@@ -103,6 +103,10 @@ def _alpha_to_tensor(alpha, promote):
         a = int(a)
     if promote.is_complex:
         a = complex(a)
+    if isinstance(a, float):
+        # 大数 float（如 float64 边界值）若按默认 float32 建张量会溢出为 ±inf，
+        # 先按 float64 建张量再转换，保持与 CANN Cast 语义一致。
+        return torch.tensor(a, dtype=torch.float64).to(promote)
     return torch.tensor(a).to(promote)
 
 
@@ -222,17 +226,18 @@ class SubTestSpec:
         if out_dtype == "complex32":
             x1_torch = numpy_to_torch_tensor(x1)
             x2_torch = numpy_to_torch_tensor(x2)
-            a = torch.complex(
-                x1_torch[..., 0].to(torch.float32),
-                x1_torch[..., 1].to(torch.float32),
-            )
-            b = torch.complex(
-                x2_torch[..., 0].to(torch.float32),
-                x2_torch[..., 1].to(torch.float32),
-            )
-            res = torch.sub(a, b)
+            a_real = x1_torch[..., 0].to(torch.float32)
+            a_imag = x1_torch[..., 1].to(torch.float32)
+            b_real = x2_torch[..., 0].to(torch.float32)
+            b_imag = x2_torch[..., 1].to(torch.float32)
+            # 逐分量相减（对齐 NPU 内核与 add golden 的 complex32 语义；
+            # 避免 torch 复数减法在 inf 参与时返回 nan）
             res_torch = torch.stack(
-                (res.real.to(torch.float16), res.imag.to(torch.float16)), dim=-1
+                (
+                    (a_real - b_real).to(torch.float16),
+                    (a_imag - b_imag).to(torch.float16),
+                ),
+                dim=-1,
             )
             return [torch_to_numpy_tensor(res_torch)]
 
