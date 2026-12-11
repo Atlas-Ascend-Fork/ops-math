@@ -3670,16 +3670,6 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
       <td>math</td>
-      <td><a href="../../math/prod_virial_se_a/README_en.md">prod_virial_se_a</a></td>
-      <td>√</td>
-      <td>√</td>
-      <td>×</td>
-      <td>√</td>
-      <td>AI Core</td>
-      <td>Computes the type-A virial tensor based on the SE atom embedding descriptor in the deep potential energy model.</td>
-  </tr>
-  <tr>
-      <td>math</td>
       <td><a href="../../math/prod_env_mat_a/README_en.md">prod_env_mat_a</a></td>
       <td>√</td>
       <td>√</td>
