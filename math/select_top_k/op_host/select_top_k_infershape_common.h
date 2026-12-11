@@ -1,5 +1,3 @@
-#ifndef SELECT_TOP_K_INFERSHAPE_COMMON_H_
-#define SELECT_TOP_K_INFERSHAPE_COMMON_H_
 /**
  * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
@@ -9,6 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#ifndef SELECT_TOP_K_INFERSHAPE_COMMON_H_
+#define SELECT_TOP_K_INFERSHAPE_COMMON_H_
 #include "register/op_impl_registry.h"
 #include "../op_kernel/select_top_k_config.h"
 
