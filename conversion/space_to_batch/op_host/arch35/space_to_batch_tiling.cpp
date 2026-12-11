@@ -158,6 +158,8 @@ ge::graphStatus SpaceToBatchTiling::ParamCheck()
             return ge::GRAPH_FAILED);
     }
 
+    // C >= 2^32 放行：kernel 的通道数/拷贝长度/偏移已改用 64 位计算（见 space_to_batch.h），
+    // 不再在 host 侧拦截；实际仅受 HBM 容量与执行时间约束。
     // block_size attribute
     auto attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
