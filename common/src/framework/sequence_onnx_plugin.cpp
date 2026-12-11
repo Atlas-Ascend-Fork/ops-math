@@ -8,21 +8,18 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 
 using namespace ge;
 namespace domi {
-static Status ParseParamsSequenceConstruct(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsSequenceConstruct(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-    int n = node->input_size();
+    int n = GetMathOnnxInputCount(op_src);
     op_dest.DynamicInputRegister("inputs", n);
     op_dest.SetAttr("original_type", "ai.onnx::11::SequenceConstruct");
-    op_dest.SetAttr("name", node->name());
+    op_dest.SetAttr("name", GetOpName(op_src));
     return SUCCESS;
 }
 
@@ -34,123 +31,91 @@ REGISTER_CUSTOM_OP("SequenceConstruct")
          ge::AscendString("ai.onnx::13::SequenceConstruct"), ge::AscendString("ai.onnx::14::SequenceConstruct"),
          ge::AscendString("ai.onnx::15::SequenceConstruct"), ge::AscendString("ai.onnx::16::SequenceConstruct"),
          ge::AscendString("ai.onnx::17::SequenceConstruct"), ge::AscendString("ai.onnx::18::SequenceConstruct")})
-    .ParseParamsFn(ParseParamsSequenceConstruct)
+    .ParseParamsByOperatorFn(ParseParamsSequenceConstruct)
     .ImplyType(ImplyType::AI_CPU);
 
-static Status ParseParamsSequenceInsert(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsSequenceInsert(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
     op_dest.SetAttr("original_type", "ai.onnx::11::SequenceInsert");
-    op_dest.SetAttr("name", node->name());
+    op_dest.SetAttr("name", GetOpName(op_src));
     return SUCCESS;
 }
 
 // register SequenceInsert op info to GE
 REGISTER_CUSTOM_OP("SequenceInsert")
     .FrameworkType(ONNX)
-    .OriginOpType(
-        {ge::AscendString("ai.onnx::11::SequenceInsert"), ge::AscendString("ai.onnx::12::SequenceInsert"),
-         ge::AscendString("ai.onnx::13::SequenceInsert"), ge::AscendString("ai.onnx::14::SequenceInsert"),
-         ge::AscendString("ai.onnx::15::SequenceInsert"), ge::AscendString("ai.onnx::16::SequenceInsert"),
-         ge::AscendString("ai.onnx::17::SequenceInsert"), ge::AscendString("ai.onnx::18::SequenceInsert")})
-    .ParseParamsFn(ParseParamsSequenceInsert)
+    .OriginOpType({ge::AscendString("ai.onnx::11::SequenceInsert"), ge::AscendString("ai.onnx::12::SequenceInsert"),
+                   ge::AscendString("ai.onnx::13::SequenceInsert"), ge::AscendString("ai.onnx::14::SequenceInsert"),
+                   ge::AscendString("ai.onnx::15::SequenceInsert"), ge::AscendString("ai.onnx::16::SequenceInsert"),
+                   ge::AscendString("ai.onnx::17::SequenceInsert"), ge::AscendString("ai.onnx::18::SequenceInsert")})
+    .ParseParamsByOperatorFn(ParseParamsSequenceInsert)
     .ImplyType(ImplyType::AI_CPU);
 
-static Status ParseParamsSequenceErase(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsSequenceErase(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
     op_dest.SetAttr("original_type", "ai.onnx::11::SequenceErase");
-    op_dest.SetAttr("name", node->name());
+    op_dest.SetAttr("name", GetOpName(op_src));
     return SUCCESS;
 }
 
 // register SequenceErase op info to GE
 REGISTER_CUSTOM_OP("SequenceErase")
     .FrameworkType(ONNX)
-    .OriginOpType(
-        {ge::AscendString("ai.onnx::11::SequenceErase"), ge::AscendString("ai.onnx::12::SequenceErase"),
-         ge::AscendString("ai.onnx::13::SequenceErase"), ge::AscendString("ai.onnx::14::SequenceErase"),
-         ge::AscendString("ai.onnx::15::SequenceErase"), ge::AscendString("ai.onnx::16::SequenceErase"),
-         ge::AscendString("ai.onnx::17::SequenceErase"), ge::AscendString("ai.onnx::18::SequenceErase")})
-    .ParseParamsFn(ParseParamsSequenceErase)
+    .OriginOpType({ge::AscendString("ai.onnx::11::SequenceErase"), ge::AscendString("ai.onnx::12::SequenceErase"),
+                   ge::AscendString("ai.onnx::13::SequenceErase"), ge::AscendString("ai.onnx::14::SequenceErase"),
+                   ge::AscendString("ai.onnx::15::SequenceErase"), ge::AscendString("ai.onnx::16::SequenceErase"),
+                   ge::AscendString("ai.onnx::17::SequenceErase"), ge::AscendString("ai.onnx::18::SequenceErase")})
+    .ParseParamsByOperatorFn(ParseParamsSequenceErase)
     .ImplyType(ImplyType::AI_CPU);
 
-static Status ParseParamsSequenceEmpty(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsSequenceEmpty(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE("SequenceEmpty", "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
     op_dest.SetAttr("original_type", "ai.onnx::11::SequenceEmpty");
 
-    op_dest.SetAttr("name", node->name());
+    op_dest.SetAttr("name", GetOpName(op_src));
     return SUCCESS;
 }
 
 REGISTER_CUSTOM_OP("SequenceEmpty")
     .FrameworkType(ONNX)
-    .OriginOpType(
-        {ge::AscendString("ai.onnx::11::SequenceEmpty"), ge::AscendString("ai.onnx::12::SequenceEmpty"),
-         ge::AscendString("ai.onnx::13::SequenceEmpty"), ge::AscendString("ai.onnx::14::SequenceEmpty"),
-         ge::AscendString("ai.onnx::15::SequenceEmpty"), ge::AscendString("ai.onnx::16::SequenceEmpty"),
-         ge::AscendString("ai.onnx::17::SequenceEmpty"), ge::AscendString("ai.onnx::18::SequenceEmpty")})
-    .ParseParamsFn(ParseParamsSequenceEmpty)
+    .OriginOpType({ge::AscendString("ai.onnx::11::SequenceEmpty"), ge::AscendString("ai.onnx::12::SequenceEmpty"),
+                   ge::AscendString("ai.onnx::13::SequenceEmpty"), ge::AscendString("ai.onnx::14::SequenceEmpty"),
+                   ge::AscendString("ai.onnx::15::SequenceEmpty"), ge::AscendString("ai.onnx::16::SequenceEmpty"),
+                   ge::AscendString("ai.onnx::17::SequenceEmpty"), ge::AscendString("ai.onnx::18::SequenceEmpty")})
+    .ParseParamsByOperatorFn(ParseParamsSequenceEmpty)
     .ImplyType(ImplyType::AI_CPU);
 
-static Status ParseParamsSequenceAt(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsSequenceAt(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
     op_dest.SetAttr("original_type", "ai.onnx::11::SequenceAt");
-    op_dest.SetAttr("name", node->name());
+    op_dest.SetAttr("name", GetOpName(op_src));
     return SUCCESS;
 }
 
 // register SequenceAt op info to GE
 REGISTER_CUSTOM_OP("SequenceAt")
     .FrameworkType(ONNX)
-    .OriginOpType(
-        {ge::AscendString("ai.onnx::11::SequenceAt"), ge::AscendString("ai.onnx::12::SequenceAt"),
-         ge::AscendString("ai.onnx::13::SequenceAt"), ge::AscendString("ai.onnx::14::SequenceAt"),
-         ge::AscendString("ai.onnx::15::SequenceAt"), ge::AscendString("ai.onnx::16::SequenceAt"),
-         ge::AscendString("ai.onnx::17::SequenceAt"), ge::AscendString("ai.onnx::18::SequenceAt")})
-    .ParseParamsFn(ParseParamsSequenceAt)
+    .OriginOpType({ge::AscendString("ai.onnx::11::SequenceAt"), ge::AscendString("ai.onnx::12::SequenceAt"),
+                   ge::AscendString("ai.onnx::13::SequenceAt"), ge::AscendString("ai.onnx::14::SequenceAt"),
+                   ge::AscendString("ai.onnx::15::SequenceAt"), ge::AscendString("ai.onnx::16::SequenceAt"),
+                   ge::AscendString("ai.onnx::17::SequenceAt"), ge::AscendString("ai.onnx::18::SequenceAt")})
+    .ParseParamsByOperatorFn(ParseParamsSequenceAt)
     .ImplyType(ImplyType::AI_CPU);
 
-static Status ParseParamsSequenceLength(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsSequenceLength(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        ge::AscendString op_name;
-        (void)op_dest.GetName(op_name);
-        OP_LOGE(op_name.GetString(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
     op_dest.SetAttr("original_type", "ai.onnx::11::SequenceLength");
-    op_dest.SetAttr("name", node->name());
+    op_dest.SetAttr("name", GetOpName(op_src));
     return SUCCESS;
 }
 
 // register SequenceLength op info to GE
 REGISTER_CUSTOM_OP("SequenceLength")
     .FrameworkType(ONNX)
-    .OriginOpType(
-        {ge::AscendString("ai.onnx::11::SequenceLength"), ge::AscendString("ai.onnx::12::SequenceLength"),
-         ge::AscendString("ai.onnx::13::SequenceLength"), ge::AscendString("ai.onnx::14::SequenceLength"),
-         ge::AscendString("ai.onnx::15::SequenceLength"), ge::AscendString("ai.onnx::16::SequenceLength"),
-         ge::AscendString("ai.onnx::17::SequenceLength"), ge::AscendString("ai.onnx::18::SequenceLength")})
-    .ParseParamsFn(ParseParamsSequenceLength)
+    .OriginOpType({ge::AscendString("ai.onnx::11::SequenceLength"), ge::AscendString("ai.onnx::12::SequenceLength"),
+                   ge::AscendString("ai.onnx::13::SequenceLength"), ge::AscendString("ai.onnx::14::SequenceLength"),
+                   ge::AscendString("ai.onnx::15::SequenceLength"), ge::AscendString("ai.onnx::16::SequenceLength"),
+                   ge::AscendString("ai.onnx::17::SequenceLength"), ge::AscendString("ai.onnx::18::SequenceLength")})
+    .ParseParamsByOperatorFn(ParseParamsSequenceLength)
     .ImplyType(ImplyType::AI_CPU);
 } // namespace domi

@@ -8,22 +8,39 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 
 namespace domi {
 
-static Status ParseParamsReshape(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsReshape(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    int32_t allow_zero = 0;
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "allowzero" && attr.type() == ge::onnx::AttributeProto::INT) {
-            allow_zero = attr.i();
+    try {
+        int32_t allow_zero = 0;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "allowzero" && attr.value("type", 0) == OnnxAttrType::INT) {
+                const int64_t val = attr.value("i", int64_t{0});
+                if (val < std::numeric_limits<int32_t>::min() || val > std::numeric_limits<int32_t>::max()) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "Reshape allowzero[%lld] exceeds INT32 range.",
+                            static_cast<long long>(val));
+                    return FAILED;
+                }
+                allow_zero = static_cast<int32_t>(val);
+            }
         }
+        op_dest.SetAttr("allowzero", allow_zero);
+        op_dest.SetAttr("_allowzero", allow_zero);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
+        return FAILED;
     }
-    op_dest.SetAttr("allowzero", allow_zero);
-    op_dest.SetAttr("_allowzero", allow_zero);
-    return SUCCESS;
 }
 
 // register Add op info to GE
@@ -35,6 +52,6 @@ REGISTER_CUSTOM_OP("Reshape")
                    ge::AscendString("ai.onnx::14::Reshape"), ge::AscendString("ai.onnx::15::Reshape"),
                    ge::AscendString("ai.onnx::16::Reshape"), ge::AscendString("ai.onnx::17::Reshape"),
                    ge::AscendString("ai.onnx::18::Reshape")})
-    .ParseParamsFn(ParseParamsReshape)
+    .ParseParamsByOperatorFn(ParseParamsReshape)
     .ImplyType(ImplyType::GELOCAL);
 } // namespace domi

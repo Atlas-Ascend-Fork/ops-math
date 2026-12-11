@@ -262,7 +262,18 @@ def parse_changed_files(filepath):
             if rule_type == "exp_ops":
                 exp_ops.add(m.group(1))
             elif rule_type == "ops":
-                normal_ops.add(m.group(1))
+                op_name = m.group(1)
+                if file_path.startswith(
+                    "common/tests/ut/framework/"
+                ) and not os.path.isfile(
+                    os.path.join(
+                        "common", "src", "framework", f"{op_name}_onnx_plugin.cpp"
+                    )
+                ):
+                    # 公共工具和跨插件契约测试没有同名算子，随 common 框架用例运行。
+                    normal_ops.add("common")
+                else:
+                    normal_ops.add(op_name)
 
     return {"exp_ops": exp_ops, "normal_ops": normal_ops}
 
@@ -288,6 +299,9 @@ def get_op_ut_types(op_name, files, is_experimental):
         ]
 
     for f in files:
+        if op_name == "common" and f.startswith("common/tests/ut/framework/"):
+            uts.add("ophost")
+            continue
         # 检查文件是否属于该算子
         matched = False
         for prefix in prefixes:

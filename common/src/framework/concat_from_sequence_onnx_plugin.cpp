@@ -8,39 +8,49 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 
 using namespace std;
 using namespace ge;
 using ge::Operator;
 
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
 
-static Status ParseParamConcatFromSequence(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamConcatFromSequence(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = reinterpret_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        // required
+        int64_t axis = 0;
+        bool has_axis = false;
+        // optional
+        int64_t new_axis = 0;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "axis" && attr.value("type", 0) == OnnxAttrType::INT) {
+                axis = attr.value("i", int64_t{0});
+                has_axis = true;
+            } else if (attr.value("name", std::string{}) == "new_axis" && attr.value("type", 0) == OnnxAttrType::INT) {
+                new_axis = attr.value("i", int64_t{0});
+            }
+        }
+        if (!has_axis) {
+            OP_LOGE(GetOpName(op_dest).c_str(), "ConcatFromSequence missing required attr axis.");
+            return FAILED;
+        }
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.SetAttr("axis", axis);
+        op_dest.SetAttr("new_axis", new_axis);
+        op_dest.SetAttr("original_type", "ai.onnx::11::ConcatFromSequence");
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    // required
-    int axis = 0;
-    // optional
-    int new_axis = 0;
-    for (auto attr : node->attribute()) {
-        if (attr.name() == "axis") {
-            axis = attr.i();
-        } else if (attr.name() == "new_axis") {
-            new_axis = attr.i();
-        }
-    }
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("axis", axis);
-    op_dest.SetAttr("new_axis", new_axis);
-    op_dest.SetAttr("original_type", "ai.onnx::11::ConcatFromSequence");
-    return SUCCESS;
 }
 
 REGISTER_CUSTOM_OP("ConcatFromSequence")
@@ -50,6 +60,6 @@ REGISTER_CUSTOM_OP("ConcatFromSequence")
          ge::AscendString("ai.onnx::13::ConcatFromSequence"), ge::AscendString("ai.onnx::14::ConcatFromSequence"),
          ge::AscendString("ai.onnx::15::ConcatFromSequence"), ge::AscendString("ai.onnx::16::ConcatFromSequence"),
          ge::AscendString("ai.onnx::17::ConcatFromSequence"), ge::AscendString("ai.onnx::18::ConcatFromSequence")})
-    .ParseParamsFn(ParseParamConcatFromSequence)
+    .ParseParamsByOperatorFn(ParseParamConcatFromSequence)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

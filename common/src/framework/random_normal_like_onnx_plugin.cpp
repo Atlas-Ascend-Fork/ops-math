@@ -8,7 +8,12 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "op_math_proto_extend.h"
 #include "math/mul/op_graph/mul_proto.h"
 #include "math/add/op_graph/add_proto.h"
@@ -18,43 +23,79 @@
 using namespace ge;
 namespace domi {
 static constexpr int KDtypeNotProvided = -1;
-static Status ParseParamsRandomNormalLike(const Message* op_src, ge::Operator& op_dest)
+namespace {
+bool ConvertInt64ToInt32(int64_t value, int& out)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Failed to dynamically cast op source to NodeProto.");
+    if (value < std::numeric_limits<int32_t>::min() || value > std::numeric_limits<int32_t>::max()) {
+        return false;
+    }
+    out = static_cast<int>(value);
+    return true;
+}
+
+bool ConvertFloatSeedToInt32(float value, int& out)
+{
+    if (!std::isfinite(value)) {
+        return false;
+    }
+    const double d = static_cast<double>(value);
+    if (d < static_cast<double>(std::numeric_limits<int32_t>::min()) ||
+        d > static_cast<double>(std::numeric_limits<int32_t>::max())) {
+        return false;
+    }
+    out = static_cast<int>(d);
+    return true;
+}
+} // namespace
+
+static Status ParseParamsRandomNormalLike(const ge::Operator& op_src, ge::Operator& op_dest)
+{
+    try {
+        op_dest.DynamicInputRegister("x", 1);
+        op_dest.DynamicOutputRegister("y", 1);
+        op_dest.SetAttr("original_type", "ai.onnx::11::RandomNormalLike");
+
+        int dtype = KDtypeNotProvided;
+        float mean = 0.0f;
+        float scale = 1.0f;
+        int seed = 0;
+        bool has_dtype_attr = false;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "dtype") {
+                const int64_t dtype_val = attr.value("i", int64_t{0});
+                if (!ConvertInt64ToInt32(dtype_val, dtype)) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "RandomNormalLike dtype[%lld] exceeds INT32 range.",
+                            static_cast<long long>(dtype_val));
+                    return FAILED;
+                }
+                has_dtype_attr = true;
+            } else if (attr.value("name", std::string{}) == "mean") {
+                mean = GetMathOnnxFloat(attr);
+            } else if (attr.value("name", std::string{}) == "scale") {
+                scale = GetMathOnnxFloat(attr);
+            } else if (attr.value("name", std::string{}) == "seed") {
+                const float seed_val = GetMathOnnxFloat(attr);
+                if (!ConvertFloatSeedToInt32(seed_val, seed)) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "RandomNormalLike seed exceeds INT32 range or is not finite.");
+                    return FAILED;
+                }
+            }
+        }
+
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.SetAttr("mean", mean);
+        op_dest.SetAttr("scale", scale);
+        op_dest.SetAttr("seed", seed);
+        op_dest.SetAttr("dtype", dtype);
+        op_dest.SetAttr("has_dtype_attr", has_dtype_attr);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    op_dest.DynamicInputRegister("x", 1);
-    op_dest.DynamicOutputRegister("y", 1);
-    op_dest.SetAttr("original_type", "ai.onnx::11::RandomNormalLike");
-
-    int dtype = KDtypeNotProvided;
-    float mean = 0.0f;
-    float scale = 1.0f;
-    int seed = 0;
-    bool has_dtype_attr = false;
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "dtype") {
-            dtype = attr.i();
-            has_dtype_attr = true;
-        } else if (attr.name() == "mean") {
-            mean = attr.f();
-        } else if (attr.name() == "scale") {
-            scale = attr.f();
-        } else if (attr.name() == "seed") {
-            seed = (int)attr.f();
-        }
-    }
-
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("mean", mean);
-    op_dest.SetAttr("scale", scale);
-    op_dest.SetAttr("seed", seed);
-    op_dest.SetAttr("dtype", dtype);
-    op_dest.SetAttr("has_dtype_attr", has_dtype_attr);
-    return SUCCESS;
 }
 
 static ge::DataType ResolveOutputDtype(const ge::Operator& op)
@@ -135,7 +176,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::14::RandomNormalLike"), ge::AscendString("ai.onnx::15::RandomNormalLike"),
                    ge::AscendString("ai.onnx::16::RandomNormalLike"), ge::AscendString("ai.onnx::17::RandomNormalLike"),
                    ge::AscendString("ai.onnx::18::RandomNormalLike")})
-    .ParseParamsFn(ParseParamsRandomNormalLike)
+    .ParseParamsByOperatorFn(ParseParamsRandomNormalLike)
     .ParseOpToGraphFn(ParseOpToGraphRandomNormalLike)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

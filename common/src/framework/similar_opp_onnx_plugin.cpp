@@ -8,26 +8,20 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 
 namespace domi {
-#define REGISTER_PARSE_PARAMS_OP(ATC_OPP)                                                   \
-    static Status ParseParams##ATC_OPP(const Message* op_src, ge::Operator& op_dst)         \
-    {                                                                                       \
-        const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src); \
-        if (node == nullptr) {                                                              \
-            OP_LOGE(#ATC_OPP, "Dynamic cast op_src to NodeProto failed.");                  \
-            return FAILED;                                                                  \
-        }                                                                                   \
-        return SUCCESS;                                                                     \
-    }
+#define REGISTER_PARSE_PARAMS_OP(ATC_OPP) \
+    static Status ParseParams##ATC_OPP(const ge::Operator&, ge::Operator&) { return SUCCESS; }
 
 #define REGISTER_CUSTOM_ONNX_OP(ONNX_OPP, ATC_OPP, FUN) \
     REGISTER_PARSE_PARAMS_OP(FUN)                       \
     REGISTER_CUSTOM_OP(#ATC_OPP)                        \
         .FrameworkType(ONNX)                            \
         .OriginOpType(#ONNX_OPP)                        \
-        .ParseParamsFn(ParseParams##FUN)                \
+        .ParseParamsByOperatorFn(ParseParams##FUN)      \
         .ImplyType(ImplyType::TVM)
 
 // clang-format off

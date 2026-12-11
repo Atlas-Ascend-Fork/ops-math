@@ -8,43 +8,46 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
-static Status ParseParamsEinsum(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsEinsum(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = dynamic_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-    std::string equation_value;
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "equation" && attr.type() == ge::onnx::AttributeProto::STRING) {
-            equation_value = attr.s();
+    try {
+        std::string equation_value;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "equation" && attr.value("type", 0) == OnnxAttrType::STRING) {
+                equation_value = attr.value("s", std::string{});
+            }
         }
-    }
-    if (equation_value.empty()) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Attr of equation must be not null.");
+        if (equation_value.empty()) {
+            OP_LOGE(GetOpName(op_dest).c_str(), "Attr of equation must be not null.");
+            return FAILED;
+        }
+        int input_size = GetMathOnnxInputCount(op_src);
+        op_dest.DynamicInputRegister("x", input_size);
+        op_dest.SetAttr("equation", equation_value);
+        op_dest.SetAttr("N", input_size);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-    int input_size = node->input_size();
-    op_dest.DynamicInputRegister("x", input_size);
-    op_dest.SetAttr("equation", equation_value);
-    op_dest.SetAttr("N", input_size);
-    return SUCCESS;
 }
 // register Einsum op info to GE
 REGISTER_CUSTOM_OP("Einsum")
     .FrameworkType(ONNX)
-    .OriginOpType(
-        {ge::AscendString("ai.onnx::8::Einsum"), ge::AscendString("ai.onnx::9::Einsum"),
-         ge::AscendString("ai.onnx::10::Einsum"), ge::AscendString("ai.onnx::11::Einsum"),
-         ge::AscendString("ai.onnx::12::Einsum"), ge::AscendString("ai.onnx::13::Einsum"),
-         ge::AscendString("ai.onnx::14::Einsum"), ge::AscendString("ai.onnx::15::Einsum"),
-         ge::AscendString("ai.onnx::16::Einsum"), ge::AscendString("ai.onnx::17::Einsum"),
-         ge::AscendString("ai.onnx::18::Einsum")})
-    .ParseParamsFn(ParseParamsEinsum)
+    .OriginOpType({ge::AscendString("ai.onnx::8::Einsum"), ge::AscendString("ai.onnx::9::Einsum"),
+                   ge::AscendString("ai.onnx::10::Einsum"), ge::AscendString("ai.onnx::11::Einsum"),
+                   ge::AscendString("ai.onnx::12::Einsum"), ge::AscendString("ai.onnx::13::Einsum"),
+                   ge::AscendString("ai.onnx::14::Einsum"), ge::AscendString("ai.onnx::15::Einsum"),
+                   ge::AscendString("ai.onnx::16::Einsum"), ge::AscendString("ai.onnx::17::Einsum"),
+                   ge::AscendString("ai.onnx::18::Einsum")})
+    .ParseParamsByOperatorFn(ParseParamsEinsum)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

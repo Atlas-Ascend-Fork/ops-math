@@ -8,7 +8,11 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <algorithm>
+#include <limits>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "op_math_proto_extend.h"
 #include "conversion/squeeze/op_graph/squeeze_proto.h"
 #include "math/cast/op_graph/cast_proto.h"
@@ -21,36 +25,49 @@ using namespace std;
 using namespace ge;
 using ge::Operator;
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
 using OpDesc = std::shared_ptr<ge::OpDesc>;
 
-static Status ParseParamsEyeLike(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsEyeLike(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = reinterpret_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        ge::AscendString op_name;
-        (void)op_dest.GetName(op_name);
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        bool has_dtype = false;
+        int dtype = 0;
+        int k = 0;
+        for (auto attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "dtype") {
+                const int64_t value = attr.value("i", int64_t{0});
+                if (value < std::numeric_limits<int32_t>::min() || value > std::numeric_limits<int32_t>::max()) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "EyeLike dtype exceeds the INT32 range.");
+                    return FAILED;
+                }
+                dtype = static_cast<int32_t>(value);
+                has_dtype = true;
+            } else if (attr.value("name", std::string{}) == "k") {
+                const int64_t k_value = attr.value("i", int64_t{0});
+                if (k_value < std::numeric_limits<int32_t>::min() || k_value > std::numeric_limits<int32_t>::max()) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "EyeLike k exceeds the INT32 range.");
+                    return FAILED;
+                }
+                k = static_cast<int32_t>(k_value);
+            }
+        }
+
+        op_dest.SetAttr("name", GetOpName(op_src));
+        if (has_dtype) {
+            op_dest.SetAttr("dtype", dtype);
+        }
+        op_dest.SetAttr("k", k);
+        op_dest.SetAttr("original_type", "ai.onnx::11::EyeLike");
+        op_dest.DynamicInputRegister("x", 1);
+        op_dest.DynamicOutputRegister("y", 1);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    int dtype = 1;
-    int k = 0;
-    for (auto attr : node->attribute()) {
-        if (attr.name() == "dtype") {
-            dtype = attr.i();
-        } else if (attr.name() == "k") {
-            k = attr.i();
-        }
-    }
-
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("dtype", dtype);
-    op_dest.SetAttr("k", k);
-    op_dest.SetAttr("original_type", "ai.onnx::11::EyeLike");
-    op_dest.DynamicInputRegister("x", 1);
-    op_dest.DynamicOutputRegister("y", 1);
-    return SUCCESS;
 }
 
 static Status ParseOpToGraphEyeLike(const ge::Operator& op, Graph& graph)
@@ -63,11 +80,14 @@ static Status ParseOpToGraphEyeLike(const ge::Operator& op, Graph& graph)
         return FAILED;
     }
 
-    int dtype = 1;
-    op.GetAttr("dtype", dtype);
-    auto om_type = GetOmDtypeFromOnnxDtype(dtype);
-    if (om_type == ge::DT_UNDEFINED) {
-        OP_LOGE(GetOpName(op).c_str(), "cur attr dype[%d] not support", dtype);
+    int dtype = 0;
+    const auto om_type = op.GetAttr("dtype", dtype) == SUCCESS ? GetOmDtypeFromOnnxDtype(dtype) :
+                                                                 op.GetInputDesc(0).GetDataType();
+    // Cast 仅接收数值和布尔类型；缺省类型必须能从输入描述符确定。
+    if (om_type == ge::DT_UNDEFINED || om_type == ge::DT_STRING ||
+        std::none_of(onnx2om_dtype_map.begin(), onnx2om_dtype_map.end(),
+                     [om_type](const auto& entry) { return entry.second == om_type; })) {
+        OP_LOGE(GetOpName(op).c_str(), "Unsupported EyeLike output data type: %d.", static_cast<int>(om_type));
         return FAILED;
     }
 
@@ -76,7 +96,7 @@ static Status ParseOpToGraphEyeLike(const ge::Operator& op, Graph& graph)
     ge::Tensor scalar_k = CreateScalar(k, ge::DT_INT32);
 
     int32_t pad = 0;
-    ge::Tensor scalar_pad = CreateScalar(pad, om_type);
+    ge::Tensor scalar_pad = CreateScalar(pad, ge::DT_INT32);
 
     int32_t fill = 1;
     ge::Tensor scalar_fill = CreateScalar(fill, ge::DT_INT32);
@@ -104,17 +124,24 @@ static Status ParseOpToGraphEyeLike(const ge::Operator& op, Graph& graph)
     auto squeeze_op1 = op::Squeeze((ori_name + "_squeeze1").c_str()).set_input_x(split_op, 1).set_attr_axis(0);
 
     auto const_op1 = op::Const((ori_name + "_const1").c_str()).set_attr_value(scalar_pad);
+    // CreateScalar 按宿主值宽度写入；先构造 INT32 零，再转换为与对角线相同的类型。
+    auto pad_cast = op::Cast((ori_name + "_pad_cast").c_str()).set_input_x(const_op1).set_attr_dst_type(om_type);
     auto maxtrix_op = op::MatrixDiagV2((ori_name + "_matrix_diagv2").c_str())
                           .set_input_diagonal(cast_op)
                           .set_input_k(const_op)
                           .set_input_num_rows(squeeze_op)
                           .set_input_num_cols(squeeze_op1)
-                          .set_input_padding_value(const_op1);
+                          .set_input_padding_value(pad_cast);
 
     auto input_desc1 = maxtrix_op.GetInputDesc(2);
     std::vector<int64_t> dims;
     input_desc1.SetShape(ge::Shape(dims));
     maxtrix_op.UpdateInputDesc("num_rows", input_desc1);
+    auto output_desc = maxtrix_op.GetOutputDesc(0);
+    output_desc.SetDataType(om_type);
+    if (maxtrix_op.UpdateOutputDesc("output", output_desc) != ge::GRAPH_SUCCESS) {
+        return FAILED;
+    }
     std::vector<ge::Operator> inputs = {data0};
     std::vector<std::pair<ge::Operator, std::vector<size_t>>> output_indexs;
     output_indexs.emplace_back(maxtrix_op, std::vector<size_t>{0});
@@ -130,7 +157,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::14::EyeLike"), ge::AscendString("ai.onnx::15::EyeLike"),
                    ge::AscendString("ai.onnx::16::EyeLike"), ge::AscendString("ai.onnx::17::EyeLike"),
                    ge::AscendString("ai.onnx::18::EyeLike")})
-    .ParseParamsFn(ParseParamsEyeLike)
+    .ParseParamsByOperatorFn(ParseParamsEyeLike)
     .ParseOpToGraphFn(ParseOpToGraphEyeLike)
     .ImplyType(ImplyType::TVM);
 } // namespace domi
