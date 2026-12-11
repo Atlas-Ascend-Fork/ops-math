@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -34,7 +28,7 @@ using namespace AscendC;
 template <typename T>
 class DynamicStitchScatterSimd {
 public:
-    __aicore__ inline DynamicStitchScatterSimd(TPipe *pipe, const DynamicStitchTilingData *tiling)
+    __aicore__ inline DynamicStitchScatterSimd(TPipe* pipe, const DynamicStitchTilingData* tiling)
         : pipe_(pipe), tilingData_(tiling){};
     __aicore__ inline void Init(GM_ADDR indices, GM_ADDR x, GM_ADDR y, GM_ADDR workspace);
     __aicore__ inline void Process();
@@ -42,10 +36,10 @@ public:
 private:
     __aicore__ inline void CopyInIndices(int64_t startIndex, int64_t count);
     __aicore__ inline void Scatter(GlobalTensor<T> inputDataGm, int64_t startOffset, int count);
-    
+
 private:
-    const DynamicStitchTilingData *tilingData_;
-    TPipe *pipe_;
+    const DynamicStitchTilingData* tilingData_;
+    TPipe* pipe_;
 
     TQueBind<TPosition::VECIN, TPosition::VECOUT, 1> indicesInQue_;
     TQueBind<TPosition::VECIN, TPosition::VECOUT, 1> dataOutQue_;
@@ -65,8 +59,7 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void DynamicStitchScatterSimd<T>::Init(
-    GM_ADDR indices, GM_ADDR x, GM_ADDR y, GM_ADDR workspace)
+__aicore__ inline void DynamicStitchScatterSimd<T>::Init(GM_ADDR indices, GM_ADDR x, GM_ADDR y, GM_ADDR workspace)
 {
     blockIdx_ = GetBlockIdx();
     startTensorIndex_ = tilingData_->tensorStartList[blockIdx_];
@@ -77,13 +70,11 @@ __aicore__ inline void DynamicStitchScatterSimd<T>::Init(
     maxIndicesNumInUb_ = tilingData_->indicesBufferSize / sizeof(int32_t);
 
     dateTensorsPtr_ = x;
-    wsGm_.SetGlobalBuffer((__gm__ int32_t *)workspace);
-    yGm_.SetGlobalBuffer((__gm__ T *)y);
+    wsGm_.SetGlobalBuffer((__gm__ int32_t*)workspace);
+    yGm_.SetGlobalBuffer((__gm__ T*)y);
 
     pipe_->InitBuffer(indicesInQue_, 1, tilingData_->indicesBufferSize);
-    pipe_->InitBuffer(
-        dataOutQue_, 1,
-        AlignUp(tilingData_->ubFactor * sizeof(T), Ops::Base::GetUbBlockSize()));
+    pipe_->InitBuffer(dataOutQue_, 1, AlignUp(tilingData_->ubFactor * sizeof(T), Ops::Base::GetUbBlockSize()));
 }
 
 template <typename T>
@@ -117,9 +108,8 @@ __aicore__ inline void DynamicStitchScatterSimd<T>::Scatter(GlobalTensor<T> inpu
                 dataCopyParams.blockLen = tilingData_->ubTailFactor * sizeof(T);
             }
             DataCopyPad(data,
-                inputDataGm[(startOffset + i) * tilingData_->sliceSize + sliceLoop * tilingData_->ubFactor],
-                dataCopyParams,
-                dataCopyPadParams);
+                        inputDataGm[(startOffset + i) * tilingData_->sliceSize + sliceLoop * tilingData_->ubFactor],
+                        dataCopyParams, dataCopyPadParams);
             dataOutQue_.EnQue<T>(data);
             data = dataOutQue_.DeQue<T>();
             DataCopyPad(yGm_[index * tilingData_->sliceSize + sliceLoop * tilingData_->ubFactor], data, dataCopyParams);
@@ -137,8 +127,8 @@ __aicore__ inline void DynamicStitchScatterSimd<T>::Process()
             int64_t tensorIndex = startTensorIndex_ + i;
             int64_t indicesIndexStart = 0;
             int64_t startOffset = 0;
-            int64_t endOffset =
-                tilingData_->tensorCumsumList[tensorIndex + 1] - tilingData_->tensorCumsumList[tensorIndex];
+            int64_t endOffset = tilingData_->tensorCumsumList[tensorIndex + 1] -
+                                tilingData_->tensorCumsumList[tensorIndex];
             int64_t count = 0;
             if (i == 0) {
                 startOffset = startOffset_;
@@ -170,5 +160,5 @@ __aicore__ inline void DynamicStitchScatterSimd<T>::Process()
     }
 }
 
-}  // namespace DynamicStitch
-#endif  // __DYNAMIC_STITCH_SCATTER_SIMD_H__
+} // namespace DynamicStitch
+#endif // __DYNAMIC_STITCH_SCATTER_SIMD_H__

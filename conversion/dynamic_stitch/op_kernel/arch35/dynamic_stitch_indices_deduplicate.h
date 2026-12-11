@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -36,18 +30,18 @@ using namespace AscendC;
 template <typename T>
 class DynamicStitchIndicesDeDuplicate {
 public:
-    __aicore__ inline DynamicStitchIndicesDeDuplicate(TPipe *pipe, const DynamicStitchTilingData *tiling)
+    __aicore__ inline DynamicStitchIndicesDeDuplicate(TPipe* pipe, const DynamicStitchTilingData* tiling)
         : pipe_(pipe), tilingData_(tiling){};
     __aicore__ inline void Init(GM_ADDR indices, GM_ADDR workspace);
     __aicore__ inline void Process();
 
 private:
-    TPipe *pipe_;
-    const DynamicStitchTilingData *tilingData_;
+    TPipe* pipe_;
+    const DynamicStitchTilingData* tilingData_;
     TBuf<TPosition::VECCALC> assistBuffer_;
 
-    __gm__ int32_t *deDuplicateIndices_ = nullptr;
-    __gm__ int32_t *writeBackIndices_ = nullptr;
+    __gm__ int32_t* deDuplicateIndices_ = nullptr;
+    __gm__ int32_t* writeBackIndices_ = nullptr;
 
     GlobalTensor<int32_t> wsGm_;
 
@@ -86,22 +80,20 @@ __aicore__ inline void DynamicStitchIndicesDeDuplicate<T>::Init(GM_ADDR indices,
         curWriteBackBlockSize_ = tilingData_->writeBackBlockSize;
     }
 
-    writeBackIndices_ = (__gm__ int32_t *)workspace;
-    deDuplicateIndices_ = (__gm__ int32_t *)workspace + tilingData_->totalTensorSum;
+    writeBackIndices_ = (__gm__ int32_t*)workspace;
+    deDuplicateIndices_ = (__gm__ int32_t*)workspace + tilingData_->totalTensorSum;
 
-    wsGm_.SetGlobalBuffer((__gm__ int32_t *)workspace + blockIdx_ * tilingData_->clrBlockWsSize);
-    pipe_->InitBuffer(assistBuffer_,
-        AlignUp((MAX_LIST_TENSOR_CNT + 1) * sizeof(int64_t), Ops::Base::GetUbBlockSize()));
+    wsGm_.SetGlobalBuffer((__gm__ int32_t*)workspace + blockIdx_ * tilingData_->clrBlockWsSize);
+    pipe_->InitBuffer(assistBuffer_, AlignUp((MAX_LIST_TENSOR_CNT + 1) * sizeof(int64_t), Ops::Base::GetUbBlockSize()));
 }
 
-__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void DeduplicateIndices(GM_ADDR inTensorsPtr,
-    __gm__ int32_t *deDuplicateIndices, int64_t startTensorIndex, int64_t endTensorIndex, int64_t startOffset,
-    int64_t endOffset, __ubuf__ int64_t *tensorCumsumList)
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void DeduplicateIndices(
+    GM_ADDR inTensorsPtr, __gm__ int32_t* deDuplicateIndices, int64_t startTensorIndex, int64_t endTensorIndex,
+    int64_t startOffset, int64_t endOffset, __ubuf__ int64_t* tensorCumsumList)
 {
-    for (int tensorIndex = startTensorIndex + static_cast<int32_t>(threadIdx.x);
-         tensorIndex <= endTensorIndex;
+    for (int tensorIndex = startTensorIndex + static_cast<int32_t>(threadIdx.x); tensorIndex <= endTensorIndex;
          tensorIndex += static_cast<int32_t>(blockDim.x)) {
-        __gm__ int32_t *inputTensor = GetTensorSimtAddr<int32_t>(tensorIndex, inTensorsPtr);
+        __gm__ int32_t* inputTensor = GetTensorSimtAddr<int32_t>(tensorIndex, inTensorsPtr);
         int64_t startIndex = 0;
         int64_t endIndex = tensorCumsumList[tensorIndex + 1] - tensorCumsumList[tensorIndex] - 1;
         if (tensorIndex == startTensorIndex) {
@@ -120,11 +112,11 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void DeduplicateIndices(G
     }
 }
 
-__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void WriteBackIndices(
-    __gm__ volatile int32_t *src, __gm__ int32_t *dst, int64_t startIndex, int64_t count, int64_t totalTensorSum)
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void WriteBackIndices(__gm__ volatile int32_t* src,
+                                                                             __gm__ int32_t* dst, int64_t startIndex,
+                                                                             int64_t count, int64_t totalTensorSum)
 {
-    for (int index = static_cast<int32_t>(threadIdx.x); index < count;
-         index += static_cast<int32_t>(blockDim.x)) {
+    for (int index = static_cast<int32_t>(threadIdx.x); index < count; index += static_cast<int32_t>(blockDim.x)) {
         int32_t dstValue = index + startIndex;
         int32_t dstIndex = src[dstValue];
         if (dstIndex >= 0 && dstIndex < totalTensorSum) {
@@ -149,27 +141,19 @@ __aicore__ inline void DynamicStitchIndicesDeDuplicate<T>::Process()
         event_t eventIdSToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_V));
         SetFlag<HardEvent::S_V>(eventIdSToV);
         WaitFlag<HardEvent::S_V>(eventIdSToV);
-        asc_vf_call<DeduplicateIndices>(dim3{curTensorNum_, THREAD_NUM / curTensorNum_, 1},
-            inTensorsPtr_,
-            deDuplicateIndices_,
-            startTensorIndex_,
-            endTensorIndex_,
-            startOffset_,
-            endOffset_,
-            (__ubuf__ int64_t *)tensorCumsumListLocalTensor.GetPhyAddr());
+        asc_vf_call<DeduplicateIndices>(dim3{curTensorNum_, THREAD_NUM / curTensorNum_, 1}, inTensorsPtr_,
+                                        deDuplicateIndices_, startTensorIndex_, endTensorIndex_, startOffset_,
+                                        endOffset_, (__ubuf__ int64_t*)tensorCumsumListLocalTensor.GetPhyAddr());
     }
     SyncAll();
 
     if (blockIdx_ < tilingData_->writeBackBlockNum) {
-        asc_vf_call<WriteBackIndices>(dim3{THREAD_NUM, 1, 1},
-            deDuplicateIndices_,
-            writeBackIndices_,
-            blockIdx_ * tilingData_->writeBackBlockSize,
-            curWriteBackBlockSize_,
-            tilingData_->totalTensorSum);
+        asc_vf_call<WriteBackIndices>(dim3{THREAD_NUM, 1, 1}, deDuplicateIndices_, writeBackIndices_,
+                                      blockIdx_ * tilingData_->writeBackBlockSize, curWriteBackBlockSize_,
+                                      tilingData_->totalTensorSum);
     }
     SyncAll();
 }
 
-}  // namespace DynamicStitch
-#endif  // __DYNAMIC_STITCH_INDICES_DEDUPLICATE_H__
+} // namespace DynamicStitch
+#endif // __DYNAMIC_STITCH_INDICES_DEDUPLICATE_H__
