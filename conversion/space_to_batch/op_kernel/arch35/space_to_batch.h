@@ -48,9 +48,15 @@ public:
         layout_.axes[STB_AXIS_H].outStride = tilingData_->outShape[STB_AXIS_W] * layout_.axes[STB_AXIS_W].outStride;
         layout_.axes[STB_AXIS_N].outStride = tilingData_->outShape[STB_AXIS_H] * layout_.axes[STB_AXIS_H].outStride;
 
-        channelAligned_ = CeilAlign(static_cast<uint32_t>(tilingData_->inShape[STB_AXIS_C]),
-                                    static_cast<uint32_t>(ELEMS_PER_UB_BLOCK));
-        channelAlignedBytes_ = channelAligned_ * sizeof(T);
+        if (tilingData_->ubAxis != STB_AXIS_C) {
+            channelAligned_ = static_cast<uint32_t>(
+                CeilAlign(tilingData_->inShape[STB_AXIS_C], static_cast<int64_t>(ELEMS_PER_UB_BLOCK)));
+            channelAlignedBytes_ = channelAligned_ * static_cast<uint32_t>(sizeof(T));
+        } else {
+            // C 轴切分时按 ubFactor 分块拷贝，channelAligned_* 不参与寻址
+            channelAligned_ = 0;
+            channelAlignedBytes_ = 0;
+        }
 
         pipe_->InitBuffer(ubBuffer_, tilingData_->bufferSize * BUFFER_NUM);
     }
@@ -232,18 +238,21 @@ private:
             nOut * layout_.axes[STB_AXIS_N].outStride + hOut * layout_.axes[STB_AXIS_H].outStride +
             wStart * layout_.axes[STB_AXIS_W].outStride + cStart * layout_.axes[STB_AXIS_C].outStride);
 
-        uint32_t channelCount = static_cast<uint32_t>(tilingData_->inShape[STB_AXIS_C]);
-        uint32_t channelBytes = channelCount * sizeof(T);
+        int64_t channelCount = tilingData_->inShape[STB_AXIS_C];
+        int64_t channelBytes = channelCount * static_cast<int64_t>(sizeof(T));
 
         if constexpr (UbAxis == STB_AXIS_C) {
-            uint32_t copyCount = tilingData_->ubFactor;
-            int64_t channelRemain = static_cast<int64_t>(channelCount) - cStart;
-            if (channelRemain < static_cast<int64_t>(copyCount)) {
-                copyCount = static_cast<uint32_t>(channelRemain);
+            int64_t copyCount = static_cast<int64_t>(tilingData_->ubFactor);
+            int64_t channelRemain = channelCount - cStart;
+            if (channelRemain <= 0) {
+                return; // 防御：cStart 不应越过通道数
+            }
+            if (channelRemain < copyCount) {
+                copyCount = channelRemain;
             }
             DataCopyExtParams copyParams;
             copyParams.blockCount = 1;
-            copyParams.blockLen = copyCount * sizeof(T);
+            copyParams.blockLen = static_cast<uint32_t>(copyCount * sizeof(T));
             copyParams.srcStride = 0;
             copyParams.dstStride = 0;
             DataCopyPad(outputGm_[outputOff], ubLocal[ubOff], copyParams);
@@ -254,9 +263,9 @@ private:
                 actualCount = static_cast<uint32_t>(remaining);
             }
             DataCopyExtParams copyParams;
-            copyParams.blockLen = channelBytes;
+            copyParams.blockLen = static_cast<uint32_t>(channelBytes);
             copyParams.blockCount = static_cast<uint16_t>(actualCount);
-            copyParams.srcStride = (channelAlignedBytes_ - channelBytes) / UB_BLOCK_BYTES;
+            copyParams.srcStride = static_cast<uint32_t>((channelAlignedBytes_ - channelBytes) / UB_BLOCK_BYTES);
             copyParams.dstStride = 0;
             DataCopyPad(outputGm_[outputOff], ubLocal[ubOff], copyParams);
         } else if constexpr (UbAxis == STB_AXIS_H) {
@@ -267,9 +276,9 @@ private:
             }
             uint32_t widthOutCount = static_cast<uint32_t>(tilingData_->outShape[STB_AXIS_W]);
             DataCopyExtParams copyParams;
-            copyParams.blockLen = channelBytes;
+            copyParams.blockLen = static_cast<uint32_t>(channelBytes);
             copyParams.blockCount = static_cast<uint16_t>(hCount * widthOutCount);
-            copyParams.srcStride = (channelAlignedBytes_ - channelBytes) / UB_BLOCK_BYTES;
+            copyParams.srcStride = static_cast<uint32_t>((channelAlignedBytes_ - channelBytes) / UB_BLOCK_BYTES);
             copyParams.dstStride = 0;
             DataCopyPad(outputGm_[outputOff], ubLocal[ubOff], copyParams);
         } else { // STB_AXIS_N
@@ -281,9 +290,9 @@ private:
             uint32_t heightOutCount = static_cast<uint32_t>(tilingData_->outShape[STB_AXIS_H]);
             uint32_t widthOutCount = static_cast<uint32_t>(tilingData_->outShape[STB_AXIS_W]);
             DataCopyExtParams copyParams;
-            copyParams.blockLen = channelBytes;
+            copyParams.blockLen = static_cast<uint32_t>(channelBytes);
             copyParams.blockCount = static_cast<uint16_t>(nCount * heightOutCount * widthOutCount);
-            copyParams.srcStride = (channelAlignedBytes_ - channelBytes) / UB_BLOCK_BYTES;
+            copyParams.srcStride = static_cast<uint32_t>((channelAlignedBytes_ - channelBytes) / UB_BLOCK_BYTES);
             copyParams.dstStride = 0;
             DataCopyPad(outputGm_[outputOff], ubLocal[ubOff], copyParams);
         }
@@ -301,10 +310,13 @@ private:
             return; // UB already zeroed by Duplicate
         }
         int64_t channels = tilingData_->inShape[STB_AXIS_C];
-        uint32_t copyCount = tilingData_->ubFactor;
+        int64_t copyCount = static_cast<int64_t>(tilingData_->ubFactor);
         int64_t remaining = channels - cStart;
-        if (remaining < static_cast<int64_t>(copyCount)) {
-            copyCount = static_cast<uint32_t>(remaining);
+        if (remaining <= 0) {
+            return;
+        }
+        if (remaining < copyCount) {
+            copyCount = remaining;
         }
         uint64_t inputOff = static_cast<uint64_t>(
             n * layout_.axes[STB_AXIS_N].inStride + hIn * layout_.axes[STB_AXIS_H].inStride +
@@ -312,7 +324,7 @@ private:
 
         DataCopyExtParams copyParams;
         copyParams.blockCount = 1;
-        copyParams.blockLen = copyCount * sizeof(T);
+        copyParams.blockLen = static_cast<uint32_t>(copyCount * sizeof(T));
         copyParams.srcStride = 0;
         copyParams.dstStride = 0;
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
