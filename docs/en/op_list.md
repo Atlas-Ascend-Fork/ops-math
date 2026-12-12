@@ -3390,16 +3390,6 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>conversion</td>
-    <td><a href="../../conversion/matrix_diag_part/README_en.md">matrix_diag_part</a></td>
-    <td>√</td>
-    <td>√</td>
-    <td>×</td>
-    <td>√</td>
-    <td>AI Core</td>
-    <td>Returns the main diagonal elements of the innermost matrices of the batched tensor.</td>
-  </tr>
-  <tr>
-    <td>conversion</td>
     <td><a href="../../conversion/matrix_diag_v3/README_en.md">matrix_diag_v3</a></td>
     <td>√</td>
     <td>×</td>
