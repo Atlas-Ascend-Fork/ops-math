@@ -12,7 +12,6 @@
 #include "sign_bits_pack.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
-#include "opdev/format_utils.h"
 #include "opdev/op_dfx.h"
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
@@ -70,32 +69,6 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
     return true;
 }
 
-static bool CheckFormat(const aclTensor* self, const aclTensor* out)
-{
-    // 检查self的format是否为ND
-    if (self->GetStorageFormat() != Format::FORMAT_ND) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "self format should be ND. Actual: self is [%s].",
-                op::ToString(self->GetStorageFormat()).GetString());
-        return false;
-    }
-
-    // 检查out的format是否为ND
-    if (out->GetStorageFormat() != Format::FORMAT_ND) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "out format should be ND. Actual: out is [%s].",
-                op::ToString(out->GetStorageFormat()).GetString());
-        return false;
-    }
-
-    // 如果输入格式是私有格式，记录日志，直接报错
-    if (op::IsPrivateFormat(self->GetStorageFormat())) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format [%s] is not supported.",
-                op::ToString(self->GetStorageFormat()).GetString());
-        return false;
-    }
-
-    return true;
-}
-
 static bool CheckShape(const aclTensor* self, const aclTensor* out)
 {
     size_t selfdimNum = self->GetViewShape().GetDimNum();
@@ -119,21 +92,26 @@ static bool CheckValue(const aclTensor* self, int64_t size, const aclTensor* out
         return false;
     }
 
-    int64_t selfDim = self->GetViewShape().GetDim(0);
-    if (selfDim < 0) {
-        return true;
+    for (size_t i = 0; i < out->GetViewShape().GetDimNum(); i++) {
+        if (out->GetViewShape().GetDim(i) < 0) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Dim value of out is negative.");
+            return false;
+        }
     }
 
-    int64_t ysize = (selfDim + PACK_SIZE - 1) / PACK_SIZE;
+    int64_t selfDim = self->GetViewShape().GetDim(0);
+    if (selfDim < 0) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Dim value of self is negative.");
+        return false;
+    }
+
+    int64_t ysize = selfDim / PACK_SIZE + ((selfDim % PACK_SIZE) != 0 ? 1 : 0);
     if (ysize % size != 0) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The number of packed bytes %ld cannot be divided by size %ld.", ysize, size);
         return false;
     }
 
     int64_t outDimOneNum = out->GetViewShape().GetDim(0);
-    if (outDimOneNum < 0) {
-        return true;
-    }
     if (size != outDimOneNum) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                 "The value of the first dimension of 'out' is incorrect and should be equal to size.");
@@ -141,9 +119,6 @@ static bool CheckValue(const aclTensor* self, int64_t size, const aclTensor* out
     }
 
     int64_t outDimTwoNum = out->GetViewShape().GetDim(1);
-    if (outDimTwoNum < 0) {
-        return true;
-    }
     if (ysize / size != outDimTwoNum) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                 "The value of the second dimension of 'out' is incorrect and should be equal to ceil(N/8)/size.");
@@ -159,9 +134,6 @@ static aclnnStatus CheckParams(const aclTensor* self, int64_t size, const aclTen
 
     // 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
     CHECK_RET(CheckDtypeValid(self, out), ACLNN_ERR_PARAM_INVALID);
-
-    // 检查数据格式是否支持
-    CHECK_RET(CheckFormat(self, out), ACLNN_ERR_PARAM_INVALID);
 
     // 检查数据维度是否合法
     CHECK_RET(CheckShape(self, out), ACLNN_ERR_PARAM_INVALID);
@@ -198,7 +170,7 @@ aclnnStatus aclnnSignBitsPackGetWorkspaceSize(const aclTensor* self, int64_t siz
 
     const aclTensor* calcOut = nullptr;
     calcOut = l0op::SignBitsPack(selfContiguous, size, uniqueExecutor.get());
-    CHECK_RET(calcOut != nullptr, ACLNN_ERR_PARAM_NULLPTR);
+    CHECK_RET(calcOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     auto viewCopyResult = l0op::ViewCopy(calcOut, out, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);

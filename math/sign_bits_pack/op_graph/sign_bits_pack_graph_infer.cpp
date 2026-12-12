@@ -24,10 +24,20 @@ static constexpr int64_t IDX_0 = 0;
 
 static ge::graphStatus InferDataType4SignBitsPack(gert::InferDataTypeContext* context)
 {
+    if (context == nullptr) {
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("SignBitsPack", "context", "null",
+                                              "InferDataTypeContext is null; check framework context construction");
+        return ge::GRAPH_FAILED;
+    }
     OP_LOGD(context->GetNodeName(), "Begin to do SignBitsPackInferDataType");
-    context->SetOutputDataType(IDX_0, DT_UINT8);
+    const auto status = context->SetOutputDataType(IDX_0, DT_UINT8);
+    if (status != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context->GetNodeName(), "InferDataType: SetOutputDataType(0, DT_UINT8) failed with rc=%d.",
+                static_cast<int>(status));
+        return status;
+    }
     OP_LOGD(context->GetNodeName(), "End to do SignBitsPackInferDataType");
-    return ge::GRAPH_SUCCESS;
+    return status;
 }
 
 IMPL_OP(SignBitsPack).InferDataType(InferDataType4SignBitsPack);

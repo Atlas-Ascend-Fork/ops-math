@@ -15,10 +15,6 @@ namespace optiling {
 
 SignBitsPackTilingStatus ComputeTilingSignBitsPack(const SignBitsPackTilingInputs& in, SignBitsPackTilingData& out)
 {
-    if (in.n <= 0) {
-        return SignBitsPackTilingStatus::kEmptyShortCircuit;
-    }
-
     if (in.dtype != ge::DT_FLOAT16 && in.dtype != ge::DT_FLOAT) {
         return SignBitsPackTilingStatus::kDtypeNotSupported;
     }
@@ -30,13 +26,22 @@ SignBitsPackTilingStatus ComputeTilingSignBitsPack(const SignBitsPackTilingInput
     if (in.sizeAttr < 1) {
         return SignBitsPackTilingStatus::kAttrOutOfRange;
     }
+
+    if (in.coreNum == 0) {
+        return SignBitsPackTilingStatus::kPlatformInvalid;
+    }
+
+    if (in.n == 0) {
+        return SignBitsPackTilingStatus::kEmptyShortCircuit;
+    }
+
     const int64_t packedLen = Ops::Base::CeilDiv(in.n, kPackRate);
     if (packedLen % in.sizeAttr != 0) {
         return SignBitsPackTilingStatus::kAttrOutOfRange;
     }
 
     const uint32_t dtypeBytes = (in.dtype == ge::DT_FLOAT16) ? 2u : 4u;
-    const uint64_t coreNum = (in.coreNum == 0) ? 1u : in.coreNum;
+    const uint64_t coreNum = in.coreNum;
     const uint64_t totalCount = static_cast<uint64_t>(Ops::Base::CeilDiv(in.n, kAlignUnit));
     const uint64_t perCoreCount = (totalCount + coreNum - 1) / coreNum;
     const uint64_t realCoreNum = (perCoreCount == 0) ? 0 : (totalCount + perCoreCount - 1) / perCoreCount;
@@ -59,7 +64,7 @@ SignBitsPackTilingStatus ComputeTilingSignBitsPack(const SignBitsPackTilingInput
     out.n = in.n;
     out.sizeAttr = in.sizeAttr;
     out.packedLen = packedLen;
-    out.padCount = packedLen * kPackRate - in.n;
+    out.padCount = (kPackRate - (in.n % kPackRate)) % kPackRate;
     out.mask = mask;
     out.block = block;
     out.tailElemCount = tailElemCount;

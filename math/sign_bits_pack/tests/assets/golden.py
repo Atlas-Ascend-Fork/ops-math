@@ -9,54 +9,56 @@
 
 """SignBitsPack TestSpec — golden + third_party + tolerance.
 
-按 TestSpec 规范编写，覆盖 Kernel/GEIR、ACLNN 和 Torch Eager 通路。
+按 TestSpec 规范编写，覆盖 Kernel/GEIR 和 ACLNN 通路。
 
 通路注册：
-  - Kernel/GEIR: sign_bits_pack → SignBitsPackTestSpec
+  - Kernel/GEIR: sign_bits_pack / SignBitsPack → SignBitsPackTestSpec
   - ACLNN:       aclnnSignBitsPack → AclnnSignBitsPackTestSpec
-  - Torch Eager: torch_npu.npu_sign_bits_pack → TorchSignBitsPackTestSpec
 
-精度升精度策略：
-  - golden: FP16/BF16 输入在计算前统一升精度到 FP32（计算前全部完成，不在计算过程中升精度）
-  - third_party: 不升精度，按原始 dtype 计算（性能对标用）
+计算策略：
+  - golden: 输入保持原 dtype，直接与 0 比较
+  - third_party: 输入保持原 dtype，直接与 0 比较（性能对标用）
 
 竞品情况：SignBitsPack 是 CANN 特有算子，TF/PyTorch 无原生竞品。
-按规范"无竞品算子，通过 torch/tf 小算子拼接"，golden 与 third_party 均用
-torch 小算子组合实现（符号位提取 + MSB-first 位打包）。
+按规范"无竞品算子，通过 torch/tf 小算子拼接"，ACLNN golden 与 third_party 用
+torch 小算子组合实现，Kernel/GEIR golden 用 NumPy 位打包（非负标志提取 + LSB-first）。
 
 精度标准：输出 uint8，bit-exact（binary_equal），rtol=0 / atol=0。
 """
 
-import torch
+from __future__ import annotations
 
 __spec__ = {
     "sign_bits_pack": "SignBitsPackTestSpec",
+    "SignBitsPack": "SignBitsPackTestSpec",
     "aclnnSignBitsPack": "AclnnSignBitsPackTestSpec",
-    "torch_npu.npu_sign_bits_pack": "TorchSignBitsPackTestSpec",
 }
 
-_MSB_WEIGHTS = (128, 64, 32, 16, 8, 4, 2, 1)
-
-_UPCAST_DTYPES = (torch.float16, torch.bfloat16)
+_LSB_WEIGHTS = (1, 2, 4, 8, 16, 32, 64, 128)
 
 
-def _sign_bits_pack_torch(x: torch.Tensor, size: int) -> torch.Tensor:
+def _sign_bits_pack_torch(x: torch.Tensor, size: int) -> torch.Tensor:  # noqa: F821
     """SignBitsPack 核心计算（torch 小算子拼接，无竞品接口）。
 
-    MSB-first: bit7=第1个元素符号位, bit0=第8个。
-    b_i = (x_i < 0): 严格小于，+0/-0/+Inf → 0, 负数/-Inf/-1.0 → 1。
-    尾部非8倍数时用 -1.0 填充（符号位=1）。
+    LSB-first: bit0=第1个元素非负标志, bit7=第8个。
+    b_i = (x_i >= 0): +0/-0/+Inf → 1, 负数/-Inf/-1.0 → 0。
+    尾部非8倍数时补0 bit。
     """
+    import torch
+
     x_flat = x.reshape(-1)
     n = x_flat.shape[0]
+    bits = x_flat >= 0
     pad = (-n) % 8
     if pad:
-        padding = torch.full((pad,), -1.0, dtype=x_flat.dtype, device=x_flat.device)
-        x_flat = torch.cat([x_flat, padding])
-    bits = (x_flat < 0).to(torch.uint8)
+        padding = torch.zeros((pad,), dtype=torch.bool, device=bits.device)
+        bits = torch.cat([bits, padding])
     bits = bits.reshape(-1, 8)
-    weights = torch.tensor(_MSB_WEIGHTS, dtype=bits.dtype, device=bits.device)
-    packed = (bits * weights).sum(dim=1).to(torch.uint8)
+    weights = torch.tensor(_LSB_WEIGHTS, dtype=torch.uint8, device=bits.device)
+    zero = torch.zeros((), dtype=torch.uint8, device=bits.device)
+    packed = torch.zeros((bits.shape[0],), dtype=torch.uint8, device=bits.device)
+    for bit in range(8):
+        packed = torch.bitwise_or(packed, torch.where(bits[:, bit], weights[bit], zero))
     packed_len = (n + 7) // 8
     return packed.reshape(size, packed_len // size)
 
@@ -64,15 +66,23 @@ def _sign_bits_pack_torch(x: torch.Tensor, size: int) -> torch.Tensor:
 class SignBitsPackTestSpec:
     """Kernel / GEIR 通路 — golden 收 numpy.ndarray，third_party 收 torch.Tensor。"""
 
+    @staticmethod
     def golden(x, *, size=1, **kwargs):
-        x_t = torch.from_numpy(x)
-        # FP16/BF16 升精度到 FP32（计算前全部完成，不在计算过程中升精度）
-        if x_t.dtype in _UPCAST_DTYPES:
-            x_t = x_t.to(torch.float32)
-        return [_sign_bits_pack_torch(x_t, int(size)).numpy()]
+        import numpy as np
+
+        size = int(size)
+        x_flat = np.ascontiguousarray(x).reshape(-1)
+        n = x_flat.shape[0]
+        bits = x_flat >= 0
+        pad = (-n) % 8
+        if pad:
+            bits = np.pad(bits, (0, pad), constant_values=False)
+        packed = np.packbits(bits, bitorder="little")
+        packed_len = (n + 7) // 8
+        return [packed.reshape(size, packed_len // size)]
 
     class ThirdPartyImpl:
-        """三方标杆 — 不升精度，按原始 dtype 计算。"""
+        """三方标杆 — 输入保持原 dtype，直接与 0 比较。"""
 
         def __init__(self, *, size=1, **kwargs):
             self.size = int(size)
@@ -91,24 +101,19 @@ class SignBitsPackTestSpec:
 class AclnnSignBitsPackTestSpec:
     """ACLNN 通路 — golden / third_party 均收 torch.Tensor。"""
 
-    def golden(selfT, size, out=None, **kwargs):
-        # FP16/BF16 升精度到 FP32（计算前全部完成，不在计算过程中升精度）
-        if selfT.dtype in _UPCAST_DTYPES:
-            selfT = selfT.to(torch.float32)
-        result = _sign_bits_pack_torch(selfT, int(size))
-        if out is not None:
-            out.copy_(result)
-            return [out]
+    @staticmethod
+    def golden(self, size, out=None, **kwargs):
+        result = _sign_bits_pack_torch(self, int(size))
         return [result]
 
     class ThirdPartyImpl:
-        """三方标杆 — 不升精度，按原始 dtype 计算。"""
+        """三方标杆 — 输入保持原 dtype，直接与 0 比较。"""
 
         def __init__(self, size, out=None, **kwargs):
             self.size = int(size)
 
         def __call__(instance, self, out=None, **kwargs):
-            # TTK binds the input by its public name, self.
+            # Bind the input by its public name, self.
             return [_sign_bits_pack_torch(self, instance.size)]
 
     third_party = {"torch": ThirdPartyImpl}
@@ -117,20 +122,3 @@ class AclnnSignBitsPackTestSpec:
         "float16": {"standard": "binary_equal"},
         "float32": {"standard": "binary_equal"},
     }
-
-
-class TorchSignBitsPackTestSpec:
-    """Torch Eager reference for npu_sign_bits_pack(input, size)."""
-
-    def golden(input, size):
-        return AclnnSignBitsPackTestSpec.golden(input, size)
-
-    class ThirdPartyImpl:
-        def __init__(self, size, **kwargs):
-            self.size = int(size)
-
-        def __call__(self, input, **kwargs):
-            return [_sign_bits_pack_torch(input, self.size)]
-
-    third_party = {"torch": ThirdPartyImpl}
-    tolerance = AclnnSignBitsPackTestSpec.tolerance

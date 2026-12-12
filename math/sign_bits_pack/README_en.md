@@ -15,22 +15,24 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: extracts the sign bits of floating-point numbers and packs them into uint8 bytes. The sign bits of every 8 floating-point numbers (0 indicates non-negative, and 1 indicates negative) are packed into 1 uint8 byte, where the sign bit of the 1st floating-point number corresponds to bit7 and that of the 8th corresponds to bit0 (only Ascend 950PR&950DT products). It is mainly used in the 1-bit Adam optimizer scenario to compress and store sign information.
+- Operator function: extracts the non-negative flags of floating-point numbers and packs them into uint8 bytes. The flags of every 8 floating-point numbers (1 for x >= 0 and 0 for x < 0) are packed into 1 uint8 byte, where the 1st floating-point number corresponds to bit0 and the 8th corresponds to bit7 (LSB-first). It is mainly used in the 1-bit Adam optimizer scenario to compress and store sign information.
 - Computation formula:
 
 $$
-b_i = \begin{cases} 0 & x_i \geq 0 \\ 1 & x_i < 0 \end{cases}
+b_i = \begin{cases} 1 & x_i \geq 0 \\ 0 & x_i < 0 \end{cases}
 $$
 
 $$
-y_j = \sum_{k=0}^{7} b_{8j+k} \cdot 2^{7-k}
+y_j = \sum_{k=0}^{7} b_{8j+k} \cdot 2^{k}
 $$
 
 $$
 \text{out} = \mathrm{reshape}\!\left(\{y_j\},\; (\text{size},\; L\,/\,\text{size})\right)
 $$
 
-Here, $L = \lceil N / 8 \rceil$, and $N$ is the number of input elements. When $N$ is not a multiple of 8, the tail is padded with $-1.0$ (the sign bit is 1).
+Here, $L = \lceil N / 8 \rceil$, and $N$ is the number of input elements. When $N$ is not a multiple of 8, the unused high bits of the last byte are set to 0.
+
+Empty tensors (N=0) are supported, and the output shape is [size, 0]. Both +0 and -0 are encoded as 1. +Inf is encoded as 1, and -Inf is encoded as 0.
 
 ## Parameter Description
 
@@ -53,36 +55,29 @@ Here, $L = \lceil N / 8 \rceil$, and $N$ is the number of input elements. When $
     <tr>
       <td>x</td>
       <td>Input</td>
-      <td>Floating-point tensor to be packed, 1D. The sign bit of each element is extracted. Non-contiguous tensors are automatically converted to contiguous.</td>
-      <td>FLOAT16/FLOAT</td>
+      <td>Floating-point tensor to be packed, 1D. The non-negative flag of each element is extracted. Non-contiguous Tensor input is automatically converted to a contiguous Tensor by the framework before execution.</td>
+      <td>FLOAT16, FLOAT</td>
       <td>ND</td>
-    </tr>
-    <tr>
-      <td>size</td>
-      <td>Required attribute</td>
-      <td><ul><li>Size of the first dimension of the output.</li><li>The value must be a positive integer (size &ge; 1).</li><li>ceil(N/8) % size == 0 must be satisfied.</li></ul></td>
-      <td>INT64</td>
-      <td>-</td>
     </tr>
     <tr>
       <td>y</td>
       <td>Output</td>
-      <td>Sign bit packing result, 2D. Its shape is [size, ceil(N/8)/size], and its dtype is always uint8.</td>
+      <td>Sign bit packing result, 2D. Its shape is [size, ceil(N/8)/size], and its dtype is always uint8. Non-contiguous Tensor output is automatically converted to a contiguous Tensor by the framework before execution.</td>
       <td>UINT8</td>
       <td>ND</td>
+    </tr>
+    <tr>
+      <td>size</td>
+      <td>Attribute</td>
+      <td><ul><li>This attribute is required.</li><li>Size of the first dimension of the output.</li><li>The value must be a positive integer (size &ge; 1).</li><li>ceil(N/8) % size == 0 must be satisfied.</li></ul></td>
+      <td>INT64</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
 ## Constraint Description
 
-- Only the ND data format is supported.
-- The input x must be 1D (rank=1). Scalars or multi-dimensional tensors are not supported.
-- The type combination is fixed to FLOAT16→UINT8 or FLOAT→UINT8, and other dtype combinations are not supported.
-- The attribute size must be a positive integer (size &ge; 1), and ceil(N/8) must be integer-divisible by size.
-- Empty tensors (N=0) are supported, and an empty output with the shape [size, 0] is returned directly.
-- Non-contiguous tensors are supported, and the framework automatically converts them to contiguous before execution.
-- Both +0 and -0 are considered non-negative (the sign bit is 0). NaN is not supported, and its behavior is undefined.
-- Deterministic implementation by default. The same input always produces the same output.
+- NaN is not supported, and its behavior is undefined.
 
 ## Invocation Description
 
