@@ -143,7 +143,8 @@ ge::graphStatus FusedMulAddNL2lossTiling::DoTiling()
     int64_t ubAvail = ubSize_ - RESERVED_UB;
     int64_t perElemBytes = (QUEUE_NUM * DOUBLE_BUFFER + 1) * FLOAT_BYTES; // 7 buf × 4B
     int64_t ubTileSize = (ubAvail / perElemBytes) / VL * VL;              // FloorAlign to VL
-    OP_CHECK_IF(ubTileSize < VL, OP_LOGE(context_, "ub too small, ubTileSize=%ld", ubTileSize),
+    OP_CHECK_IF(ubTileSize < VL,
+                OP_LOGE(context_, "ub too small, ubTileSize=%ld, must be at least VL=%ld", ubTileSize, VL),
                 return ge::GRAPH_FAILED);
 
     // 核数：每核至少 VL 个元素（1 个完整向量寄存器），不超过平台核数

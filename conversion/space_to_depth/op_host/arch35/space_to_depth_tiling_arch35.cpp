@@ -117,9 +117,11 @@ ge::graphStatus SpaceToDepthTiling::CheckAttrsAndBlockSize(ge::Format xFormat)
     // H % block_size == 0
     auto h = paramInfo_.xShape.GetDim(xFormat == ge::FORMAT_NCHW ? 2 : 1);
     OP_CHECK_IF((h % *blockSizePtr != 0),
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(tilingContext_->GetNodeName(), "block_size",
-                                                      std::to_string(*blockSizePtr).c_str(),
-                                                      "H must be divisible by block_size"),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    tilingContext_->GetNodeName(), "block_size", std::to_string(*blockSizePtr).c_str(),
+                    ("H must be divisible by block_size, but got H=" + std::to_string(h) +
+                     " and block_size=" + std::to_string(*blockSizePtr))
+                        .c_str()),
                 return ge::GRAPH_FAILED);
 
     // W % block_size == 0

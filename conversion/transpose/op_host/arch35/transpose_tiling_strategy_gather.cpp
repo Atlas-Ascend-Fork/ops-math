@@ -539,7 +539,7 @@ ge::graphStatus TransposeGatherStrategy::CheckUbHwConstraint()
     }
     // MTE size must be >= gate
     if (totalSizeInUb < GATHER_MTE_GATE) {
-        OP_LOGD(context_, "total size too small, totalSizeInUb=%ld", totalSizeInUb);
+        OP_LOGD(context_, "total size too small, totalSizeInUb=%ld, MTE gate=%d", totalSizeInUb, GATHER_MTE_GATE);
         return ge::GRAPH_FAILED;
     }
     if (CheckBC(indexStep)) {
@@ -927,7 +927,8 @@ ge::graphStatus TransposeGatherStrategy::CalcUbSplitInfo()
     CalcInUbPerm(sqrtedTensor);
     CalcOutUbPerm(sqrtedTensor);
     OP_CHECK_IF(CalcUbSplitInfo4Gather(elemInTensor, sqrtedTensor) != ge::GRAPH_SUCCESS,
-                OP_LOGD(context_->GetNodeName(), "MTE size is too small!"), return ge::GRAPH_FAILED);
+                OP_LOGD(context_->GetNodeName(), "MTE size is too small, elemInTensor=%ld!", elemInTensor),
+                return ge::GRAPH_FAILED);
     CalcUbSplitInfo4MTE();
     AdjustInUbAxesPosition();
     OP_LOGD(context_->GetNodeName(), "UB tiling is done!");
@@ -1152,11 +1153,12 @@ TilingStatus TransposeGatherStrategy::DoExecute()
 {
     CalcTensorSize();
     if (CalcUbSplitInfo() != ge::GRAPH_SUCCESS) {
-        OP_LOGD(context_->GetNodeName(), "Stop to run gather tiling, mte size is too small!");
+        OP_LOGD(context_->GetNodeName(), "Stop to run gather tiling, mte size is too small, MTE gate=%d!",
+                GATHER_MTE_GATE);
         return TilingStatus::FALLBACK;
     }
     if (CalcBlockSplitInfo() != ge::GRAPH_SUCCESS) {
-        OP_LOGD(context_->GetNodeName(), "Stop to run gather tiling, block count is too small!");
+        OP_LOGD(context_->GetNodeName(), "Stop to run gather tiling, block count is too small, expected at least 1!");
         return TilingStatus::FALLBACK;
     }
     return TilingStatus::SUCCESS;

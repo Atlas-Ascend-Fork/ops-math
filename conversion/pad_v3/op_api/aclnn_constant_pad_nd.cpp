@@ -169,8 +169,8 @@ static bool CheckShape(const aclTensor* self, const aclIntArray* pad, const aclT
         }
         if (newShape != out->GetViewShape().GetDim(selfDim - i - 1)) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                    "output shape at dim %zu check failed,"
-                    "The output shape you provided is %ld at dim %zu,"
+                    "output shape at dim %zu check failed, "
+                    "the output shape you provided is %ld at dim %zu,"
                     " and the expected one is %ld at dim %zu based on the infershape.",
                     selfDim - i - 1, out->GetViewShape().GetDim(selfDim - i - 1), selfDim - i - 1, newShape,
                     selfDim - i - 1);
@@ -194,7 +194,8 @@ static bool Checkformat(const aclTensor* self, const aclTensor* out)
     if (self->GetStorageFormat() != out->GetStorageFormat() &&
         self->GetStorageFormat() != static_cast<op::Format>(ACL_FORMAT_ND)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "If Input tensor's format not ND, Input tensor's format[%s] should be same with output's format[%s].",
+                "If the input tensor's format is not ND, the input tensor's format [%s] should be the same as the "
+                "output's format [%s].",
                 op::ToString(self->GetStorageFormat()).GetString(), op::ToString(out->GetStorageFormat()).GetString());
         return false;
     }

@@ -480,7 +480,7 @@ bool PadACTiling::SearchFactorForDim(uint8_t iDim, int64_t outCount, const PadV3
                 newTilingInfo.ubTotalCnt = tmpTotalCount;
                 newTilingInfo.ubPerCoreCnt = tmpPerCount;
                 newTilingInfo.usedCoreNum = tmpCoreNum;
-                OP_LOGI(context_,
+                OP_LOGD(context_,
                         "core balance search: iDim:%u factor:%ld tmpFactor:%ld tmpPerCount:%ld "
                         "tmpCoreNum:%ld workPerCore:%ld originWorkPerCore:%ld",
                         iDim, factor, tmpFactor, tmpPerCount, tmpCoreNum, newWorkPerCore, originWorkPerCore);

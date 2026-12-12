@@ -262,7 +262,7 @@ ge::graphStatus TransposeTransTo5HD021Strategy::CalcUbSplitCConv()
         cUbParamInfo_.UbAlignFactor -= 1;
     }
     if (cUbParamInfo_.UbAlignFactor <= 0) {
-        OP_LOGD(context_->GetNodeName(), "W dimension too large for 8-bit 021 VCONV CConv branch");
+        OP_LOGE(context_->GetNodeName(), "W dimension too large for 8-bit 021 VCONV CConv branch");
         return ge::GRAPH_FAILED;
     }
     cUbParamInfo_.UbFactor = cUbParamInfo_.UbAlignFactor * TRANSTO5HD021_TRANSELEM;
@@ -335,7 +335,7 @@ TilingStatus TransposeTransTo5HD021Strategy::DoExecute()
         CalcNSplitInfo();
     }
     if (CalcUbSplitInfo() != ge::GRAPH_SUCCESS) {
-        OP_LOGD(context_->GetNodeName(), "Stop to run transto5hd_021 tiling, UB split failed!");
+        OP_LOGW(context_->GetNodeName(), "Stop to run transto5hd_021 tiling, UB split failed!");
         return TilingStatus::FALLBACK;
     }
     return TilingStatus::SUCCESS;
@@ -347,7 +347,7 @@ TilingStatus TransposeTransTo5HD021Strategy::DoExecute()
 void TransposeTransTo5HD021Strategy::LogTilingData()
 {
     OP_LOGI(context_->GetNodeName(),
-            "tilingData is AvailableUbSize:%ld, UsedCoreNum:%ld, NLen:%ld, HLen:%ld, WLen:%ld, "
+            "tilingData is AvailableUbSize:%ld bytes, UsedCoreNum:%ld, NLen:%ld, HLen:%ld, WLen:%ld, "
             "HAlignBlockElem:%ld, WAlignBlockElem:%ld, NPerCore:%ld, NTailCore:%ld, UbLoopCount:%ld, "
             "UseRConv:%d, UseHSplit:%d, HPerCore:%ld, HTailCore:%ld, "
             "rUbParam(UbAlignFactor:%ld, UbFactor:%ld, UbCount:%ld, UbTailAlignFactor:%ld, UbTailFactor:%ld), "

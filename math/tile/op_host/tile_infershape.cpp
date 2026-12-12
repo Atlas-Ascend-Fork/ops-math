@@ -52,7 +52,8 @@ ge::graphStatus TileInferShapeCommon(gert::InferShapeContext* context, const T* 
     // align shape for input
     gert::Shape in_shape_new;
     if (in_shape_len < multiples_len) {
-        OP_LOGI(context->GetNodeName(), "The tile multiples len is more than the input len.");
+        OP_LOGI(context->GetNodeName(), "The tile multiples len [%zu] is more than the input len [%zu].",
+                static_cast<size_t>(multiples_len), in_shape_len);
         int32_t len_diff = multiples_len - in_shape_len;
         for (int32_t i = 0; i < len_diff; i++) {
             in_shape_new.AppendDim(1);
@@ -62,7 +63,8 @@ ge::graphStatus TileInferShapeCommon(gert::InferShapeContext* context, const T* 
         }
         in_shape_len = multiples_len;
     } else {
-        OP_LOGI(context->GetNodeName(), "The tile multiples len is less than or equal to the input len.");
+        OP_LOGI(context->GetNodeName(), "The tile multiples len [%zu] is less than or equal to the input len [%zu].",
+                static_cast<size_t>(multiples_len), in_shape_len);
         in_shape_new = *in_shape;
     }
     // in shape == [], out shape = []

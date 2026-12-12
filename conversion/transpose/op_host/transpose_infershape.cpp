@@ -77,8 +77,11 @@ static bool TransposeInferCommon(const gert::InferShapeContext* context, const g
             OP_CHECK_IF(!IsDimValid(inputDimSize, permValue[i]),
                         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
                             context->GetNodeName(), "perm", std::to_string(permValue[i]).c_str(),
-                            "Each value of perm must be in the range of [-xShapeDimNum, xShapeDimNum - 1]."
-                            " The value of perm depends on the number of shape axes of x"),
+                            ("Each value of perm must be in the range of [-" + std::to_string(inputDimSize) + ", " +
+                             std::to_string(inputDimSize - 1) +
+                             "]. The value of perm depends on the number of "
+                             "shape axes of x")
+                                .c_str()),
                         return false);
             // 负值 perm 处理：perm[i] < 0 时映射为 perm[i] + inputDimSize
             T permV = permValue[i] < 0 ? permValue[i] + inputDimSize : permValue[i];

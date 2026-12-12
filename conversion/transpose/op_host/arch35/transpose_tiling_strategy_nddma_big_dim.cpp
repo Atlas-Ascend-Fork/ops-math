@@ -282,11 +282,11 @@ void TransposeNddmaBigDimStrategy::LogTilingData()
 {
     OP_LOGI(context_->GetNodeName(), "Entering LogTilingData.");
     for (int64_t i = 0; i < shapeInfo_.dim; i++) {
-        OP_LOGI(context_->GetNodeName(), "reducedInShape[%ld] is:%ld, reducedOutShape[%ld]:%ld, reducedPerm[%ld]:%ld.",
+        OP_LOGD(context_->GetNodeName(), "reducedInShape[%ld] is:%ld, reducedOutShape[%ld]:%ld, reducedPerm[%ld]:%ld.",
                 i, shapeInfo_.reducedInShape[i], i, shapeInfo_.reducedOutShape[i], i, shapeInfo_.reducedPerm[i]);
     }
     for (int64_t i = 0; i < TP_NDDMA_MAX_DIM_NUM; i++) {
-        OP_LOGI(context_->GetNodeName(), "baseNddmaShape_[%ld] is:%ld, nddmaIdx_[%ld]:%ld", i, baseNddmaShape_[i], i,
+        OP_LOGD(context_->GetNodeName(), "baseNddmaShape_[%ld] is:%ld, nddmaIdx_[%ld]:%ld", i, baseNddmaShape_[i], i,
                 nddmaIdx_[i]);
     }
     OP_LOGI(context_->GetNodeName(),

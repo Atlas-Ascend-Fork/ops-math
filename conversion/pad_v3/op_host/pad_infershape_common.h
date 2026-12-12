@@ -94,7 +94,8 @@ ge::graphStatus PadInfershapeWithTensor(const gert::InferShapeContext* context, 
 
 inline ge::graphStatus SetAllUnknownDim(const int64_t rank, gert::Shape* output_shape)
 {
-    OP_CHECK_IF(output_shape == nullptr, OP_LOGD("SetAllUnknownDim", "the output_shape is nullptr, return unsuccess"),
+    OP_CHECK_IF(output_shape == nullptr,
+                OP_LOGE("SetAllUnknownDim", "the output_shape is nullptr, return failed, rank=%ld", rank),
                 return ge::GRAPH_FAILED);
 
     output_shape->SetDimNum(rank);

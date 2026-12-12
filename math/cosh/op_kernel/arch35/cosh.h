@@ -306,7 +306,7 @@ __aicore__ inline void KernelCosh<T>::Process()
         return;
     }
     // 开发期断言 ubFactor_>0（Host Tiling 已保护，Kernel 侧加 ASSERT 作为防御性诊断）
-    ASCENDC_ASSERT(ubFactor_ > 0, { KERNEL_LOG(KERNEL_ERROR, "ubFactor_ must > 0"); });
+    ASCENDC_ASSERT(ubFactor_ > 0, { KERNEL_LOG(KERNEL_ERROR, "ubFactor_ must be greater than 0"); });
     int64_t loopCount = (blockLength_ + ubFactor_ - 1) / ubFactor_;
     for (int64_t i = 0; i < loopCount; i++) {
         int64_t currentNum = (i == (loopCount - 1)) ? (blockLength_ - ubFactor_ * i) : ubFactor_;

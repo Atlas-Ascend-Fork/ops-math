@@ -99,7 +99,7 @@ void TransposeTensorMoveStrategy::LogTilingData()
 {
     OP_LOGI(context_->GetNodeName(), "Entering LogTilingData.");
     for (int64_t i = 0; i < shapeInfo_.dim; i++) {
-        OP_LOGI(context_->GetNodeName(), "reducedInShape[%ld] is:%ld, reducedOutShape[%ld]:%ld, reducedPerm[%ld]:%ld.",
+        OP_LOGD(context_->GetNodeName(), "reducedInShape[%ld] is:%ld, reducedOutShape[%ld]:%ld, reducedPerm[%ld]:%ld.",
                 i, shapeInfo_.reducedInShape[i], i, shapeInfo_.reducedOutShape[i], i, shapeInfo_.reducedPerm[i]);
     }
     OP_LOGI(context_->GetNodeName(),

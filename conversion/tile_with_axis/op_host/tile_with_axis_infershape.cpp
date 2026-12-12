@@ -96,7 +96,10 @@ static ge::graphStatus InferShape4TileWithAxis(gert::InferShapeContext* context)
         axis = axis + rank;
     }
 
-    OP_CHECK_IF(axis < 0 || axis >= rank, OP_LOGE(context, "axis is out of range"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(axis < 0 || axis >= rank,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "axis", std::to_string(axis).c_str(),
+                                                      "axis is out of range [0, rank)"),
+                return ge::GRAPH_FAILED);
 
     // 复制 input shape 到 output shape（axis 维: 未知维传播 + 溢出检查）
     output_shape->SetDimNum(rank);
@@ -155,8 +158,11 @@ static ge::graphStatus InferShapeRange4TileWithAxis(gert::InferShapeRangeContext
         if (boundAxis < 0) {
             boundAxis += boundRank;
         }
-        OP_CHECK_IF(boundAxis < 0 || boundAxis >= boundRank, OP_LOGE(context, "axis is out of range"),
-                    return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            boundAxis < 0 || boundAxis >= boundRank,
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "axis", std::to_string(boundAxis).c_str(),
+                                                  "axis is out of range [0, boundRank)"),
+            return ge::GRAPH_FAILED);
         int64_t yDim = 0;
         OP_CHECK_IF(ScaleAxisDim(xBound->GetDim(boundAxis), tiles, yDim, context->GetNodeName()) != ge::GRAPH_SUCCESS,
                     OP_LOGE(context, "scale axis range dim failed"), return ge::GRAPH_FAILED);

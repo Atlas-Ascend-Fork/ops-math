@@ -140,7 +140,7 @@ void TransposeTransTo5HD10Strategy::LogTilingData()
 {
     OP_LOGD(context_->GetNodeName(), "Entering PrintTilingData.");
     OP_LOGD(context_->GetNodeName(),
-            "AvailableUbSize: %ld, UsedCoreNum: %ld, MainCoreLoopCount: %ld, TailCoreLoopCount: %ld, RLen: %ld, \
+            "AvailableUbSize: %ld bytes, UsedCoreNum: %ld, MainCoreLoopCount: %ld, TailCoreLoopCount: %ld, RLen: %ld, \
         CLen: %ld, RAlignBlock: %ld, CAlignBlock: %ld, RAlignBlockElem: %ld, \
         CAlignBlockElem: %ld, IsRSplit: %d, IsRCSplit: %d",
             AvailableUbSize, basicInfo_.UsedCoreNum, basicInfo_.MainCoreLoopCount, basicInfo_.TailCoreLoopCount,
@@ -302,7 +302,7 @@ void TransposeTransTo5HD10Strategy::SetRFullLoadCUbSplitInfo()
 ge::graphStatus TransposeTransTo5HD10Strategy::CalcRCNotFullLoadUbSplitInfo()
 {
     if (rCoreSplitInfo_.BlockFactor * TRANSTO5HD10_TRANSELEM * shapeInfo_.eleLenInBytes > AvailableUbSize) {
-        OP_LOGD(context_->GetNodeName(), "BlockFactor * 16 > AvailableUbSize!");
+        OP_LOGE(context_->GetNodeName(), "BlockFactor * 16 > AvailableUbSize!");
         return ge::GRAPH_FAILED;
     } else {
         basicInfo_.IsRCSplit = true;
@@ -373,7 +373,7 @@ TilingStatus TransposeTransTo5HD10Strategy::DoExecute()
 {
     CalcBasicInfo();
     if (CalcBlockAndUbSplitInfo() != ge::GRAPH_SUCCESS) {
-        OP_LOGD(context_->GetNodeName(), "Stop to run transto5hd_10 tiling, block_factor need split!");
+        OP_LOGW(context_->GetNodeName(), "Stop to run transto5hd_10 tiling, block_factor needs splitting!");
         return TilingStatus::FALLBACK;
     }
     return TilingStatus::SUCCESS;

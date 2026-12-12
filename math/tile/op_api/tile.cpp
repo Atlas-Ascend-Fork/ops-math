@@ -97,7 +97,8 @@ const aclTensor* Tile(const aclTensor* self, const aclIntArray* repeats, aclOpEx
     int64_t expandDim = static_cast<int64_t>(repeats->Size() - self->GetViewShape().GetDimNum());
     op::Shape broadcastShape;
     if (expandDim < 0) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "repeats size should not be smaller than input tensor dim");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "repeats size %ld should not be smaller than input tensor dim %ld",
+                static_cast<int64_t>(repeats->Size()), self->GetViewShape().GetDimNum());
         return nullptr;
     } else {
         for (int64_t i = 0; i < expandDim; i++) {

@@ -985,7 +985,8 @@ ge::graphStatus PadV3GradACTiling::Init()
                                                       "The value of cache_line_size must be > 0"),
                 return ge::GRAPH_FAILED);
     OP_LOGD(context_,
-            "platform info is coreNum_ = %u, ubSize_ = %lu, blockSize_ = %lu, vectorSize_ = %lu, cacheLineSize_ = %u",
+            "platform info is coreNum_ = %u, ubSize_ = %lu bytes, blockSize_ = %lu bytes, vectorSize_ = %lu bytes, "
+            "cacheLineSize_ = %u bytes",
             coreNum_, ubSize_, blockSize_, vectorSize_, cacheLineSize_);
     tilingData_ = context_->GetTilingData<PadV3GradACTilingData>();
     OP_CHECK_IF(tilingData_ == nullptr, OP_LOGE(context_, "get tilingdata ptr failed"), return ge::GRAPH_FAILED);

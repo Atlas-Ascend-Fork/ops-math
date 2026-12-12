@@ -104,7 +104,7 @@ uint32_t TileWithAxisCpuKernel::TileComputeInDims(const CpuKernelContext& ctx) c
         case kRank8:
             return TileComputeByAxis<T, OPTION, kRank8>(ctx);
         default:
-            KERNEL_LOG_ERROR("[%s] Rank of output should less than 8 but get [%d].", ctx.GetOpType().c_str(), dims);
+            KERNEL_LOG_ERROR("[%s] Rank of output should be less than 8 but got [%d].", ctx.GetOpType().c_str(), dims);
             return KERNEL_STATUS_PARAM_INVALID;
     }
 }

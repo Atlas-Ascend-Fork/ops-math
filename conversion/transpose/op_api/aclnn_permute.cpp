@@ -129,7 +129,8 @@ static bool CheckDimsRange(const aclTensor* self, const aclIntArray* dims)
         auto dimMax = std::max(-1 * tensorDimSize, tensorDimSize - 1);
         auto dimMin = std::min(-1 * tensorDimSize, tensorDimSize - 1);
         if ((curDim > dimMax) || (curDim < dimMin)) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The values of dims should be in range [%ld, %ld].", dimMin, dimMax);
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The value of dims %ld is out of range [%ld, %ld].", curDim, dimMin,
+                    dimMax);
             return false;
         }
         curPerm = (*dims)[i] < 0 ? (*dims)[i] + dimSize : (*dims)[i];
@@ -210,7 +211,7 @@ static const aclTensor* ProcessEmptyTensor(const aclTensor* self, const aclTenso
         OP_LOGI("Returning an empty tensor without actually doing calculation");
         return output;
     } else {
-        OP_LOGI("Output should be empty when self is empty");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Output should be empty when self is empty, but got a non-empty output.");
         return nullptr;
     }
 }

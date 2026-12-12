@@ -103,17 +103,24 @@ static bool CheckShape(const aclTensor* self, const aclIntArray* padding, const 
     // check padding value. 0, 1 are indexes
     OP_CHECK((*padding)[0] < self->GetViewShape().GetDim(selfDimnum - 1) &&
                  (*padding)[1] < self->GetViewShape().GetDim(selfDimnum - 1),
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "padding size should be less than the corresponding self dimension."),
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                     "padding size should be less than the corresponding self dimension, but got padding [%ld, %ld] "
+                     "and self dim %ld.",
+                     (*padding)[0], (*padding)[1], self->GetViewShape().GetDim(selfDimnum - 1)),
              return false);
 
     // check the last dim value of out. 0, 1 are indexes
     int64_t expectDim;
     OP_CHECK(SafePadSum(self->GetViewShape().GetDim(selfDimnum - 1), (*padding)[0], (*padding)[1], expectDim),
              OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                     "The input size plus padding resulted in a negative or overflow output size, which is invalid."),
+                     "The input size %ld plus padding [%ld, %ld] resulted in a negative or overflow output size, "
+                     "which is invalid.",
+                     self->GetViewShape().GetDim(selfDimnum - 1), (*padding)[0], (*padding)[1]),
              return false);
     OP_CHECK(out->GetViewShape().GetDim(selfDimnum - 1) == expectDim,
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "wrong out shape."), return false);
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "wrong out shape, but got out dim %ld, expected %ld.",
+                     out->GetViewShape().GetDim(selfDimnum - 1), expectDim),
+             return false);
     return true;
 }
 

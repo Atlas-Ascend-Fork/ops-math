@@ -243,12 +243,15 @@ static ge::graphStatus TilingPrepareForCircularPad(gert::TilingParseContext* con
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->blockDim = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(compileInfo->blockDim <= 0, OP_LOGE(context->GetNodeName(), "blockDim invalid."),
+    OP_CHECK_IF(compileInfo->blockDim <= 0,
+                OP_LOGE(context->GetNodeName(), "blockDim is %ld, expected greater than 0", compileInfo->blockDim),
                 return ge::GRAPH_FAILED);
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     compileInfo->ubSize = static_cast<int64_t>(ubSize);
-    OP_CHECK_IF(compileInfo->ubSize <= 0, OP_LOGE(context->GetNodeName(), "ubSize invalid."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(compileInfo->ubSize <= 0,
+                OP_LOGE(context->GetNodeName(), "ubSize is %ld, expected greater than 0", compileInfo->ubSize),
+                return ge::GRAPH_FAILED);
     compileInfo->isAscendc = true;
     compileInfo->cacheLineSize = Ops::Base::GetCacheLineSize(context);
     OP_CHECK_IF(compileInfo->cacheLineSize == 0U, OP_LOGE(context->GetNodeName(), "Failed to get cacheLineSize."),

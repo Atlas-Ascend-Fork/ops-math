@@ -103,7 +103,7 @@ public:
         if (dtype == ge::DT_FLOAT4_E1M2 || dtype == ge::DT_FLOAT4_E2M1 || dtype == Ops::Math::DT_HIFLOAT4) {
             dtypeSize_ = GetSizeByDataType(ge::DT_INT8);
         }
-        OP_LOGI(context_->GetNodeName(), "The ub size is: %ld", ubSize_);
+        OP_LOGI(context_->GetNodeName(), "The ub size is: %ld bytes", ubSize_);
 
         return ge::GRAPH_SUCCESS;
     }

@@ -171,7 +171,11 @@ ge::graphStatus BatchToSpaceTiling::GetParams()
 
     OP_CHECK_IF(outShape_[AXIS_N] < 0, OP_LOGE(context_, "N_out must not be negative"), return ge::GRAPH_FAILED);
     // H_out/W_out 允许为 0：crops 恰好裁剪至空是合法语义（仅负值非法）。
-    OP_CHECK_IF(outShape_[AXIS_H] < 0, OP_LOGE(context_, "H_out must not be negative"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        outShape_[AXIS_H] < 0,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "output_size",
+                                              std::to_string(outShape_[AXIS_H]).c_str(), "H_out must not be negative"),
+        return ge::GRAPH_FAILED);
     OP_CHECK_IF(outShape_[AXIS_W] < 0, OP_LOGE(context_, "W_out must not be negative"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(outShape_[AXIS_C] < 0, OP_LOGE(context_, "C must not be negative"), return ge::GRAPH_FAILED);
 

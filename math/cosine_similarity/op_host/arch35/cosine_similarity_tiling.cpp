@@ -357,7 +357,9 @@ static ge::graphStatus CosineSimilarityTilingFunc(gert::TilingContext* context)
 
     context->SetBlockDim(tiling->needCoreNum);
     OP_CHECK_IF((ubSize <= DCACHE_SIZE + STATIC_UB_ESTIMATE),
-                OP_LOGE(context, "ubSize %lu <= DCACHE_SIZE + STATIC_UB_ESTIMATE", ubSize), return ge::GRAPH_FAILED);
+                OP_LOGE(context, "ubSize %lu is not greater than the required minimum %u", ubSize,
+                        DCACHE_SIZE + STATIC_UB_ESTIMATE),
+                return ge::GRAPH_FAILED);
     auto res = context->SetLocalMemorySize(static_cast<uint32_t>(ubSize - DCACHE_SIZE - STATIC_UB_ESTIMATE));
     OP_CHECK_IF((res != ge::GRAPH_SUCCESS), OP_LOGE(context, "SetLocalMemorySize failed"), return ge::GRAPH_FAILED);
 
