@@ -230,6 +230,9 @@ constexpr uint32_t RES_VEC_FLOATS = 64U; // 256B 寄存器 = 64 个 fp32
 constexpr uint32_t RES_ALIGN = 8U;       // 32B / sizeof(float)
 constexpr uint32_t RES_ROW_GROUP = 4U;   // 尾随更新的独立累加器路数
 constexpr uint32_t RES_MAX_TILES = 10U;  // CHOLESKY_RESIDENT_MAX_N / RES_VEC_FLOATS 向上取整
+// N=1 快路径每次搬入的元素数（32KB）：1×1 矩阵的分解即逐元素开方，按块做纯向量处理
+constexpr uint32_t RES_N1_TILE = 8192U;
+constexpr uint32_t RES_N1_REDUCE_TMP = 1024U; // 主元校验做全量归约所需的 fp32 临时区（同 select_top_k 的口径）
 
 // 数值序：与原实现一致，先从 0 起累加 Σ U·U（MulAddDst 单次舍入，部分和量级小），再对输入行做
 // 一次 Sub。不能改成「输入取反后累加」：那样每个乘加的舍入误差都与 |A| 同量级，N≈224 时
@@ -513,6 +516,8 @@ private:
     __aicore__ inline void CubeLoadB(const LocalTensor<T>& l1Src, uint32_t nExt, const LocalTensor<T>& l0Dst);
     // 批量驻留路径（TilingKey.resident）：每核独立完成整矩阵分解，核间无 SyncAll
     __aicore__ inline void InitResident(TPipe* pipe, bool lower);
+    // N=1 的批量驻留路径：逐元素开方，不逐矩阵循环
+    __aicore__ inline void SqrtBatchResident();
     template <bool upper>
     __aicore__ inline void ProcessResident();
     template <bool upper>
@@ -1116,7 +1121,8 @@ __aicore__ inline void Cholesky<T>::FirstColumn(uint64_t offset)
         DataCopyExtParams copyParamsMatALocal{static_cast<uint16_t>(count), sizeof(T),
                                               static_cast<uint32_t>((matSizeN_ - 1) * sizeof(T)), 0, 0};
         DataCopyPadExtParams<T> padParamsMatALocal{true, 0, BASIC_BLOCK / sizeof(T) - 1, 0};
-        DataCopyPad(matALocal, matAGM_[offset + blockStart * matSizeN_], copyParamsMatALocal, padParamsMatALocal);
+        DataCopyPad(matALocal, matAGM_[offset + static_cast<uint64_t>(blockStart) * matSizeN_], copyParamsMatALocal,
+                    padParamsMatALocal);
         SyncPipeMte2ToV();
 
         // 只在处理第一个元素时计算平方根并存储缩放因子
@@ -1132,7 +1138,7 @@ __aicore__ inline void Cholesky<T>::FirstColumn(uint64_t offset)
         SyncPipeVToMte3();
         DataCopyExtParams dataCopyOutParams{static_cast<uint16_t>(count), sizeof(T), 0,
                                             static_cast<uint32_t>((matSizeN_ - 1) * sizeof(T)), 0};
-        DataCopyPad(outGM_[offset + blockStart * matSizeN_], matALocal, dataCopyOutParams);
+        DataCopyPad(outGM_[offset + static_cast<uint64_t>(blockStart) * matSizeN_], matALocal, dataCopyOutParams);
         SyncPipeMte3ToS();
     }
 
@@ -1157,7 +1163,8 @@ __aicore__ inline void Cholesky<T>::ProcessColumnDotProduct(LocalTensor<T>& matL
         // 主元行段 L[index, leftBlockStart..+leftBlockSize)
         DataCopyExtParams copyLeft{1, static_cast<uint32_t>(leftBlockSize * sizeof(T)), 0, 0, 0};
         DataCopyPadExtParams<T> padLeft{false, 0, 0, 0};
-        DataCopyPad(matLeftLocal, outGM_[offset + index * matSizeN_ + leftBlockStart], copyLeft, padLeft);
+        DataCopyPad(matLeftLocal, outGM_[offset + static_cast<uint64_t>(index) * matSizeN_ + leftBlockStart], copyLeft,
+                    padLeft);
 
         uint32_t chunkRows = static_cast<uint32_t>(CHUNK_BUFFER_BYTES / (leftPad * sizeof(T)));
         if (chunkRows == 0) {
@@ -1170,8 +1177,10 @@ __aicore__ inline void Cholesky<T>::ProcessColumnDotProduct(LocalTensor<T>& matL
             DataCopyExtParams copyRight{static_cast<uint16_t>(rows), static_cast<uint32_t>(leftBlockSize * sizeof(T)),
                                         static_cast<uint32_t>((matSizeN_ - leftBlockSize) * sizeof(T)), 0, 0};
             DataCopyPadExtParams<T> padRight{true, 0, static_cast<uint8_t>(leftPad - leftBlockSize), 0};
-            DataCopyPad(matRightLocal, outGM_[offset + (index + blockStart + rowBase) * matSizeN_ + leftBlockStart],
-                        copyRight, padRight);
+            DataCopyPad(
+                matRightLocal,
+                outGM_[offset + static_cast<uint64_t>(index + blockStart + rowBase) * matSizeN_ + leftBlockStart],
+                copyRight, padRight);
             SyncPipeMte2ToV();
             for (uint32_t r = 0; r < rows; ++r) {
                 Mul(matResultLocal, matLeftLocal, matRightLocal[r * leftPad], leftBlockSize);
@@ -1254,15 +1263,16 @@ __aicore__ inline void Cholesky<T>::ProcessRowDotProduct(LocalTensor<T>& matLLoc
         DataCopyExtParams copyParamsLeftLocal{static_cast<uint16_t>(leftBlockSize), sizeof(T),
                                               static_cast<uint32_t>((matSizeN_ - 1) * sizeof(T)), 0, 0};
         DataCopyPadExtParams<T> padParamsLeftLocal{true, 0, BASIC_BLOCK / sizeof(T) - 1, 0};
-        DataCopyPad(matLeftLocal, outGM_[offset + index + leftBlockStart * matSizeN_], copyParamsLeftLocal,
-                    padParamsLeftLocal);
+        DataCopyPad(matLeftLocal, outGM_[offset + index + static_cast<uint64_t>(leftBlockStart) * matSizeN_],
+                    copyParamsLeftLocal, padParamsLeftLocal);
 
         // 对当前块中的每一列，分块搬运matRightLocal并计算
         for (uint32_t colInBlock = 0; colInBlock < count; colInBlock++) {
             uint32_t columnRightPivot = blockStart + colInBlock;
 
             // 搬运当前列的matRightLocal数据
-            DataCopyPad(matRightLocal, outGM_[offset + (index + columnRightPivot) + leftBlockStart * matSizeN_],
+            DataCopyPad(matRightLocal,
+                        outGM_[offset + (index + columnRightPivot) + static_cast<uint64_t>(leftBlockStart) * matSizeN_],
                         copyParamsLeftLocal, padParamsLeftLocal);
             SyncPipeMte2ToV();
 
@@ -1293,7 +1303,8 @@ __aicore__ inline void Cholesky<T>::SecondToNColumn(uint32_t index, uint64_t off
     if (matrixNumCount_ == 1) {
         DataCopyExtParams pivotCopyParams{1, sizeof(T), 0, 0, 0};
         DataCopyPadExtParams<T> pivotPadParams{false, 0, 0, 0};
-        DataCopyPad(matALocal, matAGM_[offset + index * matSizeN_ + index], pivotCopyParams, pivotPadParams);
+        DataCopyPad(matALocal, matAGM_[offset + static_cast<uint64_t>(index) * matSizeN_ + index], pivotCopyParams,
+                    pivotPadParams);
         SyncPipeMte2ToV();
         Duplicate(matLLocal, zero_, BASIC_BLOCK / sizeof(T));
         ProcessColumnDotProduct(matLLocal, matLeftLocal, matRightLocal, matResultLocal, index, offset, 0, 1);
@@ -1313,7 +1324,9 @@ __aicore__ inline void Cholesky<T>::SecondToNColumn(uint32_t index, uint64_t off
         DataCopyExtParams copyParamsMatALocal{static_cast<uint16_t>(count), sizeof(T),
                                               static_cast<uint32_t>((matSizeN_ - 1) * sizeof(T)), 0, 0};
         DataCopyPadExtParams<T> padParamsMatALocal{true, 0, BASIC_BLOCK / sizeof(T) - 1, 0};
-        DataCopyPad(matALocal, matAGM_[offset + index * matSizeN_ + index + blockStart * matSizeN_],
+        DataCopyPad(matALocal,
+                    matAGM_[offset + static_cast<uint64_t>(index) * matSizeN_ + index +
+                            static_cast<uint64_t>(blockStart) * matSizeN_],
                     copyParamsMatALocal, padParamsMatALocal);
         SyncPipeMte2ToV();
 
@@ -1339,7 +1352,9 @@ __aicore__ inline void Cholesky<T>::SecondToNColumn(uint32_t index, uint64_t off
         SyncPipeVToMte3();
         DataCopyExtParams dataCopyOutParams{static_cast<uint16_t>(count), sizeof(T), 0,
                                             static_cast<uint32_t>((matSizeN_ - 1) * sizeof(T)), 0};
-        DataCopyPad(outGM_[offset + index * matSizeN_ + index + blockStart * matSizeN_], matLLocal, dataCopyOutParams);
+        DataCopyPad(outGM_[offset + static_cast<uint64_t>(index) * matSizeN_ + index +
+                           static_cast<uint64_t>(blockStart) * matSizeN_],
+                    matLLocal, dataCopyOutParams);
         SyncPipeMte3ToS();
     }
 
@@ -2466,6 +2481,14 @@ __aicore__ inline void Cholesky<T>::InitResident(TPipe* pipe, bool lower)
     resPitch_ = (matSizeN_ + RES_ALIGN - 1) / RES_ALIGN * RES_ALIGN;
     const uint64_t pitch = resPitch_;
     residentFull_ = matSizeN_ <= RES_FULL_MAX_N;
+    if (matSizeN_ == 1U) {
+        // N=1 走逐元素开方：resBuf_ 只需「数据块 | 归约临时区 | 三个归约结果槽」，不需要下三角预置缓冲
+        pipe->InitBuffer(
+            resBuf_,
+            VecRegGuardedBytes(static_cast<uint64_t>(RES_N1_TILE + RES_N1_REDUCE_TMP + 3U * RES_ALIGN) * sizeof(T)));
+        resMatT_ = resBuf_.Get<T>();
+        return;
+    }
     // upper=false：源只取输入下三角，预置经 MTE 中转，每合批一行需要 RES_TX_SLOTS 个 32B 槽；
     // 先按 1 行预留预算，剩余空间再决定合批行数
     const uint64_t txRowBytes = VecRegGuardedBytes(static_cast<uint64_t>(RES_TX_SLOTS) * BASIC_BLOCK);
@@ -2503,6 +2526,48 @@ __aicore__ inline void Cholesky<T>::InitResident(TPipe* pipe, bool lower)
     }
 }
 
+// N=1：1×1 矩阵的 Cholesky 分解就是逐元素开方。每个核认领一段连续区间，按块 GM→UB→GM，
+// 不逐矩阵循环，也不做下三角预置和收尾转置（1×1 没有非对角元素，upper 的取值不影响结果）。
+// 逐矩阵流程下每个矩阵的搬运与同步开销和计算本身同量级，大批量时完全由固定开销主导。
+// 主元合法性沿用通用路径的口径：块内最小值非正或最大值超过最大有限值即判定输入非正定。
+// ReduceMin/ReduceMax 在 arch35 上按 IEEE minNumber/maxNumber 语义忽略 NaN，拦不住 NaN 输入；
+// NaN 在加法下必然传播，故对同一块再做 ReduceSum，以「块内和为 NaN」作为补充判据。
+template <typename T>
+__aicore__ inline void Cholesky<T>::SqrtBatchResident()
+{
+    const uint64_t per = (matrixNumCount_ + blockDim_ - 1) / blockDim_;
+    const uint64_t begin = per * blockIdx_;
+    if (begin >= matrixNumCount_) {
+        return;
+    }
+    const uint64_t end = begin + per < matrixNumCount_ ? begin + per : matrixNumCount_;
+    LocalTensor<T> reduceTmp = resMatT_[RES_N1_TILE];
+    LocalTensor<T> reduceMin = resMatT_[RES_N1_TILE + RES_N1_REDUCE_TMP];
+    LocalTensor<T> reduceMax = resMatT_[RES_N1_TILE + RES_N1_REDUCE_TMP + RES_ALIGN];
+    LocalTensor<T> reduceSum = resMatT_[RES_N1_TILE + RES_N1_REDUCE_TMP + 2U * RES_ALIGN];
+    for (uint64_t offset = begin; offset < end; offset += RES_N1_TILE) {
+        const uint64_t rest = end - offset;
+        const uint32_t count = static_cast<uint32_t>(rest < RES_N1_TILE ? rest : RES_N1_TILE);
+        DataCopyExtParams copyParams{1, count * static_cast<uint32_t>(sizeof(T)), 0, 0, 0};
+        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+        DataCopyPad(resMatT_, matAGM_[offset], copyParams, padParams);
+        SyncPipeMte2ToV();
+        ReduceMin(reduceMin, resMatT_, reduceTmp, static_cast<int32_t>(count));
+        ReduceMax(reduceMax, resMatT_, reduceTmp, static_cast<int32_t>(count));
+        ReduceSum(reduceSum, resMatT_, reduceTmp, static_cast<int32_t>(count));
+        SyncPipeVToS();
+        T minValue = reduceMin.GetValue(0);
+        T maxValue = reduceMax.GetValue(0);
+        T sumValue = reduceSum.GetValue(0);
+        ascendc_assert((minValue > 0.0f && maxValue <= MAX_FINITE_FLOAT) && sumValue == sumValue,
+                       "The factorization could not be completed because the input is not positive-definite.");
+        Sqrt(resMatT_, resMatT_, static_cast<int32_t>(count));
+        SyncPipeVToMte3();
+        DataCopyPad(outGM_[offset], resMatT_, copyParams);
+        SyncPipeMte3ToS();
+    }
+}
+
 // 驻留主流程：矩阵 m 分给核 m % blockDim，每核串行处理自己的矩阵，核间无依赖、无 SyncAll
 // （仅 upper=false 收尾转置前有一次全核屏障）。批量小于核数时多余的核心只参与该屏障。
 // 上三角（upper=true）：UB 内清零严格下三角后整矩阵写回；
@@ -2511,6 +2576,10 @@ template <typename T>
 template <bool upper>
 __aicore__ inline void Cholesky<T>::ProcessResident()
 {
+    if (matSizeN_ == 1U) {
+        SqrtBatchResident();
+        return;
+    }
     const uint64_t elementsPerMatrix = static_cast<uint64_t>(matSizeN_) * matSizeN_;
     if constexpr (!upper) {
         // torch 语义：upper=false 只读输入下三角。每核为自己的矩阵做预置（out 上三角 = 输入下三角的
@@ -2779,7 +2848,8 @@ __aicore__ inline void Cholesky<T>::SecondToNRow(uint32_t index, uint64_t offset
     if (matrixNumCount_ == 1) {
         DataCopyExtParams pivotCopyParams{1, sizeof(T), 0, 0, 0};
         DataCopyPadExtParams<T> pivotPadParams{false, 0, 0, 0};
-        DataCopyPad(matALocal, matAGM_[offset + index * matSizeN_ + index], pivotCopyParams, pivotPadParams);
+        DataCopyPad(matALocal, matAGM_[offset + static_cast<uint64_t>(index) * matSizeN_ + index], pivotCopyParams,
+                    pivotPadParams);
         SyncPipeMte2ToV();
         Duplicate(matLLocal, zero_, BASIC_BLOCK / sizeof(T));
         ProcessRowDotProduct(matLLocal, matLeftLocal, matRightLocal, matResultLocal, index, offset, 0, 1);
@@ -2798,8 +2868,8 @@ __aicore__ inline void Cholesky<T>::SecondToNRow(uint32_t index, uint64_t offset
         // 搬运当前块的count个A元素
         DataCopyExtParams copyParamsMatALocal{1, static_cast<uint32_t>(sizeof(T) * count), 0, 0, 0};
         DataCopyPadExtParams<T> padParamsMatALocal{false, 0, 0, 0};
-        DataCopyPad(matALocal, matAGM_[offset + index * matSizeN_ + index + blockStart], copyParamsMatALocal,
-                    padParamsMatALocal);
+        DataCopyPad(matALocal, matAGM_[offset + static_cast<uint64_t>(index) * matSizeN_ + index + blockStart],
+                    copyParamsMatALocal, padParamsMatALocal);
         SyncPipeMte2ToV();
 
         // 初始化当前块的L结果为0
@@ -2822,7 +2892,8 @@ __aicore__ inline void Cholesky<T>::SecondToNRow(uint32_t index, uint64_t offset
         // 得到count个L元素并搬出
         SyncPipeVToMte3();
         DataCopyExtParams dataCopyOutParams{1, static_cast<uint32_t>(sizeof(T) * count), 0, 0, 0};
-        DataCopyPad(outGM_[offset + index * matSizeN_ + index + blockStart], matLLocal, dataCopyOutParams);
+        DataCopyPad(outGM_[offset + static_cast<uint64_t>(index) * matSizeN_ + index + blockStart], matLLocal,
+                    dataCopyOutParams);
         SyncPipeMte3ToS();
     }
 
