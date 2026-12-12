@@ -221,6 +221,50 @@ namespace optiling {
 
 using namespace xdivy;
 
+// 方案2 CopyIn 策略选择: 仅当现状路径每 tile 需发多条 NDDMA (r - k > 5, 切分轴装
+// 不进 5 维 NDDMA 描述符) 且新路径能收敛为单条搬运时切换, 否则保持 LEGACY ——
+// 任何 shape 下调用数单调不增, 无性能回归。r/inShape/inStrides/dstShape 均为 R 维
+// 前补 1 坐标, k 为切分轴, a_i 为切分段长。
+static int64_t ChooseInputCopyStrategy(int64_t r, const int64_t* dstShape, const int64_t* inShape,
+                                       const int64_t* inStrides, int64_t k, int64_t a_i)
+{
+    if (r - k <= XDIVY_NDDMA_MAX_DIMS) {
+        return XDIVY_COPY_LEGACY; // 切分轴本就装入描述符, 现状已单条 NDDMA
+    }
+    int64_t currentCalls = a_i; // 现状: 切分轴逐条 × 外层 [k+1..r-6] 各维
+    for (int64_t d = k + 1; d + XDIVY_NDDMA_MAX_DIMS < r; d++) {
+        currentCalls *= dstShape[d];
+    }
+    if (currentCalls <= 1) {
+        return XDIVY_COPY_LEGACY; // 现状已是单条, 不切换 (零风险原则)
+    }
+    // 平面: [k..r-1] 各维均无广播 → tile 数据在 GM 连续, 单条 DataCopyPad
+    bool dense = true;
+    for (int64_t d = k; d < r; d++) {
+        if (inShape[d] != dstShape[d]) {
+            dense = false;
+            break;
+        }
+    }
+    if (dense) {
+        return XDIVY_COPY_FLAT;
+    }
+    // 合并层数: 从最内维向外, 满足 strides[p-1] == dstShape[p] * strides[p] 的相邻维
+    // 可并为一层 (统一覆盖稠密连段与广播连段: 前者 stride 关系成立, 后者两侧同为 0),
+    // 切分轴独立占一层 (loopSize 为逐 tile 的 a_i_seg)。层数 ≤ NDDMA 上限时单条覆盖整 tile。
+    int64_t levels = 1; // 切分轴
+    int64_t d = r - 1;
+    while (d > k) {
+        int64_t p = d;
+        while (p > k + 1 && inStrides[p - 1] == dstShape[p] * inStrides[p]) {
+            p--;
+        }
+        levels++;
+        d = p - 1;
+    }
+    return (levels <= XDIVY_NDDMA_MAX_DIMS) ? XDIVY_COPY_MERGED : XDIVY_COPY_LEGACY;
+}
+
 static std::string Arr2String(const int64_t* arr, int64_t n)
 {
     std::ostringstream oss;
@@ -482,6 +526,17 @@ ge::graphStatus XdivyTiling::DoTilingAndSet()
             tiling->input_strides[i][d] = 0;
         }
 
+    // 方案2: 逐输入 CopyIn 策略。仅 R=8 且切分轴距内侧 >5 维的输入可能切到快路径,
+    // 其余 (含 R=4 模板全部输入) 恒为 LEGACY, kernel 行为与现状完全一致。
+    for (int64_t i = 0; i < kMaxInputSlots; i++) {
+        tiling->input_copy_strategies[i] = XDIVY_COPY_LEGACY;
+    }
+    for (int64_t i = 0; i < num_in; i++) {
+        tiling->input_copy_strategies[i] = ChooseInputCopyStrategy(R, tiling->max_bro_shape, tiling->input_shapes[i],
+                                                                   tiling->input_strides[i], tiling->split.axis,
+                                                                   tiling->split.a_i);
+    }
+
     // output: 前补 shape=1 stride=0
     for (int64_t i = 0; i < num_out; i++) {
         for (int64_t d = 0; d < delta; d++) {
@@ -512,8 +567,9 @@ ge::graphStatus XdivyTiling::DoTilingAndSet()
             tiling->multicore.total_tiles, tiling->multicore.tiles_main, tiling->multicore.cores_tail, num_in, num_out);
 
     for (int64_t i = 0; i < num_in; i++)
-        OP_LOGI(ctx_->GetNodeName(), "Xdivy TilingData input[%ld]: shape=%s stride=%s", i,
-                Arr2String(tiling->input_shapes[i], R).c_str(), Arr2String(tiling->input_strides[i], R).c_str());
+        OP_LOGI(ctx_->GetNodeName(), "Xdivy TilingData input[%ld]: shape=%s stride=%s copy_strategy=%ld", i,
+                Arr2String(tiling->input_shapes[i], R).c_str(), Arr2String(tiling->input_strides[i], R).c_str(),
+                tiling->input_copy_strategies[i]);
     for (int64_t i = 0; i < num_out; i++)
         OP_LOGI(ctx_->GetNodeName(), "Xdivy TilingData output[%ld]: shape=%s stride=%s", i,
                 Arr2String(tiling->output_shapes[i], R).c_str(), Arr2String(tiling->output_strides[i], R).c_str());

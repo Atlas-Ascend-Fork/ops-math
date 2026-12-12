@@ -98,7 +98,7 @@ __simd_vf__ inline void XdivyVF(__ubuf__ T* dstAddr, __ubuf__ T* srcXAddr, __ubu
 
 template <typename T, int64_t RANK>
 class XdivyKernel {
-    static constexpr int64_t ND = (RANK <= 5) ? RANK : 5;
+    static constexpr int64_t ND = (RANK <= XDIVY_NDDMA_MAX_DIMS) ? RANK : XDIVY_NDDMA_MAX_DIMS;
     static constexpr bool NEED_CAST = !std::is_same_v<T, float>;
     static constexpr int64_t NUM_BUF = NEED_CAST ? 4 : 3;
     static constexpr uint32_t VL = AscendC::GetVecLen() / sizeof(float);
@@ -110,7 +110,10 @@ class XdivyKernel {
     AscendC::TBuf<AscendC::TPosition::VECCALC> buf_[NUM_BUF];
     AscendC::MultiCopyParams<T, ND> nddmaParams_[kMaxInputSlots];
     int64_t nddmaOuterIters_[kMaxInputSlots];
+    int64_t nddmaSplitNd_[kMaxInputSlots]; // MERGED 策略: 切分轴所在 NDDMA 层号
     int64_t nddma_dims_;
+    int64_t innerCount_;                     // ∏[k+1..RANK-1] 广播内层元素数 (FLAT blockLen 用)
+    int64_t copyStrategies_[kMaxInputSlots]; // 有效策略 (MERGED 合并层数超限防御性回退 LEGACY)
 
 public:
     __aicore__ inline void Init(GM_ADDR* inputs, GM_ADDR* outputs, const XdivyTilingData<RANK>* td)
@@ -151,6 +154,28 @@ public:
             nddmaOuterIters_[inp] = 1;
             for (int64_t d = k; d < RANK - nddma_dims_; d++)
                 nddmaOuterIters_[inp] *= (d == k) ? td_->split.a_i : dstShape[d];
+        }
+
+        // 方案2: 广播内层元素数与有效 CopyIn 策略。host 仅在合并层数 ≤ ND 时下发
+        // MERGED; 此处防御性复算层数, 超限回退 LEGACY (走下方现状路径), 避免越界写
+        // loopInfo。RANK≤NDDMA 上限的模板恒为 LEGACY, kernel 行为与现状完全一致。
+        innerCount_ = 1;
+        for (int64_t d = td_->split.axis + 1; d < RANK; d++)
+            innerCount_ *= td_->max_bro_shape[d];
+        for (int64_t inp = 0; inp < kMaxInputSlots; inp++) {
+            nddmaSplitNd_[inp] = 0;
+            if constexpr (RANK > XDIVY_NDDMA_MAX_DIMS) {
+                copyStrategies_[inp] = td_->input_copy_strategies[inp];
+                if (copyStrategies_[inp] == XDIVY_COPY_MERGED) {
+                    if (CountMergedLevels(inp) <= ND) {
+                        BuildMergedNdmaParams(inp);
+                    } else {
+                        copyStrategies_[inp] = XDIVY_COPY_LEGACY;
+                    }
+                }
+            } else {
+                copyStrategies_[inp] = XDIVY_COPY_LEGACY;
+            }
         }
     }
 
@@ -196,6 +221,72 @@ public:
     }
 
 private:
+    // 方案2: 统计 inp 的合并 NDDMA 层数 = [k+1..RANK-1] 同 stride 连段数 + 切分轴 1 层。
+    // 满足 strides[p-1] == dstShape[p] * strides[p] 的相邻维可并为一层 (统一覆盖稠密
+    // 连段与广播连段: 前者 stride 关系成立, 后者两侧同为 0)。
+    __aicore__ inline int64_t CountMergedLevels(int inp) const
+    {
+        const int64_t* dstShape = td_->max_bro_shape;
+        const int64_t* strides = td_->input_strides[inp];
+        int64_t k = td_->split.axis;
+        int64_t levels = 1; // 切分轴
+        int64_t d = RANK - 1;
+        while (d > k) {
+            int64_t p = d;
+            while (p > k + 1 && strides[p - 1] == dstShape[p] * strides[p]) {
+                p--;
+            }
+            levels++;
+            d = p - 1;
+        }
+        return levels;
+    }
+
+    // 方案2: 构造 MERGED 策略的 NDDMA 参数。从最内维向外把同 stride 关系的相邻维并为
+    // 一层 (loopSize 取该段广播维乘积, srcStride 取段内端 stride), 切分轴独立占最外层
+    // (loopSize 每 tile 由 CopyInOne 更新为 a_i_seg)。dst 侧层乘积 = a_i × inner_count,
+    // 维序与 tensor 一致, 故 VF/CopyOut 无需感知该策略。
+    __aicore__ inline void BuildMergedNdmaParams(int inp)
+    {
+        const int64_t* dstShape = td_->max_bro_shape;
+        const int64_t* strides = td_->input_strides[inp];
+        int64_t k = td_->split.axis;
+        int64_t nd = 0, inner = 1, d = RANK - 1;
+        while (d > k) {
+            int64_t p = d;
+            while (p > k + 1 && strides[p - 1] == dstShape[p] * strides[p]) {
+                p--;
+            }
+            int64_t runSize = 1;
+            for (int64_t dd = p; dd <= d; dd++)
+                runSize *= dstShape[dd];
+            nddmaParams_[inp].loopInfo.loopSize[nd] = runSize;
+            nddmaParams_[inp].loopInfo.loopSrcStride[nd] = strides[d];
+            nddmaParams_[inp].loopInfo.loopDstStride[nd] = inner;
+            nddmaParams_[inp].loopInfo.loopLpSize[nd] = 0;
+            nddmaParams_[inp].loopInfo.loopRpSize[nd] = 0;
+            inner *= runSize;
+            nd++;
+            d = p - 1;
+        }
+        nddmaParams_[inp].loopInfo.loopSize[nd] = td_->split.a_i;
+        nddmaParams_[inp].loopInfo.loopSrcStride[nd] = strides[k];
+        nddmaParams_[inp].loopInfo.loopDstStride[nd] = inner;
+        nddmaParams_[inp].loopInfo.loopLpSize[nd] = 0;
+        nddmaParams_[inp].loopInfo.loopRpSize[nd] = 0;
+        nddmaSplitNd_[inp] = nd;
+        inner *= td_->split.a_i;
+        nd++;
+        for (; nd < ND; nd++) {
+            nddmaParams_[inp].loopInfo.loopSize[nd] = 1;
+            nddmaParams_[inp].loopInfo.loopSrcStride[nd] = 0;
+            nddmaParams_[inp].loopInfo.loopDstStride[nd] = inner;
+            nddmaParams_[inp].loopInfo.loopLpSize[nd] = 0;
+            nddmaParams_[inp].loopInfo.loopRpSize[nd] = 0;
+        }
+        nddmaOuterIters_[inp] = 1; // 单条 NDDMA 覆盖整 tile, 无外层手工循环
+    }
+
     // FP32 路径: CopyIn x1→B0, x2→B1 → XdivyVF B2←B0,B1 → CopyOut B2
     __aicore__ inline void ProcessFP32(const int64_t* coord, int inX1, int inX2, int outY, int64_t a_i_seg,
                                        int64_t count, int32_t evMTE2toV, int32_t evVtoMTE2, int32_t evVtoMTE3)
@@ -267,6 +358,29 @@ private:
         int64_t k = td_->split.axis;
         int64_t off = CalcInputOffset(coord, td_->input_strides[inputIdx], RANK);
         const int64_t* dstShape = td_->max_bro_shape;
+        if constexpr (RANK > XDIVY_NDDMA_MAX_DIMS) {
+            if (copyStrategies_[inputIdx] == XDIVY_COPY_FLAT) {
+                // 方案2 平面路径: [k..RANK-1] 无广播, tile 数据在 GM 连续, 单条
+                // DataCopyPad。blockLen 按本 tile 实际 a_i_seg 计, 尾 tile 天然无冗余。
+                AscendC::DataCopyExtParams extParams;
+                extParams.blockCount = 1;
+                extParams.blockLen = a_i_seg * innerCount_ * sizeof(T);
+                extParams.srcStride = 0;
+                extParams.dstStride = 0;
+                AscendC::DataCopyPad(buf_[slot].template Get<T>(), gmIn_[inputIdx][off], extParams, {});
+                return;
+            }
+            if (copyStrategies_[inputIdx] == XDIVY_COPY_MERGED) {
+                // 方案2 合并路径: 单条 NDDMA 覆盖整 tile, 仅切分轴层 loopSize 按
+                // 本 tile 的 a_i_seg 更新 (最外层, 不影响其余层 dstStride)。
+                auto params = nddmaParams_[inputIdx];
+                params.loopInfo.loopSize[nddmaSplitNd_[inputIdx]] = a_i_seg;
+                static constexpr AscendC::NdDmaConfig cfg = {false, AscendC::NdDmaConfig::unsetPad,
+                                                             AscendC::NdDmaConfig::unsetPad, false};
+                AscendC::DataCopy<T, ND, cfg>(buf_[slot].template Get<T>(), gmIn_[inputIdx][off], params);
+                return;
+            }
+        }
         auto params = nddmaParams_[inputIdx];
         int64_t k_nd = RANK - 1 - k;
         int64_t inner = 1;
@@ -278,7 +392,7 @@ private:
         }
         static constexpr AscendC::NdDmaConfig cfg = {false, AscendC::NdDmaConfig::unsetPad,
                                                      AscendC::NdDmaConfig::unsetPad, false};
-        if constexpr (RANK <= 5) {
+        if constexpr (RANK <= XDIVY_NDDMA_MAX_DIMS) {
             AscendC::DataCopy<T, ND, cfg>(buf_[slot].template Get<T>(), gmIn_[inputIdx][off], params);
         } else {
             AscendC::LocalTensor<T> buf = buf_[slot].template Get<T>();

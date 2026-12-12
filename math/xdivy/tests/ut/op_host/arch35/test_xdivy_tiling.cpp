@@ -47,7 +47,7 @@ TEST_F(XdivyTilingTest, case1_same_shape_2d)
     gert::TilingContextPara ctx("Xdivy",
                                 {{{{{4, 8}, {4, 8}}, DT_FLOAT, FORMAT_ND}, {{{4, 8}, {4, 8}}, DT_FLOAT, FORMAT_ND}}},
                                 {{{{{4, 8}, {4, 8}}, DT_FLOAT, FORMAT_ND}}}, &ci);
-    string expect = "2 4 1 4 1 1 1 0 2 87360 1 1 4 8 2 1 1 1 4 8 1 1 4 8 0 0 8 1 0 0 8 1 1 1 4 8 0 0 8 1 ";
+    string expect = "2 4 1 4 1 1 1 0 2 87360 1 1 4 8 0 0 2 1 1 1 4 8 1 1 4 8 0 0 8 1 0 0 8 1 1 1 4 8 0 0 8 1 ";
     ExecuteTestCase(ctx, GRAPH_SUCCESS, 0, expect, {{16777216}});
 }
 
@@ -58,7 +58,7 @@ TEST_F(XdivyTilingTest, case2_broadcast_2d)
     gert::TilingContextPara ctx("Xdivy",
                                 {{{{{4, 1}, {4, 1}}, DT_FLOAT, FORMAT_ND}, {{{1, 8}, {1, 8}}, DT_FLOAT, FORMAT_ND}}},
                                 {{{{{4, 8}, {4, 8}}, DT_FLOAT, FORMAT_ND}}}, &ci);
-    string expect = "2 4 1 4 1 1 1 0 2 87360 1 1 4 8 2 1 1 1 4 1 1 1 1 8 0 0 1 0 0 0 0 1 1 1 4 8 0 0 8 1 ";
+    string expect = "2 4 1 4 1 1 1 0 2 87360 1 1 4 8 0 0 2 1 1 1 4 1 1 1 1 8 0 0 1 0 0 0 0 1 1 1 4 8 0 0 8 1 ";
     ExecuteTestCase(ctx, GRAPH_SUCCESS, 0, expect, {{16777216}});
 }
 
@@ -73,8 +73,9 @@ TEST_F(XdivyTilingTest, case3_last_dim_split_fp32)
     gert::TilingContextPara ctx(
         "Xdivy", {{{{{100000}, {100000}}, DT_FLOAT, FORMAT_ND}, {{{100000}, {100000}}, DT_FLOAT, FORMAT_ND}}},
         {{{{{100000}, {100000}}, DT_FLOAT, FORMAT_ND}}}, &ci);
-    string expect = "3 21840 5 12640 5 5 1 0 1 87360 1 1 1 100000 2 1 1 1 1 100000 1 1 1 100000 0 0 0 1 0 0 0 1 1 1 1 "
-                    "100000 0 0 0 1 ";
+    string
+        expect = "3 21840 5 12640 5 5 1 0 1 87360 1 1 1 100000 0 0 2 1 1 1 1 100000 1 1 1 100000 0 0 0 1 0 0 0 1 1 1 1 "
+                 "100000 0 0 0 1 ";
     ExecuteTestCase(ctx, GRAPH_SUCCESS, 0, expect, {{16777216}});
 }
 
@@ -86,8 +87,8 @@ TEST_F(XdivyTilingTest, case4_no_split_fp32)
         "Xdivy",
         {{{{{64, 32, 8}, {64, 32, 8}}, DT_FLOAT, FORMAT_ND}, {{{64, 32, 8}, {64, 32, 8}}, DT_FLOAT, FORMAT_ND}}},
         {{{{{64, 32, 8}, {64, 32, 8}}, DT_FLOAT, FORMAT_ND}}}, &ci);
-    string
-        expect = "1 64 1 64 1 1 1 0 3 87360 1 64 32 8 2 1 1 64 32 8 1 64 32 8 0 256 8 1 0 256 8 1 1 64 32 8 0 256 8 1 ";
+    string expect = "1 64 1 64 1 1 1 0 3 87360 1 64 32 8 0 0 2 1 1 64 32 8 1 64 32 8 0 256 8 1 0 256 8 1 1 64 32 8 0 "
+                    "256 8 1 ";
     ExecuteTestCase(ctx, GRAPH_SUCCESS, 0, expect, {{16777216}});
 }
 
@@ -103,8 +104,9 @@ TEST_F(XdivyTilingTest, case5_multi_core)
                                 {{{{{7, 13, 200, 100}, {7, 13, 200, 100}}, DT_FLOAT, FORMAT_ND},
                                   {{{7, 13, 200, 100}, {7, 13, 200, 100}}, DT_FLOAT, FORMAT_ND}}},
                                 {{{{{7, 13, 200, 100}, {7, 13, 200, 100}}, DT_FLOAT, FORMAT_ND}}}, &ci);
-    string expect = "1 1 13 1 56 91 1 35 4 87360 7 13 200 100 2 1 7 13 200 100 7 13 200 100 260000 20000 100 1 260000 "
-                    "20000 100 1 7 13 200 100 260000 20000 100 1 ";
+    string
+        expect = "1 1 13 1 56 91 1 35 4 87360 7 13 200 100 0 0 2 1 7 13 200 100 7 13 200 100 260000 20000 100 1 260000 "
+                 "20000 100 1 7 13 200 100 260000 20000 100 1 ";
     ExecuteTestCase(ctx, GRAPH_SUCCESS, 0, expect, {{16777216}});
 }
 
@@ -119,7 +121,8 @@ TEST_F(XdivyTilingTest, case6_fp16_split)
     gert::TilingContextPara ctx(
         "Xdivy", {{{{{50000}, {50000}}, DT_FLOAT16, FORMAT_ND}, {{{50000}, {50000}}, DT_FLOAT16, FORMAT_ND}}},
         {{{{{50000}, {50000}}, DT_FLOAT16, FORMAT_ND}}}, &ci);
-    string expect = "3 16384 4 848 4 4 1 0 1 65536 1 1 1 50000 2 1 1 1 1 50000 1 1 1 50000 0 0 0 1 0 0 0 1 1 1 1 50000 "
+    string expect = "3 16384 4 848 4 4 1 0 1 65536 1 1 1 50000 0 0 2 1 1 1 1 50000 1 1 1 50000 0 0 0 1 0 0 0 1 1 1 1 "
+                    "50000 "
                     "0 0 0 1 ";
     ExecuteTestCase(ctx, GRAPH_SUCCESS, 0, expect, {{16777216}});
 }
@@ -130,7 +133,8 @@ TEST_F(XdivyTilingTest, case7_scalar_broadcast)
     optiling::XdivyCompileInfo ci = {56, 256 * 1024};
     gert::TilingContextPara ctx("Xdivy", {{{{{}, {}}, DT_FLOAT, FORMAT_ND}, {{{100}, {100}}, DT_FLOAT, FORMAT_ND}}},
                                 {{{{{100}, {100}}, DT_FLOAT, FORMAT_ND}}}, &ci);
-    string expect = "3 100 1 100 1 1 1 0 1 87360 1 1 1 100 2 1 1 1 1 1 1 1 1 100 0 0 0 0 0 0 0 1 1 1 1 100 0 0 0 1 ";
+    string
+        expect = "3 100 1 100 1 1 1 0 1 87360 1 1 1 100 0 0 2 1 1 1 1 1 1 1 1 100 0 0 0 0 0 0 0 1 1 1 1 100 0 0 0 1 ";
     ExecuteTestCase(ctx, GRAPH_SUCCESS, 0, expect, {{16777216}});
 }
 
@@ -250,4 +254,80 @@ TEST_F(XdivyTilingTest, case17_invalid_ub_config_reports_ez0033)
                                 {{{{{4, 8}, {4, 8}}, DT_FLOAT, FORMAT_ND}, {{{4, 8}, {4, 8}}, DT_FLOAT, FORMAT_ND}}},
                                 {{{{{4, 8}, {4, 8}}, DT_FLOAT, FORMAT_ND}}}, &ci);
     ExpectTilingError(ctx, "EZ0033");
+}
+
+// ============================================================
+// 方案2 CopyIn 策略 (性能修复): rank≥6 → RANK=8 模板, 切分轴距内侧 >5 维
+// ============================================================
+
+// case18: 平面路径 — rank 6 双稠密输入 (100000,2,2,2,2,2): 切分轴 0 距内侧 6 维,
+// 现状每 tile 发 a_i=682 条微 NDDMA; [k..7] 无广播 → 双输入均 FLAT(单条 DataCopyPad)。
+TEST_F(XdivyTilingTest, case18_flat_both_rank6)
+{
+    optiling::XdivyCompileInfo ci = {56, 256 * 1024};
+    gert::TilingContextPara ctx("Xdivy",
+                                {{{{{100000, 2, 2, 2, 2, 2}, {100000, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND},
+                                  {{{100000, 2, 2, 2, 2, 2}, {100000, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND}}},
+                                {{{{{100000, 2, 2, 2, 2, 2}, {100000, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND}}}, &ci);
+    string expect = "2 682 147 428 56 147 2 35 6 87360 1 1 100000 2 2 2 2 2 1 1 2 1 1 1 100000 2 2 2 2 2 1 "
+                    "1 100000 2 2 2 2 2 0 0 32 16 8 4 2 1 0 0 32 16 8 4 2 1 1 1 100000 2 2 2 2 2 0 0 32 16 8 "
+                    "4 2 1 ";
+    ExecuteTestCase(ctx, GRAPH_SUCCESS, GET_TPL_TILING_KEY(XDIVY_RANK_8, XDIVY_USER_DEF_NORMAL), expect, {{16777216}});
+}
+
+// case19: 合并广播维路径 — rank 6, x1 稠密(FLAT), x2=(2,) 尾部广播: 广播维与切分轴
+// 合并为 stride-0 层, 单条 NDDMA 覆盖整 tile (strategies=FLAT/MERGED)。
+TEST_F(XdivyTilingTest, case19_merged_trailing_bcast)
+{
+    optiling::XdivyCompileInfo ci = {56, 256 * 1024};
+    gert::TilingContextPara ctx(
+        "Xdivy",
+        {{{{{50000, 2, 2, 2, 2, 2}, {50000, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND}, {{{2}, {2}}, DT_FLOAT, FORMAT_ND}}},
+        {{{{{50000, 2, 2, 2, 2, 2}, {50000, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND}}}, &ci);
+    string expect = "2 682 74 214 56 74 1 18 6 87360 1 1 50000 2 2 2 2 2 1 2 2 1 1 1 50000 2 2 2 2 2 1 1 "
+                    "1 1 1 1 1 2 0 0 32 16 8 4 2 1 0 0 0 0 0 0 0 1 1 1 50000 2 2 2 2 2 0 0 32 16 8 4 2 1 ";
+    ExecuteTestCase(ctx, GRAPH_SUCCESS, GET_TPL_TILING_KEY(XDIVY_RANK_8, XDIVY_USER_DEF_NORMAL), expect, {{16777216}});
+}
+
+// case20: 现状已单条不切换 — rank 6 (4,16,3,5,7,13): inner=21840 逼满缓冲, a_i=1,
+// 现状本就每 tile 单条 NDDMA → 策略保持 LEGACY (零风险原则, kernel 走原路径)。
+TEST_F(XdivyTilingTest, case20_legacy_single_ndma)
+{
+    optiling::XdivyCompileInfo ci = {56, 256 * 1024};
+    gert::TilingContextPara ctx("Xdivy",
+                                {{{{{4, 16, 3, 5, 7, 13}, {4, 16, 3, 5, 7, 13}}, DT_FLOAT, FORMAT_ND},
+                                  {{{4, 16, 3, 5, 7, 13}, {4, 16, 3, 5, 7, 13}}, DT_FLOAT, FORMAT_ND}}},
+                                {{{{{4, 16, 3, 5, 7, 13}, {4, 16, 3, 5, 7, 13}}, DT_FLOAT, FORMAT_ND}}}, &ci);
+    string expect = "2 1 4 1 4 4 1 0 6 87360 1 1 4 16 3 5 7 13 0 0 2 1 1 1 4 16 3 5 7 13 1 1 4 16 3 5 7 13 "
+                    "0 0 21840 1365 455 91 13 1 0 0 21840 1365 455 91 13 1 1 1 4 16 3 5 7 13 0 0 21840 1365 "
+                    "455 91 13 1 ";
+    ExecuteTestCase(ctx, GRAPH_SUCCESS, GET_TPL_TILING_KEY(XDIVY_RANK_8, XDIVY_USER_DEF_NORMAL), expect, {{16777216}});
+}
+
+// case21: 层数超限回退 — rank 8 全稠密 x1=(2^8) 走 FLAT; x2=(2,1,2,1,2,1,2,1) 广播与
+// 稠密维交替, 合并层数 8 > 5 → 保持 LEGACY (strategies=FLAT/LEGACY)。
+TEST_F(XdivyTilingTest, case21_legacy_too_many_levels)
+{
+    optiling::XdivyCompileInfo ci = {56, 256 * 1024};
+    gert::TilingContextPara ctx("Xdivy",
+                                {{{{{2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND},
+                                  {{{2, 1, 2, 1, 2, 1, 2, 1}, {2, 1, 2, 1, 2, 1, 2, 1}}, DT_FLOAT, FORMAT_ND}}},
+                                {{{{{2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND}}}, &ci);
+    string expect = "0 2 1 2 1 1 1 0 8 87360 2 2 2 2 2 2 2 2 1 0 2 1 2 2 2 2 2 2 2 2 2 1 2 1 2 1 2 1 128 64 "
+                    "32 16 8 4 2 1 8 0 4 0 2 0 1 0 2 2 2 2 2 2 2 2 128 64 32 16 8 4 2 1 ";
+    ExecuteTestCase(ctx, GRAPH_SUCCESS, GET_TPL_TILING_KEY(XDIVY_RANK_8, XDIVY_USER_DEF_NORMAL), expect, {{16777216}});
+}
+
+// case22: 稠密/广播交错合并 — rank 6, x1 稠密(FLAT), x2=(1024,1,1,2,1,1) 中部含真实维:
+// 相邻同 stride 维并层后 4 层 ≤ 5 → 单条 NDDMA (strategies=FLAT/MERGED)。
+TEST_F(XdivyTilingTest, case22_merged_interleaved_bcast)
+{
+    optiling::XdivyCompileInfo ci = {56, 256 * 1024};
+    gert::TilingContextPara ctx("Xdivy",
+                                {{{{{1024, 2, 2, 2, 2, 2}, {1024, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND},
+                                  {{{1024, 1, 1, 2, 1, 1}, {1024, 1, 1, 2, 1, 1}}, DT_FLOAT, FORMAT_ND}}},
+                                {{{{{1024, 2, 2, 2, 2, 2}, {1024, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND}}}, &ci);
+    string expect = "2 682 2 342 2 2 1 0 6 87360 1 1 1024 2 2 2 2 2 1 2 2 1 1 1 1024 2 2 2 2 2 1 1 1024 1 1 2 "
+                    "1 1 0 0 32 16 8 4 2 1 0 0 2 0 0 1 0 0 1 1 1024 2 2 2 2 2 0 0 32 16 8 4 2 1 ";
+    ExecuteTestCase(ctx, GRAPH_SUCCESS, GET_TPL_TILING_KEY(XDIVY_RANK_8, XDIVY_USER_DEF_NORMAL), expect, {{16777216}});
 }

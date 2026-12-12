@@ -18,6 +18,18 @@
 constexpr int64_t kMaxInputSlots = 2;  // 本算子输入数 (x1, x2)
 constexpr int64_t kMaxOutputSlots = 1; // 本算子输出数 (y)
 
+// NDDMA 描述符最大维数: AscendC MultiCopyLoopInfo 的 API 上限 (static_assert dim ∈ [1,5])。
+// host 侧策略选择与 kernel 侧 ND 上限必须同源引用本常量, 避免两端口径脱耦。
+constexpr int64_t XDIVY_NDDMA_MAX_DIMS = 5;
+
+// CopyIn 策略 (性能修复): RANK=8 且切分轴距内侧超过 5 维时, 现状路径只把最内 5 维
+// 装进 NDDMA 描述符, 切分轴退化为外层手工循环逐条发微 NDDMA (单条仅最内 5 维乘积
+// 个元素), 大 shape 下有效带宽跌至几十 GB/s。按输入实际广播形态选策略, 保证每 tile
+// 每输入的 MTE2 调用数与现状相比单调不增 (无性能回归):
+constexpr int64_t XDIVY_COPY_LEGACY = 0; // 现状路径: 最内 5 维 NDDMA + 外层手工循环
+constexpr int64_t XDIVY_COPY_FLAT = 1; // 平面 copy: tile 覆盖的维上无广播, 数据在 GM 连续, 单条 DataCopyPad
+constexpr int64_t XDIVY_COPY_MERGED = 2; // 合并广播维: 相邻同 stride 关系的维并层, 单条 NDDMA 覆盖整 tile
+
 struct SplitResult {
     int64_t axis;
     int64_t a_i;
@@ -39,6 +51,7 @@ struct XdivyTilingData {
     int64_t rank;
     int64_t per_buf_bytes;
     int64_t max_bro_shape[kRank];
+    int64_t input_copy_strategies[kMaxInputSlots]; // 每输入 CopyIn 策略, 取值 XDIVY_COPY_*
     int64_t num_inputs;
     int64_t num_outputs;
     int64_t input_shapes[kMaxInputSlots][kRank];
