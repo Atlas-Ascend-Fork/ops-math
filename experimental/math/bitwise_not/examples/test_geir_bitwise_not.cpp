@@ -1,6 +1,4 @@
 /**
- * @file test_geir_bitwise_not.cpp
- *
  * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -8,25 +6,8 @@
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
- *
- * ============================================================================
- * BitwiseNot (experimental/math/bitwise_not) graph (GE IR) 调用示例。
- *
- * 本示例构造一个单算子图 BitwiseNot（对齐 op_graph proto REG_OP(BitwiseNot)），
- * 经 GE Session AddGraph/RunGraph 在图模式下拉起本 experimental native kernel。
- * OpType "BitwiseNot" 与 op_graph/bitwise_not_proto.h 的 REG_OP(BitwiseNot) 一致；
- * 该算子单输入 x / 单输出 y，dtype/shape 相等（此处用 INT32），ND，无属性。
- *
- * 图模式经 GE 直接调度 OpType "BitwiseNot" 的 kernel（与 aclnn 入口为同一份 native kernel）。
- *
- * 运行环境说明:
- *   - 编译：依赖 GE / graph 头与库（libgraph / libge_runner / libge_compiler / libgraph_base），
- *     与 `bash build.sh --run_example bitwise_not graph --experimental` 的 compile_graph_example 一致。
- *   - 运行：需完整的 GE 图执行运行环境（GEInitialize/Session/RunGraph）+ 已安装本算子自定义包
- *     （ASCEND_CUSTOM_OPP_PATH 指向安装路径）。若仅做编译验收，
- *     可用配套 run.sh --geir-build-only 仅编译本可执行（不实跑图）。
- * ============================================================================
  */
+
 #include <cstdint>
 #include <cstdio>
 #include <cstring>

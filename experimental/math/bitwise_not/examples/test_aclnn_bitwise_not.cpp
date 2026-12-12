@@ -1,6 +1,4 @@
 /**
- * @file test_aclnn_bitwise_not.cpp
- *
  * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -8,29 +6,8 @@
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
- *
- * ============================================================================
- * BitwiseNot (experimental/math/bitwise_not) eager 调用示例 —— 单输入按位/逻辑取反。
- *
- * 调用路径:
- *   本示例走 aclnn 两段式接口:
- *       aclnnBitwiseNotGetWorkspaceSize(self, out, &workspaceSize, &executor);
- *       aclnnBitwiseNot(workspace, workspaceSize, executor, stream);
- *
- * 算子语义（详见 docs/aclnnBitwiseNot.md）:
- *   - 整型 (int8/int16/int32/int64/uint8): 按位取反 out = ~self
- *     （对有符号等价 -self-1，与 numpy.invert / torch.bitwise_not 严格一致）
- *   - bool: 逻辑非 out = (self == 0) ? 1 : 0   (0<->1，非裸位翻转)
- *   单输入单输出，out.shape == self.shape，out.dtype == self.dtype，ND，无 broadcast，无属性。
- *
- * 精度判据: bitwise exact —— atol=0, rtol=0，逐元素严格相等（== numpy.invert）。
- *
- * 运行说明:
- *   两段式 aclnn 入口直接命中自定义算子包安装的预编译 binary kernel，无需在线 JIT，
- *   故不调用 aclSetCompileopt（避免引入 libacl_op_compiler 依赖、破坏仓库统一
- *   build.sh --run_example 链接约定）；编译运行流程由配套 run.sh 自动封装。
- * ============================================================================
  */
+
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
