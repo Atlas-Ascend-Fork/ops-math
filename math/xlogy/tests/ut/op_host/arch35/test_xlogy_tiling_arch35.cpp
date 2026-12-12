@@ -105,6 +105,62 @@ TEST_F(XlogyTilingTest, test_tiling_bf16_rank8_success)
     EXPECT_TRUE(ret);
 }
 
+TEST_F(XlogyTilingTest, test_tiling_rank8_adjacent_merge_success)
+{
+    optiling::XlogyCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara(
+        "Xlogy",
+        {
+            {{{2, 3, 2, 3, 2, 3, 2, 3}, {2, 3, 2, 3, 2, 3, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{2, 3, 2, 3, 2, 3, 2, 3}, {2, 3, 2, 3, 2, 3, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {}, &compileInfo);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    ASSERT_GE(tilingInfo.tilingDataSize, sizeof(XlogyTilingData<4>));
+    const auto* data = reinterpret_cast<const XlogyTilingData<4>*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->rank, 2);
+    const std::vector<int64_t> expectedShape = {1, 1, 216, 6};
+    const std::vector<int64_t> expectedOtherShape = {1, 1, 1, 6};
+    for (size_t d = 0; d < expectedShape.size(); ++d) {
+        EXPECT_EQ(data->max_bro_shape[d], expectedShape[d]);
+        EXPECT_EQ(data->input_shapes[0][d], expectedShape[d]);
+        EXPECT_EQ(data->input_shapes[1][d], expectedOtherShape[d]);
+        EXPECT_EQ(data->output_shapes[0][d], expectedShape[d]);
+    }
+    EXPECT_EQ(data->input_strides[1][2], 0);
+    EXPECT_EQ(data->input_strides[1][3], 1);
+}
+
+TEST_F(XlogyTilingTest, test_tiling_rank8_broadcast_change_not_merged)
+{
+    optiling::XlogyCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara(
+        "Xlogy",
+        {
+            {{{2, 1, 2, 1, 2, 1, 2, 1}, {2, 1, 2, 1, 2, 1, 2, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1, 2, 1, 2, 1, 2, 1, 2}, {1, 2, 1, 2, 1, 2, 1, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {}, &compileInfo);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    ASSERT_GE(tilingInfo.tilingDataSize, sizeof(XlogyTilingData<8>));
+    const auto* data = reinterpret_cast<const XlogyTilingData<8>*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->rank, 8);
+    for (size_t d = 0; d < 8; ++d) {
+        EXPECT_EQ(data->max_bro_shape[d], 2);
+        EXPECT_EQ(data->input_shapes[0][d], d % 2 == 0 ? 2 : 1);
+        EXPECT_EQ(data->input_shapes[1][d], d % 2 == 0 ? 1 : 2);
+        EXPECT_EQ(data->output_shapes[0][d], 2);
+    }
+}
+
 // 输入dtype不一致：x1为FP16、x2为FP32，tiling失败
 TEST_F(XlogyTilingTest, test_tiling_dtype_mismatch_failed)
 {
@@ -137,7 +193,7 @@ TEST_F(XlogyTilingTest, test_tiling_dtype_mismatch_bf16_failed)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }
 
-// rank越界：归一化后仍为9维（各维均非1，不会被PadAndSqueeze压缩），超过最大rank 8，tiling失败
+// 原始rank为9，超过最大rank 8，即使相邻维度可合并也必须失败。
 TEST_F(XlogyTilingTest, test_tiling_rank_exceed_failed)
 {
     optiling::XlogyCompileInfo compileInfo = {64, 262144};
@@ -154,7 +210,7 @@ TEST_F(XlogyTilingTest, test_tiling_rank_exceed_failed)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }
 
-// rank越界：广播归一化后rank超过8（x1为9维、x2为低维广播），tiling失败
+// 原始rank为9、x2为低维广播，即使可压缩为两维也必须失败。
 TEST_F(XlogyTilingTest, test_tiling_rank_exceed_broadcast_failed)
 {
     optiling::XlogyCompileInfo compileInfo = {64, 262144};
@@ -166,6 +222,22 @@ TEST_F(XlogyTilingTest, test_tiling_rank_exceed_broadcast_failed)
         },
         {
             {{{2, 3, 4, 5, 6, 7, 8, 2, 2}, {2, 3, 4, 5, 6, 7, 8, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {}, &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(XlogyTilingTest, test_tiling_rank9_singleton_failed)
+{
+    optiling::XlogyCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara(
+        "Xlogy",
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {}, &compileInfo);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
