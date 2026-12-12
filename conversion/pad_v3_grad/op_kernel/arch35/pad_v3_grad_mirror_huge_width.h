@@ -298,7 +298,7 @@ private:
     __aicore__ inline void ProcessMiddleData(__ubuf__ T* srcAddr, __ubuf__ CalType* resAddr, LocalTensor<T> src,
                                              uint32_t idx, uint64_t a3Offset)
     {
-        uint32_t inMidAddr = a3Offset + inIndex_[mUbAxis_];
+        uint64_t inMidAddr = a3Offset + inIndex_[mUbAxis_];
         copyInParams_.blockLen = mDataLen_ * sizeof(T);
         // 同步：MTE2等V
 
