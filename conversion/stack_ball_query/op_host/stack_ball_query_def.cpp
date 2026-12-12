@@ -53,6 +53,8 @@ public:
         this->AICore().AddConfig("ascend910");
         this->AICore().AddConfig("ascend910_93");
         opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_3510);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9201);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9202);
         this->AICore().AddConfig("kirinx90");
         this->AICore().AddConfig("kirin9030");
     }
