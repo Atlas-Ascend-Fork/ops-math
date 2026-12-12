@@ -1309,6 +1309,7 @@ VC6@ops-math:
         # drop_out_do_mask_v3_d
         - ops/ops-math/random/drop_out_do_mask_v3_d/examples/
         - ops/ops-math/random/drop_out_do_mask_v3_d/tests/
+        - ops/ops-math/random/**/op_host/*_def.cpp
       non_delivery: null
       open_source: null
 
