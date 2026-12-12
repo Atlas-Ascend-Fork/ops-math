@@ -152,10 +152,11 @@ public:
             }
             inIndex_[C_AXIS] = outIndex_[C_AXIS];
             inIndex_[N_AXIS] = outIndex_[N_AXIS];
-            inIndex_[H_AXIS] = outIndex_[H_AXIS] / convKernelNumInWidth_ * hStride_ -
-                hPaddingTop_ + outIndex_[W_AXIS] * hKernelSize_ / outW * hDilation_;
+            inIndex_[H_AXIS] = outIndex_[H_AXIS] / convKernelNumInWidth_ * hStride_ - hPaddingTop_ +
+                               outIndex_[W_AXIS] * hKernelSize_ / outW * hDilation_;
             inIndex_[W_AXIS] = outIndex_[H_AXIS] % convKernelNumInWidth_ * wStride_ - wPaddingTop_ +
-                (outIndex_[W_AXIS] - (outIndex_[W_AXIS] * hKernelSize_ / outW) * (outW / hKernelSize_)) * wDilation_;
+                               (outIndex_[W_AXIS] - (outIndex_[W_AXIS] * hKernelSize_ / outW) * (outW / hKernelSize_)) *
+                                   wDilation_;
 
             LocalTensor<T> srcLocal = input[((idx - startIdx) & (BUFFER_NUM - 1)) * outputTileSize_ / sizeof(T)];
             CopyIn(srcLocal, idx - startIdx);
@@ -174,18 +175,22 @@ public:
                 factorNum = wFactorNum * hKernelSize_;
                 if (wFactorNum != 0) {
                     ubRealFactor_ = (curIdx % wFactorNum + 1) * ubFactor_[curUbAxis] <= wKernelSize_ ?
-                        ubFactor_[curUbAxis] : wKernelSize_ % ubFactor_[curUbAxis];
+                                        ubFactor_[curUbAxis] :
+                                        wKernelSize_ % ubFactor_[curUbAxis];
                     outIndex_[curUbAxis] = ((curIdx % wFactorNum) * ubFactor_[curUbAxis] +
-                        wKernelSize_ * (curIdx / wFactorNum)) % outShape_[curUbAxis];
+                                            wKernelSize_ * (curIdx / wFactorNum)) %
+                                           outShape_[curUbAxis];
                 }
             } else if (ubAxis == H_AXIS && ubFactor_[curUbAxis] < convKernelNumInWidth_) {
                 int64_t hFactorNum = CeilDiv(convKernelNumInWidth_, ubFactor_[curUbAxis]);
                 factorNum = hFactorNum * convKernelNumInHeight_;
                 if (hFactorNum != 0) {
                     ubRealFactor_ = (curIdx % hFactorNum + 1) * ubFactor_[curUbAxis] <= convKernelNumInWidth_ ?
-                        ubFactor_[curUbAxis] : convKernelNumInWidth_ % ubFactor_[curUbAxis];
+                                        ubFactor_[curUbAxis] :
+                                        convKernelNumInWidth_ % ubFactor_[curUbAxis];
                     outIndex_[curUbAxis] = ((curIdx % hFactorNum) * ubFactor_[curUbAxis] +
-                        convKernelNumInWidth_ * (curIdx / hFactorNum)) % outShape_[curUbAxis];
+                                            convKernelNumInWidth_ * (curIdx / hFactorNum)) %
+                                           outShape_[curUbAxis];
                 }
             } else {
                 factorNum = CeilDiv(outShape_[curUbAxis], ubFactor_[curUbAxis]);
@@ -206,8 +211,7 @@ public:
             if constexpr (isPadding) {
                 int32_t nextIdx = idx + 1;
                 LocalTensor<T> input = inQueue_.Get<T>();
-                LocalTensor<T> nextLocal =
-                    input[(nextIdx & (BUFFER_NUM - 1)) * outputTileSize_ / sizeof(T)];
+                LocalTensor<T> nextLocal = input[(nextIdx & (BUFFER_NUM - 1)) * outputTileSize_ / sizeof(T)];
                 Duplicate(nextLocal, constValue_, outputTileSize_ / sizeof(T));
             }
             SetEvent<HardEvent::V_MTE2>(HardEvent::V_MTE2);
@@ -229,8 +233,10 @@ public:
 
     __aicore__ inline void DoCopyInAxisC(const LocalTensor<T>& src)
     {
-        bool isAllPadding = inIndex_[H_AXIS] >= 0 && inIndex_[H_AXIS] < inH &&
-            inIndex_[W_AXIS] >= 0 && inIndex_[W_AXIS] < inW ? false : true;
+        bool isAllPadding = inIndex_[H_AXIS] >= 0 && inIndex_[H_AXIS] < inH && inIndex_[W_AXIS] >= 0 &&
+                                    inIndex_[W_AXIS] < inW ?
+                                false :
+                                true;
         if (isAllPadding) {
             return;
         }
@@ -251,13 +257,13 @@ public:
     {
         int64_t inHLast = inIndex_[H_AXIS] + (CeilDiv(ubRealFactor_, wKernelSize_) - 1) * hDilation_;
         int64_t inWLast = inIndex_[W_AXIS] + (Std::min(ubRealFactor_, wKernelSize_) - 1) * wDilation_;
-        int64_t startValidHIndex = inIndex_[H_AXIS] + CeilDiv(Std::max(
-            0L, inIndex_[H_AXIS]) - inIndex_[H_AXIS], hDilation_) * hDilation_;
-        int64_t startValidWIndex = inIndex_[W_AXIS] + CeilDiv(Std::max(
-            0L, inIndex_[W_AXIS]) - inIndex_[W_AXIS], wDilation_) * wDilation_;
-        if (inIndex_[H_AXIS] >= inH || inHLast < 0 || inIndex_[W_AXIS] >= inW || inWLast < 0 ||
-            startValidWIndex < 0 || startValidWIndex > inWLast ||
-            startValidHIndex < 0 || startValidHIndex > inHLast) { // 无有效采样点，直接返回
+        int64_t startValidHIndex = inIndex_[H_AXIS] +
+                                   CeilDiv(Std::max(0L, inIndex_[H_AXIS]) - inIndex_[H_AXIS], hDilation_) * hDilation_;
+        int64_t startValidWIndex = inIndex_[W_AXIS] +
+                                   CeilDiv(Std::max(0L, inIndex_[W_AXIS]) - inIndex_[W_AXIS], wDilation_) * wDilation_;
+        if (inIndex_[H_AXIS] >= inH || inHLast < 0 || inIndex_[W_AXIS] >= inW || inWLast < 0 || startValidWIndex < 0 ||
+            startValidWIndex > inWLast || startValidHIndex < 0 ||
+            startValidHIndex > inHLast) { // 无有效采样点，直接返回
             return;
         }
 
@@ -269,7 +275,8 @@ public:
 
         // 计算ub偏移，pad部分是统一使用duplicate设置的，本次搬运要跳过pad部分的长度
         uint32_t ubInOffset = ((startValidHIndex - inIndex_[H_AXIS]) / hDilation_ * wKernelSize_ +
-            (startValidWIndex - inIndex_[W_AXIS]) / wDilation_) * alignedCLength_;
+                               (startValidWIndex - inIndex_[W_AXIS]) / wDilation_) *
+                              alignedCLength_;
 
         // 更新去除前pad后首个需要拷贝数据的坐标位置以及计算inAddr
         inIndex_[H_AXIS] = startValidHIndex;
@@ -316,8 +323,8 @@ public:
         }
 
         // 计算当前坐标在w方向上一共滑动出有多少个（包括首次，同时需要和ubFactorH取最小）
-        uint32_t slideNum = Std::min(ubFactorH,
-            (inW + wPaddingBottom_ - 1 -(inIndex_[W_AXIS] + wKernelEffSize_ - 1)) / wStride_ + 1);
+        uint32_t slideNum = Std::min(
+            ubFactorH, (inW + wPaddingBottom_ - 1 - (inIndex_[W_AXIS] + wKernelEffSize_ - 1)) / wStride_ + 1);
 
         // 初始化搬运参数
         DataCopyExtParams copyInParams;
@@ -337,7 +344,7 @@ public:
             loopParams.loop2SrcStride = inC * wStride_ * sizeof(T);
             loopParams.loop2DstStride = outW * alignedCLength_ * sizeof(T);
             for (uint32_t i = 0; i < hSlideNum; ++i) {
-                uint32_t gmInOffset = inW * inC * hStride_ * i;
+                uint64_t gmInOffset = inW * inC * hStride_ * i;
                 uint32_t ubInOffset = i * slideNum * outW * alignedCLength_;
                 SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
                 DataCopyPad(src[ubInOffset], input_[inAddr + gmInOffset], copyInParams, padParams);
@@ -350,9 +357,9 @@ public:
         loopParams.loop2Size = hSlideNum;
         loopParams.loop2SrcStride = inW * inC * hStride_ * sizeof(T);
         loopParams.loop2DstStride = outW * slideNum * alignedCLength_ * sizeof(T);
-        
+
         for (uint32_t i = 0; i < slideNum; ++i) {
-            uint32_t gmInOffset = inC * wStride_ * i;
+            uint64_t gmInOffset = inC * wStride_ * i;
             uint32_t ubInOffset = outW * alignedCLength_ * i;
             SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
             DataCopyPad(src[ubInOffset], input_[inAddr + gmInOffset], copyInParams, padParams);
@@ -363,8 +370,8 @@ public:
     __aicore__ inline void DoCopyInAxisHWithPad(const LocalTensor<T>& src, int64_t ubFactorH)
     {
         uint32_t hSlideNum = CeilDiv(ubFactorH, convKernelNumInWidth_);
-        uint32_t wSlideNum = Std::min(ubFactorH,
-            (inW + wPaddingBottom_ - 1 -(inIndex_[W_AXIS] + wKernelEffSize_ - 1)) / wStride_ + 1);
+        uint32_t wSlideNum = Std::min(
+            ubFactorH, (inW + wPaddingBottom_ - 1 - (inIndex_[W_AXIS] + wKernelEffSize_ - 1)) / wStride_ + 1);
         // W方向有效滑动次数多，优化将W方向的有效滑动次数作为loop参数
         if (hSlideNum == 1 || wSlideNum >= hSlideNum) {
             DoCopyInAxisConvWPrefer(hSlideNum, wSlideNum, src);
@@ -379,12 +386,14 @@ public:
     {
         for (uint32_t i = 0; i < hSlideNum; ++i) {
             int64_t inHLast = inIndex_[H_AXIS] + (hKernelSize_ - 1) * hDilation_;
-            int64_t startValidHIndex = inIndex_[H_AXIS] + CeilDiv(Std::max(
-                0L, inIndex_[H_AXIS]) - inIndex_[H_AXIS], hDilation_) * hDilation_;
-            int64_t endValidHIndex = inIndex_[H_AXIS] + (Std::min(inHLast, inH - 1) - inIndex_[H_AXIS]) / hDilation_ * hDilation_;
+            int64_t startValidHIndex = inIndex_[H_AXIS] +
+                                       CeilDiv(Std::max(0L, inIndex_[H_AXIS]) - inIndex_[H_AXIS], hDilation_) *
+                                           hDilation_;
+            int64_t endValidHIndex = inIndex_[H_AXIS] +
+                                     (Std::min(inHLast, inH - 1) - inIndex_[H_AXIS]) / hDilation_ * hDilation_;
             // h没有落在有效范围内
-            if (inIndex_[H_AXIS] >= inH || inHLast < 0 ||
-                startValidHIndex < 0 || startValidHIndex > inHLast || endValidHIndex < 0) { // h没有落在有效范围内
+            if (inIndex_[H_AXIS] >= inH || inHLast < 0 || startValidHIndex < 0 || startValidHIndex > inHLast ||
+                endValidHIndex < 0) { // h没有落在有效范围内
                 inIndex_[H_AXIS] += hStride_;
                 continue;
             }
@@ -415,17 +424,19 @@ public:
         }
     }
 
-    __aicore__ inline void DoCopyInAxisConvHPrefer(
-        const uint32_t hSlideNum, const uint32_t wSlideNum, const LocalTensor<T>& src)
+    __aicore__ inline void DoCopyInAxisConvHPrefer(const uint32_t hSlideNum, const uint32_t wSlideNum,
+                                                   const LocalTensor<T>& src)
     {
         uint32_t h = 0;
         while (h < hSlideNum) {
             int64_t inHLast = inIndex_[H_AXIS] + (hKernelSize_ - 1) * hDilation_;
-            int64_t startValidHIndex = inIndex_[H_AXIS] + CeilDiv(Std::max(
-                0L, inIndex_[H_AXIS]) - inIndex_[H_AXIS], hDilation_) * hDilation_;
-            int64_t endValidHIndex = inIndex_[H_AXIS] + (Std::min(inHLast, inH - 1) - inIndex_[H_AXIS]) / hDilation_ * hDilation_;    
-            if (inIndex_[H_AXIS] >= inH || inHLast < 0 ||
-                startValidHIndex < 0 || startValidHIndex > inHLast || endValidHIndex < 0) {
+            int64_t startValidHIndex = inIndex_[H_AXIS] +
+                                       CeilDiv(Std::max(0L, inIndex_[H_AXIS]) - inIndex_[H_AXIS], hDilation_) *
+                                           hDilation_;
+            int64_t endValidHIndex = inIndex_[H_AXIS] +
+                                     (Std::min(inHLast, inH - 1) - inIndex_[H_AXIS]) / hDilation_ * hDilation_;
+            if (inIndex_[H_AXIS] >= inH || inHLast < 0 || startValidHIndex < 0 || startValidHIndex > inHLast ||
+                endValidHIndex < 0) {
                 inIndex_[H_AXIS] += hStride_;
                 ++h;
                 continue;
@@ -437,7 +448,8 @@ public:
             if (inIndex_[H_AXIS] >= 0 && inHLast < inH) {
                 uint32_t theHSlideNum = (inH - (inIndex_[H_AXIS] + hKernelEffSize_)) / hStride_ + 1;
                 uint32_t untreatedHSlideNum = Std::min(theHSlideNum, hSlideNum - h);
-                DoCopyInKernelHSlideWithoutPad(endValidHIndex - startValidHIndex, untreatedHSlideNum, wSlideNum, src, ubStartAddr);
+                DoCopyInKernelHSlideWithoutPad(endValidHIndex - startValidHIndex, untreatedHSlideNum, wSlideNum, src,
+                                               ubStartAddr);
                 inIndex_[H_AXIS] += hStride_ * untreatedHSlideNum;
                 inIndex_[W_AXIS] = oriWAxis;
                 h += untreatedHSlideNum;
@@ -453,7 +465,8 @@ public:
                     inIndex_[W_AXIS] += wStride_;
                     ++w;
                 } else {
-                    DoCopyInKernelWSlideWithoutPad(startValidHIndex, endValidHIndex, convKernelNumInWidth_ , src, ubStartAddr);
+                    DoCopyInKernelWSlideWithoutPad(startValidHIndex, endValidHIndex, convKernelNumInWidth_, src,
+                                                   ubStartAddr);
                     inIndex_[W_AXIS] += convKernelNumInWidth_ * wStride_;
                     w += convKernelNumInWidth_;
                 }
@@ -464,8 +477,9 @@ public:
         }
     }
 
-    __aicore__ inline void DoCopyInKernelHSlideWithoutPad(const int64_t validHLength,
-        const uint32_t untreatedHSlideNum, const uint32_t wSlideNum, const LocalTensor<T>& src, uint32_t ubStartAddr)
+    __aicore__ inline void DoCopyInKernelHSlideWithoutPad(const int64_t validHLength, const uint32_t untreatedHSlideNum,
+                                                          const uint32_t wSlideNum, const LocalTensor<T>& src,
+                                                          uint32_t ubStartAddr)
     {
         DataCopyExtParams copyInParams;
         copyInParams.blockLen = inC * sizeof(T);
@@ -479,12 +493,14 @@ public:
         loopParams.loop2DstStride = outW * wSlideNum * alignedCLength_ * sizeof(T);
         DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
         for (uint32_t w = 0; w < wSlideNum; ++w) {
-            int64_t startValidWIndex = inIndex_[W_AXIS] + CeilDiv(Std::max(
-                0L, inIndex_[W_AXIS]) - inIndex_[W_AXIS], wDilation_) * wDilation_;
-            int64_t inWLast = inIndex_[W_AXIS] + (wKernelSize_ - 1) * wDilation_;    
-            int64_t endValidWIndex = inIndex_[W_AXIS] + (Std::min(inWLast, inW - 1) - inIndex_[W_AXIS]) / wDilation_ * wDilation_;
-            if (inIndex_[W_AXIS] >= inW || inWLast < 0 || startValidWIndex < 0 ||
-                startValidWIndex > inWLast || endValidWIndex < 0) {
+            int64_t startValidWIndex = inIndex_[W_AXIS] +
+                                       CeilDiv(Std::max(0L, inIndex_[W_AXIS]) - inIndex_[W_AXIS], wDilation_) *
+                                           wDilation_;
+            int64_t inWLast = inIndex_[W_AXIS] + (wKernelSize_ - 1) * wDilation_;
+            int64_t endValidWIndex = inIndex_[W_AXIS] +
+                                     (Std::min(inWLast, inW - 1) - inIndex_[W_AXIS]) / wDilation_ * wDilation_;
+            if (inIndex_[W_AXIS] >= inW || inWLast < 0 || startValidWIndex < 0 || startValidWIndex > inWLast ||
+                endValidWIndex < 0) {
                 inIndex_[W_AXIS] += wStride_;
                 continue;
             }
@@ -496,7 +512,7 @@ public:
                 inAddr += inIndex_[i] * inStride_[i];
             }
             uint32_t ubInOffset = outW * alignedCLength_ * w +
-                (startValidWIndex - inIndex_[W_AXIS]) / wDilation_ * alignedCLength_;
+                                  (startValidWIndex - inIndex_[W_AXIS]) / wDilation_ * alignedCLength_;
             copyInParams.blockCount = (endValidWIndex - startValidWIndex) / wDilation_ + 1;
             loopParams.loop1Size = validHLength / hDilation_ + 1;
             SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
@@ -506,15 +522,17 @@ public:
         }
     }
 
-    __aicore__ inline void DoCopyInKernelWSlideWithPad(const int64_t startValidHIndex,
-        const int64_t endValidHIndex, const int64_t inWLast, const LocalTensor<T>& src, uint32_t ubStartAddr)
+    __aicore__ inline void DoCopyInKernelWSlideWithPad(const int64_t startValidHIndex, const int64_t endValidHIndex,
+                                                       const int64_t inWLast, const LocalTensor<T>& src,
+                                                       uint32_t ubStartAddr)
     {
-        int64_t startValidWIndex = inIndex_[W_AXIS] + CeilDiv(Std::max(
-            0L, inIndex_[W_AXIS]) - inIndex_[W_AXIS], wDilation_) * wDilation_;
-        int64_t endValidWIndex = inIndex_[W_AXIS] + (Std::min(inWLast, inW - 1) - inIndex_[W_AXIS]) / wDilation_ * wDilation_;
+        int64_t startValidWIndex = inIndex_[W_AXIS] +
+                                   CeilDiv(Std::max(0L, inIndex_[W_AXIS]) - inIndex_[W_AXIS], wDilation_) * wDilation_;
+        int64_t endValidWIndex = inIndex_[W_AXIS] +
+                                 (Std::min(inWLast, inW - 1) - inIndex_[W_AXIS]) / wDilation_ * wDilation_;
         // w没有落在有效范围内
-        if (inIndex_[W_AXIS] >= inW || inWLast < 0 || startValidWIndex < 0 ||
-            startValidWIndex > inWLast || endValidWIndex < 0) { // w没有落在有效范围内
+        if (inIndex_[W_AXIS] >= inW || inWLast < 0 || startValidWIndex < 0 || startValidWIndex > inWLast ||
+            endValidWIndex < 0) { // w没有落在有效范围内
             return;
         }
 
@@ -536,15 +554,17 @@ public:
         loopParams.loop1Size = (endValidHIndex - startValidHIndex) / hDilation_ + 1;
         loopParams.loop2Size = 1;
         uint32_t ubInOffset = ((startValidHIndex - inIndex_[H_AXIS]) / hDilation_ * wKernelSize_ +
-            (startValidWIndex - inIndex_[W_AXIS]) / wDilation_) * alignedCLength_;
+                               (startValidWIndex - inIndex_[W_AXIS]) / wDilation_) *
+                              alignedCLength_;
         DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
         SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
         DataCopyPad(src[ubStartAddr + ubInOffset], input_[inAddr], copyInParams, padParams);
         ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
     }
 
-    __aicore__ inline void DoCopyInKernelWSlideWithoutPad(const int64_t startValidHIndex,
-        const int64_t endValidHIndex, const uint32_t untreatedWSlideNum, const LocalTensor<T>& src, uint32_t ubStartAddr)
+    __aicore__ inline void DoCopyInKernelWSlideWithoutPad(const int64_t startValidHIndex, const int64_t endValidHIndex,
+                                                          const uint32_t untreatedWSlideNum, const LocalTensor<T>& src,
+                                                          uint32_t ubStartAddr)
     {
         // 初始化搬运参数
         DataCopyExtParams copyInParams;
@@ -609,11 +629,13 @@ public:
         loopParams.loop1DstStride = wKernelSize_ * alignedCLength_ * sizeof(T);
         for (uint32_t h = 0; h < convKernelNumInHeight_; ++h) {
             int64_t inHLast = inIndex_[H_AXIS] + (hKernelSize_ - 1) * hDilation_;
-            int64_t startValidHIndex = inIndex_[H_AXIS] + CeilDiv(Std::max(
-                0L, inIndex_[H_AXIS]) - inIndex_[H_AXIS], hDilation_) * hDilation_;
-            int64_t endValidHIndex = inIndex_[H_AXIS] + (Std::min(inHLast, inH - 1) - inIndex_[H_AXIS]) / hDilation_ * hDilation_;
-            if (inIndex_[H_AXIS] >= inH || inHLast < 0 ||
-                startValidHIndex < 0 || startValidHIndex > inHLast || endValidHIndex < 0) {
+            int64_t startValidHIndex = inIndex_[H_AXIS] +
+                                       CeilDiv(Std::max(0L, inIndex_[H_AXIS]) - inIndex_[H_AXIS], hDilation_) *
+                                           hDilation_;
+            int64_t endValidHIndex = inIndex_[H_AXIS] +
+                                     (Std::min(inHLast, inH - 1) - inIndex_[H_AXIS]) / hDilation_ * hDilation_;
+            if (inIndex_[H_AXIS] >= inH || inHLast < 0 || startValidHIndex < 0 || startValidHIndex > inHLast ||
+                endValidHIndex < 0) {
                 inIndex_[H_AXIS] += hStride_;
                 continue;
             }
@@ -621,11 +643,13 @@ public:
             int64_t oriWAxis = inIndex_[W_AXIS];
             for (uint32_t w = 0; w < convKernelNumInWidth_; ++w) {
                 int64_t inWLast = inIndex_[W_AXIS] + (wKernelSize_ - 1) * wDilation_;
-                int64_t startValidWIndex = inIndex_[W_AXIS] + CeilDiv(Std::max(
-                    0L, inIndex_[W_AXIS]) - inIndex_[W_AXIS], wDilation_) * wDilation_;
-                int64_t endValidWIndex = inIndex_[W_AXIS] + (Std::min(inWLast, inW - 1) - inIndex_[W_AXIS]) / wDilation_ * wDilation_;    
-                if (inIndex_[W_AXIS] >= inW || inWLast < 0 ||
-                    startValidWIndex < 0 || startValidWIndex > inWLast || endValidWIndex < 0) {
+                int64_t startValidWIndex = inIndex_[W_AXIS] +
+                                           CeilDiv(Std::max(0L, inIndex_[W_AXIS]) - inIndex_[W_AXIS], wDilation_) *
+                                               wDilation_;
+                int64_t endValidWIndex = inIndex_[W_AXIS] +
+                                         (Std::min(inWLast, inW - 1) - inIndex_[W_AXIS]) / wDilation_ * wDilation_;
+                if (inIndex_[W_AXIS] >= inW || inWLast < 0 || startValidWIndex < 0 || startValidWIndex > inWLast ||
+                    endValidWIndex < 0) {
                     inIndex_[W_AXIS] += wStride_;
                     continue;
                 }
@@ -634,9 +658,10 @@ public:
                 for (uint8_t dim = 0; dim < MAX_DIMS_NUM; dim += C_AXIS) {
                     inAddr += inIndex_[dim] * inStride_[dim];
                 }
-                uint32_t ubInOffset = outW * alignedCLength_ * (w + convKernelNumInWidth_ * h) + alignedCLength_ *
-                    ((startValidHIndex - inIndex_[H_AXIS]) / hDilation_ * wKernelSize_ +
-                    (startValidWIndex - inIndex_[W_AXIS]) / wDilation_);
+                uint32_t ubInOffset = outW * alignedCLength_ * (w + convKernelNumInWidth_ * h) +
+                                      alignedCLength_ *
+                                          ((startValidHIndex - inIndex_[H_AXIS]) / hDilation_ * wKernelSize_ +
+                                           (startValidWIndex - inIndex_[W_AXIS]) / wDilation_);
                 SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
                 DataCopyPad(src[ubInOffset], input_[inAddr], copyInParams, padParams);
                 ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
@@ -671,7 +696,7 @@ public:
         loopParams.loop1DstStride = wKernelSize_ * alignedCLength_ * sizeof(T);
         for (uint32_t h = 0; h < convKernelNumInHeight_; ++h) {
             for (uint32_t w = 0; w < convKernelNumInWidth_; ++w) {
-                uint32_t gmInOffset = inC * wStride_ * w + inW * inC * hStride_ * h;
+                uint64_t gmInOffset = inC * wStride_ * w + inW * inC * hStride_ * h;
                 uint32_t ubInOffset = outW * alignedCLength_ * w + outW * alignedCLength_ * convKernelNumInWidth_ * h;
                 SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
                 DataCopyPad(src[ubInOffset], input_[inAddr + gmInOffset], copyInParams, padParams);
@@ -717,6 +742,6 @@ public:
         WaitFlag<EVENT>(eventId);
     }
 };
-}
+} // namespace Im2col
 
 #endif // _IM2COL_NORMAL_NHWC_H_
