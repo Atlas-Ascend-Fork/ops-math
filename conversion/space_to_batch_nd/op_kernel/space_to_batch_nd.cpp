@@ -11,13 +11,71 @@
 #include "arch35/space_to_batch_nd.h"
 #include "arch35/space_to_batch_nd_tiling_data.h"
 #include "arch35/space_to_batch_nd_tiling_key.h"
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
+#include "arch35/space_to_batch_nd_simt.h"
+#include "arch35/space_to_batch_nd_collapsed_simt.h"
+#include "arch35/space_to_batch_nd_packed_simt.h"
+#include "arch35/space_to_batch_nd_simt_512.h"
+#include "arch35/space_to_batch_nd_packed_simt_512.h"
+#if __NPU_ARCH__ == 3510
+#include "arch35/space_to_batch_nd_strided_dma.h"
+#include "arch35/space_to_batch_nd_width_gather.h"
+#include "arch35/space_to_batch_nd_width_reuse.h"
+#endif
+#endif
 
 template <int TilingKey>
 __aicore__ inline void SpaceToBatchNDDispatch(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
 {
     GET_TILING_DATA_WITH_STRUCT(SpaceToBatchNDTilingData, tilingData, tiling);
 
-    if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
+    if constexpr (TilingKey == SPACE_TO_BATCH_ND_WIDTH_REUSE_KEY) {
+#if defined(__CCE_AICORE_SUPPORT_SIMT__) && __NPU_ARCH__ == 3510
+        if constexpr (sizeof(DTYPE_X) == sizeof(uint32_t)) {
+            SpaceToBatchNDWidthReuse::Process(x, y, tilingData);
+        }
+#endif
+    } else if constexpr (TilingKey == SPACE_TO_BATCH_ND_WIDTH_GATHER_KEY) {
+#if defined(__CCE_AICORE_SUPPORT_SIMT__) && __NPU_ARCH__ == 3510
+        if constexpr (sizeof(DTYPE_X) == sizeof(uint32_t)) {
+            SpaceToBatchNDWidthGather::Process(x, y, tilingData);
+        }
+#endif
+    } else if constexpr (TilingKey == SPACE_TO_BATCH_ND_STRIDED_DMA_KEY) {
+#if defined(__CCE_AICORE_SUPPORT_SIMT__) && __NPU_ARCH__ == 3510
+        if constexpr (sizeof(DTYPE_X) == sizeof(uint8_t)) {
+            SpaceToBatchNDStridedDma::Process(x, y, tilingData);
+        }
+#endif
+    } else if constexpr (TilingKey == SPACE_TO_BATCH_ND_SIMT_512_KEY) {
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
+        if constexpr (sizeof(DTYPE_X) <= sizeof(uint32_t)) {
+            if (tilingData.ubFactor == SPACE_TO_BATCH_ND_PACKED_SIMT_KEY) {
+                SpaceToBatchNDPackedSimt512::Process<sizeof(DTYPE_X)>(x, y, tilingData);
+            } else {
+                SpaceToBatchNDSimt512::Process<sizeof(DTYPE_X)>(x, y, tilingData);
+            }
+        }
+#endif
+    } else if constexpr (TilingKey == SPACE_TO_BATCH_ND_PACKED_SIMT_KEY) {
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
+        if constexpr (sizeof(DTYPE_X) <= sizeof(uint32_t)) {
+            SpaceToBatchNDPackedSimt::Process<sizeof(DTYPE_X)>(x, y, tilingData);
+        }
+#endif
+    } else if constexpr (TilingKey == SPACE_TO_BATCH_ND_COLLAPSED_SIMT_KEY) {
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
+        if constexpr (sizeof(DTYPE_X) <= sizeof(uint32_t)) {
+            SpaceToBatchNDCollapsedSimt::Process<sizeof(DTYPE_X)>(x, y, tilingData);
+        }
+#endif
+    } else if constexpr (TilingKey == SPACE_TO_BATCH_ND_SIMT_KEY) {
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
+        if constexpr (sizeof(DTYPE_X) <= sizeof(uint32_t)) {
+            SpaceToBatchNDSimt::Process<sizeof(DTYPE_X)>(x, y, tilingData);
+        }
+#endif
+    } else if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
         SpaceToBatchND<int8_t, TilingKey> op;
         op.Init(x, y, &tilingData);
         op.Process();
