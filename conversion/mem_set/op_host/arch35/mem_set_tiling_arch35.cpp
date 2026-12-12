@@ -155,7 +155,7 @@ ge::graphStatus MemSetTilingClass::GetPlatformInfo()
     }
     if (aicoreParams_.ubSize == 0LL) {
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "ubSize", "0",
-                                              "The value of ubSize must be greater than 0.");
+                                              "Tiling ubSize from compile info or platform must be greater than 0.");
         return ge::GRAPH_FAILED;
     }
     cacheLineSize_ = Ops::Base::GetCacheLineSize(context_);
@@ -228,7 +228,7 @@ ge::graphStatus MemSetTilingClass::SetShapeAttrsInfo(bool isGE)
                 "The value of sizes must be exactly divisible by dataType size.");
             return ge::GRAPH_FAILED;
         }
-        OP_LOGI(context_, "dynamic is [%d] sizes[%u] is %ld", static_cast<int>(isDynamic_), i, sizes_[i]);
+        OP_LOGD(context_, "dynamic is [%d] sizes[%u] is %ld", static_cast<int>(isDynamic_), i, sizes_[i]);
     }
     return ge::GRAPH_SUCCESS;
 }
@@ -266,7 +266,9 @@ ge::graphStatus MemSetTilingClass::GetShapeAttrsInfo()
             dataTypesDim, valueIntDim, valueFloatDim);
     bool isGE = false;
     if (sizesDim != dataTypesDim || sizesDim != valueIntDim || sizesDim != valueFloatDim) {
-        OP_LOGW(context_, "sizesDim, dataTypesDim, valuesIntDim and valuesFloatDim are not equal");
+        OP_LOGW(context_, "sizesDim(%u), dataTypesDim(%u), valueIntDim(%u), and valueFloatDim(%u) are not equal",
+                static_cast<unsigned int>(sizesDim), static_cast<unsigned int>(dataTypesDim),
+                static_cast<unsigned int>(valueIntDim), static_cast<unsigned int>(valueFloatDim));
         isGE = true;
     }
     inputCount_ = sizesDim;
@@ -306,7 +308,7 @@ ge::graphStatus TilingPrepare4MemSetArch35(gert::TilingParseContext* context)
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     if (ubSize == 0) {
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ubSize", "0",
-                                              "The value of ubSize must be greater than 0.");
+                                              "Platform UB size during tiling prepare must be greater than 0.");
         return ge::GRAPH_FAILED;
     }
     compileInfo->ubSize = ubSize;

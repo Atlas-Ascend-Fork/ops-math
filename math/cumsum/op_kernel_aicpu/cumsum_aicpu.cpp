@@ -340,8 +340,8 @@ uint32_t CumsumCpuKernel::CumsumCompute(CpuKernelContext& ctx) const
     const int64_t data_size = data_num * static_cast<int64_t>(sizeof(T));
     CumsumLayout layout = MakeLayout(depth, outer, inner, reverse, exclusive);
 
-    KERNEL_LOG_INFO("Cumsum: axis=%d, exclusive=%d, reverse=%d, inner=%ld, outer=%ld, depth=%ld, data_size=%ld", axis,
-                    exclusive, reverse, inner, outer, depth, data_size);
+    KERNEL_LOG_INFO("Cumsum: axis=%d, exclusive=%d, reverse=%d, inner=%ld, outer=%ld, depth=%ld, data_size=%ld bytes",
+                    axis, exclusive, reverse, inner, outer, depth, data_size);
 
     if (data_size <= kParalledDataSize) {
         return CumsumComputeSmall<T>(input_data, output_data, layout);

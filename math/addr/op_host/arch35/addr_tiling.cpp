@@ -59,15 +59,9 @@ static ge::graphStatus TilingPrepareForAddr(gert::TilingParseContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus AddrTiling::GetShapeAttrsInfo()
-{
-    return ge::GRAPH_SUCCESS;
-}
+ge::graphStatus AddrTiling::GetShapeAttrsInfo() { return ge::GRAPH_SUCCESS; }
 
-bool AddrTiling::IsCapable()
-{
-    return true;
-}
+bool AddrTiling::IsCapable() { return true; }
 
 bool AddrTiling::CheckDtype()
 {
@@ -92,14 +86,14 @@ bool AddrTiling::CheckDtype()
     if (x1Dtype_ != x2Dtype_ || x2Dtype_ != x3Dtype_ || x3Dtype_ != betaDtype_ || betaDtype_ != alphaDtype_ ||
         alphaDtype_ != yDtype_) {
         std::string dtypeMsg = ge::TypeUtils::DataTypeToSerialString(x1Dtype_) + ", " +
-            ge::TypeUtils::DataTypeToSerialString(x2Dtype_) + ", " +
-            ge::TypeUtils::DataTypeToSerialString(x3Dtype_) + ", " +
-            ge::TypeUtils::DataTypeToSerialString(betaDtype_) + ", " +
-            ge::TypeUtils::DataTypeToSerialString(alphaDtype_) + " and " +
-            ge::TypeUtils::DataTypeToSerialString(yDtype_);
+                               ge::TypeUtils::DataTypeToSerialString(x2Dtype_) + ", " +
+                               ge::TypeUtils::DataTypeToSerialString(x3Dtype_) + ", " +
+                               ge::TypeUtils::DataTypeToSerialString(betaDtype_) + ", " +
+                               ge::TypeUtils::DataTypeToSerialString(alphaDtype_) + " and " +
+                               ge::TypeUtils::DataTypeToSerialString(yDtype_);
         std::string reasonMsg = "Dtypes of x1, x2, x3, beta, alpha and y must be the same";
-        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(context_->GetNodeName(),
-            "x1, x2, x3, beta, alpha and y", dtypeMsg.c_str(), reasonMsg.c_str());
+        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(context_->GetNodeName(), "x1, x2, x3, beta, alpha and y",
+                                               dtypeMsg.c_str(), reasonMsg.c_str());
         return false;
     }
     return true;
@@ -116,27 +110,26 @@ bool AddrTiling::CheckBroadcast()
         if (inM == 1 || inM == m) {
             return true;
         }
-        std::string shapeMsg = "[" + std::to_string(inM) + "] vs x2: [" +
-            std::to_string(n) + "], x3: [" + std::to_string(m) + "]";
+        std::string shapeMsg = "[" + std::to_string(inM) + "] vs x2: [" + std::to_string(n) + "], x3: [" +
+                               std::to_string(m) + "]";
         std::string reasonMsg = "x1 shape is not broadcastable to outer product of x2 and x3";
-        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context_->GetNodeName(),
-            "x1, x2 and x3", shapeMsg.c_str(), reasonMsg.c_str());
+        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context_->GetNodeName(), "x1, x2 and x3", shapeMsg.c_str(),
+                                               reasonMsg.c_str());
     } else if (x1DimNum == static_cast<size_t>(nTwo)) {
         int64_t inN = x1Shape_.GetDim(0);
         int64_t inM = x1Shape_.GetDim(1);
         if ((inN == 1 || inN == n) && (inM == 1 || inM == m)) {
             return true;
         }
-        std::string shapeMsg = "[" + std::to_string(inN) + ", " + std::to_string(inM) +
-            "] vs x2: [" + std::to_string(n) + "], x3: [" + std::to_string(m) + "]";
+        std::string shapeMsg = "[" + std::to_string(inN) + ", " + std::to_string(inM) + "] vs x2: [" +
+                               std::to_string(n) + "], x3: [" + std::to_string(m) + "]";
         std::string reasonMsg = "x1 shape is not broadcastable to outer product of x2 and x3";
-        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context_->GetNodeName(),
-            "x1, x2 and x3", shapeMsg.c_str(), reasonMsg.c_str());
+        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context_->GetNodeName(), "x1, x2 and x3", shapeMsg.c_str(),
+                                               reasonMsg.c_str());
     } else {
         std::string dimMsg = std::to_string(x1DimNum);
         std::string reasonMsg = "x1 dim should be 1 or 2";
-        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context_->GetNodeName(), "x1",
-            dimMsg.c_str(), reasonMsg.c_str());
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context_->GetNodeName(), "x1", dimMsg.c_str(), reasonMsg.c_str());
     }
     return false;
 }
@@ -187,9 +180,10 @@ bool AddrTiling::CheckShapes()
     }
     // 校验y
     if (yShape_.GetDimNum() != nTwo ||
-            (yShape_.GetDim(0) != x2Shape_.GetDim(0) || yShape_.GetDim(1) != x3Shape_.GetDim(0))) {
+        (yShape_.GetDim(0) != x2Shape_.GetDim(0) || yShape_.GetDim(1) != x3Shape_.GetDim(0))) {
         std::string shapeMsg = "[" + std::to_string(yShape_.GetDim(0)) + ", " + std::to_string(yShape_.GetDim(1)) + "]";
-        std::string correctMsg = "[" + std::to_string(x2Shape_.GetDim(0)) + ", " + std::to_string(x3Shape_.GetDim(0)) + "]";
+        std::string correctMsg = "[" + std::to_string(x2Shape_.GetDim(0)) + ", " + std::to_string(x3Shape_.GetDim(0)) +
+                                 "]";
         OP_LOGE_FOR_INVALID_SHAPE(context_->GetNodeName(), "y", shapeMsg.c_str(), correctMsg.c_str());
         return false;
     }
@@ -246,13 +240,12 @@ ge::graphStatus AddrTiling::DoOpTiling4Float(bool betaEmpty, bool alphaEmpty)
     float beta = 0;
     float alpha = 0;
     if (GetConstData<float>(INPUT_IDX_BETA, betaEmpty, float(1), beta) != ge::GRAPH_SUCCESS ||
-            GetConstData<float>(INPUT_IDX_ALPHA, alphaEmpty, float(1), alpha) != ge::GRAPH_SUCCESS) {
+        GetConstData<float>(INPUT_IDX_ALPHA, alphaEmpty, float(1), alpha) != ge::GRAPH_SUCCESS) {
         return ge::GRAPH_FAILED;
     }
     OP_LOGI(context_->GetNodeName(), "beta = %f, alpha = %f", beta, alpha);
-    return BroadcastTiling<
-        AddrOp::AddrWithoutAlphaCommon<float>::OpDag, AddrOp::AddrWithoutBetaCommon<float>::OpDag,
-        AddrOp::AddrWithBetaWithAlphaCommon<float>::OpDag, float>(beta, alpha);
+    return BroadcastTiling<AddrOp::AddrWithoutAlphaCommon<float>::OpDag, AddrOp::AddrWithoutBetaCommon<float>::OpDag,
+                           AddrOp::AddrWithBetaWithAlphaCommon<float>::OpDag, float>(beta, alpha);
 }
 
 ge::graphStatus AddrTiling::DoOpTiling4Half(bool betaEmpty, bool alphaEmpty)
@@ -264,23 +257,22 @@ ge::graphStatus AddrTiling::DoOpTiling4Half(bool betaEmpty, bool alphaEmpty)
     ge::graphStatus ret = ge::GRAPH_SUCCESS;
     if (x1Dtype_ == ge::DT_FLOAT16) {
         if (GetConstData<uint16_t>(INPUT_IDX_BETA, betaEmpty, FP16_ONE, betaTmp) != ge::GRAPH_SUCCESS ||
-                GetConstData<uint16_t>(INPUT_IDX_ALPHA, alphaEmpty, FP16_ONE, alphaTmp) != ge::GRAPH_SUCCESS) {
+            GetConstData<uint16_t>(INPUT_IDX_ALPHA, alphaEmpty, FP16_ONE, alphaTmp) != ge::GRAPH_SUCCESS) {
             return ge::GRAPH_FAILED;
         }
         beta = float(*(reinterpret_cast<fp16_t*>(&betaTmp)));
         alpha = float(*(reinterpret_cast<fp16_t*>(&alphaTmp)));
     } else {
         if (GetConstData<uint16_t>(INPUT_IDX_BETA, betaEmpty, BF16_ONE, betaTmp) != ge::GRAPH_SUCCESS ||
-                GetConstData<uint16_t>(INPUT_IDX_ALPHA, alphaEmpty, BF16_ONE, alphaTmp) != ge::GRAPH_SUCCESS) {
+            GetConstData<uint16_t>(INPUT_IDX_ALPHA, alphaEmpty, BF16_ONE, alphaTmp) != ge::GRAPH_SUCCESS) {
             return ge::GRAPH_FAILED;
         }
         beta = float(*(reinterpret_cast<bfloat16*>(&betaTmp)));
         alpha = float(*(reinterpret_cast<bfloat16*>(&alphaTmp)));
     }
     OP_LOGI(context_->GetNodeName(), "beta = %f, alpha = %f", beta, alpha);
-    ret = BroadcastTiling<
-        AddrOp::AddrWithoutAlphaBf16Fp16<half>::OpDag, AddrOp::AddrWithoutBetaBf16Fp16<half>::OpDag,
-        AddrOp::AddrWithBetaWithAlphaBf16Fp16<half>::OpDag, float>(beta, alpha);
+    ret = BroadcastTiling<AddrOp::AddrWithoutAlphaBf16Fp16<half>::OpDag, AddrOp::AddrWithoutBetaBf16Fp16<half>::OpDag,
+                          AddrOp::AddrWithBetaWithAlphaBf16Fp16<half>::OpDag, float>(beta, alpha);
     return ret;
 }
 
@@ -307,61 +299,44 @@ ge::graphStatus AddrTiling::DoOpTiling()
         int8_t tmpBeta = 0;
         int8_t tmpAlpha = 0;
         if (GetConstData<int8_t>(INPUT_IDX_BETA, betaEmpty, int8_t(1), tmpBeta) != ge::GRAPH_SUCCESS ||
-                GetConstData<int8_t>(INPUT_IDX_ALPHA, alphaEmpty, int8_t(1), tmpAlpha) != ge::GRAPH_SUCCESS) {
+            GetConstData<int8_t>(INPUT_IDX_ALPHA, alphaEmpty, int8_t(1), tmpAlpha) != ge::GRAPH_SUCCESS) {
             return ge::GRAPH_FAILED;
         }
         int32_t beta = static_cast<int32_t>(tmpBeta);
         int32_t alpha = static_cast<int32_t>(tmpAlpha);
         OP_LOGI(context_->GetNodeName(), "beta = %d, alpha = %d", beta, alpha);
-        ret = BroadcastTiling<
-            AddrOp::AddrWithoutAlphaInt8::OpDag, AddrOp::AddrWithoutBetaInt8::OpDag,
-            AddrOp::AddrWithBetaWithAlphaInt8::OpDag, int32_t>(beta, alpha);
+        ret = BroadcastTiling<AddrOp::AddrWithoutAlphaInt8::OpDag, AddrOp::AddrWithoutBetaInt8::OpDag,
+                              AddrOp::AddrWithBetaWithAlphaInt8::OpDag, int32_t>(beta, alpha);
     } else if (x1Dtype_ == ge::DT_UINT8) {
         uint8_t tmpBeta = 0;
         uint8_t tmpAlpha = 0;
         if (GetConstData<uint8_t>(INPUT_IDX_BETA, betaEmpty, uint8_t(1), tmpBeta) != ge::GRAPH_SUCCESS ||
-                GetConstData<uint8_t>(INPUT_IDX_ALPHA, alphaEmpty, uint8_t(1), tmpAlpha) != ge::GRAPH_SUCCESS) {
+            GetConstData<uint8_t>(INPUT_IDX_ALPHA, alphaEmpty, uint8_t(1), tmpAlpha) != ge::GRAPH_SUCCESS) {
             return ge::GRAPH_FAILED;
         }
         int32_t beta = static_cast<int32_t>(tmpBeta);
         int32_t alpha = static_cast<int32_t>(tmpAlpha);
         OP_LOGI(context_->GetNodeName(), "beta = %d, alpha = %d", beta, alpha);
-        ret = BroadcastTiling<
-            AddrOp::AddrWithoutAlphaUint8::OpDag, AddrOp::AddrWithoutBetaUint8::OpDag,
-            AddrOp::AddrWithBetaWithAlphaUint8::OpDag, int32_t>(beta, alpha);
+        ret = BroadcastTiling<AddrOp::AddrWithoutAlphaUint8::OpDag, AddrOp::AddrWithoutBetaUint8::OpDag,
+                              AddrOp::AddrWithBetaWithAlphaUint8::OpDag, int32_t>(beta, alpha);
     } else {
         std::string dtypeMsg = ge::TypeUtils::DataTypeToSerialString(x1Dtype_);
-        std::string reasonMsg = "Input dtype is only support fp16, bf16, fp32, uint8, int8, bool";
+        std::string reasonMsg = "Input dtype supports only fp16, bf16, fp32, uint8, int8, and bool";
         OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context_->GetNodeName(), "x1", dtypeMsg.c_str(), reasonMsg.c_str());
         return ge::GRAPH_FAILED;
     }
     return ret;
 }
 
-ge::graphStatus AddrTiling::DoLibApiTiling()
-{
-    return ge::GRAPH_SUCCESS;
-}
+ge::graphStatus AddrTiling::DoLibApiTiling() { return ge::GRAPH_SUCCESS; }
 
-uint64_t AddrTiling::GetTilingKey() const
-{
-    return tilingKey_;
-}
+uint64_t AddrTiling::GetTilingKey() const { return tilingKey_; }
 
-ge::graphStatus AddrTiling::GetWorkspaceSize()
-{
-    return ge::GRAPH_SUCCESS;
-}
+ge::graphStatus AddrTiling::GetWorkspaceSize() { return ge::GRAPH_SUCCESS; }
 
-ge::graphStatus AddrTiling::PostTiling()
-{
-    return ge::GRAPH_SUCCESS;
-}
+ge::graphStatus AddrTiling::PostTiling() { return ge::GRAPH_SUCCESS; }
 
-ge::graphStatus AddrTiling::GetPlatformInfo()
-{
-    return ge::GRAPH_SUCCESS;
-}
+ge::graphStatus AddrTiling::GetPlatformInfo() { return ge::GRAPH_SUCCESS; }
 
 ge::graphStatus TilingForAddr(gert::TilingContext* context)
 {

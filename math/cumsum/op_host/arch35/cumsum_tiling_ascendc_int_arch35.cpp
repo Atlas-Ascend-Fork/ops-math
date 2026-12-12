@@ -36,8 +36,8 @@ ge::graphStatus Cumsum4IntTiling::GetHardwareInfo()
     vlSize_ = static_cast<int64_t>(compileInfo->vRegSize);
     OP_CHECK_IF((coreNum_ <= 0 || ubSize_ <= 0 || blockSize_ <= 0 || cacheLine_ <= 0 || vlSize_ <= 0),
                 OP_LOGE(context_->GetNodeName(),
-                        "Cumsum4Int GetHardwareInfo Failed, Core count:%ld, UB size:%ld, "
-                        "Block size:%ld, Cache line:%ld, VL size:%ld.",
+                        "Cumsum4Int GetHardwareInfo failed: coreNum=%ld cores, ubSize=%ld bytes, "
+                        "blockSize=%ld bytes, cacheLine=%ld bytes, vectorLength=%ld bytes.",
                         coreNum_, ubSize_, blockSize_, cacheLine_, vlSize_),
                 return ge::GRAPH_FAILED);
 
@@ -365,8 +365,10 @@ void Cumsum4IntTiling::WriteTilingData()
     context_->SetBlockDim(usedCoreCnt_);
     context_->SetTilingKey(tilingKey_);
     if (tilingKey_ == CUM_WITH_GROUP) {
-        OP_CHECK_IF(context_->SetScheduleMode(1) != ge::GRAPH_SUCCESS,
-                    OP_LOGE(context_->GetNodeName(), "Failed to set ScheduleMode!"), return);
+        const auto ret = context_->SetScheduleMode(1);
+        OP_CHECK_IF(ret != ge::GRAPH_SUCCESS,
+                    OP_LOGE(context_->GetNodeName(), "Failed to set ScheduleMode, ret=%d.", static_cast<int>(ret)),
+                    return);
     }
     tilingData_.set_tilingKey(tilingKey_);
     tilingData_.set_isExclusive(isExclusive_);

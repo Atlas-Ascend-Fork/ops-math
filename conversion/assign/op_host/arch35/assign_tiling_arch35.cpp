@@ -95,10 +95,12 @@ static ge::graphStatus CheckShapeForAssign(const gert::TilingContext* context, A
     }
 
     tilingParam.tilingKey = 0;
-    OP_CHECK_IF(refShape != valueShape,
-                OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context->GetNodeName(), "ref, value", "ref_shape, value_shape",
-                                                       "The shapes of ref and value must be the same."),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        refShape != valueShape,
+        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context->GetNodeName(), "ref, value",
+                                               Ops::Base::ToString(refShape) + ", " + Ops::Base::ToString(valueShape),
+                                               "The shapes of ref and value must be the same."),
+        return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -192,7 +194,7 @@ static ge::graphStatus AssignTilingForAscendC(gert::TilingContext* context)
     tilingParam.ubSize = compileInfo->ubSize;
 
     OP_CHECK_IF(DoTiling(context, tilingParam) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(), "Dotiling failed."), return ge::GRAPH_FAILED);
+                OP_LOGE(context->GetNodeName(), "DoTiling failed."), return ge::GRAPH_FAILED);
 
     // tilingkey由数据类型所占字节表示(1/2/4/8)
     tilingParam.tilingKey += tilingParam.bytesForOneData;
@@ -200,7 +202,9 @@ static ge::graphStatus AssignTilingForAscendC(gert::TilingContext* context)
     TensorMoveTilingData tilingData;
     SetTilingData(tilingData, tilingParam);
     OP_CHECK_IF(tilingData.GetDataSize() > context->GetRawTilingData()->GetCapacity(),
-                OP_LOGE(context->GetNodeName(), "Failed to set tiling data."), return ge::GRAPH_FAILED);
+                OP_LOGE(context->GetNodeName(), "Failed to set tiling data: size=%zu, capacity=%zu.",
+                        tilingData.GetDataSize(), context->GetRawTilingData()->GetCapacity()),
+                return ge::GRAPH_FAILED);
     tilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
     context->SetBlockDim(tilingData.get_usedCoreNum());
@@ -224,12 +228,16 @@ static ge::graphStatus TilingPrepare4Assign(gert::TilingParseContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF((compileInfo->coreNum <= 0), OP_LOGE(context->GetNodeName(), "Failed to get core num."),
+    OP_CHECK_IF((compileInfo->coreNum <= 0),
+                OP_LOGE(context->GetNodeName(), "Failed to get core num: coreNum=%lld, expected > 0.",
+                        static_cast<long long>(compileInfo->coreNum)),
                 return ge::GRAPH_FAILED);
     uint64_t ubSize;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     compileInfo->ubSize = static_cast<int64_t>(ubSize);
-    OP_CHECK_IF((compileInfo->ubSize <= 0), OP_LOGE(context->GetNodeName(), "Failed to get ub size."),
+    OP_CHECK_IF((compileInfo->ubSize <= 0),
+                OP_LOGE(context->GetNodeName(), "Failed to get ub size: ubSize=%lld, expected > 0.",
+                        static_cast<long long>(compileInfo->ubSize)),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }

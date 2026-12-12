@@ -35,10 +35,9 @@ uint32_t UnpackCpuKernel::CheckAndInitParams(CpuKernelContext& ctx)
     KERNEL_CHECK_FALSE(unpack_axis_ptr, KERNEL_STATUS_PARAM_INVALID, "get axis failed!");
     unpack_axis = unpack_axis_ptr->GetInt();
     real_unpack_axis = unpack_axis >= 0 ? unpack_axis : unpack_axis + value_dim;
-    KERNEL_CHECK_FALSE(value_dim > real_unpack_axis, KERNEL_STATUS_PARAM_INVALID,
-                       "The axis value range should be [-value_dim, value_dim), "
-                       "value dim is [%ld], axis is [%llu].",
-                       value_dim, unpack_axis);
+    KERNEL_CHECK_FALSE(real_unpack_axis >= 0 && real_unpack_axis < value_dim, KERNEL_STATUS_PARAM_INVALID,
+                       "Axis is out of range: axis=%ld, normalized_axis=%ld, valid range=[-%ld, %ld), rank=%ld.",
+                       unpack_axis, real_unpack_axis, value_dim, value_dim, value_dim);
     unpack_axis = real_unpack_axis;
 
     AttrValue* unpack_num_ptr = ctx.GetAttr("num");
@@ -48,8 +47,8 @@ uint32_t UnpackCpuKernel::CheckAndInitParams(CpuKernelContext& ctx)
     KERNEL_CHECK_FALSE(unpack_num == axis_size, KERNEL_STATUS_PARAM_INVALID,
                        "The num you want to unpack to should be equal to the "
                        "size of the specified dimension. "
-                       "The num you want to unpack to is [%ld], while the [%llu] "
-                       "dim's size is [%ld].",
+                       "The num you want to unpack to is [%ld], while axis [%ld] "
+                       "has size [%ld].",
                        unpack_num, unpack_axis, axis_size);
     value_shape_vec = value_shape_ptr->GetDimSizes();
     data_type = value_ptr->GetDataType();
@@ -72,7 +71,7 @@ uint32_t UnpackCpuKernel::UnpackWithOneOutput(T* input_data_ptr, std::vector<T*>
     int64_t copy_size = value_num * sizeof(T);
     auto mem_ret = memcpy_s(output_data_vec[0], copy_size, input_data_ptr, copy_size);
     KERNEL_CHECK_FALSE((mem_ret == EOK), KERNEL_STATUS_PARAM_INVALID,
-                       "Memcpy size[%zu] from input value to output[0] failed.", copy_size);
+                       "Memcpy size[%ld] bytes from input value to output[0] failed.", copy_size);
     return KERNEL_STATUS_OK;
 }
 
@@ -81,7 +80,7 @@ uint32_t UnpackCpuKernel::UnpackWithDimZero(T* input_data_ptr, std::vector<T*> o
 {
     if (value_shape_vec[0] == 0) {
         KERNEL_CHECK_FALSE(value_shape_vec[0] > 0, KERNEL_STATUS_PARAM_INVALID,
-                           "The shape of input tensor is invalid.");
+                           "Invalid input shape: axis-0 dimension=%ld, expected > 0.", value_shape_vec[0]);
     }
     int64_t copy_num = value_num / value_shape_vec[0];
     T* input_copy_ptr = input_data_ptr;
@@ -90,7 +89,7 @@ uint32_t UnpackCpuKernel::UnpackWithDimZero(T* input_data_ptr, std::vector<T*> o
         auto copy_size = copy_size_per * sizeof(T);
         auto mem_ret = memcpy_s(output_data_vec[i], copy_size, input_copy_ptr, copy_size);
         KERNEL_CHECK_FALSE((mem_ret == EOK), KERNEL_STATUS_PARAM_INVALID,
-                           "Memcpy size[%zu] from input value to output[%ld] failed.", copy_size, i);
+                           "Axis-0 copy of %zu bytes to output[%ld] failed.", copy_size, i);
         input_copy_ptr += copy_size_per;
     }
     return KERNEL_STATUS_OK;
@@ -100,23 +99,25 @@ template <typename T>
 uint32_t UnpackCpuKernel::UnpackCompute(T* input_data_ptr, std::vector<T*> output_data_vec, CpuKernelContext& ctx)
 {
     int64_t prefix = 1;
-    for (uint64_t i = 0; i < unpack_axis; i++) {
+    for (uint64_t i = 0; i < static_cast<uint64_t>(unpack_axis); i++) {
         if (value_shape_vec[i] == 0) {
             KERNEL_CHECK_FALSE(value_shape_vec[i] > 0, KERNEL_STATUS_PARAM_INVALID,
-                               "The shape of input tensor is invalid.");
+                               "Invalid input shape: prefix dimension[%llu]=%ld, expected > 0.",
+                               static_cast<unsigned long long>(i), value_shape_vec[i]);
         }
         prefix *= value_shape_vec[i];
     }
-    if (unpack_axis >= value_shape_vec.size()) {
-        KERNEL_CHECK_FALSE(unpack_axis < value_shape_vec.size(), KERNEL_STATUS_PARAM_INVALID,
-                           "input attr axis is invalid.");
+    if (unpack_axis < 0 || static_cast<size_t>(unpack_axis) >= value_shape_vec.size()) {
+        KERNEL_CHECK_FALSE(unpack_axis >= 0 && static_cast<size_t>(unpack_axis) < value_shape_vec.size(),
+                           KERNEL_STATUS_PARAM_INVALID, "Invalid axis: axis=%ld, rank=%zu, expected axis in [0, %zu).",
+                           unpack_axis, value_shape_vec.size(), value_shape_vec.size());
     }
     int64_t midfix = value_shape_vec[unpack_axis];
     int64_t subfix = 1;
-    for (size_t i = unpack_axis + 1; i < value_shape_vec.size(); i++) {
+    for (size_t i = static_cast<size_t>(unpack_axis) + 1; i < value_shape_vec.size(); i++) {
         if (value_shape_vec[i] == 0) {
             KERNEL_CHECK_FALSE(value_shape_vec[i] > 0, KERNEL_STATUS_PARAM_INVALID,
-                               "The shape of input tensor is invalid.");
+                               "Invalid input shape: suffix dimension[%zu]=%ld, expected > 0.", i, value_shape_vec[i]);
         }
         subfix *= value_shape_vec[i];
     }
@@ -135,8 +136,9 @@ uint32_t UnpackCpuKernel::UnpackCompute(T* input_data_ptr, std::vector<T*> outpu
             auto copy_size = subfix * sizeof(T);
             for (int64_t j = 0; j < prefix; j++) {
                 auto mem_ret = memcpy_s(output_data_ptr, copy_size, input_copy_ptr, copy_size);
-                KERNEL_CHECK_FALSE_VOID((mem_ret == EOK), "Memcpy size[%zu] from input value to output[%ld] failed.",
-                                        copy_size, i);
+                KERNEL_CHECK_FALSE_VOID((mem_ret == EOK),
+                                        "Axis-%ld prefix copy of %zu bytes to output[%llu], block[%ld] failed.",
+                                        unpack_axis, copy_size, static_cast<unsigned long long>(i), j);
                 input_copy_ptr += (subfix * midfix);
                 output_data_ptr += subfix;
             }
@@ -167,8 +169,10 @@ uint32_t UnpackCpuKernel::DoCompute(CpuKernelContext& ctx)
                            KERNEL_STATUS_PARAM_INVALID, "UnpackWithDimZero failed.");
         return KERNEL_STATUS_OK;
     }
-    KERNEL_CHECK_FALSE((UnpackCompute<T>(input_data_ptr, output_data_vec, ctx) == KERNEL_STATUS_OK),
-                       KERNEL_STATUS_PARAM_INVALID, "Unpack Compute failed.");
+    const uint32_t computeStatus = UnpackCompute<T>(input_data_ptr, output_data_vec, ctx);
+    KERNEL_CHECK_FALSE(computeStatus == KERNEL_STATUS_OK, KERNEL_STATUS_PARAM_INVALID,
+                       "UnpackCompute failed for axis=%ld, num=%ld, status=%u.", unpack_axis, unpack_num,
+                       computeStatus);
     return KERNEL_STATUS_OK;
 }
 
