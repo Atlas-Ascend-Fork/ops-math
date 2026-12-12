@@ -199,7 +199,7 @@ template <int TilingKey>
 void RunAndVerify(int64_t xBatch, const std::vector<int64_t>& xSpatial, const std::vector<int64_t>& block,
                   const std::vector<int64_t>& padTop, const std::vector<int64_t>& padBottom,
                   const std::vector<int64_t>& expectedOutSpatial, int64_t ubAxis, int64_t forcedUbFactor = -1,
-                  int64_t innerSize = 1)
+                  int64_t innerSize = 1, int64_t contiguousCopy = 0, int64_t blockCount = 1)
 {
     const int64_t M = static_cast<int64_t>(xSpatial.size());
     ASSERT_EQ(M, static_cast<int64_t>(block.size()));
@@ -257,14 +257,21 @@ void RunAndVerify(int64_t xBatch, const std::vector<int64_t>& xSpatial, const st
         td.ubFactor = td.outShape[ubAxis];
     }
     td.bufferSize = 4096;
+    td.contiguousCopy = contiguousCopy;
 
-    int64_t totalCount = 1;
-    for (int64_t axis = 0; axis < ubAxis; ++axis) {
-        totalCount *= td.outShape[axis];
+    if (contiguousCopy == 0) {
+        td.totalCount = 1;
+        for (int64_t axis = 0; axis < ubAxis; ++axis) {
+            td.totalCount *= td.outShape[axis];
+        }
+        td.totalCount *= (td.outShape[ubAxis] + td.ubFactor - 1) / td.ubFactor;
+    } else {
+        ASSERT_EQ(xBatch, 1);
+        ASSERT_EQ(ubAxis, td.rank - 1);
+        td.ubFactor = td.bufferSize / sizeof(float);
+        td.totalCount = (contiguousCopy == 1) ? (xCount + td.ubFactor - 1) / td.ubFactor : outBatch / block.back();
     }
-    totalCount *= (td.outShape[ubAxis] + td.ubFactor - 1) / td.ubFactor;
-    td.totalCount = totalCount;
-    td.perCoreCount = totalCount;
+    td.perCoreCount = (td.totalCount + blockCount - 1) / blockCount;
 
     // ---- host inputs ----
     std::vector<float> xHost(static_cast<size_t>(xCount));
@@ -305,7 +312,7 @@ void RunAndVerify(int64_t xBatch, const std::vector<int64_t>& xSpatial, const st
 
     ICPU_SET_TILING_KEY(TilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(space_to_batch_nd<TilingKey>, 1, x, bs, pads, y, workspace, tiling);
+    ICPU_RUN_KF(space_to_batch_nd<TilingKey>, blockCount, x, bs, pads, y, workspace, tiling);
 
     // ---- compare against golden ----
     std::vector<float> golden = BuildGolden(xHost, xBatch, xSpatial, block, padTop, outSpatial, innerSize);
@@ -432,4 +439,21 @@ TEST_F(SpaceToBatchNDKernelTest, LargeInner_CapacityBoundary)
                     /*padTop=*/{0, 0}, /*padBottom=*/{0, 0},
                     /*expectedOutSpatial=*/{2, 2}, /*ubAxis=*/1,
                     /*forcedUbFactor=*/1, /*innerSize=*/128);
+}
+
+TEST_F(SpaceToBatchNDKernelTest, ContiguousCopyOverMultipleCoresWithTail)
+{
+    // Six UB chunks with a partial tail and reuse of the first slot on each core.
+    RunAndVerify<1>(/*xBatch=*/1, /*xSpatial=*/{2, 161}, /*block=*/{2, 161},
+                    /*padTop=*/{0, 0}, /*padBottom=*/{0, 0}, /*expectedOutSpatial=*/{1, 1},
+                    /*ubAxis=*/3, /*forcedUbFactor=*/-1, /*innerSize=*/17, /*contiguousCopy=*/1, /*blockCount=*/2);
+}
+
+TEST_F(SpaceToBatchNDKernelTest, ContiguousRunsWithOuterAndInnerPadding)
+{
+    // Both outer padding rows are entirely zero. The two valid rows each have head padding,
+    // a contiguous input run and tail padding, all longer than one UB chunk.
+    RunAndVerify<1>(/*xBatch=*/1, /*xSpatial=*/{2, 205}, /*block=*/{4, 337},
+                    /*padTop=*/{1, 65}, /*padBottom=*/{1, 67}, /*expectedOutSpatial=*/{1, 1},
+                    /*ubAxis=*/3, /*forcedUbFactor=*/-1, /*innerSize=*/17, /*contiguousCopy=*/2, /*blockCount=*/2);
 }

@@ -13,6 +13,8 @@
 #include "conversion/space_to_batch_nd/op_kernel/arch35/space_to_batch_nd_tiling_data.h"
 #include "conversion/space_to_batch_nd/op_kernel/arch35/space_to_batch_nd_tiling_key.h"
 #include "platform/platform_ascendc.h"
+#include "platform/soc_spec.h"
+#include "common/inc/op_host/tiling_util.h"
 #include "op_host/util/platform_util.h"
 #include "op_host/util/math_util.h"
 #include "op_host/util/const_util.h"
@@ -58,6 +60,16 @@ static constexpr size_t OUTPUT_IDX_Y = 0;
 static constexpr uint32_t MAX_BUFFER_SIZE = 64 * 1024;
 static constexpr uint32_t BUFFER_NUM = 2;
 static constexpr double MIN_CORE_UTIL_RATIO = 0.8;
+static constexpr uint8_t SIMT_MAX_SPATIAL_DIMS = 4;
+static constexpr int64_t SIMT_MAX_INNER_BYTES = 256;
+static constexpr int64_t SIMT_MAX_COLLAPSED_INNER_BYTES = 512;
+static constexpr uint64_t SIMT_MIN_ELEMENTS = 2048;
+static constexpr uint64_t SIMT_512_MIN_WORK_ITEMS = 1024;
+static constexpr uint64_t SIMT_512_MAX_WORK_ITEMS = 16384;
+static constexpr uint32_t STRIDED_DMA_UB_ALIGNMENT = 32;
+static constexpr uint64_t WIDTH_GATHER_VECTOR_BYTES = 256;
+static constexpr uint64_t DMA_LENGTH_LIMIT = 1ULL << 21;
+static constexpr uint64_t DMA_SOURCE_STRIDE_LIMIT = 1ULL << 40;
 
 class SpaceToBatchNDTiling {
 public:
@@ -70,6 +82,14 @@ private:
     ge::graphStatus ComputeShapes();
     ge::graphStatus ComputeAndSetTiling();
     bool IsEmptyOutput() const;
+    bool IsContiguousCopy() const;
+    bool IsAllOutOne() const;
+    bool TrySimtTiling(int64_t maxInnerBytes = SIMT_MAX_INNER_BYTES);
+    bool SupportsSimtPacket() const;
+    bool SupportsSimt512(uint64_t parentKey) const;
+    bool SupportsStridedDma() const;
+    bool SupportsWidthGather() const;
+    bool TrySetWidthReuseTiling(SpaceToBatchNDTilingData& tilingData, uint64_t& activeCores) const;
 
     void InitElementSizes();
     ge::graphStatus DoCacheLineTiling(int64_t alignedInner, int32_t& startAxis, int64_t& clInnerProduct,
@@ -105,6 +125,10 @@ private:
     uint32_t ubFactor_{0};
     uint64_t totalCount_{0};
     uint64_t perCoreCount_{0};
+    int64_t contiguousCopy_{0};
+    bool supportsSimt_{false};
+    bool useSimt_{false};
+    bool useCollapsedSimt_{false};
 };
 
 ge::graphStatus SpaceToBatchNDTiling::GetSocInfo()
@@ -113,6 +137,8 @@ ge::graphStatus SpaceToBatchNDTiling::GetSocInfo()
     OP_CHECK_NULL_WITH_CONTEXT(context_, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     coreNum_ = ascendcPlatform.GetCoreNumAiv();
+    supportsSimt_ = ascendcPlatform.GetCurNpuArch() == Ops::Base::DAV_3510 &&
+                    Ops::Math::OpTiling::IsSimtSupported(context_);
     OP_CHECK_IF((coreNum_ == 0U), OP_LOGE(context_, "coreNum is 0"), return ge::GRAPH_FAILED);
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
@@ -309,6 +335,34 @@ bool SpaceToBatchNDTiling::IsEmptyOutput() const
     return false;
 }
 
+bool SpaceToBatchNDTiling::IsContiguousCopy() const
+{
+    // Degenerate case: every spatial dim collapses to a single output block (padded == block)
+    // and there is no zero padding (input spatial == block). Under these conditions the output
+    // buffer is a bit-exact flattening of the input buffer, so the whole op is a plain
+    // contiguous copy and must not fall back to one-element DataCopy per row.
+    for (uint8_t i = 0; i < numSpatialDims_; i++) {
+        if (outShape_[i + 1] != 1 || padTop_[i] != 0 || padBottom_[i] != 0) {
+            return false;
+        }
+    }
+    return numSpatialDims_ > 0;
+}
+
+bool SpaceToBatchNDTiling::IsAllOutOne() const
+{
+    // Every spatial dim is a single output block (padded == block), padding allowed. The valid
+    // region then reduces to contiguous runs of spatial_last*inner elements (contiguous in both
+    // input and output), with the rest being zero padding. Allows run-based copy + zero fill
+    // instead of one element per row.
+    for (uint8_t i = 0; i < numSpatialDims_; i++) {
+        if (outShape_[i + 1] != 1) {
+            return false;
+        }
+    }
+    return numSpatialDims_ > 0;
+}
+
 void SpaceToBatchNDTiling::InitElementSizes()
 {
     bufferSize_ = std::min(ubSize_ / BUFFER_NUM, MAX_BUFFER_SIZE);
@@ -374,7 +428,11 @@ ge::graphStatus SpaceToBatchNDTiling::DoTiling(int64_t alignedInner, int32_t sta
     uint8_t bestAxis = 0;
     uint32_t bestFactor = 1;
     uint64_t bestTotalCount = 1;
-    uint64_t bestRealCore = 1;
+    int64_t bestEpc = 0; // elements moved per DataCopy tile; prefer larger to cut DMA call count
+    uint8_t rcAxis = 0;
+    uint32_t rcFactor = 1;
+    uint64_t rcTotalCount = 1;
+    uint64_t rcBestCore = 1;
 
     int64_t cumInnerProduct = clInnerProduct;
     for (int32_t ax = startAxis; ax >= 1; --ax) { // Only tile on spatial dimensions (ax >= 1)
@@ -398,14 +456,20 @@ ge::graphStatus SpaceToBatchNDTiling::DoTiling(int64_t alignedInner, int32_t sta
                            static_cast<uint64_t>(Ops::Base::CeilDiv(dimSize, factor)), totalCount)) {
                 uint64_t perCoreCount = Ops::Base::CeilDiv(totalCount, static_cast<uint64_t>(coreNum_));
                 uint64_t realCoreNum = Ops::Base::CeilDiv(totalCount, perCoreCount);
-                if (static_cast<double>(realCoreNum) >= static_cast<double>(coreNum_) * MIN_CORE_UTIL_RATIO ||
-                    realCoreNum > bestRealCore) {
-                    bestAxis = static_cast<uint8_t>(ax);
-                    bestFactor = static_cast<uint32_t>(factor);
-                    bestTotalCount = totalCount;
-                    if (realCoreNum > bestRealCore) {
-                        bestRealCore = realCoreNum;
+                if (static_cast<double>(realCoreNum) >= static_cast<double>(coreNum_) * MIN_CORE_UTIL_RATIO) {
+                    int64_t epc = 0;
+                    if (SafeMulI64(factor, cumInnerProduct, epc) && (bestAxis == 0 || epc > bestEpc)) {
+                        bestAxis = static_cast<uint8_t>(ax);
+                        bestFactor = static_cast<uint32_t>(factor);
+                        bestTotalCount = totalCount;
+                        bestEpc = epc;
                     }
+                }
+                if (realCoreNum > rcBestCore) {
+                    rcBestCore = realCoreNum;
+                    rcAxis = static_cast<uint8_t>(ax);
+                    rcFactor = static_cast<uint32_t>(factor);
+                    rcTotalCount = totalCount;
                 }
             }
             // totalCount 溢出时跳过该候选，继续尝试更大的 factor
@@ -423,6 +487,12 @@ ge::graphStatus SpaceToBatchNDTiling::DoTiling(int64_t alignedInner, int32_t sta
                 return ge::GRAPH_FAILED;
             }
         }
+    }
+
+    if (bestAxis == 0 && rcAxis != 0) {
+        bestAxis = rcAxis;
+        bestFactor = rcFactor;
+        bestTotalCount = rcTotalCount;
     }
 
     if (bestAxis == 0) {
@@ -450,6 +520,10 @@ ge::graphStatus SpaceToBatchNDTiling::SetTilingData()
 {
     if (totalCount_ == 0) {
         perCoreCount_ = 1;
+    } else if (useSimt_) {
+        const auto cacheLineElements = static_cast<uint64_t>(cacheLineSize_) / static_cast<uint64_t>(dSize_);
+        perCoreCount_ = Ops::Base::CeilAlign(Ops::Base::CeilDiv(totalCount_, static_cast<uint64_t>(coreNum_)),
+                                             cacheLineElements);
     } else {
         perCoreCount_ = Ops::Base::CeilDiv(totalCount_, static_cast<uint64_t>(coreNum_));
     }
@@ -483,6 +557,7 @@ ge::graphStatus SpaceToBatchNDTiling::SetTilingData()
         tilingData->padTop[i] = padTop_[i];
         tilingData->padBottom[i] = padBottom_[i];
     }
+    tilingData->contiguousCopy = contiguousCopy_;
 
     OP_LOGI(context_,
             "SpaceToBatchND TilingData: rank=%ld inShape=[%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld] "
@@ -508,7 +583,29 @@ ge::graphStatus SpaceToBatchNDTiling::SetTilingData()
                 return ge::GRAPH_FAILED);
     // key = rank - ubAxis: KeyN means CopyInKeyN handles the N consecutive axes from ubAxis to inner.
     // key=1 corresponds to ubAxis=rank-1 (the inner axis), which is a reachable fallback path.
-    uint64_t tilingKey = GET_TPL_TILING_KEY(static_cast<uint64_t>(rank_) - static_cast<uint64_t>(ubAxis_));
+    uint64_t key = static_cast<uint64_t>(rank_) - static_cast<uint64_t>(ubAxis_);
+    if (useSimt_) {
+        key = useCollapsedSimt_ ? SPACE_TO_BATCH_ND_COLLAPSED_SIMT_KEY : SPACE_TO_BATCH_ND_SIMT_KEY;
+        if (SupportsSimtPacket()) {
+            key = SPACE_TO_BATCH_ND_PACKED_SIMT_KEY;
+        }
+        if (SupportsSimt512(key)) {
+            // The 512 key uses the existing ubFactor field to retain its parent transfer mode.
+            tilingData->ubFactor = static_cast<int64_t>(key);
+            if (key == SPACE_TO_BATCH_ND_SIMT_KEY && SupportsStridedDma()) {
+                tilingData->bufferSize = Ops::Base::CeilAlign(perCoreCount_,
+                                                              static_cast<uint64_t>(STRIDED_DMA_UB_ALIGNMENT));
+                key = SPACE_TO_BATCH_ND_STRIDED_DMA_KEY;
+            } else {
+                key = SPACE_TO_BATCH_ND_SIMT_512_KEY;
+            }
+        }
+        if (key == SPACE_TO_BATCH_ND_PACKED_SIMT_KEY && SupportsWidthGather()) {
+            key = TrySetWidthReuseTiling(*tilingData, realCoreNum) ? SPACE_TO_BATCH_ND_WIDTH_REUSE_KEY :
+                                                                     SPACE_TO_BATCH_ND_WIDTH_GATHER_KEY;
+        }
+    }
+    uint64_t tilingKey = GET_TPL_TILING_KEY(key);
 
     OP_LOGI(context_, "tilingKey is %lu, ubAxis %u", tilingKey, ubAxis_);
     context_->SetTilingKey(tilingKey);
@@ -532,9 +629,193 @@ ge::graphStatus SpaceToBatchNDTiling::ComputeAndSetTiling()
     int64_t clInnerProduct, minUbFactor, outerProduct;
     auto ret = DoCacheLineTiling(alignedInner, startAxis, clInnerProduct, minUbFactor, outerProduct);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "DoCacheLineTiling failed"), return ret);
+    if (startAxis == 0 && rank_ >= 3) {
+        // When the cache-line span crosses the (large) batch axis, startAxis collapses to 0 and the
+        // spatial-only loop in DoTiling never runs, so ubAxis falls back to the inner axis and each
+        // DataCopy moves a single element (the dominant perf failure when inner == 1). Re-anchor on
+        // the first spatial axis so the existing Key2/3/4 multi-block paths batch several spatial
+        // outputs into one DMA.
+        int64_t lastAxis = static_cast<int64_t>(rank_) - 1;
+        int64_t axis1Dim = outShape_[1];
+        if (axis1Dim > 0 && clInnerProduct % axis1Dim == 0) {
+            startAxis = 1;
+            clInnerProduct /= axis1Dim; // product of axes [2..last]
+            if (clInnerProduct <= 0) {
+                clInnerProduct = 1;
+            }
+            outerProduct = outShape_[0]; // product of axes [0..0]
+            int64_t startAxisStep = (1 == lastAxis) ? static_cast<int64_t>(ubBlockElements_) : 1;
+            int64_t clMinFactor = Ops::Base::CeilDiv(static_cast<int64_t>(cacheLineElements_), clInnerProduct);
+            int64_t cand = std::max(startAxisStep, clMinFactor);
+            if (cand > axis1Dim) {
+                cand = axis1Dim; // axis too small to reach a cache line; still batch what we can
+            }
+            minUbFactor = Ops::Base::CeilAlign(cand, startAxisStep);
+        }
+    }
     ret = DoTiling(alignedInner, startAxis, minUbFactor, clInnerProduct, outerProduct);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "DoTiling failed"), return ret);
     return SetTilingData();
+}
+
+bool SpaceToBatchNDTiling::SupportsStridedDma() const
+{
+    const int64_t block = blockShape_[0];
+    if (numSpatialDims_ != 1 || dSize_ != 1 || padTop_[0] != 0 || padBottom_[0] != 0 || block <= 1 ||
+        inShape_[0] <= 0 || outShape_[1] <= 0 || inShape_[1] % block != 0 || inShape_[1] / block != outShape_[1] ||
+        innerSize_ <= 1 || innerSize_ >= ubBlockSize_) {
+        return false;
+    }
+    const auto rowBytes = static_cast<uint32_t>(innerSize_);
+    if (static_cast<uint64_t>(block) > std::numeric_limits<uint32_t>::max() / rowBytes) {
+        return false;
+    }
+    const auto bufferBytes = Ops::Base::CeilAlign(perCoreCount_, static_cast<uint64_t>(STRIDED_DMA_UB_ALIGNMENT));
+    return bufferBytes <= ubSize_;
+}
+
+bool SpaceToBatchNDTiling::SupportsWidthGather() const
+{
+    if (useCollapsedSimt_ || numSpatialDims_ != 3 || dSize_ != static_cast<int32_t>(sizeof(uint32_t)) ||
+        outShape_[1] != 1 || blockShape_[2] < 2 || blockShape_[2] > 4 || ubBlockSize_ != STRIDED_DMA_UB_ALIGNMENT ||
+        Ops::Base::GetVRegSize(context_) != WIDTH_GATHER_VECTOR_BYTES) {
+        return false;
+    }
+    for (uint8_t axis = 0; axis < numSpatialDims_; ++axis) {
+        const auto block = blockShape_[axis];
+        const auto inputExtent = inShape_[axis + 1];
+        if (padTop_[axis] != 0 || padBottom_[axis] != 0 || block <= 0 || inputExtent % block != 0 ||
+            inputExtent / block != outShape_[axis + 1]) {
+            return false;
+        }
+    }
+
+    // Checked SIMT geometry bounds every positive shape product by INT32_MAX.
+    constexpr uint64_t tileWords = WIDTH_GATHER_VECTOR_BYTES / sizeof(uint32_t);
+    const uint64_t outputTileWords = static_cast<uint64_t>(outShape_[2]) * outShape_[3] * innerSize_;
+    if (outputTileWords != tileWords || perCoreCount_ < 2 * tileWords || perCoreCount_ % tileWords != 0 ||
+        totalCount_ % tileWords != 0) {
+        return false;
+    }
+
+    const auto inputWidthBytes = static_cast<uint64_t>(inShape_[3]) * innerSize_ * sizeof(uint32_t);
+    const auto inputBatchBytes = static_cast<uint64_t>(inShape_[1]) * inShape_[2] * inputWidthBytes;
+    const auto sourceRowGap = static_cast<uint64_t>(blockShape_[1] - 1) * inputWidthBytes;
+    const auto stagedBatchBytes = static_cast<uint64_t>(outShape_[2]) * inputWidthBytes;
+    const auto coreTiles = perCoreCount_ / tileWords;
+    return outShape_[2] <= 4095 && inputWidthBytes < DMA_LENGTH_LIMIT && inputWidthBytes % ubBlockSize_ == 0 &&
+           stagedBatchBytes < DMA_LENGTH_LIMIT && sourceRowGap < DMA_SOURCE_STRIDE_LIMIT &&
+           inputBatchBytes < DMA_SOURCE_STRIDE_LIMIT && coreTiles <= std::numeric_limits<uint16_t>::max() &&
+           coreTiles * WIDTH_GATHER_VECTOR_BYTES < DMA_LENGTH_LIMIT &&
+           coreTiles * (stagedBatchBytes + WIDTH_GATHER_VECTOR_BYTES) <= ubSize_;
+}
+
+bool SpaceToBatchNDTiling::TrySetWidthReuseTiling(SpaceToBatchNDTilingData& tilingData, uint64_t& activeCores) const
+{
+    // The preceding width-gather guard checked positive shapes, dimensions and the
+    // single-vector tile, including byte and DMA bounds for its input rows and strides.
+    constexpr uint64_t tileWords = WIDTH_GATHER_VECTOR_BYTES / sizeof(uint32_t);
+    const uint64_t outerGroups = static_cast<uint64_t>(blockShape_[0]) * blockShape_[1];
+    const auto batchCount = static_cast<uint64_t>(inShape_[0]);
+    const auto widthBlock = static_cast<uint64_t>(blockShape_[2]);
+    if (outerGroups > coreNum_) {
+        return false;
+    }
+
+    uint64_t shards = std::min(batchCount, coreNum_ / outerGroups);
+    while (batchCount % shards != 0) {
+        --shards;
+    }
+    const uint64_t shardBatches = batchCount / shards;
+    const uint64_t cores = outerGroups * shards;
+    const uint64_t perCoreWords = shardBatches * widthBlock * tileWords;
+    const uint64_t planeBytes = shardBatches * WIDTH_GATHER_VECTOR_BYTES;
+    const uint64_t outputGap = (batchCount - shardBatches) * WIDTH_GATHER_VECTOR_BYTES;
+    const auto inputWidthBytes = static_cast<uint64_t>(inShape_[3]) * innerSize_ * sizeof(uint32_t);
+    const auto stagedBatchBytes = static_cast<uint64_t>(outShape_[2]) * inputWidthBytes;
+    const uint64_t scratchBytes = shardBatches * stagedBatchBytes + widthBlock * planeBytes;
+    if (shardBatches > std::numeric_limits<uint16_t>::max() || planeBytes >= DMA_LENGTH_LIMIT ||
+        outputGap >= DMA_SOURCE_STRIDE_LIMIT || scratchBytes > ubSize_ || planeBytes % cacheLineSize_ != 0 ||
+        planeBytes % ubBlockSize_ != 0 || cores * perCoreWords != totalCount_) {
+        return false;
+    }
+
+    tilingData.ubFactor = static_cast<int64_t>(shards);
+    tilingData.perCoreCount = static_cast<int64_t>(perCoreWords);
+    activeCores = cores;
+    return true;
+}
+
+bool SpaceToBatchNDTiling::SupportsSimt512(uint64_t parentKey) const
+{
+    if (useCollapsedSimt_) {
+        return false;
+    }
+    uint64_t workItems = perCoreCount_;
+    if (parentKey == SPACE_TO_BATCH_ND_PACKED_SIMT_KEY) {
+        const auto rowBytes = static_cast<uint32_t>(innerSize_ * dSize_);
+        const auto elementBytes = static_cast<uint32_t>(dSize_);
+        for (uint32_t packetBytes = SPACE_TO_BATCH_ND_MAX_PACKET_BYTES; packetBytes > elementBytes; packetBytes /= 2) {
+            if (rowBytes % packetBytes == 0 && cacheLineSize_ % packetBytes == 0) {
+                const uint32_t elementsPerPacket = packetBytes / elementBytes;
+                if (totalCount_ % elementsPerPacket != 0 || perCoreCount_ % elementsPerPacket != 0) {
+                    return false;
+                }
+                workItems /= elementsPerPacket;
+                break;
+            }
+        }
+    }
+    return workItems >= SIMT_512_MIN_WORK_ITEMS && workItems <= SIMT_512_MAX_WORK_ITEMS;
+}
+
+bool SpaceToBatchNDTiling::SupportsSimtPacket() const
+{
+    const auto rowBytes = static_cast<uint32_t>(innerSize_ * dSize_);
+    const auto elementBytes = static_cast<uint32_t>(dSize_);
+    for (uint32_t packetBytes = SPACE_TO_BATCH_ND_MAX_PACKET_BYTES; packetBytes > elementBytes; packetBytes /= 2) {
+        if (rowBytes % packetBytes == 0 && cacheLineSize_ % packetBytes == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool SpaceToBatchNDTiling::TrySimtTiling(int64_t maxInnerBytes)
+{
+    if (!supportsSimt_ || numSpatialDims_ == 0 || numSpatialDims_ > SIMT_MAX_SPATIAL_DIMS ||
+        (dSize_ != 1 && dSize_ != 2 && dSize_ != 4) || cacheLineSize_ % static_cast<uint32_t>(dSize_) != 0 ||
+        innerSize_ <= 0 || innerSize_ > maxInnerBytes / dSize_) {
+        return false;
+    }
+
+    constexpr auto countLimit = static_cast<uint64_t>(std::numeric_limits<int32_t>::max());
+    uint64_t inputCount = 1;
+    uint64_t outputCount = 1;
+    for (uint8_t axis = 0; axis < rank_; ++axis) {
+        if (inShape_[axis] <= 0 || outShape_[axis] <= 0 ||
+            !SafeMulU64(inputCount, static_cast<uint64_t>(inShape_[axis]), inputCount) ||
+            !SafeMulU64(outputCount, static_cast<uint64_t>(outShape_[axis]), outputCount) || inputCount > countLimit ||
+            outputCount > countLimit) {
+            return false;
+        }
+    }
+    bool hasNonUnitBlock = false;
+    for (uint8_t axis = 0; axis < numSpatialDims_; ++axis) {
+        if (paddedShape_[axis] <= 0 || static_cast<uint64_t>(paddedShape_[axis]) > countLimit) {
+            return false;
+        }
+        hasNonUnitBlock |= blockShape_[axis] > 1;
+    }
+    if (!hasNonUnitBlock || outputCount < SIMT_MIN_ELEMENTS) {
+        return false;
+    }
+
+    useSimt_ = true;
+    ubAxis_ = rank_ - 1;
+    ubFactor_ = 1;
+    totalCount_ = outputCount;
+    return true;
 }
 
 ge::graphStatus SpaceToBatchNDTiling::DoTiling()
@@ -551,8 +832,41 @@ ge::graphStatus SpaceToBatchNDTiling::DoTiling()
         totalCount_ = 0;
         InitElementSizes();
         ret = SetTilingData();
+    } else if (inShape_[0] == 1 && IsContiguousCopy()) {
+        // Whole tensor is a bit-exact contiguous copy: move large chunks per core instead of
+        // one element per row (the generic path collapses to single-element DataCopy when
+        // inner == 1, which is the dominant performance failure on this op).
+        InitElementSizes();
+        contiguousCopy_ = 1;
+        ubAxis_ = static_cast<uint8_t>(rank_ - 1);
+        ubFactor_ = bufferSizeElements_;
+        int64_t totalElems = 1;
+        for (uint8_t i = 0; i < rank_; i++) {
+            totalElems *= inShape_[i];
+        }
+        totalCount_ = Ops::Base::CeilDiv(static_cast<uint64_t>(totalElems), static_cast<uint64_t>(ubFactor_));
+        if (totalCount_ == 0) {
+            totalCount_ = 1;
+        }
+        ret = SetTilingData();
+    } else if (supportsSimt_ && IsAllOutOne() && !IsContiguousCopy() && TrySimtTiling(SIMT_MAX_COLLAPSED_INNER_BYTES)) {
+        useCollapsedSimt_ = true;
+        ret = SetTilingData();
+    } else if (inShape_[0] == 1 && IsAllOutOne()) {
+        // every spatial out dim == 1 (padding allowed): run-based copy + zero fill.
+        InitElementSizes();
+        contiguousCopy_ = 2;
+        ubAxis_ = static_cast<uint8_t>(rank_ - 1);
+        ubFactor_ = bufferSizeElements_;
+        // One task per prefix block of the single input batch. The last block axis forms the run.
+        int64_t combos = 1;
+        for (uint8_t i = 0; i + 1 < numSpatialDims_; i++) {
+            combos *= blockShape_[i];
+        }
+        totalCount_ = (combos > 0) ? static_cast<uint64_t>(combos) : 1;
+        ret = SetTilingData();
     } else {
-        ret = ComputeAndSetTiling();
+        ret = TrySimtTiling() ? SetTilingData() : ComputeAndSetTiling();
     }
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "ComputeAndSetTiling failed"), return ret);
 

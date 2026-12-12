@@ -101,6 +101,87 @@ TEST_F(SpaceToBatchNDTilingTest, Spatial2D_NoPadding)
     EXPECT_EQ(td->blockShape[1], 2);
 }
 
+TEST_F(SpaceToBatchNDTilingTest, CollapsedSpatialWithoutPaddingUsesContiguousCopy)
+{
+    std::vector<int32_t> blockShapeValues = {2, 1025};
+    std::vector<int32_t> paddingsValues = {0, 0, 0, 0};
+    gert::TilingContextPara para("SpaceToBatchND",
+                                 {
+                                     {{{1, 2, 1025, 129}, {1, 2, 1025, 129}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                     {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+                                     {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, paddingsValues.data()},
+                                 },
+                                 {
+                                     {{{2050, 1, 1, 129}, {2050, 1, 1, 129}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                 },
+                                 &compileInfo);
+
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(para, info));
+    const auto* td = reinterpret_cast<const SpaceToBatchNDTilingData*>(info.tilingData.get());
+    ASSERT_NE(td, nullptr);
+    EXPECT_EQ(td->contiguousCopy, 1);
+    EXPECT_EQ(td->ubAxis, 3);
+    ASSERT_GT(td->ubFactor, 0);
+    EXPECT_EQ(td->ubFactor, td->bufferSize / static_cast<int64_t>(sizeof(float)));
+    constexpr int64_t totalElements = 2 * 1025 * 129;
+    EXPECT_EQ(td->totalCount, (totalElements + td->ubFactor - 1) / td->ubFactor);
+    EXPECT_GT(td->totalCount, 1);
+    EXPECT_EQ(info.tilingKey, 0U); // Key1 is the first entry of the template table.
+}
+
+TEST_F(SpaceToBatchNDTilingTest, CollapsedSpatialWithPaddingUsesContiguousRuns)
+{
+    // 129 float elements per row exceed the collapsed SIMT path's width limit.
+    std::vector<int32_t> blockShapeValues = {4, 1157};
+    std::vector<int32_t> paddingsValues = {1, 1, 65, 67};
+    gert::TilingContextPara para("SpaceToBatchND",
+                                 {
+                                     {{{1, 2, 1025, 129}, {1, 2, 1025, 129}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                     {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+                                     {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, paddingsValues.data()},
+                                 },
+                                 {
+                                     {{{4628, 1, 1, 129}, {4628, 1, 1, 129}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                 },
+                                 &compileInfo);
+
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(para, info));
+    const auto* td = reinterpret_cast<const SpaceToBatchNDTilingData*>(info.tilingData.get());
+    ASSERT_NE(td, nullptr);
+    EXPECT_EQ(td->contiguousCopy, 2);
+    EXPECT_EQ(td->ubAxis, 3);
+    EXPECT_EQ(td->totalCount, 4);
+    EXPECT_EQ(td->ubFactor, td->bufferSize / static_cast<int64_t>(sizeof(float)));
+    EXPECT_EQ(td->padTop[1], 65);
+    EXPECT_EQ(td->padBottom[1], 67);
+    EXPECT_EQ(info.tilingKey, 0U);
+}
+
+TEST_F(SpaceToBatchNDTilingTest, CollapsedSpatialWithMultipleBatchesUsesGeneralTiling)
+{
+    std::vector<int32_t> blockShapeValues = {4, 5};
+    std::vector<int32_t> paddingsValues = {1, 1, 1, 1};
+    gert::TilingContextPara para("SpaceToBatchND",
+                                 {
+                                     {{{2, 2, 3, 129}, {2, 2, 3, 129}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                     {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+                                     {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, paddingsValues.data()},
+                                 },
+                                 {
+                                     {{{40, 1, 1, 129}, {40, 1, 1, 129}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                 },
+                                 &compileInfo);
+
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(para, info));
+    const auto* td = reinterpret_cast<const SpaceToBatchNDTilingData*>(info.tilingData.get());
+    ASSERT_NE(td, nullptr);
+    EXPECT_EQ(td->contiguousCopy, 0);
+    EXPECT_EQ(td->outShape[0], 40);
+}
+
 // ---------- same shape with double dtype ----------
 
 TEST_F(SpaceToBatchNDTilingTest, DoubleDtypeShouldPass)
@@ -587,13 +668,12 @@ TEST_F(SpaceToBatchNDTilingTest, EmptyInnerShouldPass)
     EXPECT_EQ(info.blockNum, 1);
 }
 
-// ---------- Fallback when DoCacheLineTiling returns startAxis=0 (rank 3) ----------
+// ---------- Re-anchor on the first spatial axis when cache-line tiling returns startAxis=0 ----------
 
-TEST_F(SpaceToBatchNDTilingTest, StartAxisZeroFallbackRank3)
+TEST_F(SpaceToBatchNDTilingTest, StartAxisZeroReanchorsRank3)
 {
     // in [1048576, 1, 1], bs=[1], pad=0
-    // out [1048576, 1, 1], cache-line threshold reached at ax=0 so startAxis=0,
-    // candidate loop never runs and the fallback must pick lastAxis=2.
+    // The cache-line threshold is reached at axis 0. General tiling restarts at spatial axis 1.
     std::vector<int32_t> blockShapeValues = {1};
     std::vector<int32_t> paddingsValues = {0, 0};
     gert::TilingContextPara para("SpaceToBatchND",
@@ -612,19 +692,17 @@ TEST_F(SpaceToBatchNDTilingTest, StartAxisZeroFallbackRank3)
 
     auto* td = reinterpret_cast<SpaceToBatchNDTilingData*>(info.tilingData.get());
     EXPECT_EQ(td->rank, 3);
-    EXPECT_EQ(td->ubAxis, 2);
+    EXPECT_EQ(td->contiguousCopy, 0);
+    EXPECT_EQ(td->ubAxis, 1);
     EXPECT_EQ(td->totalCount, 1048576);
-    EXPECT_GE(td->ubFactor, 1);
+    EXPECT_EQ(td->ubFactor, 1);
     EXPECT_GE(info.blockNum, 1);
 }
 
-// ---------- Fallback when DoCacheLineTiling returns startAxis=0 (rank 4) ----------
-
-TEST_F(SpaceToBatchNDTilingTest, StartAxisZeroFallbackRank4)
+TEST_F(SpaceToBatchNDTilingTest, StartAxisZeroReanchorsRank4)
 {
     // in [1048576, 1, 1, 1], bs=[1,1], pad=0
-    // out [1048576, 1, 1, 1], cache-line threshold reached at ax=0 so startAxis=0,
-    // candidate loop never runs and the fallback must pick lastAxis=3.
+    // Both output spatial axes are 1. Multiple input batches still use general tiling.
     std::vector<int32_t> blockShapeValues = {1, 1};
     std::vector<int32_t> paddingsValues = {0, 0, 0, 0};
     gert::TilingContextPara para("SpaceToBatchND",
@@ -643,7 +721,9 @@ TEST_F(SpaceToBatchNDTilingTest, StartAxisZeroFallbackRank4)
 
     auto* td = reinterpret_cast<SpaceToBatchNDTilingData*>(info.tilingData.get());
     EXPECT_EQ(td->rank, 4);
-    EXPECT_EQ(td->ubAxis, 3);
+    EXPECT_EQ(td->contiguousCopy, 0);
+    EXPECT_EQ(td->ubAxis, 1);
+    EXPECT_EQ(td->ubFactor, 1);
     EXPECT_EQ(td->totalCount, 1048576);
 }
 

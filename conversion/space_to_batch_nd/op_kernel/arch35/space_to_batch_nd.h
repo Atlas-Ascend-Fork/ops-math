@@ -65,6 +65,14 @@ public:
         if (td_->totalCount == 0) {
             return;
         }
+        if (td_->contiguousCopy == 1) {
+            ProcessContiguous();
+            return;
+        }
+        if (td_->contiguousCopy == 2) {
+            ProcessBlockContiguous();
+            return;
+        }
         uint64_t blockIdx = GetBlockIdx();
         uint64_t startBlock = blockIdx * td_->perCoreCount;
         if (startBlock >= td_->totalCount) {
@@ -100,8 +108,8 @@ public:
             }
             if (hasPadding) {
                 Duplicate<T>(ubBuf_.Get<T>()[bufOff], T(0), td_->bufferSize / sizeof(T));
+                InsertSync(HardEvent::V_MTE2);
             }
-            InsertSync(HardEvent::V_MTE2);
 
             int64_t outOff = 0;
             for (int64_t i = 0; i < rank_; i++) {
@@ -119,10 +127,14 @@ public:
             } else {
                 CopyInKey5Plus(bufOff, tileStart, tileCount);
             }
-            InsertSync(HardEvent::V_MTE3);
+            if (hasPadding) {
+                InsertSync(HardEvent::V_MTE3); // Duplicate-filled zero regions must be visible to MTE3
+            }
             InsertSync(HardEvent::MTE2_MTE3);
             CopyOut(bufOff, tileCount, outOff);
-            InsertSync(HardEvent::MTE3_V);
+            if (hasPadding) {
+                InsertSync(HardEvent::MTE3_V); // next Duplicate overwrites the buffer MTE3 just read
+            }
             InsertSync(HardEvent::MTE3_MTE2);
         }
     }
@@ -130,6 +142,150 @@ public:
 private:
     static constexpr int64_t MAX_RANK = ::MAX_RANK;
     static constexpr int64_t MAX_SP = ::MAX_SPATIAL;
+
+    // Degenerate identity case: input and output buffers are bit-exact equal. Move large
+    // contiguous chunkElems-sized blocks (one DataCopyPad in + one out per chunk) so the
+    // transfer runs at full DMA burst instead of one element per row.
+    __aicore__ inline void ProcessContiguous()
+    {
+        uint64_t blockIdx = GetBlockIdx();
+        uint64_t start = blockIdx * static_cast<uint64_t>(td_->perCoreCount);
+        if (start >= static_cast<uint64_t>(td_->totalCount)) {
+            return;
+        }
+        uint64_t end = start + static_cast<uint64_t>(td_->perCoreCount);
+        if (end > static_cast<uint64_t>(td_->totalCount)) {
+            end = static_cast<uint64_t>(td_->totalCount);
+        }
+
+        int64_t totalElems = 1;
+        for (int64_t i = 0; i < rank_; i++) {
+            totalElems *= td_->inShape[i];
+        }
+        uint64_t total = static_cast<uint64_t>(totalElems);
+        uint64_t chunk = static_cast<uint64_t>(td_->ubFactor);
+        uint64_t offset = start * chunk;
+        uint64_t limit = end * chunk;
+        if (limit > total) {
+            limit = total;
+        }
+        if (offset < limit) {
+            CopyRun(offset, offset, limit - offset);
+        }
+    }
+
+    __aicore__ inline void CopyRun(uint64_t inOff, uint64_t outOff, uint64_t count)
+    {
+        uint64_t chunk = static_cast<uint64_t>(td_->bufferSize) / sizeof(T);
+        if (chunk == 0) {
+            return;
+        }
+        for (uint64_t done = 0, slot = 0; done < count; slot ^= 1) {
+            uint64_t n = (count - done < chunk) ? (count - done) : chunk;
+            uint64_t bufOff = slot * chunk;
+            uint32_t blockLen = static_cast<uint32_t>(n * sizeof(T));
+            DataCopyExtParams cp{1, blockLen, 0, 0, 0};
+            DataCopyPadExtParams<T> pp{false, 0, 0, 0};
+            DataCopyPad(ubBuf_.Get<T>()[bufOff], xGm_[inOff + done], cp, pp);
+            InsertSync(HardEvent::MTE2_MTE3);
+            DataCopyPad(yGm_[outOff + done], ubBuf_.Get<T>()[bufOff], cp);
+            done += n;
+            // The second slot can be loaded while MTE3 drains the first.
+            if (slot == 1 || done == count) {
+                InsertSync(HardEvent::MTE3_MTE2);
+            }
+        }
+    }
+
+    __aicore__ inline void ZeroRun(uint64_t outOff, int64_t count)
+    {
+        int64_t chunk = static_cast<int64_t>(td_->bufferSize) / static_cast<int64_t>(sizeof(T));
+        if (chunk <= 0 || count <= 0) {
+            return;
+        }
+        auto zeros = ubBuf_.Get<T>();
+        int64_t fill = (count < chunk) ? count : chunk;
+        InsertSync(HardEvent::MTE3_V);
+        Duplicate<T>(zeros, T(0), static_cast<int32_t>(fill));
+        InsertSync(HardEvent::V_MTE3);
+        for (int64_t done = 0; done < count;) {
+            int64_t n = (count - done < chunk) ? (count - done) : chunk;
+            DataCopyExtParams cpo{1, static_cast<uint32_t>(n * sizeof(T)), 0, 0, 0};
+            DataCopyPad(yGm_[outOff + static_cast<uint64_t>(done)], zeros, cpo);
+            done += n;
+        }
+        InsertSync(HardEvent::MTE3_MTE2);
+    }
+
+    // Tiling selects this path for a single input batch and all spatial output dimensions equal to one.
+    // Each prefix block has one contiguous last-axis run with optional padding on either end.
+    __aicore__ inline void ProcessBlockContiguous()
+    {
+        int64_t M = td_->numSpatialDims;
+        int64_t rank = td_->rank;
+        int64_t inner = td_->outShape[rank - 1];
+        int64_t sp[MAX_SP];
+        int64_t bs[MAX_SP];
+        int64_t pt[MAX_SP];
+        for (int64_t i = 0; i < M; i++) {
+            sp[i] = td_->inShape[i + 1];
+            bs[i] = td_->blockShape[i];
+            pt[i] = td_->padTop[i];
+        }
+        int64_t inStride[MAX_SP];
+        inStride[M - 1] = inner;
+        for (int64_t i = M - 2; i >= 0; i--) {
+            inStride[i] = sp[i + 1] * inStride[i + 1];
+        }
+        int64_t padLast = pt[M - 1];
+        int64_t lastRunLen = sp[M - 1] * inner;
+        int64_t headZeroLen = padLast * inner;
+        int64_t tailZeroLen = (bs[M - 1] - padLast - sp[M - 1]) * inner;
+        if (tailZeroLen < 0) {
+            tailZeroLen = 0;
+        }
+        int64_t lastFullLen = bs[M - 1] * inner;
+
+        uint64_t blockIdx = GetBlockIdx();
+        uint64_t start = blockIdx * static_cast<uint64_t>(td_->perCoreCount);
+        if (start >= static_cast<uint64_t>(td_->totalCount)) {
+            return;
+        }
+        uint64_t end = start + static_cast<uint64_t>(td_->perCoreCount);
+        if (end > static_cast<uint64_t>(td_->totalCount)) {
+            end = static_cast<uint64_t>(td_->totalCount);
+        }
+
+        for (uint64_t c = start; c < end; c++) {
+            int64_t rem = static_cast<int64_t>(c);
+            int64_t inOff = 0;
+            uint64_t outOff = c * static_cast<uint64_t>(lastFullLen);
+            bool valid = true;
+            for (int64_t i = M - 2; i >= 0; i--) {
+                int64_t bi = rem % bs[i];
+                rem /= bs[i];
+                if (bi < pt[i] || bi >= pt[i] + sp[i]) {
+                    valid = false;
+                } else {
+                    inOff += (bi - pt[i]) * inStride[i];
+                }
+            }
+            if (!valid) {
+                ZeroRun(outOff, lastFullLen);
+                continue;
+            }
+            if (headZeroLen > 0) {
+                ZeroRun(outOff, headZeroLen);
+            }
+            uint64_t runOutOff = outOff + static_cast<uint64_t>(headZeroLen);
+            if (lastRunLen > 0) {
+                CopyRun(static_cast<uint64_t>(inOff), runOutOff, static_cast<uint64_t>(lastRunLen));
+            }
+            if (tailZeroLen > 0) {
+                ZeroRun(runOutOff + static_cast<uint64_t>(lastRunLen), tailZeroLen);
+            }
+        }
+    }
 
     struct AxisLayout {
         int64_t start;

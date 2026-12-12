@@ -31,6 +31,9 @@ struct SpaceToBatchNDTilingData {
     int64_t blockShape[MAX_SPATIAL];
     int64_t padTop[MAX_SPATIAL];
     int64_t padBottom[MAX_SPATIAL];
+    // Single-batch collapsed output modes: 1 copies the whole input in chunks,
+    // 2 copies last-axis runs and fills padding, and 0 uses general tiling.
+    int64_t contiguousCopy;
 };
 
 struct SpaceToBatchNDCompileInfo {};
