@@ -19,6 +19,7 @@
 #include "infershape_case_executor.h"
 #include "op_infer_datatype_context_builder.h"
 #include "base/registry/op_impl_space_registry_v2.h"
+#include "exe_graph/runtime/kernel_context.h"
 
 class FlattenTest : public testing::Test {
 protected:
@@ -452,4 +453,63 @@ TEST_F(FlattenTest, flatten_infer_data_type_success)
     auto ret = op_impl->infer_datatype(context);
     EXPECT_EQ(ret, ge::GRAPH_SUCCESS);
     EXPECT_EQ(context->GetOutputDataType(0), ge::DT_FLOAT16);
+}
+
+// 输出 shape 描述缺失（框架对象为空）时应返回失败（内部错误路径）
+TEST_F(FlattenTest, flatten_infer_shape_output_unavailable)
+{
+    gert::StorageShape inputShape = {{2, 3, 4}, {2, 3, 4}};
+    gert::StorageShape outputShape = {{}, {}};
+    std::vector<gert::Tensor*> inputTensors = {reinterpret_cast<gert::Tensor*>(&inputShape)};
+    std::vector<gert::StorageShape*> outputShapes = {&outputShape};
+    auto holder = gert::InferShapeContextFaker()
+                      .SetOpType("Flatten")
+                      .NodeIoNum(1, 1)
+                      .NodeInputTd(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .InputTensors(inputTensors)
+                      .OutputShapes(outputShapes)
+                      .Attr("axis", static_cast<int64_t>(1))
+                      .Build();
+    auto* context = holder.GetContext();
+    ASSERT_NE(context, nullptr);
+    reinterpret_cast<gert::KernelContext*>(context)->GetOutput(0)->Set(nullptr, nullptr);
+    ASSERT_EQ(context->GetOutputShape(0), nullptr);
+
+    auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    ASSERT_NE(spaceRegistry, nullptr);
+    auto* impl = spaceRegistry->GetOpImpl("Flatten");
+    ASSERT_NE(impl, nullptr);
+    ASSERT_NE(impl->infer_shape, nullptr);
+    EXPECT_EQ(impl->infer_shape(context), ge::GRAPH_FAILED);
+}
+
+// 输入 shape 描述缺失（框架对象为空）时应返回失败（内部错误路径）
+TEST_F(FlattenTest, flatten_infer_shape_input_unavailable)
+{
+    gert::StorageShape inputShape = {{2, 3, 4}, {2, 3, 4}};
+    gert::StorageShape outputShape = {{}, {}};
+    std::vector<gert::Tensor*> inputTensors = {reinterpret_cast<gert::Tensor*>(&inputShape)};
+    std::vector<gert::StorageShape*> outputShapes = {&outputShape};
+    auto holder = gert::InferShapeContextFaker()
+                      .SetOpType("Flatten")
+                      .NodeIoNum(1, 1)
+                      .NodeInputTd(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .NodeOutputTd(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND)
+                      .InputTensors(inputTensors)
+                      .OutputShapes(outputShapes)
+                      .Attr("axis", static_cast<int64_t>(1))
+                      .Build();
+    auto* context = holder.GetContext();
+    ASSERT_NE(context, nullptr);
+    auto* kernelContext = reinterpret_cast<gert::KernelContext*>(context);
+    const_cast<gert::Chain*>(kernelContext->GetInput(0))->Set(nullptr, nullptr);
+    ASSERT_EQ(context->GetInputShape(0), nullptr);
+
+    auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    ASSERT_NE(spaceRegistry, nullptr);
+    auto* impl = spaceRegistry->GetOpImpl("Flatten");
+    ASSERT_NE(impl, nullptr);
+    ASSERT_NE(impl->infer_shape, nullptr);
+    EXPECT_EQ(impl->infer_shape(context), ge::GRAPH_FAILED);
 }

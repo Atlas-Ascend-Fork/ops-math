@@ -102,20 +102,15 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::GetInputOutputInfo()
 ge::graphStatus GroupedBiasAddGradTilingArch35::GetAttrInfo()
 {
     auto* attrs = context_->GetAttrs();
-    OP_CHECK_IF(attrs == nullptr,
-                REPORT_PREDEFINED_ERR_MSG("EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                                          (std::vector<const char*>{context_->GetNodeName(),
-                                                                    "GetAttrs returned null; check the TilingContext "
-                                                                    "attribute container."})),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        attrs == nullptr,
+        OP_LOGE(context_->GetNodeName(), "GetAttrs returned null; check the TilingContext attribute container."),
+        return ge::GRAPH_FAILED);
 
     auto* attrGroupIdxType = attrs->GetAttrPointer<int64_t>(ATTR_GROUP_IDX_TYPE_IDX);
     OP_CHECK_IF(attrGroupIdxType == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context_->GetNodeName(),
-                                              "Registered attribute group_idx_type is unavailable; check context "
-                                              "construction and default-attribute materialization."})),
+                OP_LOGE(context_->GetNodeName(), "Registered attribute group_idx_type is unavailable; check context "
+                                                 "construction and default-attribute materialization."),
                 return ge::GRAPH_FAILED);
 
     groupIdxType_ = static_cast<int32_t>(*attrGroupIdxType);
@@ -135,11 +130,8 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::CheckInputOutput()
     // Check output shape
     auto gradBiasOutputShapePtr = context_->GetOutputShape(GRAD_BIAS_OUTPUT_IDX);
     OP_CHECK_IF(gradBiasOutputShapePtr == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context_->GetNodeName(),
-                                              "Output shape grad_bias is unavailable; check InferShape registration "
-                                              "and output shape materialization."})),
+                OP_LOGE(context_->GetNodeName(), "Output shape grad_bias is unavailable; check InferShape "
+                                                 "registration and output shape materialization."),
                 return ge::GRAPH_FAILED);
     auto gradBiasOutputShape = gradBiasOutputShapePtr->GetStorageShape();
     if (gradBiasOutputShape.GetDimNum() != RA_DIM_NUM) {
@@ -386,11 +378,8 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::PostTiling()
     if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::CUT_H_MODE) {
         auto* tilingData = context_->GetTilingData<GroupedBiasAddGradCutHTilingData>();
         OP_CHECK_IF(tilingData == nullptr,
-                    REPORT_PREDEFINED_ERR_MSG(
-                        "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                        (std::vector<const char*>{context_->GetNodeName(),
-                                                  "Tiling data buffer is unavailable; check tiling data registration "
-                                                  "and workspace capacity."})),
+                    OP_LOGE(context_->GetNodeName(), "Tiling data buffer is unavailable; check tiling data "
+                                                     "registration and workspace capacity."),
                     return ge::GRAPH_FAILED);
         tilingData->blockFactor = cutHTilingData_.blockFactor;
         tilingData->blockTailFactor = cutHTilingData_.blockTailFactor;
@@ -407,11 +396,8 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::PostTiling()
     } else if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::CUT_G_MODE) {
         auto* tilingData = context_->GetTilingData<GroupedBiasAddGradCutGTilingData>();
         OP_CHECK_IF(tilingData == nullptr,
-                    REPORT_PREDEFINED_ERR_MSG(
-                        "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                        (std::vector<const char*>{context_->GetNodeName(),
-                                                  "Tiling data buffer is unavailable; check tiling data registration "
-                                                  "and workspace capacity."})),
+                    OP_LOGE(context_->GetNodeName(), "Tiling data buffer is unavailable; check tiling data "
+                                                     "registration and workspace capacity."),
                     return ge::GRAPH_FAILED);
         tilingData->cutGDim = cutGTilingData_.cutGDim;
         tilingData->cutHDim = cutGTilingData_.cutHDim;
@@ -430,11 +416,8 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::PostTiling()
     } else if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::EMPTY_TENSOR) {
         auto* tilingData = context_->GetTilingData<GroupedBiasAddGradEmptyTensorTilingData>();
         OP_CHECK_IF(tilingData == nullptr,
-                    REPORT_PREDEFINED_ERR_MSG(
-                        "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                        (std::vector<const char*>{context_->GetNodeName(),
-                                                  "Tiling data buffer is unavailable; check tiling data registration "
-                                                  "and workspace capacity."})),
+                    OP_LOGE(context_->GetNodeName(), "Tiling data buffer is unavailable; check tiling data "
+                                                     "registration and workspace capacity."),
                     return ge::GRAPH_FAILED);
         tilingData->blockDim = 1;
     }
