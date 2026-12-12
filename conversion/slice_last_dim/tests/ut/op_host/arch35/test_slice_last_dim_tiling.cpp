@@ -17,6 +17,7 @@
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 #include "conversion/slice_last_dim/op_kernel/arch35/slice_last_dim_tiling_data.h"
+#include "conversion/slice_last_dim/op_kernel/arch35/slice_last_dim_tiling_key.h"
 
 namespace {
 // Documented upper bound (2^40) of the NdDma loopSrcStride field. Independently defined here rather
@@ -401,5 +402,238 @@ TEST_F(SliceLastDimTilingTest, slice_last_dim_tiling_stride_attr_absent)
     ASSERT_TRUE(RunTiling(tilingContextPara, tilingInfo, td));
     ASSERT_EQ(td.stride, 1);
     ASSERT_EQ(td.lastDimOut, 8);
+    ASSERT_GT(tilingInfo.blockNum, 0);
+}
+
+// Contiguous fast path — lastDimIn == lastDimOut with stride=1 selects the entire row,
+// so the data is contiguous in GM. The tiling should use the memcpy mode with a large
+// ubFactor (no 32-byte UB padding) and a small totalCount.
+TEST_F(SliceLastDimTilingTest, slice_last_dim_tiling_memcpy_full_row)
+{
+    SliceLastDimCompileInfo compileInfo;
+    gert::StorageShape inShape = {{100, 16}, {100, 16}};
+    gert::StorageShape outShape = {{100, 16}, {100, 16}};
+    gert::TilingContextPara tilingContextPara("SliceLastDim", {{inShape, ge::DT_FLOAT16, ge::FORMAT_ND}},
+                                              {{outShape, ge::DT_FLOAT16, ge::FORMAT_ND}},
+                                              {
+                                                  {"start", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                                  {"end", Ops::Math::AnyValue::CreateFrom<int64_t>(16)},
+                                                  {"stride", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                              },
+                                              &compileInfo);
+    TilingInfo tilingInfo;
+    SliceLastDimTilingData td;
+    ASSERT_TRUE(RunTiling(tilingContextPara, tilingInfo, td));
+    ASSERT_EQ(td.lastDimIn, 16);
+    ASSERT_EQ(td.lastDimOut, 16);
+    ASSERT_GT(td.totalCount, 0);
+    ASSERT_GT(td.ubFactor, 0);
+    // Memcpy mode: ubFactor should be much larger than the padded path (which would be
+    // limited by alignedW_=32 bytes per row). With bufferSize=120KB and lastDimOut*sizeof=32B,
+    // ubFactor can reach 3840, but it may be capped by core utilization.
+    ASSERT_EQ(tilingInfo.tilingKey, static_cast<int64_t>(GET_TPL_TILING_KEY(SLICE_LAST_DIM_COPY_MODE_MEMCPY, 0)));
+    ASSERT_GT(td.ubFactor, 1);
+    ASSERT_GT(tilingInfo.blockNum, 0);
+}
+
+// Degenerate contiguous case (L0_071-like): lastDimIn=1, lastDimOut=1, stride>1.
+// The data is trivially contiguous (only 1 element per row, stride is irrelevant).
+TEST_F(SliceLastDimTilingTest, slice_last_dim_tiling_memcpy_degenerate)
+{
+    SliceLastDimCompileInfo compileInfo;
+    gert::StorageShape inShape = {{100, 1}, {100, 1}};
+    gert::StorageShape outShape = {{100, 1}, {100, 1}};
+    gert::TilingContextPara tilingContextPara("SliceLastDim", {{inShape, ge::DT_INT16, ge::FORMAT_ND}},
+                                              {{outShape, ge::DT_INT16, ge::FORMAT_ND}},
+                                              {
+                                                  {"start", Ops::Math::AnyValue::CreateFrom<int64_t>(-1)},
+                                                  {"end", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                                  {"stride", Ops::Math::AnyValue::CreateFrom<int64_t>(15)},
+                                              },
+                                              &compileInfo);
+    TilingInfo tilingInfo;
+    SliceLastDimTilingData td;
+    ASSERT_TRUE(RunTiling(tilingContextPara, tilingInfo, td));
+    ASSERT_EQ(td.lastDimIn, 1);
+    ASSERT_EQ(td.lastDimOut, 1);
+    ASSERT_EQ(td.start, 0);
+    ASSERT_EQ(td.stride, 15);
+    ASSERT_GT(td.totalCount, 0);
+    ASSERT_GT(td.ubFactor, 0);
+    // Memcpy mode: ubFactor = bufferSize / sizeof(T) = 120KB / 2 = 61440 (capped by core util).
+    ASSERT_EQ(tilingInfo.tilingKey, static_cast<int64_t>(GET_TPL_TILING_KEY(SLICE_LAST_DIM_COPY_MODE_MEMCPY, 0)));
+    ASSERT_GT(td.ubFactor, 1);
+    ASSERT_GT(tilingInfo.blockNum, 0);
+}
+
+// READ_FULL_ROW fast path: stride=1, lastDimOut=1 and the output row is smaller than a
+// cache line. Rows are read contiguously and the selected element is extracted with a
+// vector Gather, so tiling must select CopyMode=3.
+TEST_F(SliceLastDimTilingTest, slice_last_dim_tiling_read_full_row)
+{
+    SliceLastDimCompileInfo compileInfo;
+    gert::StorageShape inShape = {{100000, 5}, {100000, 5}};
+    gert::StorageShape outShape = {{100000, 1}, {100000, 1}};
+    gert::TilingContextPara tilingContextPara("SliceLastDim", {{inShape, ge::DT_INT8, ge::FORMAT_ND}},
+                                              {{outShape, ge::DT_INT8, ge::FORMAT_ND}},
+                                              {
+                                                  {"start", Ops::Math::AnyValue::CreateFrom<int64_t>(3)},
+                                                  {"end", Ops::Math::AnyValue::CreateFrom<int64_t>(-1)},
+                                                  {"stride", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                              },
+                                              &compileInfo);
+    TilingInfo tilingInfo;
+    SliceLastDimTilingData td;
+    ASSERT_TRUE(RunTiling(tilingContextPara, tilingInfo, td));
+    ASSERT_EQ(td.lastDimIn, 5);
+    ASSERT_EQ(td.lastDimOut, 1);
+    ASSERT_EQ(td.start, 3);
+    ASSERT_EQ(tilingInfo.tilingKey,
+              static_cast<int64_t>(GET_TPL_TILING_KEY(SLICE_LAST_DIM_COPY_MODE_READ_FULL_ROW, 0)));
+    ASSERT_GT(td.ubFactor, 1);
+    ASSERT_GT(td.totalCount, 0);
+    ASSERT_GT(tilingInfo.blockNum, 0);
+}
+
+// The b8 Gather uses a 16-bit byte-offset window, so a single int8 row wider than 64 KiB
+// cannot be gathered and tiling must fall back to the axis-split path.
+TEST_F(SliceLastDimTilingTest, slice_last_dim_tiling_read_full_row_wide_int8_row_fallback)
+{
+    SliceLastDimCompileInfo compileInfo;
+    gert::StorageShape inShape = {{8, 70000}, {8, 70000}};
+    gert::StorageShape outShape = {{8, 1}, {8, 1}};
+    gert::TilingContextPara tilingContextPara("SliceLastDim", {{inShape, ge::DT_INT8, ge::FORMAT_ND}},
+                                              {{outShape, ge::DT_INT8, ge::FORMAT_ND}},
+                                              {
+                                                  {"start", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                                  {"end", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                                  {"stride", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                              },
+                                              &compileInfo);
+    TilingInfo tilingInfo;
+    SliceLastDimTilingData td;
+    ASSERT_TRUE(RunTiling(tilingContextPara, tilingInfo, td));
+    ASSERT_GT(td.outerSize, 0);
+    ASSERT_EQ(td.lastDimOut, 1);
+    ASSERT_NE(tilingInfo.tilingKey,
+              static_cast<int64_t>(GET_TPL_TILING_KEY(SLICE_LAST_DIM_COPY_MODE_READ_FULL_ROW, 0)));
+    ASSERT_GT(tilingInfo.blockNum, 0);
+}
+
+// A row larger than one buffer must not use the contiguous memcpy fast path; the axis-split
+// search streams the last dim in blocks that fit instead of overflowing the ping-pong buffer.
+TEST_F(SliceLastDimTilingTest, slice_last_dim_tiling_memcpy_row_over_buffer_fallback)
+{
+    SliceLastDimCompileInfo compileInfo;
+    gert::StorageShape inShape = {{2, 65536}, {2, 65536}};
+    gert::StorageShape outShape = {{2, 65536}, {2, 65536}};
+    gert::TilingContextPara tilingContextPara("SliceLastDim", {{inShape, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                              {{outShape, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                              {
+                                                  {"start", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                                  {"end", Ops::Math::AnyValue::CreateFrom<int64_t>(65536)},
+                                                  {"stride", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                              },
+                                              &compileInfo);
+    TilingInfo tilingInfo;
+    SliceLastDimTilingData td;
+    ASSERT_TRUE(RunTiling(tilingContextPara, tilingInfo, td));
+    ASSERT_EQ(td.lastDimIn, 65536);
+    ASSERT_EQ(td.lastDimOut, 65536);
+    ASSERT_NE(tilingInfo.tilingKey, static_cast<int64_t>(GET_TPL_TILING_KEY(SLICE_LAST_DIM_COPY_MODE_MEMCPY, 0)));
+    ASSERT_GT(tilingInfo.blockNum, 0);
+}
+
+// 64-bit mode3 must reserve the vector-Gather workspace inside the real 248 KiB UB
+// (253952 B). With ubSize=253952 the data buffer shrinks to 120832 B so that
+// 2*buffer + 1024*(4+8) == 253952 exactly.
+TEST_F(SliceLastDimTilingTest, slice_last_dim_tiling_read_full_row_int64_ub_budget)
+{
+    SliceLastDimCompileInfo compileInfo;
+    gert::StorageShape inShape = {{100000, 2}, {100000, 2}};
+    gert::StorageShape outShape = {{100000, 1}, {100000, 1}};
+    gert::TilingContextPara tilingContextPara("SliceLastDim", {{inShape, ge::DT_INT64, ge::FORMAT_ND}},
+                                              {{outShape, ge::DT_INT64, ge::FORMAT_ND}},
+                                              {
+                                                  {"start", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                                  {"end", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                                  {"stride", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                              },
+                                              &compileInfo, 64, 253952);
+    TilingInfo tilingInfo;
+    SliceLastDimTilingData td;
+    ASSERT_TRUE(RunTiling(tilingContextPara, tilingInfo, td));
+    ASSERT_EQ(tilingInfo.tilingKey,
+              static_cast<int64_t>(GET_TPL_TILING_KEY(SLICE_LAST_DIM_COPY_MODE_READ_FULL_ROW, 0)));
+    // The gather workspace (1024 offsets + 1024 int64 outputs) must fit the budget.
+    constexpr uint64_t kGatherReserve = static_cast<uint64_t>(SLICE_LAST_DIM_GATHER_SUB_ROWS) *
+                                        (sizeof(uint32_t) + sizeof(int64_t));
+    ASSERT_LE(static_cast<uint64_t>(td.bufferSize) * 2U + kGatherReserve, 253952ULL);
+    ASSERT_EQ(static_cast<uint64_t>(td.bufferSize) * 2U, 253952ULL - kGatherReserve);
+    ASSERT_GT(td.ubFactor, 0);
+}
+
+// Read-full-row is only a win while the whole row fits half a cache line (128B on
+// this platform); the strided path already fetches a sector per row. Rows of 128B
+// stay on the fast path, 256B rows must fall back to the axis-split search.
+TEST_F(SliceLastDimTilingTest, slice_last_dim_tiling_read_full_row_width_gate)
+{
+    SliceLastDimCompileInfo compileInfo;
+    {
+        gert::StorageShape inShape = {{8, 128}, {8, 128}};
+        gert::StorageShape outShape = {{8, 1}, {8, 1}};
+        gert::TilingContextPara para("SliceLastDim", {{inShape, ge::DT_INT8, ge::FORMAT_ND}},
+                                     {{outShape, ge::DT_INT8, ge::FORMAT_ND}},
+                                     {
+                                         {"start", Ops::Math::AnyValue::CreateFrom<int64_t>(127)},
+                                         {"end", Ops::Math::AnyValue::CreateFrom<int64_t>(128)},
+                                         {"stride", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                     },
+                                     &compileInfo);
+        TilingInfo tilingInfo;
+        SliceLastDimTilingData td;
+        ASSERT_TRUE(RunTiling(para, tilingInfo, td));
+        ASSERT_EQ(tilingInfo.tilingKey,
+                  static_cast<int64_t>(GET_TPL_TILING_KEY(SLICE_LAST_DIM_COPY_MODE_READ_FULL_ROW, 0)));
+    }
+    {
+        gert::StorageShape inShape = {{8, 256}, {8, 256}};
+        gert::StorageShape outShape = {{8, 1}, {8, 1}};
+        gert::TilingContextPara para("SliceLastDim", {{inShape, ge::DT_INT8, ge::FORMAT_ND}},
+                                     {{outShape, ge::DT_INT8, ge::FORMAT_ND}},
+                                     {
+                                         {"start", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                         {"end", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                         {"stride", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                     },
+                                     &compileInfo);
+        TilingInfo tilingInfo;
+        SliceLastDimTilingData td;
+        ASSERT_TRUE(RunTiling(para, tilingInfo, td));
+        ASSERT_NE(tilingInfo.tilingKey,
+                  static_cast<int64_t>(GET_TPL_TILING_KEY(SLICE_LAST_DIM_COPY_MODE_READ_FULL_ROW, 0)));
+    }
+}
+
+// A 16-bit row larger than one gather buffer must fall back to the axis-split search.
+TEST_F(SliceLastDimTilingTest, slice_last_dim_tiling_read_full_row_over_buffer_fallback)
+{
+    SliceLastDimCompileInfo compileInfo;
+    gert::StorageShape inShape = {{4, 65000}, {4, 65000}};
+    gert::StorageShape outShape = {{4, 1}, {4, 1}};
+    gert::TilingContextPara tilingContextPara("SliceLastDim", {{inShape, ge::DT_INT16, ge::FORMAT_ND}},
+                                              {{outShape, ge::DT_INT16, ge::FORMAT_ND}},
+                                              {
+                                                  {"start", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+                                                  {"end", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                                  {"stride", Ops::Math::AnyValue::CreateFrom<int64_t>(1)},
+                                              },
+                                              &compileInfo);
+    TilingInfo tilingInfo;
+    SliceLastDimTilingData td;
+    ASSERT_TRUE(RunTiling(tilingContextPara, tilingInfo, td));
+    ASSERT_EQ(td.lastDimOut, 1);
+    ASSERT_NE(tilingInfo.tilingKey,
+              static_cast<int64_t>(GET_TPL_TILING_KEY(SLICE_LAST_DIM_COPY_MODE_READ_FULL_ROW, 0)));
     ASSERT_GT(tilingInfo.blockNum, 0);
 }
