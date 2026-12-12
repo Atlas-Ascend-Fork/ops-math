@@ -156,8 +156,8 @@ static ge::graphStatus Tiling4KLDivV2AscendC(gert::TilingContext* context, const
                     OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "ReduceOp get x input param failed"),
                     return ge::GRAPH_FAILED);
     }
-    OP_CHECK_IF(CheckDtype(context) == ge::GRAPH_FAILED, OP_LOGE(context, "check dtype failed"),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(CheckDtype(context) == ge::GRAPH_FAILED,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "check dtype failed"), return ge::GRAPH_FAILED);
 
     ReduceTilingKey key;
     auto tilingData = context->GetTilingData<KLDivV2TilingData>();

@@ -104,7 +104,8 @@ static ge::graphStatus GenInput(gert::TilingContext* context, ReduceOpInputParam
 
     ReduceOpInputParam opInput;
     OP_CHECK_IF((GenInput(context, opInput) == ge::GRAPH_FAILED),
-                OP_LOGE(context->GetNodeName(), "ReduceOp get x input param failed"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "ReduceOp get x input param failed"),
+                return ge::GRAPH_FAILED);
 
     ReduceTilingKey key;
     OP_CHECK_IF((DoTiling(context, opInput, key) == ge::GRAPH_FAILED),
