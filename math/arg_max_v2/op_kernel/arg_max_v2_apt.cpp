@@ -20,6 +20,7 @@
 #define TILING_KEY_ARA_GATHER 20002
 #define TILING_KEY_RA 20003
 #define TILING_KEY_GROUP_REDUCE 30001
+#define TILING_KEY_GROUP_REDUCE_INT64 30002
 
 #include "../arg_max_with_value/arch35/arg_max_with_value_ar.h"
 #include "../arg_max_with_value/arch35/arg_max_with_value_ara.h"
@@ -28,6 +29,7 @@
 #include "../arg_max_with_value/arch35/arg_max_with_value_ara_gather.h"
 #include "../arg_max_with_value/arch35/arg_max_with_value_ra.h"
 #include "../arg_max_with_value/arch35/arg_max_with_value_group_reduce.h"
+#include "../arg_max_with_value/arch35/arg_max_with_value_group_reduce_int64.h"
 #include "../arg_max_with_value/arch35/arg_max_with_value_ara_cut_a_and_next_a.h"
 
 using namespace ArgMaxWithValue;
@@ -75,6 +77,10 @@ extern "C" __global__ __aicore__ void arg_max_v2(GM_ADDR x, GM_ADDR dimension, G
             ArgMaxWithValue::ArgMaxWithValueGroupReduce<DTYPE_X, int64_t, DTYPE_Y, false, false> op;
             op.Init(x, y, dimension, workspace, &tilingData, &pipe);
             op.Process();
+        } else if (TILING_KEY_IS(TILING_KEY_GROUP_REDUCE_INT64)) {
+            ArgMaxWithValue::ArgMaxWithValueGroupReduceInt64<DTYPE_X, int64_t, int64_t, false, false> op;
+            op.Init(x, y, dimension, workspace, &tilingData, &pipe);
+            op.Process();
         }
     } else {
         if (TILING_KEY_IS(TILING_KEY_AR)) {
@@ -107,6 +113,10 @@ extern "C" __global__ __aicore__ void arg_max_v2(GM_ADDR x, GM_ADDR dimension, G
             op.Process();
         } else if (TILING_KEY_IS(TILING_KEY_GROUP_REDUCE)) {
             ArgMaxWithValue::ArgMaxWithValueGroupReduce<DTYPE_X, int32_t, DTYPE_Y, false, false> op;
+            op.Init(x, y, dimension, workspace, &tilingData, &pipe);
+            op.Process();
+        } else if (TILING_KEY_IS(TILING_KEY_GROUP_REDUCE_INT64)) {
+            ArgMaxWithValue::ArgMaxWithValueGroupReduceInt64<DTYPE_X, int32_t, int64_t, false, false> op;
             op.Init(x, y, dimension, workspace, &tilingData, &pipe);
             op.Process();
         }

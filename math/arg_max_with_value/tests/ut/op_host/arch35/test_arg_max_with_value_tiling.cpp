@@ -252,12 +252,17 @@ struct ArgMaxTilingDataView {
     uint64_t cutRSize;
     uint64_t nextASize;
     uint64_t isRaSplit;
+    uint64_t cutNextASize;
+    uint64_t realCoreNum;
+    uint64_t blkFactor;
+    uint64_t blkTailFactor;
+    uint64_t workSpaceSize;
 };
 
 static ArgMaxTilingDataView RunTilingAndDecode(uint64_t coreNum, uint64_t ubSize,
                                                const std::vector<gert::TilingContextPara::TensorDescription>& inputs,
                                                const std::vector<gert::TilingContextPara::TensorDescription>& outputs,
-                                               int64_t dimension)
+                                               int64_t dimension, bool expectSuccess = true)
 {
     optiling::ArgOpsCompileInfo compileInfo;
     compileInfo.coreNum = coreNum;
@@ -271,7 +276,10 @@ static ArgMaxTilingDataView RunTilingAndDecode(uint64_t coreNum, uint64_t ubSize
         &compileInfo);
     TilingInfo tilingInfo;
     bool ok = ExecuteTiling(tilingContextPara, tilingInfo);
-    EXPECT_TRUE(ok);
+    EXPECT_EQ(ok, expectSuccess);
+    if (!ok) {
+        return ArgMaxTilingDataView{};
+    }
     const uint8_t* raw = tilingInfo.tilingData.get();
     ArgMaxTilingDataView view;
     view.aSize = *reinterpret_cast<const uint64_t*>(raw + 0);
@@ -282,6 +290,11 @@ static ArgMaxTilingDataView RunTilingAndDecode(uint64_t coreNum, uint64_t ubSize
     view.tilingKey = *reinterpret_cast<const uint64_t*>(raw + 96);
     view.aRaMode = *reinterpret_cast<const uint64_t*>(raw + 104);
     view.isRaSplit = *reinterpret_cast<const uint8_t*>(raw + 116);
+    view.cutNextASize = *reinterpret_cast<const uint16_t*>(raw + 40);
+    view.realCoreNum = *reinterpret_cast<const uint64_t*>(raw + 48);
+    view.blkFactor = *reinterpret_cast<const uint64_t*>(raw + 56);
+    view.blkTailFactor = *reinterpret_cast<const uint64_t*>(raw + 64);
+    view.workSpaceSize = *reinterpret_cast<const uint64_t*>(raw + 128);
     return view;
 }
 
@@ -330,4 +343,83 @@ TEST_F(ArgMaxWithValueTiling, tiling_group_reduce_fp16_single_block_within_uint1
         uint64_t blockElems = view.aSize * CeilAlignVal(view.cutRSize * view.nextASize, HALF_ELEMENT_PER_BLOCK);
         EXPECT_LE(blockElems, UINT16_MAX_VALUE);
     }
+}
+
+// ===== GROUP_REDUCE_INT64(30002): R >= 2^31 且 A * nextA <= 核数，按核切 R，下标用 int64 =====
+static const int64_t INT64_IDX_R = static_cast<int64_t>(1) << 31;
+
+TEST_F(ArgMaxWithValueTiling, tiling_group_reduce_int64_ar_int32)
+{
+    auto view = RunTilingAndDecode(
+        48, 262144, {{{{8, INT64_IDX_R}, {8, INT64_IDX_R}}, ge::DT_INT32, ge::FORMAT_ND}},
+        {{{{8}, {8}}, ge::DT_INT64, ge::FORMAT_ND}, {{{8}, {8}}, ge::DT_INT32, ge::FORMAT_ND}}, 1);
+    EXPECT_EQ(view.tilingKey, 30002);
+    EXPECT_EQ(view.realCoreNum, 48); // 全核按 R 切分
+    EXPECT_EQ(view.blkFactor, INT64_IDX_R / 48);
+    EXPECT_EQ(view.blkTailFactor, INT64_IDX_R % 48);
+    EXPECT_EQ(view.cutASize, 8);
+    EXPECT_EQ(view.cutNextASize, 1);
+    EXPECT_GT(view.cutRSize, 0);
+    EXPECT_GT(view.workSpaceSize, 0);
+}
+
+TEST_F(ArgMaxWithValueTiling, tiling_group_reduce_int64_ara_int64)
+{
+    auto view = RunTilingAndDecode(
+        48, 262144, {{{{2, INT64_IDX_R, 3}, {2, INT64_IDX_R, 3}}, ge::DT_INT64, ge::FORMAT_ND}},
+        {{{{2, 3}, {2, 3}}, ge::DT_INT64, ge::FORMAT_ND}, {{{2, 3}, {2, 3}}, ge::DT_INT64, ge::FORMAT_ND}}, 1);
+    EXPECT_EQ(view.tilingKey, 30002);
+    EXPECT_EQ(view.cutASize, 2);
+    EXPECT_EQ(view.cutNextASize, 3);
+    EXPECT_EQ(view.realCoreNum, 48); // 全核按 R 切分
+    EXPECT_GT(view.cutRSize, 0);
+}
+
+// GROUP_REDUCE_INT64: 固定占用（含所有核的下标合并区）之后剩余 UB 不足 1/4 时，tiling 直接失败
+TEST_F(ArgMaxWithValueTiling, tiling_group_reduce_int64_ub_not_enough)
+{
+    auto inputs = std::vector<gert::TilingContextPara::TensorDescription>{
+        {{{48, INT64_IDX_R}, {48, INT64_IDX_R}}, ge::DT_INT64, ge::FORMAT_ND}};
+    auto outputs = std::vector<gert::TilingContextPara::TensorDescription>{{{{48}, {48}}, ge::DT_INT64, ge::FORMAT_ND},
+                                                                           {{{48}, {48}}, ge::DT_INT64, ge::FORMAT_ND}};
+    // 该 shape 的固定占用为 65408 字节：UB 为 98304 时剩余超过 1/4，正常切分；UB 为 65536 时剩余不足 1/4
+    auto view = RunTilingAndDecode(48, 98304, inputs, outputs, 1);
+    EXPECT_EQ(view.tilingKey, 30002);
+    EXPECT_GT(view.cutRSize, 0);
+    RunTilingAndDecode(48, 65536, inputs, outputs, 1, false);
+}
+
+TEST_F(ArgMaxWithValueTiling, tiling_group_reduce_int64_r_below_threshold)
+{
+    auto view = RunTilingAndDecode(
+        48, 262144, {{{{8, INT64_IDX_R - 1}, {8, INT64_IDX_R - 1}}, ge::DT_INT32, ge::FORMAT_ND}},
+        {{{{8}, {8}}, ge::DT_INT64, ge::FORMAT_ND}, {{{8}, {8}}, ge::DT_INT32, ge::FORMAT_ND}}, 1);
+    EXPECT_EQ(view.tilingKey, 10001); // R < 2^31 保持 AR_CUT_A
+}
+
+TEST_F(ArgMaxWithValueTiling, tiling_group_reduce_int64_indice_int32_not_selected)
+{
+    auto view = RunTilingAndDecode(
+        48, 262144, {{{{4, INT64_IDX_R}, {4, INT64_IDX_R}}, ge::DT_INT32, ge::FORMAT_ND}},
+        {{{{4}, {4}}, ge::DT_INT32, ge::FORMAT_ND}, {{{4}, {4}}, ge::DT_INT32, ge::FORMAT_ND}}, 1);
+    EXPECT_NE(view.tilingKey, 30002); // 新分支只处理 indice 输出为 int64 的情况
+}
+
+// GROUP_REDUCE_INT64: float16 且 nextA > 1 时 Gather 下标是 16 位，一块的元素总数不能超过 uint16 上限
+TEST_F(ArgMaxWithValueTiling, tiling_group_reduce_int64_fp16_single_block_within_uint16)
+{
+    auto view = RunTilingAndDecode(
+        48, 262144, {{{{1, INT64_IDX_R, 2}, {1, INT64_IDX_R, 2}}, ge::DT_FLOAT16, ge::FORMAT_ND}},
+        {{{{1, 2}, {1, 2}}, ge::DT_INT64, ge::FORMAT_ND}, {{{1, 2}, {1, 2}}, ge::DT_FLOAT16, ge::FORMAT_ND}}, 1);
+    EXPECT_EQ(view.tilingKey, 30002);
+    uint64_t blockElems = view.aSize * CeilAlignVal(view.cutRSize * view.nextASize, HALF_ELEMENT_PER_BLOCK);
+    EXPECT_LE(blockElems, UINT16_MAX_VALUE);
+}
+
+TEST_F(ArgMaxWithValueTiling, tiling_group_reduce_int64_a_exceeds_core_num)
+{
+    auto view = RunTilingAndDecode(
+        48, 262144, {{{{64, INT64_IDX_R}, {64, INT64_IDX_R}}, ge::DT_INT32, ge::FORMAT_ND}},
+        {{{{64}, {64}}, ge::DT_INT64, ge::FORMAT_ND}, {{{64}, {64}}, ge::DT_INT32, ge::FORMAT_ND}}, 1);
+    EXPECT_EQ(view.tilingKey, 10001); // A * nextA > 核数，不走 30002
 }
