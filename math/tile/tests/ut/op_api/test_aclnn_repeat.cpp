@@ -97,6 +97,30 @@ TEST_F(l2_repeat_test, l2_repeat_test_format)
     }
 }
 
+///////////////////////////////////////////////
+/////      repeats乘法溢出边界检查        /////
+///////////////////////////////////////////////
+
+TEST_F(l2_repeat_test, l2_repeat_test_mul_overflow)
+{
+    // 单维 selfDim * repeat 溢出 int64；out 取回绕后的 {4}（4*((1LL<<62)+1) 低 64 位为 4），
+    // 确保去掉溢出检查后该用例会失败，从而真正校验本次修复
+    test_run_invalid({4}, ACL_FLOAT16, ACL_FORMAT_ND, {-10, 10}, {(1LL << 62) + 1}, {4}, ACL_FLOAT16, ACL_FORMAT_ND);
+}
+
+TEST_F(l2_repeat_test, l2_repeat_test_total_elems_overflow)
+{
+    // 各维乘法不溢出，但输出总元素数溢出 int64；out 与推导 shape 一致时应提前拒绝
+    test_run_invalid({4, 4}, ACL_FLOAT16, ACL_FORMAT_ND, {-10, 10}, {1LL << 31, 1LL << 31}, {1LL << 33, 1LL << 33},
+                     ACL_FLOAT16, ACL_FORMAT_ND);
+}
+
+TEST_F(l2_repeat_test, l2_repeat_test_mul_boundary_valid)
+{
+    // 合法边界值行为保持不变
+    test_run({4}, ACL_FLOAT16, ACL_FORMAT_ND, {-10, 10}, {2}, {8}, ACL_FLOAT16, ACL_FORMAT_ND);
+}
+
 // self.dtype = out.dtype
 TEST_F(l2_repeat_test, l2_repeat_test_same_dtype_error)
 {

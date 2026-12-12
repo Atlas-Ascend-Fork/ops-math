@@ -72,15 +72,23 @@ static ge::graphStatus ValidateDtypes(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static void FillCommonShapeAndStrides(const gert::Shape& commonShape, int32_t ndim, CosineSimilarityTilingData* tiling)
+static ge::graphStatus FillCommonShapeAndStrides(gert::TilingContext* context, const gert::Shape& commonShape,
+                                                 int32_t ndim, CosineSimilarityTilingData* tiling)
 {
     int64_t stride = 1;
     for (int32_t d = ndim - 1; d >= 0; d--) {
         tiling->broadcastShape[d] = commonShape.GetDim(d);
         tiling->x1Strides[d] = stride;
         tiling->x2Strides[d] = stride;
-        stride *= commonShape.GetDim(d);
+        int64_t nextStride = 0;
+        // 编译开启 -ftrapv，直接相乘发生有符号溢出会触发 trap；此处显式检测并返回失败。
+        if (__builtin_mul_overflow(stride, commonShape.GetDim(d), &nextStride)) {
+            OP_LOGE(context, "stride product overflows int64 at dim %d when building cosine_similarity tiling.", d);
+            return ge::GRAPH_FAILED;
+        }
+        stride = nextStride;
     }
+    return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus ComputeCosineSimilarityTiling(gert::TilingContext* context, CosineSimilarityTilingData* tiling,
@@ -127,7 +135,9 @@ static ge::graphStatus ComputeCosineSimilarityTiling(gert::TilingContext* contex
             return ge::GRAPH_FAILED;
         }
     }
-    FillCommonShapeAndStrides(x1Shape, ndim, tiling);
+    if (FillCommonShapeAndStrides(context, x1Shape, ndim, tiling) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
 
     int32_t dim = 1;
     auto attrs = context->GetAttrs();
@@ -149,16 +159,31 @@ static ge::graphStatus ComputeCosineSimilarityTiling(gert::TilingContext* contex
 
     int64_t outerSize = 1;
     for (int32_t d = 0; d < dim; d++) {
-        outerSize *= x1Shape.GetDim(d);
+        int64_t nextOuter = 0;
+        if (__builtin_mul_overflow(outerSize, x1Shape.GetDim(d), &nextOuter)) {
+            OP_LOGE(context, "outer size product overflows int64 at dim %d when building cosine_similarity tiling.", d);
+            return ge::GRAPH_FAILED;
+        }
+        outerSize = nextOuter;
     }
     tiling->reduceSize = x1Shape.GetDim(dim);
     int64_t innerSize = 1;
     for (int32_t d = dim + 1; d < ndim; d++) {
-        innerSize *= x1Shape.GetDim(d);
+        int64_t nextInner = 0;
+        if (__builtin_mul_overflow(innerSize, x1Shape.GetDim(d), &nextInner)) {
+            OP_LOGE(context, "inner size product overflows int64 at dim %d when building cosine_similarity tiling.", d);
+            return ge::GRAPH_FAILED;
+        }
+        innerSize = nextInner;
     }
     tiling->outerSize = outerSize;
     tiling->innerSize = innerSize;
-    tiling->totalOutputElements = outerSize * innerSize;
+    int64_t totalOutputElements = 0;
+    if (__builtin_mul_overflow(outerSize, innerSize, &totalOutputElements)) {
+        OP_LOGE(context, "total output element count overflows int64 when building cosine_similarity tiling.");
+        return ge::GRAPH_FAILED;
+    }
+    tiling->totalOutputElements = totalOutputElements;
 
     float eps = 1e-8f;
     if (attrs != nullptr) {
@@ -336,9 +361,18 @@ static ge::graphStatus CosineSimilarityTilingFunc(gert::TilingContext* context)
     auto res = context->SetLocalMemorySize(static_cast<uint32_t>(ubSize - DCACHE_SIZE - STATIC_UB_ESTIMATE));
     OP_CHECK_IF((res != ge::GRAPH_SUCCESS), OP_LOGE(context, "SetLocalMemorySize failed"), return ge::GRAPH_FAILED);
 
-    uint64_t tilingKey = (tiling->totalOutputElements <= static_cast<int64_t>(INT32_MAX)) ?
-                             static_cast<uint64_t>(COSINE_SIMILARITY_TPL_KEY_32BIT) :
-                             static_cast<uint64_t>(COSINE_SIMILARITY_TPL_KEY_64BIT);
+    // 32 位模板的 IdxT 为 uint32，行起始偏移按 uint32 累加。仅看输出元素数不足以保证偏移不溢出：
+    // 例如 [65537, 65536]、dim=1 时输出仅 65537 行，但最后一行起始偏移 65536*65536 = 2^32 会回绕成 0。
+    // 因此选择 32 位模板时需同时校验最大输入偏移（以输入元素总数作为上界）不超过 UINT32_MAX。
+    int64_t totalInputElements = 0;
+    if (__builtin_mul_overflow(tiling->totalOutputElements, tiling->reduceSize, &totalInputElements)) {
+        OP_LOGE(context, "total input element count overflows int64 when building cosine_similarity tiling.");
+        return ge::GRAPH_FAILED;
+    }
+    const bool fitIn32Bit = (tiling->totalOutputElements <= static_cast<int64_t>(INT32_MAX)) &&
+                            (totalInputElements <= static_cast<int64_t>(UINT32_MAX));
+    uint64_t tilingKey = fitIn32Bit ? static_cast<uint64_t>(COSINE_SIMILARITY_TPL_KEY_32BIT) :
+                                      static_cast<uint64_t>(COSINE_SIMILARITY_TPL_KEY_64BIT);
     context->SetTilingKey(tilingKey);
 
     return ge::GRAPH_SUCCESS;

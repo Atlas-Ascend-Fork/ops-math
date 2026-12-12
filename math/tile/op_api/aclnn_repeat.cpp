@@ -150,7 +150,18 @@ static inline bool CheckRepeatOutShapeByInfer(const aclTensor* self, const aclIn
     op::Shape expectShape;
     for (int64_t i = 0; i < repeatsSize; ++i) {
         int64_t selfDim = i < leadingDimNum ? 1 : selfShape.GetDim(i - leadingDimNum);
-        expectShape.AppendDim(selfDim * (*repeats)[i]);
+        int64_t outDim = 0;
+        if (__builtin_mul_overflow(selfDim, (*repeats)[i], &outDim)) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "repeat multiplication overflows int64 at dim %ld: selfDim=%ld repeat=%ld.", i, selfDim,
+                    (*repeats)[i]);
+            return false;
+        }
+        expectShape.AppendDim(outDim);
+    }
+    if (expectShape.GetShapeSize() == op::Shape::kInvalidDimValue) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "total element count of repeat output shape overflows int64.");
+        return false;
     }
     if (expectShape != out->GetViewShape()) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "expected out shape %s, but got %s.", op::ToString(expectShape).GetString(),
