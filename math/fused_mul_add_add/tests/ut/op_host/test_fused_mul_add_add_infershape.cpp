@@ -58,7 +58,7 @@ TEST_F(FusedMulAddAddInfershape, x4_scalar_fp32)
     ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-// Case 3: output equals x1's shape (no broadcast): x1=[16,1] -> [16,1].
+// Case 3: x2=[1,16] and x4=[16,16] can not broadcast up to x1=[16,1] -> GRAPH_FAILED.
 TEST_F(FusedMulAddAddInfershape, axis_broadcast_fp32)
 {
     gert::InfershapeContextPara para("FusedMulAddAdd",
@@ -71,8 +71,8 @@ TEST_F(FusedMulAddAddInfershape, axis_broadcast_fp32)
                                      {
                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                      });
-    std::vector<std::vector<int64_t>> expectOutputShape = {{16, 1}};
-    ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
+    ExecuteTestCase(para, ge::GRAPH_FAILED, expectOutputShape);
 }
 
 // Case 4: cross-rank broadcast: x1=[3,4,5], x2=[4,5], x3=[5], x4=[1] -> [3,4,5].
@@ -160,7 +160,7 @@ TEST_F(FusedMulAddAddInfershape, vector_1d_int32)
     ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-// Case 9: output equals x1's shape (no broadcast): x1=[1] -> [1].
+// Case 9: x3=[3,4] can not broadcast up to x1=[1] (x1 must carry the full output shape) -> GRAPH_FAILED.
 TEST_F(FusedMulAddAddInfershape, scalar_mul_full_add_fp32)
 {
     gert::InfershapeContextPara para("FusedMulAddAdd",
@@ -173,11 +173,11 @@ TEST_F(FusedMulAddAddInfershape, scalar_mul_full_add_fp32)
                                      {
                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                      });
-    std::vector<std::vector<int64_t>> expectOutputShape = {{1}};
-    ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
+    ExecuteTestCase(para, ge::GRAPH_FAILED, expectOutputShape);
 }
 
-// Case 10: output equals x1's shape (no broadcast): x1=[1,5] -> [1,5].
+// Case 10: x2=[5,1] and x3=[5,5] can not broadcast up to x1=[1,5] -> GRAPH_FAILED.
 TEST_F(FusedMulAddAddInfershape, row_col_broadcast_fp32)
 {
     gert::InfershapeContextPara para("FusedMulAddAdd",
@@ -190,11 +190,11 @@ TEST_F(FusedMulAddAddInfershape, row_col_broadcast_fp32)
                                      {
                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                      });
-    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 5}};
-    ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
+    ExecuteTestCase(para, ge::GRAPH_FAILED, expectOutputShape);
 }
 
-// Case 11: output equals x1's shape (no broadcast): x1=[2,1,4] -> [2,1,4], fp16.
+// Case 11: x2=[1,3,4] can not broadcast up to x1=[2,1,4] (dim 1: 3 vs 1) -> GRAPH_FAILED.
 TEST_F(FusedMulAddAddInfershape, mutual_3d_broadcast_fp16)
 {
     gert::InfershapeContextPara para("FusedMulAddAdd",
@@ -207,11 +207,11 @@ TEST_F(FusedMulAddAddInfershape, mutual_3d_broadcast_fp16)
                                      {
                                          {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
                                      });
-    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 1, 4}};
-    ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
+    ExecuteTestCase(para, ge::GRAPH_FAILED, expectOutputShape);
 }
 
-// Case 12: output equals x1's shape (no broadcast): x1=[4,1,1] -> [4,1,1], int32.
+// Case 12: x2=[1,3,1] and x3=[1,1,5] can not broadcast up to x1=[4,1,1] -> GRAPH_FAILED.
 TEST_F(FusedMulAddAddInfershape, all_four_broadcast_int32)
 {
     gert::InfershapeContextPara para("FusedMulAddAdd",
@@ -224,11 +224,11 @@ TEST_F(FusedMulAddAddInfershape, all_four_broadcast_int32)
                                      {
                                          {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
                                      });
-    std::vector<std::vector<int64_t>> expectOutputShape = {{4, 1, 1}};
-    ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
+    ExecuteTestCase(para, ge::GRAPH_FAILED, expectOutputShape);
 }
 
-// Case 13: output equals x1's shape (no broadcast): x1=[4,1] -> [4,1], fp32.
+// Case 13: x2=[4,6] can not broadcast up to x1=[4,1] (dim 1: 6 vs 1) -> GRAPH_FAILED.
 TEST_F(FusedMulAddAddInfershape, col_vector_broadcast_fp32)
 {
     gert::InfershapeContextPara para("FusedMulAddAdd",
@@ -241,8 +241,26 @@ TEST_F(FusedMulAddAddInfershape, col_vector_broadcast_fp32)
                                      {
                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                      });
-    std::vector<std::vector<int64_t>> expectOutputShape = {{4, 1}};
-    ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
+    ExecuteTestCase(para, ge::GRAPH_FAILED, expectOutputShape);
+}
+
+// Case 14: rank 9 exceeds the max dim num 8 -> GRAPH_FAILED.
+TEST_F(FusedMulAddAddInfershape, rank_9_rejected)
+{
+    gert::InfershapeContextPara para(
+        "FusedMulAddAdd",
+        {
+            {{{2, 1, 1, 1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
+    ExecuteTestCase(para, ge::GRAPH_FAILED, expectOutputShape);
 }
 
 // InferDataType: output dtype follows x1 (fp16).
@@ -321,4 +339,54 @@ TEST_F(FusedMulAddAddInfershape, infer_datatype_int32)
     auto ret = opImpl->infer_datatype(context);
     EXPECT_EQ(ret, ge::GRAPH_SUCCESS);
     EXPECT_EQ(context->GetOutputDataType(0), ge::DT_INT32);
+}
+
+// InferDataType: mixed dtypes (x2=fp32, others fp16) are rejected.
+TEST_F(FusedMulAddAddInfershape, infer_datatype_mixed_rejected)
+{
+    auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    ASSERT_NE(spaceRegistry, nullptr);
+    auto opImpl = spaceRegistry->GetOpImpl("FusedMulAddAdd");
+    ASSERT_NE(opImpl, nullptr);
+    ASSERT_NE(opImpl->infer_datatype, nullptr);
+
+    gert::OpInferDataTypeContextBuilder builder;
+    builder.OpType("FusedMulAddAdd").OpName("FusedMulAddAdd");
+    builder.IONum(4, 1);
+    builder.InputTensorDesc(0, ge::DT_FLOAT16, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.InputTensorDesc(1, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.InputTensorDesc(2, ge::DT_FLOAT16, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.InputTensorDesc(3, ge::DT_FLOAT16, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.OutputTensorDesc(0, ge::FORMAT_ND, ge::FORMAT_ND);
+    auto contextHolder = builder.Build();
+    auto* context = contextHolder.GetContext();
+    ASSERT_NE(context, nullptr);
+
+    auto ret = opImpl->infer_datatype(context);
+    EXPECT_EQ(ret, ge::GRAPH_FAILED);
+}
+
+// InferDataType: dtype outside {float16, float32, int32} is rejected.
+TEST_F(FusedMulAddAddInfershape, infer_datatype_out_of_domain_rejected)
+{
+    auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    ASSERT_NE(spaceRegistry, nullptr);
+    auto opImpl = spaceRegistry->GetOpImpl("FusedMulAddAdd");
+    ASSERT_NE(opImpl, nullptr);
+    ASSERT_NE(opImpl->infer_datatype, nullptr);
+
+    gert::OpInferDataTypeContextBuilder builder;
+    builder.OpType("FusedMulAddAdd").OpName("FusedMulAddAdd");
+    builder.IONum(4, 1);
+    builder.InputTensorDesc(0, ge::DT_BF16, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.InputTensorDesc(1, ge::DT_BF16, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.InputTensorDesc(2, ge::DT_BF16, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.InputTensorDesc(3, ge::DT_BF16, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.OutputTensorDesc(0, ge::FORMAT_ND, ge::FORMAT_ND);
+    auto contextHolder = builder.Build();
+    auto* context = contextHolder.GetContext();
+    ASSERT_NE(context, nullptr);
+
+    auto ret = opImpl->infer_datatype(context);
+    EXPECT_EQ(ret, ge::GRAPH_FAILED);
 }

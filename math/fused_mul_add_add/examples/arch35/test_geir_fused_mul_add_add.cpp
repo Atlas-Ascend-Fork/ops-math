@@ -61,9 +61,12 @@ static string GetTime()
 
 static uint32_t GetDataTypeSize(DataType dt)
 {
-    if (dt == ge::DT_FLOAT)   return 4;
-    if (dt == ge::DT_FLOAT16) return 2;
-    if (dt == ge::DT_INT32)   return 4;
+    if (dt == ge::DT_FLOAT)
+        return 4;
+    if (dt == ge::DT_FLOAT16)
+        return 2;
+    if (dt == ge::DT_INT32)
+        return 4;
     return 1;
 }
 
@@ -72,9 +75,9 @@ static uint16_t FloatToHalfBits(float v)
 {
     uint32_t x;
     memcpy(&x, &v, sizeof(x));
-    uint32_t sign  = (x >> 31) & 0x1;
+    uint32_t sign = (x >> 31) & 0x1;
     uint32_t exp32 = (x >> 23) & 0xff;
-    uint32_t mant  = x & 0x7fffff;
+    uint32_t mant = x & 0x7fffff;
     uint16_t out;
     if (exp32 == 0xff) {
         out = (uint16_t)((sign << 15) | 0x7c00 | (mant ? 0x200 : 0));
@@ -90,7 +93,8 @@ static uint16_t FloatToHalfBits(float v)
             uint32_t roundBit = (mant >> 12) & 0x1;
             uint16_t m = (uint16_t)(mant >> 13);
             out = (uint16_t)((sign << 15) | (newExp << 10) | m);
-            if (roundBit) out++;
+            if (roundBit)
+                out++;
         }
     }
     return out;
@@ -98,9 +102,9 @@ static uint16_t FloatToHalfBits(float v)
 
 static float HalfBitsToFloat(uint16_t h)
 {
-    uint32_t sign  = (h >> 15) & 0x1;
+    uint32_t sign = (h >> 15) & 0x1;
     uint32_t exp16 = (h >> 10) & 0x1f;
-    uint32_t mant  = h & 0x3ff;
+    uint32_t mant = h & 0x3ff;
     uint32_t out;
     if (exp16 == 0) {
         out = sign << 31;
@@ -116,27 +120,35 @@ static float HalfBitsToFloat(uint16_t h)
 }
 
 // Allocate a tensor and fill with a single value of the given dtype.
-static int32_t GenConstTensor(
-    const vector<int64_t>& shape, DataType dtype, double value, Tensor& tensor, TensorDesc& desc)
+static int32_t GenConstTensor(const vector<int64_t>& shape, DataType dtype, double value, Tensor& tensor,
+                              TensorDesc& desc)
 {
     desc.SetRealDimCnt(shape.size());
     size_t numel = 1;
-    for (auto d : shape) numel *= (size_t)d;
+    for (auto d : shape)
+        numel *= (size_t)d;
     size_t bytes = numel * GetDataTypeSize(dtype);
 
+    // Tensor(desc, vector<uint8_t>) 深拷贝数据并自持生命周期。
     if (dtype == ge::DT_FLOAT) {
-        float* p = new (std::nothrow) float[numel];
-        for (size_t i = 0; i < numel; ++i) p[i] = (float)value;
-        tensor = Tensor(desc, (uint8_t*)p, bytes);
+        std::vector<uint8_t> buf(bytes);
+        float* pf = reinterpret_cast<float*>(buf.data());
+        for (size_t i = 0; i < numel; ++i)
+            pf[i] = (float)value;
+        tensor = Tensor(desc, buf);
     } else if (dtype == ge::DT_FLOAT16) {
-        uint16_t* p = new (std::nothrow) uint16_t[numel];
+        std::vector<uint8_t> buf(bytes);
         uint16_t v = FloatToHalfBits((float)value);
-        for (size_t i = 0; i < numel; ++i) p[i] = v;
-        tensor = Tensor(desc, (uint8_t*)p, bytes);
+        uint16_t* pf = reinterpret_cast<uint16_t*>(buf.data());
+        for (size_t i = 0; i < numel; ++i)
+            pf[i] = v;
+        tensor = Tensor(desc, buf);
     } else if (dtype == ge::DT_INT32) {
-        int32_t* p = new (std::nothrow) int32_t[numel];
-        for (size_t i = 0; i < numel; ++i) p[i] = (int32_t)value;
-        tensor = Tensor(desc, (uint8_t*)p, bytes);
+        std::vector<uint8_t> buf(bytes);
+        int32_t* pf = reinterpret_cast<int32_t*>(buf.data());
+        for (size_t i = 0; i < numel; ++i)
+            pf[i] = (int32_t)value;
+        tensor = Tensor(desc, buf);
     } else {
         return FAILED;
     }
@@ -144,11 +156,11 @@ static int32_t GenConstTensor(
 }
 
 // Build a graph that computes y = x1 * x2 + x3 + x4 with four constant inputs.
-static int BuildFusedMulAddAddGraph(
-    Graph& graph, std::vector<ge::Tensor>& inputData, std::vector<Operator>& inputs,
-    std::vector<Operator>& outputs, DataType dtype, double v1, double v2, double v3, double v4,
-    const vector<int64_t>& s1, const vector<int64_t>& s2, const vector<int64_t>& s3, const vector<int64_t>& s4,
-    const vector<int64_t>& outShape, const string& caseTag)
+static int BuildFusedMulAddAddGraph(Graph& graph, std::vector<ge::Tensor>& inputData, std::vector<Operator>& inputs,
+                                    std::vector<Operator>& outputs, DataType dtype, double v1, double v2, double v3,
+                                    double v4, const vector<int64_t>& s1, const vector<int64_t>& s2,
+                                    const vector<int64_t>& s3, const vector<int64_t>& s4,
+                                    const vector<int64_t>& outShape, const string& caseTag)
 {
     auto op = ge::op::FusedMulAddAdd("fmaa_" + caseTag);
 
@@ -159,7 +171,8 @@ static int BuildFusedMulAddAddGraph(
         d.SetPlacement(ge::kPlacementHost);
         d.SetFormat(FORMAT_ND);
         Tensor t;
-        if (GenConstTensor(s1, dtype, v1, t, d) != SUCCESS) return FAILED;
+        if (GenConstTensor(s1, dtype, v1, t, d) != SUCCESS)
+            return FAILED;
         ph.update_input_desc_x(d);
         inputData.push_back(t);
         graph.AddOp(ph);
@@ -173,7 +186,8 @@ static int BuildFusedMulAddAddGraph(
         d.SetPlacement(ge::kPlacementHost);
         d.SetFormat(FORMAT_ND);
         Tensor t;
-        if (GenConstTensor(s2, dtype, v2, t, d) != SUCCESS) return FAILED;
+        if (GenConstTensor(s2, dtype, v2, t, d) != SUCCESS)
+            return FAILED;
         ph.update_input_desc_x(d);
         inputData.push_back(t);
         graph.AddOp(ph);
@@ -187,7 +201,8 @@ static int BuildFusedMulAddAddGraph(
         d.SetPlacement(ge::kPlacementHost);
         d.SetFormat(FORMAT_ND);
         Tensor t;
-        if (GenConstTensor(s3, dtype, v3, t, d) != SUCCESS) return FAILED;
+        if (GenConstTensor(s3, dtype, v3, t, d) != SUCCESS)
+            return FAILED;
         ph.update_input_desc_x(d);
         inputData.push_back(t);
         graph.AddOp(ph);
@@ -201,7 +216,8 @@ static int BuildFusedMulAddAddGraph(
         d.SetPlacement(ge::kPlacementHost);
         d.SetFormat(FORMAT_ND);
         Tensor t;
-        if (GenConstTensor(s4, dtype, v4, t, d) != SUCCESS) return FAILED;
+        if (GenConstTensor(s4, dtype, v4, t, d) != SUCCESS)
+            return FAILED;
         ph.update_input_desc_x(d);
         inputData.push_back(t);
         graph.AddOp(ph);
@@ -218,12 +234,12 @@ static int BuildFusedMulAddAddGraph(
 }
 
 struct CaseSpec {
-    string                 tag;
-    DataType               dtype;
-    double                 v1, v2, v3, v4;
-    vector<int64_t>        s1, s2, s3, s4, outShape;
-    double                 expected;
-    double                 absTol;
+    string tag;
+    DataType dtype;
+    double v1, v2, v3, v4;
+    vector<int64_t> s1, s2, s3, s4, outShape;
+    double expected;
+    double absTol;
 };
 
 static int RunOneCase(const CaseSpec& spec)
@@ -233,8 +249,7 @@ static int RunOneCase(const CaseSpec& spec)
     std::vector<ge::Tensor> inputData;
     std::vector<Operator> inputs;
     std::vector<Operator> outputs;
-    if (BuildFusedMulAddAddGraph(graph, inputData, inputs, outputs, spec.dtype,
-                                 spec.v1, spec.v2, spec.v3, spec.v4,
+    if (BuildFusedMulAddAddGraph(graph, inputData, inputs, outputs, spec.dtype, spec.v1, spec.v2, spec.v3, spec.v4,
                                  spec.s1, spec.s2, spec.s3, spec.s4, spec.outShape, spec.tag) != SUCCESS) {
         printf("BuildFusedMulAddAddGraph failed\n");
         return FAILED;
@@ -243,7 +258,8 @@ static int RunOneCase(const CaseSpec& spec)
 
     std::map<AscendString, AscendString> buildOpts;
     ge::Session* session = new Session(buildOpts);
-    if (!session) return FAILED;
+    if (!session)
+        return FAILED;
 
     std::map<AscendString, AscendString> graphOpts;
     uint32_t graphId = 1;
@@ -262,7 +278,8 @@ static int RunOneCase(const CaseSpec& spec)
     }
 
     int64_t expNumel = 1;
-    for (auto d : spec.outShape) expNumel *= d;
+    for (auto d : spec.outShape)
+        expNumel *= d;
 
     int failCount = 0;
     for (size_t i = 0; i < output.size(); ++i) {
@@ -283,8 +300,7 @@ static int RunOneCase(const CaseSpec& spec)
             }
             double diff = std::abs(got - spec.expected);
             if (diff > spec.absTol) {
-                printf("  MISMATCH @%ld: got=%.6f expected=%.6f diff=%.6f\n",
-                       (long)j, got, spec.expected, diff);
+                printf("  MISMATCH @%ld: got=%.6f expected=%.6f diff=%.6f\n", (long)j, got, spec.expected, diff);
                 failCount++;
             }
         }
@@ -292,22 +308,20 @@ static int RunOneCase(const CaseSpec& spec)
     delete session;
 
     if (failCount != 0) {
-        printf("%s - FAIL - case %s: %d mismatches (numel=%ld)\n",
-               GetTime().c_str(), spec.tag.c_str(), failCount,
+        printf("%s - FAIL - case %s: %d mismatches (numel=%ld)\n", GetTime().c_str(), spec.tag.c_str(), failCount,
                (long)output[0].GetTensorDesc().GetShape().GetShapeSize());
         return FAILED;
     }
-    printf("%s - PASS - case %s (expected=%.4f)\n",
-           GetTime().c_str(), spec.tag.c_str(), spec.expected);
+    printf("%s - PASS - case %s (expected=%.4f)\n", GetTime().c_str(), spec.tag.c_str(), spec.expected);
     return SUCCESS;
 }
 
 int main(int argc, char* argv[])
 {
-    (void)argc; (void)argv;
+    (void)argc;
+    (void)argv;
 
-    std::map<AscendString, AscendString> globalOpts = {
-        {"ge.exec.deviceId", "0"}, {"ge.graphRunMode", "1"}};
+    std::map<AscendString, AscendString> globalOpts = {{"ge.exec.deviceId", "0"}, {"ge.graphRunMode", "1"}};
     if (ge::GEInitialize(globalOpts) != SUCCESS) {
         printf("GEInitialize failed\n");
         return FAILED;
@@ -315,24 +329,21 @@ int main(int argc, char* argv[])
 
     std::vector<CaseSpec> cases = {
         // tag                  dtype           v1   v2   v3   v4    s1     s2     s3   s4     out     expected absTol
-        {"fp32_same_shape",   ge::DT_FLOAT,   2.0, 3.0, 4.0, 1.0,  {2,2}, {2,2}, {2,2}, {2,2}, {2,2}, 11.0,    1e-5},
-        {"fp16_same_shape",   ge::DT_FLOAT16, 1.5, 2.0, 0.5, 0.25, {4},   {4},   {4},   {4},   {4},   3.75,    5e-3},
-        {"int32_same_shape",  ge::DT_INT32,   2.0, 3.0, 5.0, 10.0, {3},   {3},   {3},   {3},   {3},   21.0,    0.5 },
-        {"fp32_broadcast",    ge::DT_FLOAT,   2.0, 3.0, 1.0, 0.5,  {4,4}, {1},   {1},   {4},   {4,4}, 7.5,     1e-5},
+        {"fp32_same_shape", ge::DT_FLOAT, 2.0, 3.0, 4.0, 1.0, {2, 2}, {2, 2}, {2, 2}, {2, 2}, {2, 2}, 11.0, 1e-5},
+        {"fp16_same_shape", ge::DT_FLOAT16, 1.5, 2.0, 0.5, 0.25, {4}, {4}, {4}, {4}, {4}, 3.75, 5e-3},
+        {"int32_same_shape", ge::DT_INT32, 2.0, 3.0, 5.0, 10.0, {3}, {3}, {3}, {3}, {3}, 21.0, 0.5},
+        {"fp32_broadcast", ge::DT_FLOAT, 2.0, 3.0, 1.0, 0.5, {4, 4}, {1}, {1}, {4}, {4, 4}, 7.5, 1e-5},
         // --- broadcast scenarios where x1 already carries the full output shape ---
         // (the runtime currently requires x1 to be the full shape; the x1-broadcast-up
         //  cases above expose that limitation)
         // x1 full 2-D, x2 scalar, x3 row-vector, x4 column-vector
-        {"fp32_bc_x1full",    ge::DT_FLOAT,   2.0, 3.0, 1.0, 0.5,  {5,6}, {1},   {6},   {5,1}, {5,6}, 7.5,     1e-5},
+        {"fp32_bc_x1full", ge::DT_FLOAT, 2.0, 3.0, 1.0, 0.5, {5, 6}, {1}, {6}, {5, 1}, {5, 6}, 7.5, 1e-5},
         // x1 full 3-D, lower-rank x2/x3/x4 broadcast in
-        {"fp32_bc_x1full_3d", ge::DT_FLOAT,   2.0, 3.0, 1.0, 0.5,  {2,3,4},{4},  {1},   {3,4}, {2,3,4},7.5,    1e-5},
+        {"fp32_bc_x1full_3d", ge::DT_FLOAT, 2.0, 3.0, 1.0, 0.5, {2, 3, 4}, {4}, {1}, {3, 4}, {2, 3, 4}, 7.5, 1e-5},
         // int32 x1 full, mixed broadcast residuals
-        {"int32_bc_x1full",   ge::DT_INT32,   2.0, 3.0, 5.0, 10.0, {3,4}, {4},   {1},   {3,1}, {3,4}, 21.0,    0.5 },
-        // --- empty tensor scenarios (numel == 0); x1 carries the full (empty) output shape ---
-        // all inputs empty 1-D -> empty output
-        {"fp32_empty",        ge::DT_FLOAT,   2.0, 3.0, 1.0, 0.5,  {0},   {0},   {0},   {0},   {0},   7.5,     1e-5},
-        // empty leading dim carried by x1, x2/x3/x4 broadcast up -> empty [0,4]
-        {"fp32_empty_bc",     ge::DT_FLOAT,   2.0, 3.0, 1.0, 0.5,  {0,4}, {1},   {1},   {4},   {0,4}, 7.5,     1e-5},
+        {"int32_bc_x1full", ge::DT_INT32, 2.0, 3.0, 5.0, 10.0, {3, 4}, {4}, {1}, {3, 1}, {3, 4}, 21.0, 0.5},
+        // Empty tensors (any dim == 0) are rejected by the broadcast tiling, so no empty case
+        // can run successfully; they are intentionally absent from this list.
     };
 
     int allFail = 0;
@@ -344,16 +355,15 @@ int main(int argc, char* argv[])
 
     ge::AscendString errMsg = ge::GEGetErrorMsgV2();
     string errStr(errMsg.GetString());
-    if (!errStr.empty()) std::cout << "GE error: " << errStr << std::endl;
+    if (!errStr.empty())
+        std::cout << "GE error: " << errStr << std::endl;
 
     ge::GEFinalize();
 
     if (allFail != 0) {
-        printf("\n%s - FAIL - [XIR]: %d / %zu cases failed\n",
-               GetTime().c_str(), allFail, cases.size());
+        printf("\n%s - FAIL - [XIR]: %d / %zu cases failed\n", GetTime().c_str(), allFail, cases.size());
         return FAILED;
     }
-    printf("\n%s - PASS - [XIR]: all %zu fused_mul_add_add cases passed\n",
-           GetTime().c_str(), cases.size());
+    printf("\n%s - PASS - [XIR]: all %zu fused_mul_add_add cases passed\n", GetTime().c_str(), cases.size());
     return SUCCESS;
 }

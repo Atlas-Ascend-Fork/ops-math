@@ -33,6 +33,7 @@ public:
 
 private:
     ge::graphStatus ParseInputAttrs();
+    ge::graphStatus CheckShapeRelation(const gert::Shape& inputShape) const;
     void GetNeedCoreNum(uint32_t coreNumPlatform);
     void GetTilingKey(uint64_t ubSizePlatform);
     uint8_t GetDataTypeSize() const;

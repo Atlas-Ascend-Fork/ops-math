@@ -106,7 +106,11 @@ def segsum_input(x, *, testcase_name="", input_ranges=None, **kwargs):
     """Deterministic input so a rerun of the same case compares against the same golden."""
     rng = _stable_rng(testcase_name)
     low, high = _range_at(input_ranges, 0)
-    data = rng.uniform(low, high, x.shape).astype(x.dtype, copy=False)
+    # 等宽区间（含 inf/-inf 特值）按常量填充：uniform(inf, inf) 的 high-low 为 NaN 会直接抛错
+    if low == high or (np.isnan(low) and np.isnan(high)):
+        data = np.full(x.shape, low).astype(x.dtype, copy=False)
+    else:
+        data = rng.uniform(low, high, x.shape).astype(x.dtype, copy=False)
     if "infnan" in str(testcase_name):
         data = _inject_non_finite(data)
     if "negzero" in str(testcase_name):

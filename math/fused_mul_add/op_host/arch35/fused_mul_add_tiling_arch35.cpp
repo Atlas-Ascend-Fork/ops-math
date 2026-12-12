@@ -69,6 +69,30 @@ bool FusedMulAddTiling::CheckShape() const
     return true;
 }
 
+// The kernel indexes all tensors as flat ND buffers; non-ND storage layouts are not implemented.
+bool FusedMulAddTiling::CheckFormat() const
+{
+    for (size_t i = 0; i < FUSED_MUL_ADD_INPUT_NUM; i++) {
+        auto inputDesc = context_->GetInputDesc(i);
+        OP_CHECK_IF(inputDesc == nullptr,
+                    OP_LOGE_WITH_INVALID_INPUT(context_->GetNodeName(), FUSED_MUL_ADD_INPUT_NAMES[i]), return false);
+        auto storageFormat = inputDesc->GetFormat().GetStorageFormat();
+        if (storageFormat != ge::FORMAT_ND) {
+            OP_LOGE_FOR_INVALID_FORMAT(context_->GetNodeName(), FUSED_MUL_ADD_INPUT_NAMES[i],
+                                       ge::GetFormatName(storageFormat), "ND");
+            return false;
+        }
+    }
+    auto outputDesc = context_->GetOutputDesc(0);
+    OP_CHECK_IF(outputDesc == nullptr, OP_LOGE_WITH_INVALID_INPUT(context_->GetNodeName(), "y"), return false);
+    auto outputFormat = outputDesc->GetFormat().GetStorageFormat();
+    if (outputFormat != ge::FORMAT_ND) {
+        OP_LOGE_FOR_INVALID_FORMAT(context_->GetNodeName(), "y", ge::GetFormatName(outputFormat), "ND");
+        return false;
+    }
+    return true;
+}
+
 // 空 Tensor 早返回。ATVOSS 的 BroadcastBaseTiling 在合轴（DimensionCollapse）
 // 过程中会显式拒绝 0 元素（broadcast_tiling.cpp: "must be a positive number"），
 // 不能落到 DoTiling，因此这里自己出一份 tiling：blockDim = 1，schMode 选自定义 999 分支。
@@ -95,6 +119,9 @@ ge::graphStatus FusedMulAddTiling::HandleEmptyTensor()
 ge::graphStatus FusedMulAddTiling::DoOpTiling()
 {
     if (!CheckShape()) {
+        return ge::GRAPH_FAILED;
+    }
+    if (!CheckFormat()) {
         return ge::GRAPH_FAILED;
     }
 

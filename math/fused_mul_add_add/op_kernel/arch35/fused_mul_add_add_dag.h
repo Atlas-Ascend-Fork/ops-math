@@ -46,15 +46,15 @@ struct FusedMulAddAddFloatOp {
     using OpCastX3 = Ops::Base::Bind<Ops::Base::Vec::Cast<float, T, CAST_NONE_MODE>, OpInputX3>;
     using OpCastX4 = Ops::Base::Bind<Ops::Base::Vec::Cast<float, T, CAST_NONE_MODE>, OpInputX4>;
 
-    using OpMul     = Ops::Base::Bind<Ops::Base::Vec::Mul<float>, OpCastX1, OpCastX2>;
-    using OpAdd1    = Ops::Base::Bind<Ops::Base::Vec::Add<float>, OpMul, OpCastX3>;
-    using OpAdd2    = Ops::Base::Bind<Ops::Base::Vec::Add<float>, OpAdd1, OpCastX4>;
+    using OpMul = Ops::Base::Bind<Ops::Base::Vec::Mul<float>, OpCastX1, OpCastX2>;
+    using OpAdd1 = Ops::Base::Bind<Ops::Base::Vec::Add<float>, OpMul, OpCastX3>;
+    using OpAdd2 = Ops::Base::Bind<Ops::Base::Vec::Add<float>, OpAdd1, OpCastX4>;
     using OpCastRes = Ops::Base::Bind<Ops::Base::Vec::Cast<T, float, CAST_RINT_MODE>, OpAdd2>;
     using OpCopyOut = Ops::Base::Bind<Ops::Base::Vec::CopyOut<T>, Ops::Base::Placeholder::Out0<T>, OpCastRes>;
 
     using Outputs = Ops::Base::Elems<OpCopyOut>;
-    using MemCfg  = Ops::Base::MemOptCfg<Ops::Base::MemLevel::LEVEL_2>;
-    using OpDag   = Ops::Base::DAGSch<Outputs, void, MemCfg>;
+    using MemCfg = Ops::Base::MemOptCfg<Ops::Base::MemLevel::LEVEL_2>;
+    using OpDag = Ops::Base::DAGSch<Outputs, void, MemCfg>;
 };
 
 // Int32 path: no hardware FMA, fall back to explicit Mul -> Add -> Add.
@@ -65,14 +65,14 @@ struct FusedMulAddAddInt32Op {
     using OpInputX3 = Ops::Base::Bind<Ops::Base::Vec::CopyInBrc<T>, Ops::Base::Placeholder::In2<T>>;
     using OpInputX4 = Ops::Base::Bind<Ops::Base::Vec::CopyInBrc<T>, Ops::Base::Placeholder::In3<T>>;
 
-    using OpMul  = Ops::Base::Bind<Ops::Base::Vec::Mul<T>, OpInputX1, OpInputX2>;
+    using OpMul = Ops::Base::Bind<Ops::Base::Vec::Mul<T>, OpInputX1, OpInputX2>;
     using OpAdd1 = Ops::Base::Bind<Ops::Base::Vec::Add<T>, OpMul, OpInputX3>;
     using OpAdd2 = Ops::Base::Bind<Ops::Base::Vec::Add<T>, OpAdd1, OpInputX4>;
     using OpCopyOut = Ops::Base::Bind<Ops::Base::Vec::CopyOut<T>, Ops::Base::Placeholder::Out0<T>, OpAdd2>;
 
     using Outputs = Ops::Base::Elems<OpCopyOut>;
-    using MemCfg  = Ops::Base::MemOptCfg<Ops::Base::MemLevel::LEVEL_2>;
-    using OpDag   = Ops::Base::DAGSch<Outputs, void, MemCfg>;
+    using MemCfg = Ops::Base::MemOptCfg<Ops::Base::MemLevel::LEVEL_2>;
+    using OpDag = Ops::Base::DAGSch<Outputs, void, MemCfg>;
 };
 } // namespace FusedMulAddAddOp
 
