@@ -3659,16 +3659,6 @@ All operator categories and operators provided by the project are as follows:
       <td>Implements dynamic scale update in AMP training. Dynamically adjusts the loss scale size according to the current scale value, the growth_tracker counter, and whether Inf/NaN is found.</td>
   </tr>
   <tr>
-      <td>math</td>
-      <td><a href="../../math/prod_env_mat_a/README_en.md">prod_env_mat_a</a></td>
-      <td>√</td>
-      <td>√</td>
-      <td>×</td>
-      <td>√</td>
-      <td>AI Core</td>
-      <td>Computes the DeepMD-kit environment matrix descriptor (SeA), including two phases: neighbor list formatting and environment matrix computation.</td>
-  </tr>
-  <tr>
     <td>random</td>
     <td><a href="../../random/stateless_uniform/README_en.md">stateless_uniform</a></td>
     <td>√</td>

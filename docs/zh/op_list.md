@@ -3687,16 +3687,6 @@
       <td>实现AMP训练中的动态Scale更新，根据当前scale值、growth_tracker计数器以及是否发现Inf/NaN，动态调整loss scale大小。</td>
   </tr>
   <tr>
-      <td>math</td>
-      <td><a href="../../math/prod_env_mat_a/README.md">prod_env_mat_a</a></td>
-      <td>√</td>
-      <td>√</td>
-      <td>×</td>
-      <td>√</td>
-      <td>AI Core</td>
-      <td>计算DeepMD-kit环境矩阵描述子（SeA），包含邻居列表格式化和环境矩阵计算两阶段。</td>
-  </tr>
-  <tr>
     <td>random</td>
     <td><a href="../../random/stateless_uniform/README.md">stateless_uniform</a></td>
     <td>√</td>
