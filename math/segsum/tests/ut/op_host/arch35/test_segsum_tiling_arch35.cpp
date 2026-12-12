@@ -201,3 +201,21 @@ TEST_F(SegsumTilingArch35Test, zero_tail_dim_keeps_valid_block_dim)
     EXPECT_EQ(tiling->tailDimLength, 0);
     EXPECT_EQ(tiling->rowNum, 0);
 }
+
+TEST_F(SegsumTilingArch35Test, dynamic_dim_minus1_rejected)
+{
+    // -1 动态维编译期干净拒绝（静态契约，不再带脏 tiling data 上板）
+    SegsumCompileInfoArch35 compileInfo = {};
+    auto tilingContextPara = MakeTilingPara({2, -1, 7}, ge::DT_FLOAT16, &compileInfo);
+    TilingInfo tilingInfo;
+    EXPECT_FALSE(ExecuteTiling(tilingContextPara, tilingInfo));
+}
+
+TEST_F(SegsumTilingArch35Test, unknown_rank_minus2_rejected)
+{
+    // -2 动态 rank 编译期干净拒绝
+    SegsumCompileInfoArch35 compileInfo = {};
+    auto tilingContextPara = MakeTilingPara({-2}, ge::DT_FLOAT16, &compileInfo);
+    TilingInfo tilingInfo;
+    EXPECT_FALSE(ExecuteTiling(tilingContextPara, tilingInfo));
+}

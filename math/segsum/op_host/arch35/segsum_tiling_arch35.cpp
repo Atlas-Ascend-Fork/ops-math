@@ -22,6 +22,7 @@ namespace optiling {
 using namespace SegsumArch35;
 
 namespace {
+constexpr int64_t UNKNOWN_RANK_DIM = -2;
 constexpr uint8_t BYTE_LEN_4 = 4;
 constexpr uint8_t BYTE_LEN_2 = 2;
 constexpr int32_t BLOCK = 32;
@@ -87,7 +88,19 @@ ge::graphStatus SegsumTilingArch35::ParseInputAttrs()
     OP_CHECK_IF(CheckShapeRelation(inputShape) != ge::GRAPH_SUCCESS,
                 OP_LOGE_WITHOUT_REPORT(tilingContext->GetNodeName(), "Segsum arch35 CheckShapeRelation failed"),
                 return ge::GRAPH_FAILED);
+    // 静态契约：不支持动态 rank（-2）与动态 shape（-1），干净拒绝而非带脏 tiling data 上板
     int32_t inputDim = static_cast<int32_t>(inputShape.GetDimNum());
+    OP_CHECK_IF(inputDim == 1 && inputShape.GetDim(0) == UNKNOWN_RANK_DIM,
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(tilingContext->GetNodeName(), "x", "unknown rank",
+                                                         "dynamic rank (-2) is not supported"),
+                return ge::GRAPH_FAILED);
+    for (int32_t i = 0; i < inputDim; ++i) {
+        OP_CHECK_IF(inputShape.GetDim(i) < 0,
+                    OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                        tilingContext->GetNodeName(), "x", std::to_string(inputShape.GetDim(i)).c_str(),
+                        "dynamic shape (-1) is not supported and static dims must be non-negative"),
+                    return ge::GRAPH_FAILED);
+    }
     for (int32_t i = 0; i < inputDim - 1; i++) {
         batches *= inputShape.GetDim(i);
     }
