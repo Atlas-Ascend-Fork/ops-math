@@ -276,9 +276,8 @@ const aclTensor* PadV3Grad(const aclTensor* gradOutput, const aclTensor* padding
     INFER_SHAPE(PadV3Grad, OP_INPUT(gradOutput, paddings), OP_OUTPUT(padV3GradOut), OP_ATTR(mode, paddingsContiguous));
 
     if (mode == "circular") {
-        if (IsRegBase()) {
-            return PadV3GradAiCore(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
-        }
+        // 与正向一致：circular 模式统一下发 CircularPadGrad，其内核在正负 padding 混用时先裁剪再在窗口内回绕；
+        // PadV3Grad 的内核保持原逻辑，与 PadV3 正向一致
         return CircularPadGradAiCore(gradOutput, paddings, padV3GradOut, executor);
     }
     if (padFlag && IsPadV4GradAicoreSupport(gradOutput, mode)) {

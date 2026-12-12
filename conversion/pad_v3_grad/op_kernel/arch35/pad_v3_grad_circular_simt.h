@@ -34,7 +34,9 @@ constexpr int8_t CONST3 = 3;
 namespace PadV3Grad {
 using namespace AscendC;
 
-template <typename T>
+// WRAP_IN_WINDOW 为 false：正 padding 相对完整输入回绕（PadV3Grad 使用）；
+// 为 true：先按负 padding 裁剪，正 padding 只在裁剪后的窗口内回绕（CircularPadGrad 使用，与 CircularPad 正向一致）
+template <typename T, bool WRAP_IN_WINDOW = false>
 class PadV3GradCircularSimt {
 public:
     __aicore__ inline PadV3GradCircularSimt(){};
@@ -54,8 +56,9 @@ struct IdxAndTimes {
     uint8_t cnt = 1;
 };
 
-template <typename T>
-__aicore__ inline void PadV3GradCircularSimt<T>::Init(GM_ADDR x, GM_ADDR y, const PadV3GradACTilingData* tilingData)
+template <typename T, bool WRAP_IN_WINDOW>
+__aicore__ inline void PadV3GradCircularSimt<T, WRAP_IN_WINDOW>::Init(GM_ADDR x, GM_ADDR y,
+                                                                      const PadV3GradACTilingData* tilingData)
 {
     mBlockIdx_ = GetBlockIdx();
     mCircularTD_ = tilingData;
@@ -81,24 +84,54 @@ __simt_callee__ __aicore__ void CalPos(GmOffsetType yIdx, U* inIndex, U* outInde
     }
 }
 
-template <uint8_t DIM_NUM, typename U>
+template <bool WRAP_IN_WINDOW, uint8_t DIM_NUM, typename U>
 __simt_callee__ __aicore__ void CalCandidate(IdxAndTimes<U>* circularCandidateIdxCnt, U* inIndex, U* outIndex,
                                              __ubuf__ U* inStrides, __ubuf__ U* outShapes, __ubuf__ U* leftPads,
                                              __ubuf__ U* rightPads)
 {
     for (uint8_t i = 0; i < DIM_NUM; i++) {
-        circularCandidateIdxCnt[i].inGmIdx[0] = inIndex[i] * inStrides[i];
-        // 判断是否填充到左边
-        if (outIndex[i] >= outShapes[i] - leftPads[i]) {
-            circularCandidateIdxCnt[i].inGmIdx[circularCandidateIdxCnt[i].cnt] = (inIndex[i] - outShapes[i]) *
-                                                                                 inStrides[i];
-            circularCandidateIdxCnt[i].cnt++;
-        }
-        // 判断是否填充到右边
-        if (outIndex[i] < rightPads[i]) {
-            circularCandidateIdxCnt[i].inGmIdx[circularCandidateIdxCnt[i].cnt] = (inIndex[i] + outShapes[i]) *
-                                                                                 inStrides[i];
-            circularCandidateIdxCnt[i].cnt++;
+        if constexpr (WRAP_IN_WINDOW) {
+            // 负 padding 先裁剪：窗口为 [nLeft, nLeft + winLen)，正 padding 在窗口内回绕
+            U leftPad = leftPads[i];
+            U rightPad = rightPads[i];
+            U nLeft = leftPad < 0 ? -leftPad : 0;
+            U nRight = rightPad < 0 ? -rightPad : 0;
+            U pLeft = leftPad > 0 ? leftPad : 0;
+            U pRight = rightPad > 0 ? rightPad : 0;
+            U winLen = outShapes[i] - nLeft - nRight;
+            U winIdx = outIndex[i] - nLeft;
+            // 被负 padding 裁掉的位置没有梯度来源
+            if (winIdx < 0 || winIdx >= winLen) {
+                circularCandidateIdxCnt[i].cnt = 0;
+                continue;
+            }
+            circularCandidateIdxCnt[i].inGmIdx[0] = inIndex[i] * inStrides[i];
+            // 窗口末尾 pLeft 个元素同时接收左侧 padding 的梯度
+            if (pLeft > 0 && winIdx >= winLen - pLeft) {
+                circularCandidateIdxCnt[i].inGmIdx[circularCandidateIdxCnt[i].cnt] = (winIdx - winLen + pLeft) *
+                                                                                     inStrides[i];
+                circularCandidateIdxCnt[i].cnt++;
+            }
+            // 窗口开头 pRight 个元素同时接收右侧 padding 的梯度
+            if (pRight > 0 && winIdx < pRight) {
+                circularCandidateIdxCnt[i].inGmIdx[circularCandidateIdxCnt[i].cnt] = (winIdx + winLen + pLeft) *
+                                                                                     inStrides[i];
+                circularCandidateIdxCnt[i].cnt++;
+            }
+        } else {
+            circularCandidateIdxCnt[i].inGmIdx[0] = inIndex[i] * inStrides[i];
+            // 判断是否填充到左边
+            if (outIndex[i] >= outShapes[i] - leftPads[i]) {
+                circularCandidateIdxCnt[i].inGmIdx[circularCandidateIdxCnt[i].cnt] = (inIndex[i] - outShapes[i]) *
+                                                                                     inStrides[i];
+                circularCandidateIdxCnt[i].cnt++;
+            }
+            // 判断是否填充到右边
+            if (outIndex[i] < rightPads[i]) {
+                circularCandidateIdxCnt[i].inGmIdx[circularCandidateIdxCnt[i].cnt] = (inIndex[i] + outShapes[i]) *
+                                                                                     inStrides[i];
+                circularCandidateIdxCnt[i].cnt++;
+            }
         }
     }
 }
@@ -115,7 +148,7 @@ __simt_callee__ __aicore__ void CopyOut(GmOffsetType idx, __gm__ volatile T* out
     }
 }
 
-template <typename T, uint8_t DIM_NUM, typename U, typename GmOffsetType, typename CastType>
+template <typename T, uint8_t DIM_NUM, typename U, typename GmOffsetType, typename CastType, bool WRAP_IN_WINDOW>
 __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
     void SimtComputeCircularOne(__gm__ T* inputGM, __gm__ volatile T* outputGM, GmOffsetType outputSize,
                                 uint32_t blockIdx, uint32_t blockNum, __ubuf__ U* inShapes, __ubuf__ U* outShapes,
@@ -134,7 +167,8 @@ __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
         // 在每一维上填充的个数（包括自身）及其偏移
         IdxAndTimes<U> circularInIdxCnt1[DIM_NUM];
 
-        CalCandidate<DIM_NUM, U>(circularInIdxCnt1, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+        CalCandidate<WRAP_IN_WINDOW, DIM_NUM, U>(circularInIdxCnt1, inIndex, outIndex, inStrides, outShapes, leftPads,
+                                                 rightPads);
 
         CastType total = 0;
         for (uint8_t a0 = 0; a0 < circularInIdxCnt1[0].cnt; a0++) {
@@ -156,7 +190,7 @@ __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
     }
 }
 
-template <typename T, uint8_t DIM_NUM, typename U, typename GmOffsetType, typename CastType>
+template <typename T, uint8_t DIM_NUM, typename U, typename GmOffsetType, typename CastType, bool WRAP_IN_WINDOW>
 __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
     void SimtComputeCircularTwo(__gm__ T* inputGM, __gm__ volatile T* outputGM, GmOffsetType outputSize,
                                 uint32_t blockIdx, uint32_t blockNum, __ubuf__ U* inShapes, __ubuf__ U* outShapes,
@@ -175,7 +209,8 @@ __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
         // 在每一维上填充的个数（包括自身）及其偏移
         IdxAndTimes<U> circularInIdxCnt2[DIM_NUM];
 
-        CalCandidate<DIM_NUM, U>(circularInIdxCnt2, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+        CalCandidate<WRAP_IN_WINDOW, DIM_NUM, U>(circularInIdxCnt2, inIndex, outIndex, inStrides, outShapes, leftPads,
+                                                 rightPads);
 
         CastType total = 0;
         for (uint8_t a0 = 0; a0 < circularInIdxCnt2[0].cnt; a0++) {
@@ -203,7 +238,7 @@ __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
     }
 }
 
-template <typename T, uint8_t DIM_NUM, typename U, typename GmOffsetType, typename CastType>
+template <typename T, uint8_t DIM_NUM, typename U, typename GmOffsetType, typename CastType, bool WRAP_IN_WINDOW>
 __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
     void SimtComputeCircularThree(__gm__ T* inputGM, __gm__ volatile T* outputGM, GmOffsetType outputSize,
                                   uint32_t blockIdx, uint32_t blockNum, __ubuf__ U* inShapes, __ubuf__ U* outShapes,
@@ -222,7 +257,8 @@ __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
         // 在每一维上填充的个数（包括自身）及其偏移
         IdxAndTimes<U> circularInIdxCnt3[DIM_NUM];
 
-        CalCandidate<DIM_NUM, U>(circularInIdxCnt3, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+        CalCandidate<WRAP_IN_WINDOW, DIM_NUM, U>(circularInIdxCnt3, inIndex, outIndex, inStrides, outShapes, leftPads,
+                                                 rightPads);
 
         CastType total = 0;
 
@@ -257,7 +293,7 @@ __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
     }
 }
 
-template <typename T, uint8_t DIM_NUM, typename U, typename GmOffsetType, typename CastType>
+template <typename T, uint8_t DIM_NUM, typename U, typename GmOffsetType, typename CastType, bool WRAP_IN_WINDOW>
 __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
     void SimtComputeCircularFour(__gm__ T* inputGM, __gm__ volatile T* outputGM, GmOffsetType outputSize,
                                  uint32_t blockIdx, uint32_t blockNum, __ubuf__ U* inShapes, __ubuf__ U* outShapes,
@@ -276,7 +312,8 @@ __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
         // 在每一维上填充的个数（包括自身）及其偏移
         IdxAndTimes<U> circularInIdxCnt4[DIM_NUM];
 
-        CalCandidate<DIM_NUM, U>(circularInIdxCnt4, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+        CalCandidate<WRAP_IN_WINDOW, DIM_NUM, U>(circularInIdxCnt4, inIndex, outIndex, inStrides, outShapes, leftPads,
+                                                 rightPads);
 
         CastType total = 0;
         for (uint8_t a0 = 0; a0 < circularInIdxCnt4[0].cnt; a0++) {
@@ -316,7 +353,7 @@ __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
     }
 }
 
-template <typename T, uint8_t DIM_NUM, typename U, typename GmOffsetType, typename CastType>
+template <typename T, uint8_t DIM_NUM, typename U, typename GmOffsetType, typename CastType, bool WRAP_IN_WINDOW>
 __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
     void SimtComputeCircularFive(__gm__ T* inputGM, __gm__ volatile T* outputGM, GmOffsetType outputSize,
                                  uint32_t blockIdx, uint32_t blockNum, __ubuf__ U* inShapes, __ubuf__ U* outShapes,
@@ -335,7 +372,8 @@ __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
         // 在每一维上填充的个数（包括自身）及其偏移
         IdxAndTimes<U> circularInIdxCnt5[DIM_NUM];
 
-        CalCandidate<DIM_NUM, U>(circularInIdxCnt5, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+        CalCandidate<WRAP_IN_WINDOW, DIM_NUM, U>(circularInIdxCnt5, inIndex, outIndex, inStrides, outShapes, leftPads,
+                                                 rightPads);
 
         CastType total = 0;
         for (uint8_t a0 = 0; a0 < circularInIdxCnt5[0].cnt; a0++) {
@@ -383,9 +421,9 @@ __simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__
     }
 }
 
-template <typename T>
+template <typename T, bool WRAP_IN_WINDOW>
 template <typename U>
-__aicore__ inline void PadV3GradCircularSimt<T>::Process()
+__aicore__ inline void PadV3GradCircularSimt<T, WRAP_IN_WINDOW>::Process()
 {
     using CastType = PadV3GradCastType<T>;
     using GmOffsetType = PadV3GradGmOffsetType<U>;
@@ -411,27 +449,27 @@ __aicore__ inline void PadV3GradCircularSimt<T>::Process()
     }
 
     if (mCircularTD_->dimNum == 1) {
-        asc_vf_call<SimtComputeCircularOne<T, 1, U, GmOffsetType, CastType>>(
+        asc_vf_call<SimtComputeCircularOne<T, 1, U, GmOffsetType, CastType, WRAP_IN_WINDOW>>(
             dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
             (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
             inStrides, outStrides, leftPads, rightPads, magics, shifts, cutBounds);
     } else if (mCircularTD_->dimNum == 2) {
-        asc_vf_call<SimtComputeCircularTwo<T, 2, U, GmOffsetType, CastType>>(
+        asc_vf_call<SimtComputeCircularTwo<T, 2, U, GmOffsetType, CastType, WRAP_IN_WINDOW>>(
             dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
             (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
             inStrides, outStrides, leftPads, rightPads, magics, shifts, cutBounds);
     } else if (mCircularTD_->dimNum == 3) {
-        asc_vf_call<SimtComputeCircularThree<T, 3, U, GmOffsetType, CastType>>(
+        asc_vf_call<SimtComputeCircularThree<T, 3, U, GmOffsetType, CastType, WRAP_IN_WINDOW>>(
             dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
             (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
             inStrides, outStrides, leftPads, rightPads, magics, shifts, cutBounds);
     } else if (mCircularTD_->dimNum == 4) {
-        asc_vf_call<SimtComputeCircularFour<T, 4, U, GmOffsetType, CastType>>(
+        asc_vf_call<SimtComputeCircularFour<T, 4, U, GmOffsetType, CastType, WRAP_IN_WINDOW>>(
             dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
             (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
             inStrides, outStrides, leftPads, rightPads, magics, shifts, cutBounds);
     } else if (mCircularTD_->dimNum == 5) {
-        asc_vf_call<SimtComputeCircularFive<T, 5, U, GmOffsetType, CastType>>(
+        asc_vf_call<SimtComputeCircularFive<T, 5, U, GmOffsetType, CastType, WRAP_IN_WINDOW>>(
             dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
             (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
             inStrides, outStrides, leftPads, rightPads, magics, shifts, cutBounds);

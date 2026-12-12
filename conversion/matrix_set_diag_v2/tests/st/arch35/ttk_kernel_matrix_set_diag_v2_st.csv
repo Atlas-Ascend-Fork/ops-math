@@ -32,4 +32,6 @@ MSDV2_GS03,matrix_set_diag_v2,"((1,4000,200),(1,26,200),[2])","('int16','int16',
 MSDV2_GS04,matrix_set_diag_v2,"((1,8000,200),(1,26,200),[2])","('int8','int8','int32')","((1,8000,200),)","('int8',)","{'k': [-30, -5]}",V2 GatherScatter lower (INT8; bottom-left),0
 MSDV2_GS05,matrix_set_diag_v2,"((1,4000,200),(1,31,200),[2])","('int16','int16','int32')","((1,4000,200),)","('int16',)","{'k': [-15, 15]}",V2 GatherScatter Horiz mixed (gap),0
 MSDV2_GS06,matrix_set_diag_v2,"((1,50000,200),(1,201,200),[2])","('int16','int16','int32')","((1,50000,200),)","('int16',)","{'k': [-33200, -33000]}",V2 GatherScatter k>int16 boundary (|k|>32767 narrow),0
-,,,,,,,,
+MSDV2_UINT32_CTRL_2P20,matrix_set_diag_v2,"((1048576,1,2),(1048576,2,1),[2])","('int8','int8','int32')","((1048576,1,2),)","('int8',)","{'k': [0, 1]}",matrices=2^20 (<2^32) control expect all correct,0
+MSDV2_UINT32_TRIG_2P32P1,matrix_set_diag_v2,"((4294967297,1,2),(4294967297,2,1),[2])","('int8','int8','int32')","((4294967297,1,2),)","('int8',)","{'k': [0, 1]}",matrices=2^32+1 issue repro (no tile-start wrap expected) expect all correct,0
+MSDV2_UINT32_TRIG_2P32P1M,matrix_set_diag_v2,"((4296015872,1,2),(4296015872,2,1),[2])","('int8','int8','int32')","((4296015872,1,2),)","('int8',)","{'k': [0, 1]}",matrices=2^32+2^20 tile start uint32 wrap (1032209 unwritten before fix) expect all correct,0
