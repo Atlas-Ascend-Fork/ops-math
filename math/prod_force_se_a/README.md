@@ -4,12 +4,12 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>Ascend 950PR&950DT系列产品</term>                     |     √    |
-| <term>Atlas A3系列产品</term>    |    √     |
-| <term>Atlas A2系列产品</term>    |    √     |
-| <term>Atlas 200I/500 A2推理产品</term>                      |    ×     |
-| <term>Atlas推理系列产品</term>                               |    ×     |
-| <term>Atlas训练系列产品</term>                               |    ×     |
+| <term>Ascend 950PR/Ascend 950DT</term>                     |     √    |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>    |    √     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>    |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                               |    ×     |
+| <term>Atlas 训练系列产品</term>                               |    ×     |
 
 ## 功能说明
 
@@ -103,7 +103,6 @@ $$
 ## 约束说明
 
 - 仅支持float32数据类型。
-- IR 原型 [op_graph/prod_force_se_a_proto.h](./op_graph/prod_force_se_a_proto.h) 的 REG_OP 声明的 dtype 全集为 FLOAT16、FLOAT、FLOAT64（图侧原型注册范围，宽于交付实现）；当前算子实现与 OpDef 仅交付 FLOAT，上述 FLOAT16、FLOAT64 无对应 Kernel，图模式以这两种 dtype 构图后无可用实现、会被拒绝。
 - net_deriv与in_deriv的dtype必须一致。
 - nlist 中元素值为-1表示虚拟邻居，跳过不处理。
 - n_a_sel>=0且n_r_sel>=0，且n_a_sel+n_r_sel>0。

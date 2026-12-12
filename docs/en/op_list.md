@@ -1580,16 +1580,6 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/prod_force_se_a/README_en.md">prod_force_se_a</a></td>
-    <td>√</td>
-    <td>√</td>
-    <td>×</td>
-    <td>√</td>
-    <td>AI Core</td>
-    <td>Backward force computation operator for the DeepPot-SE model. Multiplies the derivative of the neural network with respect to the descriptor by the derivative of the descriptor with respect to the coordinates element-wise, then reduces and accumulates the result to obtain the 3D force vector of each atom.</td>
-  </tr>
-  <tr>
-    <td>math</td>
     <td><a href="../../math/prod_env_mat_a_calc_rij/README_en.md">prod_env_mat_a_calc_rij</a></td>
     <td>√</td>
     <td>√</td>
