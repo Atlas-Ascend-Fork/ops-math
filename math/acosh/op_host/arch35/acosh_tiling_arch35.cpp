@@ -85,7 +85,7 @@ static ge::graphStatus ParseInputAndCheckDtype(gert::TilingContext* context, int
     *totalNum = inputStorageShape.GetShapeSize();
     OP_CHECK_IF(*totalNum < 0,
                 OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "input", std::to_string(*totalNum),
-                                                          "invalid negative shape size"),
+                                                          "invalid input shape size"),
                 return ge::GRAPH_FAILED);
 
     auto inputDesc = context->GetInputDesc(0);
