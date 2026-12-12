@@ -12,7 +12,7 @@
  * \file histogram_v2_base_tiling.cpp
  * \brief
  */
-#include "histogram_v2_tiling.h"
+#include "histogram_v2_tiling_common.h"
 #include "log/log.h"
 
 namespace optiling {

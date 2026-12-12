@@ -13,7 +13,7 @@
  * \brief
  */
 #include "op_common/op_host/util/op_const_def.h"
-#include "histogram_v2_tiling.h"
+#include "histogram_v2_tiling_arch22.h"
 #include "log/log.h"
 #include "platform/platform_info.h"
 #include "op_host/math_tiling_templates_registry.h"

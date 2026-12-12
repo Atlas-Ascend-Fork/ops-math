@@ -33,7 +33,7 @@ __global__ __aicore__ void histogram_v2(GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_
         return;
     }
 
-    REGISTER_NONE_TILING;
+    REGISTER_TILING_DEFAULT(HistogramV2SimtTilingData);
     GET_TILING_DATA_WITH_STRUCT(HistogramV2SimtTilingData, tilingDataIn, tiling);
     const HistogramV2SimtTilingData* __restrict tilingData = &tilingDataIn;
 

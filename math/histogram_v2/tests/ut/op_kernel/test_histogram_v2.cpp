@@ -11,7 +11,7 @@
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
-#include "../../../op_host/histogram_v2_tiling.h"
+#include "../../../op_host/histogram_v2_tiling_common.h"
 
 #ifdef __CCE_KT_TEST__
 #include "tikicpulib.h"

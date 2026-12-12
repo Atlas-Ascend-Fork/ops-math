@@ -10,9 +10,9 @@
 
 // arch35 (RegBase / ascend950) tiling UT. Each case fakes a RegBase SoC ("ascend950") via the
 // histogram_v2_ut::RunTilingWithSoc helper, so IsRegbaseSocVersion() is true and the
-// HistogramV2SimtTiling template is selected regardless of the build SoC. This is compiled
-// unconditionally alongside the arch22 (MemBase) UT, so a single build (any SoC) covers both
-// the SIMT and MemBase tiling templates without needing --soc=ascend950.
+// HistogramV2SimtTiling template is selected. Registered only for arch35 builds via the
+// TILING_DIR declared in the op CMakeLists.txt, matching the SIMT tiling source compiled into
+// the shared tiling obj.
 
 #include "op_common/op_host/util/op_const_def.h"
 #include <iostream>
@@ -22,7 +22,8 @@
 #include "tiling_case_executor.h"
 
 #include "../histogram_v2_tiling_ut_util.h"
-#include "../../../../op_host/histogram_v2_tiling.h"
+#include "../../../../op_host/histogram_v2_tiling_common.h"
+#include "../../../../op_kernel/arch35/histogram_v2_tiling_key.h"
 
 using namespace ge;
 using namespace std;

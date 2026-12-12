@@ -9,17 +9,13 @@
  */
 
 /*!
- * \file histogram_v2_tiling.h
- * \brief
+ * \file histogram_v2_tiling_arch22.h
+ * \brief arch22 (MemBase) tiling data of HistogramV2
  */
-#ifndef MATH_HISTOGRAM_V2_H
-#define MATH_HISTOGRAM_V2_H
-#include "op_common/op_host/util/op_const_def.h"
+#ifndef MATH_HISTOGRAM_V2_TILING_ARCH22_H
+#define MATH_HISTOGRAM_V2_TILING_ARCH22_H
 #include "register/tilingdata_base.h"
-#include "platform/platform_ascendc.h"
-#include "op_host/tiling_base_class.h"
-#include "math/histogram_v2/op_kernel/arch35/histogram_v2_tiling_data.h"
-#include "math/histogram_v2/op_kernel/arch35/histogram_v2_tiling_key.h"
+#include "math/histogram_v2/op_host/histogram_v2_tiling_common.h"
 
 namespace optiling {
 
@@ -46,31 +42,5 @@ TILING_DATA_FIELD_DEF(int64_t, tailTileLeftDataLengthAligned);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(HistogramV2, HistogramV2TilingData)
-
-// arch35 uses the pure-struct HistogramV2SimtTilingData (see
-// op_kernel/arch35/histogram_v2_tiling_data.h) with a template-parameter tiling
-// key (schId, see op_kernel/arch35/histogram_v2_tiling_key.h); the legacy
-// numeric keys 101..2117 and their REGISTER_TILING_DATA_CLASS entries are gone.
-
-struct HistogramV2CompileInfo {
-    int32_t totalCoreNum = 0;
-    uint64_t ubSizePlatForm = 0;
-    int64_t sysWorkspaceSize = 0;
-    NpuArch npuArch = Ops::Base::DAV_2201;
-};
-
-class HistogramV2BaseClass : public Ops::Base::TilingBaseClass {
-public:
-    explicit HistogramV2BaseClass(gert::TilingContext* context) : Ops::Base::TilingBaseClass(context) {}
-
-    void Reset(gert::TilingContext* context) override { TilingBaseClass::Reset(context); }
-
-protected:
-    ge::graphStatus GetPlatformInfo() override;
-    ge::graphStatus GetWorkspaceSize() override;
-    ge::graphStatus DoLibApiTiling() override;
-
-    NpuArch npuArch = Ops::Base::DAV_2201;
-};
 } // namespace optiling
-#endif // MATH_HISTOGRAM_V2_H
+#endif // MATH_HISTOGRAM_V2_TILING_ARCH22_H

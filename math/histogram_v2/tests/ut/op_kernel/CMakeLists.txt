@@ -16,8 +16,8 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
     # 算子自己的tiling文件路径
     set(histogram_v2_tiling_files
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/histogram_v2_tiling.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/histogram_v2_simt_tiling.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/histogram_v2_op_tiling.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/arch35/histogram_v2_simt_tiling.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/arch22/histogram_v2_op_tiling.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/histogram_v2_base_tiling.cpp
         )
     # 使用AddOpTestCase
@@ -29,18 +29,27 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
 endif()
 
 if (UT_TEST_ALL OR OP_HOST_UT)
-    # HistogramV2 has two tiling templates selected at runtime by SoC (IsRegbaseSocVersion):
-    #   RegBase (ascend950)                  -> arch35 (HistogramV2SimtTiling)
-    #   non-RegBase (ascend310p/910_93/910b) -> arch22 (HistogramV2MembaseTiling)
-    # The single-value TILING_DIR of add_all_modules_sources cannot express both arch dirs, so
-    # register them explicitly here. Each case fakes the SoC it needs via
-    # TilingContextPara::socVersion_, so a single build (any BUILD_SOC_VERSION) exercises
-    # BOTH templates and covers both tiling sources.
+    # HistogramV2 selects its tiling template at build time by SoC generation:
+    #   RegBase (ascend350/950/960dt/960pr)      -> op_host/arch35 (HistogramV2SimtTiling)
+    #   non-RegBase (ascend310p/910_93/910b)     -> op_host/arch22 (HistogramV2MembaseTiling)
+    # add_all_ut_sources registers the host UT cases of the arch matched by the build SoC
+    # (TILING_SOC_DIR). Compile the tiling source and register the cases of every other arch dir
+    # under op_host/, so a single default build (CI is ascend910b) covers all generations. Globbing
+    # the arch dirs keeps this correct when a new arch dir (arch36, ...) is added later.
+    file(GLOB histogram_v2_arch_dirs RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host
+         ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/arch*)
     get_filename_component(histogram_v2_op_host_ut_dir ${CMAKE_CURRENT_SOURCE_DIR}/../op_host REALPATH)
-    add_modules_ut_sources(UT_NAME ${OP_TILING_MODULE_NAME} MODE PRIVATE
-                           DIR ${histogram_v2_op_host_ut_dir} TILING_DIR arch22)
-    add_modules_ut_sources(UT_NAME ${OP_TILING_MODULE_NAME} MODE PRIVATE
-                           DIR ${histogram_v2_op_host_ut_dir} TILING_DIR arch35)
+    foreach(_hist_v2_arch_dir IN LISTS histogram_v2_arch_dirs)
+        if(NOT _hist_v2_arch_dir IN_LIST TILING_SOC_DIR)
+            if (TARGET ${OPHOST_NAME}_tiling_obj)
+                file(GLOB _hist_v2_arch_tiling_srcs
+                     ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/${_hist_v2_arch_dir}/*_tiling*.cpp)
+                target_sources(${OPHOST_NAME}_tiling_obj PRIVATE ${_hist_v2_arch_tiling_srcs})
+            endif()
+            add_modules_ut_sources(UT_NAME ${OP_TILING_MODULE_NAME} MODE PRIVATE
+                                   DIR ${histogram_v2_op_host_ut_dir} TILING_DIR ${_hist_v2_arch_dir})
+        endif()
+    endforeach()
     # histogram_v2_tiling_ut_util.h fetches/runs tiling via the op-impl space registry (to fake
     # the SoC per case). That header lives under ${ASCEND_DIR}/pkg_inc, which the shared tiling
     # common obj already includes but the cases obj does not — add it here just for this op.

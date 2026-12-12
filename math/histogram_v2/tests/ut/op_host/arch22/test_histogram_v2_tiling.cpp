@@ -10,10 +10,11 @@
 
 // arch22 (non-RegBase: ascend310p / ascend910_93 / ascend910b) tiling UT. Each case fakes a
 // non-RegBase SoC ("ascend910b") via the histogram_v2_ut::RunTilingWithSoc helper, so
-// IsRegbaseSocVersion() is false and the HistogramV2MembaseTiling template is selected regardless
-// of the build SoC. This is compiled unconditionally alongside the arch35 (SIMT) UT, so a single
-// build (any SoC) covers both templates. It covers the MemBase-specific tiling branches; MemBase
-// GetShapeAttrsInfo does not validate inputs, so input-validation failure cases live only in arch35.
+// IsRegbaseSocVersion() is false and the HistogramV2MembaseTiling template is selected.
+// Registered only for arch22 builds via the TILING_DIR declared in the op CMakeLists.txt,
+// matching the MemBase tiling source compiled into the shared tiling obj. It covers the
+// MemBase-specific tiling branches; MemBase GetShapeAttrsInfo does not validate inputs, so
+// input-validation failure cases live only in arch35.
 
 #include "op_common/op_host/util/op_const_def.h"
 #include <iostream>
@@ -23,7 +24,7 @@
 #include "tiling_case_executor.h"
 
 #include "../histogram_v2_tiling_ut_util.h"
-#include "../../../../op_host/histogram_v2_tiling.h"
+#include "../../../../op_host/histogram_v2_tiling_common.h"
 
 using namespace ge;
 using namespace std;

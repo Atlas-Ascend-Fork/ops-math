@@ -13,7 +13,9 @@
  * \brief
  */
 #include "op_common/op_host/util/op_const_def.h"
-#include "histogram_v2_tiling.h"
+#include "math/histogram_v2/op_host/histogram_v2_tiling_common.h"
+#include "math/histogram_v2/op_kernel/arch35/histogram_v2_tiling_data.h"
+#include "math/histogram_v2/op_kernel/arch35/histogram_v2_tiling_key.h"
 #include "op_host/math_tiling_templates_registry.h"
 #include "log/log.h"
 #include "util/math_util.h"
