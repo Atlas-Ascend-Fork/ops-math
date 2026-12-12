@@ -87,11 +87,15 @@ __aicore__ inline void SliceTwoDimSmallShape<T, U, V>::Process()
         dataOffset = tilingData_->mainCoreNum * blkFactor + (blockIdx_ - tilingData_->mainCoreNum) * (blkFactor - 1);
     }
 
-    uint32_t inputSrcStride = tilingData_->lastOneInputDim * sizeof(T);
+    // 行字节数按 uint64 计算并在超 uint32 时拦截：DataCopyExtParams.srcStride 仅 32 位，
+    // 回绕会使后续各行都从第 0 行附近取数（host 侧 CalMaxSplitDim 已按行字节数路由拦截）
+    uint64_t inputSrcStride = tilingData_->lastOneInputDim * sizeof(T);
     uint32_t inputDstStride = Ops::Base::CeilAlign(burstLen, (uint32_t)BLOCK_SIZE_BYTE);
+    ascendc_assert(inputSrcStride <= UINT32_MAX,
+                   "Row bytes exceed uint32, TwoDimSmallShape kernel srcStride would wrap.\n");
 
     DataCopyExtParams copyInParam{static_cast<uint16_t>(nburst), static_cast<uint32_t>(burstLen),
-                                  inputSrcStride - burstLen, 0, 0};
+                                  static_cast<uint32_t>(inputSrcStride - burstLen), 0, 0};
 
     DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
 

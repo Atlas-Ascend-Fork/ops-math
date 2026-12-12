@@ -893,7 +893,8 @@ void PadACTiling::DoTilingWithSIMTReflect()
         tilingKey_ = SYMMETRIC_SIMT_BRANCH;
     }
 
-    if (inShapeSize_ * EXPANSION_FACTOR + 1 > INT32_MAX || outShapeSize_ * EXPANSION_FACTOR + 1 > INT32_MAX) {
+    if (inShapeSize_ * EXPANSION_FACTOR + 1 > INT32_MAX || outShapeSize_ * EXPANSION_FACTOR + 1 > INT32_MAX ||
+        !IsSimtCoordinateInt32Safe(true)) {
         tilingKey_ = REFLECT_SIMT_BIG_SIZE_BRANCH;
         if (padMode_ == ModeNum::SYMMETRIC) {
             tilingKey_ = SYMMETRIC_SIMT_BIG_SIZE_BRANCH;
@@ -979,7 +980,7 @@ void PadACTiling::DoTilingWithSIMTEdge()
     // edge mode还不支持B4，不需要做条件判断
     XDtypeImproveSimt();
     tilingKey_ = EDGE_SIMT_BRANCH;
-    if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX) {
+    if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX || !IsSimtCoordinateInt32Safe(false)) {
         tilingKey_ = EDGE_SIMT_BIG_SIZE_BRANCH;
     }
 }
@@ -987,7 +988,7 @@ void PadACTiling::DoTilingWithSIMTEdge()
 void PadACTiling::DoTilingWithSIMTCircular()
 {
     tilingKey_ = CIRCULAR_SIMT_BRANCH;
-    if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX) {
+    if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX || !IsSimtCoordinateInt32Safe(false)) {
         tilingKey_ = CIRCULAR_SIMT_BIG_SIZE_BRANCH;
     }
 }
@@ -998,7 +999,7 @@ void PadACTiling::DoTilingWithSIMT()
         XDtypeImproveSimt();
     }
     tilingKey_ = CONSTANT_SIMT_BRANCH;
-    if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX) {
+    if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX || !IsSimtCoordinateInt32Safe(false)) {
         tilingKey_ = CONSTANT_SIMT_BIG_SIZE_BRANCH;
     }
 }
@@ -1030,24 +1031,40 @@ ge::graphStatus PadACTiling::ComputeAfterPaddingsAndStrides()
     outShapeSize_ = 1UL;
     for (int64_t i = dimNum_ - 1; i >= 0; --i) {
         // 校验是否会出现pad为负且比inshape大的情况，为0时会走simt
-
-        if (static_cast<int64_t>(tilingData_->inShape[i]) + tilingData_->leftPad[i] < 0 ||
-            static_cast<int64_t>(tilingData_->inShape[i]) + rightPad_[i] < 0 ||
-            static_cast<int64_t>(tilingData_->inShape[i]) + tilingData_->leftPad[i] + rightPad_[i] < 0) {
-            std::string shapeMsg = std::to_string(static_cast<int64_t>(tilingData_->inShape[i]) +
-                                                  tilingData_->leftPad[i] + rightPad_[i]);
+        const int64_t dimSize = static_cast<int64_t>(tilingData_->inShape[i]);
+        const int64_t padFront = tilingData_->leftPad[i];
+        const int64_t padBack = rightPad_[i];
+        int64_t sumWithFront = 0;
+        int64_t sumWithBack = 0;
+        int64_t outDim = 0;
+        if (__builtin_add_overflow(dimSize, padFront, &sumWithFront) ||
+            __builtin_add_overflow(dimSize, padBack, &sumWithBack) ||
+            __builtin_add_overflow(sumWithFront, padBack, &outDim)) {
+            std::string shapeMsg = std::to_string(dimSize) + " + " + std::to_string(padFront) + " + " +
+                                   std::to_string(padBack);
+            OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context_->GetNodeName(), "outShape", shapeMsg.c_str(),
+                                                   "The output shape is not representable.");
+            return ge::GRAPH_FAILED;
+        }
+        if (sumWithFront < 0 || sumWithBack < 0 || outDim < 0) {
+            std::string shapeMsg = std::to_string(outDim);
             OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context_->GetNodeName(), "outShape", shapeMsg.c_str(),
                                                   "All axes of outShape must be non-negative.");
             return ge::GRAPH_FAILED;
         }
         // compute shape after padding
-        tilingData_->outShape[i] = tilingData_->inShape[i] + tilingData_->leftPad[i] + rightPad_[i];
+        tilingData_->outShape[i] = static_cast<uint64_t>(outDim);
         // compute src stride
         tilingData_->inStride[i] = inShapeSize_;
         inShapeSize_ *= tilingData_->inShape[i];
         // compute dst stride
         tilingData_->outStride[i] = outShapeSize_;
-        outShapeSize_ *= tilingData_->outShape[i];
+        if (__builtin_mul_overflow(outShapeSize_, tilingData_->outShape[i], &outShapeSize_)) {
+            OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context_->GetNodeName(), "outShape",
+                                                   ToString(tilingData_->outShape, dimNum_).c_str(),
+                                                   "The output shape size is not representable.");
+            return ge::GRAPH_FAILED;
+        }
     }
     return ge::GRAPH_SUCCESS;
 }
@@ -1064,9 +1081,7 @@ ge::graphStatus PadACTiling::LogPadParamCheckFailed(int64_t padFront, int64_t pa
 
 ge::graphStatus PadACTiling::CheckReflectParam(int64_t inShapeV, int64_t padFront, int64_t padBack)
 {
-    int64_t leftsubin = padFront - inShapeV;
-    int64_t rightsubin = padBack - inShapeV;
-    if (padMode_ == ModeNum::REFLECT && (0 < (leftsubin + 1) || 0 < (rightsubin + 1))) {
+    if (padMode_ == ModeNum::REFLECT && (padFront >= inShapeV || padBack >= inShapeV)) {
         return LogPadParamCheckFailed(padFront, padBack, inShapeV,
                                       "When the mode is reflect, padFront and padBack must be less than inShape");
     }
@@ -1075,9 +1090,7 @@ ge::graphStatus PadACTiling::CheckReflectParam(int64_t inShapeV, int64_t padFron
 
 ge::graphStatus PadACTiling::CheckSymmetricParam(int64_t inShapeV, int64_t padFront, int64_t padBack)
 {
-    int64_t leftsubin = padFront - inShapeV;
-    int64_t rightsubin = padBack - inShapeV;
-    if (padMode_ == ModeNum::SYMMETRIC && (0 < leftsubin || 0 < rightsubin)) {
+    if (padMode_ == ModeNum::SYMMETRIC && (padFront > inShapeV || padBack > inShapeV)) {
         return LogPadParamCheckFailed(
             padFront, padBack, inShapeV,
             "When the mode is symmetric, padFront and padBack must be less than or equal to inShape");
@@ -1090,16 +1103,20 @@ ge::graphStatus PadACTiling::CheckCircularParam(int64_t inShapeV, int64_t padFro
     if (isCircularPad_ && (padFront < 0 || padBack < 0)) {
         // CircularPad 文档：负裁剪后该维度大小必须 > 0。
         // 正 pad 上界不在此处收紧，统一走下方 [-inShape, inShape]（与 pad_v3 proto 及 CircularPad 文档一致）。
-        int64_t effective = inShapeV + (padFront < 0 ? padFront : 0) + (padBack < 0 ? padBack : 0);
+        int64_t effective = 0;
+        if (__builtin_add_overflow(inShapeV, (padFront < 0 ? padFront : 0), &effective) ||
+            __builtin_add_overflow(effective, (padBack < 0 ? padBack : 0), &effective)) {
+            return LogPadParamCheckFailed(padFront, padBack, inShapeV,
+                                          "When the mode is circular_pad, the effective size after negative padding "
+                                          "is not representable");
+        }
         if (effective <= 0) {
             return LogPadParamCheckFailed(
                 padFront, padBack, inShapeV,
                 "When the mode is circular_pad, effective size after negative padding must be greater than 0");
         }
     }
-    int64_t leftsubin = padFront - inShapeV;
-    int64_t rightsubin = padBack - inShapeV;
-    if (padMode_ == ModeNum::CIRCULAR && (0 < leftsubin || 0 < rightsubin)) {
+    if (padMode_ == ModeNum::CIRCULAR && (padFront > inShapeV || padBack > inShapeV)) {
         return LogPadParamCheckFailed(
             padFront, padBack, inShapeV,
             "When the mode is circular, padFront and padBack must be less than or equal to inShape");
@@ -1148,9 +1165,19 @@ void PadACTiling::MergeZeroPadRun(uint16_t& fastDim, uint16_t originalRank, uint
 {
     while (fastDim < originalRank &&
            (0 == paddings_.padFront.GetDim(fastDim) && 0 == paddings_.padBack.GetDim(fastDim))) {
-        collapsedShape *= tilingData_->inShape[fastDim];
-        collapsedPadFront *= tilingData_->inShape[fastDim];
-        collapsedPadBack *= tilingData_->inShape[fastDim];
+        const int64_t dimSize = static_cast<int64_t>(tilingData_->inShape[fastDim]);
+        int64_t newPadFront = 0;
+        int64_t newPadBack = 0;
+        uint64_t newShape = 0;
+        // 折叠乘积溢出时停止合并，后续维度保持独立参与校验，避免溢出值写入 tiling data
+        if (__builtin_mul_overflow(collapsedPadFront, dimSize, &newPadFront) ||
+            __builtin_mul_overflow(collapsedPadBack, dimSize, &newPadBack) ||
+            __builtin_mul_overflow(collapsedShape, tilingData_->inShape[fastDim], &newShape)) {
+            break;
+        }
+        collapsedShape = newShape;
+        collapsedPadFront = newPadFront;
+        collapsedPadBack = newPadBack;
         fastDim++;
         dimNum_--;
     }
@@ -1159,7 +1186,40 @@ void PadACTiling::MergeZeroPadRun(uint16_t& fastDim, uint16_t originalRank, uint
 bool PadACTiling::IsUnitDimToDrop(uint64_t inShapeV, int64_t padFront, int64_t padBack)
 {
     const int64_t dimSize = static_cast<int64_t>(inShapeV);
-    return dimSize == 1 && (dimSize + padFront + padBack) == 1;
+    if (dimSize != 1) {
+        return false;
+    }
+    int64_t outDim = 0;
+    if (__builtin_add_overflow(dimSize, padFront, &outDim) || __builtin_add_overflow(outDim, padBack, &outDim)) {
+        return false;
+    }
+    return outDim == 1;
+}
+
+bool PadACTiling::IsSimtCoordinateInt32Safe(bool mirrorExpansion) const
+{
+    for (uint8_t dim = 0; dim < dimNum_; ++dim) {
+        const int64_t dimSize = static_cast<int64_t>(tilingData_->inShape[dim]);
+        const int64_t padFront = tilingData_->leftPad[dim];
+        const int64_t padBack = rightPad_[dim];
+        // SIMT 小核按 int32 计算 inIndex = outCoord - padFront，取值包络为 [-padFront, dimSize + padBack - 1]
+        int64_t lower = 0;
+        int64_t upper = 0;
+        if (__builtin_sub_overflow(0, padFront, &lower) || __builtin_add_overflow(dimSize, padBack, &upper) ||
+            __builtin_sub_overflow(upper, 1, &upper)) {
+            return false;
+        }
+        int64_t magnitude = std::max(std::abs(lower), std::abs(upper));
+        if (mirrorExpansion) {
+            // mirror 族中间量含 inIndex * 2 ± 1 与 (inIndex - (dimSize - 1)) * 2 ± 1
+            if (__builtin_add_overflow(magnitude, dimSize, &magnitude) || magnitude > (INT32_MAX - 1) / 2) {
+                return false;
+            }
+        } else if (magnitude > INT32_MAX) {
+            return false;
+        }
+    }
+    return true;
 }
 
 ge::graphStatus PadACTiling::DimensionCollapseMode()

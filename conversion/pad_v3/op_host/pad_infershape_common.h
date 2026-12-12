@@ -50,10 +50,20 @@ bool PadInfershape(const gert::InferShapeContext* context, const gert::Shape* x_
     y_shape->SetDimNum(input_dim_size);
     int64_t dim_value = UNKNOWN_DIM_VALUE_;
     for (size_t i = 0; i < input_dim_size; ++i) {
-        dim_value = x_shape->GetDim(i) == UNKNOWN_DIM_VALUE_ ?
-                        UNKNOWN_DIM_VALUE_ :
-                        x_shape->GetDim(i) + paddings_value[PADDINGS_PER_DIM * i] +
-                            paddings_value[PADDINGS_PER_DIM * i + 1];
+        dim_value = UNKNOWN_DIM_VALUE_;
+        if (x_shape->GetDim(i) != UNKNOWN_DIM_VALUE_ &&
+            (__builtin_add_overflow(x_shape->GetDim(i), static_cast<int64_t>(paddings_value[PADDINGS_PER_DIM * i]),
+                                    &dim_value) ||
+             __builtin_add_overflow(dim_value, static_cast<int64_t>(paddings_value[PADDINGS_PER_DIM * i + 1]),
+                                    &dim_value))) {
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                context->GetNodeName(), "paddings",
+                (std::to_string(static_cast<int64_t>(paddings_value[PADDINGS_PER_DIM * i])) + ", " +
+                 std::to_string(static_cast<int64_t>(paddings_value[PADDINGS_PER_DIM * i + 1])))
+                    .c_str(),
+                "The output shape is not representable: x_shape + pad_front + pad_end overflows");
+            return false;
+        }
         if (x_shape->GetDim(i) != UNKNOWN_DIM_VALUE_ && dim_value < 0) {
             OP_LOGE(context->GetNodeName(),
                     "The output shape at index %zu is %ld, but output shape CANNOT contain negative values. x_shape at "
