@@ -921,7 +921,7 @@ inline static void SetTilingData(T& tilingData, ConcatTilingParam& param)
 
     int64_t preLoadSize = std::min(TILING_PRELOAD_DIM1_LENGTH, static_cast<int64_t>(param.tensorListDim1.size()));
     std::copy(param.tensorListDim1.begin(), param.tensorListDim1.begin() + preLoadSize, param.preLoadDim1Arr);
-    tilingData.set_preLoadDim1(param.preLoadDim1Arr);
+    tilingData.arrays.set_preLoadDim1(param.preLoadDim1Arr);
     tilingData.set_isNonContiguous(static_cast<int16_t>(param.isNonContiguous ? 1 : 0));
     tilingData.set_isGather(param.isGather);
     tilingData.set_isRowConcat(param.isRowConcat);

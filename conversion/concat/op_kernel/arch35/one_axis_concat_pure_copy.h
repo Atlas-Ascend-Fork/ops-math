@@ -313,12 +313,7 @@ template <typename TILINGDATA>
 __aicore__ inline int64_t OneAxisConcatPureCopy<TILINGDATA>::GetTensorDim1(int64_t idx)
 {
     if (idx < PRELOAD_DIM1_SIZE) {
-        if constexpr (IsSame<TILINGDATA, ConcatTilingData>::value ||
-                      IsSame<TILINGDATA, ConcatTilingDataNoArray>::value) {
-            return tilingData_->preLoadDim1[idx];
-        } else {
-            return tilingData_->arrays.preLoadDim1[idx];
-        }
+        return tilingData_->arrays.preLoadDim1[idx];
     }
     int64_t dim1 = GetNonConDimSize<TILINGDATA, int8_t>(tilingData_, idx, inputList_, desc_) * sameShapeTensorDim1_;
     if (isFP4Type_) {
