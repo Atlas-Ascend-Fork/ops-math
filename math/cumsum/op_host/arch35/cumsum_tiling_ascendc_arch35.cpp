@@ -232,7 +232,7 @@ private:
 
     void UbFullLoad(int64_t len, __UbPara& ubPara);
 
-    int32_t MaxForFullUb(int32_t bufferMax, int32_t alignLen);
+    int64_t MaxForFullUb(int64_t bufferMax, int64_t alignLen);
 
     void DoBlockSplit(int64_t splitLen, int32_t coreNum, BlockPara& blockPara);
 
@@ -633,7 +633,7 @@ void CumsumAscendcTilingImpl::NGreaterClRFullLoad()
         // N不切核
         DoBlockSplit(td_.innerTd.lenN, 1, td_.innerTd.nBlockPara);
 
-        int32_t alignN = dtCast_ ? alignN_ * CAST_MULT : alignN_;
+        int64_t alignN = dtCast_ ? alignN_ * CAST_MULT : alignN_;
         int64_t alignRN = td_.innerTd.lenR * alignN;
         if (alignRN <= ubSize_) { // N可以全载
             UbFullLoad(td_.innerTd.nBlockPara.blockTailFactor, td_.innerTd.nUbPara.tailCoreUbPara);
@@ -1360,7 +1360,7 @@ void CumsumAscendcTilingImpl::CoreFullLoad(int64_t len, BlockPara& blockPara, __
 
 void CumsumAscendcTilingImpl::UbFullLoad(int64_t len, __UbPara& ubPara) { DoUbSplit(len, len, ubPara); }
 
-int32_t CumsumAscendcTilingImpl::MaxForFullUb(int32_t bufferMax, int32_t alignLen)
+int64_t CumsumAscendcTilingImpl::MaxForFullUb(int64_t bufferMax, int64_t alignLen)
 {
     return Ops::Base::FloorDiv(bufferMax, dtCast_ ? alignLen * CAST_MULT : alignLen);
 }

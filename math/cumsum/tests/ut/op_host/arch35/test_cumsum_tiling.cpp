@@ -111,3 +111,145 @@ TEST_F(CumsumTiling, Cumsum_test_tiling_integer_empty_tensor)
         }
     }
 }
+
+struct UbParaUnitView {
+    int32_t ubCount;
+    int32_t ubFactor;
+    int32_t ubTailFactor;
+};
+
+struct CumsumUbParaView {
+    UbParaUnitView mainCoreUbPara;
+    int32_t reserved0;
+    UbParaUnitView tailCoreUbPara;
+};
+
+struct CumsumBlockParaView {
+    int32_t blockCount;
+    int32_t reserved0;
+    int64_t blockFactor;
+    int64_t blockTailFactor;
+};
+
+struct CumsumFoldParaView {
+    int32_t foldCount;
+    int32_t reserved0;
+    int64_t foldLen;
+    int32_t sklanskyIter;
+};
+
+struct CumsumIterGroupTilingView {
+    int64_t iterGroupBlockFactor;
+    int32_t iterGroupMainBlockCount;
+    int32_t iterGroupTailBlockCount;
+    int32_t iterGroupMainCoreUbFactorCount;
+    int32_t iterGroupMainCoreUbFactor;
+    int32_t iterGroupMainCoreUbTailFactor;
+    int32_t iterGroupTailCoreUbFactorCount;
+    int32_t iterGroupTailCoreUbFactor;
+    int32_t iterGroupTailCoreUbTailFactor;
+};
+
+struct CumsumSklanskyItersTilingView {
+    int32_t iterGroupCount;
+    int32_t iterGroupAddCount;
+    int32_t iterGroupAddOffset;
+    int32_t iterGroupStartOffset;
+    int64_t reserved0;
+    CumsumIterGroupTilingView mainIterGroupMainNTiling;
+    CumsumIterGroupTilingView tailIterGroupMainNTiling;
+    CumsumIterGroupTilingView mainIterGroupTailNTiling;
+    CumsumIterGroupTilingView tailIterGroupTailNTiling;
+};
+
+struct CumsumSklanskyTilingDataView {
+    int64_t lenM;
+    int64_t lenR;
+    int64_t lenN;
+    int32_t exclusive;
+    int32_t reverse;
+    int32_t realCoreNum;
+    int32_t xBufSize;
+    int32_t xUnfoldBufSize;
+    int32_t ubSklanskyBufSize;
+    int32_t addFactorRepeatTimesMain;
+    int32_t addFactorRepeatTimesTail;
+    int32_t coreGroupCount;
+    int32_t coreGroupCoreNum;
+    int32_t sklanskyItersCount;
+    int32_t addFactorBufferSize;
+    int32_t addDataBufferSize;
+    int32_t addFactorOffsetBufferSize;
+    int32_t nBorrow;
+    int32_t rBorrow;
+    int32_t mBorrow;
+    CumsumFoldParaView mainCoreMainUbFoldPara;
+    CumsumFoldParaView mainCoreTailUbFoldPara;
+    CumsumFoldParaView tailCoreMainUbFoldPara;
+    CumsumFoldParaView tailCoreTailUbFoldPara;
+    CumsumBlockParaView mBlockPara;
+    CumsumBlockParaView rBlockPara;
+    CumsumBlockParaView nBlockPara;
+    CumsumUbParaView mUbPara;
+    int32_t reserved1;
+    CumsumUbParaView rUbPara;
+    int32_t reserved2;
+    CumsumUbParaView nUbPara;
+    int32_t reserved3;
+    CumsumSklanskyItersTilingView sklanskyItersTiling0;
+    CumsumSklanskyItersTilingView sklanskyItersTiling1;
+    CumsumSklanskyItersTilingView sklanskyItersTiling2;
+    CumsumSklanskyItersTilingView sklanskyItersTiling3;
+    CumsumSklanskyItersTilingView sklanskyItersTiling4;
+    CumsumSklanskyItersTilingView sklanskyItersTiling5;
+};
+
+TEST_F(CumsumTiling, Cumsum_test_tiling_align_n_overflow_int32)
+{
+    struct AlignNOverflowCase {
+        ge::DataType dtype;
+        int64_t lenN;
+        int32_t expectNUbFactor;
+    };
+    const std::vector<AlignNOverflowCase> cases = {
+        {ge::DT_FLOAT16, 357913936LL, 42320},
+        {ge::DT_FLOAT16, 357913941LL, 42320},
+        {ge::DT_BF16, 357913941LL, 42320},
+        {ge::DT_FLOAT, 536870912LL, 63488},
+    };
+
+    for (const auto& testCase : cases) {
+        SCOPED_TRACE("dtype=" + std::to_string(static_cast<int32_t>(testCase.dtype)) +
+                     ", lenN=" + std::to_string(testCase.lenN));
+        optiling::CumsumCompileInfo compileInfo = {64, 253952, 0, 0, 0, 0, 0, 32, 256, 256};
+        int32_t axis = 1;
+
+        gert::TilingContextPara tilingContextPara(
+            "Cumsum",
+            {
+                {{{64, 1, testCase.lenN}, {64, 1, testCase.lenN}}, testCase.dtype, ge::FORMAT_ND},
+                {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &axis},
+            },
+            {
+                {{{64, 1, testCase.lenN}, {64, 1, testCase.lenN}}, testCase.dtype, ge::FORMAT_ND},
+            },
+            {
+                gert::TilingContextPara::OpAttr("exclusive", Ops::Math::AnyValue::CreateFrom<bool>(false)),
+                gert::TilingContextPara::OpAttr("reverse", Ops::Math::AnyValue::CreateFrom<bool>(false)),
+            },
+            &compileInfo);
+
+        TilingInfo tilingInfo;
+        ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+        EXPECT_EQ(tilingInfo.tilingKey, 1001);
+        EXPECT_EQ(tilingInfo.blockNum, 64U);
+        ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(CumsumSklanskyTilingDataView));
+        const auto* tilingData = reinterpret_cast<const CumsumSklanskyTilingDataView*>(tilingInfo.tilingData.get());
+        EXPECT_EQ(tilingData->lenN, testCase.lenN);
+        EXPECT_EQ(tilingData->realCoreNum, 64);
+        const auto& nUbPara = tilingData->nUbPara.tailCoreUbPara;
+        EXPECT_GT(nUbPara.ubCount, 1);
+        EXPECT_EQ(nUbPara.ubFactor, testCase.expectNUbFactor);
+        EXPECT_EQ(static_cast<int64_t>(nUbPara.ubCount - 1) * nUbPara.ubFactor + nUbPara.ubTailFactor, testCase.lenN);
+    }
+}
