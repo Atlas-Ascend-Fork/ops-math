@@ -15,7 +15,6 @@
  * \brief FresnelCos 算子 Host 侧 Tiling 计算（arch35 / DAV_3510）
  */
 
-#include <graph/utils/type_utils.h>
 #include "register/op_def_registry.h"
 #include "op_common/log/log.h"
 #include "op_common/op_host/util/platform_util.h"
@@ -111,12 +110,6 @@ static ge::graphStatus GetShapeDtypeInfo(gert::TilingContext* ctx, int64_t* tota
     const std::set<ge::DataType> supported = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
     OP_CHECK_IF(supported.count(*dt) == 0,
                 OP_LOGE_FOR_INVALID_DTYPE(ctx->GetNodeName(), "x", "unsupported", "DT_FLOAT, DT_FLOAT16, DT_BF16"),
-                return ge::GRAPH_FAILED);
-
-    auto inFormat = inDesc->GetFormat().GetStorageFormat();
-    OP_CHECK_IF(inFormat != ge::FORMAT_ND,
-                OP_LOGE_FOR_INVALID_FORMAT(ctx->GetNodeName(), "x",
-                                           ge::TypeUtils::FormatToSerialString(inFormat).c_str(), "ND"),
                 return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;

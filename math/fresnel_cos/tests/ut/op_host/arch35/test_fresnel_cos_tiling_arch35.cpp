@@ -305,32 +305,50 @@ TEST_F(FresnelCosTilingTest, invalid_dtype_int32)
 }
 
 // =============================================================================
-// Invalid format: non-ND should fail
+// Format: 4D NCHW / NHWC inputs are tiled like ND
 // =============================================================================
-TEST_F(FresnelCosTilingTest, invalid_format_nchw)
+TEST_F(FresnelCosTilingTest, format_nchw_4d)
 {
-    FresnelCosTestParam p = {"invalid_fmt_nchw",
-                             {128},
+    FresnelCosTestParam p = {"fmt_nchw_4d",
+                             {2, 3, 4, 5},
                              ge::DT_FLOAT,
                              ge::FORMAT_NCHW,
-                             {128},
+                             {2, 3, 4, 5},
                              ge::DT_FLOAT,
                              ge::FORMAT_NCHW,
-                             ge::GRAPH_FAILED,
+                             ge::GRAPH_SUCCESS,
                              0,
-                             {},
+                             {0},
                              64,
                              262144,
                              4096};
-    gert::StorageShape xShape = {p.xShape, p.xShape};
-    gert::StorageShape yShape = {p.yShape, p.yShape};
-    std::vector<gert::TilingContextPara::TensorDescription> inputDesc({{xShape, p.xDtype, p.xFormat}});
-    std::vector<gert::TilingContextPara::TensorDescription> outputDesc({{yShape, p.yDtype, p.yFormat}});
-    gert::TilingContextPara tilingPara(OP_NAME, inputDesc, outputDesc, &compileInfo, p.maxAIVNum, p.ubSize,
-                                       p.tilingDataMaxSize);
     TilingInfo info;
-    bool ok = ExecuteTiling(tilingPara, info);
-    EXPECT_FALSE(ok);
+    ASSERT_TRUE(RunTiling(p, info));
+    ASSERT_GE(info.tilingDataSize, sizeof(FresnelCosTilingData));
+    const FresnelCosTilingData* td = reinterpret_cast<const FresnelCosTilingData*>(info.tilingData.get());
+    EXPECT_EQ(td->dim0, 120);
+}
+
+TEST_F(FresnelCosTilingTest, format_nhwc_4d)
+{
+    FresnelCosTestParam p = {"fmt_nhwc_4d",
+                             {2, 3, 4, 5},
+                             ge::DT_FLOAT,
+                             ge::FORMAT_NHWC,
+                             {2, 3, 4, 5},
+                             ge::DT_FLOAT,
+                             ge::FORMAT_NHWC,
+                             ge::GRAPH_SUCCESS,
+                             0,
+                             {0},
+                             64,
+                             262144,
+                             4096};
+    TilingInfo info;
+    ASSERT_TRUE(RunTiling(p, info));
+    ASSERT_GE(info.tilingDataSize, sizeof(FresnelCosTilingData));
+    const FresnelCosTilingData* td = reinterpret_cast<const FresnelCosTilingData*>(info.tilingData.get());
+    EXPECT_EQ(td->dim0, 120);
 }
 
 // =============================================================================
