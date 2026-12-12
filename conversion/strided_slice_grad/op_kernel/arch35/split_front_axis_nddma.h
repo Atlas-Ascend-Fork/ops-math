@@ -92,7 +92,7 @@ __aicore__ inline void SplitFrontAxisNddma<T>::Init(GM_ADDR dy, GM_ADDR output,
 template <typename T>
 __aicore__ inline bool SplitFrontAxisNddma<T>::IsNeedNddma()
 {
-    uint32_t dimIdx = 0;
+    int64_t dimIdx = 0;
     int64_t dimIdxTail = blockIdx_ * normalCoreProcessNum_ + loopNum_;
     for (uint32_t dimNum = 0; dimNum <= splitUbAxisIndex_; dimNum++) {
         dimIdx = dimIdxTail / fusedOutputShapeNoInnerUb_[dimNum];

@@ -18,20 +18,18 @@
 
 #include "strided_slice_grad_base.h"
 
-namespace StridedSliceGrad
-{
+namespace StridedSliceGrad {
 using namespace AscendC;
 
 template <typename T>
-class SplitAllAxisMoveAlign : public StridedSliceGradBase
-{
+class SplitAllAxisMoveAlign : public StridedSliceGradBase {
 public:
     __aicore__ inline SplitAllAxisMoveAlign(){};
     __aicore__ inline void Init(GM_ADDR dy, GM_ADDR output, const StridedSliceGradTilingData& tilingData,
                                 TPipe& pipeIn);
     __aicore__ inline void Process();
-    __aicore__ inline void CopyIn(uint32_t outerAxisIdx, uint32_t outerAxisTail);
-    __aicore__ inline void CopyOut(uint32_t outerAxisIdx, uint32_t outerAxisTail);
+    __aicore__ inline void CopyIn(int64_t outerAxisIdx, int64_t outerAxisTail);
+    __aicore__ inline void CopyOut(int64_t outerAxisIdx, int64_t outerAxisTail);
     __aicore__ inline void InitCopyParams();
 
 private:
@@ -46,14 +44,14 @@ private:
     DataCopyExtParams curCopyParams_;
     DataCopyPadExtParams<T> padParams_;
 
-    uint32_t curUBLoopCount_;
+    int64_t curUBLoopCount_;
 
-    uint32_t tailAxisOuter_;
-    uint32_t tailAxisInner_;
-    uint32_t tailAxisTail_;
+    int64_t tailAxisOuter_;
+    int64_t tailAxisInner_;
+    int64_t tailAxisTail_;
 
     uint32_t blockIdx_;
-    uint32_t loopNum_;
+    int64_t loopNum_;
 };
 
 template <typename T>
@@ -93,17 +91,17 @@ __aicore__ inline void SplitAllAxisMoveAlign<T>::Process()
 
     for (loopNum_ = 0; loopNum_ < curUBLoopCount_; loopNum_++) {
         // sheild normal block and tail block
-        curCopyParams_ = ((blockIdx_ * normalCoreProcessNum_ + loopNum_ + 1) % tailAxisOuter_ == 0) ? tailCopyParams_
-                                                                                                    : normalCopyParams_;
-        uint32_t outerAxisIdx = (blockIdx_ * normalCoreProcessNum_ + loopNum_) / tailAxisOuter_;
-        uint32_t outerAxisTail = (blockIdx_ * normalCoreProcessNum_ + loopNum_) % tailAxisOuter_;
+        curCopyParams_ = ((blockIdx_ * normalCoreProcessNum_ + loopNum_ + 1) % tailAxisOuter_ == 0) ? tailCopyParams_ :
+                                                                                                      normalCopyParams_;
+        int64_t outerAxisIdx = (blockIdx_ * normalCoreProcessNum_ + loopNum_) / tailAxisOuter_;
+        int64_t outerAxisTail = (blockIdx_ * normalCoreProcessNum_ + loopNum_) % tailAxisOuter_;
         CopyIn(outerAxisIdx, outerAxisTail);
         CopyOut(outerAxisIdx, outerAxisTail);
     }
 }
 
 template <typename T>
-__aicore__ inline void SplitAllAxisMoveAlign<T>::CopyIn(uint32_t outerAxisIdx, uint32_t outerAxisTail)
+__aicore__ inline void SplitAllAxisMoveAlign<T>::CopyIn(int64_t outerAxisIdx, int64_t outerAxisTail)
 {
     uint64_t srcOffset = outerAxisIdx * inputShape_[DIM0] + outerAxisTail * tailAxisInner_;
     LocalTensor<T> xLocal = dataQueue_.AllocTensor<T>();
@@ -112,21 +110,21 @@ __aicore__ inline void SplitAllAxisMoveAlign<T>::CopyIn(uint32_t outerAxisIdx, u
 }
 
 template <typename T>
-__aicore__ inline void SplitAllAxisMoveAlign<T>::CopyOut(uint32_t outerAxisIdx, uint32_t outerAxisTail)
+__aicore__ inline void SplitAllAxisMoveAlign<T>::CopyOut(int64_t outerAxisIdx, int64_t outerAxisTail)
 {
-    uint32_t increDim7Idx = outerAxisIdx / fusedSliceNoEndAxis_[DIM7];
-    uint32_t increDim7Tail = outerAxisIdx % fusedSliceNoEndAxis_[DIM7];
-    uint32_t increDim6Idx = increDim7Tail / fusedSliceNoEndAxis_[DIM6];
-    uint32_t increDim6Tail = increDim7Tail % fusedSliceNoEndAxis_[DIM6];
-    uint32_t increDim5Idx = increDim6Tail / fusedSliceNoEndAxis_[DIM5];
-    uint32_t increDim5Tail = increDim6Tail % fusedSliceNoEndAxis_[DIM5];
-    uint32_t increDim4Idx = increDim5Tail / fusedSliceNoEndAxis_[DIM4];
-    uint32_t increDim4Tail = increDim5Tail % fusedSliceNoEndAxis_[DIM4];
-    uint32_t increDim3Idx = increDim4Tail / fusedSliceNoEndAxis_[DIM3];
-    uint32_t increDim3Tail = increDim4Tail % fusedSliceNoEndAxis_[DIM3];
-    uint32_t increDim2Idx = increDim3Tail / fusedSliceNoEndAxis_[DIM2];
-    uint32_t increDim2Tail = increDim3Tail % fusedSliceNoEndAxis_[DIM2];
-    uint32_t increDim1Idx = increDim2Tail;
+    int64_t increDim7Idx = outerAxisIdx / fusedSliceNoEndAxis_[DIM7];
+    int64_t increDim7Tail = outerAxisIdx % fusedSliceNoEndAxis_[DIM7];
+    int64_t increDim6Idx = increDim7Tail / fusedSliceNoEndAxis_[DIM6];
+    int64_t increDim6Tail = increDim7Tail % fusedSliceNoEndAxis_[DIM6];
+    int64_t increDim5Idx = increDim6Tail / fusedSliceNoEndAxis_[DIM5];
+    int64_t increDim5Tail = increDim6Tail % fusedSliceNoEndAxis_[DIM5];
+    int64_t increDim4Idx = increDim5Tail / fusedSliceNoEndAxis_[DIM4];
+    int64_t increDim4Tail = increDim5Tail % fusedSliceNoEndAxis_[DIM4];
+    int64_t increDim3Idx = increDim4Tail / fusedSliceNoEndAxis_[DIM3];
+    int64_t increDim3Tail = increDim4Tail % fusedSliceNoEndAxis_[DIM3];
+    int64_t increDim2Idx = increDim3Tail / fusedSliceNoEndAxis_[DIM2];
+    int64_t increDim2Tail = increDim3Tail % fusedSliceNoEndAxis_[DIM2];
+    int64_t increDim1Idx = increDim2Tail;
 
     uint64_t dstOffset = (begin_[DIM7] + increDim7Idx * strides_[DIM7]) * fusedOutputInnerShape_[DIM7] +
                          (begin_[DIM6] + increDim6Idx * strides_[DIM6]) * fusedOutputInnerShape_[DIM6] +
@@ -151,6 +149,6 @@ __aicore__ inline void SplitAllAxisMoveAlign<T>::InitCopyParams()
     padParams_ = {false, static_cast<uint8_t>(0), static_cast<uint8_t>(0), static_cast<T>(0)};
 }
 
-}  // namespace StridedSliceGrad
+} // namespace StridedSliceGrad
 
-#endif  // SPLIT_ALL_AXIS_MOVE_ALIGN_H
+#endif // SPLIT_ALL_AXIS_MOVE_ALIGN_H

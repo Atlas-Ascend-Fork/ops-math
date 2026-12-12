@@ -28,10 +28,9 @@ constexpr int16_t SIMT_FUSEDOUTPUTINNERSHAPE_OFFSET = 24;
 
 template <typename T>
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_DIM) inline void CopyOut(__ubuf__ T* srcLocal, __gm__ T* dstGm,
-                                                                    __ubuf__ uint32_t* simtB32Local,
                                                                     __ubuf__ int64_t* simtB64Local,
                                                                     uint32_t curLoopBlockNum, uint32_t blockIdx,
-                                                                    int64_t normalCoreProcessNum, uint32_t loopNum,
+                                                                    int64_t normalCoreProcessNum, int64_t loopNum,
                                                                     uint32_t normalLoopBlockNum, uint32_t inputDimNum)
 {
     for (int32_t i = threadIdx.x; i < curLoopBlockNum; i += blockDim.x) {
@@ -61,7 +60,6 @@ public:
                                 TPipe& pipeIn);
     __aicore__ inline void Process();
     __aicore__ inline void InitCopyParams();
-    __aicore__ inline void ConstructDivParams();
 
 private:
     __aicore__ inline void ProcessPerLoop();
@@ -70,7 +68,6 @@ private:
     TPipe pipe_;
     TQue<TPosition::VECIN, DB_BUFFER> dataQueue_;
     TBuf<TPosition::VECCALC> simtB64Buf_;
-    TBuf<TPosition::VECCALC> simtB32Buf_;
 
     GlobalTensor<T> dstGm_;
     GlobalTensor<T> srcGm_;
@@ -80,21 +77,16 @@ private:
     DataCopyExtParams curCopyParams_;
     DataCopyPadExtParams<T> padParams_;
 
-    uint32_t curUbLoopCount_;
+    int64_t curUbLoopCount_;
     uint32_t normalLoopBlockNum_;
     uint32_t tailLoopBlockNum_;
     uint32_t curLoopBlockNum_;
     uint32_t burstLen_;
     uint32_t blockIdx_;
-    uint32_t loopNum_;
-
-    uint32_t shift_[MAX_SUPPORT_DIM];
-    uint32_t m_[MAX_SUPPORT_DIM];
+    int64_t loopNum_;
 
     constexpr static uint32_t SIMT_BUF_B64_NUM = 32;
-    constexpr static uint32_t SIMT_BUF_B32_NUM = 16;
     constexpr static uint32_t SIMT_BUF_B64_SIZE = SIMT_BUF_B64_NUM * sizeof(int64_t);
-    constexpr static uint32_t SIMT_BUF_B32_SIZE = SIMT_BUF_B32_NUM * sizeof(uint32_t);
 
     cce::dim3 threadsPerBlock_{THREAD_DIM};
 };
@@ -127,16 +119,6 @@ __aicore__ inline void CopyOutSimt<T>::Init(GM_ADDR dy, GM_ADDR output, const St
     pipe_ = pipeIn;
     pipe_.InitBuffer(dataQueue_, DB_BUFFER, bufferSize_);
     pipe_.InitBuffer(simtB64Buf_, SIMT_BUF_B64_SIZE);
-    pipe_.InitBuffer(simtB32Buf_, SIMT_BUF_B32_SIZE);
-    ConstructDivParams();
-}
-
-template <typename T>
-__aicore__ inline void CopyOutSimt<T>::ConstructDivParams()
-{
-    for (uint32_t i = 0; i < MAX_SUPPORT_DIM; i++) {
-        GetUintDivMagicAndShift<uint32_t>(m_[i], shift_[i], fusedSliceInnerShape_[i]);
-    }
 }
 
 template <typename T>
@@ -164,12 +146,6 @@ __aicore__ inline void CopyOutSimt<T>::ProcessPerLoop()
     LocalTensor<T> yLocal = dataQueue_.DeQue<T>();
 
     LocalTensor<int64_t> simtB64Local = simtB64Buf_.Get<int64_t>();
-    LocalTensor<uint32_t> simtB32Local = simtB32Buf_.Get<uint32_t>();
-
-    for (int i = 0; i < MAX_SUPPORT_DIM; i++) {
-        simtB32Local(i) = m_[i];
-        simtB32Local(i + MAX_SUPPORT_DIM) = shift_[i];
-    }
 
     for (int i = 0; i < MAX_SUPPORT_DIM; i++) {
         simtB64Local(i) = fusedSliceInnerShape_[i];
@@ -179,9 +155,9 @@ __aicore__ inline void CopyOutSimt<T>::ProcessPerLoop()
     }
     PipeBarrier<PIPE_ALL>();
     asc_vf_call<CopyOut<T>>(dim3(threadsPerBlock_), (__ubuf__ T*)(yLocal.GetPhyAddr()),
-                            (__gm__ T*)(dstGm_.GetPhyAddr()), (__ubuf__ uint32_t*)(simtB32Local.GetPhyAddr()),
-                            (__ubuf__ int64_t*)(simtB64Local.GetPhyAddr()), curLoopBlockNum_, blockIdx_,
-                            normalCoreProcessNum_, loopNum_, normalLoopBlockNum_, inputDimNum_);
+                            (__gm__ T*)(dstGm_.GetPhyAddr()), (__ubuf__ int64_t*)(simtB64Local.GetPhyAddr()),
+                            curLoopBlockNum_, blockIdx_, normalCoreProcessNum_, loopNum_, normalLoopBlockNum_,
+                            inputDimNum_);
     dataQueue_.FreeTensor(yLocal);
 }
 

@@ -89,7 +89,7 @@ __aicore__ inline bool SplitAllAxisNddma<T>::IsNeedNddma()
         return false;
     }
 
-    uint32_t dimIdx = 0;
+    int64_t dimIdx = 0;
     int64_t dimIdxTail = outerAxisIdx_;
     for (uint32_t dimNum = 0; dimNum <= DIM1; dimNum++) {
         dimIdx = dimIdxTail / fusedOutputNoEndAxis_[dimNum];
