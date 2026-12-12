@@ -55,6 +55,9 @@ struct ComplexAbsCustom : public Vec::ElemwiseUnaryOP<T, U> {
         Reg::RegTensor<T, Reg::RegTraitNumOne> vResult;
         Reg::RegTensor<float, Reg::RegTraitNumOne> vResultS;
 
+        Reg::RegTensor<float, Reg::RegTraitNumOne> vSp1;
+        Reg::RegTensor<float, Reg::RegTraitNumOne> vInc;
+
         Reg::RegTensor<float, Reg::RegTraitNumOne> vAbsSrcReg0;
         Reg::RegTensor<float, Reg::RegTraitNumOne> vAbsSrcReg1;
 
@@ -153,7 +156,10 @@ struct ComplexAbsCustom : public Vec::ElemwiseUnaryOP<T, U> {
                     Reg::Add(vSumSq, vA1Sq, (AscendC::Reg::RegTensor<float>&)vExpBias, preg);
                     Reg::Sqrt(vS, vSumSq, preg);
 
-                    Reg::Mul(vResult, vA, vS, preg);
+                    Reg::Add(vSp1, vS, (AscendC::Reg::RegTensor<float>&)vExpBias, preg);
+                    Reg::Div(vInc, vA1Sq, vSp1, preg);
+                    Reg::Mul(vInc, vA, vInc, preg);
+                    Reg::Add(vResult, vA, vInc, preg);
 
                     // 0的处理
                     Reg::Select(vResult, vA, vResult, preg4);
