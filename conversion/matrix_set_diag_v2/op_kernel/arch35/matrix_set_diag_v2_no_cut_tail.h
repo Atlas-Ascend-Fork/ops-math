@@ -117,9 +117,9 @@ public:
     __aicore__ inline void Process()
     {
         // 计算当前块的起始索引
-        uint32_t startIdx = blockIdx_;
+        uint64_t startIdx = static_cast<uint64_t>(blockIdx_);
         // 计算当前块的结束索引
-        uint32_t endIdx = Ceil(mergeDimSize_, static_cast<uint64_t>(ubFactor_));
+        uint64_t endIdx = Ops::Base::CeilDiv(mergeDimSize_, static_cast<uint64_t>(ubFactor_));
 
         uint64_t curMergeDimIdx = 0;
         uint64_t curMergeDimIdxEnd = 0;
@@ -143,7 +143,7 @@ public:
         // buf_idx为迭代序号(idx自startIdx起每轮步进coreNum_), 递增计数与原(idx-startIdx)/coreNum_等价,
         // 免去每轮一次u32软件除法
         uint32_t buf_idx = 0;
-        for (uint32_t idx = startIdx; idx < endIdx; idx += coreNum_, ++buf_idx) {
+        for (uint64_t idx = startIdx; idx < endIdx; idx += coreNum_, ++buf_idx) {
             LocalTensor<T> inLocal = inQue_.Get<T>();
             LocalTensor<T> diagLocal = diagQue_.Get<T>();
             curMergeDimIdx = idx * ubFactor_;

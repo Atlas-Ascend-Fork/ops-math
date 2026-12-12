@@ -957,7 +957,8 @@ __aicore__ inline void MatrixSetDiagCutTail<T, U>::ProcessWithXShape()
         return;
     }
 
-    uint32_t endIdx = Std::min(startIdx + ubPerCore_, totalCnt);
+    // 防御性修正: startIdx + ubPerCore_ 与 totalCnt 均为 uint64, min 结果保持 uint64, 避免窄化为 uint32
+    uint64_t endIdx = Std::min(startIdx + ubPerCore_, totalCnt);
     uint64_t batchElements = xRowNum_ * xColNum_;
 
     LocalTensor<T> xPing = buf_.Get<T>(X_MAX_ELEMENTS);
