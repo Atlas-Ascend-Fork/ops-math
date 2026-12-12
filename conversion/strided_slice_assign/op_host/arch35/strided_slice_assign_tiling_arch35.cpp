@@ -16,7 +16,7 @@
  *
  * Host-side heavy lifting: value-dependent read of begin/end/strides, mask expansion
  * (ellipsis/new_axis/shrink/begin/end mask), negative-index normalize + clamp, all
- * validations, slice length computation, two-step core count. Dense begin/strides/
+ * validations, slice length computation, element-based core count and warp chunk size. Dense begin/strides/
  * sliceLen/varStride are written into TilingData for the SIMT kernel.
  */
 
@@ -47,11 +47,17 @@ static constexpr int32_t kAttrEllipsisMaskIdx = 2;
 static constexpr int32_t kAttrNewAxisMaskIdx = 3;
 static constexpr int32_t kAttrShrinkAxisMaskIdx = 4;
 
-static constexpr int64_t kMaxSpecLen = 32;         // 32-bit mask 限制
-static constexpr int64_t kMaxDimNum = 8;           // var 维度上限
-static constexpr int64_t kPerCoreMinElems = 1024;  // 单核最少处理元素数
-static constexpr int64_t kPerCoreMinRows = 32;     // 单核最少行数
-static constexpr int64_t kPerCoreRowAlign = 32;    // 行数对齐粒度
+static constexpr int64_t kMaxSpecLen = 32; // 32-bit mask 限制
+static constexpr int64_t kMaxDimNum = 8;   // var 维度上限
+// warp 搬运块（input_value 连续索引空间）：目标每 warp 约 kChunksPerWarp 块以均衡收尾，
+// 夹在 [kChunkMinElems, kChunkMaxElems]；块起点按 16B × warp 对齐（256 元素）
+static constexpr int64_t kChunksPerWarp = 4;
+static constexpr int64_t kChunkAlignElems = SSA_FRAME_BYTES / sizeof(int16_t) * SSA_WARP_SIZE;
+static constexpr int64_t kChunkMinElems = kChunkAlignElems;
+static constexpr int64_t
+    kChunkMinElemsLarge = 4 * kChunkAlignElems; // 总量大时的块下限：放大块，减少每个 warp 的串行访存轮数
+static constexpr int64_t kChunkMaxElems = 32 * 1024;
+static constexpr int64_t kMaxRowsPerChunk = 256;   // 整帧模式的长行：每块最多包含的行数
 static constexpr uint32_t kDcacheSize = 32 * 1024; // DCache 固定保留 32KB
 static constexpr uint32_t kStaticUbEstimate = 0;   // 动态 UB，无静态 __ubuf__ 数组
 
@@ -98,6 +104,9 @@ static ge::graphStatus ValidateDtype(gert::TilingContext* context)
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
+
+// var/input_value 的元素字节数（dtype 已由 ValidateDtype 限定为 fp16/fp32/bf16/int32/int16）
+static int64_t VarElemBytes(ge::DataType dtype) { return (dtype == ge::DT_FLOAT || dtype == ge::DT_INT32) ? 4 : 2; }
 
 // 遍历 spec 统计稠密维信息：numReal=消耗 var 维度的 spec 项数（非 ellipsis/new_axis），
 // 并统计 new_axis/shrink 置位数（供 finalRank 计算）。tiling 内 3 处共用，infershape 有等价副本。
@@ -446,17 +455,45 @@ static ge::graphStatus CheckInputValueShape(gert::TilingContext* context, const 
     return ge::GRAPH_SUCCESS;
 }
 
-// ========== 核数两步法 ==========
-static int64_t ComputeCoreNum(int64_t totalRows, int64_t lastDimLen, int64_t coreNum)
+// ========== 核数：按块数放开（每块由一个 warp 处理），不超过物理核数 ==========
+static int64_t ComputeCoreNum(int64_t chunkCount, int64_t coreNum)
 {
-    if (totalRows == 0 || lastDimLen == 0) {
+    if (chunkCount <= 0) {
         return 1; // 空切片 no-op
     }
-    int64_t minRowsByElems = Ops::Base::CeilDiv(kPerCoreMinElems, lastDimLen);
-    int64_t perCoreMinRows = std::max(kPerCoreMinRows, minRowsByElems);
-    perCoreMinRows = Ops::Base::CeilDiv(perCoreMinRows, kPerCoreRowAlign) * kPerCoreRowAlign;
-    int64_t perCoreRows = std::max(Ops::Base::CeilDiv(totalRows, coreNum), perCoreMinRows);
-    return std::max(Ops::Base::CeilDiv(totalRows, perCoreRows), static_cast<int64_t>(1));
+    return std::min(chunkCount, coreNum);
+}
+
+// ========== warp 搬运块大小：按全部物理核的 warp 总数均分 ==========
+// 短行（不足 SSA_ROW_PER_CHUNK_ELEMS 个元素）默认一块一行，让全部 warp 参与，由独立的 kernel 入口按
+// lane 小组协作拷贝一行；行长短于 SSA_SHORT_ROW_BYTES 且行数超过 SSA_ROW_PER_CHUNK_MAX_ROWS 时，行偏移按
+// 常量步长递推更划算，块取整数行（下限一个 lane 组，32 行），kernel 采用“一 lane 一行”；
+// 整帧模式的长行：夹在 [kChunkMinElems, kChunkMaxElems]，按 16B × warp 对齐，并限制每块行数
+static int64_t ComputeChunkElems(int64_t totalElems, int64_t lastDimLen, int64_t elemBytes, int64_t coreNum)
+{
+    if (lastDimLen <= 0) {
+        return 1; // 空切片（最内维长度为 0）：块数为 0，kernel no-op；块大小保持为正，不依赖 CeilDiv 对 0 的返回值
+    }
+    const int64_t warpNum = coreNum * (SSA_THREAD_NUM / SSA_WARP_SIZE);
+    if (lastDimLen < SSA_ROW_PER_CHUNK_ELEMS) {
+        const bool manyShortRows = lastDimLen * elemBytes < SSA_SHORT_ROW_BYTES &&
+                                   totalElems / lastDimLen > SSA_ROW_PER_CHUNK_MAX_ROWS;
+        if (!manyShortRows) {
+            return lastDimLen; // 一块一行
+        }
+        const int64_t minElems = SSA_WARP_SIZE * lastDimLen;
+        int64_t chunkElems = Ops::Base::CeilDiv(totalElems, warpNum * kChunksPerWarp);
+        chunkElems = std::min(std::max(chunkElems, minElems), kChunkMaxElems);
+        return Ops::Base::CeilDiv(chunkElems, lastDimLen) * lastDimLen;
+    }
+    // 块下限随总量变化：块太小时每条访存指令搬运的数据过少，块太大时块数不足、参与的 warp 太少，
+    // 故在保证块数不少于 warp 总数的前提下放大块下限
+    const int64_t minByTotal = std::min(std::max(totalElems / warpNum, kChunkMinElems), kChunkMinElemsLarge);
+    int64_t chunkElems = Ops::Base::CeilDiv(totalElems, warpNum * kChunksPerWarp);
+    chunkElems = std::min(std::max(chunkElems, minByTotal), kChunkMaxElems);
+    const int64_t rowCapElems = Ops::Base::CeilDiv(kMaxRowsPerChunk * lastDimLen, kChunkAlignElems) * kChunkAlignElems;
+    chunkElems = std::min(chunkElems, rowCapElems);
+    return Ops::Base::CeilDiv(chunkElems, kChunkAlignElems) * kChunkAlignElems;
 }
 
 // ========== 切片处理形状计算 + TilingData 填充 ==========
@@ -491,6 +528,20 @@ static ge::graphStatus FillTilingData(gert::TilingContext* context, const SliceA
                     OP_LOGE(context, "varStride product overflow at dim %ld (var shape too large)", d),
                     return ge::GRAPH_FAILED);
     }
+    // 最外若干维若与更内各维一并被整维覆盖（stride 为 1 且切片长度等于该维长度），其各行在 var 上首尾相接，
+    // 可并入连续段：段长乘以该维长度、该维行基数置 1（整维覆盖时 begin 为 0，对行偏移无贡献），kernel 免去逐行处理。
+    // 仅当更内各维已整体覆盖时才可继续向外并入，否则相邻行在 var 上并不相接
+    int64_t segLen = tiling->sliceLen[dimNum - 1];
+    bool segCoverInner = tiling->sliceLen[dimNum - 1] == varDims[dimNum - 1];
+    for (int64_t d = dimNum - 2; d >= 0 && segCoverInner; d--) {
+        if (tiling->strides[d] != 1 || tiling->sliceLen[d] != varDims[d]) {
+            break;
+        }
+        OP_CHECK_IF(!SafeMulInt64(segLen, tiling->sliceLen[d], segLen),
+                    OP_LOGE(context, "segment length overflow at dim %ld (slice too large)", d),
+                    return ge::GRAPH_FAILED);
+        tiling->sliceLen[d] = 1;
+    }
     int64_t totalRows = 1;
     for (int64_t d = 0; d < dimNum - 1; d++) {
         OP_CHECK_IF(!SafeMulInt64(totalRows, tiling->sliceLen[d], totalRows),
@@ -499,8 +550,12 @@ static ge::graphStatus FillTilingData(gert::TilingContext* context, const SliceA
     }
     tiling->dimNum = dimNum;
     tiling->totalRows = totalRows; // n==1 时为 1
-    tiling->lastDimLen = tiling->sliceLen[dimNum - 1];
-    tiling->needCoreNum = ComputeCoreNum(totalRows, tiling->lastDimLen, coreNum);
+    tiling->lastDimLen = segLen;   // 并入整维覆盖的外层维之后的连续段长
+    OP_CHECK_IF(!SafeMulInt64(totalRows, tiling->lastDimLen, tiling->totalElems),
+                OP_LOGE(context, "totalElems product overflow (slice too large)"), return ge::GRAPH_FAILED);
+    tiling->chunkElems = ComputeChunkElems(tiling->totalElems, tiling->lastDimLen,
+                                           VarElemBytes(context->GetInputDesc(kVarIdx)->GetDataType()), coreNum);
+    tiling->needCoreNum = ComputeCoreNum(Ops::Base::CeilDiv(tiling->totalElems, tiling->chunkElems), coreNum);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -523,9 +578,9 @@ static void DumpTilingData(gert::TilingContext* context, const StridedSliceAssig
 {
     OP_LOGD(context,
             "StridedSliceAssignTilingData: dimNum=%ld, totalRows=%ld, lastDimLen=%ld, needCoreNum=%ld, "
-            "begin=%s, strides=%s, sliceLen=%s, varStride=%s",
-            tiling->dimNum, tiling->totalRows, tiling->lastDimLen, tiling->needCoreNum,
-            FmtInt64Array(tiling->begin, tiling->dimNum).c_str(),
+            "totalElems=%ld, chunkElems=%ld, begin=%s, strides=%s, sliceLen=%s, varStride=%s",
+            tiling->dimNum, tiling->totalRows, tiling->lastDimLen, tiling->needCoreNum, tiling->totalElems,
+            tiling->chunkElems, FmtInt64Array(tiling->begin, tiling->dimNum).c_str(),
             FmtInt64Array(tiling->strides, tiling->dimNum).c_str(),
             FmtInt64Array(tiling->sliceLen, tiling->dimNum).c_str(),
             FmtInt64Array(tiling->varStride, tiling->dimNum).c_str());

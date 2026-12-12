@@ -21,15 +21,25 @@
 #include <cstdint>
 
 constexpr int64_t SSA_MAX_DIM_NUM = 8;
+// kernel 并行参数（编译期常量，Host tiling 计算块大小时引用，不得作为 TilingData 字段下发）
+constexpr int64_t SSA_THREAD_NUM = 1024; // 单核线程数
+constexpr int64_t SSA_WARP_SIZE = 32;    // warp 线程数
+constexpr int64_t SSA_FRAME_BYTES = 16;  // 单线程单次向量访存字节数
+constexpr int64_t SSA_SHORT_ROW_BYTES = 48; // 行长短于该字节数且行数很多时，kernel 采用“多行一块、一 lane 一行”
+constexpr int64_t SSA_ROW_PER_CHUNK_ELEMS = 256; // 行长短于该元素数时一块一行，由独立的 kernel 入口按 lane 小组协作拷贝
+constexpr int64_t SSA_ROW_PER_CHUNK_MAX_ROWS = 64 * 1024; // 短行行数不超过该值时一块一行，否则多行一块
 
 struct StridedSliceAssignTilingData {
-    int64_t dimNum = 0;                     // var 维度数 n，[1, 8]
-    int64_t totalRows = 0;                  // Π sliceLen[0..n-2]；空切片为 0
-    int64_t lastDimLen = 0;                 // sliceLen[n-1]
-    int64_t needCoreNum = 0;                // 实际启动核数
-    int64_t begin[SSA_MAX_DIM_NUM] = {};    // 稠密展开 + 负索引归一化 + clamp 后的 begin（按 var 维）
-    int64_t strides[SSA_MAX_DIM_NUM] = {};  // 稠密展开后的 stride（全 > 0，strides[n-1] == 1）
-    int64_t sliceLen[SSA_MAX_DIM_NUM] = {}; // 处理形状：max(0, ceil((end-begin)/stride))，shrink 维为 1
+    int64_t dimNum = 0;      // var 维度数 n，[1, 8]
+    int64_t totalRows = 0;   // Π sliceLen[0..n-2]；空切片为 0
+    int64_t lastDimLen = 0;  // sliceLen[n-1]
+    int64_t needCoreNum = 0; // 实际启动核数
+    int64_t totalElems = 0;  // 待搬运元素总数 = totalRows * lastDimLen（= input_value 元素数）
+    int64_t chunkElems = 0; // warp 搬运块大小（input_value 连续索引空间的元素数，短行时为整行）
+    int64_t begin[SSA_MAX_DIM_NUM] = {};   // 稠密展开 + 负索引归一化 + clamp 后的 begin（按 var 维）
+    int64_t strides[SSA_MAX_DIM_NUM] = {}; // 稠密展开后的 stride（全 > 0，strides[n-1] == 1）
+    int64_t sliceLen[SSA_MAX_DIM_NUM] =
+        {}; // 行分解基数：max(0, ceil((end-begin)/stride))，shrink 维为 1，并入连续段的整维覆盖外层维置 1
     int64_t varStride[SSA_MAX_DIM_NUM] = {}; // var shape 后缀积：varStride[d] = Π_{i>d} varShape[i]，varStride[n-1]=1
     // 禁止在此添加 threadNum/blockDimX 等线程数参数（编译期常量）
 };
