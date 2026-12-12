@@ -503,8 +503,9 @@ inline std::vector<float> MakeDiagonalMatrix(const std::vector<float>& diag)
 
 // CPU 仿真核由独立子进程承载，断言诊断由父进程收集。
 // 非法输入失败后不读取输出；设备侧返回码由上板测试核对。
+// allIllegal：批量内每个矩阵在 FP64 下都非正定时为 true；仅个别元素非法的混合批量传 false
 inline void RunIllegalPivotCase(const char* tag, const std::vector<std::vector<float>>& mats, uint32_t n,
-                                uint64_t batch, bool upper)
+                                uint64_t batch, bool upper, bool allIllegal = true)
 {
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
     const size_t matElems = static_cast<size_t>(n) * n;
@@ -522,10 +523,12 @@ inline void RunIllegalPivotCase(const char* tag, const std::vector<std::vector<f
 
     for (uint64_t b = 0; b < batch; ++b) {
         memcpy(selfGM + b * matBytes, mats[b].data(), matBytes);
-        std::vector<double> factor;
-        double minPivot = 0.0;
-        EXPECT_FALSE(cholesky_golden::GoldenFactor(mats[b].data(), n, upper, factor, &minPivot))
-            << tag << " batch " << b << ": input is actually SPD in FP64";
+        if (allIllegal) {
+            std::vector<double> factor;
+            double minPivot = 0.0;
+            EXPECT_FALSE(cholesky_golden::GoldenFactor(mats[b].data(), n, upper, factor, &minPivot))
+                << tag << " batch " << b << ": input is actually SPD in FP64";
+        }
     }
     std::fill_n(reinterpret_cast<float*>(outGM), matElems * batch, OUT_SENTINEL);
     SetTilingFields(tiling, n, batch, cfg);
@@ -563,6 +566,21 @@ inline void RunAllZeroBatchCase(const char* tag, uint32_t n, uint64_t batch, boo
 {
     const std::vector<float> zeroMat(static_cast<size_t>(n) * n, 0.0f);
     RunIllegalPivotCase(tag, Replicate(zeroMat, batch), n, batch, upper);
+}
+
+// N=1 快路径的非法输入：批量内其余 1×1 矩阵均为正常正值，只有 badIndex 指定的元素取 badValue。
+// ReduceMin/ReduceMax 在 arch35 上忽略 NaN，非法值放在块内非末尾位置（末尾位置恰好落在归约树末端，
+// 覆盖不到 NaN 被归约丢弃的情形），用于看护「块内和为 NaN」这条补充判据
+inline void RunResidentN1IllegalCase(const char* tag, bool upper, uint64_t batch, const std::vector<uint64_t>& badIndex,
+                                     const std::vector<float>& badValue)
+{
+    g_residentMode = true;
+    std::vector<std::vector<float>> mats(batch, std::vector<float>{4.0f});
+    for (size_t i = 0; i < badIndex.size(); ++i) {
+        mats[badIndex[i]][0] = badValue[i];
+    }
+    RunIllegalPivotCase(tag, mats, 1, batch, upper, false);
+    g_residentMode = false;
 }
 } // namespace
 
@@ -741,6 +759,103 @@ TEST_F(cholesky_test, golden_panel_batchcoop_triu_n100)
 // ---------------------------------------------------------------------------
 TEST_F(cholesky_test, resident_tril_n8) { RunResidentCase("resident_tril_n8", 8, false, 0x1111); }
 TEST_F(cholesky_test, resident_triu_n8) { RunResidentCase("resident_triu_n8", 8, true, 0x1111); }
+// N=1 走逐元素开方快路径：批量大于核数且每核不足一个块（只命中尾块），以及每核多个整块加尾块
+TEST_F(cholesky_test, resident_tril_n1) { RunResidentCase("resident_tril_n1", 1, false, 0x5A5A, 200); }
+TEST_F(cholesky_test, resident_triu_n1) { RunResidentCase("resident_triu_n1", 1, true, 0x5A5A, 200); }
+TEST_F(cholesky_test, resident_tril_n1_multitile)
+{
+    RunResidentCase("resident_tril_n1_multitile", 1, false, 0xA6A6, PLATFORM_CORE_NUM * 3U * 8192U / 2U + 7U);
+}
+// N=1 快路径的非法输入。kernel 每个块只有一条断言、一段诊断文本，RunIllegalPivotCase 只做聚合匹配，
+// 同一次下发里放多个非法元素会互相掩盖、失去鉴别力，因此下面每个用例的批量里只放 1 个非法元素。
+// 1×1 输入非正定时必须与逐矩阵流程一致报 not positive-definite，不得静默输出 NaN 或 Inf
+TEST_F(cholesky_test, resident_n1_illegal_negative_tril)
+{
+    RunResidentN1IllegalCase("resident_n1_illegal_negative_tril", false, 200, {2U}, {-4.0f});
+}
+TEST_F(cholesky_test, resident_n1_illegal_negative_triu)
+{
+    RunResidentN1IllegalCase("resident_n1_illegal_negative_triu", true, 200, {2U}, {-4.0f});
+}
+TEST_F(cholesky_test, resident_n1_illegal_zero_tril)
+{
+    RunResidentN1IllegalCase("resident_n1_illegal_zero_tril", false, 200, {2U}, {0.0f});
+}
+TEST_F(cholesky_test, resident_n1_illegal_zero_triu)
+{
+    RunResidentN1IllegalCase("resident_n1_illegal_zero_triu", true, 200, {2U}, {0.0f});
+}
+TEST_F(cholesky_test, resident_n1_illegal_posinf_tril)
+{
+    const float inf = std::numeric_limits<float>::infinity();
+    RunResidentN1IllegalCase("resident_n1_illegal_posinf_tril", false, 200, {2U}, {inf});
+}
+TEST_F(cholesky_test, resident_n1_illegal_posinf_triu)
+{
+    const float inf = std::numeric_limits<float>::infinity();
+    RunResidentN1IllegalCase("resident_n1_illegal_posinf_triu", true, 200, {2U}, {inf});
+}
+TEST_F(cholesky_test, resident_n1_illegal_neginf_tril)
+{
+    const float inf = std::numeric_limits<float>::infinity();
+    RunResidentN1IllegalCase("resident_n1_illegal_neginf_tril", false, 200, {2U}, {-inf});
+}
+TEST_F(cholesky_test, resident_n1_illegal_neginf_triu)
+{
+    const float inf = std::numeric_limits<float>::infinity();
+    RunResidentN1IllegalCase("resident_n1_illegal_neginf_triu", true, 200, {2U}, {-inf});
+}
+// 每核 5 个元素；每次下发只在核 0 的块内放 1 个 NaN，逐个覆盖块内从开头到末尾的每个位置
+TEST_F(cholesky_test, resident_n1_illegal_nan_interior_tril)
+{
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    for (uint64_t pos = 0; pos < 5U; ++pos) {
+        RunResidentN1IllegalCase(("resident_n1_illegal_nan_interior_tril_pos" + std::to_string(pos)).c_str(), false,
+                                 200, {pos}, {nan});
+    }
+}
+TEST_F(cholesky_test, resident_n1_illegal_nan_interior_triu)
+{
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    for (uint64_t pos = 0; pos < 5U; ++pos) {
+        RunResidentN1IllegalCase(("resident_n1_illegal_nan_interior_triu_pos" + std::to_string(pos)).c_str(), true, 200,
+                                 {pos}, {nan});
+    }
+}
+// 每核 12289 个元素（1 个 8192 整块 + 尾块）；每次下发只放 1 个 NaN，逐个覆盖整块的开头、内部、
+// 紧邻块尾、块尾，以及尾块的内部和末尾
+TEST_F(cholesky_test, resident_n1_illegal_nan_multitile_tril)
+{
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const uint64_t positions[] = {1U, 100U, 4095U, 4096U, 8190U, 8191U, 12288U, 12289U + 4096U};
+    for (const uint64_t pos : positions) {
+        RunResidentN1IllegalCase(("resident_n1_illegal_nan_multitile_tril_pos" + std::to_string(pos)).c_str(), false,
+                                 PLATFORM_CORE_NUM * 3U * 8192U / 2U + 7U, {pos}, {nan});
+    }
+}
+TEST_F(cholesky_test, resident_n1_illegal_nan_multitile_triu)
+{
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const uint64_t positions[] = {1U, 100U, 4095U, 4096U, 8190U, 8191U, 12288U, 12289U + 4096U};
+    for (const uint64_t pos : positions) {
+        RunResidentN1IllegalCase(("resident_n1_illegal_nan_multitile_triu_pos" + std::to_string(pos)).c_str(), true,
+                                 PLATFORM_CORE_NUM * 3U * 8192U / 2U + 7U, {pos}, {nan});
+    }
+}
+TEST_F(cholesky_test, resident_n1_illegal_nan_all_tril)
+{
+    g_residentMode = true;
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    RunIllegalPivotCase("resident_n1_illegal_nan_all_tril", Replicate(std::vector<float>{nan}, 200), 1, 200, false);
+    g_residentMode = false;
+}
+TEST_F(cholesky_test, resident_n1_illegal_nan_all_triu)
+{
+    g_residentMode = true;
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    RunIllegalPivotCase("resident_n1_illegal_nan_all_triu", Replicate(std::vector<float>{nan}, 200), 1, 200, true);
+    g_residentMode = false;
+}
 TEST_F(cholesky_test, resident_tril_n64) { RunResidentCase("resident_tril_n64", 64, false, 0x2222); }
 TEST_F(cholesky_test, resident_triu_n64) { RunResidentCase("resident_triu_n64", 64, true, 0x2222); }
 TEST_F(cholesky_test, resident_tril_n65) { RunResidentCase("resident_tril_n65", 65, false, 0x3333); }
