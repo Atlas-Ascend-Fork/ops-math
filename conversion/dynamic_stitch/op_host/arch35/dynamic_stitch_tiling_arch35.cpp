@@ -125,11 +125,11 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetIndiceInputList()
             return ge::GRAPH_FAILED;
         }
         auto currShapeSize = currShape->GetStorageShape().GetShapeSize();
-        OP_LOGI(context_->GetNodeName(), "Indices[%d]'s shape size is %ld", i, currShapeSize);
+        OP_LOGD(context_->GetNodeName(), "Indices[%d]'s shape size is %ld", i, currShapeSize);
         tensorCumsumList_[i] = totalTensorSum_;
         tensorCntList_[i] = currShapeSize;
         totalTensorSum_ += currShapeSize;
-        OP_LOGI(context_->GetNodeName(), "Indices[%d]'s cumsum shape is %ld.", i, totalTensorSum_);
+        OP_LOGD(context_->GetNodeName(), "Indices[%d]'s cumsum shape is %ld.", i, totalTensorSum_);
     }
     tensorCumsumList_[totalTensorCnt_] = totalTensorSum_;
     return ge::GRAPH_SUCCESS;
@@ -485,14 +485,14 @@ void DynamicStitchTilingClass::PrintTiling() const
         tilingData_->ubLoopTimes, tilingData_->totalTensorSum, tilingData_->totalTensorCnt, tilingData_->maxIndex,
         GetTilingKey());
     for (int64_t i = 0; i < usedCoreNum_; i++) {
-        OP_LOGI(context_->GetNodeName(),
+        OP_LOGD(context_->GetNodeName(),
                 "tensorStartList[%ld] = %hu, tensorEndList[%ld] = %hu, tensorStartOffsetList[%ld] = %ld, "
                 "tensorEndOffsetList[%ld] = %ld.",
                 i, tilingData_->tensorStartList[i], i, tilingData_->tensorEndList[i], i,
                 tilingData_->tensorStartOffsetList[i], i, tilingData_->tensorEndOffsetList[i]);
     }
     for (int64_t i = 0; i <= totalTensorCnt_; i++) {
-        OP_LOGI(context_->GetNodeName(), "tensorCumsumList[%ld] = %ld", i, tilingData_->tensorCumsumList[i]);
+        OP_LOGD(context_->GetNodeName(), "tensorCumsumList[%ld] = %ld", i, tilingData_->tensorCumsumList[i]);
     }
     return;
 }
