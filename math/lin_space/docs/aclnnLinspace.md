@@ -2,24 +2,27 @@
 
 ## 产品支持情况
 
-<!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT系列产品</term>：支持
+<!-- npu="960" id1 -->
+- <term>Ascend 960DT系列产品</term>：支持
 <!-- end id1 -->
-<!-- npu="A3" id2 -->
-- <term>Atlas A3系列产品</term>：支持
+<!-- npu="950" id2 -->
+- <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id2 -->
-<!-- npu="910b" id3 -->
-- <term>Atlas A2系列产品</term>：支持
+<!-- npu="A3" id3 -->
+- <term>Atlas A3系列产品</term>：支持
 <!-- end id3 -->
-<!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2推理产品</term>：不支持
+<!-- npu="910b" id4 -->
+- <term>Atlas A2系列产品</term>：支持
 <!-- end id4 -->
-<!-- npu="310p" id5 -->
-- <term>Atlas推理系列产品</term>：支持
+<!-- npu="310b" id5 -->
+- <term>Atlas 200I/500 A2推理产品</term>：不支持
 <!-- end id5 -->
-<!-- npu="910" id6 -->
-- <term>Atlas训练系列产品</term>：支持
+<!-- npu="310p" id6 -->
+- <term>Atlas推理系列产品</term>：支持
 <!-- end id6 -->
+<!-- npu="910" id7 -->
+- <term>Atlas训练系列产品</term>：支持
+<!-- end id7 -->
 
 ## 功能说明
 
@@ -141,9 +144,9 @@ aclnnStatus aclnnLinspace(
     </tr>
   </tbody></table>
 
-  <!-- npu="910,310p" id7 -->
+  <!-- npu="910,310p" id8 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：start、end不支持INT16、INT64、BFLOAT16；out不支持INT16、BFLOAT16。
-  <!-- end id7 -->
+  <!-- end id8 -->
 
 - **返回值：**
 
@@ -229,13 +232,13 @@ aclnnStatus aclnnLinspace(
 
 - 确定性计算：
   - aclnnLinspace默认确定性实现。
-<!-- npu="A3,910b" id8 -->
+<!-- npu="A3,910b" id9 -->
 - 整数输出精度限制：
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
     - 当out为INT8、UINT8或INT16时，当前实现使用FLOAT16执行中间等间隔计算；当out为INT32或INT64时，当前实现使用FLOAT32执行中间等间隔计算。计算结果随后转换为整数。
     - 当start、end或相邻元素步长无法由对应的中间浮点类型精确表示时，输出可能出现重复值、跳值或端点偏差，不保证逐元素精确。
     - 对需要精确整数序列的场景，建议由调用方在CPU侧生成并校验结果后拷贝至Device。
-<!-- end id8 -->
+<!-- end id9 -->
 
 ## 调用示例
 

@@ -4,24 +4,27 @@
 
 ## Applicable Products
 
-<!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT products</term>: Supported
+<!-- npu="960" id1 -->
+- <term>Ascend 960DT products</term>: Supported
 <!-- end id1 -->
-<!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: Supported
+<!-- npu="950" id2 -->
+- <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id2 -->
-<!-- npu="910b" id3 -->
-- <term>Atlas A2 products</term>: Supported
+<!-- npu="A3" id3 -->
+- <term>Atlas A3 products</term>: Supported
 <!-- end id3 -->
-<!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2 inference products</term>: Not supported
+<!-- npu="910b" id4 -->
+- <term>Atlas A2 products</term>: Supported
 <!-- end id4 -->
-<!-- npu="310p" id5 -->
-- <term>Atlas inference products</term>: Supported
+<!-- npu="310b" id5 -->
+- <term>Atlas 200I/500 A2 inference products</term>: Not supported
 <!-- end id5 -->
-<!-- npu="910" id6 -->
-- <term>Atlas training products</term>: Supported
+<!-- npu="310p" id6 -->
+- <term>Atlas inference products</term>: Supported
 <!-- end id6 -->
+<!-- npu="910" id7 -->
+- <term>Atlas training products</term>: Supported
+<!-- end id7 -->
 
 ## Function
 
@@ -150,9 +153,9 @@ aclnnStatus aclnnHistc(
   </tbody>
   </table>
 
-  <!-- npu="A3,910b,910,310p" id10 -->
+  <!-- npu="A3,910b,910,310p" id11 -->
   Atlas A3 series products, Atlas A2 series products, Atlas inference series products, and Atlas training series products: BFLOAT16 data type is not supported yet.
-  <!-- end id10 -->
+  <!-- end id11 -->
 
 - **Return value**
 
@@ -242,9 +245,9 @@ aclnnStatus aclnnHistc(
   </tbody>
   </table>
 
-  <!-- npu="950" id9 -->
-  - <term>Ascend 950PR&950DT products</term>: the `min`/`max` scalars are interpreted as int64 when self is an integer type and as float when self is a floating-point type (including BFLOAT16); the scalars must be losslessly convertible. If a scalar is outside the value range of self, self and the scalar are widened together before computation.
-  <!-- end id9 -->
+  <!-- npu="950,960" id10 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: the `min`/`max` scalars are interpreted as int64 when self is an integer type and as float when self is a floating-point type (including BFLOAT16); the scalars must be losslessly convertible. If a scalar is outside the value range of self, self and the scalar are widened together before computation.
+  <!-- end id10 -->
 
 - **Return value**
 
@@ -258,12 +261,12 @@ aclnnStatus aclnnHistc(
 - Count range: When out is INT8 or UINT8 and the count of a bin exceeds the range of the type ([-128, 127] for INT8 and [0, 255] for UINT8), the output is truncated to the bit width of the target type and wraps around. It is not saturated and no error is returned. For example, a count of 300 outputs 44 for UINT8, and a count of 515 outputs 3 for INT8. To obtain complete counts, use INT32 as out.
 - Deterministic computation:
 
-  <!-- npu="A3,910b,910,310p" id7 -->
+  <!-- npu="A3,910b,910,310p" id8 -->
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: defaults to a deterministic implementation.
-  <!-- end id7 -->
-  <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>: defaults to a non-deterministic implementation. You can enable deterministic computation by calling aclrtSetSysParamOpt.
   <!-- end id8 -->
+  <!-- npu="950,960" id9 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: defaults to a non-deterministic implementation. You can enable deterministic computation by calling aclrtSetSysParamOpt.
+  <!-- end id9 -->
 
 ## Example
 

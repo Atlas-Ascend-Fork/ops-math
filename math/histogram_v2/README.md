@@ -4,6 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term> | √ |
 | <term>Ascend 950PR&950DT系列产品</term>                             |    √     |
 | <term>Atlas A3系列产品</term>     |    √     |
 | <term>Atlas A2系列产品</term> |    √     |
@@ -11,7 +12,7 @@
 | <term>Atlas推理系列产品</term>                             |    √     |
 | <term>Atlas训练系列产品</term>                              |    ×     |
 
-> 说明：BFLOAT16数据类型仅在Ascend 950PR&950DT系列产品（arch35/regbase）上支持。
+> 说明：BFLOAT16数据类型仅在Ascend 950PR&950DT系列产品、Ascend 960DT系列产品（arch35/regbase）上支持。
 
 ## 功能说明
 
@@ -61,7 +62,7 @@
       <td>y</td>
       <td>输出</td>
       <td>输出张量，直方图的计算结果。</td>
-      <td>FLOAT32、INT32（Ascend 950PR&950DT系列产品跟随输入x推导；其他产品由y_dtype选择）</td>
+      <td>FLOAT32、INT32（Ascend 950PR&950DT系列产品、Ascend 960DT系列产品跟随输入x推导；其他产品由y_dtype选择）</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -74,7 +75,7 @@
     <tr>
       <td>y_dtype</td>
       <td>可选属性</td>
-      <td><ul><li>表示输出数据类型，取值为INT32或FLOAT（float32）。</li><li>Ascend 950PR&950DT系列产品：输出类型由输入x推导（浮点→FLOAT32，整数→INT32），无需设置该属性；显式设置时须与推导结果一致，否则报错。</li><li>其他产品：由该属性选择输出类型，默认值为INT32。</li></ul></td>
+      <td><ul><li>表示输出数据类型，取值为INT32或FLOAT（float32）。</li><li>Ascend 950PR&950DT系列产品、Ascend 960DT系列产品：输出类型由输入x推导（浮点→FLOAT32，整数→INT32），无需设置该属性；显式设置时须与推导结果一致，否则报错。</li><li>其他产品：由该属性选择输出类型，默认值为INT32。</li></ul></td>
       <td>INT</td>
       <td>-</td>
     </tr>
@@ -87,8 +88,8 @@
 - `bins`取值范围为(0, 2147483647]：大于0，且不超过INT32_MAX（kernel分箱下标为int32）。
 - `min`不得大于`max`；`min == max`时先按张量元素的最小值/最大值重算统计上下限，重算后仍相等时按邻接可表示值向两侧展开。
 - `min`/`max`需为有限值；仅允许两者同为+inf或同为-inf。
-- Ascend 950PR&950DT系列产品（arch35）上：整数类型输入时`min`/`max`按int64语义解释；标量超出输入数据类型值域时，输入与标量会共同提升后再计算。其他产品保持既有语义。
-- 输出类型：Ascend 950PR&950DT系列产品跟随输入x推导（浮点→FLOAT32，整数→INT32），无需设置`y_dtype`；其他产品由`y_dtype`选择（默认INT32）。
+- Ascend 950PR&950DT系列产品、Ascend 960DT系列产品（arch35）上：整数类型输入时`min`/`max`按int64语义解释；标量超出输入数据类型值域时，输入与标量会共同提升后再计算。其他产品保持既有语义。
+- 输出类型：Ascend 950PR&950DT系列产品、Ascend 960DT系列产品跟随输入x推导（浮点→FLOAT32，整数→INT32），无需设置`y_dtype`；其他产品由`y_dtype`选择（默认INT32）。
 - 浮点输出默认使用原子累加（非确定性），可通过`aclrtSetSysParamOpt`开启确定性；整数/INT32输出为确定性实现。
 
 ## 调用说明

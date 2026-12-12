@@ -4,24 +4,27 @@
 
 ## Applicable Products
 
-<!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT products</term>: Supported
+<!-- npu="960" id1 -->
+- <term>Ascend 960DT products</term>: Supported
 <!-- end id1 -->
-<!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: Supported
+<!-- npu="950" id2 -->
+- <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id2 -->
-<!-- npu="910b" id3 -->
-- <term>Atlas A2 products</term>: Supported
+<!-- npu="A3" id3 -->
+- <term>Atlas A3 products</term>: Supported
 <!-- end id3 -->
-<!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2 inference products</term>: Not supported
+<!-- npu="910b" id4 -->
+- <term>Atlas A2 products</term>: Supported
 <!-- end id4 -->
-<!-- npu="310p" id5 -->
-- <term>Atlas inference products</term>: Supported
+<!-- npu="310b" id5 -->
+- <term>Atlas 200I/500 A2 inference products</term>: Not supported
 <!-- end id5 -->
-<!-- npu="910" id6 -->
-- <term>Atlas training products</term>: Supported
+<!-- npu="310p" id6 -->
+- <term>Atlas inference products</term>: Supported
 <!-- end id6 -->
+<!-- npu="910" id7 -->
+- <term>Atlas training products</term>: Supported
+<!-- end id7 -->
 
 ## Function
 
@@ -143,9 +146,9 @@ aclnnStatus aclnnLinspace(
     </tr>
   </tbody></table>
 
-  <!-- npu="910,310p" id7 -->
+  <!-- npu="910,310p" id8 -->
   - <term>Atlas inference products</term> and <term>Atlas training products</term>: start and end do not support INT16, INT64, or BFLOAT16; out does not support INT16 or BFLOAT16.
-  <!-- end id7 -->
+  <!-- end id8 -->
 
 - **Return value**
 
@@ -231,13 +234,13 @@ aclnnStatus aclnnLinspace(
 
 - Deterministic computation:
   - aclnnLinspace defaults to a deterministic implementation.
-<!-- npu="A3,910b" id8 -->
+<!-- npu="A3,910b" id9 -->
 - Integer output precision limitation:
   - <term>Atlas A2 series products</term> and <term>Atlas A3 series products</term>:
     - When out is INT8, UINT8, or INT16, the current implementation performs intermediate evenly spaced calculations in FLOAT16. When out is INT32 or INT64, the calculation uses FLOAT32. The result is then converted to integer.
     - If start, end, or the step size (the difference between consecutive elements) cannot be represented exactly in the corresponding intermediate floating-point type, the output may contain repeated or skipped values, or differ at the endpoints. Element-wise exactness is not guaranteed.
     - For scenarios requiring exact integer sequences, it is recommended that the caller generate and validate the result on the CPU before copying it to the Device.
-<!-- end id8 -->
+<!-- end id9 -->
 
 ## Example
 

@@ -2,24 +2,27 @@
 
 ## 产品支持情况
 
-<!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT系列产品</term>：支持
+<!-- npu="960" id1 -->
+- <term>Ascend 960DT系列产品</term>：支持
 <!-- end id1 -->
-<!-- npu="A3" id2 -->
-- <term>Atlas A3系列产品</term>：支持
+<!-- npu="950" id2 -->
+- <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id2 -->
-<!-- npu="910b" id3 -->
-- <term>Atlas A2系列产品</term>：支持
+<!-- npu="A3" id3 -->
+- <term>Atlas A3系列产品</term>：支持
 <!-- end id3 -->
-<!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2推理产品</term>：不支持
+<!-- npu="910b" id4 -->
+- <term>Atlas A2系列产品</term>：支持
 <!-- end id4 -->
-<!-- npu="310p" id5 -->
-- <term>Atlas推理系列产品</term>：支持
+<!-- npu="310b" id5 -->
+- <term>Atlas 200I/500 A2推理产品</term>：不支持
 <!-- end id5 -->
-<!-- npu="910" id6 -->
-- <term>Atlas训练系列产品</term>：支持
+<!-- npu="310p" id6 -->
+- <term>Atlas推理系列产品</term>：支持
 <!-- end id6 -->
+<!-- npu="910" id7 -->
+- <term>Atlas训练系列产品</term>：支持
+<!-- end id7 -->
 
 ## 功能说明
 
@@ -148,9 +151,9 @@ aclnnStatus aclnnHistc(
   </tbody>
   </table>
 
-  <!-- npu="A3,910b,910,310p" id10 -->
+  <!-- npu="A3,910b,910,310p" id11 -->
   <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
-  <!-- end id10 -->
+  <!-- end id11 -->
 
 - **返回值：**
 
@@ -243,9 +246,9 @@ aclnnStatus aclnnHistc(
   </tbody>
   </table>
 
-  <!-- npu="950" id9 -->
-  <term>Ascend 950PR&950DT系列产品</term>：`min`/`max` 标量在self为整数类型时按INT64解释，在self为浮点类型（含BFLOAT16）时按float解释，标量需可无损转换为对应类型；标量超出self数据类型值域时，self与标量会共同提升后再计算。
-  <!-- end id9 -->
+  <!-- npu="950,960" id10 -->
+  <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：`min`/`max` 标量在self为整数类型时按INT64解释，在self为浮点类型（含BFLOAT16）时按float解释，标量需可无损转换为对应类型；标量超出self数据类型值域时，self与标量会共同提升后再计算。
+  <!-- end id10 -->
 
 - **返回值：**
 
@@ -260,12 +263,12 @@ aclnnStatus aclnnHistc(
 - 计数范围：当out为INT8或UINT8时，若某桶计数超出该类型可表示范围（INT8为[-128, 127]，UINT8为[0, 255]），输出按目标类型位宽截断并发生回绕，不做饱和处理且不返回错误，例如UINT8下计数300输出44、INT8下计数515输出3。需要完整计数时请使用INT32作为out。
 - 确定性计算：
 
-  <!-- npu="A3,910b,910,310p" id7 -->
+  <!-- npu="A3,910b,910,310p" id8 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：默认确定性实现。
-  <!-- end id7 -->
-  <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：默认非确定性实现，支持通过aclrtSetSysParamOpt开启确定性。
   <!-- end id8 -->
+  <!-- npu="950,960" id9 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：默认非确定性实现，支持通过aclrtSetSysParamOpt开启确定性。
+  <!-- end id9 -->
 
 ## 调用示例
 
