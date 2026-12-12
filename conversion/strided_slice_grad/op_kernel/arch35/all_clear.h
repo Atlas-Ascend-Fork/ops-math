@@ -35,7 +35,7 @@ public:
 
     uint32_t usedCoreNum_;
     int64_t normalCoreProcessNum_;
-    uint32_t tailCoreProcessNum_;
+    int64_t tailCoreProcessNum_;
     uint32_t blockIdx_;
 };
 

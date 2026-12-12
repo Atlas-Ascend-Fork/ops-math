@@ -200,7 +200,12 @@ static void MakeInputParamSameDims(SliceParametersRuntime& parameters)
         if (strideI == 0) {
             strideI = 1;
         }
-        int64_t outputSize = interval / strideI + (interval % strideI != 0 ? 1 : 0);
+        // begin/end 的方向与 stride 符号相反（如 stride > 0 且 begin > end）是合法的空切片，该维输出长度为 0，
+        // 与 ops::InferShape 中 BuildProcessingShape 的处理保持一致
+        int64_t outputSize = 0;
+        if (interval != 0 && (interval < 0) == (strideI < 0)) {
+            outputSize = interval / strideI + (interval % strideI != 0 ? 1 : 0);
+        }
         parameters.outputShape.AppendDim(outputSize);
     }
 }
@@ -392,28 +397,15 @@ static inline ge::graphStatus GetInputParamAndAttrValue(const gert::TilingContex
 static ge::graphStatus ValidateBeginEndStrides(const gert::TilingContext* context, int64_t beginI, int64_t endI,
                                                int64_t strideI)
 {
-    if (strideI != 0) {
-        OP_CHECK_IF((beginI < endI && strideI < 0),
-                    OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(
-                        context->GetNodeName(), "begin, end, strides",
-                        (std::to_string(beginI) + ", " + std::to_string(endI) + ", " + std::to_string(strideI)).c_str(),
-                        "If the value of strides is less than 0, the value of begin must be greater than or equal to "
-                        "that of end"),
-                    return ge::GRAPH_FAILED);
-        OP_CHECK_IF((beginI > endI && strideI > 0),
-                    OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(
-                        context->GetNodeName(), "begin, end, strides",
-                        (std::to_string(beginI) + ", " + std::to_string(endI) + ", " + std::to_string(strideI)).c_str(),
-                        "If the value of strides is greater than 0, the value of begin must be less than or equal to "
-                        "that of end."),
-                    return ge::GRAPH_FAILED);
-    } else {
-        OP_CHECK_IF(
-            (strideI == 0),
-            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "strides", std::to_string(strideI).c_str(),
-                                                  "The value of strides must be non-zero."),
-            return ge::GRAPH_FAILED);
-    }
+    (void)beginI;
+    (void)endI;
+    // begin/end 的方向与 stride 符号相反时是合法的空切片：InferShape 已把该维输出长度算成 0，dy 形状校验通过后
+    // 走 MODE_EMPTY_TENSOR 输出全 0，不再按参数非法拒绝。
+    OP_CHECK_IF(
+        (strideI == 0),
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "strides", std::to_string(strideI).c_str(),
+                                              "The value of strides must be non-zero."),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 

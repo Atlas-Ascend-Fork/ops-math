@@ -45,7 +45,7 @@ private:
     DataCopyExtParams curCopyParams_;
     DataCopyPadExtParams<T> padParams_;
 
-    uint32_t curUBLoopCount_;
+    int64_t curUBLoopCount_;
 
     uint32_t normalLoopBlockNum_;
     uint32_t tailLoopBlockNum_;
@@ -55,7 +55,7 @@ private:
     uint32_t burstNum_;
 
     uint32_t blockIdx_;
-    uint32_t loopNum_;
+    int64_t loopNum_;
 };
 
 template <typename T>
@@ -120,20 +120,20 @@ __aicore__ inline void SplitFrontAxisMoveAlign<T>::CopyOut()
 {
     LocalTensor<T> yLocal = dataQueue_.DeQue<T>();
     for (uint32_t srcIndex = 0; srcIndex < curLoopBlockNum_; srcIndex++) {
-        uint64_t absolutelyIdx = blockIdx_ * normalCoreProcessNum_ + loopNum_ * burstNum_ + srcIndex;
-        uint32_t incremenDim7Idx = absolutelyIdx / fusedSliceNoEndAxis_[DIM7];
-        uint32_t incremenDim7Tail = absolutelyIdx % fusedSliceNoEndAxis_[DIM7];
-        uint32_t incremenDim6Idx = incremenDim7Tail / fusedSliceNoEndAxis_[DIM6];
-        uint32_t incremenDim6Tail = incremenDim7Tail % fusedSliceNoEndAxis_[DIM6];
-        uint32_t incremenDim5Idx = incremenDim6Tail / fusedSliceNoEndAxis_[DIM5];
-        uint32_t incremenDim5Tail = incremenDim6Tail % fusedSliceNoEndAxis_[DIM5];
-        uint32_t incremenDim4Idx = incremenDim5Tail / fusedSliceNoEndAxis_[DIM4];
-        uint32_t incremenDim4Tail = incremenDim5Tail % fusedSliceNoEndAxis_[DIM4];
-        uint32_t incremenDim3Idx = incremenDim4Tail / fusedSliceNoEndAxis_[DIM3];
-        uint32_t incremenDim3Tail = incremenDim4Tail % fusedSliceNoEndAxis_[DIM3];
-        uint32_t incremenDim2Idx = incremenDim3Tail / fusedSliceNoEndAxis_[DIM2];
-        uint32_t incremenDim2Tail = incremenDim3Tail % fusedSliceNoEndAxis_[DIM2];
-        uint32_t incremenDim1Idx = incremenDim2Tail;
+        int64_t absolutelyIdx = blockIdx_ * normalCoreProcessNum_ + loopNum_ * burstNum_ + srcIndex;
+        int64_t incremenDim7Idx = absolutelyIdx / fusedSliceNoEndAxis_[DIM7];
+        int64_t incremenDim7Tail = absolutelyIdx % fusedSliceNoEndAxis_[DIM7];
+        int64_t incremenDim6Idx = incremenDim7Tail / fusedSliceNoEndAxis_[DIM6];
+        int64_t incremenDim6Tail = incremenDim7Tail % fusedSliceNoEndAxis_[DIM6];
+        int64_t incremenDim5Idx = incremenDim6Tail / fusedSliceNoEndAxis_[DIM5];
+        int64_t incremenDim5Tail = incremenDim6Tail % fusedSliceNoEndAxis_[DIM5];
+        int64_t incremenDim4Idx = incremenDim5Tail / fusedSliceNoEndAxis_[DIM4];
+        int64_t incremenDim4Tail = incremenDim5Tail % fusedSliceNoEndAxis_[DIM4];
+        int64_t incremenDim3Idx = incremenDim4Tail / fusedSliceNoEndAxis_[DIM3];
+        int64_t incremenDim3Tail = incremenDim4Tail % fusedSliceNoEndAxis_[DIM3];
+        int64_t incremenDim2Idx = incremenDim3Tail / fusedSliceNoEndAxis_[DIM2];
+        int64_t incremenDim2Tail = incremenDim3Tail % fusedSliceNoEndAxis_[DIM2];
+        int64_t incremenDim1Idx = incremenDim2Tail;
 
         uint64_t dstOffset = (begin_[DIM7] + incremenDim7Idx * strides_[DIM7]) * fusedOutputInnerShape_[DIM7] +
                              (begin_[DIM6] + incremenDim6Idx * strides_[DIM6]) * fusedOutputInnerShape_[DIM6] +

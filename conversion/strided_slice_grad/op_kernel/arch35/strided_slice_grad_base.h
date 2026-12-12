@@ -58,9 +58,9 @@ public:
     uint32_t inputDimNum_;
     uint32_t bytesForOneData_;
     int64_t normalCoreProcessNum_;
-    uint32_t tailCoreProcessNum_;
+    int64_t tailCoreProcessNum_;
 
-    uint32_t curCoreProcessNum_;
+    int64_t curCoreProcessNum_;
 
     // 高维->低维
     int64_t inputShape_[MAX_SUPPORT_DIM] = {1, 1, 1, 1, 1, 1, 1, 1};
