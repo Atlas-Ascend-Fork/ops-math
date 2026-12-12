@@ -11,7 +11,7 @@
 add_modules_sources(OPTYPE segsum ACLNNTYPE aclnn_exclude)
 
 add_tiling_modules()
-if("${ASCEND_COMPUTE_UNIT}" STREQUAL "ascend950" OR "${ASCEND_COMPUTE_UNIT}" STREQUAL "ascend350")
+if("${ASCEND_COMPUTE_UNIT}" STREQUAL "ascend950")
     set(SEGSUM_TILING_SRC ${CMAKE_CURRENT_SOURCE_DIR}/arch35/segsum_tiling_arch35.cpp)
 else()
     set(SEGSUM_TILING_SRC ${CMAKE_CURRENT_SOURCE_DIR}/arch22/segsum_tiling.cpp)

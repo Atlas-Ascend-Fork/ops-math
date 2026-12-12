@@ -116,12 +116,12 @@ static bool CheckShape(const aclTensor* gradOutput, const aclTensor* gradSelf, a
 
 static bool CheckFormat(const aclTensor* gradOutput, const aclTensor* gradSelf, aclTensor* gradInput)
 {
-    const bool isA5 = op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND950;
     Format gradOutputFormat = gradOutput->GetStorageFormat();
     Format gradSelfFormat = gradSelf->GetStorageFormat();
     Format gradInputFormat = gradInput->GetStorageFormat();
-    if (isA5 ? op::IsPrivateFormat(gradOutputFormat) : gradOutputFormat != op::Format::FORMAT_ND) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Unsupported storage format: %s.", op::ToString(gradOutputFormat).GetString());
+    if (gradOutputFormat != Format::FORMAT_ND) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected format of gradOutput is ND, but got gradOutput[%s].",
+                op::ToString(gradOutputFormat).GetString());
         return false;
     }
     if (gradSelfFormat != gradOutputFormat) {
