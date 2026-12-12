@@ -55,9 +55,9 @@ public:
     __aicore__ inline KernelMaskedSelectV3() {}
 
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR mask, GM_ADDR y, GM_ADDR shapeout, GM_ADDR workspace,
-                                uint32_t formerNum, uint32_t formerLength, uint32_t formertileNum,
+                                uint64_t formerNum, uint64_t formerLength, uint32_t formertileNum,
                                 uint32_t formertileLength, uint32_t formerlasttileLength, uint32_t tailNum,
-                                uint32_t tailLength, uint32_t tailtileNum, uint32_t tailtileLength,
+                                uint64_t tailLength, uint32_t tailtileNum, uint32_t tailtileLength,
                                 uint32_t taillasttileLength)
     {
         ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
@@ -142,10 +142,10 @@ public:
 
         yGlobal.SetGlobalBuffer((__gm__ T*)y + ind, this->outOffset);
         // 搬运至GM
-        int32_t loopCount = this->outOffset / this->tileLength;
-        int32_t tailLoopLength = this->outOffset % this->tileLength;
+        uint64_t loopCount = this->outOffset / this->tileLength;
+        uint64_t tailLoopLength = this->outOffset % this->tileLength;
         // GYW 先处理可以整分的。
-        for (int32_t i = 0; i < loopCount; ++i) {
+        for (uint64_t i = 0; i < loopCount; ++i) {
             CopyInMove(i, this->tileLength);
             CopyOutMove(i, this->tileLength);
         }
@@ -201,7 +201,7 @@ public:
     }
 
 private:
-    __aicore__ inline void CopyInMove(int32_t progress, int32_t length)
+    __aicore__ inline void CopyInMove(uint64_t progress, uint64_t length)
     {
         LocalTensor<T> xLocal = moveQue.AllocTensor<T>();
 
@@ -212,7 +212,7 @@ private:
         moveQue.EnQue(xLocal);
     }
 
-    __aicore__ inline void CopyOutMove(int32_t progress, int32_t length)
+    __aicore__ inline void CopyOutMove(uint64_t progress, uint64_t length)
     {
         LocalTensor<T> yLocal = moveQue.DeQue<T>();
 
@@ -227,7 +227,7 @@ private:
     {
         LocalTensor<T> xLocal = inQueueXTemp.AllocTensor<T>();
         LocalTensor<uint8_t> maskLocal = inQueueMaskTemp.AllocTensor<uint8_t>();
-        uint32_t ind = progress * this->tileLength;
+        uint64_t ind = static_cast<uint64_t>(progress) * this->tileLength;
         uint32_t length = this->tileLength;
         if (progress == this->tileNum - 1) {
             // 最后一个block，最后一个tile
@@ -392,13 +392,13 @@ private:
 
     // 输入
     uint32_t numBlocks;
-    uint32_t formerNum;
-    uint32_t formerLength;
+    uint64_t formerNum;
+    uint64_t formerLength;
     uint32_t formertileNum;
     uint32_t formertileLength;
     uint32_t formerlasttileLength;
     uint32_t tailNum;
-    uint32_t tailLength;
+    uint64_t tailLength;
     uint32_t tailtileNum;
     uint32_t tailtileLength;
     uint32_t taillasttileLength;

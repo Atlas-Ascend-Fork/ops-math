@@ -20,6 +20,7 @@
 #define TILING_KEY_ARA_GATHER 20002
 #define TILING_KEY_RA 20003
 #define TILING_KEY_GROUP_REDUCE 30001
+#define TILING_KEY_GROUP_REDUCE_INT64 30002
 
 #include "../arg_max_with_value/arch35/arg_max_with_value_ar.h"
 #include "../arg_max_with_value/arch35/arg_max_with_value_ara.h"
@@ -28,17 +29,18 @@
 #include "../arg_max_with_value/arch35/arg_max_with_value_ara_gather.h"
 #include "../arg_max_with_value/arch35/arg_max_with_value_ra.h"
 #include "../arg_max_with_value/arch35/arg_max_with_value_group_reduce.h"
+#include "../arg_max_with_value/arch35/arg_max_with_value_group_reduce_int64.h"
 #include "../arg_max_with_value/arch35/arg_max_with_value_ara_cut_a_and_next_a.h"
 
 using namespace ArgMaxWithValue;
 
 extern "C" __global__ __aicore__ void arg_min(GM_ADDR x, GM_ADDR dimension, GM_ADDR y, GM_ADDR workspace,
-    GM_ADDR tiling)
+                                              GM_ADDR tiling)
 {
     if (workspace == nullptr) {
         return;
     }
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0); 
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
     GET_TILING_DATA(tilingData, tiling);
     TPipe pipe;
     if constexpr (ORIG_DTYPE_X == DT_INT64) {
@@ -54,7 +56,7 @@ extern "C" __global__ __aicore__ void arg_min(GM_ADDR x, GM_ADDR dimension, GM_A
             ArgMaxWithValue::ArgMaxWithValueCopy<DTYPE_X, DTYPE_Y, false, true> op;
             op.Init(x, y, dimension, workspace, &tilingData, &pipe);
             op.Process();
-        } else if(TILING_KEY_IS(TILING_KEY_ARA_CUT_A_AND_NEXT_A)){
+        } else if (TILING_KEY_IS(TILING_KEY_ARA_CUT_A_AND_NEXT_A)) {
             ArgMaxWithValue::ArgMaxWithValueArACutAAndNextA<DTYPE_X, int64_t, DTYPE_Y, false, true> op;
             op.Init(x, y, dimension, workspace, &tilingData, &pipe);
             op.Process();
@@ -74,6 +76,10 @@ extern "C" __global__ __aicore__ void arg_min(GM_ADDR x, GM_ADDR dimension, GM_A
             ArgMaxWithValue::ArgMaxWithValueGroupReduce<DTYPE_X, int64_t, DTYPE_Y, false, true> op;
             op.Init(x, y, dimension, workspace, &tilingData, &pipe);
             op.Process();
+        } else if (TILING_KEY_IS(TILING_KEY_GROUP_REDUCE_INT64)) {
+            ArgMaxWithValue::ArgMaxWithValueGroupReduceInt64<DTYPE_X, int64_t, int64_t, false, true> op;
+            op.Init(x, y, dimension, workspace, &tilingData, &pipe);
+            op.Process();
         }
     } else {
         if (TILING_KEY_IS(TILING_KEY_AR)) {
@@ -88,7 +94,7 @@ extern "C" __global__ __aicore__ void arg_min(GM_ADDR x, GM_ADDR dimension, GM_A
             ArgMaxWithValue::ArgMaxWithValueCopy<DTYPE_X, DTYPE_Y, false, true> op;
             op.Init(x, y, dimension, workspace, &tilingData, &pipe);
             op.Process();
-        } else if(TILING_KEY_IS(TILING_KEY_ARA_CUT_A_AND_NEXT_A)){
+        } else if (TILING_KEY_IS(TILING_KEY_ARA_CUT_A_AND_NEXT_A)) {
             ArgMaxWithValue::ArgMaxWithValueArACutAAndNextA<DTYPE_X, int32_t, DTYPE_Y, false, true> op;
             op.Init(x, y, dimension, workspace, &tilingData, &pipe);
             op.Process();
@@ -106,6 +112,10 @@ extern "C" __global__ __aicore__ void arg_min(GM_ADDR x, GM_ADDR dimension, GM_A
             op.Process();
         } else if (TILING_KEY_IS(TILING_KEY_GROUP_REDUCE)) {
             ArgMaxWithValue::ArgMaxWithValueGroupReduce<DTYPE_X, int32_t, DTYPE_Y, false, true> op;
+            op.Init(x, y, dimension, workspace, &tilingData, &pipe);
+            op.Process();
+        } else if (TILING_KEY_IS(TILING_KEY_GROUP_REDUCE_INT64)) {
+            ArgMaxWithValue::ArgMaxWithValueGroupReduceInt64<DTYPE_X, int32_t, int64_t, false, true> op;
             op.Init(x, y, dimension, workspace, &tilingData, &pipe);
             op.Process();
         }

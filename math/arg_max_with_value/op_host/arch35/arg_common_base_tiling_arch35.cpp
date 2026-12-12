@@ -43,6 +43,7 @@ static const uint64_t CUTR_MIN_MOV = static_cast<uint64_t>(4 * 1024);
 static const uint64_t CUTR_MIN_SIZE = 4;
 static const float AR_BLOCK_NUM_FACTOR = 0.85f;
 static constexpr int BF16_BUFFER_MULTIPLIER = 2; // BF16数据类型因float32中间结果所需的缓冲区倍数
+static const uint64_t VEC_MARGIN_BYTES = 512;    // 和 kernel 侧 VEC_MARGIN_BYTES 一致
 
 ge::graphStatus ArgCommonBaseTiling::Init(const uint64_t& coreNum, const uint64_t& ubSize, const uint64_t& vRegSize)
 {
@@ -91,7 +92,8 @@ ge::graphStatus ArgCommonBaseTiling::RunArgMaxTiling(bool withValue)
     } else {
         tilingContext_->SetBlockDim(tilingData_.get_realCoreNum());
     }
-    if (tilingKey_ == static_cast<uint64_t>(ArgMaxWithValueTilingMode::GROUP_REDUCE)) {
+    if (tilingKey_ == static_cast<uint64_t>(ArgMaxWithValueTilingMode::GROUP_REDUCE) ||
+        tilingKey_ == static_cast<uint64_t>(ArgMaxWithValueTilingMode::GROUP_REDUCE_INT64)) {
         tilingContext_->SetScheduleMode(1);
     }
     tilingContext_->SetTilingKey(tilingData_.get_tilingKey());
@@ -336,6 +338,12 @@ void ArgCommonBaseTiling::SetShapeInfoHighPerf()
             tilingKey_ = static_cast<uint64_t>(ArgMaxWithValueTilingMode::ARA_CUT_A_AND_NEXT_A);
         }
     }
+
+    // R 超过 INT32_MAX 时 int32 下标放不下。indice 输出为 int64 且 A * nextA 不超过物理核数时，
+    // 每个核能在 UB 里一次装下所有行的局部结果，改为按核切 R（全核 SyncAll），下标全程用 int64 计算
+    if (tilingData_.get_rSize() > MAX_VALUE_INT32 && indiceDtype_ == ge::DT_INT64 && allASize <= originCoreNum_) {
+        tilingKey_ = static_cast<uint64_t>(ArgMaxWithValueTilingMode::GROUP_REDUCE_INT64);
+    }
 }
 
 ge::graphStatus ArgCommonBaseTiling::CalcSplitInfo()
@@ -386,6 +394,11 @@ ge::graphStatus ArgCommonBaseTiling::CalcSplitInfo()
             break;
         case static_cast<uint64_t>(ArgMaxWithValueTilingMode::GROUP_REDUCE):
             if (CalcSplitInfoForGroupReduce() != ge::GRAPH_SUCCESS) {
+                return ge::GRAPH_FAILED;
+            }
+            break;
+        case static_cast<uint64_t>(ArgMaxWithValueTilingMode::GROUP_REDUCE_INT64):
+            if (CalcSplitInfoForGroupReduceInt64() != ge::GRAPH_SUCCESS) {
                 return ge::GRAPH_FAILED;
             }
             break;
@@ -897,6 +910,71 @@ ge::graphStatus ArgCommonBaseTiling::CalcGroupReduceRaBranch(uint64_t aSize, uin
     uint64_t perCoreValueBytes = Ops::Base::CeilDiv(nextASize * eleLenInBytes_, ALIGN_128) * ALIGN_128;
     uint64_t perCoreIndiceBytes = Ops::Base::CeilDiv(nextASize * t2Size_, ALIGN_128) * ALIGN_128;
     uint64_t workSpaceSize = aSize * realCoreNum_ * (perCoreValueBytes + perCoreIndiceBytes);
+    workSpaceSize_ = Ops::Base::CeilDiv(workSpaceSize, VL_SIZE) * VL_SIZE;
+    return ge::GRAPH_SUCCESS;
+}
+
+// 仿照 GROUP_REDUCE 的 AR 分支：全核按 R 切分，每个核算出全部 A * nextA 行的局部结果后由 0 号核合并。
+// 区别是下标全程用 int64：UB 里要多留 int64 下标（累加 + 本块）和各核 int64 下标的合并区
+ge::graphStatus ArgCommonBaseTiling::CalcSplitInfoForGroupReduceInt64()
+{
+    OP_LOGD(tilingContext_->GetNodeName(), "Entering ArgCommonBaseTiling CalcSplitInfoForGroupReduceInt64.");
+    uint64_t aSize = tilingData_.get_aSize();
+    uint64_t rSize = tilingData_.get_rSize();
+    uint64_t nextASize = tilingData_.get_nextASize();
+    uint64_t allASize = aSize * nextASize;
+    uint64_t outAAlign = Ops::Base::CeilDiv(allASize, elementPerBlock_) * elementPerBlock_;
+    uint64_t int64PerBlk = BLOCK_SIZE / sizeof(int64_t);
+    uint64_t outAAlign64 = Ops::Base::CeilDiv(allASize, int64PerBlk) * int64PerBlk;
+    uint64_t vlCnt = vRegSize_ / eleLenInBytes_;
+    uint64_t valueBytes = eleLenInBytes_; // bf16 的中间值是 float
+    int isBfloatNum = 1;
+    if (ge::DT_BF16 == valueDtype_) {
+        valueBytes = sizeof(float);
+        isBfloatNum = BF16_BUFFER_MULTIPLIER; // xBuf32 和输入队列一样大
+    }
+
+    // 固定占用：值（累加 + 本块）、本块相对下标（T2）、int64 下标（累加 + 本块），
+    // 以及 kernel 各 buffer 留给向量整寄存器读写的余量
+    uint64_t need = outAAlign * DOUBLE_BUFFER_NUM * valueBytes + outAAlign * t2Size_ +
+                    outAAlign64 * DOUBLE_BUFFER_NUM * sizeof(int64_t) +
+                    VEC_MARGIN_BYTES * VALUE_TWO * VALUE_TWO * VALUE_TWO;
+    // 合并阶段把所有核的 int64 下标读进一块单独的缓冲
+    need += originCoreNum_ * outAAlign64 * sizeof(int64_t);
+    // 输入队列每个 buf：主循环放 aSize 行的一块 R；合并阶段复用它放所有核的值，取两者较大
+    uint64_t xElems = std::max(vlCnt * allASize, originCoreNum_ * outAAlign);
+    need += xElems * DOUBLE_BUFFER_NUM * eleLenInBytes_ * isBfloatNum;
+
+    // 固定占用后剩余 UB 不足 1/4，输入 shape 过大，直接报错
+    if (need + ubSize_ / VALUE_TWO / VALUE_TWO > ubSize_) {
+        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(tilingContext_->GetNodeName(), "x",
+                                              ("aSize=" + std::to_string(aSize) + ", nextASize=" +
+                                               std::to_string(nextASize) + ", rSize=" + std::to_string(rSize))
+                                                  .c_str(),
+                                              "The input shape is too large and the UB space is insufficient.");
+        return ge::GRAPH_FAILED;
+    }
+
+    // 全核 SyncAll，使用物理核数
+    realCoreNum_ = originCoreNum_;
+    blkFactor_ = rSize / realCoreNum_;
+    blkTailFactor_ = rSize % realCoreNum_;
+
+    uint64_t ubAvail = (ubSize_ - need) / DOUBLE_BUFFER_NUM / eleLenInBytes_ / isBfloatNum;
+    uint64_t cutRSize = ubAvail / allASize;
+    cutRSize = cutRSize <= vlCnt ? cutRSize : (cutRSize / vlCnt * vlCnt);
+    cutRSize = std::min(cutRSize, MAX_VALUE_UINT16);
+    if (ge::DT_FLOAT16 == valueDtype_ && nextASize > 1) {
+        // Gather 下标的位数取决于参与计算的类型：float16 为 16 位，一块的元素总数不能超过
+        // 65535（位宽更窄的类型上限更小）
+        cutRSize = std::min(cutRSize, MAX_VALUE_UINT16 / aSize / elementPerBlock_ * elementPerBlock_ / nextASize);
+    }
+    cutRSize_ = static_cast<uint16_t>(cutRSize);
+    cutASize_ = static_cast<uint16_t>(aSize);
+    cutNextASize_ = static_cast<uint16_t>(nextASize);
+
+    // workspace：先放所有核的值，再放所有核的 int64 下标，每个核各占一段
+    uint64_t workSpaceSize = realCoreNum_ * (outAAlign * valueBytes + outAAlign64 * sizeof(int64_t));
     workSpaceSize_ = Ops::Base::CeilDiv(workSpaceSize, VL_SIZE) * VL_SIZE;
     return ge::GRAPH_SUCCESS;
 }

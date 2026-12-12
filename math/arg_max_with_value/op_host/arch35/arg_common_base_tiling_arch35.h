@@ -69,6 +69,7 @@ private:
     ge::graphStatus CalcSplitInfoForRa();
     ge::graphStatus CalcSplitInfoForCopyOnly();
     ge::graphStatus CalcSplitInfoForGroupReduce();
+    ge::graphStatus CalcSplitInfoForGroupReduceInt64();
     ge::graphStatus CalcGroupReduceArBranch(uint64_t aSize, uint64_t nextASize, uint64_t outAAlign,
                                             uint64_t maxBlkPerCore, bool& fallbackToRa);
     ge::graphStatus CalcGroupReduceRaBranch(uint64_t aSize, uint64_t nextASize, uint64_t nextAAlign,
@@ -136,7 +137,8 @@ enum class ArgMaxWithValueTilingMode : uint64_t {
     AR_GATHER = 20001,            // AR_GATHER
     ARA_GATHER = 20002,           // ARA_GATHER
     RA_CUT_A = 20003,             // RA
-    GROUP_REDUCE = 30001          // Group Reduce
+    GROUP_REDUCE = 30001,         // Group Reduce
+    GROUP_REDUCE_INT64 = 30002    // R 超过 INT32_MAX：按核切 R，下标全程 int64
 };
 
 enum class ARAMode : uint64_t {
