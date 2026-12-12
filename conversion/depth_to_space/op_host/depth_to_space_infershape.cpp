@@ -12,6 +12,7 @@
  * \file depth_to_space_infershape.cpp
  * \brief
  */
+#include <limits>
 #include <string>
 #include "log/log.h"
 #include "register/op_impl_registry.h"
@@ -62,6 +63,14 @@ static ge::graphStatus InferShape4DepthToSpace(gert::InferShapeContext* context)
                 OP_LOGE(context->GetNodeName(), "block_size must be >= 2, but got %ld.", block_size),
                 return ge::GRAPH_FAILED);
 
+    // verify 并入：block_size * block_size 不得溢出（RED-3）
+    OP_CHECK_IF(block_size > std::numeric_limits<int64_t>::max() / block_size,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context->GetNodeName(), "block_size", std::to_string(block_size).c_str(),
+                    "The value of block_size is too large: block_size * block_size would overflow int64"),
+                return ge::GRAPH_FAILED);
+    const int64_t block_area = block_size * block_size;
+
     // verify 并入：mode 仅支持 DCR / CRD
     auto mode = attrs->GetAttrPointer<char>(ATTR_INDEX_MODE);
     OP_CHECK_IF(
@@ -78,7 +87,6 @@ static ge::graphStatus InferShape4DepthToSpace(gert::InferShapeContext* context)
                 return ge::GRAPH_FAILED);
 
     const bool is_nchw = (std::string(data_format) == "NCHW");
-    const int64_t block_area = block_size * block_size;
 
     // verify 并入：C 维可被 block_size * block_size 整除（仅 NCHW/NHWC 校验，-1 维跳过）
     if (std::string(data_format) != "NC1HWC0") {
@@ -96,12 +104,32 @@ static ge::graphStatus InferShape4DepthToSpace(gert::InferShapeContext* context)
     if (is_nchw) {
         // NCHW: out = (N, C / b^2, H * b, W * b)
         y_shape->SetDim(DIM_IDX_1, x_shape->GetDim(DIM_IDX_1) == -1 ? -1 : x_shape->GetDim(DIM_IDX_1) / block_area);
-        y_shape->SetDim(DIM_IDX_2, x_shape->GetDim(DIM_IDX_2) == -1 ? -1 : x_shape->GetDim(DIM_IDX_2) * block_size);
-        y_shape->SetDim(DIM_IDX_3, x_shape->GetDim(DIM_IDX_3) == -1 ? -1 : x_shape->GetDim(DIM_IDX_3) * block_size);
+        const int64_t h_dim = x_shape->GetDim(DIM_IDX_2);
+        const int64_t w_dim = x_shape->GetDim(DIM_IDX_3);
+        OP_CHECK_IF(h_dim != -1 && h_dim > std::numeric_limits<int64_t>::max() / block_size,
+                    OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(h_dim).c_str(),
+                                                             "The H dim multiplied by block_size would overflow int64"),
+                    return ge::GRAPH_FAILED);
+        OP_CHECK_IF(w_dim != -1 && w_dim > std::numeric_limits<int64_t>::max() / block_size,
+                    OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(w_dim).c_str(),
+                                                             "The W dim multiplied by block_size would overflow int64"),
+                    return ge::GRAPH_FAILED);
+        y_shape->SetDim(DIM_IDX_2, h_dim == -1 ? -1 : h_dim * block_size);
+        y_shape->SetDim(DIM_IDX_3, w_dim == -1 ? -1 : w_dim * block_size);
     } else {
         // NHWC 及其他: out = (N, H * b, W * b, C / b^2)
-        y_shape->SetDim(DIM_IDX_1, x_shape->GetDim(DIM_IDX_1) == -1 ? -1 : x_shape->GetDim(DIM_IDX_1) * block_size);
-        y_shape->SetDim(DIM_IDX_2, x_shape->GetDim(DIM_IDX_2) == -1 ? -1 : x_shape->GetDim(DIM_IDX_2) * block_size);
+        const int64_t h_dim = x_shape->GetDim(DIM_IDX_1);
+        const int64_t w_dim = x_shape->GetDim(DIM_IDX_2);
+        OP_CHECK_IF(h_dim != -1 && h_dim > std::numeric_limits<int64_t>::max() / block_size,
+                    OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(h_dim).c_str(),
+                                                             "The H dim multiplied by block_size would overflow int64"),
+                    return ge::GRAPH_FAILED);
+        OP_CHECK_IF(w_dim != -1 && w_dim > std::numeric_limits<int64_t>::max() / block_size,
+                    OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(w_dim).c_str(),
+                                                             "The W dim multiplied by block_size would overflow int64"),
+                    return ge::GRAPH_FAILED);
+        y_shape->SetDim(DIM_IDX_1, h_dim == -1 ? -1 : h_dim * block_size);
+        y_shape->SetDim(DIM_IDX_2, w_dim == -1 ? -1 : w_dim * block_size);
         y_shape->SetDim(DIM_IDX_3, x_shape->GetDim(DIM_IDX_3) == -1 ? -1 : x_shape->GetDim(DIM_IDX_3) / block_area);
     }
     return ge::GRAPH_SUCCESS;

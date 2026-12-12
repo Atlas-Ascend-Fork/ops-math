@@ -32,6 +32,7 @@ struct ParamInfo {
     gert::Shape xShape;
     ge::DataType xDtype;
     int64_t blockSize;
+    int64_t blockArea;
     const char* modePtr;
     const char* dataFormatPtr;
 };

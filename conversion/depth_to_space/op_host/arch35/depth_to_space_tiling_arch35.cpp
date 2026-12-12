@@ -13,6 +13,7 @@
  * \brief tiling for DepthToSpace
  */
 #include "depth_to_space_tiling_arch35.h"
+#include <limits>
 
 namespace optiling {
 
@@ -130,9 +131,16 @@ ge::graphStatus DepthToSpaceTiling::CheckAttrValues(ge::Format xFormat)
                     "The value of block_size must be a positive integer greater than or equal to 2"),
                 return ge::GRAPH_FAILED);
 
+    OP_CHECK_IF(paramInfo_.blockSize > std::numeric_limits<int64_t>::max() / paramInfo_.blockSize,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    tilingContext_->GetNodeName(), "block_size", std::to_string(paramInfo_.blockSize).c_str(),
+                    "The value of block_size is too large: block_size * block_size would overflow int64"),
+                return ge::GRAPH_FAILED);
+    paramInfo_.blockArea = paramInfo_.blockSize * paramInfo_.blockSize;
+
     auto depth = paramInfo_.xShape.GetDim(xFormat == ge::FORMAT_NCHW ? 1 : 3);
     OP_CHECK_IF(
-        (depth % (paramInfo_.blockSize * paramInfo_.blockSize) != 0),
+        (depth % paramInfo_.blockArea != 0),
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
             tilingContext_->GetNodeName(), "block_size", std::to_string(paramInfo_.blockSize).c_str(),
             ("The value of block_size must be a divisor such that depth is divisible by the square of block_size, "
@@ -164,7 +172,7 @@ void DepthToSpaceTiling::SetInShapeNhwcDcr(ShapeInfo& shapeInfo)
     shapeInfo.inShape[DIM_TWO] = paramInfo_.xShape[DIM_TWO];
     shapeInfo.inShape[DIM_THREE] = paramInfo_.blockSize;
     shapeInfo.inShape[DIM_FOUR] = paramInfo_.blockSize;
-    shapeInfo.inShape[DIM_FIVE] = paramInfo_.xShape[DIM_THREE] / (paramInfo_.blockSize * paramInfo_.blockSize);
+    shapeInfo.inShape[DIM_FIVE] = paramInfo_.xShape[DIM_THREE] / paramInfo_.blockArea;
     SetPermAndOutShape(shapeInfo, nhwcDcrPerm_);
 }
 
@@ -173,7 +181,7 @@ void DepthToSpaceTiling::SetInShapeNchwDcr(ShapeInfo& shapeInfo)
     shapeInfo.inShape[DIM_ZERO] = paramInfo_.xShape[DIM_ZERO];
     shapeInfo.inShape[DIM_ONE] = paramInfo_.blockSize;
     shapeInfo.inShape[DIM_TWO] = paramInfo_.blockSize;
-    shapeInfo.inShape[DIM_THREE] = paramInfo_.xShape[DIM_ONE] / (paramInfo_.blockSize * paramInfo_.blockSize);
+    shapeInfo.inShape[DIM_THREE] = paramInfo_.xShape[DIM_ONE] / paramInfo_.blockArea;
     shapeInfo.inShape[DIM_FOUR] = paramInfo_.xShape[DIM_TWO];
     shapeInfo.inShape[DIM_FIVE] = paramInfo_.xShape[DIM_THREE];
     SetPermAndOutShape(shapeInfo, nchwDcrPerm_);
@@ -184,7 +192,7 @@ void DepthToSpaceTiling::SetInShapeNhwcCrd(ShapeInfo& shapeInfo)
     shapeInfo.inShape[DIM_ZERO] = paramInfo_.xShape[DIM_ZERO];
     shapeInfo.inShape[DIM_ONE] = paramInfo_.xShape[DIM_ONE];
     shapeInfo.inShape[DIM_TWO] = paramInfo_.xShape[DIM_TWO];
-    shapeInfo.inShape[DIM_THREE] = paramInfo_.xShape[DIM_THREE] / (paramInfo_.blockSize * paramInfo_.blockSize);
+    shapeInfo.inShape[DIM_THREE] = paramInfo_.xShape[DIM_THREE] / paramInfo_.blockArea;
     shapeInfo.inShape[DIM_FOUR] = paramInfo_.blockSize;
     shapeInfo.inShape[DIM_FIVE] = paramInfo_.blockSize;
     SetPermAndOutShape(shapeInfo, crdPerm_);
@@ -193,7 +201,7 @@ void DepthToSpaceTiling::SetInShapeNhwcCrd(ShapeInfo& shapeInfo)
 void DepthToSpaceTiling::SetInShapeNchwCrd(ShapeInfo& shapeInfo)
 {
     shapeInfo.inShape[DIM_ZERO] = paramInfo_.xShape[DIM_ZERO];
-    shapeInfo.inShape[DIM_ONE] = paramInfo_.xShape[DIM_ONE] / (paramInfo_.blockSize * paramInfo_.blockSize);
+    shapeInfo.inShape[DIM_ONE] = paramInfo_.xShape[DIM_ONE] / paramInfo_.blockArea;
     shapeInfo.inShape[DIM_TWO] = paramInfo_.blockSize;
     shapeInfo.inShape[DIM_THREE] = paramInfo_.blockSize;
     shapeInfo.inShape[DIM_FOUR] = paramInfo_.xShape[DIM_TWO];
