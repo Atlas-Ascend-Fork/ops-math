@@ -47,26 +47,20 @@ static ge::graphStatus InferShapeForFlatten(gert::InferShapeContext* context)
     const gert::Shape* xShape = context->GetInputShape(FLATTEN_IDX_IN_X);
     OP_CHECK_IF(
         xShape == nullptr,
-        REPORT_PREDEFINED_ERR_MSG(
-            "EZ1014", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{context->GetNodeName(), "Input shape x is unavailable; check InferShape "
-                                                              "context construction and operator registration."})),
+        OP_LOGE(context->GetNodeName(),
+                "Input shape x is unavailable; check InferShape context construction and operator registration."),
         return ge::GRAPH_FAILED);
     gert::Shape* yShape = context->GetOutputShape(FLATTEN_IDX_OUT_Y);
     OP_CHECK_IF(
         yShape == nullptr,
-        REPORT_PREDEFINED_ERR_MSG(
-            "EZ1014", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{context->GetNodeName(), "Output shape y is unavailable; check InferShape "
-                                                              "context construction and operator registration."})),
+        OP_LOGE(context->GetNodeName(),
+                "Output shape y is unavailable; check InferShape context construction and operator registration."),
         return ge::GRAPH_FAILED);
     const auto attrs = context->GetAttrs();
     OP_CHECK_IF(
         attrs == nullptr,
-        REPORT_PREDEFINED_ERR_MSG(
-            "EZ1014", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{context->GetNodeName(), "Runtime attrs is unavailable; check InferShape "
-                                                              "context construction and operator registration."})),
+        OP_LOGE(context->GetNodeName(),
+                "Runtime attrs is unavailable; check InferShape context construction and operator registration."),
         return ge::GRAPH_FAILED);
     const int64_t* attrAxis = attrs->GetAttrPointer<int64_t>(FLATTEN_IDX_ATTR_AXIS);
     OP_CHECK_IF(attrAxis == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "axis"),

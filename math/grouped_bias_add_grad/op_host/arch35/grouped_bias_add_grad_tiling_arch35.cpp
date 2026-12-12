@@ -27,10 +27,8 @@ static ge::graphStatus TilingGetCompileInfo(gert::TilingContext* context,
 
     auto platformInfo = context->GetPlatformInfo();
     OP_CHECK_IF(platformInfo == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(), "platformInfo is unavailable; check platform "
-                                                                      "metadata configuration."})),
+                OP_LOGE(context->GetNodeName(), "platformInfo is unavailable; actual=nullptr, expected valid "
+                                                "platform metadata; check platform metadata configuration."),
                 return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
 
@@ -98,18 +96,13 @@ ge::graphStatus TilingPrepare4GroupedBiasAddGradArch35(gert::TilingParseContext*
     OP_LOGI(context->GetNodeName(), "Start tiling prepare for GroupedBiasAddGrad Arch35.");
     auto compileInfo = context->GetCompiledInfo<GroupedBiasAddGradCompileInfoArch35>();
     OP_CHECK_IF(compileInfo == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(), "compileInfo is unavailable; check TilingParse "
-                                                                      "registration."})),
+                OP_LOGE(context->GetNodeName(), "compileInfo is unavailable; check TilingParse registration."),
                 return ge::GRAPH_FAILED);
 
     auto platformInfo = context->GetPlatformInfo();
     OP_CHECK_IF(platformInfo == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(), "platformInfo is unavailable; check platform "
-                                                                      "metadata configuration."})),
+                OP_LOGE(context->GetNodeName(), "platformInfo is unavailable; actual=nullptr, expected valid "
+                                                "platform metadata; check platform metadata configuration."),
                 return ge::GRAPH_FAILED);
 
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);

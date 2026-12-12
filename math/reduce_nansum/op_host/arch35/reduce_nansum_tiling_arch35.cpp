@@ -41,6 +41,17 @@ static ge::graphStatus DoTiling(gert::TilingContext* context, ReduceOpInputParam
             ReduceOpTmpl::VectorToString(opInput.dimStrides).c_str(),
             ReduceOpTmpl::VectorToString(opInput.axes).c_str());
 
+    // Validate dtype explicitly: only float/BF16/FP16 are supported. Otherwise an unsupported
+    // dtype would fall through the size-based dispatch and be misreported as a tiling failure.
+    if (opInput.inputDtype != ge::DT_FLOAT && opInput.inputDtype != ge::DT_FLOAT16 &&
+        opInput.inputDtype != ge::DT_BF16) {
+        std::string reasonMsg = "ReduceOp Tiling failed; dtype=" + Ops::Base::ToString(opInput.inputDtype) +
+                                ", must be one of (bfloat16/float16/float32).";
+        REPORT_PREDEFINED_ERR_MSG("EZ1008", (std::vector<const char*>{"opName", "reason"}),
+                                  (std::vector<const char*>{context->GetNodeName(), reasonMsg.c_str()}));
+        return ge::GRAPH_FAILED;
+    }
+
     ge::graphStatus status = ge::GRAPH_FAILED;
 
     if (ge::GetSizeByDataType(opInput.inputDtype) == SIZE4) {
@@ -48,12 +59,13 @@ static ge::graphStatus DoTiling(gert::TilingContext* context, ReduceOpInputParam
     } else if (ge::GetSizeByDataType(opInput.inputDtype) == SIZE2) {
         status = Tiling4ReduceOp<ReduceNansum::ReduceNansumDag<half, float>::OpDag>(context, opInput, key);
     }
-    OP_CHECK_IF((status == ge::GRAPH_FAILED),
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(), "ReduceOp Tiling failed; dtype should be one of "
-                                                                      "(bfloat16/float16/float)."})),
-                return ge::GRAPH_FAILED);
+    if (status == ge::GRAPH_FAILED) {
+        // dtype is supported here; the failure comes from shape/axes constraints or internal tiling logic.
+        std::string reasonMsg = "ReduceOp Tiling failed; check input shape and axes constraints.";
+        REPORT_PREDEFINED_ERR_MSG("EZ1008", (std::vector<const char*>{"opName", "reason"}),
+                                  (std::vector<const char*>{context->GetNodeName(), reasonMsg.c_str()}));
+        return ge::GRAPH_FAILED;
+    }
     return status;
 }
 
