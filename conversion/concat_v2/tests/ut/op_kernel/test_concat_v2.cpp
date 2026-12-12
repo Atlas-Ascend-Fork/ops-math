@@ -22,6 +22,7 @@
 constexpr int64_t UT_TENSOR_PAIR_WORDS = 64;
 constexpr int64_t UT_MERGED_INFO_WORDS = UT_TENSOR_PAIR_WORDS + 72 * 2;
 struct ConcatTilingDataNoArrArrays {
+    int64_t preLoadDim1[2];
     uint64_t mergedInfo[UT_TENSOR_PAIR_WORDS];
 };
 
@@ -43,7 +44,6 @@ struct ConcatTilingDataNoArray {
     int64_t uoDim1;
     int64_t catDim1;
     int64_t sameShapeTensorDim1;
-    int64_t preLoadDim1[2];
     ConcatTilingDataNoArrArrays arrays;
 };
 
@@ -166,7 +166,7 @@ TEST_F(ConcatV2Test, test_pure_copy_split_dim1_float32)
     tilingData->sameShapeTensorDim1 = DIM1_PER_TENSOR;
     tilingData->isFP4Type = 0;
     for (int i = 0; i < 2; i++) {
-        tilingData->preLoadDim1[i] = DIM1_PER_TENSOR;
+        tilingData->arrays.preLoadDim1[i] = DIM1_PER_TENSOR;
     }
     for (int i = 0; i < 32; i++) {
         tilingData->arrays.mergedInfo[2 * i] = 0;
