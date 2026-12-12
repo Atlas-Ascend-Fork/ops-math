@@ -16,6 +16,8 @@
  */
 
 #include <iostream>
+#include <string>
+#include <vector>
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
@@ -172,4 +174,231 @@ TEST_F(SparseReshapeTiling, sparse_reshape_rank_change)
     string expectTilingData = "10 8589934595 0 12 4 1 0 0 0 0 0 4 1 0 0 0 0 0 0 6 4 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+// ----------------------------------------------------------------------------
+// int32 range cases
+// ----------------------------------------------------------------------------
+
+TEST(SparseReshapeInt32Tiling, RejectUnrepresentableInferredDimension)
+{
+    struct SparseReshapeCompileInfo {
+    } compileInfo;
+    int32_t shape[] = {65536, 65536};
+    int32_t newShape[] = {-1};
+    gert::TilingContextPara para(
+        "SparseReshape",
+        {
+            gert::TilingContextPara::TensorDescription({{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, shape),
+            gert::TilingContextPara::TensorDescription({{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, newShape),
+        },
+        {
+            gert::TilingContextPara::TensorDescription({{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND),
+        },
+        {}, &compileInfo, 64, 262144, 4096);
+    ExecuteTestCase(para, ge::GRAPH_FAILED);
+}
+
+TEST(SparseReshapeInt32Tiling, LargestRepresentableDimension)
+{
+    struct SparseReshapeCompileInfo {
+    } compileInfo;
+    int32_t shape[] = {2147483647};
+    int32_t newShape[] = {-1};
+    gert::TilingContextPara para(
+        "SparseReshape",
+        {
+            gert::TilingContextPara::TensorDescription({{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, shape),
+            gert::TilingContextPara::TensorDescription({{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, newShape),
+        },
+        {
+            gert::TilingContextPara::TensorDescription({{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND),
+        },
+        {}, &compileInfo, 64, 262144, 4096);
+    const std::string expected = "1 4294967297 1 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 2147483647 0 0 0 0 0 0 0 ";
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, 0, expected, {16777216});
+}
+
+TEST(SparseReshapeInt32Tiling, RejectInferredDimensionInInt32OutputDtype)
+{
+    struct SparseReshapeCompileInfo {
+    } compileInfo;
+    int32_t shape[] = {65536, 65536};
+    int64_t newShape[] = {-1};
+    gert::TilingContextPara para(
+        "SparseReshape",
+        {
+            gert::TilingContextPara::TensorDescription({{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, shape),
+            gert::TilingContextPara::TensorDescription({{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, newShape),
+        },
+        {
+            gert::TilingContextPara::TensorDescription({{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND),
+        },
+        {}, &compileInfo, 64, 262144, 4096);
+    ExecuteTestCase(para, ge::GRAPH_FAILED);
+}
+
+TEST(SparseReshapeInt32Tiling, AcceptInferredDimensionInInt64OutputDtype)
+{
+    struct SparseReshapeCompileInfo {
+    } compileInfo;
+    int64_t shape[] = {2147483648LL};
+    int32_t newShape[] = {-1};
+    gert::TilingContextPara para(
+        "SparseReshape",
+        {
+            gert::TilingContextPara::TensorDescription({{1, 1}, {1, 1}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, shape),
+            gert::TilingContextPara::TensorDescription({{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, newShape),
+        },
+        {
+            gert::TilingContextPara::TensorDescription({{1, 1}, {1, 1}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND),
+        },
+        {}, &compileInfo, 64, 262144, 4096);
+    const std::string expected = "1 4294967297 1 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 2147483648 0 0 0 0 0 0 0 ";
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, 0, expected, {16777216});
+}
+
+// ----------------------------------------------------------------------------
+// overflow cases
+// ----------------------------------------------------------------------------
+
+TEST(SparseReshapeOverflowTiling, RejectOverflowedInputProduct)
+{
+    struct SparseReshapeCompileInfo {
+    } compileInfo;
+    int64_t shape[] = {4294967296LL, 4294967296LL};
+    int64_t newShape[] = {-1, 2};
+    gert::TilingContextPara para(
+        "SparseReshape",
+        {
+            gert::TilingContextPara::TensorDescription({{1, 2}, {1, 2}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, shape),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, newShape),
+        },
+        {
+            gert::TilingContextPara::TensorDescription({{1, 2}, {1, 2}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND),
+        },
+        {}, &compileInfo, 64, 262144, 4096);
+    ExecuteTestCase(para, ge::GRAPH_FAILED);
+}
+
+TEST(SparseReshapeOverflowTiling, RejectOverflowedOutputProduct)
+{
+    struct SparseReshapeCompileInfo {
+    } compileInfo;
+    int64_t shape[] = {2, 3};
+    int64_t newShape[] = {4294967296LL, 4294967296LL};
+    gert::TilingContextPara para(
+        "SparseReshape",
+        {
+            gert::TilingContextPara::TensorDescription({{1, 2}, {1, 2}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, shape),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, newShape),
+        },
+        {
+            gert::TilingContextPara::TensorDescription({{1, 2}, {1, 2}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND),
+        },
+        {}, &compileInfo, 64, 262144, 4096);
+    ExecuteTestCase(para, ge::GRAPH_FAILED);
+}
+
+// ----------------------------------------------------------------------------
+// zero-dimension cases
+// ----------------------------------------------------------------------------
+
+TEST(SparseReshapeZeroTiling, ExplicitZeroDimension)
+{
+    struct SparseReshapeCompileInfo {
+    } compileInfo;
+    int64_t shape[] = {0, 3};
+    int64_t newShape[] = {3, 0};
+    gert::TilingContextPara para(
+        "SparseReshape",
+        {
+            gert::TilingContextPara::TensorDescription({{0, 2}, {0, 2}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, shape),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, newShape),
+        },
+        {
+            gert::TilingContextPara::TensorDescription({{0, 2}, {0, 2}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND),
+        },
+        {}, &compileInfo, 64, 262144, 4096);
+    // 空张量（shape 含 0 维）时 ComputeStrides 提前返回，inputStrides/outputStrides 全 0
+    const std::string expected = "0 8589934594 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 ";
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, 0, expected, {16777216});
+}
+
+TEST(SparseReshapeZeroTiling, AmbiguousInferenceRemainsInvalid)
+{
+    struct SparseReshapeCompileInfo {
+    } compileInfo;
+    int64_t shape[] = {0, 3};
+    int64_t newShape[] = {0, -1};
+    gert::TilingContextPara para(
+        "SparseReshape",
+        {
+            gert::TilingContextPara::TensorDescription({{0, 2}, {0, 2}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, shape),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, newShape),
+        },
+        {
+            gert::TilingContextPara::TensorDescription({{0, 2}, {0, 2}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND),
+        },
+        {}, &compileInfo, 64, 262144, 4096);
+    ExecuteTestCase(para, ge::GRAPH_FAILED);
+}
+
+TEST(SparseReshapeZeroTiling, NonemptyIndicesCannotUseEmptyShape)
+{
+    struct SparseReshapeCompileInfo {
+    } compileInfo;
+    int64_t shape[] = {0, 3};
+    int64_t newShape[] = {3, 0};
+    gert::TilingContextPara para(
+        "SparseReshape",
+        {
+            gert::TilingContextPara::TensorDescription({{1, 2}, {1, 2}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, shape),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, newShape),
+        },
+        {
+            gert::TilingContextPara::TensorDescription({{1, 2}, {1, 2}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND),
+        },
+        {}, &compileInfo, 64, 262144, 4096);
+    ExecuteTestCase(para, ge::GRAPH_FAILED);
+}
+
+// 空张量（含 0 维 + 超大维度）时 stride 累乘会溢出，但 stride 不会被使用，应跳过溢出校验并成功
+TEST(SparseReshapeZeroTiling, EmptyTensorSkipsStrideOverflow)
+{
+    struct SparseReshapeCompileInfo {
+    } compileInfo;
+    int64_t shape[] = {0, 4294967296LL, 4294967296LL};
+    int64_t newShape[] = {0, 4294967296LL, 4294967296LL};
+    gert::TilingContextPara para(
+        "SparseReshape",
+        {
+            gert::TilingContextPara::TensorDescription({{0, 3}, {0, 3}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{3}, {3}}, ge::DT_INT64, ge::FORMAT_ND, true, shape),
+            gert::TilingContextPara::TensorDescription({{3}, {3}}, ge::DT_INT64, ge::FORMAT_ND, true, newShape),
+        },
+        {
+            gert::TilingContextPara::TensorDescription({{0, 3}, {0, 3}}, ge::DT_INT64, ge::FORMAT_ND),
+            gert::TilingContextPara::TensorDescription({{3}, {3}}, ge::DT_INT64, ge::FORMAT_ND),
+        },
+        {}, &compileInfo, 64, 262144, 4096);
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{16777216});
 }

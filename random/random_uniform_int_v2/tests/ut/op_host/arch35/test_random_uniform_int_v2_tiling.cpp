@@ -214,3 +214,30 @@ TEST_F(RandomUniformIntV2Tiling, output_dtype_preserves_root_error)
                             {"incorrect_dtypes", "DT_INT64, DT_INT32"},
                             {"reason", "out dtype must be the same as min dtype"}});
 }
+
+// 绕过 InferShape 直调 tiling：shape 常量含负维(-1) 应被 tiling 侧拒绝（与 InferShape 契约一致）
+TEST_F(RandomUniformIntV2Tiling, negative_shape_dim_rejected)
+{
+    optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
+    gert::StorageShape shapeShape = {{2}, {2}};
+    gert::StorageShape scalarShape = {{1}, {1}};
+    gert::StorageShape outputShape = {{32, 512}, {32, 512}};
+    std::vector<int32_t> shapeValue = {32, -1};
+    std::vector<int32_t> minValue = {2};
+    std::vector<int32_t> maxValue = {5};
+    std::vector<int64_t> offsetValue = {0};
+    auto seed = Ops::Math::AnyValue::CreateFrom<int64_t>(10);
+    auto seed2 = Ops::Math::AnyValue::CreateFrom<int64_t>(5);
+    gert::TilingContextPara para(
+        "RandomUniformIntV2",
+        {{shapeShape, ge::DT_INT32, ge::FORMAT_ND, true, shapeValue.data()},
+         {scalarShape, ge::DT_INT32, ge::FORMAT_ND, true, minValue.data()},
+         {scalarShape, ge::DT_INT32, ge::FORMAT_ND, true, maxValue.data()},
+         {scalarShape, ge::DT_INT64, ge::FORMAT_ND, true, offsetValue.data()}},
+        {{outputShape, ge::DT_INT32, ge::FORMAT_ND}, {scalarShape, ge::DT_INT64, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("seed", seed), gert::TilingContextPara::OpAttr("seed2", seed2)}, &compileInfo);
+    ASSERT_EQ(error_message::ErrMgrInit(error_message::ErrorMessageMode::INTERNAL_MODE), 0);
+    (void)error_message::GetErrMgrRawErrorMessages();
+    TilingInfo info;
+    EXPECT_FALSE(ExecuteTiling(para, info));
+}

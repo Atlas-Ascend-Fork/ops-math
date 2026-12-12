@@ -192,6 +192,12 @@ ge::graphStatus RandomUniformIntV2Tiling::GetInputInfo()
 
     uint32_t shapeRank = constShape.GetDimNum();
     for (uint32_t idx = 0; idx < shapeRank; idx++) {
+        if (constShape.GetDim(idx) < 0) {
+            OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                opName_, "input shape", std::to_string(static_cast<int64_t>(constShape.GetDim(idx))).c_str(),
+                "shape dimension must be non-negative");
+            return ge::GRAPH_FAILED;
+        }
         shapeSize_ *= static_cast<int64_t>(constShape.GetDim(idx));
     }
     if (shapeSize_ == 0) {
