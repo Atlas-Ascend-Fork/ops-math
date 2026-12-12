@@ -186,7 +186,7 @@ aclnnStatus aclnnReflectionPad3d(
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="7">161002</td>
-      <td>The data type or data format of self, padding, or out is out of the supported range.</td>
+      <td>The data type or data format of self, padding, or out is unsupported.</td>
     </tr>
     <tr>
       <td>The input shape of self, padding, or out is out of the supported range.</td>
@@ -205,6 +205,11 @@ aclnnStatus aclnnReflectionPad3d(
     </tr>
     <tr>
       <td>The shape of out does not match the actual output shape.</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_NULLPTR</td>
+      <td>561103</td>
+      <td>The internal executor or intermediate tensor is a null pointer.</td>
     </tr>
   </tbody>
   </table>

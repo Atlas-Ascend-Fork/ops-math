@@ -119,7 +119,7 @@
       <th>使用说明</th>
       <th>数据类型</th>
       <th>数据格式</th>
-      <th>维度（shape）</th>
+      <th>维度(shape)</th>
       <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
@@ -127,7 +127,7 @@
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待填充的原输入数据</td>
-      <td>-</td>
+      <td>支持空Tensor（FP8、FP4数据类型除外）。</td>
       <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0、FLOAT4_E2M1、FLOAT4_E1M2。</td>
       <td>ND</td>
       <td>0-8</td>
@@ -157,7 +157,7 @@
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出tensor</td>
-      <td>填充后的输出结果</td>
+      <td>填充后的输出结果。支持空Tensor。</td>
       <td>与self一致</td>
       <td>ND</td>
       <td>维度和self保持一致</td>

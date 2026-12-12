@@ -27,7 +27,7 @@
 
 Divide the (N, C, *) tensor into groups along the channel dimension (fixed as dimension 1, subscript starts from 0, length C), then rearrange the channels in each channel group, and finally merge all channels for output while keeping the output tensor shape consistent with the input tensor.
 
-## Prototype
+## Function Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnChannelShuffleGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnChannelShuffle" API to execute the computation.
 
@@ -155,7 +155,7 @@ aclnnStatus aclnnChannelShuffle(
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type of the parameter out is inconsistent with self.</td>
+      <td>The data type of the parameter out is unsupported or inconsistent with self.</td>
     </tr>
     <tr>
       <td>The shapes of the parameters self and out are inconsistent.</td>
@@ -216,7 +216,7 @@ aclnnStatus aclnnChannelShuffle(
 - Deterministic computation:
   - aclnnChannelShuffle defaults to a deterministic implementation.
 
-## Examples
+## Example
 
 The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 

@@ -76,7 +76,7 @@ aclnnStatus aclnnChannelShuffle(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor。</td>
-      <td>数据维度大于2且不支持7维以上。</td>
+      <td>数据维度大于2且不支持7维以上。支持空Tensor。</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>3-7</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnChannelShuffle(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor。</td>
-      <td>数据维度大于2且不支持7维以上。</td>
+      <td>数据维度大于2且不支持7维以上。支持空Tensor。</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>3-7</td>

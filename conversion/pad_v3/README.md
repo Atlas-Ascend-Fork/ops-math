@@ -99,7 +99,7 @@
 - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：数据类型不支持HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0、FLOAT4_E2M1、FLOAT4_E1M2。
 
 - paddings
-    paddings的第0维表示对输入x第0维的扩充配置，以此类推。每一行表示对应维度上的填充数量（左/右、前/后、上/下等）。对于每一行[a, b]，a表示在该维度的开头填充的元素数，b表示在该维度的末尾填充的元素数(在paddings_contiguous为true的情况下)。
+    paddings的第0维表示对输入x第0维的扩充配置，以此类推。每一行表示对应维度上的填充数量（左/右、前/后、上/下等）。对于每一行[a, b]，a表示在该维度的开头填充的元素数，b表示在该维度的末尾填充的元素数（在paddings_contiguous为true的情况下）。
 
 - mode
     constant模式下，填充常量值，常量值在输入constant_values中表示，当constant_values为空时表示填充0。
@@ -138,3 +138,4 @@ CONSTANT模式下，如果x的数据类型为HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M
 | aclnn调用 | [test_aclnn_replication_pad_1d](./examples/test_aclnn_replication_pad_1d.cpp) | 通过[aclnnReplicationPad1d](./docs/aclnnReplicationPad1d.md)的接口方式调用edge模式下的pad_v3算子，填充输入tensor的最后一维|
 | aclnn调用 | [test_aclnn_replication_pad_2d](./examples/test_aclnn_replication_pad_2d.cpp) | 通过[aclnnReplicationPad2d](./docs/aclnnReplicationPad2d.md)的接口方式调用edge模式下的pad_v3算子，填充输入tensor的最后两维|
 | aclnn调用 | [test_aclnn_replication_pad_3d](./examples/test_aclnn_replication_pad_3d.cpp) | 通过[aclnnReplicationPad3d](./docs/aclnnReplicationPad3d.md)的接口方式调用edge模式下的pad_v3算子，填充输入tensor的最后三维|
+| 图模式调用 | [test_geir_pad_v3](./examples/test_geir_pad_v3.cpp) | 通过[算子IR](./op_graph/pad_v3_proto.h)构图方式调用pad_v3算子。 |

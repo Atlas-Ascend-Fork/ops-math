@@ -21,8 +21,8 @@
 
 | 参数名 | 输入/输出/属性 | 描述                                                         | 数据类型 | 数据格式 |
 | :----- | :------------- | :----------------------------------------------------------- | :------- | :------- |
-| x   | 输入张量       | 需要进行维度置换的输入张量。                                 | INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、FLOAT、FLOAT16、BFLOAT16、BOOL、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT4_E2M1、FLOAT4_E1M2、HIFLOAT4、HIFLOAT4_SCALE | ND       |
-| perm   | 输入张量       | 表示x的维度的排列。元素个数必须等于x的维度数量，取值需在[-x的维度数量，x的维度数量-1]范围内，且各元素不能重复。 | INT32、INT64    | -        |
+| x   | 输入       | 需要进行维度置换的输入张量。                                 | INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、FLOAT、FLOAT16、BFLOAT16、BOOL、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT4_E2M1、FLOAT4_E1M2、HIFLOAT4、HIFLOAT4_SCALE | ND       |
+| perm   | 输入       | 表示x的维度的排列。元素个数必须等于x的维度数量，取值需在[-x的维度数量，x的维度数量-1]范围内，且各元素不能重复。 | INT32、INT64    | -        |
 | y    | 输出           | 维度不超过8维，shape由perm和x的shape共同决定（y.shape[i] = x.shape[perm[i]]），dtype需要与x一致。 | 同x   | ND       |
 
 - <term>Ascend 950PR&950DT系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型不支持FLOAT4_E2M1、FLOAT4_E1M2、HIFLOAT4、HIFLOAT4_SCALE。

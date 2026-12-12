@@ -116,7 +116,7 @@ aclnnStatus aclnnRepeat(
       <th>使用说明</th>
       <th>数据类型</th>
       <th>数据格式</th>
-      <th>维度（shape）</th>
+      <th>维度(shape)</th>
       <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
@@ -124,7 +124,7 @@ aclnnStatus aclnnRepeat(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>-</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN</td>
       <td>ND</td>
       <td>≤8</td>
@@ -144,7 +144,7 @@ aclnnStatus aclnnRepeat(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>-</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>与self一致</td>
       <td>ND</td>
       <td>≤8</td>

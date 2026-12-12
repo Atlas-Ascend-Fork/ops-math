@@ -78,7 +78,7 @@
     \end{aligned}
     $$
 
-## Prototype
+## Function Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnConstantPadNdGetWorkspaceSize" to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call "aclnnConstantPadNd" to execute the computation.
 
@@ -221,12 +221,12 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
       <tr>
         <td>ACLNN_ERR_INNER_NULLPTR</td>
         <td>561103</td>
-        <td>The operator execution failed or variable initialization failed.</td>
+        <td>The operator execution failed or variable initialization failed because an internal result is a null pointer.</td>
       </tr>
       <tr>
         <td rowspan="9">ACLNN_ERR_PARAM_INVALID</td>
         <td rowspan="9">161002</td>
-        <td>The data type of self, value, or out is not in the supported range.</td>
+        <td>The data type of self, value, or out is unsupported.</td>
       </tr>
       <tr>
         <td>The data type of self is inconsistent with that of out.</td>
@@ -302,7 +302,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 - Deterministic computation:
   - aclnnConstantPadNd defaults to a deterministic implementation.
 
-## Examples
+## Example
 
 The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
