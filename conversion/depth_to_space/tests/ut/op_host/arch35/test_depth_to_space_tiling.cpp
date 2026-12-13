@@ -348,3 +348,93 @@ TEST_F(DepthToSpaceTiling, test_invalid_mode_failed_001)
 
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }
+
+// RED-3: block_size = 2^32, block_size * block_size overflows int64
+TEST_F(DepthToSpaceTiling, test_block_size_overflow_2p32_failed_001)
+{
+    optiling::TransposeCompilerInfo compileInfo;
+    compileInfo.coreNum = 64;
+    compileInfo.ubSize = 253952;
+    gert::TilingContextPara tilingContextPara(
+        "DepthToSpace",
+        {
+            {{{1, 4, 1, 1}, {1, 4, 1, 1}}, ge::DT_INT8, ge::FORMAT_NCHW},
+        },
+        {
+            {{{1, 1, 1, 1}, {1, 1, 1, 1}}, ge::DT_INT8, ge::FORMAT_NCHW},
+        },
+        {gert::TilingContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(4294967296LL)),
+         gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("DCR")),
+         gert::TilingContextPara::OpAttr("data_format", Ops::Math::AnyValue::CreateFrom<std::string>("NCHW"))},
+        &compileInfo);
+
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// RED-3: block_size = 2^31, block_size * block_size = 2^62 does not overflow,
+// but depth=4 is not divisible by 2^62
+TEST_F(DepthToSpaceTiling, test_block_size_2p31_depth_not_divisible_failed_001)
+{
+    optiling::TransposeCompilerInfo compileInfo;
+    compileInfo.coreNum = 64;
+    compileInfo.ubSize = 253952;
+    gert::TilingContextPara tilingContextPara(
+        "DepthToSpace",
+        {
+            {{{1, 4, 1, 1}, {1, 4, 1, 1}}, ge::DT_INT8, ge::FORMAT_NCHW},
+        },
+        {
+            {{{1, 1, 1, 1}, {1, 1, 1, 1}}, ge::DT_INT8, ge::FORMAT_NCHW},
+        },
+        {gert::TilingContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(2147483648LL)),
+         gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("DCR")),
+         gert::TilingContextPara::OpAttr("data_format", Ops::Math::AnyValue::CreateFrom<std::string>("NCHW"))},
+        &compileInfo);
+
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// RED-3: block_size = floor(sqrt(INT64_MAX)) + 1 = 3037000500, block_size * block_size overflows int64
+TEST_F(DepthToSpaceTiling, test_block_size_overflow_sqrt_int64_max_plus_1_failed_001)
+{
+    optiling::TransposeCompilerInfo compileInfo;
+    compileInfo.coreNum = 64;
+    compileInfo.ubSize = 253952;
+    gert::TilingContextPara tilingContextPara(
+        "DepthToSpace",
+        {
+            {{{1, 4, 1, 1}, {1, 4, 1, 1}}, ge::DT_INT8, ge::FORMAT_NCHW},
+        },
+        {
+            {{{1, 1, 1, 1}, {1, 1, 1, 1}}, ge::DT_INT8, ge::FORMAT_NCHW},
+        },
+        {gert::TilingContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(3037000500LL)),
+         gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("DCR")),
+         gert::TilingContextPara::OpAttr("data_format", Ops::Math::AnyValue::CreateFrom<std::string>("NCHW"))},
+        &compileInfo);
+
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// RED-3: block_size = floor(sqrt(INT64_MAX)) = 3037000499, block_size * block_size does not overflow,
+// but depth=4 is not divisible by the huge block_area
+TEST_F(DepthToSpaceTiling, test_block_size_sqrt_int64_max_depth_not_divisible_failed_001)
+{
+    optiling::TransposeCompilerInfo compileInfo;
+    compileInfo.coreNum = 64;
+    compileInfo.ubSize = 253952;
+    gert::TilingContextPara tilingContextPara(
+        "DepthToSpace",
+        {
+            {{{1, 4, 1, 1}, {1, 4, 1, 1}}, ge::DT_INT8, ge::FORMAT_NCHW},
+        },
+        {
+            {{{1, 1, 1, 1}, {1, 1, 1, 1}}, ge::DT_INT8, ge::FORMAT_NCHW},
+        },
+        {gert::TilingContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(3037000499LL)),
+         gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("DCR")),
+         gert::TilingContextPara::OpAttr("data_format", Ops::Math::AnyValue::CreateFrom<std::string>("NCHW"))},
+        &compileInfo);
+
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
