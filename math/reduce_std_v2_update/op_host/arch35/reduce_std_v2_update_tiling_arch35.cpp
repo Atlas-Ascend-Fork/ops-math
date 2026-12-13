@@ -234,11 +234,6 @@ static ge::graphStatus GetShapeDtypeAndAttrs(gert::TilingContext* context, Reduc
 
     auto xDesc = context->GetInputDesc(kInputXIdx);
     OP_CHECK_NULL_WITH_CONTEXT(context, xDesc);
-    const auto xFormat = xDesc->GetFormat().GetStorageFormat();
-    OP_CHECK_IF(xFormat != ge::FORMAT_ND,
-                OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(context->GetNodeName(), "x", Ops::Base::ToString(xFormat),
-                                                       "only ND is supported"),
-                return ge::GRAPH_FAILED);
     ctx.xDtype = xDesc->GetDataType();
     const std::set<ge::DataType> kSupported = {ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT};
     OP_CHECK_IF(kSupported.count(ctx.xDtype) == 0,
@@ -249,11 +244,6 @@ static ge::graphStatus GetShapeDtypeAndAttrs(gert::TilingContext* context, Reduc
     // mean dtype 须在支持集合内，且与 x dtype 一致
     auto meanDesc = context->GetInputDesc(kInputMeanIdx);
     OP_CHECK_NULL_WITH_CONTEXT(context, meanDesc);
-    const auto meanFormat = meanDesc->GetFormat().GetStorageFormat();
-    OP_CHECK_IF(meanFormat != ge::FORMAT_ND,
-                OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(context->GetNodeName(), "mean", Ops::Base::ToString(meanFormat),
-                                                       "only ND is supported"),
-                return ge::GRAPH_FAILED);
     const auto meanDtype = meanDesc->GetDataType();
     OP_CHECK_IF(kSupported.count(meanDtype) == 0,
                 OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "mean", Ops::Base::ToString(meanDtype),
@@ -268,11 +258,6 @@ static ge::graphStatus GetShapeDtypeAndAttrs(gert::TilingContext* context, Reduc
 
     auto outputDesc = context->GetOutputDesc(kOutputIdx);
     OP_CHECK_NULL_WITH_CONTEXT(context, outputDesc);
-    const auto outputFormat = outputDesc->GetFormat().GetStorageFormat();
-    OP_CHECK_IF(outputFormat != ge::FORMAT_ND,
-                OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(context->GetNodeName(), "output_var",
-                                                       Ops::Base::ToString(outputFormat), "only ND is supported"),
-                return ge::GRAPH_FAILED);
     ctx.dtypeSize = static_cast<int64_t>(ge::GetSizeByDataType(ctx.xDtype));
 
     // 属性解析

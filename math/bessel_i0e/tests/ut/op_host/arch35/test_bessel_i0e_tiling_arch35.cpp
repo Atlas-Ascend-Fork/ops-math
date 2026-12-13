@@ -739,24 +739,6 @@ TEST_F(BesselI0eTilingTest, tiling_unsupported_int64)
     EXPECT_FALSE(success) << "Tiling should fail for unsupported dtype DT_INT64";
 }
 
-TEST_F(BesselI0eTilingTest, tiling_unsupported_format)
-{
-    for (const ge::Format format : {ge::FORMAT_FRACTAL_Z, ge::FORMAT_NC1HWC0, ge::FORMAT_NCHW, ge::FORMAT_NHWC}) {
-        BesselI0eCompileInfo compileInfo;
-        gert::TilingContextPara tilingContextPara(OP_NAME,
-                                                  {
-                                                      {{{1024}, {1024}}, ge::DT_FLOAT, format},
-                                                  },
-                                                  {
-                                                      {{{1024}, {1024}}, ge::DT_FLOAT, format},
-                                                  },
-                                                  &compileInfo, 64, 262144, 4096);
-        TilingInfo tilingInfo;
-        bool success = ExecuteTiling(tilingContextPara, tilingInfo);
-        EXPECT_FALSE(success) << "Tiling should fail for unsupported format " << static_cast<int32_t>(format);
-    }
-}
-
 } // namespace BesselI0eUT
 
 // Negative cases: assert the first structured error id reported by error_manager.
@@ -783,24 +765,4 @@ TEST_F(BesselI0eTilingTest, errmsg_x_dtype_unsupported_ez0019)
                                              {"correct_dtype", "DT_FLOAT16, DT_FLOAT, DT_BF16"}});
 }
 
-TEST_F(BesselI0eTilingTest, errmsg_x_format_not_nd_ez0035)
-{
-    BesselI0eCompileInfo compileInfo;
-    gert::TilingContextPara tilingContextPara(OP_NAME,
-                                              {
-                                                  {{{2048}, {2048}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
-                                              },
-                                              {
-                                                  {{{2048}, {2048}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
-                                              },
-                                              &compileInfo, 64, 262144, 4096);
-    errmsg_test::ClearErrorMessages();
-    TilingInfo tilingInfo;
-    ASSERT_FALSE(ExecuteTiling(tilingContextPara, tilingInfo));
-    errmsg_test::ExpectFirstError(
-        "EZ0035", {{"param_name", "x"},
-                   {"op_name", "BesselI0e"},
-                   {"incorrect_format", "origin=NCHW, storage=NCHW"},
-                   {"reason", "the origin and storage formats of x must be ND and must not be a private format"}});
-}
 } // namespace BesselI0eUT

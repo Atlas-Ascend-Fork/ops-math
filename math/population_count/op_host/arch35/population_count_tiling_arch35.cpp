@@ -85,11 +85,6 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
         return ge::GRAPH_FAILED;
     }
 
-    auto inputFormat = inputDesc->GetFormat().GetStorageFormat();
-    OP_CHECK_IF(inputFormat != ge::FORMAT_ND,
-                OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(context->GetNodeName(), "x", Ops::Base::ToString(inputFormat),
-                                                       "the format of x must be ND"),
-                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 

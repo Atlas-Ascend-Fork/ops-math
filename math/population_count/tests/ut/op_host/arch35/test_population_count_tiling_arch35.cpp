@@ -13,28 +13,6 @@
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
-#include <map>
-#include <string>
-#include "experiment/metadef/common/util/error_manager/error_manager.h"
-
-namespace {
-namespace errmsg_test {
-inline void ClearErrorMessages() { (void)ErrorManager::GetInstance().GetRawErrorMessages(); }
-
-inline void ExpectFirstError(const std::string& expectedCode, const std::map<std::string, std::string>& expectedArgs)
-{
-    auto errors = ErrorManager::GetInstance().GetRawErrorMessages();
-    ASSERT_FALSE(errors.empty());
-    EXPECT_EQ(errors.front().error_id, expectedCode);
-    for (const auto& expected : expectedArgs) {
-        const auto actual = errors.front().args_map.find(expected.first);
-        ASSERT_NE(actual, errors.front().args_map.end());
-        EXPECT_EQ(actual->second, expected.second);
-    }
-}
-} // namespace errmsg_test
-} // namespace
-
 using namespace std;
 using namespace ge;
 
@@ -161,27 +139,4 @@ TEST_F(PopulationCountTilingTest, tiling_invalid_dtype_bool_rejected)
     gert::TilingContextPara tilingContextPara("PopulationCount", {{{{8, 16}, {8, 16}}, ge::DT_BOOL, ge::FORMAT_ND}},
                                               {{{{8, 16}, {8, 16}}, ge::DT_UINT8, ge::FORMAT_ND}}, &g_compileInfo);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
-}
-
-// L2 exception case 003: NCHW format must be rejected (only FORMAT_ND supported)
-TEST_F(PopulationCountTilingTest, tiling_invalid_format_nchw_rejected)
-{
-    gert::TilingContextPara tilingContextPara(
-        "PopulationCount", {{{{2, 2, 4, 8}, {2, 2, 4, 8}}, ge::DT_INT16, ge::FORMAT_NCHW}},
-        {{{{2, 2, 4, 8}, {2, 2, 4, 8}}, ge::DT_UINT8, ge::FORMAT_NCHW}}, &g_compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
-}
-
-// Negative cases: assert the first structured error id reported by error_manager.
-
-TEST_F(PopulationCountTilingTest, errmsg_x_format_not_nd_ez0035)
-{
-    gert::TilingContextPara tilingContextPara("PopulationCount", {{{{128}, {128}}, ge::DT_INT16, ge::FORMAT_NCHW}},
-                                              {{{{128}, {128}}, ge::DT_UINT8, ge::FORMAT_ND}}, &g_compileInfo);
-    errmsg_test::ClearErrorMessages();
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
-    errmsg_test::ExpectFirstError("EZ0035", {{"param_name", "x"},
-                                             {"op_name", "PopulationCount"},
-                                             {"incorrect_format", "NCHW"},
-                                             {"reason", "the format of x must be ND"}});
 }

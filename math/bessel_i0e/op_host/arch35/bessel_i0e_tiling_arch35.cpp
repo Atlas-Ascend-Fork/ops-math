@@ -66,12 +66,6 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t* u
     return ge::GRAPH_SUCCESS;
 }
 
-static bool IsPrivateFormat(ge::Format format)
-{
-    return format == ge::FORMAT_NC1HWC0 || format == ge::FORMAT_FRACTAL_Z || format == ge::FORMAT_NDC1HWC0 ||
-           format == ge::FORMAT_FRACTAL_Z_3D || format == ge::FORMAT_FRACTAL_NZ || format == ge::FORMAT_NC1HWC0_C04;
-}
-
 // 获取输入 shape 和 dtype 信息
 static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t* totalIdx, ge::DataType* dataType)
 {
@@ -101,18 +95,6 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t* 
 
     auto inputDesc = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
-
-    const ge::Format inputOriginFormat = inputDesc->GetOriginFormat();
-    const ge::Format inputStorageFormat = inputDesc->GetStorageFormat();
-    OP_CHECK_IF(IsPrivateFormat(inputOriginFormat) || IsPrivateFormat(inputStorageFormat) ||
-                    inputStorageFormat != ge::FORMAT_ND,
-                OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(
-                    context->GetNodeName(), "x",
-                    ("origin=" + Ops::Base::ToString(inputOriginFormat) +
-                     ", storage=" + Ops::Base::ToString(inputStorageFormat)),
-                    "the origin and storage formats of x must be ND and must not be a private format"),
-                return ge::GRAPH_FAILED);
-
     *dataType = inputDesc->GetDataType();
 
     const std::set<ge::DataType> supportedDtypes = {ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16};
