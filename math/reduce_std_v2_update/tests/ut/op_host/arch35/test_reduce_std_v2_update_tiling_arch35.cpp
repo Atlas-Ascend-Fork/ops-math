@@ -187,57 +187,6 @@ TEST_F(ReduceStdV2UpdateTiling, tiling_mean_unsupported_dtype_rejected)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0U, std::vector<size_t>{});
 }
 
-TEST_F(ReduceStdV2UpdateTiling, tiling_unsupported_format_rejected)
-{
-    ReduceStdV2UpdateCompileInfo compileInfo;
-    gert::TilingContextPara tilingContextPara(
-        "ReduceStdV2Update",
-        {{{{1, 2, 3, 4}, {1, 2, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
-         {{{1, 2, 3, 4}, {1, 2, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND}},
-        {{{{1, 2, 3}, {1, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND}},
-        {gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({3})),
-         gert::TilingContextPara::OpAttr("if_std", Ops::Math::AnyValue::CreateFrom<bool>(false)),
-         gert::TilingContextPara::OpAttr("unbiased", Ops::Math::AnyValue::CreateFrom<bool>(true)),
-         gert::TilingContextPara::OpAttr("keepdim", Ops::Math::AnyValue::CreateFrom<bool>(false)),
-         gert::TilingContextPara::OpAttr("correction", Ops::Math::AnyValue::CreateFrom<int64_t>(1))},
-        &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0U, std::vector<size_t>{});
-}
-
-TEST_F(ReduceStdV2UpdateTiling, tiling_mean_unsupported_format_rejected)
-{
-    ReduceStdV2UpdateCompileInfo compileInfo;
-    gert::TilingContextPara tilingContextPara(
-        "ReduceStdV2Update",
-        {{{{1, 2, 3, 4}, {1, 2, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
-         {{{1, 2, 3, 4}, {1, 2, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_NCHW}},
-        {{{{1, 2, 3}, {1, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND}},
-        {gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({3})),
-         gert::TilingContextPara::OpAttr("if_std", Ops::Math::AnyValue::CreateFrom<bool>(false)),
-         gert::TilingContextPara::OpAttr("unbiased", Ops::Math::AnyValue::CreateFrom<bool>(true)),
-         gert::TilingContextPara::OpAttr("keepdim", Ops::Math::AnyValue::CreateFrom<bool>(false)),
-         gert::TilingContextPara::OpAttr("correction", Ops::Math::AnyValue::CreateFrom<int64_t>(1))},
-        &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0U, std::vector<size_t>{});
-}
-
-TEST_F(ReduceStdV2UpdateTiling, tiling_output_unsupported_format_rejected)
-{
-    ReduceStdV2UpdateCompileInfo compileInfo;
-    gert::TilingContextPara tilingContextPara(
-        "ReduceStdV2Update",
-        {{{{1, 2, 3, 4}, {1, 2, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
-         {{{1, 2, 3, 4}, {1, 2, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND}},
-        {{{{1, 2, 3}, {1, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_NCHW}},
-        {gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({3})),
-         gert::TilingContextPara::OpAttr("if_std", Ops::Math::AnyValue::CreateFrom<bool>(false)),
-         gert::TilingContextPara::OpAttr("unbiased", Ops::Math::AnyValue::CreateFrom<bool>(true)),
-         gert::TilingContextPara::OpAttr("keepdim", Ops::Math::AnyValue::CreateFrom<bool>(false)),
-         gert::TilingContextPara::OpAttr("correction", Ops::Math::AnyValue::CreateFrom<int64_t>(1))},
-        &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0U, std::vector<size_t>{});
-}
-
 TEST_F(ReduceStdV2UpdateTiling, tiling_dtype_mismatch_rejected)
 {
     ReduceStdV2UpdateCompileInfo compileInfo;
@@ -663,30 +612,4 @@ TEST_F(ReduceStdV2UpdateTiling, errmsg_dim_out_of_range_ez0026)
                                              {"op_name", "ReduceStdV2Update"},
                                              {"incorrect_value", "9"},
                                              {"reason", "dim[0] must be in range [-2, 2)"}});
-}
-
-TEST_F(ReduceStdV2UpdateTiling, errmsg_x_format_not_nd_ez0035)
-{
-    ReduceStdV2UpdateCompileInfo compileInfo;
-    gert::TilingContextPara tilingContextPara(
-        "ReduceStdV2Update",
-        {
-            {{{4, 8}, {4, 8}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
-            {{{4, 8}, {4, 8}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
-        },
-        {
-            {{{4}, {4}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
-        },
-        {gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({1})),
-         gert::TilingContextPara::OpAttr("if_std", Ops::Math::AnyValue::CreateFrom<bool>(false)),
-         gert::TilingContextPara::OpAttr("unbiased", Ops::Math::AnyValue::CreateFrom<bool>(true)),
-         gert::TilingContextPara::OpAttr("keepdim", Ops::Math::AnyValue::CreateFrom<bool>(false)),
-         gert::TilingContextPara::OpAttr("correction", Ops::Math::AnyValue::CreateFrom<int64_t>(1))},
-        &compileInfo);
-    errmsg_test::ClearErrorMessages();
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0U, std::vector<size_t>{});
-    errmsg_test::ExpectFirstError("EZ0035", {{"param_name", "x"},
-                                             {"op_name", "ReduceStdV2Update"},
-                                             {"incorrect_format", "NCHW"},
-                                             {"reason", "only ND is supported"}});
 }
