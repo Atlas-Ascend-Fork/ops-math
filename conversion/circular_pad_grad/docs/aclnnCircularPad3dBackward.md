@@ -97,7 +97,7 @@ aclnnStatus aclnnCircularPad3dBackward(
       <td>padding（aclIntArray*）</td>
       <td>输入</td>
       <td>正向时填充的维度。</td>
-      <td><ul><li>数据格式长度为6，数值依次代表左右上下前后需要填充的值。</li><li>padding前两个数值需小于self最后一维度的大小，中间两个数值需小于self倒数第二维度的大小，后两个数值需小于self倒数第三维度的大小。</li></ul></td>
+      <td><ul><li>数据格式长度为6，数值依次代表左右上下前后需要填充的值。</li><li>padding前两个数值不能超过self最后一维度的大小，中间两个数值不能超过self倒数第二维度的大小，后两个数值不能超过self倒数第三维度的大小。</li></ul></td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -172,7 +172,7 @@ aclnnStatus aclnnCircularPad3dBackward(
       <td>padding的size不等于6。</td>
     </tr>
     <tr>
-      <td>padding内的数值大于等于self的维度大小。</td>
+      <td>padding内的数值大于self的维度大小。</td>
     </tr>
     <tr>
       <td>gradOutput的shape需要与circular_pad3d正向传播的output一致。</td>

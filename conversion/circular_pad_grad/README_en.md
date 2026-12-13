@@ -124,7 +124,7 @@ English | [简体中文](./README.md)
 - The size of the last dimension of gradOutput under different types must meet the following constraints:
   - float16/bfloat16: (0, 16384)
   - float32: (0, 24576)
-- Each padding value must be less than the size of the corresponding dimension.
+- Each padding value must not exceed the size of the corresponding dimension.
 - The data types of the input and output must be the same.
 - The shape of gradOutput must be the same as the output of the forward propagation.
 - The shape of gradInput must be the same as self.

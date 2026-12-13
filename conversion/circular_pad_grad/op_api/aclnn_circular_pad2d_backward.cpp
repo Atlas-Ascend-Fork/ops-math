@@ -40,12 +40,12 @@ static bool CheckShape(const aclTensor* gradOutput, const aclTensor* self, const
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "padding length should be 4, but got %zu.", padding->Size()),
              return false);
 
-    // padding 各值必须小于对应 self 维度（文档承诺 161002；与 3d 接口校验一致）
-    OP_CHECK((*padding)[0] < self->GetViewShape().GetDim(selfDimnum - 1) &&
-                 (*padding)[1] < self->GetViewShape().GetDim(selfDimnum - 1) &&
-                 (*padding)[2] < self->GetViewShape().GetDim(selfDimnum - 2) &&
-                 (*padding)[3] < self->GetViewShape().GetDim(selfDimnum - 2),
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "padding size should be less than the corresponding self dimension."),
+    // padding 各值不能超过对应 self 维度，允许等于；大于时返回文档承诺的 161002（与 3d 接口校验一致）
+    OP_CHECK((*padding)[0] <= self->GetViewShape().GetDim(selfDimnum - 1) &&
+                 (*padding)[1] <= self->GetViewShape().GetDim(selfDimnum - 1) &&
+                 (*padding)[2] <= self->GetViewShape().GetDim(selfDimnum - 2) &&
+                 (*padding)[3] <= self->GetViewShape().GetDim(selfDimnum - 2),
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "padding size should not exceed the corresponding self dimension."),
              return false);
 
     // gradOutput 前导维度需与 self 一致（文档：gradOutput shape 与正向 output 一致）

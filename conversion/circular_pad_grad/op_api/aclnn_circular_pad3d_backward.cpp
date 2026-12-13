@@ -41,13 +41,13 @@ inline static bool CheckShape(const aclTensor* gradOutput, const aclTensor* self
              return false);
 
     // 0, 1, 2, 3, 4, 5 are indexes
-    OP_CHECK((*padding)[0] < self->GetViewShape().GetDim(selfDimnum - 1) &&
-                 (*padding)[1] < self->GetViewShape().GetDim(selfDimnum - 1) &&
-                 (*padding)[2] < self->GetViewShape().GetDim(selfDimnum - 2) &&
-                 (*padding)[3] < self->GetViewShape().GetDim(selfDimnum - 2) &&
-                 (*padding)[4] < self->GetViewShape().GetDim(selfDimnum - 3) &&
-                 (*padding)[5] < self->GetViewShape().GetDim(selfDimnum - 3),
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "padding size should be less than the corresponding self dimension."),
+    OP_CHECK((*padding)[0] <= self->GetViewShape().GetDim(selfDimnum - 1) &&
+                 (*padding)[1] <= self->GetViewShape().GetDim(selfDimnum - 1) &&
+                 (*padding)[2] <= self->GetViewShape().GetDim(selfDimnum - 2) &&
+                 (*padding)[3] <= self->GetViewShape().GetDim(selfDimnum - 2) &&
+                 (*padding)[4] <= self->GetViewShape().GetDim(selfDimnum - 3) &&
+                 (*padding)[5] <= self->GetViewShape().GetDim(selfDimnum - 3),
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "padding size should not exceed the corresponding self dimension."),
              return false);
 
     // gradOutput 前导维度需与 self 一致（文档：gradOutput shape 与正向 output 一致）

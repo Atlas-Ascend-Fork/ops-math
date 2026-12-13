@@ -99,7 +99,7 @@ aclnnStatus aclnnCircularPad3dBackward(
       <td>padding (aclIntArray*)</td>
       <td>Input</td>
       <td>Dimensions padded in the forward pass.</td>
-      <td><ul><li>The data format has a length of 6, and the values sequentially represent the padding values for left, right, top, bottom, front, and back.</li><li>The first two values of padding must be less than the size of the last dimension of self, the middle two values must be less than the size of the second-to-last dimension of self, and the last two values must be less than the size of the third-to-last dimension of self.</li></ul></td>
+      <td><ul><li>The data format has a length of 6, and the values sequentially represent the padding values for left, right, top, bottom, front, and back.</li><li>The first two values of padding must not exceed the size of the last dimension of self, the middle two values must not exceed the size of the second-to-last dimension of self, and the last two values must not exceed the size of the third-to-last dimension of self.</li></ul></td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -174,7 +174,7 @@ aclnnStatus aclnnCircularPad3dBackward(
       <td>The size of padding is not 6.</td>
     </tr>
     <tr>
-      <td>The value in padding is greater than or equal to the dimension size of self.</td>
+      <td>The value in padding is greater than the dimension size of self.</td>
     </tr>
     <tr>
       <td>The shape of gradOutput must be the same as the output of circular_pad3d forward propagation.</td>

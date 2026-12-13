@@ -207,7 +207,7 @@ def circular_pad_grad_golden(x, paddings, **kwargs):
 
 
 def _aclnn_inputs_valid(grad_output_shape, self_shape, padding, pad_num):
-    """与接口约束一致：padding 长度为 pad_num；padding 各值小于对应的 self 维度；
+    """与接口约束一致：padding 长度为 pad_num；padding 各值不超过对应的 self 维度；
     gradOutput 的前导维与 self 一致、填充维等于 self 加 padding；
     负 padding 裁剪后维度大于 0；每侧正 padding 不超过裁剪后的维度大小。"""
     pad_dim = pad_num // 2
@@ -223,7 +223,7 @@ def _aclnn_inputs_valid(grad_output_shape, self_shape, padding, pad_num):
         front, back = padding[2 * j], padding[2 * j + 1]
         size = self_shape[rank - 1 - j]
         effective = size - max(-front, 0) - max(-back, 0)
-        if front >= size or back >= size:
+        if front > size or back > size:
             return False
         if effective <= 0 or max(front, 0) > effective or max(back, 0) > effective:
             return False

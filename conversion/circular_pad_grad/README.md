@@ -122,7 +122,7 @@
 - gradOutput的最后一维在不同类型下的大小需满足如下约束：
   - float16/bfloat16：(0, 16384)
   - float32：(0, 24576)
-- padding值必须小于对应维度的大小。
+- padding值不能超过对应维度的大小。
 - 输入和输出的数据类型必须一致。
 - gradOutput的shape必须与正向传播的output一致。
 - gradInput的shape必须与self一致。
