@@ -128,6 +128,13 @@ static ge::graphStatus CheckParam(gert::InferShapeContext* context, T start, T l
 {
     OP_CHECK_IF(!(delta > (static_cast<T>(0)) || delta < (static_cast<T>(0))),
                 OP_LOGE(context->GetNodeName(), "delta is zero."), return ge::GRAPH_FAILED);
+    // start/limit 为 NaN 时，下面的大小关系判断均不成立，NaN 会被当作合法输入放行；
+    // 而 NaN 参与 (limit - start) / delta 后转成 uint64_t 属于未定义行为，这里显式拦截。
+    OP_CHECK_IF(std::isnan(static_cast<double>(start)) || std::isnan(static_cast<double>(limit)) ||
+                    std::isnan(static_cast<double>(delta)),
+                OP_LOGE(context->GetNodeName(), "start, limit or delta is NaN. start: %lf, limit: %lf, delta: %lf",
+                        static_cast<double>(start), static_cast<double>(limit), static_cast<double>(delta)),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(((limit > start) && (delta < 0)),
                 OP_LOGE(context->GetNodeName(), "increase is positive, but delta is negative"),
                 return ge::GRAPH_FAILED);

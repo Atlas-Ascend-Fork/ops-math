@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <cmath>
 #include <limits>
 #include "aclnn_range.h"
 #include "arange.h"
@@ -119,6 +120,16 @@ inline static aclnnStatus CheckStepCorrect(const aclScalar* start, const aclScal
                                            const aclTensor* out)
 {
     DataType outType = out->GetDataType();
+    // start/end/step 为 NaN 时：NaN 与任何数的大小比较都为 false，仅靠 CheckStep 中的 start<end 判断无法
+    // 拦截；且 NaN 转 int64 等标量转换属于未定义行为，故按 out 类型分支前先用 double 统一拦截。
+    double startValue = start->ToDouble();
+    double endValue = end->ToDouble();
+    double stepValue = step->ToDouble();
+    if (std::isnan(startValue) || std::isnan(endValue) || std::isnan(stepValue)) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "start, end or step is NaN. start:%lf, end:%lf, step:%lf.", startValue,
+                endValue, stepValue);
+        return ACLNN_ERR_PARAM_INVALID;
+    }
     switch (outType) {
         case DataType::DT_FLOAT16:
         case DataType::DT_BF16:

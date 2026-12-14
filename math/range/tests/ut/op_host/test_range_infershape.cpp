@@ -15,35 +15,29 @@
 
 #include <gtest/gtest.h>
 #include <iostream>
+#include <limits>
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 
 class RangeInfershape : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "RangeInfershape SetUp" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "RangeInfershape SetUp" << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout << "RangeInfershape TearDown" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "RangeInfershape TearDown" << std::endl; }
 };
 
 // Test: range infershape with int32, positive step
 TEST_F(RangeInfershape, range_infershape_int32_positive_step)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "Range",
-        {
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
-        },
-        {
-            {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("Range",
+                                                      {
+                                                          {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -51,16 +45,15 @@ TEST_F(RangeInfershape, range_infershape_int32_positive_step)
 // Test: range infershape with int32, negative step
 TEST_F(RangeInfershape, range_infershape_int32_negative_step)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "Range",
-        {
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
-        },
-        {
-            {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("Range",
+                                                      {
+                                                          {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, {}},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -68,16 +61,15 @@ TEST_F(RangeInfershape, range_infershape_int32_negative_step)
 // Test: range infershape with float32
 TEST_F(RangeInfershape, range_infershape_float32)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "Range",
-        {
-            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
-        },
-        {
-            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("Range",
+                                                      {
+                                                          {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -85,16 +77,15 @@ TEST_F(RangeInfershape, range_infershape_float32)
 // Test: range infershape with float16
 TEST_F(RangeInfershape, range_infershape_float16)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "Range",
-        {
-            {{{1}, {1}}, ge::DT_FLOAT16, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_FLOAT16, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_FLOAT16, ge::FORMAT_ND, {}},
-        },
-        {
-            {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("Range",
+                                                      {
+                                                          {{{1}, {1}}, ge::DT_FLOAT16, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_FLOAT16, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_FLOAT16, ge::FORMAT_ND, {}},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -102,16 +93,15 @@ TEST_F(RangeInfershape, range_infershape_float16)
 // Test: range infershape with bfloat16
 TEST_F(RangeInfershape, range_infershape_bfloat16)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "Range",
-        {
-            {{{1}, {1}}, ge::DT_BF16, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_BF16, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_BF16, ge::FORMAT_ND, {}},
-        },
-        {
-            {{{}, {}}, ge::DT_BF16, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("Range",
+                                                      {
+                                                          {{{1}, {1}}, ge::DT_BF16, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_BF16, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_BF16, ge::FORMAT_ND, {}},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_BF16, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -119,16 +109,15 @@ TEST_F(RangeInfershape, range_infershape_bfloat16)
 // Test: range infershape with int64
 TEST_F(RangeInfershape, range_infershape_int64)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "Range",
-        {
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
-        },
-        {
-            {{{}, {}}, ge::DT_INT64, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("Range",
+                                                      {
+                                                          {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_INT64, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -136,64 +125,111 @@ TEST_F(RangeInfershape, range_infershape_int64)
 // Test: range infershape with double
 TEST_F(RangeInfershape, range_infershape_double)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "Range",
-        {
-            {{{1}, {1}}, ge::DT_DOUBLE, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_DOUBLE, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_DOUBLE, ge::FORMAT_ND, {}},
-        },
-        {
-            {{{}, {}}, ge::DT_DOUBLE, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("Range",
+                                                      {
+                                                          {{{1}, {1}}, ge::DT_DOUBLE, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_DOUBLE, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_DOUBLE, ge::FORMAT_ND, {}},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_DOUBLE, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
 TEST_F(RangeInfershape, range_infershape_test0)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "Range",
-        {
-            {{{}, {}}, ge::DT_INT8, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_INT8, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_INT8, ge::FORMAT_ND, {}},
-        },
-        {
-            {{{7}, {}}, ge::DT_INT8, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("Range",
+                                                      {
+                                                          {{{}, {}}, ge::DT_INT8, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_INT8, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_INT8, ge::FORMAT_ND, {}},
+                                                      },
+                                                      {
+                                                          {{{7}, {}}, ge::DT_INT8, ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
 TEST_F(RangeInfershape, range_infershape_test1)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "Range",
-        {
-            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
-        },
-        {
-            {{{7,}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        });
+    gert::InfershapeContextPara infershapeContextPara("Range",
+                                                      {
+                                                          {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, {}},
+                                                      },
+                                                      {
+                                                          {{{
+                                                                7,
+                                                            },
+                                                            {}},
+                                                           ge::DT_FLOAT,
+                                                           ge::FORMAT_ND},
+                                                      });
     std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
 TEST_F(RangeInfershape, range_infershape_test2)
 {
+    gert::InfershapeContextPara infershapeContextPara("Range",
+                                                      {
+                                                          {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
+                                                          {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
+                                                      },
+                                                      {
+                                                          {{{
+                                                                7,
+                                                            },
+                                                            {}},
+                                                           ge::DT_INT64,
+                                                           ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+// Test: start 为 NaN 时不应按 NaN 计算输出 shape（NaN 转 uint64_t 属于未定义行为），infershape 应失败
+TEST_F(RangeInfershape, range_infershape_float32_nan_start)
+{
+    float startValue = std::numeric_limits<float>::quiet_NaN();
+    float limitValue = 8.0f;
+    float deltaValue = 1.0f;
     gert::InfershapeContextPara infershapeContextPara(
         "Range",
         {
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, {}},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &startValue},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &limitValue},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &deltaValue},
         },
         {
-            {{{7,}, {}}, ge::DT_INT64, ge::FORMAT_ND},
-        });
-    std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
-    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+            {{{8}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {gert::InfershapeContextPara::OpAttr("is_closed", Ops::Math::AnyValue::CreateFrom<bool>(true))});
+    std::vector<std::vector<int64_t>> expectOutputShape = {{}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
+}
+
+// Test: limit 为 NaN 时同上，infershape 应失败
+TEST_F(RangeInfershape, range_infershape_float32_nan_limit)
+{
+    float startValue = 0.0f;
+    float limitValue = std::numeric_limits<float>::quiet_NaN();
+    float deltaValue = 1.0f;
+    gert::InfershapeContextPara infershapeContextPara(
+        "Range",
+        {
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &startValue},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &limitValue},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &deltaValue},
+        },
+        {
+            {{{8}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {gert::InfershapeContextPara::OpAttr("is_closed", Ops::Math::AnyValue::CreateFrom<bool>(true))});
+    std::vector<std::vector<int64_t>> expectOutputShape = {{}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
 }

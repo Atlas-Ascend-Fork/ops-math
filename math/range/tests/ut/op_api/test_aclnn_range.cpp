@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <array>
+#include <limits>
 #include <vector>
 #include "gtest/gtest.h"
 
@@ -127,4 +128,58 @@ TEST_F(l2_range_test, aclnnRange_out_nullptr)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+}
+
+// NaN 校验：NaN 与任何数比较都为 false，不能只靠 start < end 拦截，需返回参数非法（161002）
+TEST_F(l2_range_test, aclnnRange_start_nan)
+{
+    auto startDesc = ScalarDesc(std::numeric_limits<float>::quiet_NaN(), ACL_FLOAT);
+    auto endDesc = ScalarDesc(8.0, ACL_FLOAT);
+    auto stepDesc = ScalarDesc(1.0, ACL_FLOAT);
+    auto outTensorDesc = TensorDesc({8}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRange, INPUT(startDesc, endDesc, stepDesc), OUTPUT(outTensorDesc));
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_range_test, aclnnRange_end_nan)
+{
+    auto startDesc = ScalarDesc(0.0, ACL_FLOAT);
+    auto endDesc = ScalarDesc(std::numeric_limits<float>::quiet_NaN(), ACL_FLOAT);
+    auto stepDesc = ScalarDesc(1.0, ACL_FLOAT);
+    auto outTensorDesc = TensorDesc({8}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRange, INPUT(startDesc, endDesc, stepDesc), OUTPUT(outTensorDesc));
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_range_test, aclnnRange_step_nan)
+{
+    auto startDesc = ScalarDesc(0.0, ACL_FLOAT);
+    auto endDesc = ScalarDesc(8.0, ACL_FLOAT);
+    auto stepDesc = ScalarDesc(std::numeric_limits<float>::quiet_NaN(), ACL_FLOAT);
+    auto outTensorDesc = TensorDesc({8}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRange, INPUT(startDesc, endDesc, stepDesc), OUTPUT(outTensorDesc));
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// out 为整型时 NaN 也需在 ToInt64 转换前拦截，避免未定义行为
+TEST_F(l2_range_test, aclnnRange_start_nan_int32_out)
+{
+    auto startDesc = ScalarDesc(std::numeric_limits<float>::quiet_NaN(), ACL_FLOAT);
+    auto endDesc = ScalarDesc(8.0, ACL_FLOAT);
+    auto stepDesc = ScalarDesc(1.0, ACL_FLOAT);
+    auto outTensorDesc = TensorDesc({8}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRange, INPUT(startDesc, endDesc, stepDesc), OUTPUT(outTensorDesc));
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
