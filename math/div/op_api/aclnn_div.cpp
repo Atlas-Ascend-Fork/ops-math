@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <limits>
 #include "aclnn_div.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
@@ -51,6 +52,17 @@ static inline op::DataType PromoteLowPrecToFloat(const op::DataType input)
         return op::DataType::DT_FLOAT;
     }
     return input;
+}
+
+// 整型标量恰为 INT32_MIN(-2147483648) 时，底层 aclScalar::ToFp16() 按 int32 取负会触发有符号溢出并 abort。
+static inline bool IsFp16Int32MinScalar(const aclScalar* scalar)
+{
+    if (scalar == nullptr) {
+        return false;
+    }
+    auto dtype = scalar->GetDataType();
+    return (dtype == op::DataType::DT_INT32 || dtype == op::DataType::DT_INT64) &&
+           scalar->ToInt64() == std::numeric_limits<int32_t>::min();
 }
 
 static op::DataType InnerTypeToComplexType(const op::DataType input)
@@ -757,6 +769,10 @@ aclnnStatus aclnnDivsGetWorkspaceSize(const aclTensor* self, const aclScalar* ot
                               promoteType;
             // fp16/bf16 在 float 下计算,避免标量被提前降精
             promoteType = PromoteLowPrecToFloat(promoteType);
+        }
+        // fp16 无法表示整型 INT32_MIN(-2147483648)，转 fp16 会触发底层 ToFp16()
+        if (!IsRegBase(npuArch) && promoteType == op::DataType::DT_FLOAT16 && IsFp16Int32MinScalar(other)) {
+            promoteType = op::DataType::DT_FLOAT;
         }
 
         bool canUseMuls = CanUseMuls(self, other);

@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <limits>
 #include "aclnn_add.h"
 #include "add.h"
 #include "math/axpy/op_api/axpy.h"
@@ -161,6 +162,17 @@ static op::DataType CombineCategoriesWithComplex(const op::DataType higher, cons
         return higher;
     }
     return lower;
+}
+
+// 整型标量恰为 INT32_MIN(-2147483648) 时，底层 aclScalar::ToFp16() 按 int32 取负会触发有符号溢出并 abort。
+static inline bool IsFp16Int32MinScalar(const aclScalar* scalar)
+{
+    if (scalar == nullptr) {
+        return false;
+    }
+    auto dtype = scalar->GetDataType();
+    return (dtype == op::DataType::DT_INT32 || dtype == op::DataType::DT_INT64) &&
+           scalar->ToInt64() == std::numeric_limits<int32_t>::min();
 }
 
 static inline float GetCastedFloat(const op::DataType tensorDtype, const aclScalar* scalar)
@@ -539,6 +551,11 @@ static DataType PromoteTypeScalar(const aclTensor* self, const aclScalar* other,
     }
     if (IsComplexType(self->GetDataType()) || IsComplexType(other->GetDataType())) {
         return op::PromoteType(self->GetDataType(), other->GetDataType());
+    }
+    // fp16 无法表示整型 INT32_MIN(-2147483648)，转 fp16 会触发底层 ToFp16() 有符号溢出并 abort；
+    if (self->GetDataType() == op::DataType::DT_FLOAT16 &&
+        (IsFp16Int32MinScalar(other) || IsFp16Int32MinScalar(alpha))) {
+        return op::DataType::DT_FLOAT;
     }
     if (IsFloatingType(self->GetDataType())) {
         return self->GetDataType();
