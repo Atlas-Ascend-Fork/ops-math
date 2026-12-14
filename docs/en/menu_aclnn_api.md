@@ -249,6 +249,7 @@
 - [aclnnScale](../../math/scale/docs/aclnnScale_en.md)
 - [aclnnSearchSorted](../../math/search_sorted/docs/aclnnSearchSorted_en.md)
 - [aclnnSearchSorteds](../../math/search_sorted/docs/aclnnSearchSorteds_en.md)
+- [aclnnSetPytorchRandom](../../random/random_common/docs/aclnnSetPytorchRandom_en.md)
 - [aclnnSign](../../math/sign/docs/aclnnSign_en.md)
 - [aclnnSignbit](../../math/signbit/docs/aclnnSignbit_en.md)
 - [aclnnSignBitsPack](../../math/sign_bits_pack/docs/aclnnSignBitsPack_en.md)

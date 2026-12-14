@@ -9,10 +9,12 @@
  */
 
 #include "aclnn_set_pytorch_random.h"
+#include "random_common_utils.h"
 
 #include <atomic>
 
 #include "opdev/op_log.h"
+#include "opdev/platform.h"
 
 namespace {
 // 默认兼容A2/A3
@@ -28,6 +30,12 @@ extern "C" {
 
 ACLNN_API aclnnStatus aclnnSetPytorchRandom(int32_t pytorchRandom)
 {
+    if (!op::IsRegBase()) {
+        const auto curArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "aclnnSetPytorchRandom is not supported in current socversion %d.",
+                static_cast<int>(curArch));
+        return ACLNN_ERR_PARAM_INVALID;
+    }
     if (pytorchRandom != PYTORCH_RANDOM_MODE_COMPAT && pytorchRandom != PYTORCH_RANDOM_MODE_PYTORCH) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "pytorchRandom must be 0 or 1, but got %d.", pytorchRandom);
         return ACLNN_ERR_PARAM_INVALID;
@@ -36,7 +44,7 @@ ACLNN_API aclnnStatus aclnnSetPytorchRandom(int32_t pytorchRandom)
     return ACLNN_SUCCESS;
 }
 
-ACLNN_API int32_t aclnnGetPytorchRandom() { return g_pytorchRandomMode.load(std::memory_order_relaxed); }
+int32_t aclnnGetPytorchRandom() { return g_pytorchRandomMode.load(std::memory_order_relaxed); }
 
 #ifdef __cplusplus
 }

@@ -29,7 +29,17 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "../../../conversion/concat_d/op_api/concat_d.h"
-#include "aclnn_set_pytorch_random.h"
+
+// 获取随机数精度对标模式，供其他aclnn接口查询当前配置
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+int32_t aclnnGetPytorchRandom();
+
+#ifdef __cplusplus
+}
+#endif
 
 // DSA 路径公共处理：将 offsetTensor 与 offset 相加后，与 0 做 concat，构造 [0, offsetTensor+offset] 张量
 static inline const aclTensor* ProcessOffsetTensor(const aclTensor* offsetTensor, int64_t offset,
