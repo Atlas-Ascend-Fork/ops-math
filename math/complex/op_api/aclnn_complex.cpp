@@ -123,7 +123,9 @@ static aclnnStatus CheckParams(const aclTensor* real, const aclTensor* imag, con
     CHECK_RET(CheckOutShape(real, imag, out), ACLNN_ERR_PARAM_INVALID);
 
     // 3. A5后的场景Format校验
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
+    // 与 kernel 分派范围保持一致：仅 ascend950 与 ascend960pr（DAV_9202）做 A5 后的 Format 校验
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950 ||
+        GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_9202) {
         CHECK_RET(CheckFormat(real, imag, out), ACLNN_ERR_PARAM_INVALID);
     }
 

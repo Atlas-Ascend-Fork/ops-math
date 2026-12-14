@@ -24,80 +24,92 @@ namespace l0op {
 OP_TYPE_REGISTER(Complex);
 
 static const std::initializer_list<op::DataType> ASCEND910_AICORE_DTYPE_SUPPORT_LIST = {};
-static const std::initializer_list<op::DataType> ASCEND910B_AICORE_DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16};
-static const std::initializer_list<op::DataType> ASCEND950_AICORE_DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16};
+static const std::initializer_list<op::DataType> ASCEND910B_AICORE_DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT,
+                                                                                         op::DataType::DT_FLOAT16};
+static const std::initializer_list<op::DataType> ASCEND950_AICORE_DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT,
+                                                                                        op::DataType::DT_FLOAT16};
+
+// Complex 当前仅在 ascend950 与 ascend960pr（DAV_9202）注册，分派范围须与注册范围一致：
+// ascend350（同属 DAV_3510）与 ascend960dt（DAV_9201）未使能，保持原 AICPU 路径。
+static bool IsComplexAiCoreSoc()
+{
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
+        return true;
+    }
+    return GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_9202;
+}
 
 // 根据芯片类型、dtype判断算子是否支持走aicore
-static bool IsAiCoreSupport(const aclTensor *self) {
-  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
-    return CheckType(self->GetDataType(), ASCEND910B_AICORE_DTYPE_SUPPORT_LIST);
-  }
-  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
-    return CheckType(self->GetDataType(), ASCEND950_AICORE_DTYPE_SUPPORT_LIST);
-  }
-  return CheckType(self->GetDataType(), ASCEND910_AICORE_DTYPE_SUPPORT_LIST);
+static bool IsAiCoreSupport(const aclTensor* self)
+{
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+        return CheckType(self->GetDataType(), ASCEND910B_AICORE_DTYPE_SUPPORT_LIST);
+    }
+    if (IsComplexAiCoreSoc()) {
+        return CheckType(self->GetDataType(), ASCEND950_AICORE_DTYPE_SUPPORT_LIST);
+    }
+    return CheckType(self->GetDataType(), ASCEND910_AICORE_DTYPE_SUPPORT_LIST);
 }
 
 // AICORE算子kernel
-static const aclTensor *ComplexAiCore(const aclTensor *real, const aclTensor *imag,
-    aclTensor *out, DataType Tout, aclOpExecutor *executor) {
-  L0_DFX(ComplexAiCore, real, imag, out, Tout);
-  // 使用框架宏ADD_TO_KERNEL_OBJ_LIST，将Complex算子加入任务队列
-  // op::OP_TYPE_Complex是算子的OpType，real、imag是算子的输入，out是算子的输出
-  auto ret = ADD_TO_LAUNCHER_LIST_AICORE(Complex, OP_INPUT(real, imag), OP_OUTPUT(out), OP_ATTR(Tout));
-  OP_CHECK(ret == ACL_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ComplexAiCore ADD_TO_LAUNCHER_LIST_AICORE failed."), return nullptr);
-  return out;
+static const aclTensor* ComplexAiCore(const aclTensor* real, const aclTensor* imag, aclTensor* out, DataType Tout,
+                                      aclOpExecutor* executor)
+{
+    L0_DFX(ComplexAiCore, real, imag, out, Tout);
+    // 使用框架宏ADD_TO_KERNEL_OBJ_LIST，将Complex算子加入任务队列
+    // op::OP_TYPE_Complex是算子的OpType，real、imag是算子的输入，out是算子的输出
+    auto ret = ADD_TO_LAUNCHER_LIST_AICORE(Complex, OP_INPUT(real, imag), OP_OUTPUT(out), OP_ATTR(Tout));
+    OP_CHECK(ret == ACL_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ComplexAiCore ADD_TO_LAUNCHER_LIST_AICORE failed."),
+             return nullptr);
+    return out;
 }
 
 // AICPU算子kernel, tf_kernel
-static const aclTensor *ComplexAiCpu(const aclTensor *real, const aclTensor *imag,
-    aclTensor *out, DataType Tout, aclOpExecutor *executor) {
-  // 使用框架宏ADD_TO_LAUNCHER_LIST_AICPU，将Complex算子加入任务队列
-  L0_DFX(ComplexAiCpu, real, imag, out, Tout);
+static const aclTensor* ComplexAiCpu(const aclTensor* real, const aclTensor* imag, aclTensor* out, DataType Tout,
+                                     aclOpExecutor* executor)
+{
+    // 使用框架宏ADD_TO_LAUNCHER_LIST_AICPU，将Complex算子加入任务队列
+    L0_DFX(ComplexAiCpu, real, imag, out, Tout);
 
-  static internal::AicpuTaskSpace space("Complex", ge::DEPEND_IN_SHAPE, true);
-  auto ret = ADD_TO_LAUNCHER_LIST_AICPU(Complex,
-                                        OP_ATTR_NAMES({"Tout"}),
-                                        OP_INPUT(real, imag),
-                                        OP_OUTPUT(out),
-                                        OP_ATTR(Tout));
-  OP_CHECK(ret ==  ACL_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ComplexAiCpu ADD_TO_LAUNCHER_LIST_AICPU failed."), return nullptr);
-  return out;
+    static internal::AicpuTaskSpace space("Complex", ge::DEPEND_IN_SHAPE, true);
+    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(Complex, OP_ATTR_NAMES({"Tout"}), OP_INPUT(real, imag), OP_OUTPUT(out),
+                                          OP_ATTR(Tout));
+    OP_CHECK(ret == ACL_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ComplexAiCpu ADD_TO_LAUNCHER_LIST_AICPU failed."),
+             return nullptr);
+    return out;
 }
 
-const aclTensor *Complex(const aclTensor *real, const aclTensor *imag, DataType Tout, aclOpExecutor *executor) {
-  if (real->GetDataType() != imag->GetDataType()) {
-    return nullptr;
-  }
-  // 根据Complex算子语义，通过输入shape推导算子输出shape
-  // 不同算子语义不同，推导的逻辑也不同，需要根据算子具体功能实现推导逻辑
-  op::Shape broadcastShape;
-  if (!BroadcastInferShape(real->GetViewShape(), imag->GetViewShape(), broadcastShape)) {
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Broadcast %s and %s failed.", op::ToString(real->GetViewShape()).GetString(),
-            op::ToString(imag->GetViewShape()).GetString());
-    return nullptr;
-  }
-
-  // 根据推导出的输出shape申请输出tensor
-  // 第一个参数是输出shape，第二个参数是输出的dtype
-  DataType outType{DataType::DT_COMPLEX64};
-  if (real->GetDataType() == DataType::DT_FLOAT16) {
-    outType = DataType::DT_COMPLEX32;
-  }
-  auto out = executor->AllocTensor(broadcastShape, Tout);
-
-  if (IsAiCoreSupport(real) && Tout == outType) {
-    return ComplexAiCore(real, imag, out, Tout, executor);
-  } else {
-    if (Tout == DataType::DT_COMPLEX32) {
-      OP_LOGE(ACLNN_ERR_PARAM_INVALID, "out dtpye not support complex32.");
-      return nullptr;
+const aclTensor* Complex(const aclTensor* real, const aclTensor* imag, DataType Tout, aclOpExecutor* executor)
+{
+    if (real->GetDataType() != imag->GetDataType()) {
+        return nullptr;
     }
-    return ComplexAiCpu(real, imag, out, Tout, executor);
-  }
-}
-}  // namespace l0op
+    // 根据Complex算子语义，通过输入shape推导算子输出shape
+    // 不同算子语义不同，推导的逻辑也不同，需要根据算子具体功能实现推导逻辑
+    op::Shape broadcastShape;
+    if (!BroadcastInferShape(real->GetViewShape(), imag->GetViewShape(), broadcastShape)) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Broadcast %s and %s failed.", op::ToString(real->GetViewShape()).GetString(),
+                op::ToString(imag->GetViewShape()).GetString());
+        return nullptr;
+    }
 
+    // 根据推导出的输出shape申请输出tensor
+    // 第一个参数是输出shape，第二个参数是输出的dtype
+    DataType outType{DataType::DT_COMPLEX64};
+    if (real->GetDataType() == DataType::DT_FLOAT16) {
+        outType = DataType::DT_COMPLEX32;
+    }
+    auto out = executor->AllocTensor(broadcastShape, Tout);
+
+    if (IsAiCoreSupport(real) && Tout == outType) {
+        return ComplexAiCore(real, imag, out, Tout, executor);
+    } else {
+        if (Tout == DataType::DT_COMPLEX32) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "out dtpye not support complex32.");
+            return nullptr;
+        }
+        return ComplexAiCpu(real, imag, out, Tout, executor);
+    }
+}
+} // namespace l0op
