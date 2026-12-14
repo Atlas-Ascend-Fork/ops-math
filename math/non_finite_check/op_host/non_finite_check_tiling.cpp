@@ -13,6 +13,7 @@
  * \brief
  */
 #include "non_finite_check_tiling.h"
+#include <algorithm>
 #include <graph/utils/type_utils.h>
 #include "register/op_impl_registry.h"
 #include "util/math_util.h"
@@ -133,10 +134,6 @@ ge::graphStatus NonFiniteCheckTiling::RunBigKernelTiling()
                 return ge::GRAPH_FAILED);
     OP_LOGD(tilingContext, "Platform info, totalCoreNum:%d, ubSizePlatForm:%lu.", compileInfo.totalCoreNum,
             compileInfo.ubSizePlatForm);
-    OP_CHECK_IF(compileInfo.totalCoreNum > MAX_CORE_COUNT,
-                OP_LOGE(tilingContext, "The number of totalCoreNum exceeds the limit(%hu).", MAX_CORE_COUNT),
-                return ge::GRAPH_FAILED);
-
     OP_CHECK_IF(CalcNeedCoreNum() == false, OP_LOGE(tilingContext, "Param needCoreNum is zero."),
                 return ge::GRAPH_FAILED);
     AssignDataToEachCore();
@@ -208,10 +205,13 @@ ge::graphStatus NonFiniteCheckTiling::FillCompileInfo()
 
 bool NonFiniteCheckTiling::CalcNeedCoreNum()
 {
-    needCoreNum = uint32_t(totalDataCountAligned / elementsPerBlock);
-    if (needCoreNum > uint32_t(compileInfo.totalCoreNum)) {
-        needCoreNum = compileInfo.totalCoreNum;
+    if (compileInfo.totalCoreNum <= 0) {
+        return false;
     }
+    uint32_t maxCoreNum = std::min(static_cast<uint32_t>(compileInfo.totalCoreNum),
+                                   static_cast<uint32_t>(MAX_CORE_COUNT));
+    int64_t blockCount = totalDataCountAligned / elementsPerBlock;
+    needCoreNum = static_cast<uint32_t>(std::min(blockCount, static_cast<int64_t>(maxCoreNum)));
     if (needCoreNum == 0) {
         return false;
     } else {
