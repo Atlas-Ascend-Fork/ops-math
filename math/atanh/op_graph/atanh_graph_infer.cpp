@@ -17,20 +17,13 @@
 
 #include "register/op_impl_registry.h"
 #include "log/log.h"
-#include <vector>
 
 namespace ops {
 using namespace ge;
 
 static constexpr int64_t IDX_0 = 0;
 
-static void ReportInferDataTypeFailure(const char* opName, const char* reason)
-{
-    const std::vector<const char*> keys = {"opName", "reason"};
-    const std::vector<const char*> values = {opName, reason};
-    REPORT_PREDEFINED_ERR_MSG("EZ1014", keys, values);
-    OP_LOGE_WITHOUT_REPORT(opName, "%s", reason);
-}
+static void ReportInferDataTypeFailure(const char* opName, const char* reason) { OP_LOGE(opName, "%s", reason); }
 
 static ge::graphStatus InferDataTypeAtanh(gert::InferDataTypeContext* context)
 {

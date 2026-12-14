@@ -21,18 +21,6 @@
 namespace {
 constexpr int64_t MAX_ELEMENTS = std::numeric_limits<int64_t>::max();
 
-// Math Host UT 入口不加载 nnopbase 的错误码注册配置，未注册的 EZ1014 不会被
-// ErrorManager 正式记录。参照 reciprocal_grad UT 的做法，在本用例内注册同一
-// ErrMessage/Arglist（定义见 opbase docs EZ1014-Execution_Error），使
-// NullContext 用例的 infer_shape 断言能读取 ErrorManager 的正式记录。
-constexpr const char kEz1014ErrorMessage[] = R"json({"error_info_list":[
-    {"errClass":"Nnopbase Errors","errTitle":"Execution_Error",
-     "ErrCode":"EZ1014",
-     "ErrMessage":"Failed to execute operator %s. Reason: %s.",
-     "Arglist":"opName, reason",
-     "suggestion":{"Possible Cause":"N/A","Solution":"1.If the inferShape function does not exist, check whether the inferShape function is registered successfully. 2.If the inferShape function fails to be executed, check the implementation logic of the inferShape function."}}
-]})json";
-
 gert::TilingContextPara MakeContext(const gert::Shape& inputShape, const gert::Shape& outputShape,
                                     ge::DataType inputType = ge::DT_FLOAT, ge::DataType outputType = ge::DT_FLOAT,
                                     ge::Format inputFormat = ge::FORMAT_ND, ge::Format outputFormat = ge::FORMAT_ND)
@@ -200,7 +188,6 @@ TEST_F(AtanhTilingTest, NullContextReportsStageErrorOnce)
     ASSERT_NE(implementation->tiling, nullptr);
     ASSERT_NE(implementation->infer_shape, nullptr);
     auto& errors = ErrorManager::GetInstance();
-    ASSERT_EQ(error_message::RegisterFormatErrorMessage(kEz1014ErrorMessage, sizeof(kEz1014ErrorMessage) - 1), 0);
     ASSERT_EQ(errors.Init(), 0);
     errors.GetRawErrorMessages();
     EXPECT_EQ(implementation->tiling(nullptr), ge::GRAPH_FAILED);
