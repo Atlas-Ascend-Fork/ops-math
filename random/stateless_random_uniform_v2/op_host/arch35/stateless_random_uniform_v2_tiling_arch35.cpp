@@ -134,7 +134,7 @@ void StatelessRandomUniformV2Tiling::BlockTiling()
     blockNum_ = CeilDiv(outputSize_, blockTilingSize_);
     tailBlockTilingSize_ = outputSize_ - blockTilingSize_ * (blockNum_ - 1);
     OP_LOGD(opName,
-            "outputSize = %u, blockFactor = %u, blockAlignFactor = %u, "
+            "outputSize = %llu, blockFactor = %llu, blockAlignFactor = %llu, "
             "blockTilingSize = %d, tailBlockTilingSize = %d",
             outputSize_, blockFactor, blockAlignFactor, blockTilingSize_, tailBlockTilingSize_);
     return;

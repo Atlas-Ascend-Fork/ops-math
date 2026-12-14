@@ -84,7 +84,7 @@ private:
     uint32_t ubSize_ = 0;
     ge::DataType outputDtype_ = ge::DT_UNDEFINED;
     uint32_t outputDtypeVal_ = 0;
-    uint32_t outputSize_ = 1;
+    uint64_t outputSize_ = 1;
     uint32_t outputDtypeSize_ = 0;
     uint32_t blockNum_ = 0;
     uint32_t blockTilingSize_ = 0;

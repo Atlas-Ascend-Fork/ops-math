@@ -21,8 +21,9 @@
  *   - float32: native fp32 — Mul(xx, x, x) -> Mul(y, grad, xx) -> Muls(y, y, -1.0f)
  *   - int32  : native int32 — Mul(xx, x, x) -> Mul(y, grad, xx) -> Muls(y, y, -1)
  *              (int32 范围足够大，常见场景不溢出；与 TBE int32 路径等价)
- *   - float16/bfloat16: 上行 fp32 后同样 x² 先行，再 Cast 回原 dtype（CAST_ROUND
- *             银行家舍入）
+ *   - float16/bfloat16: 上行 fp32 后同样 x² 先行，再 Cast 回原 dtype（CAST_RINT
+ *             舍入到最近偶数，与 IEEE RNE 及 golden/tf 参考口径一致；CAST_ROUND
+ *             为 tie 远离零，曾在精确中点处引入 1 ULP 偏差——issue #96）
  *   - int8  : arch35 用户层 Cast 不支持 int8<->fp32 直转，仅支持 int8->half（CAST_NONE）
  *             与 half->int8（CAST_ROUND）；经 half 中继上行 fp32、精确计算后按
  *             ((y+128) mod 256)-128 折回 int8（逐步二补码 wrap8 与最终 wrap 对纯
@@ -289,8 +290,9 @@ __aicore__ inline void InvGrad<T>::ComputeWithCast(LocalTensor<SrcT>& xLocal, Lo
     Select(xFloat, zeroMask, gradFloat, xFloat, AscendC::SELMODE::VSEL_TENSOR_TENSOR_MODE,
            static_cast<uint32_t>(count));
 
-    // Down-cast: fp32 → half/bf16 (CAST_ROUND 银行家舍入)
-    Cast(yLocal, xFloat, RoundMode::CAST_ROUND, static_cast<uint32_t>(count));
+    // Down-cast: fp32 → half/bf16 (CAST_RINT 舍入到最近偶数；CAST_ROUND 是
+    // tie 远离零，与 golden 折叠/竞品的 RNE 不一致，精确中点处差 1 ULP)
+    Cast(yLocal, xFloat, RoundMode::CAST_RINT, static_cast<uint32_t>(count));
 }
 
 // =============================================================================
