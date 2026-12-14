@@ -246,12 +246,37 @@ class TanAclnnTorchRef:
     # staticmethod 使 __call__ 保持未绑定的普通函数形态, self 作为真实 API
     # 形参名参与具名对位(实例调用不再占用首参位), out 缺省时退化为直调。
     @staticmethod
-    def __call__(self, out=None):
+    def __call__(self, out=None, **kwargs):
         import torch
 
         if out is not None:
             return torch.tan(self, out=out)
-        return torch.tan(self)
+        result = torch.tan(self)
+        output_dtypes = kwargs.get("output_dtypes")
+        # 远端 XPU 以 output_dtypes 传递 CSV 声明的纯 out 槽类型，不构造
+        # 本地 out 容器；混合精度时必须补齐与原生 out 一致的末端 Cast，
+        # 否则 FP16/BF16 互转用例会退化为输入 dtype 输出。
+        if output_dtypes:
+            declared = (
+                output_dtypes[0]
+                if isinstance(output_dtypes, (list, tuple))
+                else output_dtypes
+            )
+            name = str(declared)
+            name = {
+                "bf16": "bfloat16",
+                "fp16": "float16",
+                "fp32": "float32",
+                "fp64": "float64",
+                "double": "float64",
+            }.get(name, name)
+            target = getattr(torch, name, None)
+            if not isinstance(target, torch.dtype):
+                raise ValueError(
+                    f"Unsupported Tan output dtype declaration: {declared!r}"
+                )
+            result = result.to(dtype=target)
+        return result
 
 
 class TanAclnnInplaceTorchRef:
