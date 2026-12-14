@@ -9,6 +9,7 @@
  */
 
 #include "gtest/gtest.h"
+#include <limits>
 #ifndef private
 #define private public
 #define protected public
@@ -117,6 +118,89 @@ void RunRoundKernel(vector<DataType> data_types, vector<vector<int64_t>>& shapes
     delete[] input1;
     delete[] output;
     delete[] output_exp;
+}
+
+TEST_F(TEST_ROUND_UT, Int32RoundToTens)
+{
+    vector<vector<int64_t>> shapes = {{10}, {10}};
+    const int32_t input[] = {15, -15, 25, -25, 150, 1234567, -6, -5, 5, 6};
+    const int32_t expected[] = {20, -20, 20, -20, 150, 1234570, -10, 0, 0, 10};
+    RunRoundKernel({DT_INT32, DT_INT32}, shapes, -1, input, expected);
+}
+
+TEST_F(TEST_ROUND_UT, Int32RoundToHundreds)
+{
+    vector<vector<int64_t>> shapes = {{6}, {6}};
+    const int32_t input[] = {-250, -150, -51, 51, 150, 250};
+    const int32_t expected[] = {-200, -200, -100, 100, 200, 200};
+    RunRoundKernel({DT_INT32, DT_INT32}, shapes, -2, input, expected);
+}
+
+TEST_F(TEST_ROUND_UT, Int32ScaleBoundaries)
+{
+    vector<vector<int64_t>> shapes = {{4}, {4}};
+    constexpr int32_t lo = std::numeric_limits<int32_t>::min();
+    constexpr int32_t hi = std::numeric_limits<int32_t>::max();
+    const int32_t input[] = {lo, hi, 2147483645, -2147483645};
+    const int32_t tens[] = {lo, lo, 2147483640, -2147483640};
+    const int32_t billions[] = {-2000000000, 2000000000, 2000000000, -2000000000};
+    const int32_t zeros[] = {0, 0, 0, 0};
+    RunRoundKernel({DT_INT32, DT_INT32}, shapes, -1, input, tens);
+    RunRoundKernel({DT_INT32, DT_INT32}, shapes, -9, input, billions);
+    RunRoundKernel({DT_INT32, DT_INT32}, shapes, -10, input, zeros);
+    RunRoundKernel({DT_INT32, DT_INT32}, shapes, std::numeric_limits<int64_t>::min(), input, zeros);
+    RunRoundKernel({DT_INT32, DT_INT32}, shapes, 0, input, input);
+    RunRoundKernel({DT_INT32, DT_INT32}, shapes, 2, input, input);
+}
+
+TEST_F(TEST_ROUND_UT, Int64HalfToEven)
+{
+    vector<vector<int64_t>> shapes = {{6}, {6}};
+    const int64_t input[] = {-5, -15, -25, 5, 15, 25};
+    const int64_t expected[] = {0, -20, -20, 0, 20, 20};
+    RunRoundKernel({DT_INT64, DT_INT64}, shapes, -1, input, expected);
+}
+
+TEST_F(TEST_ROUND_UT, Int64RoundToTens)
+{
+    vector<vector<int64_t>> shapes = {{10}, {10}};
+    const int64_t input[] = {-35, -16, -9, -6, 0, 6, 10, 11, 35, 1234567};
+    const int64_t expected[] = {-40, -20, -10, -10, 0, 10, 10, 10, 40, 1234570};
+    RunRoundKernel({DT_INT64, DT_INT64}, shapes, -1, input, expected);
+}
+
+TEST_F(TEST_ROUND_UT, Int64RoundToHundreds)
+{
+    vector<vector<int64_t>> shapes = {{6}, {6}};
+    const int64_t input[] = {-150, -250, -99, -50, 150, 250};
+    const int64_t expected[] = {-200, -200, -100, 0, 200, 200};
+    RunRoundKernel({DT_INT64, DT_INT64}, shapes, -2, input, expected);
+}
+
+TEST_F(TEST_ROUND_UT, Int64BeyondDoublePrecision)
+{
+    vector<vector<int64_t>> shapes = {{4}, {4}};
+    const int64_t input[] = {9007199254740995LL, 9007199254740994LL, -9007199254740995LL, -9007199254740994LL};
+    const int64_t expected[] = {9007199254741000LL, 9007199254740990LL, -9007199254741000LL, -9007199254740990LL};
+    RunRoundKernel({DT_INT64, DT_INT64}, shapes, -1, input, expected);
+}
+
+TEST_F(TEST_ROUND_UT, Int64ScaleBoundaries)
+{
+    vector<vector<int64_t>> shapes = {{2}, {2}};
+    constexpr int64_t lo = std::numeric_limits<int64_t>::min();
+    constexpr int64_t hi = std::numeric_limits<int64_t>::max();
+    const int64_t input[] = {lo, hi};
+    const int64_t bounded[] = {lo / 10 * 10, hi / 10 * 10};
+    const int64_t large[] = {-9000000000000000000LL, 9000000000000000000LL};
+    const int64_t zeros[] = {0, 0};
+    RunRoundKernel({DT_INT64, DT_INT64}, shapes, -1, input, bounded);
+    RunRoundKernel({DT_INT64, DT_INT64}, shapes, -18, input, large);
+    RunRoundKernel({DT_INT64, DT_INT64}, shapes, -19, input, zeros);
+    RunRoundKernel({DT_INT64, DT_INT64}, shapes, lo, input, zeros);
+    RunRoundKernel({DT_INT64, DT_INT64}, shapes, 0, input, input);
+    RunRoundKernel({DT_INT64, DT_INT64}, shapes, 2, input, input);
+    RunRoundKernel({DT_INT64, DT_INT64}, shapes, hi, input, input);
 }
 
 TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_1)
