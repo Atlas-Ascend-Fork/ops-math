@@ -100,7 +100,7 @@ aclnnStatus aclnnInplaceAsinh(
       <tr>
         <td>input (aclTensor*)</td>
         <td>Input</td>
-        <td>If the type is INT8, INT16, INT32, INT64, UINT8, or BOOL, the data is converted to FLOAT32 for computation and the output is of the FLOAT32 type.</td>
+        <td>If the type is INT8, INT16, INT32, INT64, UINT8, or BOOL, the data is converted to FLOAT32 for computation, and the result is then converted to the data type of out.</td>
         <td>The shape must be the same as that of out.</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
@@ -173,15 +173,12 @@ aclnnStatus aclnnInplaceAsinh(
       <td>input or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>The data type of input or out is out of the supported range.</td>
     </tr>
     <tr>
       <td>The shapes of input and out are inconsistent.</td>
-    </tr>
-    <tr>
-      <td>When the data type of input is INT8, INT16, INT32, INT64, UINT8, or BOOL, the data type of out must be FLOAT.</td>
     </tr>
     <tr>
       <td>The number of dimensions of input or out is greater than 8.</td>

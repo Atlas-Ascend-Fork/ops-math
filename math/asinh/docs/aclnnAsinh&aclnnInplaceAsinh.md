@@ -98,7 +98,7 @@ aclnnStatus aclnnInplaceAsinh(
       <tr>
         <td>input (aclTensor*)</td>
         <td>输入</td>
-        <td>当类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，转化为FLOAT32进行运算，输出FLOAT32类型。</td>
+        <td>当类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，转化为FLOAT32进行运算，结果再转换为out的数据类型。</td>
         <td>shape需要与out一致。</td>
         <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
@@ -171,15 +171,12 @@ aclnnStatus aclnnInplaceAsinh(
       <td>传入的input或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>input或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>input和out的shape不一致。</td>
-    </tr>
-    <tr>
-      <td>input的数据类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，out的数据类型必须为FLOAT。</td>
     </tr>
     <tr>
       <td>input或out的维数大于8。</td>
