@@ -58,7 +58,8 @@ std::vector<PatternUniqPtr> RandomStandardNormalFusionPass::Patterns()
     if (!IsTargetVersion()) {
         int32_t runtimeVersion = 0;
         if (aclsysGetVersionNum) {
-            aclsysGetVersionNum(const_cast<char*>("ge_compiler"), &runtimeVersion);
+            std::string compilerPkgName = "ge_compiler";
+            aclsysGetVersionNum(compilerPkgName.data(), &runtimeVersion);
         }
         OP_LOGD(kPassName.c_str(), "GE runtime version %d < %d, skip pass.", runtimeVersion, GE_COMPILER_VERSION_910);
         return patternGraphs;

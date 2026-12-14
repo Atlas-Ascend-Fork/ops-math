@@ -46,6 +46,7 @@ static constexpr uint64_t REGBASE_CCEC_CACHE_SIZE = 8 * 1024;
 static constexpr uint32_t RIGHT_SHIFT_NUM = 32;
 static constexpr uint32_t INT32_SIZE = 4;
 static constexpr uint32_t INT64_SIZE = 8;
+static constexpr int64_t MAX_OFFSET_ELEM_COUNT = 2;
 
 // ========== 仅需配置校验规则+特定字段回调函数 ==========
 OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
@@ -116,7 +117,7 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
         uint32_t offsetElemCount = 0;
         if (offsetTensor != nullptr) {
             int64_t offsetShapeSize = offsetTensor->GetShapeSize();
-            if (offsetShapeSize < 0 || offsetShapeSize > 2) {
+            if (offsetShapeSize < 0 || offsetShapeSize > MAX_OFFSET_ELEM_COUNT) {
                 std::string valueStr = std::to_string(offsetShapeSize);
                 OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(ctx->GetNodeName(), "offset", valueStr.c_str(),
                                                           "offset element count must be in [0, 2]");
