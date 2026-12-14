@@ -235,3 +235,34 @@ TEST_F(StatelessExponentialTilingTest, stateless_exponential_tiling_error_code_m
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
     ExpectFormalFirstError("EZ9999", {});
 }
+
+// 输出 rank=9 > MAX_TENSOR_DIMS(8)：outputCheckRules 为空集的兄弟算子会落到 random_common 的
+// InitTensorSliceState，失败出口应正式上报 EZ0012（参数名为 output tensor，含实际 rank）
+TEST_F(StatelessExponentialTilingTest, output_rank_exceeds_max_reports_formal_shapedim)
+{
+    optiling::RandomOperatorCompileInfo compileInfo = {64, 196608};
+    int64_t seedValue = 5;
+    int64_t offsetValue = 4;
+
+    gert::TilingContextPara tilingContextPara(
+        "StatelessExponential",
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &seedValue},
+            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &offsetValue},
+        },
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {"lambd", Ops::Math::AnyValue::CreateFrom<float>(1.0f)},
+        },
+        &compileInfo);
+
+    ClearErrorManagerQueue();
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    ExpectFormalFirstError("EZ0012", {{"param_name", "output tensor"},
+                                      {"op_name", "StatelessExponential"},
+                                      {"incorrect_dim", "9"},
+                                      {"reason", "output rank exceeds max supported 8"}});
+}
