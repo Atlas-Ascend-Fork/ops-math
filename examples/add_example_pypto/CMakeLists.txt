@@ -18,3 +18,9 @@ enable_pypto_kernel(add_example_pypto)
 
 # add_all_modules_sources 自动推断host目录（本例为op_host）并收集tests/ut下的UT源
 add_all_modules_sources(OPTYPE add_example_pypto ACLNNTYPE aclnn)
+
+if(UT_TEST_ALL OR OP_HOST_UT)
+    if(TARGET ${OP_TILING_MODULE_NAME}_cases_obj)
+        target_include_directories(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE ${ASCEND_DIR}/pkg_inc)
+    endif()
+endif()
