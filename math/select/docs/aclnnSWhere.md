@@ -47,27 +47,39 @@ $$
 
   - self（aclTensor*，计算输入）：公式中的输入`self`，数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)），Device侧的aclTensor，支持空Tensor。shape需要与other和condition满足[broadcast关系](../../../docs/zh/context/broadcast_relationship.md)。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
 
-    <!-- npu="950,A3,910b" id7 -->
-    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
-    <!-- end id7 -->
+    <!-- npu="950" id14 -->
+    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16、FLOAT8_E4M3FN、FLOAT8_E5M2。
+    <!-- end id14 -->
+    <!-- npu="A3,910b" id15 -->
+    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
+    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：不支持FLOAT8_E4M3FN、FLOAT8_E5M2。
+    <!-- end id15 -->
     <!-- npu="910,310p" id8 -->
     - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128。
     <!-- end id8 -->
 
   - other（aclTensor*，计算输入）：公式中的输入`other`，数据类型与self的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)），Device侧的aclTensor，支持空Tensor。shape需要与self和condition满足[broadcast关系](../../../docs/zh/context/broadcast_relationship.md)。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
 
-    <!-- npu="950,A3,910b" id9 -->
-    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
-    <!-- end id9 -->
+    <!-- npu="950" id16 -->
+    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16、FLOAT8_E4M3FN、FLOAT8_E5M2。
+    <!-- end id16 -->
+    <!-- npu="A3,910b" id17 -->
+    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
+    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：不支持FLOAT8_E4M3FN、FLOAT8_E5M2。
+    <!-- end id17 -->
     <!-- npu="910,310p" id10 -->
     - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128。
     <!-- end id10 -->
 
   - out（aclTensor*，计算输出）：公式中的输出`out`，Device侧的aclTensor，支持空Tensor。shape需要是self与other和condition broadcast之后的shape。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
 
-    <!-- npu="950,A3,910b" id11 -->
-    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
-    <!-- end id11 -->
+    <!-- npu="950" id18 -->
+    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16、FLOAT8_E4M3FN、FLOAT8_E5M2。
+    <!-- end id18 -->
+    <!-- npu="A3,910b" id19 -->
+    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
+    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：不支持FLOAT8_E4M3FN、FLOAT8_E5M2。
+    <!-- end id19 -->
     <!-- npu="910,310p" id12 -->
     - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128。
     <!-- end id12 -->
@@ -159,6 +171,9 @@ $$
 
 - 确定性计算：
   - aclnnSWhere默认确定性实现。
+<!-- npu="950" id13 -->
+- <term>Ascend 950PR&950DT系列产品</term>：数据类型为FLOAT8_E4M3FN、FLOAT8_E5M2时，self、other、out须为同一种FLOAT8，不支持与其他数据类型混合。
+<!-- end id13 -->
 
 ## 调用示例
 

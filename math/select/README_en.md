@@ -38,15 +38,21 @@ Each operator uses a [two-phase API](../../docs/en/context/two_phase_api.md). Ca
   - condition (aclTensor*, compute input): Input `condition` in the formula, which is an aclTensor on the device. The data types support UINT8 and BOOL. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported, and the shape of condition and those of self and other must meet the [broadcast relationship](../../docs/en/context/broadcast_relationship.md). [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported, the supported [data format](../../docs/en/context/data_format.md) is ND, and the number of data dimensions cannot exceed 8.
 
   - self (aclTensor*, compute input): Input `self` in the formula. Its data type and the data type of other must meet the data type deduction rules (see [Deduction Relationship](../../docs/en/context/deduction_relationship.md)). It is an aclTensor on the device, and its shape and the shapes of other and condition must meet the [broadcast relationship](../../docs/en/context/broadcast_relationship.md). [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported, the supported [data format](../../docs/en/context/data_format.md) is ND, and the number of data dimensions cannot exceed 8.
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, and <term>Ascend 950PR&950DT products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128, BFLOAT16.
+    - <term>Ascend 950PR&950DT products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128, BFLOAT16, FLOAT8_E4M3FN, FLOAT8_E5M2.
+    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128, BFLOAT16.
+    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: FLOAT8_E4M3FN and FLOAT8_E5M2 are not supported.
     - <term>Atlas inference products</term> and <term>Atlas training products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128.
 
   - other (aclTensor*, compute input): Input `other` in the formula. Its data type and the data type of self must meet the data type deduction rules (see [Deduction Relationship](../../docs/en/context/deduction_relationship.md)). It is an aclTensor on the device, and its shape and the shapes of self and condition must meet the [broadcast relationship](../../docs/en/context/broadcast_relationship.md). [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported, the supported [data format](../../docs/en/context/data_format.md) is ND, and the number of data dimensions cannot exceed 8.
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, and <term>Ascend 950PR&950DT products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128, BFLOAT16.
+    - <term>Ascend 950PR&950DT products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128, BFLOAT16, FLOAT8_E4M3FN, FLOAT8_E5M2.
+    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128, BFLOAT16.
+    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: FLOAT8_E4M3FN and FLOAT8_E5M2 are not supported.
     - <term>Atlas inference products</term> and <term>Atlas training products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128.
 
   - out (aclTensor \*, compute output): Output `out` in the formula. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported. It is an aclTensor on the device, and its shape must be the shape of self, other, and condition after broadcast. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported, the supported [data format](../../docs/en/context/data_format.md) is ND, and the number of data dimensions cannot exceed 8.
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, and <term>Ascend 950PR&950DT products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128, BFLOAT16.
+    - <term>Ascend 950PR&950DT products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128, BFLOAT16, FLOAT8_E4M3FN, FLOAT8_E5M2.
+    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128, BFLOAT16.
+    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: FLOAT8_E4M3FN and FLOAT8_E5M2 are not supported.
     - <term>Atlas inference products</term> and <term>Atlas training products</term>: The data types support FLOAT, INT32, UINT64, INT64, UINT32, FLOAT16, UINT16, INT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128.
 
   - workspaceSize (uint64_t \*, output parameter): Returns the size of the workspace to be allocated on the Device side.
@@ -78,6 +84,7 @@ Return 161002 (ACLNN_ERR_PARAM_INVALID): 1. The data type and dimensions of self
 
 - Deterministic computation:
   - aclnnSWhere defaults to a deterministic implementation.
+- <term>Ascend 950PR&950DT products</term>: When the data type is FLOAT8_E4M3FN or FLOAT8_E5M2, self, other, and out must use the same FLOAT8 type, and mixing with other data types is not supported.
 
 ## Invocation Description
 

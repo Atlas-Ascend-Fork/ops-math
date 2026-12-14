@@ -25,6 +25,116 @@ __spec__ = {
     "torch.where": "TorchWhereTestSpec",
 }
 
+_FP8_NUMPY_DTYPE_NAMES = ("float8_e4m3fn", "float8_e5m2")
+
+
+def _is_fp8_numpy(arr):
+    """numpy ndarray dtype name is float8_e4m3fn / float8_e5m2 (ml_dtypes)."""
+    return arr.dtype.name in _FP8_NUMPY_DTYPE_NAMES
+
+
+def _select_bytes_numpy(condition, x1, x2):
+    """FP8 kernel golden: select raw bytes so NaN/Inf/±0 bit patterns are preserved.
+
+    numpy broadcasting is trailing-aligned (matches the kernel and torch.where).
+    ascontiguousarray turns 0-d inputs into 1-d, so the result is reshaped back to the broadcast shape.
+    """
+    cond = numpy.asarray(condition).astype(bool)
+    out_shape = numpy.broadcast_shapes(cond.shape, numpy.shape(x1), numpy.shape(x2))
+    a8 = numpy.ascontiguousarray(x1).view(numpy.uint8)
+    b8 = numpy.ascontiguousarray(x2).view(numpy.uint8)
+    res8 = numpy.where(cond, a8, b8)
+    return res8.view(x1.dtype).reshape(out_shape)
+
+
+def _case_name(kwargs):
+    """Testcase name from harness kwargs; raises when the harness stops providing it.
+
+    Injection and the all_bytes guard both key off this name. A missing name must fail loudly instead of
+    silently turning every *_all_bytes / cond_all_* case into a plain random case.
+    """
+    name = kwargs.get("testcase_name") or getattr(
+        kwargs.get("testcase"), "testcase_name", ""
+    )
+    if not name:
+        raise RuntimeError(
+            "customize_inputs/guard need the testcase name (kwargs['testcase_name'] or "
+            "kwargs['testcase'].testcase_name) but the harness did not provide one"
+        )
+    return str(name)
+
+
+def _is_all_bytes_case(kwargs):
+    """Only testcases named *_all_bytes get the 256-encoding injection."""
+    return _case_name(kwargs).endswith("all_bytes")
+
+
+def _cond_fill_value(kwargs):
+    """cond_all_true / cond_all_false cases get a constant condition; None otherwise."""
+    name = _case_name(kwargs)
+    if name.endswith("cond_all_true"):
+        return True
+    if name.endswith("cond_all_false"):
+        return False
+    return None
+
+
+def _all256_bytes_u8(n):
+    """0x00..0xFF cycled to n elements: every raw FP8 encoding incl. NaN/Inf/±0/subnormal."""
+    return numpy.tile(numpy.arange(256, dtype=numpy.uint8), n // 256 + 1)[:n]
+
+
+def _inject_all256_bytes(arr, reverse=False):
+    """Overwrite a 1-D FP8 numpy array with the full 256-encoding cycle (uint8 view)."""
+    flat = numpy.ascontiguousarray(arr).reshape(-1)
+    b = _all256_bytes_u8(flat.size)
+    if reverse:
+        b = b[::-1].copy()
+    flat.view(numpy.uint8)[:] = b
+    return arr
+
+
+_ALL256_REQUIRED = {0x7F, 0xFF, 0x00, 0x80, 0x7C, 0xFC, 0x01}
+
+
+def _assert_all_bytes_injected(kwargs, *tensors):
+    """Guard for *_all_bytes cases: inputs must carry NaN/Inf/±0/subnormal encodings, else the case is vacuous.
+
+    Accepts numpy (uint8 view) or torch (uint8 view) FP8 tensors.
+    """
+    if not _is_all_bytes_case(kwargs):
+        return
+    for t in tensors:
+        if isinstance(t, torch.Tensor):
+            present = set(torch.unique(t.view(torch.uint8)).tolist())
+        else:
+            present = set(numpy.unique(numpy.asarray(t).view(numpy.uint8)).tolist())
+        missing = _ALL256_REQUIRED - present
+        if missing:
+            raise AssertionError(
+                f"all_bytes case inputs lack special encodings {sorted(hex(m) for m in missing)}; "
+                "customize_inputs injection did not take effect"
+            )
+
+
+def _assert_cond_injected(kwargs, condition):
+    """Guard for cond_all_true / cond_all_false cases: condition must be the constant the case name promises.
+
+    Accepts numpy or torch bool tensors.
+    """
+    fill = _cond_fill_value(kwargs)
+    if fill is None:
+        return
+    if isinstance(condition, torch.Tensor):
+        ok = bool((condition == fill).all())
+    else:
+        ok = bool((numpy.asarray(condition).astype(bool) == fill).all())
+    if not ok:
+        raise AssertionError(
+            f"cond_all_{'true' if fill else 'false'} case condition is not constant {fill}; "
+            "customize_inputs injection did not take effect"
+        )
+
 
 def _to_fp32(t):
     if t.dtype in (torch.bfloat16, torch.float16):
@@ -56,6 +166,25 @@ def _where_kernel(condition, x1, x2):
     if cond.dim() < x1.dim():
         cond = cond.reshape(cond.shape + (1,) * (x1.dim() - cond.dim()))
     return torch.where(cond, x1, x2)
+
+
+_FP8_DTYPES = (
+    getattr(torch, "float8_e4m3fn", None),
+    getattr(torch, "float8_e5m2", None),
+)
+_FP8_DTYPES = tuple(d for d in _FP8_DTYPES if d is not None)
+
+
+def _is_fp8(t):
+    return t.dtype in _FP8_DTYPES
+
+
+def _select_bytes(condition, a, b):
+    """FP8 三元组按原始字节选择（与 NPU SelectV2 字节路径一致，保留位模式）。"""
+    av = a.view(torch.uint8)
+    bv = b.view(torch.uint8)
+    res = torch.where(condition.to(torch.bool), av, bv)
+    return res.view(a.dtype)
 
 
 def _third_party_inputs(
@@ -94,6 +223,8 @@ class ThirdPartyImpl:
 
     def __call__(self, *args, **kwargs):
         c, a, b = _third_party_inputs(args, kwargs)
+        if _is_fp8(a) and _is_fp8(b) and a.dtype == b.dtype:
+            return [_select_bytes(c, a, b)]
         return [torch.where(c.to(torch.bool), a, b)]
 
 
@@ -102,7 +233,12 @@ class SelectTestSpec:
 
     @staticmethod
     def golden(condition, x1, x2, **kwargs):
-        """kernel/GEIR golden：numpy → torch 计算 → numpy 回转。"""
+        """kernel/GEIR golden：numpy → torch 计算 → numpy 回转。
+        FP8 同格式三元组按原始字节选择（位模式与 NPU 一致，不走 torch 数值路径）。"""
+        if _is_fp8_numpy(x1) and _is_fp8_numpy(x2) and x1.dtype == x2.dtype:
+            _assert_all_bytes_injected(kwargs, x1, x2)
+            _assert_cond_injected(kwargs, condition)
+            return [_select_bytes_numpy(condition, x1, x2)]
         from ttk.utilities import numpy_to_torch_tensor, torch_to_numpy_tensor
 
         cond_t = torch.as_tensor(numpy.asarray(condition))
@@ -115,17 +251,74 @@ class SelectTestSpec:
             res = res.to(x1_orig.dtype)
         return [torch_to_numpy_tensor(res)]
 
+    @staticmethod
+    def customize_inputs(condition, x1, x2, **kwargs):
+        """all_bytes: FP8 then/else overwritten with the full 256-encoding cycle; cond_all_*: constant condition."""
+        fill = _cond_fill_value(kwargs)
+        if fill is not None:
+            numpy.asarray(condition).reshape(-1)[:] = fill
+            return None
+        if not _is_all_bytes_case(kwargs):
+            return None
+        if _is_fp8_numpy(x1) and _is_fp8_numpy(x2):
+            cond = numpy.asarray(condition).reshape(-1)
+            cond[:] = numpy.arange(cond.size) % 2 == 0
+            _inject_all256_bytes(x1)
+            _inject_all256_bytes(x2, reverse=True)
+        return None
+
     third_party = {"torch": ThirdPartyImpl}
+    # FP8 payload is selected by raw byte: NaN/Inf/±0 encodings cannot be checked by float compare
+    tolerance = {
+        "float8_e4m3fn": {"standard": "binary_equal"},
+        "float8_e5m2": {"standard": "binary_equal"},
+    }
 
 
 class AclnnSWhereTestSpec:
     """aclnnSWhere 流程：out = condition ? self : other。"""
 
     def golden(condition, selfT, other, out, **kwargs):
-        """参数跟随 aclnnSWhere：condition、self、other 张量，out 张量。"""
+        """参数跟随 aclnnSWhere：condition、self、other 张量，out 张量。
+        FP8 同格式三元组按原始字节选择（位模式与 NPU 一致）。"""
+        if (
+            _is_fp8(selfT)
+            and _is_fp8(other)
+            and out is not None
+            and out.dtype == selfT.dtype
+        ):
+            _assert_all_bytes_injected(kwargs, selfT, other)
+            _assert_cond_injected(kwargs, condition)
+            return [_select_bytes(condition, selfT, other)]
         return [_cast_to_out(_where(condition, selfT, other), out)]
 
+    @staticmethod
+    def customize_inputs(condition, selfT, other, out, **kwargs):
+        """all_bytes: FP8 self/other overwritten with the full 256-encoding cycle; cond_all_*: constant condition."""
+        fill = _cond_fill_value(kwargs)
+        if fill is not None:
+            condition[:] = fill
+            return None
+        if not _is_all_bytes_case(kwargs):
+            return None
+        if _is_fp8(selfT) and _is_fp8(other):
+            condition[:] = (
+                torch.arange(condition.numel(), device=condition.device)
+                .remainder(2)
+                .eq(0)
+                .reshape(condition.shape)
+            )
+            n = selfT.numel()
+            cyc = torch.arange(n, dtype=torch.int64).remainder(256).to(torch.uint8)
+            selfT.view(torch.uint8).reshape(-1)[:] = cyc
+            other.view(torch.uint8).reshape(-1)[:] = cyc.flip(0)
+        return None
+
     third_party = {"torch": ThirdPartyImpl}
+    tolerance = {
+        "float8_e4m3fn": {"standard": "binary_equal"},
+        "float8_e5m2": {"standard": "binary_equal"},
+    }
 
 
 class TorchWhereTestSpec:

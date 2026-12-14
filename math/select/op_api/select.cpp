@@ -16,6 +16,7 @@
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/op_def.h"
 #include "opdev/op_dfx.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -25,6 +26,12 @@ OP_TYPE_REGISTER(SelectV2);
 static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_INT32, op::DataType::DT_INT8,
     op::DataType::DT_UINT8, op::DataType::DT_BF16,    op::DataType::DT_INT64};
+
+// RegBase 平台 AiCore 支持列表：新增 FP8；FP8 binary 由全部 RegBase 芯片配置，Atlas A2/A3 不支持
+static const std::initializer_list<op::DataType> REGBASE_AICORE_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16,       op::DataType::DT_INT32,
+    op::DataType::DT_INT8,  op::DataType::DT_UINT8,         op::DataType::DT_BF16,
+    op::DataType::DT_INT64, op::DataType::DT_FLOAT8_E4M3FN, op::DataType::DT_FLOAT8_E5M2};
 
 static const std::initializer_list<op::DataType> ASCEND610LITE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_INT32, op::DataType::DT_INT8,
@@ -36,6 +43,10 @@ static bool IsAiCoreSupport(const aclTensor* self)
     // Select只需要判断dtype
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND610LITE) {
         return CheckType(self->GetDataType(), ASCEND610LITE_DTYPE_SUPPORT_LIST);
+    }
+    auto npuArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (IsRegBase(npuArch)) {
+        return CheckType(self->GetDataType(), REGBASE_AICORE_DTYPE_SUPPORT_LIST);
     }
     return CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST);
 }

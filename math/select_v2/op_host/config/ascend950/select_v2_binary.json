@@ -357,6 +357,109 @@
             "format_match_mode": "FormatAgnostic"
           }
         ]
+      },
+      {
+          "bin_filename": "SelectV2_FLOAT8_E4M3FN",
+          "inputs": [
+              {
+                  "name": "condition",
+                  "index": 0,
+                  "dtype": "bool",
+                  "format": "ND",
+                  "paramType": "required",
+                  "shape": [
+                      -2
+                  ],
+                  "format_match_mode": "FormatAgnostic"
+              },
+              {
+                  "name": "then",
+                  "index": 1,
+                  "dtype": "float8_e4m3fn",
+                  "format": "ND",
+                  "paramType": "required",
+                  "shape": [
+                      -2
+                  ],
+                  "format_match_mode": "FormatAgnostic"
+              },
+              {
+                  "name": "else",
+                  "index": 2,
+                  "dtype": "float8_e4m3fn",
+                  "format": "ND",
+                  "paramType": "required",
+                  "shape": [
+                      -2
+                  ],
+                  "format_match_mode": "FormatAgnostic"
+              }
+          ],
+          "outputs": [
+              {
+                  "name": "result",
+                  "index": 0,
+                  "dtype": "float8_e4m3fn",
+                  "format": "ND",
+                  "paramType": "required",
+                  "shape": [
+                      -2
+                  ],
+                  "format_match_mode": "FormatAgnostic"
+              }
+          ]
+      },
+      {
+          "bin_filename": "SelectV2_FLOAT8_E5M2",
+          "inputs": [
+              {
+                  "name": "condition",
+                  "index": 0,
+                  "dtype": "bool",
+                  "format": "ND",
+                  "paramType": "required",
+                  "shape": [
+                      -2
+                  ],
+                  "format_match_mode": "FormatAgnostic"
+              },
+              {
+                  "name": "then",
+                  "index": 1,
+                  "dtype": "float8_e5m2",
+                  "format": "ND",
+                  "paramType": "required",
+                  "shape": [
+                      -2
+                  ],
+                  "format_match_mode": "FormatAgnostic"
+              },
+              {
+                  "name": "else",
+                  "index": 2,
+                  "dtype": "float8_e5m2",
+                  "format": "ND",
+                  "paramType": "required",
+                  "shape": [
+                      -2
+                  ],
+                  "format_match_mode": "FormatAgnostic"
+              }
+          ],
+          "outputs": [
+              {
+                  "name": "result",
+                  "index": 0,
+                  "dtype": "float8_e5m2",
+                  "format": "ND",
+                  "paramType": "required",
+                  "shape": [
+                      -2
+                  ],
+                  "format_match_mode": "FormatAgnostic"
+              }
+          ]
       }
+
     ]
   }

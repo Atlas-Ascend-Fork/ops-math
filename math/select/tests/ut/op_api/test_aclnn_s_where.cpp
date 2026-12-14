@@ -12,6 +12,7 @@
 #include "../../../op_api/aclnn_s_where.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
+#include "opdev/platform.h"
 
 using namespace std;
 
@@ -20,6 +21,13 @@ protected:
     static void SetUpTestCase() { cout << "l2_s_where_test SetUp" << endl; }
 
     static void TearDownTestCase() { cout << "l2_s_where_test TearDown" << endl; }
+
+    void SetUp() override { origSocVersion_ = op::GetCurrentPlatformInfo().GetSocVersion(); }
+
+    void TearDown() override { op::SetPlatformSocVersion(origSocVersion_); }
+
+private:
+    op::SocVersion origSocVersion_ = op::SocVersion::ASCEND910B;
 };
 
 TEST_F(l2_s_where_test, unsupported_type_promotion_returns_param_invalid)
@@ -229,4 +237,148 @@ TEST_F(l2_s_where_test, l2_s_where_test_dimension)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// Ascend950 上的 FP8 e4m3fn 三元组：按字节选择，out 保持 fp8 位模式
+TEST_F(l2_s_where_test, fp8_e4m3fn_triplet_succeeds_on_950)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    auto conditionDesc = TensorDesc({4, 2}, ACL_BOOL, ACL_FORMAT_ND);
+    auto selfDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto otherDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto outDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// Ascend950 上的 FP8 e5m2 三元组
+TEST_F(l2_s_where_test, fp8_e5m2_triplet_succeeds_on_950)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    auto conditionDesc = TensorDesc({4, 2}, ACL_BOOL, ACL_FORMAT_ND);
+    auto selfDesc = TensorDesc({4, 2}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto otherDesc = TensorDesc({4, 2}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto outDesc = TensorDesc({4, 2}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// Ascend950 上 FP8 输入配 fp16 输出：三元组须同一种 fp8，拒绝
+TEST_F(l2_s_where_test, fp8_input_with_fp16_out_rejected_on_950)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    auto conditionDesc = TensorDesc({4, 2}, ACL_BOOL, ACL_FORMAT_ND);
+    auto selfDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto otherDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto outDesc = TensorDesc({4, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// Ascend950 上跨 fp8 格式（e4m3fn x e5m2）：拒绝
+TEST_F(l2_s_where_test, fp8_cross_form_rejected_on_950)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    auto conditionDesc = TensorDesc({4, 2}, ACL_BOOL, ACL_FORMAT_ND);
+    auto selfDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto otherDesc = TensorDesc({4, 2}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto outDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// Ascend950 上 FP8 与 fp32 混合：仅支持同格式三元组，拒绝
+TEST_F(l2_s_where_test, fp8_mixed_with_fp32_rejected_on_950)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    auto conditionDesc = TensorDesc({4, 2}, ACL_BOOL, ACL_FORMAT_ND);
+    auto selfDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto otherDesc = TensorDesc({4, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto outDesc = TensorDesc({4, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 910B 平台拒绝 FP8 输入
+TEST_F(l2_s_where_test, fp8_input_rejected_on_910b)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
+    auto conditionDesc = TensorDesc({4, 2}, ACL_BOOL, ACL_FORMAT_ND);
+    auto selfDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto otherDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto outDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 非 RegBase 平台（310P/910B）拒绝 FP8 输入：入口按 arch 选白名单，非 RegBase 列表不含 FP8
+TEST_F(l2_s_where_test, fp8_input_rejected_on_non_regbase_arch)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND310P);
+    auto conditionDesc = TensorDesc({4, 2}, ACL_BOOL, ACL_FORMAT_ND);
+    auto selfDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto otherDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto outDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// DAV_9201（RegBase，UT 桩无对应 soc 枚举，按 arch 设）：FP8 三元组通过入口校验
+TEST_F(l2_s_where_test, fp8_triplet_succeeds_on_960dt)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_9201);
+    auto conditionDesc = TensorDesc({4, 2}, ACL_BOOL, ACL_FORMAT_ND);
+    auto selfDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto otherDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto outDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// Ascend350（DAV_3510，RegBase）：FP8 三元组通过入口校验
+TEST_F(l2_s_where_test, fp8_triplet_succeeds_on_350)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND350);
+    auto conditionDesc = TensorDesc({4, 2}, ACL_BOOL, ACL_FORMAT_ND);
+    auto selfDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto otherDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto outDesc = TensorDesc({4, 2}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }

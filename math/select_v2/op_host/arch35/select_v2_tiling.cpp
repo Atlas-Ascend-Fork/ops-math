@@ -71,6 +71,11 @@ ge::graphStatus SelectV2Tiling::DoOpTiling()
         Ops::Base::BroadcastBaseTiling<SelectV2Op::SelectV2<uint8_t>::OpDag> brcBaseTiling(context_);
         ret = brcBaseTiling.DoTiling();
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
+    } else if (input1DType == ge::DT_FLOAT8_E4M3FN || input1DType == ge::DT_FLOAT8_E5M2) {
+        // FP8 shares the uint8 dag: payload is selected by raw byte with identical 1-byte layout
+        Ops::Base::BroadcastBaseTiling<SelectV2Op::SelectV2<uint8_t>::OpDag> brcBaseTiling(context_);
+        ret = brcBaseTiling.DoTiling();
+        tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input1DType == ge::DT_INT32) {
         Ops::Base::BroadcastBaseTiling<SelectV2Op::SelectV2<int32_t>::OpDag> brcBaseTiling(context_);
         ret = brcBaseTiling.DoTiling();
@@ -86,7 +91,7 @@ ge::graphStatus SelectV2Tiling::DoOpTiling()
     } else {
         std::string dtypeStr = ge::TypeUtils::DataTypeToSerialString(input1DType);
         OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "then", dtypeStr.c_str(),
-                                  "int64, int32, int8, uint8, float16, bf16 or fp32");
+                                  "int64, int32, int8, uint8, float16, bf16, fp32, float8_e4m3fn or float8_e5m2");
         return ge::GRAPH_FAILED;
     }
 

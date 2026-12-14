@@ -18,13 +18,18 @@
 #include "register/op_def_registry.h"
 
 namespace ops {
-static const std::vector<ge::DataType> conditionType = {ge::DT_BOOL, ge::DT_BOOL, ge::DT_BOOL, ge::DT_BOOL,
-                                                        ge::DT_BOOL, ge::DT_BOOL, ge::DT_BOOL};
+// condition dtype/format lists must stay equal length (one entry per then-dtype slot, GE checks alignment)
+static const std::vector<ge::DataType> conditionType = {ge::DT_BOOL, ge::DT_BOOL, ge::DT_BOOL, ge::DT_BOOL, ge::DT_BOOL,
+                                                        ge::DT_BOOL, ge::DT_BOOL, ge::DT_BOOL, ge::DT_BOOL};
 
-static const std::vector<ge::DataType> dataType = {ge::DT_BF16, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_INT32,
-                                                   ge::DT_INT8, ge::DT_UINT8,   ge::DT_INT64};
+// float8 entries are carried by every RegBase binary json; the aclnn whitelist and the kernel dag are
+// arch-level, so all RegBase SoCs share the same fp8 path
+static const std::vector<ge::DataType> dataType = {ge::DT_BF16,  ge::DT_FLOAT16,       ge::DT_FLOAT,
+                                                   ge::DT_INT32, ge::DT_INT8,          ge::DT_UINT8,
+                                                   ge::DT_INT64, ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E5M2};
 
-static const std::vector<ge::Format> baseFormat = {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+static const std::vector<ge::Format> baseFormat = {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+                                                   ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
                                                    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
 
 class SelectV2 : public OpDef {

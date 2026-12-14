@@ -24,7 +24,11 @@ template <uint64_t schMode>
 __global__ __aicore__ void select_v2(GM_ADDR condition, GM_ADDR then, GM_ADDR else_, GM_ADDR result, GM_ADDR workspace,
                                      GM_ADDR tiling)
 {
-    using OpDag = SelectV2Op::SelectV2<DTYPE_THEN>::OpDag;
+    // FP8 payload is selected by raw byte; reuse the uint8 dag for the identical 1-byte layout
+    using SelectOp = std::conditional_t<std::is_same_v<DTYPE_THEN, fp8_e4m3fn_t> ||
+                                            std::is_same_v<DTYPE_THEN, fp8_e5m2_t>,
+                                        SelectV2Op::SelectV2<uint8_t>, SelectV2Op::SelectV2<DTYPE_THEN>>;
+    using OpDag = typename SelectOp::OpDag;
     Ops::Base::BroadcastSch<schMode, OpDag> sch(tiling);
     sch.Process(condition, then, else_, result);
 }

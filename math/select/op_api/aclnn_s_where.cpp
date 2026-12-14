@@ -24,6 +24,7 @@
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
+#include "op_api/aclnn_check.h"
 #include "op_api/level2_base_math.h"
 
 using namespace op;
@@ -45,14 +46,31 @@ static const std::initializer_list<op::DataType> DTYPE_SUPPORT_910B_LIST = {
     op::DataType::DT_INT8,      op::DataType::DT_UINT8,      op::DataType::DT_DOUBLE, op::DataType::DT_BOOL,
     op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128, op::DataType::DT_BF16};
 
+// RegBase 平台输入支持列表：相对 910B 列表新增 FP8 输入；
+// FP8 binary 由全部 RegBase 芯片的二进制配置提供，Atlas A2/A3 不支持
+static const std::initializer_list<op::DataType> DTYPE_SUPPORT_REGBASE_LIST = {
+    op::DataType::DT_FLOAT,      op::DataType::DT_INT32,      op::DataType::DT_UINT64, op::DataType::DT_INT64,
+    op::DataType::DT_UINT32,     op::DataType::DT_FLOAT16,    op::DataType::DT_UINT16, op::DataType::DT_INT16,
+    op::DataType::DT_INT8,       op::DataType::DT_UINT8,      op::DataType::DT_DOUBLE, op::DataType::DT_BOOL,
+    op::DataType::DT_COMPLEX64,  op::DataType::DT_COMPLEX128, op::DataType::DT_BF16,   op::DataType::DT_FLOAT8_E4M3FN,
+    op::DataType::DT_FLOAT8_E5M2};
+
 static const std::initializer_list<op::DataType> CONDITION_DTYPE_SUPPORT = {op::DataType::DT_BOOL,
                                                                             op::DataType::DT_UINT8};
+
+static bool IsFp8Dtype(const op::DataType dtype)
+{
+    return dtype == DataType::DT_FLOAT8_E4M3FN || dtype == DataType::DT_FLOAT8_E5M2;
+}
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other, const aclTensor* condition,
                             const aclTensor* out)
 {
-    const std::initializer_list<op::DataType> dtypeSupportList = GetDtypeSupportListV3(DTYPE_SUPPORT_910B_LIST,
-                                                                                       DTYPE_SUPPORT_910_LIST);
+    auto npuArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    const std::initializer_list<op::DataType> dtypeSupportList = IsRegBase(npuArch) ?
+                                                                     DTYPE_SUPPORT_REGBASE_LIST :
+                                                                     GetDtypeSupportListV3(DTYPE_SUPPORT_910B_LIST,
+                                                                                           DTYPE_SUPPORT_910_LIST);
 
     // 检查self的数据类型是否在支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(self, dtypeSupportList, return false);
@@ -62,6 +80,12 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other, const
     OP_CHECK_DTYPE_NOT_SUPPORT(out, dtypeSupportList, return false);
 
     OP_CHECK_DTYPE_NOT_SUPPORT(condition, CONDITION_DTYPE_SUPPORT, return false);
+
+    // FP8 三元组须为同一种 FLOAT8：载荷按原始字节选择，不做数值转换
+    if (IsFp8Dtype(self->GetDataType()) || IsFp8Dtype(other->GetDataType()) || IsFp8Dtype(out->GetDataType())) {
+        OP_CHECK_DTYPE_NOT_MATCH(self, other->GetDataType(), return false);
+        OP_CHECK_DTYPE_NOT_MATCH(out, self->GetDataType(), return false);
+    }
     return true;
 }
 
