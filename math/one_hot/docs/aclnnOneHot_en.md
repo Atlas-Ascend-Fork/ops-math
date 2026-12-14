@@ -106,7 +106,7 @@ aclnnStatus aclnnOneHot(
       <td>Input</td>
       <td>Indicates the number of classes.</td>
       <td><ul><li>When self is an empty tensor, numClasses must be greater than 0;</li><li>When self is not an empty tensor, numClasses must be greater than or equal to 0.</li><li>If numClasses is 0, an empty tensor is returned.</li><li>If self contains elements greater than or equal to numClasses, or less than 0, these elements are encoded entirely as offValue.</li></ul></td>
-      <td>INT64</td>
+      <td>INT32</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

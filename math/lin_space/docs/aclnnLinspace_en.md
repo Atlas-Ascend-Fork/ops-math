@@ -36,6 +36,8 @@ $$
 out = (start, start + \frac{end - start}{steps - 1},...,start + (steps - 2) * \frac{end - start}{steps -1}, end)
 $$
 
+When steps is 1, out is (start), which contains only the start element.
+
 ## Function Prototype
 
 Each operator follows a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnLinspaceGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call "aclnnLinspace" to perform the computation.
@@ -171,7 +173,7 @@ aclnnStatus aclnnLinspace(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>start, end, steps, or out is a null pointer.</td>
+      <td>start, end, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
