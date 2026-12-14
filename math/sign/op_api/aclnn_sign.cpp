@@ -68,14 +68,17 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* result)
                 break;
             }
             default: {
+                break;
             }
         }
-    } else {
-        if (self->GetDataType() != result->GetDataType()) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dtype should be same as result dtype. self [%s], result [%s]",
-                    op::ToString(self->GetDataType()).GetString(), op::ToString(result->GetDataType()).GetString());
-            return false;
-        }
+    }
+
+    // self与result的dtype必须一致。该约束与self命中哪条dtype白名单无关，
+    // 否则BF16走架构相关白名单时会漏掉本校验，非法组合会落到l0op::ViewCopy上返回内部错误码。
+    if (self->GetDataType() != result->GetDataType()) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dtype should be same as result dtype. self [%s], result [%s]",
+                op::ToString(self->GetDataType()).GetString(), op::ToString(result->GetDataType()).GetString());
+        return false;
     }
     return true;
 }

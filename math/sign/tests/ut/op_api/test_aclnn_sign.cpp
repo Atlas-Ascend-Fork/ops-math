@@ -260,3 +260,22 @@ TEST_F(sign_test, test_sign_shape_larger_8)
         // ut.TestPrecision(); // comment bcz of timeout in model tests (702051 ms)
     }
 }
+
+// BF16输入命中架构相关dtype白名单后，仍需校验result与self的dtype一致性，不能返回内部错误码
+TEST_F(sign_test, test_sign_bf16_diff_dtype)
+{
+    vector<int64_t> input_dim = {2, 16, 32, 16};
+    vector<int64_t> result_dim = {2, 16, 32, 16};
+    vector<aclDataType> resultDtypeList = {ACL_INT8, ACL_FLOAT, ACL_INT32, ACL_FLOAT16};
+
+    for (auto resultDtype : resultDtypeList) {
+        auto inputDesc = TensorDesc(input_dim, ACL_BF16, ACL_FORMAT_ND).ValueRange(-1, 1);
+        auto resultDesc = TensorDesc(result_dim, resultDtype, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
+
+        auto ut = OP_API_UT(aclnnSign, INPUT(inputDesc), OUTPUT(resultDesc));
+
+        uint64_t workspaceSize = 0;
+        aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+        EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    }
+}
