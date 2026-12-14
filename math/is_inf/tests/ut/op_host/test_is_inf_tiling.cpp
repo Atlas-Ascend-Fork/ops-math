@@ -14,6 +14,7 @@
  */
 
 #include <iostream>
+#include <map>
 
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
@@ -100,4 +101,35 @@ TEST_F(IsInfTiling, is_inf_tiling_bfloat16_zero_workspace)
     ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1U);
     EXPECT_EQ(tilingInfo.workspaceSizes[0], 0);
+}
+
+static void RunTilingWithNpuArch(ge::DataType dtype, const char* npuArch, const char* shortSocVersion,
+                                 int64_t expectTilingKey)
+{
+    optiling::IsInfCompileInfo compileInfo = {};
+    gert::TilingContextPara tilingContextPara("IsInf",
+                                              {
+                                                  {{{3, 6, 5}, {3, 6, 5}}, dtype, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{3, 6, 5}, {3, 6, 5}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    auto bundle = BuildTilingContext(tilingContextPara);
+    std::map<std::string, std::string> version = {{"NpuArch", npuArch}, {"Short_SoC_version", shortSocVersion}};
+    bundle.context->GetPlatformInfo()->SetPlatformRes("version", version);
+    ASSERT_EQ(RunTiling(bundle, tilingContextPara), ge::GRAPH_SUCCESS);
+    EXPECT_EQ(bundle.context->GetTilingKey(), expectTilingKey);
+}
+
+TEST_F(IsInfTiling, is_inf_tiling_dav9202_select_regbase_tiling)
+{
+    RunTilingWithNpuArch(ge::DT_FLOAT16, "9202", "Ascend960PR", 101);
+    RunTilingWithNpuArch(ge::DT_BF16, "9202", "Ascend960PR", 102);
+    RunTilingWithNpuArch(ge::DT_FLOAT, "9202", "Ascend960PR", 103);
+}
+
+TEST_F(IsInfTiling, is_inf_tiling_dav2201_select_legacy_tiling)
+{
+    RunTilingWithNpuArch(ge::DT_FLOAT, "2201", "Ascend910B", 2);
 }

@@ -18,6 +18,7 @@
 #include "is_inf_tiling_def.h"
 #include "log/log.h"
 #include "op_host/tiling_base_util.h"
+#include "op_common/op_host/util/platform_util.h"
 
 namespace optiling {
 
@@ -202,7 +203,9 @@ static ge::graphStatus TilingPrepare4IsInfTiling([[maybe_unused]] gert::TilingPa
 
 static ge::graphStatus TilingIsInfTiling(gert::TilingContext* context)
 {
-    if (Ops::Base::IsRegbaseSocVersion(context)) {
+    auto platform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    if (Ops::Base::IsRegbaseSocVersion(context) || platform.GetCurNpuArch() == Ops::Base::DAV_9201 ||
+        platform.GetCurNpuArch() == Ops::Base::DAV_9202) {
         OP_LOGD("IsInfTiling", "Enter new IsInfTiling");
 
         fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
