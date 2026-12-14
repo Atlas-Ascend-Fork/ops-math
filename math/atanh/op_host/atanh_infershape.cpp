@@ -17,7 +17,6 @@
 #include "util/shape_util.h"
 #include "register/op_impl_registry.h"
 #include "log/log.h"
-#include <vector>
 
 using namespace ge;
 
@@ -27,10 +26,7 @@ static constexpr int64_t IDX_0 = 0;
 static ge::graphStatus InferShapeAtanh(gert::InferShapeContext* context)
 {
     if (context == nullptr) {
-        const std::vector<const char*> keys = {"opName", "reason"};
-        const std::vector<const char*> values = {"Atanh", "InferShape context is null."};
-        REPORT_PREDEFINED_ERR_MSG("EZ1014", keys, values);
-        OP_LOGE_WITHOUT_REPORT("Atanh", "InferShape context is null.");
+        OP_LOGE("Atanh", "Atanh: InferShape context is null.");
         return ge::GRAPH_FAILED;
     }
     OP_LOGD(context->GetNodeName(), "Begin to do InferShapeAtanh");
@@ -39,7 +35,8 @@ static ge::graphStatus InferShapeAtanh(gert::InferShapeContext* context)
     OP_CHECK_IF(xShape == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "x"), return ge::GRAPH_FAILED);
 
     gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    OP_CHECK_IF(yShape == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "y"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(yShape == nullptr, OP_LOGE_WITH_INVALID_INPUT(Ops::Base::GetOpInfo(context), "y"),
+                return ge::GRAPH_FAILED);
 
     auto xShapeSize = xShape->GetDimNum();
     yShape->SetDimNum(xShapeSize);

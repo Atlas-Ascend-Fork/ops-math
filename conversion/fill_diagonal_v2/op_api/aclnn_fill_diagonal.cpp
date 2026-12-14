@@ -174,8 +174,7 @@ static void CheckFormat(const aclTensor* x)
 {
     op::Format format = x->GetStorageFormat();
     if (format == Format::FORMAT_FRACTAL_NZ) {
-        OP_LOGW("Format of input gets [%s], this format mat lead to precision failure",
-                op::ToString(format).GetString());
+        OP_LOGW("Input format %s may reduce numerical accuracy.", op::ToString(format).GetString());
     }
 }
 

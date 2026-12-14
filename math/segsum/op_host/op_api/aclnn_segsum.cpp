@@ -62,28 +62,29 @@ static bool CheckShape(const aclTensor* self, const aclTensor* out)
     auto selfDimSize = selfShape.GetDimNum();
     auto outDimSize = outShape.GetDimNum();
     if (selfDimSize != THREEDIMS && selfDimSize != FOURDIMS) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected input size equals to %zu or %zu, but got sizes %zu.",
-                THREEDIMS, FOURDIMS, selfDimSize);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input rank must be %zu or %zu, but got %zu.", THREEDIMS, FOURDIMS,
+                selfDimSize);
         return false;
     }
     if (outDimSize != selfDimSize + 1) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "It is expected output size is 1 large than input size, but got input size %zu, output size %zu.",
+                "Output rank must be one more than input rank, but got input rank %zu and output rank %zu.",
                 selfDimSize, outDimSize);
         return false;
     }
     for (size_t i = 0; i < outDimSize - 1; i++) {
         if (outShape.GetDim(i) != selfShape.GetDim(i)) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                    "It is expected output size equals to input size at index %zu , but got input %s, output %s.", i,
-                    op::ToString(selfShape).GetString(), op::ToString(outShape).GetString());
+                    "Input and output must have the same size at dimension %zu, but got input shape %s and output "
+                    "shape %s.",
+                    i, op::ToString(selfShape).GetString(), op::ToString(outShape).GetString());
             return false;
         }
     }
     if (selfShape.GetDim(selfDimSize - 1) != outShape.GetDim(outDimSize - 1)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "It is expected output size at index %zu equals to input size at index %zu, but got input size %s, "
-                "output size %s.",
+                "The size at output dimension %zu must match input dimension %zu, "
+                "but got input shape %s and output shape %s.",
                 outDimSize - 1, selfDimSize - 1, op::ToString(selfShape).GetString(),
                 op::ToString(outShape).GetString());
         return false;

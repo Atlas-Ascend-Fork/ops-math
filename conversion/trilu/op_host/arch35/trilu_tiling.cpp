@@ -150,7 +150,10 @@ static ge::graphStatus TriluTilingFunc(gert::TilingContext* context)
 
     uint64_t baseKey = context->GetTilingKey();
     uint64_t fullKey = static_cast<uint64_t>(isUpper ? 1 : 0) * TRILU_UPPER_VALUE + baseKey;
-    context->SetTilingKey(fullKey);
+    if (const auto status = context->SetTilingKey(fullKey); status != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context, "SetTilingKey(%lu) failed with status %u.", static_cast<unsigned long>(fullKey), status);
+        return status;
+    }
 
     return ge::GRAPH_SUCCESS;
 }

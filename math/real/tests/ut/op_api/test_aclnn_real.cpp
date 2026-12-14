@@ -17,6 +17,7 @@
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
+#include "opdev/platform.h"
 
 using namespace op;
 using namespace std;
@@ -120,6 +121,34 @@ TEST_F(l2_real_test, real_unsupported_dtype)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_real_test, real_mismatched_input_and_output_dtype)
+{
+    auto self = TensorDesc({2, 3}, ACL_COMPLEX64, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnReal, INPUT(self), OUTPUT(out));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_real_test, real_private_input_or_output_format_on_ascend950)
+{
+    const auto originalSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+
+    auto nd = TensorDesc({16, 16}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto privateFormat = TensorDesc({16, 16}, ACL_FLOAT, ACL_FORMAT_FRACTAL_NZ);
+    uint64_t workspaceSize = 0;
+
+    auto privateInput = OP_API_UT(aclnnReal, INPUT(privateFormat), OUTPUT(nd));
+    EXPECT_EQ(privateInput.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+
+    auto privateOutput = OP_API_UT(aclnnReal, INPUT(nd), OUTPUT(privateFormat));
+    EXPECT_EQ(privateOutput.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+
+    op::SetPlatformSocVersion(originalSoc);
 }
 
 // self和out shape不匹配

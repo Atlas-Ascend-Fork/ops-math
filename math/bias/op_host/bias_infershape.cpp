@@ -138,7 +138,8 @@ static ge::graphStatus InferShape4Bias(gert::InferShapeContext* context)
     const gert::Shape* biasShape = context->GetInputShape(BIAS_IN_BIAS_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, biasShape);
     gert::Shape* yShape = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    OP_CHECK_IF(yShape == nullptr, OP_LOGE_WITH_INVALID_INPUT(Ops::Base::GetOpInfo(context), "y"),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         xShape->GetDimNum() > BIAS_MAX_DIM_NUM,
         OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "x", std::to_string(xShape->GetDimNum()).c_str(), "<= 8"),
@@ -176,9 +177,10 @@ static ge::graphStatus InferShape4Bias(gert::InferShapeContext* context)
     // 单独校验 axis + num_axes（仅 bias_from_blob=true 时 num_axes 参与计算，与 tiling 侧一致），
     // 使其错误码（EZ0024）与 tiling 侧及 README 错误码表一致，
     // 而不是落入下方通用的 bias 维度检查（EZ0011）
-    OP_CHECK_IF(biasFromBlob && numAxes > 0 && axis + numAxes > xRank,
-                OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "num_axes", std::to_string(numAxes).c_str(),
-                                          "axis + num_axes <= rank(x)"),
+    OP_CHECK_IF(biasFromBlob && numAxes > 0 && numAxes > xRank - axis,
+                OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "num_axes", std::to_string(numAxes),
+                                          "at most " + std::to_string(xRank - axis) + " for normalized axis " +
+                                              std::to_string(axis) + " and x rank " + std::to_string(xRank)),
                 return ge::GRAPH_FAILED);
 
     // bias 的 rank 未知（shape 为 [-2]）时无法做广播校验；输出 shape 只取决于 x，可直接推导。

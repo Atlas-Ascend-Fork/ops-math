@@ -567,11 +567,11 @@ ge::graphStatus XdivyTiling::DoTilingAndSet()
             tiling->multicore.total_tiles, tiling->multicore.tiles_main, tiling->multicore.cores_tail, num_in, num_out);
 
     for (int64_t i = 0; i < num_in; i++)
-        OP_LOGI(ctx_->GetNodeName(), "Xdivy TilingData input[%ld]: shape=%s stride=%s copy_strategy=%ld", i,
+        OP_LOGD(ctx_->GetNodeName(), "Xdivy TilingData input[%ld]: shape=%s stride=%s copy_strategy=%ld", i,
                 Arr2String(tiling->input_shapes[i], R).c_str(), Arr2String(tiling->input_strides[i], R).c_str(),
                 tiling->input_copy_strategies[i]);
     for (int64_t i = 0; i < num_out; i++)
-        OP_LOGI(ctx_->GetNodeName(), "Xdivy TilingData output[%ld]: shape=%s stride=%s", i,
+        OP_LOGD(ctx_->GetNodeName(), "Xdivy TilingData output[%ld]: shape=%s stride=%s", i,
                 Arr2String(tiling->output_shapes[i], R).c_str(), Arr2String(tiling->output_strides[i], R).c_str());
 
     return GRAPH_SUCCESS;
