@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
+#include "experiment/metadef/common/util/error_manager/error_manager.h"
 #include "op_tiling_parse_context_builder.h"
 #include "base/registry/op_impl_space_registry_v2.h"
 #include "platform/platform_infos_def.h"
@@ -170,6 +171,22 @@ TEST_F(SignBitsPackTilingTest, test_tiling_rejects_output_shape)
 TEST_F(SignBitsPackTilingTest, test_tiling_rejects_zero_core_num)
 {
     ExecuteTestCase(MakeSignBitsPackContext({8}, ge::DT_FLOAT, {1, 1}, ge::DT_UINT8, 1, 0), ge::GRAPH_FAILED);
+}
+
+// x 含负维 {-1}（非法维度或动态标记进入具体 shape 语义），GetShapeSize() 乘积为负 -> EZ0015 唯一首错
+TEST_F(SignBitsPackTilingTest, test_tiling_rejects_negative_shape_size)
+{
+    auto& errors = ErrorManager::GetInstance();
+    ASSERT_EQ(errors.Init(), 0);
+    (void)errors.GetRawErrorMessages();
+    ExecuteTestCase(MakeSignBitsPackContext({-1}, ge::DT_FLOAT, {1, 0}, ge::DT_UINT8, 1), ge::GRAPH_FAILED);
+    const auto reports = errors.GetRawErrorMessages();
+    ASSERT_EQ(reports.size(), 1U);
+    EXPECT_EQ(reports[0].error_id, "EZ0015");
+    const auto& args = reports[0].args_map;
+    EXPECT_EQ(args.at("param_name"), "x");
+    EXPECT_EQ(args.at("incorrect_size"), "-1");
+    EXPECT_NE(args.at("reason").find("The element count of x is invalid or overflows"), std::string::npos);
 }
 
 TEST_F(SignBitsPackTilingTest, test_tiling_huge_dim_no_signed_overflow)

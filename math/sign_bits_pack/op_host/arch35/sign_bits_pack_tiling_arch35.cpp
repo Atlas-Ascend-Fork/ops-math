@@ -45,6 +45,10 @@ static bool GetPlatformAndInputSignBitsPack(gert::TilingContext* context, int64_
     const gert::Shape& storageShape = inShape->GetStorageShape();
     rank = static_cast<int64_t>(storageShape.GetDimNum());
     n = storageShape.GetShapeSize();
+    OP_CHECK_IF(n < 0,
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "x", std::to_string(n).c_str(),
+                                                          "The element count of x is invalid or overflows"),
+                return false);
 
     const gert::CompileTimeTensorDesc* inDesc = context->GetInputDesc(0);
     if (inDesc == nullptr) {
