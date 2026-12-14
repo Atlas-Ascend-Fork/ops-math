@@ -100,7 +100,7 @@ aclnnStatus aclnnInplaceGtScalar(
       <td>输入</td>
       <td>参与Greater大小比较计算的输入张量，公式中的self。</td>
       <td><ul><li>支持空Tensor。</li></ul></td>
-      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
+      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、FLOAT8_E4M3FN、FLOAT8_E5M2</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -110,7 +110,7 @@ aclnnStatus aclnnInplaceGtScalar(
       <td>输入</td>
       <td>参与greater大小比较计算的输入标量，公式中的other。</td>
       <td>scalar变量，数据类型需要与selfRef的数据类型满足数据类型推导规则。</td>
-      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
+      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、FLOAT8_E4M3FN、FLOAT8_E5M2</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -120,7 +120,7 @@ aclnnStatus aclnnInplaceGtScalar(
       <td>输出</td>
       <td>Tensor与Scalar值比较大小后的输出，公式中的输出out。</td>
       <td><ul><li>支持空Tensor。</li><li>数据类型需要是BOOL可转换的数据类型。</li></ul></td>
-      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128</td>
+      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、FLOAT8_E4M3FN、FLOAT8_E5M2</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -151,6 +151,14 @@ aclnnStatus aclnnInplaceGtScalar(
   <!-- npu="910,310p" id7 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型不支持BFLOAT16。
   <!-- end id7 -->
+  <!-- npu="A3,910b,910,310p" id15 -->
+  - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型不支持FLOAT8_E4M3FN、FLOAT8_E5M2。
+  <!-- end id15 -->
+  <!-- npu="950" id13 -->
+  - <term>Ascend 950PR&950DT系列产品</term>：
+  - 针对self/other为FLOAT8_E4M3FN、FLOAT8_E5M2的场景：标量按self的FP8类型量化后参与比较；NaN标量量化后参与比较（结果全false）；FLOAT8_E5M2支持±Inf标量，有限值绝对值超出57344时参数检查拒绝；FLOAT8_E4M3FN无Inf编码，标量为±Inf或绝对值超出448时参数检查拒绝。
+  - 针对out为FLOAT8_E4M3FN、FLOAT8_E5M2的场景：结果经BOOL->FP16->FP8两段Cast转换。
+  <!-- end id13 -->
 
 - **返回值：**
 
@@ -266,7 +274,7 @@ aclnnStatus aclnnInplaceGtScalar(
       <td>输入输出</td>
       <td>参与Greater大小比较计算的输入张量，同时也是Greater比较后的输出，公式中的self和out。</td>
       <td><ul><li>支持空Tensor。</li></ul></td>
-      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
+      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、FLOAT8_E4M3FN、FLOAT8_E5M2</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -307,6 +315,13 @@ aclnnStatus aclnnInplaceGtScalar(
   <!-- npu="910,310p" id8 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型不支持BFLOAT16。
   <!-- end id8 -->
+  <!-- npu="A3,910b,910,310p" id16 -->
+  - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型不支持FLOAT8_E4M3FN、FLOAT8_E5M2。
+  <!-- end id16 -->
+  <!-- npu="950" id14 -->
+  - <term>Ascend 950PR&950DT系列产品</term>：
+  - 针对selfRef为FLOAT8_E4M3FN、FLOAT8_E5M2的场景：selfRef同时为输入输出，比较结果经BOOL->FP16->FP8两段Cast回写selfRef；标量值域与aclnnGtScalar一致。
+  <!-- end id14 -->
 
 - **返回值：**
 

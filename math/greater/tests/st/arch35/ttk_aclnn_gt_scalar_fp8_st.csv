@@ -1,0 +1,8 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,tensor_storage_shapes,tensor_view_offsets,tensor_view_strides,scalar_dtypes,attributes,output_tensor_indexes,precision_tolerances,absolute_precision,input_data_ranges,scalar_data_ranges,remark
+GtScalar_float8_e4m3fn_ND_1,aclnnGtScalar,"((3,),(3,))","('float8_e4m3fn','bool')","('ND','ND')",,,,"('float32',)",,"(1,)",,,"((None,None),(-1,1),)","((0.5,0.5),)",fp8_input
+GtScalar_float8_e4m3fn_ND_2,aclnnGtScalar,"((5,256,),(5,256,))","('float8_e4m3fn','bool')","('ND','ND')",,,,"('float32',)",,"(1,)",,,"((None,None),(-1,1),)","((-0.0625,-0.0625),)",fp8_input_grid_boundary
+GtScalar_float8_e5m2_ND_1,aclnnGtScalar,"((3,),(3,))","('float8_e5m2','bool')","('ND','ND')",,,,"('float32',)",,"(1,)",,,"((None,None),(-1,1),)","((0.5,0.5),)",fp8_input
+GtScalar_float8_e5m2_ND_2,aclnnGtScalar,"((5,256,),(5,256,))","('float8_e5m2','bool')","('ND','ND')",,,,"('float32',)",,"(1,)",,,"((None,None),(-1,1),)","((1.0,1.0),)",fp8_input_wide_range
+GtScalar_float8_e4m3fn_ND_3,aclnnGtScalar,"((5,256,),(5,256,))","('float8_e4m3fn','bool')","('ND','ND')",,,,"('float32',)",,"(1,)",,,"((0.99,1.01),(-1,1),)","((0.99,0.99),)",fp8_input_scalar_quantized_offgrid
+GtScalar_float8_e4m3fn_ND_4,aclnnGtScalar,"((5,256,),(5,256,))","('float8_e4m3fn','bool')","('ND','ND')",,,,"('float32',)",,"(1,)",,,"((0.9,0.95),(-1,1),)","((0.96,0.96),)",fp8_input_scalar_quantized_offgrid_low
+GtScalar_float8_e5m2_ND_3,aclnnGtScalar,"((5,256,),(5,256,))","('float8_e5m2','bool')","('ND','ND')",,,,"('float32',)",,"(1,)",,,"((0.99,1.01),(-1,1),)","((0.99,0.99),)",fp8_input_scalar_quantized_offgrid

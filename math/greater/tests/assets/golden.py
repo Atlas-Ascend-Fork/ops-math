@@ -81,6 +81,24 @@ def _third_party_inputs(args, kwargs):
 
 _UNSIGNED_WIDE = (torch.uint16, torch.uint32)
 _U64_SIGN_BIT = 1 << 63
+_FP8_DTYPES = (
+    getattr(torch, "float8_e4m3fn", None),
+    getattr(torch, "float8_e5m2", None),
+)
+_FP8_DTYPES = tuple(d for d in _FP8_DTYPES if d is not None)
+
+
+def _is_fp8(t):
+    return isinstance(t, torch.Tensor) and t.dtype in _FP8_DTYPES
+
+
+def _quantize_scalar_like_npu(scalar, fp8_dtype):
+    """模拟 NPU 侧标量量化语义：GtScalar 将标量经 ConvertToTensor 量化为 self 的
+    FP8 dtype 后参与比较（与 PyTorch 的 type-promote-to-wider 语义不同）。
+    golden 必须走相同路径，否则标量落在 FP8 格点附近时会出现非确定性比对失败。"""
+    t = torch.as_tensor(scalar)
+    quantized = t.to(fp8_dtype).to(torch.float32)
+    return quantized if quantized.dim() == 0 else quantized.item()
 
 
 def _to_u64(value, device=None):
@@ -117,6 +135,17 @@ def _gt(lhs, rhs):
     return torch.gt(a, b)
 
 
+def _gt_scalar_npu_semantics(self, other):
+    """FP8 self 的比较：kernel 内部先 fp8→float 再比较，torch 对 float8 无 gt（gt_cpu NotImplementedError），golden/三方标杆须先把 self 从 float8 转 float32 再比较（fp8 转 float 无损，结果等价）；标量 other 仍按 NPU 语义先量化到 self 的 FP8 dtype 再转 float32。"""
+    if _is_fp8(self):
+        self_float = self.to(torch.float32)
+        if not isinstance(other, torch.Tensor):
+            return _gt(self_float, _quantize_scalar_like_npu(other, self.dtype))
+        other_float = other.to(torch.float32) if _is_fp8(other) else other
+        return _gt(self_float, other_float)
+    return _gt(self, other)
+
+
 class ThirdPartyImpl:
     """torch 三方标杆：两个输入按位置接收，可带 out 张量。"""
 
@@ -125,7 +154,9 @@ class ThirdPartyImpl:
         out = kwargs.get("out")
         if out is None and len(args) > 2 and isinstance(args[2], torch.Tensor):
             out = args[2]
-        return [_cast_to_out(_gt(lhs, rhs), out)]
+        # FP8 x 标量：三方标杆同样按 NPU 量化语义（标量先量化到 self 的 FP8 dtype 再比较），
+        # 与 golden 保持一致——否则标量落在 FP8 格点附近时三方交叉校验会系统性分歧
+        return [_cast_to_out(_gt_scalar_npu_semantics(lhs, rhs), out)]
 
 
 class GreaterTestSpec:
@@ -136,7 +167,11 @@ class GreaterTestSpec:
         """参数跟随 @greater_def.cpp：x1/x2 张量，输出 y（bool）。"""
         from ttk.utilities import torch_to_numpy_tensor
 
-        return [torch_to_numpy_tensor(_gt(x1, x2))]
+        return [
+            torch_to_numpy_tensor(
+                _gt_scalar_npu_semantics(_to_torch(x1), _to_torch(x2))
+            )
+        ]
 
     third_party = {"torch": ThirdPartyImpl}
 
@@ -147,7 +182,7 @@ class AclnnGtTestSpec:
     @staticmethod
     def golden(self, other, out, **kwargs):
         """参数跟随 aclnnGtScalar/aclnnGtTensor：self、other（张量或标量）、out。"""
-        return [_cast_to_out(_gt(self, other), out)]
+        return [_cast_to_out(_gt_scalar_npu_semantics(self, other), out)]
 
     third_party = {"torch": ThirdPartyImpl}
 
@@ -158,7 +193,7 @@ class AclnnInplaceGtTestSpec:
     @staticmethod
     def golden(selfRef, other, **kwargs):
         """参数跟随 aclnnInplaceGtScalar/aclnnInplaceGtTensor：selfRef、other。"""
-        return [_cast_to_out(_gt(selfRef, other), selfRef)]
+        return [_cast_to_out(_gt_scalar_npu_semantics(selfRef, other), selfRef)]
 
     third_party = {"torch": ThirdPartyImpl}
 
@@ -168,7 +203,11 @@ class TorchGtTestSpec:
 
     @staticmethod
     def golden(input, other, out=None, **kwargs):
-        """参数跟随 torch.gt：input/other 位置张量，out 为可选输出张量。"""
-        return [_cast_to_out(_gt(input, other), out)]
+        """参数跟随 torch.gt：input/other 位置张量，out 为可选输出张量。FP8 走 NPU 语义路径（torch 对 float8 无 gt）。"""
+        return [
+            _cast_to_out(
+                _gt_scalar_npu_semantics(_to_torch(input), _to_torch(other)), out
+            )
+        ]
 
     third_party = {"torch": ThirdPartyImpl}

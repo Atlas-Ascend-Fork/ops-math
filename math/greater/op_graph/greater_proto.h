@@ -23,7 +23,8 @@ namespace ge {
 
 *@par Inputs
 *Two inputs, including:
-* @li x1: An ND Tensor with TensorType::RealNumberType().
+* @li x1: An ND Tensor with TensorType({DT_BF16, DT_FLOAT16, DT_FLOAT, DT_INT32, DT_UINT32, DT_INT64, DT_UINT64,
+ * DT_INT16, DT_UINT16, DT_INT8, DT_UINT8, DT_DOUBLE, DT_FLOAT8_E4M3FN, DT_FLOAT8_E5M2}).
 * @li x2: An ND Tensor to be compared to "x1", and the data type is the same as "x1".
 
 *@par Outputs
@@ -37,8 +38,10 @@ namespace ge {
 
 */
 REG_OP(Greater)
-    .INPUT(x1, TensorType::RealNumberType())
-    .INPUT(x2, TensorType::RealNumberType())
+    .INPUT(x1, TensorType({DT_BF16, DT_FLOAT16, DT_FLOAT, DT_INT32, DT_UINT32, DT_INT64, DT_UINT64, DT_INT16, DT_UINT16,
+                           DT_INT8, DT_UINT8, DT_DOUBLE, DT_FLOAT8_E4M3FN, DT_FLOAT8_E5M2}))
+    .INPUT(x2, TensorType({DT_BF16, DT_FLOAT16, DT_FLOAT, DT_INT32, DT_UINT32, DT_INT64, DT_UINT64, DT_INT16, DT_UINT16,
+                           DT_INT8, DT_UINT8, DT_DOUBLE, DT_FLOAT8_E4M3FN, DT_FLOAT8_E5M2}))
     .OUTPUT(y, TensorType({DT_BOOL}))
     .OP_END_FACTORY_REG(Greater)
 

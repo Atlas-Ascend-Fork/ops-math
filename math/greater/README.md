@@ -44,14 +44,14 @@
       <td>x1</td>
       <td>输入</td>
       <td>公式中的输入张量x1。</td>
-      <td>DOUBLE、FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
+      <td>DOUBLE、FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、FLOAT8_E4M3FN、FLOAT8_E5M2</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>x2</td>
       <td>输入</td>
       <td>公式中的输入张量x2。</td>
-      <td>DOUBLE、FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
+      <td>DOUBLE、FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、FLOAT8_E4M3FN、FLOAT8_E5M2</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -65,7 +65,10 @@
 
 ## 约束说明
 
-无
+- <term>Ascend 950PR&950DT系列产品</term>：
+  - 针对x1/x2为FLOAT8_E4M3FN、FLOAT8_E5M2的场景：aclnnGtScalar/aclnnInplaceGtScalar与图模式均可使用；标量按x1的FP8类型量化后参与比较，NaN标量量化后参与比较（结果全false）；FLOAT8_E5M2支持±Inf标量，有限值绝对值超出57344时参数检查拒绝；FLOAT8_E4M3FN无Inf编码，标量为±Inf或绝对值超出448时参数检查拒绝。
+  - 针对out为FLOAT8_E4M3FN、FLOAT8_E5M2的场景：结果经BOOL->FP16->FP8两段Cast转换。
+- <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：不支持FLOAT8_E4M3FN、FLOAT8_E5M2。
 
 ## 调用说明
 

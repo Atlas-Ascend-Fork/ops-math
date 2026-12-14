@@ -17,6 +17,7 @@
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
+#include "opdev/platform.h"
 
 using namespace std;
 
@@ -25,6 +26,13 @@ protected:
     static void SetUpTestCase() { cout << "inplaceGtScalar_test SetUp" << endl; }
 
     static void TearDownTestCase() { cout << "inplaceGtScalar_test TearDown" << endl; }
+
+    void SetUp() override { origNpuArch_ = NpuArch(op::GetCurrentPlatformInfo().GetCurNpuArch()); }
+
+    void TearDown() override { op::SetPlatformNpuArch(origNpuArch_); }
+
+private:
+    NpuArch origNpuArch_ = NpuArch::DAV_2201;
 };
 
 TEST_F(inplaceGtScalar_test, case_norm_float32)
@@ -223,4 +231,264 @@ TEST_F(inplaceGtScalar_test, case_strided)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// FP8输入：RegBase(950)平台支持，kernel内FP8提升FP32比较；out=BOOL为主路径
+TEST_F(inplaceGtScalar_test, case_norm_float8_e4m3fn_out_bool)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(0.5f);
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // 仅校验 GetWorkspaceSize 阶段
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(inplaceGtScalar_test, case_norm_float8_e5m2_out_bool)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(0.5f);
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // 仅校验 GetWorkspaceSize 阶段
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// out=FP8 正向：BOOL->FP16->FP8 两段 Cast 链（各段均在 cast 算子 REGBASE 支持表与 950 binary 中）
+TEST_F(inplaceGtScalar_test, case_float8_input_with_float8_out)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(0.5f);
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// 标量越界拒绝：E4M3FN 有限值域 ±448，标量 1000 超出后量化会得 NaN，参数层拒绝
+TEST_F(inplaceGtScalar_test, case_float8_e4m3fn_scalar_overflow_rejected)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto scalar_desc = ScalarDesc(1000.0f);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// NaN 标量放行：量化为 FP8 NaN 参与比较（全 false），参数检查通过
+TEST_F(inplaceGtScalar_test, case_float8_e4m3fn_scalar_nan_passthrough)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(std::numeric_limits<float>::quiet_NaN());
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // 仅校验 GetWorkspaceSize 阶段
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// e5m2 标量 Inf 放行：原生可表示 ±Inf，参数检查通过
+TEST_F(inplaceGtScalar_test, case_float8_e5m2_scalar_inf_passthrough)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(std::numeric_limits<float>::infinity());
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // 仅校验 GetWorkspaceSize 阶段
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// e5m2 标量 NaN 放行：NaN 量化为 FP8 NaN 参与比较（全 false），参数检查通过
+TEST_F(inplaceGtScalar_test, case_float8_e5m2_scalar_nan_passthrough)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(std::numeric_limits<float>::quiet_NaN());
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // 仅校验 GetWorkspaceSize 阶段
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// e5m2 标量 -Inf 放行：原生可表示 -Inf（x>-Inf 恒 true），参数检查通过
+TEST_F(inplaceGtScalar_test, case_float8_e5m2_scalar_neg_inf_passthrough)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(-std::numeric_limits<float>::infinity());
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // 仅校验 GetWorkspaceSize 阶段
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// e5m2 标量越界拒绝：有限值超 57344 量化会变 Inf 失真，参数层拒绝
+TEST_F(inplaceGtScalar_test, case_float8_e5m2_scalar_overflow_rejected)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(60000.0f);
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // 仅校验 GetWorkspaceSize 阶段
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// e4m3fn 标量 Inf 拒绝：e4m3fn 无 Inf 编码，±Inf 量化会静默变 NaN，参数层拒绝
+TEST_F(inplaceGtScalar_test, case_float8_e4m3fn_scalar_inf_rejected)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(std::numeric_limits<float>::infinity());
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// e4m3fn 标量 -Inf 拒绝：e4m3fn 无 Inf 编码，-Inf 量化变 NaN，参数层拒绝
+TEST_F(inplaceGtScalar_test, case_float8_e4m3fn_scalar_neg_inf_rejected)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(-std::numeric_limits<float>::infinity());
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // 仅校验 GetWorkspaceSize 阶段
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// e4m3fn 边界值 448：恰等于有限值域上限，参数检查通过
+TEST_F(inplaceGtScalar_test, case_float8_e4m3fn_scalar_max_boundary)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(448.0f);
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // 仅校验 GetWorkspaceSize 阶段
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// e4m3fn 标量 -448 边界：负下界恰等于有限值域下限，参数检查通过
+TEST_F(inplaceGtScalar_test, case_float8_e4m3fn_scalar_neg_max_boundary)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_BOOL, ACL_FORMAT_ND);
+    auto scalar_desc = ScalarDesc(-448.0f);
+
+    auto ut = OP_API_UT(aclnnGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // 仅校验 GetWorkspaceSize 阶段
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// inplace+FP8 在 RegBase 平台的正向：out=selfRef 为 FP8，经 BOOL->FP16->FP8 两段 Cast 回写
+TEST_F(inplaceGtScalar_test, case_inplace_fp8_regbase_supported)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto scalar_desc = ScalarDesc(0.5f);
+
+    auto ut = OP_API_UT(aclnnInplaceGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// FP8 在 960DT 支持：DAV_9201 为 RegBase，与 950 同路径放行
+TEST_F(inplaceGtScalar_test, case_float8_e4m3fn_960dt_supported)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_9201);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto scalar_desc = ScalarDesc(0.5f);
+
+    auto ut = OP_API_UT(aclnnInplaceGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// FP8 在 960PR 支持：DAV_9202 为 RegBase，与 950 同路径放行
+TEST_F(inplaceGtScalar_test, case_float8_e5m2_960pr_supported)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_9202);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto scalar_desc = ScalarDesc(0.5f);
+
+    auto ut = OP_API_UT(aclnnInplaceGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// FP8输入在910B平台不支持，参数检查阶段拒绝
+TEST_F(inplaceGtScalar_test, case_float8_e4m3fn_910b_not_support)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_2201);
+    auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto scalar_desc = ScalarDesc(0.5f);
+
+    auto ut = OP_API_UT(aclnnInplaceGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }

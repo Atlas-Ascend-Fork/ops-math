@@ -13,8 +13,14 @@
 
 #include "atvoss/broadcast/broadcast_base_struct.h"
 
-// 算子自定义的tiling key字段
-ASCENDC_TPL_ARGS_DECL(Greater, BRC_TEMP_SCH_MODE_KEY_DECL(schMode));
+// 算子自定义的 tiling key 字段
+// userDef = 0：常规 broadcast 通路，schMode 由 BroadcastBaseTiling 决定
+// userDef = 1：FP8 输入通路（uint8 位搬运 + 视图解码 DAG），schMode 同样由 BroadcastBaseTiling 决定
+ASCENDC_TPL_ARGS_DECL(Greater, BRC_TEMP_SCH_MODE_KEY_DECL(schMode),
+                      ASCENDC_TPL_UINT_DECL(userDef, 8, ASCENDC_TPL_UI_LIST, 0, 1));
 
-ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(BRC_TEMP_SCH_MODE_KEY_SEL(schMode)));
+ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(BRC_TEMP_SCH_MODE_KEY_SEL(schMode),
+                                     ASCENDC_TPL_UINT_SEL(userDef, ASCENDC_TPL_UI_LIST, 0)),
+                ASCENDC_TPL_ARGS_SEL(BRC_TEMP_SCH_MODE_KEY_SEL(schMode),
+                                     ASCENDC_TPL_UINT_SEL(userDef, ASCENDC_TPL_UI_LIST, 1)));
 #endif // GREATER_STRUCT_H_

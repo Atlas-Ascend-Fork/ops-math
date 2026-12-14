@@ -46,14 +46,14 @@ English | [简体中文](./README.md)
       <td>x1</td>
       <td>Input</td>
       <td>Input tensor x1 in the formula.</td>
-      <td>DOUBLE, FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, BOOL</td>
+      <td>DOUBLE, FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, BOOL, FLOAT8_E4M3FN, FLOAT8_E5M2</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>x2</td>
       <td>Input</td>
       <td>Input tensor x2 in the formula.</td>
-      <td>DOUBLE, FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, BOOL</td>
+      <td>DOUBLE, FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, BOOL, FLOAT8_E4M3FN, FLOAT8_E5M2</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -67,7 +67,10 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-None
+- <term>Ascend 950PR&950DT series products</term>:
+  - For x1/x2 of FLOAT8_E4M3FN or FLOAT8_E5M2: available via aclnnGtScalar/aclnnInplaceGtScalar and the GE graph mode; the scalar is quantized to the FP8 type of x1 before comparison, and a NaN scalar is quantized and compared (all-false results); FLOAT8_E5M2 supports ±Inf scalars and rejects finite scalars with absolute value greater than 57344 at parameter check; FLOAT8_E4M3FN has no Inf encoding and rejects ±Inf or absolute values greater than 448 at parameter check.
+  - For out of FLOAT8_E4M3FN or FLOAT8_E5M2: the result is converted via the BOOL->FP16->FP8 two-step cast.
+- <term>Atlas inference products</term>, <term>Atlas training products</term>, <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: FLOAT8_E4M3FN and FLOAT8_E5M2 are not supported.
 
 ## Invocation Description
 

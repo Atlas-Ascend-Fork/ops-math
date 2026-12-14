@@ -43,9 +43,9 @@ static const std::initializer_list<op::DataType> ASCEND610LITE_DTYPE_SUPPORT_LIS
 
 // 950支持类型
 static const std::initializer_list<op::DataType> REGBASE_DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT, op::DataType::DT_INT32,  op::DataType::DT_FLOAT16,
-    op::DataType::DT_INT8,  op::DataType::DT_UINT8,  op::DataType::DT_BF16,
-    op::DataType::DT_INT64, op::DataType::DT_UINT64, op::DataType::DT_BOOL};
+    op::DataType::DT_FLOAT, op::DataType::DT_INT32,         op::DataType::DT_FLOAT16,    op::DataType::DT_INT8,
+    op::DataType::DT_UINT8, op::DataType::DT_BF16,          op::DataType::DT_INT64,      op::DataType::DT_UINT64,
+    op::DataType::DT_BOOL,  op::DataType::DT_FLOAT8_E4M3FN, op::DataType::DT_FLOAT8_E5M2};
 
 // 根据dtype判断算子是否支持走aicore
 static bool IsAiCoreSupport(const aclTensor* self)

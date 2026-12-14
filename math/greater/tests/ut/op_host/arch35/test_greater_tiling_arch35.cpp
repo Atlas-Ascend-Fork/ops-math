@@ -167,6 +167,7 @@ TEST_F(GreaterTilingTest, greater_test_tiling_uint64)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 9;
+
     string expectTilingData = "8 4294967808 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
@@ -191,4 +192,124 @@ TEST_F(GreaterTilingTest, greater_test_tiling_valid_dtype)
     string expectTilingData = "8 4294967808 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+// FP8 走视图 DAG + 框架 tiling：userDef=1，schMode 由 BroadcastBaseTiling 决定
+TEST_F(GreaterTilingTest, greater_test_tiling_fp8_e4m3fn)
+{
+    Ops::Base::BroadcastCompileInfo compileInfo;
+    gert::TilingContextPara tilingContextPara("Greater",
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                                  {{{1, 1}, {1, 1}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    auto bundle = BuildTilingContext(tilingContextPara);
+    EXPECT_EQ(RunTiling(bundle, tilingContextPara), ge::GRAPH_SUCCESS);
+    EXPECT_NE(bundle.context->GetTilingKey(), 0U);
+    EXPECT_GT(bundle.context->GetBlockDim(), 0U);
+}
+
+// FP8 e5m2 与 e4m3fn 走同一路径
+TEST_F(GreaterTilingTest, greater_test_tiling_fp8_e5m2)
+{
+    Ops::Base::BroadcastCompileInfo compileInfo;
+    gert::TilingContextPara tilingContextPara("Greater",
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_FLOAT8_E5M2, ge::FORMAT_ND},
+                                                  {{{1, 1}, {1, 1}}, ge::DT_FLOAT8_E5M2, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    auto bundle = BuildTilingContext(tilingContextPara);
+    EXPECT_EQ(RunTiling(bundle, tilingContextPara), ge::GRAPH_SUCCESS);
+    EXPECT_NE(bundle.context->GetTilingKey(), 0U);
+    EXPECT_GT(bundle.context->GetBlockDim(), 0U);
+}
+
+// FP8 x2 为张量时合法：视图 DAG 经 CopyInBrc 广播 + Compare 按元素比较
+TEST_F(GreaterTilingTest, greater_test_tiling_fp8_x2_tensor)
+{
+    Ops::Base::BroadcastCompileInfo compileInfo;
+    gert::TilingContextPara tilingContextPara("Greater",
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                                  {{{4, 2}, {4, 2}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    auto bundle = BuildTilingContext(tilingContextPara);
+    EXPECT_EQ(RunTiling(bundle, tilingContextPara), ge::GRAPH_SUCCESS);
+    EXPECT_NE(bundle.context->GetTilingKey(), 0U);
+}
+
+// FP8 输出元素个数与 x1 不一致时拒绝
+TEST_F(GreaterTilingTest, greater_test_tiling_fp8_output_size_mismatch)
+{
+    Ops::Base::BroadcastCompileInfo compileInfo;
+    gert::TilingContextPara tilingContextPara("Greater",
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                                  {{{1, 1}, {1, 1}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{2, 2}, {2, 2}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// FP8 核数为 0 时拒绝，避免主机侧除零
+TEST_F(GreaterTilingTest, greater_test_tiling_fp8_core_num_zero)
+{
+    Ops::Base::BroadcastCompileInfo compileInfo;
+    gert::TilingContextPara tilingContextPara("Greater",
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                                  {{{1, 1}, {1, 1}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo, 0, 262144);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// FP8 UB 大小为 0 时拒绝，避免设备侧除零
+TEST_F(GreaterTilingTest, greater_test_tiling_fp8_ub_size_zero)
+{
+    Ops::Base::BroadcastCompileInfo compileInfo;
+    gert::TilingContextPara tilingContextPara("Greater",
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                                  {{{1, 1}, {1, 1}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo, 64, 0);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// FP8 UB 大小不足一次迭代时拒绝
+TEST_F(GreaterTilingTest, greater_test_tiling_fp8_ub_size_too_small)
+{
+    Ops::Base::BroadcastCompileInfo compileInfo;
+    gert::TilingContextPara tilingContextPara("Greater",
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                                  {{{1, 1}, {1, 1}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{4, 2}, {4, 2}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo, 64, 1024);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }

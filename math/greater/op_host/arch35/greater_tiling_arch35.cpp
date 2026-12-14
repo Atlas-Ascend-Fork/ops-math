@@ -72,10 +72,16 @@ ge::graphStatus GreaterTiling::DoOpTiling()
         BroadcastBaseTiling<GreaterOp::GreaterCompute<uint64_t>::OpDag> brcBaseTiling(context_);
         ret = brcBaseTiling.DoTiling();
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
+    } else if (greaterInput0DType == ge::DT_FLOAT8_E4M3FN || greaterInput0DType == ge::DT_FLOAT8_E5M2) {
+        // FP8：uint8 位搬运 + 视图解码 DAG，走框架 tiling（以 uint8 占位实例化，1B 输入 -> 4B 中间量）
+        BroadcastBaseTiling<GreaterOp::GreaterFp8ViewCompute<uint8_t>::OpDag> brcBaseTiling(context_);
+        ret = brcBaseTiling.DoTiling();
+        tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode(), 1);
     } else {
         std::string dtypeStr = ge::TypeUtils::DataTypeToSerialString(greaterInput0DType);
-        OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "x1", dtypeStr.c_str(),
-                                  "fp16, bf16, fp32, uint64, int64, int32, uint8, int8 or bool");
+        OP_LOGE_FOR_INVALID_DTYPE(
+            context_->GetNodeName(), "x1", dtypeStr.c_str(),
+            "fp16, bf16, fp32, uint64, int64, int32, uint8, int8, bool, float8_e4m3fn or float8_e5m2");
         return ge::GRAPH_FAILED;
     }
 
