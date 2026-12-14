@@ -324,7 +324,7 @@ def histogram_v2_golden(x, min, max, *, bins=100, y_dtype=3, **kwargs):
         min_data = numpy.int32(min_data)
         max_data = numpy.int32(max_data)
         x = x.astype(numpy.int32)
-        bins_val = numpy.int32(bins)
+        bins_val = numpy.int64(bins)
         if min_data == max_data:
             # kernel 整数路径: COMPUTE 域(int32)裸 +/-1, 无环绕
             min_data, max_data = min_data - 1, max_data + 1
@@ -332,7 +332,7 @@ def histogram_v2_golden(x, min, max, *, bins=100, y_dtype=3, **kwargs):
         min_data = numpy.int64(min_data)
         max_data = numpy.int64(max_data)
         x = x.astype(numpy.int64)
-        bins_val = numpy.int32(bins)
+        bins_val = numpy.int64(bins)
         if min_data == max_data:
             min_data, max_data = min_data - 1, max_data + 1
 

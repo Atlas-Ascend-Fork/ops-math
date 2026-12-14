@@ -13,10 +13,6 @@ __input__ = {"kernel": {"histogram_v2": "histogram_v2_input"}}
 
 
 def histogram_v2_input(x, min, max, *, bins=100, y_dtype=3, **kwargs):
-    # 仅归一 min>max(真实链路不可能出现, aclnn 层响亮报错); min==max 原样透传——
-    # kernel ExpandMinMaxIfEqual(位级 nextafter/整数 ±1 展开)由 TTK 用例直测,
-    # golden histogram_v2_golden 已同步实现同口径展开。
-    if float(min[0]) > float(max[0]):
-        min[0], max[0] = float(max[0]), float(min[0])
-
+    # Keep the requested bounds, including min > max, so negative tests reach
+    # the operator unchanged. Input generation must not legalize a testcase.
     return (x, min, max)
