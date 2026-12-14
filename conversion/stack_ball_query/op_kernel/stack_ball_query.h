@@ -61,9 +61,11 @@ public:
             currentCoreCenterXyz = this->tailCenterXyzPerCore;
         }
         this->centerXyzCoreCount = static_cast<uint32_t>(currentCoreCenterXyz);
-        centerXyzGm.SetGlobalBuffer((__gm__ INPUT_T*)center_xyz + 3 * this->centerXyzPerCore * GetBlockIdx(),
-                                    3 * this->centerXyzCoreCount);
-        xyzGm.SetGlobalBuffer((__gm__ INPUT_T*)xyz, 3 * this->totalLengthXyz);
+        // center_xyz 每核基址/长度同样用 64 位计算，避免 M 很大时 3*perCore、3*coreCount 的 int32 溢出
+        centerXyzGm.SetGlobalBuffer(
+            (__gm__ INPUT_T*)center_xyz + static_cast<int64_t>(this->centerXyzPerCore) * 3 * GetBlockIdx(),
+            static_cast<uint64_t>(this->centerXyzCoreCount) * 3U);
+        xyzGm.SetGlobalBuffer((__gm__ INPUT_T*)xyz, static_cast<uint64_t>(this->totalLengthXyz) * 3U);
         idxGm.SetGlobalBuffer((__gm__ int32_t*)idx, this->totalIdxLength);
         centerXyzBatchCntGm.SetGlobalBuffer((__gm__ COUNT_T*)center_xyz_batch_cnt, this->batchSize);
         xyzBatchCntGm.SetGlobalBuffer((__gm__ COUNT_T*)xyz_batch_cnt, this->batchSize);
@@ -220,11 +222,12 @@ private:
                                                           xyzSegmentLoopIndex * this->xyzEachSegmentLength);
         uint32_t remaining = static_cast<uint32_t>(this->totalLengthXyz) - xyzOffsetInBatch;
 
-        DataCopyGm2UbAlign32(xLocal, xyzGm[xyzOffsetInBatch], xyzSegmentLen, typeXyzBlockSize, remaining);
-        DataCopyGm2UbAlign32(yLocal, xyzGm[totalLengthXyz + xyzOffsetInBatch], xyzSegmentLen, typeXyzBlockSize,
+        DataCopyGm2UbAlign32(xLocal, xyzGm[static_cast<int64_t>(xyzOffsetInBatch)], xyzSegmentLen, typeXyzBlockSize,
                              remaining);
-        DataCopyGm2UbAlign32(zLocal, xyzGm[XYZ_GM_OFFSET * totalLengthXyz + xyzOffsetInBatch], xyzSegmentLen,
+        DataCopyGm2UbAlign32(yLocal, xyzGm[static_cast<int64_t>(totalLengthXyz) + xyzOffsetInBatch], xyzSegmentLen,
                              typeXyzBlockSize, remaining);
+        DataCopyGm2UbAlign32(zLocal, xyzGm[static_cast<int64_t>(XYZ_GM_OFFSET) * totalLengthXyz + xyzOffsetInBatch],
+                             xyzSegmentLen, typeXyzBlockSize, remaining);
         inQueueX.EnQue(xLocal);
         inQueueY.EnQue(yLocal);
         inQueueZ.EnQue(zLocal);
