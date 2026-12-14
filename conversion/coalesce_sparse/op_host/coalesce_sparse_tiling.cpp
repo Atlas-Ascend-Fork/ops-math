@@ -79,7 +79,7 @@ void CoalesceSparseTiling::TilingKeyCalcu(ge::DataType uniqueIndicesDtype, ge::D
     auto platformInfo = TilingContext->GetPlatformInfo();
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     auto npuArch = ascendcPlatform.GetCurNpuArch();
-    bool isAscend950 = (npuArch == NpuArch::DAV_3510 || npuArch == NpuArch::DAV_9201);
+    bool isAscend950 = (npuArch == NpuArch::DAV_3510 || npuArch == NpuArch::DAV_9201 || npuArch == NpuArch::DAV_9202);
     if (uniqueIndicesDtype == ge::DT_INT64) {
         tiling_key = INT64_ID * KEY_MODE1;
     } else {
@@ -124,7 +124,7 @@ ge::graphStatus CoalesceSparseTiling::TilingDataCalcu(ge::DataType uniqueIndices
     uint32_t coreNum = platformInfo->GetCoreNum();
     OP_LOGD(TilingContext, "Calculate taskNum.");
     auto npuArch = ascendcPlatform.GetCurNpuArch();
-    bool isAscend950 = (npuArch == NpuArch::DAV_3510 || npuArch == NpuArch::DAV_9201);
+    bool isAscend950 = (npuArch == NpuArch::DAV_3510 || npuArch == NpuArch::DAV_9201 || npuArch == NpuArch::DAV_9202);
     if (CalcTaskSplit(coreNum, ret, isAscend950) != ge::GRAPH_SUCCESS) {
         return ge::GRAPH_FAILED;
     }
@@ -262,5 +262,13 @@ static ge::graphStatus TilingCoalesceSparse(gert::TilingContext* context)
 }
 
 struct CoalesceSparseCompileInfo {};
-IMPL_OP_OPTILING(CoalesceSparse).Tiling(TilingCoalesceSparse);
+
+static ge::graphStatus TilingParseForCoalesceSparse([[maybe_unused]] gert::TilingParseContext* context)
+{
+    return ge::GRAPH_SUCCESS;
+}
+
+IMPL_OP_OPTILING(CoalesceSparse)
+    .Tiling(TilingCoalesceSparse)
+    .TilingParse<CoalesceSparseCompileInfo>(TilingParseForCoalesceSparse);
 } // namespace optiling
