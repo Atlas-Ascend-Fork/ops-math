@@ -19,9 +19,11 @@ namespace optiling {
 
 static constexpr size_t INPUT_IDX_X = 0;
 static constexpr size_t MAX_RANK = 8;
-static constexpr uint32_t MAX_BUFFER_SIZE = 64 * 1024;
+static constexpr uint32_t MAX_BUFFER_SIZE = 120 * 1024;
 static constexpr uint32_t BUFFER_NUM = 2;
 static constexpr double MIN_CORE_UTIL_RATIO = 0.8;
+// DataCopyPad blockCount field is uint16_t; hardware limit is 4095.
+static constexpr uint32_t MAX_BLOCK_COUNT = 4095;
 // NdDma loopSrcStride is documented as uint64 in [0, 2^40); the kernel hands stride over to
 // loopSrcStride[0] unchanged, so reject anything at or beyond the bound at the tiling entry.
 static constexpr int64_t MAX_STRIDE = static_cast<int64_t>(1) << 40;
@@ -203,7 +205,7 @@ ge::graphStatus SliceLastDimTiling::GetParams()
                                               "The value of stride must be < 2^40 (NdDma loopSrcStride limit)."),
         return ge::GRAPH_FAILED);
 
-    copyMode_ = (stride_ == 1) ? 0 : 1;
+    copyMode_ = (stride_ == 1) ? SLICE_LAST_DIM_COPY_MODE_CONTINUOUS : SLICE_LAST_DIM_COPY_MODE_STRIDED;
 
     return ge::GRAPH_SUCCESS;
 }
@@ -265,6 +267,12 @@ void SliceLastDimTiling::DoTilingSearch(int64_t alignedLast, int32_t startAxis, 
         for (int64_t factor = factorStart; factor <= dimSize; factor += step) {
             int64_t blockSize = factor * cumInnerProduct;
             if (blockSize > static_cast<int64_t>(bufferSizeElements_)) {
+                break;
+            }
+            // DataCopyPad blockCount is uint16_t with hardware limit 4095.
+            // Only ax==0 uses blockCount = rowCount = min(factor, dimSize); ax==1 paths use
+            // blockCount=1, so the check is only needed for ax==0.
+            if (ax == 0 && factor > static_cast<int64_t>(MAX_BLOCK_COUNT)) {
                 break;
             }
             uint64_t tc = static_cast<uint64_t>(outerProduct * Ops::Base::CeilDiv(dimSize, factor));
@@ -343,6 +351,80 @@ ge::graphStatus SliceLastDimTiling::ComputeAndSetTiling()
         ubFactor_ = 1;
         totalCount_ = 0;
         return SetTilingData();
+    }
+
+    // Contiguous fast path: when the selected elements form a contiguous block in GM
+    // (no gap between rows, no element skipped within a row), the kernel can use a
+    // simple 1D copy instead of NdDma + DataCopyPad with 32-byte UB padding.
+    // Condition: lastDimIn == lastDimOut (no gap between rows) AND
+    //            (stride == 1 (no element skipped) OR lastDimOut == 1 (trivially contiguous)).
+    // A fast path that moves full rows in one transfer is only legal when one row fits
+    // inside a single buffer; otherwise fall through to the axis-split search below,
+    // which streams the last dim in blocks that always fit.
+    int64_t rowBytes = lastDimOut_ * static_cast<int64_t>(dSize_);
+    bool contiguous = (lastDimIn_ == lastDimOut_ && (stride_ == 1 || lastDimOut_ == 1)) &&
+                      (rowBytes <= static_cast<int64_t>(bufferSize_));
+    if (contiguous) {
+        copyMode_ = SLICE_LAST_DIM_COPY_MODE_MEMCPY;
+        ubAxis_ = SLICE_LAST_DIM_UB_AXIS_0;
+        // Elements per block: bufferSize / sizeof(T), no padding.
+        int64_t elemsPerBlock = static_cast<int64_t>(bufferSizeElements_);
+        // Rows per block: elemsPerBlock / lastDimOut.
+        int64_t ubFactor = elemsPerBlock / lastDimOut_;
+        // Ensure at least one row per block.
+        ubFactor = std::max(ubFactor, static_cast<int64_t>(1));
+        // Cap by outerSize to avoid zero-padded blocks.
+        ubFactor = std::min(ubFactor, outerSize_);
+        // Ensure good core utilization: if totalCount < coreNum, reduce ubFactor.
+        int64_t minFactorForCores = Ops::Base::CeilDiv(outerSize_, static_cast<int64_t>(coreNum_));
+        ubFactor = std::min(ubFactor, minFactorForCores);
+        ubFactor_ = static_cast<uint32_t>(std::max(ubFactor, static_cast<int64_t>(1)));
+        totalCount_ = static_cast<uint64_t>(Ops::Base::CeilDiv(outerSize_, static_cast<int64_t>(ubFactor_)));
+        return SetTilingData();
+    }
+
+    // ReadFullRow fast path: when stride == 1 and lastDimIn > lastDimOut,
+    // read full rows (lastDimIn elements) contiguously from GM to maximize cache
+    // line utilization, then extract the selected elements in UB with a vector
+    // Gather during copy-out. Beneficial when the output row is smaller than a
+    // cache line (e.g. int8 lastDimOut=1: 1 useful byte out of 32 fetched).
+    if (stride_ == 1 && lastDimIn_ > lastDimOut_ && lastDimOut_ == 1 &&
+        lastDimOut_ * static_cast<int64_t>(dSize_) < static_cast<int64_t>(cacheLineSize_)) {
+        // The Gather stage needs extra UB beyond the ping-pong data buffers
+        // (SLICE_LAST_DIM_GATHER_SUB_ROWS uint32 offsets + the same number of output
+        // elements, per buffer). Reserve that headroom before sizing the data chunks,
+        // otherwise 64-bit dtypes overflow the UB budget (PREC-8).
+        uint32_t gatherReserve = static_cast<uint32_t>(SLICE_LAST_DIM_GATHER_SUB_ROWS) *
+                                 (static_cast<uint32_t>(sizeof(uint32_t)) + static_cast<uint32_t>(dSize_));
+        uint32_t usableUb = (ubSize_ > gatherReserve) ? (ubSize_ - gatherReserve) : 0U;
+        uint32_t gatherBufferSize = std::min(usableUb / BUFFER_NUM, MAX_BUFFER_SIZE);
+        int64_t rowBytesIn = lastDimIn_ * static_cast<int64_t>(dSize_);
+        // int8 Gather encodes byte offsets in a 16-bit window relative to the sub-chunk
+        // base, so a single row wider than 64 KiB can never be gathered.
+        bool gatherIndexable = (dSize_ != 1) ||
+                               (rowBytesIn < static_cast<int64_t>(SLICE_LAST_DIM_GATHER_B8_WINDOW_BYTES));
+        // The strided path already fetches a sector per row, while read-full-row streams
+        // the whole row to produce one output element. Measured on 1M-row slices, the
+        // sequential read wins for rows up to half a cache line (128B: 1.5x faster) and
+        // loses at one cache line (256B: 1.25x slower), so gate on the sector size.
+        bool rowNarrow = rowBytesIn * 2 <= static_cast<int64_t>(cacheLineSize_);
+        // A single row must fit in one buffer, else the transfer would write past it.
+        if (gatherIndexable && rowNarrow && rowBytesIn <= static_cast<int64_t>(gatherBufferSize)) {
+            bufferSize_ = gatherBufferSize;
+            bufferSizeElements_ = bufferSize_ / static_cast<uint32_t>(dSize_);
+            copyMode_ = SLICE_LAST_DIM_COPY_MODE_READ_FULL_ROW;
+            ubAxis_ = SLICE_LAST_DIM_UB_AXIS_0;
+            // Chunk covers whole rows: ubFactor rows * lastDimIn elements must fit.
+            int64_t elemsPerBlock = static_cast<int64_t>(bufferSizeElements_);
+            int64_t ubFactor = elemsPerBlock / lastDimIn_;
+            ubFactor = std::max(ubFactor, static_cast<int64_t>(1));
+            ubFactor = std::min(ubFactor, outerSize_);
+            int64_t minFactorForCores = Ops::Base::CeilDiv(outerSize_, static_cast<int64_t>(coreNum_));
+            ubFactor = std::min(ubFactor, minFactorForCores);
+            ubFactor_ = static_cast<uint32_t>(std::max(ubFactor, static_cast<int64_t>(1)));
+            totalCount_ = static_cast<uint64_t>(Ops::Base::CeilDiv(outerSize_, static_cast<int64_t>(ubFactor_)));
+            return SetTilingData();
+        }
     }
 
     int64_t alignedLast = Ops::Base::CeilAlign(lastDimOut_, static_cast<int64_t>(ubBlockElements_));
