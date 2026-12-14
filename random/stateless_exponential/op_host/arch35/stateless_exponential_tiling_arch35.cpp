@@ -20,6 +20,7 @@
  *    value here). Tiling stores 0 placeholders; the kernel reads real seed/offset from GM.
  */
 #include "stateless_exponential_tiling_arch35.h"
+#include <algorithm>
 #include <string>
 #include "log/log.h"
 #include "platform/platform_ascendc.h"
@@ -123,6 +124,24 @@ ge::graphStatus StatelessExponentialTilingSimt::UniqueProcess()
         tilingKey_ = TILING_KEY_BF16;
     } else {
         tilingKey_ = TILING_KEY_FP32;
+    }
+
+    if (simtTilingData_.splitBlockCount > 0) {
+        const int64_t blocksPerAic = MAX_THREADS_PER_AIC / SIMT_THREAD_GROUP_SIZE;
+        const int64_t gridCap = static_cast<int64_t>(AIC_CLUSTER_COUNT) * blocksPerAic;
+        int64_t totalGrid = (simtTilingData_.outputSize + SIMT_THREAD_GROUP_SIZE - 1) / SIMT_THREAD_GROUP_SIZE;
+        totalGrid = std::max(totalGrid, 1L);
+        totalGrid = std::min(totalGrid, gridCap);
+        const int64_t totalThreads = totalGrid * SIMT_THREAD_GROUP_SIZE;
+        for (int64_t i = 0; i < simtTilingData_.splitBlockCount; ++i) {
+            auto& block = simtTilingData_.splitBlocks[i];
+            int64_t grid = (block.numel + SIMT_THREAD_GROUP_SIZE - 1) / SIMT_THREAD_GROUP_SIZE;
+            grid = std::max(grid, 1L);
+            grid = std::min(grid, gridCap);
+            block.kernelOffset = simtTilingData_.offset;
+            block.grid = grid;
+            block.totalThreads = totalThreads;
+        }
     }
 
     return ge::GRAPH_SUCCESS;
