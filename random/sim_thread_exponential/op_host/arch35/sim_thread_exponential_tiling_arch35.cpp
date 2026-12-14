@@ -35,7 +35,7 @@ OpTilingConfig SimThreadExponentialTilingSimt::BuildOpConfig()
     OpTilingConfig config;
 
     config.outputCheckRules = {
-        {OUTPUT_IDX_SELF, {{ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT}, -1, {}, nullptr}},
+        {OUTPUT_IDX_SELF, {{ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT}, -1, MakeDimNumSet(MAX_TENSOR_DIMS), nullptr}},
     };
 
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& size) {

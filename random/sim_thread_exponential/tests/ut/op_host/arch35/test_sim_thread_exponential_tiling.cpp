@@ -150,3 +150,25 @@ TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_error_code_miss
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
     ExpectFormalFirstError("EZ9999", {});
 }
+
+// 输出 rank=9 > MAX_TENSOR_DIMS(8)：CheckTensor 的 dimNumSet 应正式上报 EZ0012，而不是静默进入越界路径
+TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_output_rank_exceeds_max)
+{
+    optiling::RandomOperatorCompileInfo compileInfo = {64, 131072};
+    gert::TilingContextPara tilingContextPara(
+        "SimThreadExponential",
+        {{{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {{{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("count", Ops::Math::AnyValue::CreateFrom<int64_t>(1)),
+         gert::TilingContextPara::OpAttr("lambd", Ops::Math::AnyValue::CreateFrom<float>(1.0)),
+         gert::TilingContextPara::OpAttr("seed", Ops::Math::AnyValue::CreateFrom<int64_t>(5)),
+         gert::TilingContextPara::OpAttr("offset", Ops::Math::AnyValue::CreateFrom<int64_t>(4))},
+        &compileInfo);
+
+    ClearErrorManagerQueue();
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    ExpectFormalFirstError("EZ0012", {{"param_name", "output_0"},
+                                      {"op_name", "SimThreadExponential"},
+                                      {"incorrect_dim", "9"},
+                                      {"reason", "dim num not in allowed set [0, 1, 2, 3, 4, 5, 6, 7, 8]"}});
+}

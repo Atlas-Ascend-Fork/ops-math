@@ -31,6 +31,16 @@ constexpr uint32_t MAX_THREADS_PER_AIC = 2048;
 constexpr uint32_t AIC_CLUSTER_COUNT = 78;
 constexpr uint32_t MAX_PRNG_COUNTER_INCR = 4;
 
+// 生成 [0, maxDim] 的允许维度数集合，避免各算子把 0..8 与 MAX_TENSOR_DIMS 的语义重复硬编码
+inline std::set<int64_t> MakeDimNumSet(uint32_t maxDim)
+{
+    std::set<int64_t> dimNumSet;
+    for (uint32_t dim = 0; dim <= maxDim; ++dim) {
+        dimNumSet.insert(static_cast<int64_t>(dim));
+    }
+    return dimNumSet;
+}
+
 struct RandomOperatorCompileInfo {
     int64_t totalCoreNum = 0;
     int64_t ubSize = 0;

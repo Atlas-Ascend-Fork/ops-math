@@ -95,6 +95,9 @@ ge::graphStatus InitTensorSliceState(TensorSliceState& state, const gert::Shape&
     int64_t rawShape[MAX_TENSOR_DIMS] = {0};
     int64_t rawStrides[MAX_TENSOR_DIMS] = {0};
     int64_t rawNdim = static_cast<int64_t>(outputTensor.GetDimNum());
+    if (rawNdim > static_cast<int64_t>(MAX_TENSOR_DIMS)) {
+        return ge::GRAPH_FAILED;
+    }
     for (int64_t dim = 0; dim < rawNdim && dim < MAX_TENSOR_DIMS; dim++) {
         rawShape[dim] = outputTensor.GetDim(static_cast<size_t>(dim));
     }
@@ -501,7 +504,13 @@ ge::graphStatus RandomTilingArch35::FillUnifiedSimtTilingData()
         auto outputDtype = outputDesc->GetDataType();
 
         TensorSliceState state;
-        InitTensorSliceState(state, outputTensor, simtTilingData_.outputSize, outputDtype);
+        ret = InitTensorSliceState(state, outputTensor, simtTilingData_.outputSize, outputDtype);
+        if (ret != ge::GRAPH_SUCCESS) {
+            std::string valueStr = std::to_string(outputTensor.GetDimNum());
+            std::string reasonMsg = "output rank exceeds max supported " + std::to_string(MAX_TENSOR_DIMS);
+            OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(opName_, "output tensor", valueStr.c_str(), reasonMsg.c_str());
+            return ret;
+        }
 
         ret = CalcSplitBlocks(state, simtTilingData_);
         if (ret != ge::GRAPH_SUCCESS) {
