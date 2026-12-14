@@ -372,3 +372,29 @@ TEST_F(circular_pad3d_backward_test, case_zero_batch_empty_grad_output)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
+
+TEST_F(circular_pad3d_backward_test, case_padding_equal_to_dim)
+{
+    auto grad_output_tensor_desc = TensorDesc({1, 2, 2, 2}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(1, 1);
+    auto input_tensor_desc = TensorDesc({1, 1, 1, 1}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto padding_desc = IntArrayDesc(vector<int64_t>{1, 0, 1, 0, 1, 0});
+    auto grad_input_desc = TensorDesc({1, 1, 1, 1}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnCircularPad3dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
+                        OUTPUT(grad_input_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(circular_pad3d_backward_test, case_padding_greater_than_dim)
+{
+    auto grad_output_tensor_desc = TensorDesc({1, 1, 3, 9}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(1, 1);
+    auto input_tensor_desc = TensorDesc({1, 1, 1, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto padding_desc = IntArrayDesc(vector<int64_t>{5, 1, 1, 1, 0, 0});
+    auto grad_input_desc = TensorDesc({1, 1, 1, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnCircularPad3dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
+                        OUTPUT(grad_input_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}

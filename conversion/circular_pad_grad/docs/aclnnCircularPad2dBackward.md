@@ -105,7 +105,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>padding（aclIntArray*）</td>
       <td>输入</td>
       <td>正向时填充的维度。</td>
-      <td><ul><li>数据格式长度为4，数值依次代表左右上下需要填充的值。</li><li>padding前两个数值都需小于self最后一维度的大小，后两个数值需小于self倒数第二维度的大小。</li><li>padding为负值时表示裁剪，其绝对值需小于self对应维度的大小，且裁剪后该维度的大小必须大于0。</li></ul></td>
+      <td><ul><li>数据格式长度为4，数值依次代表左右上下需要填充的值。</li><li>padding前两个数值都不能超过self最后一维度的大小，后两个数值不能超过self倒数第二维度的大小。</li><li>padding为负值时表示裁剪，其绝对值需小于self对应维度的大小，且裁剪后该维度的大小必须大于0。</li></ul></td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -180,7 +180,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>padding的size不等于4。</td>
     </tr>
     <tr>
-      <td>padding内的数值大于等于self的维度大小。</td>
+      <td>padding内的数值大于self的维度大小。</td>
     </tr>
     <tr>
       <td>gradOutput shape与circular_pad2d正向传播的output不一致（含前导维，空/非空均校验前导维与末两维）。</td>

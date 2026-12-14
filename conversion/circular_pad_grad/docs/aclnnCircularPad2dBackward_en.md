@@ -107,7 +107,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>padding (aclIntArray*)</td>
       <td>Input</td>
       <td>Dimensions padded during forward propagation.</td>
-      <td><ul><li>The length is 4, and the values represent the padding values for left, right, top, and bottom in sequence.</li><li>The first two values must be smaller than the size of the last dimension of self, and the last two values must be smaller than the size of the second-to-last dimension of self.</li></ul></td>
+      <td><ul><li>The length is 4, and the values represent the padding values for left, right, top, and bottom in sequence.</li><li>The first two values must not exceed the size of the last dimension of self, and the last two values must not exceed the size of the second-to-last dimension of self.</li></ul></td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -182,7 +182,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>The size of padding is not 4.</td>
     </tr>
     <tr>
-      <td>The value in padding is greater than or equal to the dimension size of self.</td>
+      <td>The value in padding is greater than the dimension size of self.</td>
     </tr>
     <tr>
       <td>The gradOutput shape does not match the circular_pad2d forward output (including leading dims; both leading dims and the last two dims are checked for both empty and non-empty).</td>
