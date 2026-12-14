@@ -83,7 +83,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     this->outValueGm_.SetGlobalBuffer((__gm__ XType*)y);
     outIdxGm_.SetGlobalBuffer((__gm__ IndexType*)sortedIndex);
 
-    uint64_t wkOffset = this->clearCoreSize0_ * this->clearCore0_;
+    uint64_t wkOffset = static_cast<uint64_t>(this->clearCoreSize0_) * this->clearCore0_;
     uint64_t oneBlockNumB32 = this->oneBlock_ / sizeof(int32_t); // oneBlock_ = 32
     if constexpr (sizeof(XRangeType) == sizeof(int64_t)) {
         wkOffset = wkOffset * 2;
@@ -92,7 +92,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     this->excusiveBinsGmWk_.SetGlobalBuffer((__gm__ uint32_t*)workspace, wkOffset);
     wkOffset = wkOffset * sizeof(uint32_t);
 
-    uint64_t histOffset = this->clearCout_ * this->clearSize_ * this->clearCore1_;
+    uint64_t histOffset = static_cast<uint64_t>(this->clearCout_) * this->clearSize_ * this->clearCore1_;
     if constexpr (sizeof(XRangeType) == sizeof(int64_t)) {
         histOffset = histOffset * 2;
     }
@@ -100,23 +100,26 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     this->globalHistGmWk_.SetGlobalBuffer((__gm__ uint32_t*)(workspace + wkOffset), histOffset);
     wkOffset = wkOffset + histOffset * sizeof(uint32_t);
 
-    uint64_t indexDoubleBufferOffset = this->totalDataNum_ * this->unsortedDimParallel_ * sizeof(IndexType);
+    uint64_t indexDoubleBufferOffset = static_cast<uint64_t>(this->totalDataNum_) * this->unsortedDimParallel_ *
+                                       sizeof(IndexType);
     indexDoubleBufferOffset = Ops::Base::CeilAlign(indexDoubleBufferOffset, this->oneBlock_);
     outIdxDbWK_.SetGlobalBuffer((__gm__ IndexType*)(workspace + wkOffset), indexDoubleBufferOffset / sizeof(IndexType));
     wkOffset = wkOffset + indexDoubleBufferOffset;
 
-    uint64_t histTileOffset = this->lastDimTileNum_ * Sort::RADIX_SORT_NUM * this->unsortedDimParallel_;
+    uint64_t histTileOffset = static_cast<uint64_t>(this->lastDimTileNum_) * Sort::RADIX_SORT_NUM *
+                              this->unsortedDimParallel_;
     this->histTileGmWk_.SetGlobalBuffer((__gm__ uint16_t*)(workspace + wkOffset), histTileOffset);
     wkOffset = wkOffset + histTileOffset * sizeof(uint16_t);
     this->histCumsumTileGmWk_.SetGlobalBuffer((__gm__ uint16_t*)(workspace + wkOffset), histTileOffset);
     wkOffset = wkOffset + histTileOffset * sizeof(uint16_t);
 
-    uint64_t xByteOffset = this->lastDimTileNum_ * this->numTileData_ * this->unsortedDimParallel_;
+    uint64_t xByteOffset = static_cast<uint64_t>(this->lastDimTileNum_) * this->numTileData_ *
+                           this->unsortedDimParallel_;
     xByteOffset = Ops::Base::CeilAlign(xByteOffset, this->oneBlock_);
     this->xB8GmWk_.SetGlobalBuffer((__gm__ uint8_t*)(workspace + wkOffset), xByteOffset);
     wkOffset = wkOffset + xByteOffset * sizeof(uint8_t);
 
-    uint64_t dbOffset = this->totalDataNum_ * this->unsortedDimParallel_;
+    uint64_t dbOffset = static_cast<uint64_t>(this->totalDataNum_) * this->unsortedDimParallel_;
     dbOffset = Ops::Base::CeilAlign(dbOffset * sizeof(XType), this->oneBlock_) / sizeof(XType);
     this->outValueDbWK_.SetGlobalBuffer((__gm__ XType*)(workspace + wkOffset), dbOffset);
 

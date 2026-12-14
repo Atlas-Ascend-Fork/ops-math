@@ -60,7 +60,7 @@ struct SortTileInfo {
     uint32_t ubSize = 0;
     uint32_t maxCoreNum = 0;
     uint32_t numTileDataSize = 0;
-    uint32_t sortLoopTimes = 0;
+    uint64_t sortLoopTimes = 0;
     uint32_t lastDimNeedCore = 0;
     uint32_t tmpUbSize = 0;
     bool isDescend = false;
@@ -158,14 +158,14 @@ inline void TileModeSmallSizeOptimOfIdx(uint64_t unsortedDimNum, uint32_t maxCor
     uint32_t aglinNum = static_cast<uint32_t>((lastAxisNum + AGLIN_VALUE - 1) / AGLIN_VALUE * AGLIN_VALUE);
     uint32_t rowsPerCoreNum = static_cast<uint32_t>((tileData / 2) / aglinNum);
     rowsPerCoreNum = static_cast<uint32_t>(rowsPerCoreNum == 0 ? 1 : rowsPerCoreNum);
-    uint32_t virUnsortedDimNum = static_cast<uint32_t>((unsortedDimNum + rowsPerCoreNum - 1) / rowsPerCoreNum);
+    uint64_t virUnsortedDimNum = (unsortedDimNum + rowsPerCoreNum - 1) / rowsPerCoreNum;
     uint32_t coresRequired = 0;
     OP_CHECK_IF(maxCoreNum == 0,
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("TileModeSmallSizeOptimOfIdx", "maxCoreNum",
                                                       std::to_string(maxCoreNum).c_str(),
                                                       "The value of maxCoreNum must be greater than 0."),
                 return);
-    uint32_t axisLoopCount = static_cast<uint32_t>((virUnsortedDimNum + maxCoreNum - 1) / maxCoreNum);
+    uint64_t axisLoopCount = (virUnsortedDimNum + maxCoreNum - 1) / maxCoreNum;
     if (axisLoopCount == 1u) {
         uint32_t realCoreNum = virUnsortedDimNum % maxCoreNum;
         if (realCoreNum == 0u) {
@@ -183,7 +183,7 @@ inline void TileModeSmallSizeOptimOfIdx(uint64_t unsortedDimNum, uint32_t maxCor
     sortTileInfo.sortLoopTimes = axisLoopCount;
     sortTileInfo.numTileDataSize = static_cast<uint32_t>(lastAxisNum);
     OP_LOGI("[SortWithIndexTilingForAscendC]",
-            "Small size opt mode coreNumNeed=%u, sortLoopTimes=%u, lastAxisNum=%ld, "
+            "Small size opt mode coreNumNeed=%u, sortLoopTimes=%lu, lastAxisNum=%ld, "
             "oneCoreRowNum=%u, ubsize=%u.",
             coresRequired, axisLoopCount, lastAxisNum, rowsPerCoreNum, sortTileInfo.ubSize);
 }
@@ -197,7 +197,7 @@ inline void TileModeSmallSizeOfIdx(uint64_t unsortedDimNum, uint32_t maxCoreNum,
                                                       std::to_string(maxCoreNum).c_str(),
                                                       "The value of maxCoreNum must be greater than 0."),
                 return);
-    uint32_t dimIterTimes = static_cast<uint32_t>((unsortedDimNum + maxCoreNum - 1) / maxCoreNum);
+    uint64_t dimIterTimes = (unsortedDimNum + maxCoreNum - 1) / maxCoreNum;
     if (dimIterTimes == 1u) {
         uint32_t activeCoreNum = unsortedDimNum % maxCoreNum;
         if (activeCoreNum == 0u) {
@@ -214,7 +214,7 @@ inline void TileModeSmallSizeOfIdx(uint64_t unsortedDimNum, uint32_t maxCoreNum,
     sortTileInfo.numTileDataSize = static_cast<uint32_t>(lastAxisNum);
     sortTileInfo.sortLoopTimes = dimIterTimes;
     OP_LOGI("[SortWithIndexTilingForAscendC]",
-            "Small size mode coreNumNeed=%u sortLoopTimes=%u "
+            "Small size mode coreNumNeed=%u sortLoopTimes=%lu "
             "lastAxisNum=%ld",
             coreUseNum, dimIterTimes, lastAxisNum);
 }
@@ -223,7 +223,7 @@ inline void PrintTilingDataOfIdx(sortWithIndex::SortTileInfo& sortTileInfo, TopK
 {
     OP_LOGI("[Print SortWithIndexTilingForAscendC TilingData]",
             "coreNum is %u, lastAxisNum is %ld, isInInt32Range is %u, "
-            "sortLoopTimes is %u, unsortedDimParallel is %u, unsortedDimNum is %lu, "
+            "sortLoopTimes is %lu, unsortedDimParallel is %u, unsortedDimNum is %lu, "
             "lastDimTileNum is %u, lastDimNeedCore is %u, numTileDataSize is %u, "
             "sortAcApiNeedBufferSize is %u, mergSortAcApiNeedBufferSize is %u, "
             "oneCoreRowNum is %u, outputLastDimValue is %u, tmp ub size is %u, "

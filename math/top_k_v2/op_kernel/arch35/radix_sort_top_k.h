@@ -40,9 +40,9 @@ struct RadixSortTopK {
                                 const TopKV2TilingDataSimd* tilingData);
     __aicore__ inline void InitPara(GM_ADDR inputValue, GM_ADDR k, GM_ADDR value, GM_ADDR indices, GM_ADDR workSpace,
                                     const TopKV2TilingDataSimd* tilingData);
-    __aicore__ inline void InitWorkspaceGmBuffer(uint32_t& workSpaceOffset);
+    __aicore__ inline void InitWorkspaceGmBuffer(uint64_t& workSpaceOffset);
     __aicore__ inline void InitSortWithIndexPara(GM_ADDR value, GM_ADDR indices, const TopKV2TilingDataSimd* tilingData,
-                                                 uint32_t& workSpaceOffset);
+                                                 uint64_t& workSpaceOffset);
     __aicore__ inline void InitUbBuffer();
     __aicore__ inline void ProcessTopK();
     __aicore__ inline void ProcessMultiBlockTopK(GlobalTensor<T> inputX);
@@ -128,10 +128,10 @@ public:
     T_INDEX lastDimTileNumTimes_ = 0;
     T_INDEX totalDataNum_ = 0;
     uint32_t numTileData_ = 0;
-    uint32_t sortLoopRound_ = 0;
-    uint32_t unsortedDimNum_ = 0;
+    uint64_t sortLoopRound_ = 0;
+    uint64_t unsortedDimNum_ = 0;
     uint32_t unsortedDimParallel_ = 0;
-    uint32_t sortLoopTimes_ = 0;
+    uint64_t sortLoopTimes_ = 0;
     uint32_t lastDimRealCore_ = 0;
     uint32_t platformCoreNum_ = 0;
     T_INDEX topkValueInput_ = 0;
@@ -154,7 +154,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     // init para
     InitPara(inputValue, k, value, indices, workSpace, tilingData);
     // init gm buffer in workspace
-    uint32_t workSpaceOffset = 0;
+    uint64_t workSpaceOffset = 0;
     InitWorkspaceGmBuffer(workSpaceOffset);
     if (IS_SORT) {
         needSortWithIndex_ = topkValueInput_ > SUPPORT_SORT_MAX_SIZE;
@@ -169,26 +169,28 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
 template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST, bool IS_SORT, typename T_INDEX,
           typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_SORT, T_INDEX, T_INDEX_TO,
-                                     IS_BITONIC_SORT>::InitWorkspaceGmBuffer(uint32_t& workSpaceOffset)
+                                     IS_BITONIC_SORT>::InitWorkspaceGmBuffer(uint64_t& workSpaceOffset)
 {
     // cumsum gm
     cumSumBinsGm_.SetGlobalBuffer((__gm__ T_INDEX*)(workspace_ + workSpaceOffset),
                                   topkV2::RADIX_SORT_BIN_NUM * unsortedDimParallel_);
-    workSpaceOffset += topkV2::RADIX_SORT_BIN_NUM * unsortedDimParallel_ * sizeof(T_INDEX);
+    workSpaceOffset += static_cast<uint64_t>(topkV2::RADIX_SORT_BIN_NUM) * unsortedDimParallel_ * sizeof(T_INDEX);
 
-    uint32_t tileTopkValueGmOffset = lastDimTileNum_ * unsortedDimParallel_;
+    uint64_t tileTopkValueGmOffset = static_cast<uint64_t>(lastDimTileNum_) * unsortedDimParallel_;
     if constexpr (sizeof(T_INDEX) == sizeof(int64_t)) {
         tileTopkValueGmOffset = tileTopkValueGmOffset * topkV2::CONST_TWO;
     }
-    tileTopkValueGmOffset = CeilDivMul(tileTopkValueGmOffset * sizeof(uint32_t), int64_t(oneBlock_)) / sizeof(uint32_t);
+    tileTopkValueGmOffset = CeilAlignDivMul<uint64_t>(tileTopkValueGmOffset * sizeof(uint32_t), int64_t(oneBlock_)) /
+                            sizeof(uint32_t);
     tileTopkValueGm_.SetGlobalBuffer((__gm__ uint32_t*)(workspace_ + workSpaceOffset), tileTopkValueGmOffset);
     workSpaceOffset += tileTopkValueGmOffset * sizeof(uint32_t);
 
-    uint32_t tileTopkRemainValueGmOffset = lastDimTileNum_ * unsortedDimParallel_;
+    uint64_t tileTopkRemainValueGmOffset = static_cast<uint64_t>(lastDimTileNum_) * unsortedDimParallel_;
     if constexpr (sizeof(T_INDEX) == sizeof(int64_t)) {
         tileTopkRemainValueGmOffset = tileTopkRemainValueGmOffset * topkV2::CONST_TWO;
     }
-    tileTopkRemainValueGmOffset = CeilDivMul(tileTopkRemainValueGmOffset * sizeof(uint32_t), int64_t(oneBlock_)) /
+    tileTopkRemainValueGmOffset = CeilAlignDivMul<uint64_t>(tileTopkRemainValueGmOffset * sizeof(uint32_t),
+                                                            int64_t(oneBlock_)) /
                                   sizeof(uint32_t);
     tileTopkRemainValueGm_.SetGlobalBuffer((__gm__ uint32_t*)(workspace_ + workSpaceOffset),
                                            tileTopkRemainValueGmOffset);
@@ -200,13 +202,13 @@ template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST,
 __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_SORT, T_INDEX, T_INDEX_TO,
                                      IS_BITONIC_SORT>::InitSortWithIndexPara(GM_ADDR value, GM_ADDR indices,
                                                                              const TopKV2TilingDataSimd* tilingData,
-                                                                             uint32_t& workSpaceOffset)
+                                                                             uint64_t& workSpaceOffset)
 {
     // sortWithIndex 尾轴的大小
-    uint32_t lastAxisNumForSort = tilingData->lastAxisNumForSort;
+    uint64_t lastAxisNumForSort = tilingData->lastAxisNumForSort;
     // sortWithIndex 外轴的大小
-    uint32_t unsortedDimNumForSort = tilingData->unsortedDimNumForSort;
-    uint64_t topkIndicesGmOffset = lastAxisNumForSort * unsortedDimNumForSort;
+    uint64_t unsortedDimNumForSort = tilingData->unsortedDimNumForSort;
+    uint64_t topkIndicesGmOffset = static_cast<uint64_t>(lastAxisNumForSort) * unsortedDimNumForSort;
     topkIndicesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkIndicesGmOffset * sizeof(T_INDEX_TO)),
                                                     int64_t(oneBlock_)) /
                           sizeof(T_INDEX_TO);
@@ -214,7 +216,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     topkIndicesGmAddr_ = workspace_ + workSpaceOffset;
     workSpaceOffset += topkIndicesGmOffset * sizeof(T_INDEX_TO);
 
-    uint64_t topkValuesGmOffset = lastAxisNumForSort * unsortedDimNumForSort;
+    uint64_t topkValuesGmOffset = static_cast<uint64_t>(lastAxisNumForSort) * unsortedDimNumForSort;
     topkValuesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkValuesGmOffset * sizeof(T)), int64_t(oneBlock_)) /
                          sizeof(T);
     topkValuesGm_.SetGlobalBuffer((__gm__ T*)(workspace_ + workSpaceOffset), topkValuesGmOffset);
@@ -287,7 +289,7 @@ template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST,
 __aicore__ inline void
 RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_SORT, T_INDEX, T_INDEX_TO, IS_BITONIC_SORT>::ProcessTopK()
 {
-    for (int32_t i = 0; i < sortLoopTimes_; i++) {
+    for (uint64_t i = 0; i < sortLoopTimes_; i++) {
         topkValueInput_ = topkValueInitInput_;
         sortLoopRound_ = i;
         uint64_t loopOffset = i * unsortedDimParallel_ * totalDataNum_;
@@ -460,7 +462,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     int tileCount = (totalDataNum_ + numTileData_ - 1) / numTileData_;
     // unsorted dim id
     uint32_t unsortedAxisId = GetBlockIdx() / lastDimRealCore_;
-    uint32_t unsortedDimIndex = unsortedAxisId + sortLoopRound_ * unsortedDimParallel_;
+    uint64_t unsortedDimIndex = unsortedAxisId + sortLoopRound_ * unsortedDimParallel_;
     if (unsortedDimIndex >= unsortedDimNum_) {
         topkValueInput_ = 0;
     }
@@ -710,7 +712,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     int tileCount = (totalDataNum_ + numTileData_ - 1) / numTileData_;
     // unsorted dim id
     uint32_t unsortedAxisId = GetBlockIdx() / lastDimRealCore_;
-    uint32_t unsortedDimIndex = unsortedAxisId + sortLoopRound_ * unsortedDimParallel_;
+    uint64_t unsortedDimIndex = unsortedAxisId + sortLoopRound_ * unsortedDimParallel_;
     if (unsortedDimIndex >= unsortedDimNum_) {
         topkValueInput_ = 0;
     }
@@ -869,7 +871,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
         // data offset
         uint32_t tileTopkOffset = tileTopkOffsetValue - tileTopkValue_(tileTopkValueIndex);
         uint64_t timesLoopOffset = sortLoopRound_ * unsortedDimParallel_ * topkValueInitInput_;
-        uint64_t topkAnserOffset = unsortedAxisId * topkValueInitInput_ + timesLoopOffset;
+        uint64_t topkAnserOffset = static_cast<uint64_t>(unsortedAxisId) * topkValueInitInput_ + timesLoopOffset;
         PipeBarrier<PIPE_ALL>();
         CopyTopkValue2Gm(topkAnserOffset, tileTopkOffset, tileTopkValue_(tileTopkValueIndex));
     }
@@ -882,7 +884,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
 {
     uint32_t unsortedAxisId = GetBlockIdx() / lastDimRealCore_;
     uint64_t timesLoopOffset = sortLoopRound_ * unsortedDimParallel_ * topkValueInitInput_;
-    uint64_t topkAnserOffset = unsortedAxisId * topkValueInitInput_ + timesLoopOffset;
+    uint64_t topkAnserOffset = static_cast<uint64_t>(unsortedAxisId) * topkValueInitInput_ + timesLoopOffset;
     AscendC::LocalTensor<T> topkValueOutLocal = topkValueQueue_.AllocTensor<T>();
     AscendC::LocalTensor<T_INDEX_TO> topkValueOutIndexLocal = topkValueIndexQueue_.AllocTensor<T_INDEX_TO>();
     AscendC::LocalTensor<uint8_t> shareTmpBuffer = sortedShareMemTbuf_.Get<uint8_t>();

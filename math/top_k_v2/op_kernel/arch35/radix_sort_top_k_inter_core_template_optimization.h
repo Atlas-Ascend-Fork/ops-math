@@ -149,17 +149,17 @@ struct RadixSortTopKMultiCoreOptimization {
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ProcessSingleLoop(GlobalTensor<T> inputX, int32_t sortLoopRound);
+    __aicore__ inline void ProcessSingleLoop(GlobalTensor<T> inputX, uint64_t sortLoopRound);
     __aicore__ inline void ProcessTileTopK(GlobalTensor<T> inputX, uint32_t unsortedAxisId);
     __aicore__ inline void ProcessOneTile(GlobalTensor<T> inputX, uint32_t unsortedAxisId, uint32_t tileId,
                                           int32_t remainTileDataNum);
     __aicore__ inline void ComputeTileTopK(LocalTensor<T> topkOutValue, LocalTensor<int32_t> topkOutIndexValue,
                                            LocalTensor<T> xLocal, LocalTensor<uint8_t> shareTmpBuffer,
                                            int32_t currTileNum);
-    __aicore__ inline void ProcessFinalTopK(int32_t sortLoopRound);
+    __aicore__ inline void ProcessFinalTopK(uint64_t sortLoopRound);
     __aicore__ inline void ComputeFinalTopK(LocalTensor<T> topkOutValue, LocalTensor<int32_t> topkOutIndexValue,
                                             LocalTensor<T> xLocal, LocalTensor<int32_t> xIndexLocal,
-                                            LocalTensor<uint8_t> shareTmpBuffer);
+                                            LocalTensor<uint8_t> shareTmpBuffer, uint32_t count);
     template <bool HAS_INDICES>
     __aicore__ inline bool TryUbThresholdSelect(LocalTensor<T> input, LocalTensor<int32_t> inputIndices,
                                                 LocalTensor<T> output, LocalTensor<int32_t> outputIndices,
@@ -170,7 +170,8 @@ private:
     __aicore__ inline void CopyFinalResultToGm(GlobalTensor<T> dataTensor, uint64_t dataOffset,
                                                GlobalTensor<T_INDEX_TO> indexTensor, uint64_t indexOffset);
     __aicore__ inline void CopyIndexOutWithOffset(GlobalTensor<T> dataTensor, uint64_t dataOffset,
-                                                  GlobalTensor<int32_t> indexTensor, uint64_t indexOffset);
+                                                  GlobalTensor<int32_t> indexTensor, uint64_t indexOffset,
+                                                  uint32_t count);
 
 public:
     TPipe pipe;
@@ -190,9 +191,9 @@ public:
     uint32_t totalDataNum_ = 0;
     uint32_t numTileData_ = 0;
     uint32_t nowTileSize_ = 0;
-    uint32_t unsortedDimNum_ = 0;
+    uint64_t unsortedDimNum_ = 0;
     uint32_t unsortedDimParallel_ = 0;
-    uint32_t sortLoopTimes_ = 0;
+    uint64_t sortLoopTimes_ = 0;
     uint32_t lastDimRealCore_ = 0;
     uint32_t topKApiTmpSize_ = 0;
     uint32_t topkValueInput_ = 0;
@@ -253,7 +254,7 @@ template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO, bool I
 __aicore__ inline void
 RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONIC_SORT>::Process()
 {
-    for (int32_t i = 0; i < this->sortLoopTimes_; i++) {
+    for (uint64_t i = 0; i < this->sortLoopTimes_; i++) {
         uint64_t loopOffset = i * unsortedDimParallel_ * totalDataNum_;
         ProcessSingleLoop(inputValueGm_[loopOffset], i);
     }
@@ -262,10 +263,10 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
 template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO,
                                                           IS_BITONIC_SORT>::ProcessSingleLoop(GlobalTensor<T> inputX,
-                                                                                              int32_t sortLoopRound)
+                                                                                              uint64_t sortLoopRound)
 {
     uint32_t unsortedAxisId = GetBlockIdx() / lastDimRealCore_;
-    uint32_t unsortedDimIndex = unsortedAxisId + sortLoopRound * unsortedDimParallel_;
+    uint64_t unsortedDimIndex = unsortedAxisId + sortLoopRound * unsortedDimParallel_;
     // inUnsortedDimRange决定是否执行本次计算流程，超出Batch轴数量范围不执行
     bool inUnsortedDimRange = unsortedDimIndex >= unsortedDimNum_ ? false : true;
     // 超出需要的核心数不执行
@@ -305,7 +306,7 @@ __aicore__ inline void
 RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONIC_SORT>::ProcessOneTile(
     GlobalTensor<T> inputX, uint32_t unsortedAxisId, uint32_t tileId, int32_t remainTileDataNum)
 {
-    uint64_t tileOffset = tileId * numTileData_;
+    uint64_t tileOffset = static_cast<uint64_t>(tileId) * numTileData_;
     int32_t currTileNum = TopkGetMin<int32_t>(remainTileDataNum, static_cast<int32_t>(numTileData_));
     uint32_t inputXUnsortedAxisOffset = unsortedAxisId * totalDataNum_;
     CopyDataIn(inputX[inputXUnsortedAxisOffset], tileOffset, currTileNum);
@@ -315,8 +316,9 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
     LocalTensor<uint8_t> shareTmpBuffer = topKApiTmpTBuf_.Get<uint8_t>();
     ComputeTileTopK(topkOutValue, topkOutIndexValue, xLocal, shareTmpBuffer, currTileNum);
 
+    uint32_t candidateCount = TopkGetMin<uint32_t>(static_cast<uint32_t>(currTileNum), topkValueInput_);
     int32_t offsetValue = static_cast<int32_t>(tileOffset);
-    AscendC::Adds(topkOutIndexValue, topkOutIndexValue, offsetValue, this->topkValueInput_);
+    AscendC::Adds(topkOutIndexValue, topkOutIndexValue, offsetValue, candidateCount);
 
     topkOutValueQueue_.EnQue<T>(topkOutValue);
     topkOutIndexQueue_.EnQue<int32_t>(topkOutIndexValue);
@@ -324,7 +326,7 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
     uint64_t outPutInlineOffset = tileId * this->topkValueInput_;
     uint64_t outPutInterLineOffset = unsortedAxisId * topkValueInput_ * lastDimTileNum_;
     uint64_t outOffset = outPutInterLineOffset + outPutInlineOffset;
-    CopyIndexOutWithOffset(tempSortResultDataGm_, outOffset, tempSortIndexDataGm_, outOffset);
+    CopyIndexOutWithOffset(tempSortResultDataGm_, outOffset, tempSortIndexDataGm_, outOffset, candidateCount);
     inQueueX_.FreeTensor(xLocal);
 }
 
@@ -387,7 +389,7 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
 
 template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO,
-                                                          IS_BITONIC_SORT>::ProcessFinalTopK(int32_t sortLoopRound)
+                                                          IS_BITONIC_SORT>::ProcessFinalTopK(uint64_t sortLoopRound)
 {
     // copy data from gm to ub
     uint32_t realLastAxisDim = unsortedDimParallel_;
@@ -396,15 +398,18 @@ __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT
         realLastAxisDim = tailLastDimNum;
     }
     if (GetBlockIdx() < realLastAxisDim) {
+        // Only the last tile can contribute fewer than k candidates; the valid prefix is contiguous.
+        uint32_t lastTileSize = tailDataSize_ == 0 ? numTileData_ : tailDataSize_;
+        uint32_t count = topkValueInput_ * (lastDimTileNum_ - 1) + TopkGetMin<uint32_t>(lastTileSize, topkValueInput_);
         uint64_t offset = GetBlockIdx() * topkValueInput_ * lastDimTileNum_;
-        CopyDataIn(tempSortResultDataGm_, offset, topkValueInput_ * lastDimTileNum_);
-        CopyIndexIn(tempSortIndexDataGm_, offset, topkValueInput_ * lastDimTileNum_);
+        CopyDataIn(tempSortResultDataGm_, offset, count);
+        CopyIndexIn(tempSortIndexDataGm_, offset, count);
         LocalTensor<T> xLocal = inQueueX_.DeQue<T>();
         LocalTensor<int32_t> xIndexLocal = inQueueIndexX_.DeQue<int32_t>();
         LocalTensor<T> topkOutValue = topkOutValueQueue_.AllocTensor<T>();
         LocalTensor<int32_t> topkOutIndexValue = topkOutIndexQueue_.AllocTensor<int32_t>();
         LocalTensor<uint8_t> shareTmpBuffer = topKApiTmpTBuf_.Get<uint8_t>();
-        ComputeFinalTopK(topkOutValue, topkOutIndexValue, xLocal, xIndexLocal, shareTmpBuffer);
+        ComputeFinalTopK(topkOutValue, topkOutIndexValue, xLocal, xIndexLocal, shareTmpBuffer, count);
         if constexpr (IS_BITONIC_SORT) {
             uint64_t sourceRow = static_cast<uint64_t>(sortLoopRound) * unsortedDimParallel_ + GetBlockIdx();
             RestoreRadixFloatValues<T, int32_t>(topkOutValue, topkOutIndexValue,
@@ -438,10 +443,8 @@ template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO, bool I
 __aicore__ inline void
 RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONIC_SORT>::ComputeFinalTopK(
     LocalTensor<T> topkOutValue, LocalTensor<int32_t> topkOutIndexValue, LocalTensor<T> xLocal,
-    LocalTensor<int32_t> xIndexLocal, LocalTensor<uint8_t> shareTmpBuffer)
+    LocalTensor<int32_t> xIndexLocal, LocalTensor<uint8_t> shareTmpBuffer, uint32_t count)
 {
-    uint32_t count = topkValueInput_ * (lastDimTileNum_ - 1) +
-                     (tailDataSize_ != 0 && tailDataSize_ < topkValueInput_ ? tailDataSize_ : topkValueInput_);
     if (TryUbThresholdSelect<true>(xLocal, xIndexLocal, topkOutValue, topkOutIndexValue, shareTmpBuffer, count,
                                    topkValueInput_)) {
         return;
@@ -450,7 +453,7 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
     static constexpr TopKConfig topkConfig{TopKAlgo::RADIX_SELECT, TopKOrder::UNSET, IS_SORT && !IS_BITONIC_SORT};
     TopKInfo topKInfo;
     topKInfo.outter = 1;
-    topKInfo.inner = ROUND_UP_AGLIN(topkValueInput_ * lastDimTileNum_);
+    topKInfo.inner = ROUND_UP_AGLIN(count);
     topKInfo.n = count;
     LocalTensor<bool> emptyFinishLocal;
     TopkTiling emptyTopkTiling;
@@ -569,21 +572,21 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
 
 /**
  * @brief
- * 将多核topk的中间输出值和索引拷贝到GM中存放，由于是多核topk，第k个核输出的索引值需要加上第k个核的所有元素在整个尾轴的偏移量
- * @param [in] valueOffset：排序出的k个数应该在GM的存放位置
- * @param [in] indexOffset：排序出的k个数的索引应该在GM的存放位置
- * @param [in] indexValueOffset：排序出的k个数的索引应该加上的偏移量
+ * 将当前tile的有效TopK候选值和索引拷贝到GM中存放。
+ * @param [in] valueOffset：候选值在GM的存放位置
+ * @param [in] indexOffset：候选索引在GM的存放位置
+ * @param [in] count：有效候选数量，为min(tileSize, k)
  */
 template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void
 RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONIC_SORT>::CopyIndexOutWithOffset(
-    GlobalTensor<T> valueGm, uint64_t valueOffset, GlobalTensor<int32_t> indexGm, uint64_t indexOffset)
+    GlobalTensor<T> valueGm, uint64_t valueOffset, GlobalTensor<int32_t> indexGm, uint64_t indexOffset, uint32_t count)
 {
     // copy sorted value
     AscendC::LocalTensor<T> valuesLocal = topkOutValueQueue_.DeQue<T>();
     DataCopyExtParams dataCopyParamValue;
     dataCopyParamValue.blockCount = 1;
-    dataCopyParamValue.blockLen = topkValueInput_ * sizeof(T);
+    dataCopyParamValue.blockLen = count * sizeof(T);
     dataCopyParamValue.srcStride = 0;
     dataCopyParamValue.dstStride = 0;
     AscendC::DataCopyPad(valueGm[valueOffset], valuesLocal, dataCopyParamValue);
@@ -593,7 +596,7 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
     AscendC::LocalTensor<int32_t> indexLocal = topkOutIndexQueue_.DeQue<int32_t>();
     DataCopyExtParams dataCopyParamIndex;
     dataCopyParamIndex.blockCount = 1;
-    dataCopyParamIndex.blockLen = topkValueInput_ * sizeof(int32_t);
+    dataCopyParamIndex.blockLen = count * sizeof(int32_t);
     dataCopyParamIndex.srcStride = 0;
     dataCopyParamIndex.dstStride = 0;
     AscendC::DataCopyPad(indexGm[indexOffset], indexLocal, dataCopyParamIndex);

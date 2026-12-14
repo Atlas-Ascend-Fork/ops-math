@@ -1,5 +1,5 @@
 /**
-* Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -20,15 +20,10 @@ using namespace AscendC;
 
 template <typename T, typename T_INDEX, typename T_INDEX_TO>
 struct RadixSortTopKBase {
-    __aicore__ inline RadixSortTopKBase() {};
-    __aicore__ inline void BaseInit(
-        GM_ADDR inputValue,
-        GM_ADDR k,
-        GM_ADDR value,
-        GM_ADDR indices,
-        const TopKV2TilingDataSimd* tilingData,
-        TPipe* tPipe);
-          
+    __aicore__ inline RadixSortTopKBase(){};
+    __aicore__ inline void BaseInit(GM_ADDR inputValue, GM_ADDR k, GM_ADDR value, GM_ADDR indices,
+                                    const TopKV2TilingDataSimd* tilingData, TPipe* tPipe);
+
 protected:
     // input value
     GlobalTensor<T> inputXGm_;
@@ -37,7 +32,7 @@ protected:
     // output index
     GlobalTensor<T_INDEX_TO> indicesGm_;
     // 调用高阶APITopK时，配合isInitIndex使用，isInitIndex为false时，只需要定义，无需赋值
-    LocalTensor<int32_t> srcIndexLocal;  
+    LocalTensor<int32_t> srcIndexLocal;
 
     // 尾轴的大小
     uint32_t lastAxisNum_ = 0;
@@ -46,7 +41,7 @@ protected:
     // 分块大小
     uint32_t numTileData_ = 0;
     // 每个核处理的次数
-    uint32_t sortLoopTimes_ = 0;
+    uint64_t sortLoopTimes_ = 0;
     // K的值
     uint32_t k_ = 0;
     // 调用API所需的空间大小
@@ -62,25 +57,22 @@ protected:
     TBuf<TPosition::VECCALC> indicesOutTbuf_;
 
     // Memory of API in pipe
-    TBuf<TPosition::VECCALC> topKApiTmpTBuf_;  
+    TBuf<TPosition::VECCALC> topKApiTmpTBuf_;
 };
 
 template <typename T, typename T_INDEX, typename T_INDEX_TO>
-__aicore__ inline void RadixSortTopKBase<T, T_INDEX, T_INDEX_TO>::BaseInit(
-    GM_ADDR inputValue,
-    GM_ADDR k,
-    GM_ADDR value,
-    GM_ADDR indices,
-    const TopKV2TilingDataSimd* tilingData,
-    TPipe* tPipe)
+__aicore__ inline void RadixSortTopKBase<T, T_INDEX, T_INDEX_TO>::BaseInit(GM_ADDR inputValue, GM_ADDR k, GM_ADDR value,
+                                                                           GM_ADDR indices,
+                                                                           const TopKV2TilingDataSimd* tilingData,
+                                                                           TPipe* tPipe)
 {
     inputXGm_.SetGlobalBuffer((__gm__ T*)(inputValue));
     valuesGm_.SetGlobalBuffer((__gm__ T*)(value));
     indicesGm_.SetGlobalBuffer((__gm__ T_INDEX_TO*)(indices));
 
-     // init queue
+    // init queue
     tPipe_ = tPipe;
-    
+
     lastAxisNum_ = tilingData->lastAxisNum;
     unsortedDimNum_ = tilingData->unsortedDimNum;
     numTileData_ = tilingData->numTileDataSize;

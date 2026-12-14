@@ -52,14 +52,15 @@ private:
     uint32_t blockTileNum_ = 0;
     uint32_t tailTileNum_ = 0;
 
-    __aicore__ inline void ProcessSortAndTopK(GlobalTensor<T1> inputXGm, int64_t gmOffset, uint32_t sortLoopRound);
+    __aicore__ inline void ProcessSortAndTopK(GlobalTensor<T1> inputXGm, int64_t gmOffset, uint64_t sortLoopRound);
     __aicore__ inline void ParserTilingData();
     __aicore__ inline void GetValueResData(uint32_t dataCopyLoopTimes, bool hasLastTile, int64_t outGmOffset,
                                            int64_t sortOutGmOffset);
     __aicore__ inline void GetIndexResData(uint32_t dataCopyLoopTimes, bool hasLastTile, int64_t outGmOffset,
                                            int64_t sortOutGmOffset);
-    __aicore__ inline void GetTopKRes(uint32_t sortLoopRound);
-    __aicore__ inline void GetBitonicSmallTopKRes(uint32_t sortLoopRound);
+    __aicore__ inline uint32_t GetCurrentLoopRowNum(uint64_t sortLoopRound);
+    __aicore__ inline void GetTopKRes(uint64_t sortLoopRound);
+    __aicore__ inline void GetBitonicSmallTopKRes(uint64_t sortLoopRound);
     __aicore__ inline void InitSortBuffers();
 };
 
@@ -79,7 +80,7 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC
     this->inputXGm_.SetGlobalBuffer((__gm__ T1*)x);
     this->outValueGm_.SetGlobalBuffer((__gm__ T1*)value);
     this->outIdxGm_.SetGlobalBuffer((__gm__ uint32_t*)sortIndex);
-    uint64_t wkOffset = this->clearCoreSize0_ * this->clearCore0_;
+    uint64_t wkOffset = static_cast<uint64_t>(this->clearCoreSize0_) * this->clearCore0_;
     uint64_t oneBlockNumB32 = this->oneBlock_ / sizeof(int32_t);
     if constexpr (sizeof(T3) == sizeof(int64_t)) {
         wkOffset = wkOffset * 2;
@@ -88,7 +89,7 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC
     this->excusiveBinsGmWk_.SetGlobalBuffer((__gm__ uint32_t*)workspace, wkOffset);
     wkOffset = wkOffset * sizeof(uint32_t);
 
-    uint64_t histOffset = this->clearCout_ * this->clearSize_ * this->clearCore1_;
+    uint64_t histOffset = static_cast<uint64_t>(this->clearCout_) * this->clearSize_ * this->clearCore1_;
     if constexpr (sizeof(T3) == sizeof(int64_t)) {
         histOffset = histOffset * 2;
     }
@@ -112,13 +113,14 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC
     sortOutIdxGM_.SetGlobalBuffer((__gm__ uint32_t*)(workspace + wkOffset), dbOffset);
     wkOffset = wkOffset + dbOffset * sizeof(uint32_t);
 
-    uint64_t histTileOffset = this->lastDimTileNum_ * Sort::RADIX_SORT_NUM * this->unsortedDimParallel_;
+    uint64_t histTileOffset = static_cast<uint64_t>(this->lastDimTileNum_) * Sort::RADIX_SORT_NUM *
+                              this->unsortedDimParallel_;
     this->histTileGmWk_.SetGlobalBuffer((__gm__ uint16_t*)(workspace + wkOffset), histTileOffset);
     wkOffset = wkOffset + histTileOffset * sizeof(uint16_t);
     this->histCumsumTileGmWk_.SetGlobalBuffer((__gm__ uint16_t*)(workspace + wkOffset), histTileOffset);
     wkOffset = wkOffset + histTileOffset * sizeof(uint16_t);
 
-    uint64_t xB8Offset = this->lastDimTileNum_ * this->numTileData_ * this->unsortedDimParallel_;
+    uint64_t xB8Offset = static_cast<uint64_t>(this->lastDimTileNum_) * this->numTileData_ * this->unsortedDimParallel_;
     xB8Offset = Ops::Base::CeilAlign(xB8Offset, this->oneBlock_);
     this->xB8GmWk_.SetGlobalBuffer((__gm__ uint8_t*)(workspace + wkOffset), xB8Offset);
     wkOffset = wkOffset + xB8Offset * sizeof(uint8_t);
@@ -159,7 +161,6 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC
     this->unsortedDimNum_ = tilingData_->unsortedDimNum;           // b轴大小
     this->unsortedDimParallel_ = tilingData_->unsortedDimParallel; // b轴使用的核数
     this->lastDimTileNum_ = tilingData_->lastDimTileNum;           // h轴循环次数
-    this->sortLoopTimes_ = tilingData_->sortLoopTimes;             // b轴循环次数
     this->lastDimRealCore_ = tilingData_->lastDimNeedCore;         // h轴需要的核数
     this->tmpUbSize_ = tilingData_->tmpUbSize;                     // 高级api需要用的ub大小
     topKRealValue_ = tilingData_->topKRealValue;                   // k值
@@ -187,11 +188,11 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC
     uint32_t tileDataSize = tileDataSize_;
     for (uint32_t i = 0; i < dataCopyLoopTimes; i++) {
         LocalTensor<T1> topkResTensor = topkResQueue_.AllocTensor<T1>();
-        if (hasLastTile && i == dataCopyLoopTimes - 1) {
+        if (hasLastTile && i == dataCopyLoopTimes - 1 && topKRealValue_ % tileDataSize_ != 0) {
             tileDataSize = topKRealValue_ % tileDataSize_;
         }
-        sortOutValueGMOffset = sortOutGmOffset + i * tileDataSize_;
-        outValueGmOffset = outGmOffset + i * tileDataSize_;
+        sortOutValueGMOffset = sortOutGmOffset + static_cast<int64_t>(i) * tileDataSize_;
+        outValueGmOffset = outGmOffset + static_cast<int64_t>(i) * tileDataSize_;
         DataCopyPadExtParams<T1> padParams{false, 0, 0, 0};
         DataCopyExtParams dataCopyParam;
         dataCopyParam.blockCount = 1;
@@ -220,11 +221,11 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC
     uint32_t tileDataSize = tileDataSize_;
     for (uint32_t i = 0; i < dataCopyLoopTimes; i++) {
         LocalTensor<T2> topkResTensor = topkResQueue_.AllocTensor<T2>();
-        if (hasLastTile && i == dataCopyLoopTimes - 1) {
+        if (hasLastTile && i == dataCopyLoopTimes - 1 && topKRealValue_ % tileDataSize_ != 0) {
             tileDataSize = topKRealValue_ % tileDataSize_;
         }
-        sortOutIdxGMOffset = sortOutGmOffset + i * tileDataSize_;
-        outIdxTmpGmOffset = outGmOffset + i * tileDataSize_;
+        sortOutIdxGMOffset = sortOutGmOffset + static_cast<int64_t>(i) * tileDataSize_;
+        outIdxTmpGmOffset = outGmOffset + static_cast<int64_t>(i) * tileDataSize_;
         DataCopyPadExtParams<T2> padParams{false, 0, 0, 0};
         DataCopyExtParams dataCopyParam;
         dataCopyParam.blockCount = 1;
@@ -240,9 +241,22 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC
 }
 
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend, bool IS_BITONIC_SORT>
-__aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC_SORT>::GetBitonicSmallTopKRes(
-    uint32_t sortLoopRound)
+__aicore__ inline uint32_t SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC_SORT>::GetCurrentLoopRowNum(
+    uint64_t sortLoopRound)
 {
+    uint64_t firstRow = sortLoopRound * this->unsortedDimParallel_;
+    uint64_t totalRows = static_cast<uint64_t>(this->unsortedDimNum_);
+    if (firstRow >= totalRows) {
+        return 0;
+    }
+    return static_cast<uint32_t>(topkV2::SortGetMin<uint64_t>(totalRows - firstRow, this->unsortedDimParallel_));
+}
+
+template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend, bool IS_BITONIC_SORT>
+__aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC_SORT>::GetBitonicSmallTopKRes(
+    uint64_t sortLoopRound)
+{
+    uint32_t currentLoopRowNum = GetCurrentLoopRowNum(sortLoopRound);
     uint32_t k = static_cast<uint32_t>(topKRealValue_);
     uint32_t valueAlignCount = Ops::Base::CeilAlign(k * sizeof(T1), AGLIN_FACTOR) / sizeof(T1);
     uint32_t indexAlignCount = Ops::Base::CeilAlign(k * sizeof(T2), AGLIN_FACTOR) / sizeof(T2);
@@ -251,7 +265,7 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC
     if (this->blockIdx_ == 0U) {
         GlobalTensor<T2> sortOutIndex = sortOutIdxGM_.template ReinterpretCast<T2>();
         GlobalTensor<T2> outputIndex = this->outIdxGm_.template ReinterpretCast<T2>();
-        for (uint32_t row = 0U; row < this->unsortedDimParallel_; ++row) {
+        for (uint32_t row = 0U; row < currentLoopRowNum; ++row) {
             int64_t sortOffset = static_cast<int64_t>(row) * this->totalDataNum_;
             int64_t outputOffset = static_cast<int64_t>(sortLoopRound) * this->unsortedDimParallel_ * k + row * k;
             LocalTensor<T1> valuesLocal = topkResQueue_.AllocTensor<T1>();
@@ -287,7 +301,7 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC
 
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend, bool IS_BITONIC_SORT>
 __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC_SORT>::GetTopKRes(
-    uint32_t sortLoopRound)
+    uint64_t sortLoopRound)
 {
     // 重置TPipe,申请新的UB空间
     this->pipe_->Reset();
@@ -318,23 +332,25 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC
     }
 
     // 输出GM地址偏移量
-    int64_t outGmOffset = sortLoopRound * this->unsortedDimParallel_ * topKRealValue_ + blockStartIdx * tileDataSize_;
+    int64_t outGmOffset = static_cast<int64_t>(sortLoopRound) * this->unsortedDimParallel_ * topKRealValue_ +
+                          blockStartIdx * tileDataSize_;
     // sortOutGM地址偏移量
     int64_t sortOutGmOffset = blockStartIdx * tileDataSize_;
-    // 超大排序轴场景下，unsortedDimParallel_一般等于1
-    for (uint32_t i = 0; i < this->unsortedDimParallel_; i++) {
-        outGmOffset += i * topKRealValue_;
-        sortOutGmOffset += i * this->totalDataNum_;
+    // 各核使用相同的有效行数，保持 SyncAll 次数一致。
+    uint32_t currentLoopRowNum = GetCurrentLoopRowNum(sortLoopRound);
+    for (uint32_t i = 0; i < currentLoopRowNum; i++) {
         GetValueResData(dataCopyLoopTimes, hasLastTile, outGmOffset, sortOutGmOffset);
         SyncAll();
         GetIndexResData(dataCopyLoopTimes, hasLastTile, outGmOffset, sortOutGmOffset);
         SyncAll();
+        outGmOffset += topKRealValue_;
+        sortOutGmOffset += this->totalDataNum_;
     }
 }
 
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend, bool IS_BITONIC_SORT>
 __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC_SORT>::ProcessSortAndTopK(
-    GlobalTensor<T1> inputXGm, int64_t gmOffset, uint32_t sortLoopRound)
+    GlobalTensor<T1> inputXGm, int64_t gmOffset, uint64_t sortLoopRound)
 {
     this->pipe_->Reset();
     InitSortBuffers();
@@ -373,8 +389,8 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend, IS_BITONIC
     if (this->blockIdx_ >= this->realCoreNum_) {
         return;
     }
-    for (uint32_t i = 0; i < this->sortLoopTimes_; i++) {
-        int64_t loopOffset = i * this->unsortedDimParallel_ * this->totalDataNum_;
+    for (uint64_t i = 0; i < tilingData_->sortLoopTimes; i++) {
+        int64_t loopOffset = static_cast<int64_t>(i) * this->unsortedDimParallel_ * this->totalDataNum_;
         ProcessSortAndTopK(this->inputXGm_[loopOffset], loopOffset, i);
     }
 }
