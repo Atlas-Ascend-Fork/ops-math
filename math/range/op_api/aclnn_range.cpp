@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <cmath>
 #include <limits>
 #include "aclnn_range.h"
 #include "arange.h"
@@ -23,9 +24,43 @@
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
+#include "log/log.h"
 #include "op_api/aclnn_check.h"
 
 using namespace op;
+
+// AI Core 可按 out 大小截断。仅对 AICPU 按实际下发的半开区间推导长度，无法确定时不拦截。
+static uint64_t GetRangeAiCpuOutputSize(const aclScalar* start, const aclScalar* end, const aclScalar* step,
+                                        DataType outType)
+{
+    if ((outType != DataType::DT_DOUBLE && outType != DataType::DT_INT64) || IsRangeAiCoreSupported(outType)) {
+        return 0;
+    }
+    const double limit = GetClosedRangeLimit(end);
+    if (outType == DataType::DT_DOUBLE) {
+        const double count = std::ceil((limit - start->ToDouble()) / step->ToDouble());
+        if (!std::isfinite(count) || count <= 0 || count >= static_cast<double>(std::numeric_limits<int64_t>::max())) {
+            return 0;
+        }
+        return static_cast<uint64_t>(count);
+    }
+
+    // 310B 的 INT64 路径将补偿后的 limit 转为 INT64；用无符号差值避免有符号减法溢出。
+    if (!std::isfinite(limit) || limit < static_cast<double>(std::numeric_limits<int64_t>::min()) ||
+        limit >= static_cast<double>(std::numeric_limits<int64_t>::max())) {
+        return 0;
+    }
+    const int64_t first = start->ToInt64();
+    const int64_t last = static_cast<int64_t>(limit);
+    const int64_t delta = step->ToInt64();
+    if (delta == 0 || (delta > 0 ? last <= first : last >= first)) {
+        return 0;
+    }
+    const uint64_t distance = delta > 0 ? static_cast<uint64_t>(last) - static_cast<uint64_t>(first) :
+                                          static_cast<uint64_t>(first) - static_cast<uint64_t>(last);
+    const uint64_t stride = delta > 0 ? static_cast<uint64_t>(delta) : 0ULL - static_cast<uint64_t>(delta);
+    return distance / stride + (distance % stride != 0);
+}
 
 template <typename T>
 inline static aclnnStatus CheckStep(T start, T end, T step)
@@ -177,6 +212,14 @@ inline static aclnnStatus CheckParamsLogic(const aclScalar* start, const aclScal
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected out to at least 1D, but got %zu dimension(s).", dim_num),
              return ACLNN_ERR_PARAM_INVALID);
     if (CheckStepCorrect(start, end, step, out) == ACLNN_ERR_PARAM_INVALID) {
+        return ACLNN_ERR_PARAM_INVALID;
+    }
+    const uint64_t required = GetRangeAiCpuOutputSize(start, end, step, out->GetDataType());
+    const int64_t actual = out->GetViewShape().GetShapeSize();
+    if (actual >= 0 && static_cast<uint64_t>(actual) < required) {
+        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON("aclnnRange", "out", std::to_string(actual),
+                                                  "AICPU Range requires at least " + std::to_string(required) +
+                                                      " elements for the given start, end and step");
         return ACLNN_ERR_PARAM_INVALID;
     }
     return ACLNN_SUCCESS;

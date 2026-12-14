@@ -24,9 +24,8 @@ template <typename T1, typename T2>
 class LinSpaceNeedCast : public LinSpaceBase<T2> {
 public:
     __aicore__ inline LinSpaceNeedCast(){};
-    __aicore__ inline void Init(
-        GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output, GM_ADDR workspace,
-        const LinSpaceTilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output, GM_ADDR workspace,
+                                const LinSpaceTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -67,8 +66,8 @@ private:
 };
 
 template <typename T1, typename T2>
-__aicore__ inline void LinSpaceNeedCast<T1, T2>::Init(
-    GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output, GM_ADDR workspace, const LinSpaceTilingData* tilingData)
+__aicore__ inline void LinSpaceNeedCast<T1, T2>::Init(GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output,
+                                                      GM_ADDR workspace, const LinSpaceTilingData* tilingData)
 {
     blockIdx = GetBlockIdx();
     outputGm.SetGlobalBuffer((__gm__ T1*)output);
@@ -106,8 +105,8 @@ __aicore__ inline void LinSpaceNeedCast<T1, T2>::Process()
         blockOffset = m_tilingData.stop;
         ProcessLastCore();
     } else {
-        blockOffset =
-            m_tilingData.stop - m_tilingData.scalar * (m_tilingData.num - (blockIdx + 1) * m_tilingData.numPerCore);
+        blockOffset = m_tilingData.stop -
+                      m_tilingData.scalar * (m_tilingData.num - (blockIdx + 1) * m_tilingData.numPerCore);
         ProcessPerCoreReverse();
     }
 }
@@ -126,9 +125,8 @@ __aicore__ inline void LinSpaceNeedCast<T1, T2>::ProcessLastCore()
     int64_t tailAlignNum = this->CeilDiv(m_tilingData.tailNum, elementPerBlock) * elementPerBlock;
     gmOutOffset = m_tilingData.num - tailAlignNum; // must be bigger than two cores
     CopyInReverse();
-    ComputeReverse(
-        tailAlignNum, m_tilingData.innerTailLoopNum,
-        this->CeilDiv(m_tilingData.innerTailLoopTail, elementPerBlock) * elementPerBlock);
+    ComputeReverse(tailAlignNum, m_tilingData.innerTailLoopNum,
+                   this->CeilDiv(m_tilingData.innerTailLoopTail, elementPerBlock) * elementPerBlock);
     CopyOutReverse(tailAlignNum);
 }
 
@@ -157,8 +155,8 @@ __aicore__ inline void LinSpaceNeedCast<T1, T2>::CopyInReverse()
 }
 
 template <typename T1, typename T2>
-__aicore__ inline void LinSpaceNeedCast<T1, T2>::Compute(
-    const int64_t& processNum, const int64_t& loopNum, const int64_t& loopTail)
+__aicore__ inline void LinSpaceNeedCast<T1, T2>::Compute(const int64_t& processNum, const int64_t& loopNum,
+                                                         const int64_t& loopTail)
 {
     LocalTensor<T2> ubAssist = inQueueMatrix.DeQue<T2>();
     LocalTensor<T1> outLocal = outQueue.AllocTensor<T1>();
@@ -172,8 +170,8 @@ __aicore__ inline void LinSpaceNeedCast<T1, T2>::Compute(
     }
 
     if (loopTail > 0) {
-        Adds(
-            ubNeedCast[processNum - loopTail], ubNeedCast, T2(m_tilingData.scalar * (processNum - loopTail)), loopTail);
+        Adds(ubNeedCast[processNum - loopTail], ubNeedCast, T2(m_tilingData.scalar * (processNum - loopTail)),
+             loopTail);
     }
 
     Cast(outLocal, ubNeedCast, retR, processNum);
@@ -182,8 +180,8 @@ __aicore__ inline void LinSpaceNeedCast<T1, T2>::Compute(
 }
 
 template <typename T1, typename T2>
-__aicore__ inline void LinSpaceNeedCast<T1, T2>::ComputeReverse(
-    const int64_t& processNum, const int64_t& loopNum, const int64_t& loopTail)
+__aicore__ inline void LinSpaceNeedCast<T1, T2>::ComputeReverse(const int64_t& processNum, const int64_t& loopNum,
+                                                                const int64_t& loopTail)
 {
     LocalTensor<T2> ubAssist = inQueueMatrix.DeQue<T2>();
     LocalTensor<T1> outLocal = outQueue.AllocTensor<T1>();
@@ -193,15 +191,13 @@ __aicore__ inline void LinSpaceNeedCast<T1, T2>::ComputeReverse(
     Adds(ubNeedCast[outNum - matrixSize], ubNeedCast[outNum - matrixSize], blockOffset, matrixSize);
 
     for (int64_t idx = 1; idx <= loopNum; idx *= POWER_BASE_NUM) {
-        Adds(
-            ubNeedCast[outNum - idx * matrixSize * POWER_BASE_NUM], ubNeedCast[outNum - idx * matrixSize],
-            T2(m_tilingData.scalar * matrixSize * idx * reverseScalar), matrixSize * idx);
+        Adds(ubNeedCast[outNum - idx * matrixSize * POWER_BASE_NUM], ubNeedCast[outNum - idx * matrixSize],
+             T2(m_tilingData.scalar * matrixSize * idx * reverseScalar), matrixSize * idx);
     }
 
     if (loopTail > 0) {
-        Adds(
-            ubNeedCast[outNum - processNum], ubNeedCast[outNum - loopTail],
-            T2(m_tilingData.scalar * (processNum - loopTail) * reverseScalar), loopTail);
+        Adds(ubNeedCast[outNum - processNum], ubNeedCast[outNum - loopTail],
+             T2(m_tilingData.scalar * (processNum - loopTail) * reverseScalar), loopTail);
     }
     Cast(outLocal[outNum - processNum], ubNeedCast[outNum - processNum], retR, processNum);
     outQueue.EnQue(outLocal);
@@ -212,7 +208,7 @@ template <typename T1, typename T2>
 __aicore__ inline void LinSpaceNeedCast<T1, T2>::CopyOut(const int64_t& outLen)
 {
     LocalTensor<T1> outLocal = outQueue.DeQue<T1>();
-    DataCopy(outputGm[gmOutOffset], outLocal, outLen);
+    CopyCastOutput(outputGm, outLocal, gmOutOffset, outLen, m_tilingData);
     outQueue.FreeTensor(outLocal);
 }
 
@@ -220,7 +216,7 @@ template <typename T1, typename T2>
 __aicore__ inline void LinSpaceNeedCast<T1, T2>::CopyOutReverse(const int64_t& outLen)
 {
     LocalTensor<T1> outLocal = outQueue.DeQue<T1>();
-    DataCopy(outputGm[gmOutOffset], outLocal[outNum - outLen], outLen);
+    CopyCastOutput(outputGm, outLocal[outNum - outLen], gmOutOffset, outLen, m_tilingData);
     outQueue.FreeTensor(outLocal);
 }
 

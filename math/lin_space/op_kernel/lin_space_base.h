@@ -30,6 +30,24 @@ __aicore__ inline constexpr bool IsDataCopyPadSupport()
 }
 
 template <typename T>
+__aicore__ inline void CopyCastOutput(GlobalTensor<T>& output, const LocalTensor<T>& src, int64_t offset, int64_t count,
+                                      const LinSpaceTilingData& tiling)
+{
+    if constexpr (IsDataCopyPadSupport() && IsSameType<T, int16_t>::value) {
+        constexpr int64_t elementsPerBlock = 32 / sizeof(T);
+        const int64_t remainder = tiling.tailNum % elementsPerBlock;
+        // The last core aligns its output backwards. Only shorten the tile ending at its logical start.
+        if (remainder != 0 && count >= elementsPerBlock && offset + count == tiling.num - tiling.tailNum) {
+            const int64_t validCount = count - (elementsPerBlock - remainder);
+            DataCopyExtParams params{1, static_cast<uint32_t>(validCount * sizeof(T)), 0, 0, 0};
+            DataCopyPad(output[offset], src, params);
+            return;
+        }
+    }
+    DataCopy(output[offset], src, count);
+}
+
+template <typename T>
 class LinSpaceBase {
 public:
     __aicore__ inline LinSpaceBase(){};
@@ -107,8 +125,8 @@ protected:
 };
 
 template <typename T>
-__aicore__ inline void LinSpaceBase<T>::ParseTilingData(
-    const LinSpaceTilingData* tilingData, LinSpaceTilingData& m_tilingData)
+__aicore__ inline void LinSpaceBase<T>::ParseTilingData(const LinSpaceTilingData* tilingData,
+                                                        LinSpaceTilingData& m_tilingData)
 {
     m_tilingData.start = tilingData->start;
     m_tilingData.stop = tilingData->stop;

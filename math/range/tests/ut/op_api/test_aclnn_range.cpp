@@ -16,6 +16,7 @@
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
+#include "opdev/platform.h"
 
 using namespace std;
 
@@ -78,6 +79,56 @@ TEST_F(l2_range_test, aclnnRange_0_to_100_step_5_int32)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+static aclnnStatus CheckRangeSize(double start, double end, double step, const vector<int64_t>& shape,
+                                  aclDataType outType = ACL_DOUBLE)
+{
+    auto startDesc = ScalarDesc(start);
+    auto endDesc = ScalarDesc(end);
+    auto stepDesc = ScalarDesc(step);
+    auto outDesc = TensorDesc(shape, outType, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnRange, INPUT(startDesc, endDesc, stepDesc), OUTPUT(outDesc));
+    uint64_t workspaceSize = 0;
+    return ut.TestGetWorkspaceSize(&workspaceSize);
+}
+
+TEST_F(l2_range_test, aclnnRange_double_out_capacity)
+{
+    EXPECT_EQ(CheckRangeSize(0, 8, 1, {8}), ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(CheckRangeSize(0, 8, 1, {2, 4}), ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(CheckRangeSize(0, 8, 1, {3, 3}), ACLNN_SUCCESS);
+    EXPECT_EQ(CheckRangeSize(0, 8, 1, {10}), ACLNN_SUCCESS);
+    EXPECT_EQ(CheckRangeSize(5, 5, 1, {0}), ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(CheckRangeSize(0, 1, 0.3, {3}), ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(CheckRangeSize(0, 1, 0.3, {4}), ACLNN_SUCCESS);
+}
+
+TEST_F(l2_range_test, aclnnRange_double_uses_actual_aicpu_limit)
+{
+    // 按当前 AICPU 实际接收的半开区间校验，不能按数学闭区间多拦截一个元素。
+    EXPECT_EQ(CheckRangeSize(8, 0, -1, {7}), ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(CheckRangeSize(8, 0, -1, {8}), ACLNN_SUCCESS);
+    EXPECT_EQ(CheckRangeSize(10000, 10008, 1, {8}), ACLNN_SUCCESS);
+    EXPECT_EQ(CheckRangeSize(0, 8e-14, 1e-14, {9}), ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(CheckRangeSize(0, 8e-14, 1e-14, {18}), ACLNN_SUCCESS);
+}
+
+TEST_F(l2_range_test, aclnnRange_capacity_depends_on_backend)
+{
+    const auto originalSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto soc : {op::SocVersion::ASCEND910B, op::SocVersion::ASCEND910_93}) {
+        op::SetPlatformSocVersion(soc);
+        EXPECT_EQ(CheckRangeSize(0, 8, 1, {8}), ACLNN_ERR_PARAM_INVALID);
+        for (auto dtype : {ACL_FLOAT16, ACL_FLOAT, ACL_BF16, ACL_INT32, ACL_INT64}) {
+            EXPECT_EQ(CheckRangeSize(0, 8, 1, {8}, dtype), ACLNN_SUCCESS);
+        }
+    }
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND310B);
+    EXPECT_EQ(CheckRangeSize(0, 8, 1, {7}, ACL_INT64), ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(CheckRangeSize(0, 8, 1, {8}, ACL_INT64), ACLNN_SUCCESS);
+    EXPECT_EQ(CheckRangeSize(8, 0, -1, {7}, ACL_INT64), ACLNN_ERR_PARAM_INVALID);
+    op::SetPlatformSocVersion(originalSoc);
 }
 
 // 空指针校验：入参为空时应返回 ACLNN_ERR_PARAM_NULLPTR（161001）
