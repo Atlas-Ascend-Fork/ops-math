@@ -171,7 +171,6 @@ aclnnStatus aclnnSort(
   <!-- npu="A3,910b" id7 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
     - self数据类型不支持UINT16、UINT32、UINT64。
-    - 当self的数据类型为BFLOAT16时，参数dim指定的轴不能等于1。
     - valuesOut数据类型不支持UINT16、UINT32、UINT64。
   <!-- end id7 -->
   <!-- npu="950" id8 -->
@@ -394,7 +393,7 @@ int main() {
   auto size2 = GetShapeSize(outIndicesShape);
   std::vector<int64_t> resultData2(size2, 0);
   ret = aclrtMemcpy(resultData2.data(), resultData2.size() * sizeof(resultData2[0]), outIndicesDeviceAddr,
-                    size * sizeof(resultData2[0]), ACL_MEMCPY_DEVICE_TO_HOST);
+                    size2 * sizeof(resultData2[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
   for (int64_t i = 0; i < size2; i++) {
     LOG_PRINT("result indices [%ld] is: %ld\n", i, resultData2[i]);
