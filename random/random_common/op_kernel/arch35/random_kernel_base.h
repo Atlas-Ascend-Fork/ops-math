@@ -31,6 +31,8 @@ static constexpr uint16_t DOUBLE_UNIFORM_RESULT = 2;
 static constexpr uint32_t INT32_FLOAT32_ONE_REPEAT = Ops::Base::GetVRegSize() / sizeof(int32_t);
 static constexpr float DOUBLE_MULTIPLE = 2.0f;
 static constexpr float PI = 3.14159265358979323846f;
+static constexpr float TWO_PI_HI = 6.28318548f;
+static constexpr float TWO_PI_LO = -1.74845553e-7f;
 
 static constexpr int IDX_2 = 2;
 static constexpr int IDX_3 = 3;
@@ -318,7 +320,7 @@ __simt_callee__ __aicore__ inline void BoxMullerFloatSafe(float u1, const float 
     if (u1 < eps) {
         u1 = eps;
     }
-    float v = static_cast<float>(DOUBLE_MULTIPLE * PI * u2);
+    float v = fmaf(TWO_PI_HI, u2, TWO_PI_LO * u2);
     float r = sqrtf(-DOUBLE_MULTIPLE * logf(u1));
     sincosf(v, z0, z1);
     *z0 *= r;
