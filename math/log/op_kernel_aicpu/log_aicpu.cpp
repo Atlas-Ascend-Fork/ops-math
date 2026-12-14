@@ -245,7 +245,7 @@ uint32_t LogCpuKernel::LogOpCheck(CpuKernelContext& ctx)
                            DTypeStr(input_type).c_str(), DTypeStr(output_type).c_str())
     } else {
         KERNEL_CHECK_FALSE((input_type == output_type), KERNEL_STATUS_PARAM_INVALID,
-                           "The data type of output [%s] need to be the same as input [%s].",
+                           "The data type of output [%s] must be the same as input [%s].",
                            DTypeStr(output_type).c_str(), DTypeStr(input_type).c_str())
     }
 
@@ -253,9 +253,7 @@ uint32_t LogCpuKernel::LogOpCheck(CpuKernelContext& ctx)
     base_ = (base_attr == nullptr) ? -1.0f : (base_attr->GetFloat());
     KERNEL_CHECK_FALSE((IsValueEqual<float>(base_, -1.0f) || (base_ > 0 && !IsValueEqual<float>(base_, 1.0f))),
                        KERNEL_STATUS_PARAM_INVALID,
-                       "The Log op base attribute "
-                       "[%f] is invaild, please use -1.0, (0, 1) and (1, inf).",
-                       base_)
+                       "Invalid Log base [%.9g]. Use -1 or a positive base outside the tolerance around 1.", base_)
 
     AttrValue* shift_attr = ctx.GetAttr("shift");
     shift_ = (shift_attr == nullptr) ? 0.0f : (shift_attr->GetFloat());
@@ -284,7 +282,7 @@ std::uint32_t LogCpuKernel::Compute(CpuKernelContext& ctx)
     try {
         ret = log_calls.at(input_type).at(output_type)(ctx, base_, shift_, scale_);
     } catch (const std::out_of_range& e) {
-        KERNEL_LOG_ERROR("Log op params input x and output y doesn't support tensor "
+        KERNEL_LOG_ERROR("Log op params input x and output y do not support tensor "
                          "types: [%s][%s], e.what:[%s]",
                          DTypeStr(input_type).c_str(), DTypeStr(output_type).c_str(), e.what());
         ret = static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);

@@ -49,7 +49,7 @@ uint32_t NormalizeExpandShape(std::vector<IndexT>& input_shape, std::vector<Inde
 
     for (size_t i = 0; i < target_shape.size(); ++i) {
         if (target_shape[i] < static_cast<IndexT>(-1)) {
-            KERNEL_LOG_ERROR("Param error, target_shape[%zu] [%ld] is invalid.", i,
+            KERNEL_LOG_ERROR("Param error, target_shape[%zu] [%ld] must be at least -1.", i,
                              static_cast<int64_t>(target_shape[i]));
             return aicpu::KERNEL_STATUS_PARAM_INVALID;
         }
@@ -165,7 +165,9 @@ uint32_t ValidateCopyBuffers(const aicpu::CpuKernelContext& ctx, const ExpandPla
         !CheckedMultiply(plan.input_elements, sizeof(T), input_bytes) ||
         !CheckedMultiply(plan.output_blocks, plan.copy_elements, output_elements) ||
         !CheckedMultiply(output_elements, sizeof(T), output_bytes)) {
-        KERNEL_LOG_ERROR("Expand tensor size calculation overflowed.");
+        KERNEL_LOG_ERROR("Tensor size exceeds the uint64 range: copy elements=%lu, input elements=%lu, output "
+                         "blocks=%lu, element size=%zu bytes.",
+                         plan.copy_elements, plan.input_elements, plan.output_blocks, sizeof(T));
         return aicpu::KERNEL_STATUS_PARAM_INVALID;
     }
 

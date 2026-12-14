@@ -91,8 +91,8 @@ inline std::uint32_t ExtraCheckAddN(const CpuKernelContext& ctx)
         KERNEL_CHECK_NULLPTR(ctx.Input(j)->GetData(), KERNEL_STATUS_PARAM_INVALID, "Input [%u] data is null.", j);
     }
     if (ctx.Input(0)->GetDataSize() != ctx.Output(0)->GetDataSize()) {
-        KERNEL_LOG_ERROR("The data size of the input [%llu] need be the same as the output "
-                         "[%llu].",
+        KERNEL_LOG_ERROR("The data size of the input [%lu] must be the same as the output "
+                         "[%lu].",
                          ctx.Input(0)->GetDataSize(), ctx.Output(0)->GetDataSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }

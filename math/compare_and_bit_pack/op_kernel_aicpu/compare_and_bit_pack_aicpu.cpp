@@ -88,7 +88,8 @@ uint32_t CompareAndBitpackCpuKernel::ParaCheck(const CpuKernelContext& ctx) cons
     KERNEL_CHECK_FALSE((IsVectorOrHigher(input0->GetTensorShape()->GetDimSizes())), KERNEL_STATUS_PARAM_INVALID,
                        "Input0 should be at least a vector, but saw a scalar");
     KERNEL_CHECK_FALSE((((input0->GetTensorShape()->GetDimSize(last_dim_index)) % kBitsPerByte) == 0),
-                       KERNEL_STATUS_PARAM_INVALID, "Inner dimension of input0 should be divisible by 8");
+                       KERNEL_STATUS_PARAM_INVALID, "Input[%u] inner dimension %ld must be divisible by 8.",
+                       kFirstInputIndex, input0->GetTensorShape()->GetDimSize(last_dim_index));
     return KERNEL_STATUS_OK;
 }
 

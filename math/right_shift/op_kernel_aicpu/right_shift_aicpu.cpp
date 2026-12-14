@@ -53,7 +53,9 @@ uint32_t RightShiftCpuKernel::Compute(CpuKernelContext& ctx)
         RIGHTSHIFT_COMPUTE_CASE(DT_UINT32, uint32_t, ctx)
         RIGHTSHIFT_COMPUTE_CASE(DT_UINT64, uint64_t, ctx)
         default:
-            KERNEL_LOG_ERROR("RightShift kernel data type [%s] is not supported.", DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR(
+                "RightShift dtype [%s] is unsupported. Expected signed or unsigned 8-, 16-, 32- or 64-bit integers.",
+                DTypeStr(data_type).c_str());
             return static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
     }
 
@@ -71,10 +73,10 @@ uint32_t RightShiftCpuKernel::RightShiftParamCheck(const CpuKernelContext& ctx)
     DataType input0_type = input_0->GetDataType();
     DataType input1_type = input_1->GetDataType();
     KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-                       "The data type of input1 [%d] need be same with input0 [%d].", static_cast<int32_t>(input0_type),
+                       "Input0 dtype [%d] must match input1 dtype [%d].", static_cast<int32_t>(input0_type),
                        static_cast<int32_t>(input1_type))
-    KERNEL_LOG_INFO("RightShiftCpuKernel[%s], input0: size[%lu];"
-                    "input1: size[%lu], output: size[%lu].",
+    KERNEL_LOG_INFO("RightShiftCpuKernel[%s], input0: size[%lu bytes];"
+                    "input1: size[%lu bytes], output: size[%lu bytes].",
                     ctx.GetOpType().c_str(), input_0->GetDataSize(), input_1->GetDataSize(), output->GetDataSize());
 
     return static_cast<uint32_t>(KERNEL_STATUS_OK);
@@ -106,7 +108,8 @@ void RightShiftCpuKernel::SpecialCompute(BcastShapeType type, int64_t start, int
             }
             break;
         default:
-            KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
+            KERNEL_LOG_WARN("Invalid broadcast type [%d]. Expected SAME_SHAPE, X_ONE_ELEMENT or Y_ONE_ELEMENT.",
+                            static_cast<int32_t>(type));
             break;
     }
 }

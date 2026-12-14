@@ -55,7 +55,9 @@ uint32_t InvGradCpuKernel::Compute(CpuKernelContext& ctx)
             result = InvGradCompute<std::complex<double>>(ctx);
             break;
         default:
-            KERNEL_LOG_ERROR("InvGrad kernel data type [%s] is not supported.", DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR(
+                "InvGrad dtype [%s] is unsupported. Expected float16, float32, float64, complex64 or complex128.",
+                DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     if (result != KERNEL_STATUS_OK) {

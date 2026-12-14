@@ -104,7 +104,7 @@ uint32_t TransShapeToFracNz(const ShapeVector& src_shape, const ShapeVector& ori
         h0 = ori_dst_shape[shape_size - kFNzDimCountBackwardsW0H0];
         w0 = ori_dst_shape[shape_size - kFNzDimCountBackwardsW0];
     }
-    KERNEL_CHECK_FALSE(IsEvenValue(w0), KERNEL_STATUS_PARAM_INVALID, "w0 must be even.");
+    KERNEL_CHECK_FALSE(IsEvenValue(w0), KERNEL_STATUS_PARAM_INVALID, "w0 must be even, got %ld.", w0);
     switch (src_shape.size()) {
         case kSingleDim:
             dst_shape.push_back(Ceil(src_shape[kNdDimIndexN], w0));
@@ -206,9 +206,8 @@ uint32_t CopyNdToFracNzTail(const TransArgs& args, const NdFracNzParams& p, int6
         const errno_t ret = memcpy_s(args.output + dst_offset, static_cast<size_t>(protected_size),
                                      args.data + src_offset, static_cast<size_t>(p.size));
         if (ret != EOK) {
-            KERNEL_LOG_ERROR("Failed to operate the dst memory at offset [%ld], "
-                             "protected_size is [%ld], size is[%ld], error-code "
-                             "[%d]",
+            KERNEL_LOG_ERROR("Destination memory operation at offset %ld failed, protected size %ld bytes, size %ld "
+                             "bytes, error %d.",
                              dst_offset, protected_size, p.size, ret);
             return KERNEL_STATUS_INNER_ERROR;
         }

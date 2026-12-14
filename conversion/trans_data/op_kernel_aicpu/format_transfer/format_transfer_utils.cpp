@@ -34,7 +34,8 @@ bool IsShapeValid(const vector<int64_t>& shape)
             return false;
         }
         if (dim != 0 && kShapeItemNumMAX / dim < num) {
-            string error = "Shape overflow, the total count should be less than " + FmtToStr(kShapeItemNumMAX);
+            string error = "Shape prefix product exceeds " + FmtToStr(kShapeItemNumMAX) + " multiplying " +
+                           FmtToStr(num) + " by " + FmtToStr(dim);
             KERNEL_LOG_ERROR("%s", error.c_str());
             return false;
         }
@@ -91,7 +92,7 @@ int64_t GetC0ValueForTransFormat(DataType data_type, const int32_t input_format,
 bool IsTransShapeSrcCorrect(const TransArgs& args, std::vector<int64_t>& expect_shape)
 {
     if (args.src_shape != expect_shape) {
-        string error = "Failed to trans format from" + FmtToStr(FormatToSerialString(args.src_format)) + " to " +
+        string error = "Failed to trans format from " + FmtToStr(FormatToSerialString(args.src_format)) + " to " +
                        FmtToStr(FormatToSerialString(args.dst_format)) + ", invalid relationship between src shape " +
                        FmtToStr(VectorToString(args.src_shape)) + " and dst " +
                        FmtToStr(VectorToString(args.dst_shape));
@@ -105,8 +106,8 @@ bool IsTransShapeDstCorrect(const TransArgs& args, vector<int64_t>& expect_shape
 {
     if (!args.dst_shape.empty() && args.dst_shape != expect_shape) {
         string error = "Failed to trans format from " + FmtToStr(FormatToSerialString(args.src_format)) + " to " +
-                       FmtToStr(FormatToSerialString(args.dst_format)) + ", the dst shape" +
-                       FmtToStr(VectorToString(args.dst_shape)) + " is invalid, expect" +
+                       FmtToStr(FormatToSerialString(args.dst_format)) + ", the dst shape " +
+                       FmtToStr(VectorToString(args.dst_shape)) + " is invalid, expected " +
                        FmtToStr(VectorToString(expect_shape));
         KERNEL_LOG_ERROR("%s", error.c_str());
         return false;

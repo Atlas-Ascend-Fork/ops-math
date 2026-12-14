@@ -226,7 +226,7 @@ uint32_t PowCpuKernel::Compute(CpuKernelContext& ctx)
         }
     }
 
-    KERNEL_LOG_ERROR("Pow kernel input1 dtype[%s], input2 dtype[%s], output dtype[%s] not support.",
+    KERNEL_LOG_ERROR("Unsupported Pow dtype combination: input1 [%s], input2 [%s], output [%s].",
                      DTypeStr(dtype_in1).c_str(), DTypeStr(dtype_in2).c_str(), DTypeStr(dtype_out).c_str());
     return KERNEL_STATUS_PARAM_INVALID;
 }

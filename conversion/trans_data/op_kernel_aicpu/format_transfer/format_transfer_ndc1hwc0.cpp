@@ -106,7 +106,7 @@ uint32_t TransDstDataToNdc1hwc0(const TransArgs& args)
 
     auto iter = kFormatTable.find(args.src_format);
     if (iter == kFormatTable.end()) {
-        KERNEL_LOG_ERROR("src_format is wrong, now format is [%d]", static_cast<int32_t>(args.src_format));
+        KERNEL_LOG_ERROR("Expected NCDHW or NDHWC source format, got [%d].", static_cast<int32_t>(args.src_format));
         return KERNEL_STATUS_PARAM_INVALID;
     }
 
@@ -136,7 +136,7 @@ uint32_t TransShapeToNdc1hwc0(const std::vector<int64_t>& src_shape, const Forma
 {
     auto iter = kFormatTable.find(src_format);
     if (iter == kFormatTable.end()) {
-        KERNEL_LOG_ERROR("src_format is wrong, now format is [%d]", static_cast<int32_t>(src_format));
+        KERNEL_LOG_ERROR("Expected NCDHW or NDHWC source format, got [%d].", static_cast<int32_t>(src_format));
         return KERNEL_STATUS_PARAM_INVALID;
     }
 
@@ -201,8 +201,7 @@ uint32_t FormatTransferNdc1hwc0::TransShape(const TransArgs& args, std::vector<i
     }
 
     if (src_format != FORMAT_NCDHW && src_format != FORMAT_NDHWC) {
-        KERNEL_LOG_ERROR("The current format is not supported, src_format is [%s]",
-                         FormatToSerialString(src_format).c_str());
+        KERNEL_LOG_ERROR("Expected NCDHW or NDHWC source format, got [%s].", FormatToSerialString(src_format).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
 

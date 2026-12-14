@@ -56,7 +56,9 @@ uint32_t LessCpuKernel::Compute(CpuKernelContext& ctx)
         LESS_COMPUTE_CASE(DT_FLOAT, float, ctx)
         LESS_COMPUTE_CASE(DT_DOUBLE, double, ctx)
         default:
-            KERNEL_LOG_ERROR("Less kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR("Unsupported input dtype [%s]. Expected float16, float32, float64 or signed or unsigned "
+                             "8-, 16-, 32- or 64-bit integers.",
+                             DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
 
@@ -75,7 +77,7 @@ uint32_t LessCpuKernel::LessParamCheck(const CpuKernelContext& ctx) const
     DataType input0_type = input_0->GetDataType();
     DataType input1_type = input_1->GetDataType();
     KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-                       "The data type of input0 [%s] need be same with "
+                       "The data type of input0 [%s] must be the same as "
                        "input1 [%s].",
                        DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str())
     KERNEL_LOG_DEBUG("LessCpuKernel[%s], input0: size[%lu];"
@@ -113,7 +115,8 @@ void LessCpuKernel::SpecialCompute(BcastShapeType type, int64_t start, int64_t e
             }
             break;
         default:
-            KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
+            KERNEL_LOG_WARN("Invalid broadcast type [%d]. Expected SAME_SHAPE, X_ONE_ELEMENT or Y_ONE_ELEMENT.",
+                            static_cast<int32_t>(type));
             break;
     }
 }

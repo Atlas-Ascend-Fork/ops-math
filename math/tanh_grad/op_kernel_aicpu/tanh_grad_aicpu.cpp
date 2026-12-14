@@ -132,9 +132,10 @@ uint32_t TanhGradCpuKernel::TanhGradComputeConj(const CpuKernelContext& ctx)
 template <typename T>
 uint32_t TanhGradCpuKernel::TanhGradCompute(const CpuKernelContext& ctx)
 {
-    KERNEL_LOG_INFO("[%s] Input[0] data size is [%lu], input[1] data size is [%lu], output data size is [%lu].",
-                    ctx.GetOpType().c_str(), ctx.Input(kFirstInputIndex)->GetDataSize(),
-                    ctx.Input(kSecondInputIndex)->GetDataSize(), ctx.Output(kFirstOutputIndex)->GetDataSize());
+    KERNEL_LOG_INFO(
+        "[%s] Input[0] data size is [%lu bytes], input[1] data size is [%lu bytes], output data size is [%lu bytes].",
+        ctx.GetOpType().c_str(), ctx.Input(kFirstInputIndex)->GetDataSize(),
+        ctx.Input(kSecondInputIndex)->GetDataSize(), ctx.Output(kFirstOutputIndex)->GetDataSize());
 
     int64_t input_y_total = ctx.Input(kFirstInputIndex)->NumElements();
     int64_t input_dy_total = ctx.Input(kSecondInputIndex)->NumElements();

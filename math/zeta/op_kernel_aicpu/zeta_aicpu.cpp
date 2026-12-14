@@ -67,7 +67,7 @@ inline uint32_t ComputeZeta(const CpuKernelContext& ctx)
 {
     uint32_t result = ComputeZetaKernel<T>(ctx);
     if (result != KERNEL_STATUS_OK) {
-        KERNEL_LOG_ERROR("Zeta compute failed.");
+        KERNEL_LOG_ERROR("Zeta compute failed, status=%u.", result);
     }
     return result;
 }

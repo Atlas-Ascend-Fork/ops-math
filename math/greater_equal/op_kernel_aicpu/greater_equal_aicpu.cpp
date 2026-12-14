@@ -25,14 +25,14 @@ constexpr const char* kGreaterEqual = "GreaterEqual";
 constexpr int64_t kParallelDataNum = 8 * 1024;
 constexpr int64_t kParallelDataNumSameShape = 32 * 1024;
 
-#define GREATER_EQUAL_COMPUTE_CASE(DTYPE, TYPE, CTX)                 \
-    case (DTYPE): {                                                  \
-        uint32_t result = GreaterEqualCompute<TYPE>(CTX);            \
-        if (result != KERNEL_STATUS_OK) {                            \
-            KERNEL_LOG_ERROR("GreaterEqual kernel compute failed."); \
-            return result;                                           \
-        }                                                            \
-        break;                                                       \
+#define GREATER_EQUAL_COMPUTE_CASE(DTYPE, TYPE, CTX)                                    \
+    case (DTYPE): {                                                                     \
+        uint32_t result = GreaterEqualCompute<TYPE>(CTX);                               \
+        if (result != KERNEL_STATUS_OK) {                                               \
+            KERNEL_LOG_ERROR("GreaterEqual kernel compute failed, status=%u.", result); \
+            return result;                                                              \
+        }                                                                               \
+        break;                                                                          \
     }
 } // namespace
 
@@ -54,7 +54,7 @@ uint32_t GreaterEqualCpuKernel::Compute(CpuKernelContext& ctx)
         GREATER_EQUAL_COMPUTE_CASE(DT_FLOAT, float, ctx)
         GREATER_EQUAL_COMPUTE_CASE(DT_DOUBLE, double, ctx)
         default:
-            KERNEL_LOG_ERROR("%s kernel data type [%s] not support.", kGreaterEqual, DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR("%s kernel data type [%s] is not supported.", kGreaterEqual, DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     return KERNEL_STATUS_OK;
@@ -70,7 +70,7 @@ uint32_t GreaterEqualCpuKernel::GreaterEqualParamCheck(CpuKernelContext& ctx) co
     DataType input1_type = input_1->GetDataType();
     DataType output_type = output->GetDataType();
     KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-                       "The data type of input0 [%s] should be same with input1 [%s].", DTypeStr(input0_type).c_str(),
+                       "The data type of input0 [%s] must be the same as input1 [%s].", DTypeStr(input0_type).c_str(),
                        DTypeStr(input1_type).c_str())
     KERNEL_LOG_INFO(
         "%s CpuKernel[%s], input0: size[%lu] dtype[%s]; input1: size[%lu] dtype[%s], output: size[%lu] dtype[%s].",

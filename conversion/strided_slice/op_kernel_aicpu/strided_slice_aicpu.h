@@ -64,7 +64,7 @@ public:
         KERNEL_CHECK_NULLPTR(y_tensor, KERNEL_STATUS_INNER_ERROR, "[CalStridedSlice] check y_tensor is [nullptr].");
         x_data = static_cast<T*>(x_tensor->GetData());
         if (x_data == nullptr) {
-            KERNEL_LOG_WARN("where x_data is a nullptr");
+            KERNEL_LOG_WARN("x_data is null.");
             y_tensor->SetData(nullptr);
             y_tensor->SetTensorShape(nullptr);
             return KERNEL_STATUS_OK;

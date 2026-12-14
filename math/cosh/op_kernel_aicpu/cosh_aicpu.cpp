@@ -95,7 +95,7 @@ inline std::uint32_t ExtraCheckCosh(const CpuKernelContext& ctx)
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (ctx.Input(0)->GetDataSize() != ctx.Output(0)->GetDataSize()) {
-        KERNEL_LOG_ERROR("The data size of the input [%zu] needs to be the same as the output [%zu].",
+        KERNEL_LOG_ERROR("The data size of the input [%zu bytes] needs to be the same as the output [%zu bytes].",
                          ctx.Input(0)->GetDataSize(), ctx.Output(0)->GetDataSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }

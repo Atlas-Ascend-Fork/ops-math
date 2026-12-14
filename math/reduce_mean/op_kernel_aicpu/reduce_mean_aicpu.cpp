@@ -70,7 +70,10 @@ uint32_t ReduceMeanCpuKernel::Compute(CpuKernelContext& ctx)
     if (func != kreduce_mean_calls.end()) {
         return (func->second)(&ctx, axes);
     } else {
-        KERNEL_LOG_ERROR("input[0] type[%d] not supported", input_dtype);
+        KERNEL_LOG_ERROR(
+            "Unsupported input[%zu] (x) dtype [%d]. Expected float16, float32, float64, complex64, complex128 or "
+            "signed or unsigned 8-, 16-, 32- or 64-bit integers.",
+            kXIdx, input_dtype);
         return KERNEL_STATUS_PARAM_INVALID;
     }
 }

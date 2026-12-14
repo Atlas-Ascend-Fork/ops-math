@@ -172,12 +172,13 @@ uint32_t TileCpuKernel::TileComputeWith2DNotUsingEigen(const CpuKernelContext& c
     const int64_t x_second_dim = input_x_dims[kIndexOne];
     const int64_t mul_second_dim = multiples_[kIndexOne];
     KERNEL_CHECK_FALSE(CheckInt64MulOverflow(x_second_dim, mul_second_dim), KERNEL_STATUS_INNER_ERROR,
-                       "int64 mul overflow");
+                       "x_second_dim (%ld) times mul_second_dim (%ld) exceeds the int64 range.", x_second_dim,
+                       mul_second_dim);
     const int64_t last_axes_dims = x_second_dim * mul_second_dim;
     const uint64_t output_data_size = output->GetDataSize();
     KERNEL_CHECK_FALSE((output_data_size >= static_cast<uint64_t>(x_second_dim * sizeof(T))), KERNEL_STATUS_INNER_ERROR,
-                       "memcpy size=[%ld] should less or equal to output data size=[%lu]", x_second_dim * sizeof(T),
-                       output_data_size);
+                       "memcpy size=[%zu] must be less than or equal to output data size=[%lu]",
+                       x_second_dim * sizeof(T), output_data_size);
     // result is shared by every ParallelFor worker, so it must be atomic. It is written only on the
     // error path, which also keeps the copy loop free of stores to the shared cache line.
     std::atomic<uint32_t> result(KERNEL_STATUS_OK);
@@ -214,7 +215,8 @@ uint32_t TileCpuKernel::TileComputeWith2DNotUsingEigen(const CpuKernelContext& c
         return result.load(std::memory_order_relaxed);
     }
     KERNEL_CHECK_FALSE((output_data_size >= static_cast<uint64_t>(x_first_dim * last_axes_dims * sizeof(T))),
-                       KERNEL_STATUS_INNER_ERROR, "memcpy size=[%ld] should less or equal to output data size=[%lu]",
+                       KERNEL_STATUS_INNER_ERROR,
+                       "memcpy size=[%zu] must be less than or equal to output data size=[%lu]",
                        x_first_dim * last_axes_dims * sizeof(T), output_data_size);
     auto third_sharder = [&](int64_t start, int64_t end) {
         int64_t cpy_size = x_first_dim * last_axes_dims;
@@ -249,15 +251,17 @@ uint32_t TileCpuKernel::TileComputeWith3DNotUsingEigen(const CpuKernelContext& c
     const int64_t mul_third_dim = multiples_[kIndexTwo];
     const int64_t last_axes_dims = x_third_dim * mul_third_dim;
     KERNEL_CHECK_FALSE(CheckInt64MulOverflow(x_third_dim, mul_third_dim), KERNEL_STATUS_INNER_ERROR,
-                       "int64 mul overflow");
+                       "x_third_dim (%ld) times mul_third_dim (%ld) exceeds the int64 range.", x_third_dim,
+                       mul_third_dim);
     const int64_t second_axes_dims = x_second_dim * mul_second_dim;
     KERNEL_CHECK_FALSE(CheckInt64MulOverflow(last_axes_dims, second_axes_dims), KERNEL_STATUS_INNER_ERROR,
-                       "int64 mul overflow");
+                       "last_axes_dims (%ld) times second_axes_dims (%ld) exceeds the int64 range.", last_axes_dims,
+                       second_axes_dims);
     const int64_t last_two_axes_dims = last_axes_dims * second_axes_dims;
     const uint64_t output_data_size = output->GetDataSize();
     KERNEL_CHECK_FALSE((output_data_size >= static_cast<uint64_t>(x_third_dim * sizeof(T))), KERNEL_STATUS_INNER_ERROR,
-                       "memcpy size=[%ld] should less or equal to output data size=[%lu]", x_third_dim * sizeof(T),
-                       output_data_size);
+                       "memcpy size=[%zu] must be less than or equal to output data size=[%lu]",
+                       x_third_dim * sizeof(T), output_data_size);
     KERNEL_HANDLE_ERROR(TileCompute3DSharderFirst<T>(ctx, input_x_data, output_data, x_first_dim, x_second_dim,
                                                      x_third_dim, last_axes_dims, second_axes_dims));
 
@@ -265,13 +269,15 @@ uint32_t TileCpuKernel::TileComputeWith3DNotUsingEigen(const CpuKernelContext& c
                                                       mul_third_dim, last_axes_dims, last_two_axes_dims));
 
     KERNEL_CHECK_FALSE((output_data_size >= static_cast<uint64_t>(last_axes_dims * x_second_dim * sizeof(T))),
-                       KERNEL_STATUS_INNER_ERROR, "memcpy size=[%ld] should less or equal to output data size=[%lu]",
+                       KERNEL_STATUS_INNER_ERROR,
+                       "memcpy size=[%zu] must be less than or equal to output data size=[%lu]",
                        last_axes_dims * x_second_dim * sizeof(T), output_data_size);
     KERNEL_HANDLE_ERROR(TileCompute3DSharderThird<T>(ctx, output_data, x_first_dim, x_second_dim, mul_second_dim,
                                                      last_axes_dims, last_two_axes_dims));
 
     KERNEL_CHECK_FALSE((output_data_size >= static_cast<uint64_t>(last_two_axes_dims * x_first_dim * sizeof(T))),
-                       KERNEL_STATUS_INNER_ERROR, "memcpy size=[%ld] should less or equal to output data size=[%lu]",
+                       KERNEL_STATUS_INNER_ERROR,
+                       "memcpy size=[%zu] must be less than or equal to output data size=[%lu]",
                        last_two_axes_dims * x_first_dim * sizeof(T), output_data_size);
     KERNEL_HANDLE_ERROR(
         TileCompute3DSharderFourth<T>(ctx, output_data, mul_first_dim, last_two_axes_dims, x_first_dim));
@@ -440,7 +446,7 @@ uint32_t TileCpuKernel::TileParamCheck(const CpuKernelContext& ctx)
             return KERNEL_STATUS_OK;
         }
         KERNEL_CHECK_FALSE((0 <= multiple_value), KERNEL_STATUS_PARAM_INVALID,
-                           "Expected mtp[%ld] should be greater than or equal to 0 but got [%ld].", i, multiple_value)
+                           "Expected mtp[%ld] to be nonnegative, got %ld.", i, multiple_value)
         shape_output[i] = input_x_dims.at(i) * multiple_value;
     }
     std::shared_ptr<TensorShape> output_shape = output_tensor->GetTensorShape();

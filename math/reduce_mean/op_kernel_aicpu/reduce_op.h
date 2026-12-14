@@ -251,9 +251,10 @@ uint32_t ProcessingEmptyTensor(CpuKernelContext* context)
     } else if (find(OutputNanValue.begin(), OutputNanValue.end(), input_type) != OutputNanValue.end()) {
         output_data = static_cast<T>(std::numeric_limits<T>::quiet_NaN());
     } else {
-        KERNEL_LOG_WARN("Empty tensor type not supported for input tensor, output num is [%ld], "
-                        "data type is [%s]",
-                        output_num, DTypeStr(input_type).c_str());
+        KERNEL_LOG_WARN(
+            "Empty tensor type not supported for input tensor, output num is [%ld], "
+            "data type is [%s]. Expected float16/32/64, complex64/128 or signed/unsigned 8/16/32/64-bit integers.",
+            output_num, DTypeStr(input_type).c_str());
         return KERNEL_STATUS_OK;
     }
     for (int64_t output_index = 0; output_index < output_num; output_index++) {

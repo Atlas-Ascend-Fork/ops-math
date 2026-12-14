@@ -91,12 +91,12 @@ inline std::uint32_t CheckAcoshDataPtr(const Tensor* tensor, const char* error_m
 inline std::uint32_t CheckAcoshOutput(const Tensor* input, const Tensor* output)
 {
     if (input->GetDataType() != output->GetDataType()) {
-        KERNEL_LOG_ERROR("The data type of the input [%s] need be the same as the output [%s].",
+        KERNEL_LOG_ERROR("The data type of the input [%s] must be the same as the output [%s].",
                          DTypeStr(input->GetDataType()).c_str(), DTypeStr(output->GetDataType()).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (input->GetDataSize() != output->GetDataSize()) {
-        KERNEL_LOG_ERROR("The data size of the input [%lu] need be the same as the output [%lu].", input->GetDataSize(),
+        KERNEL_LOG_ERROR("The data size of the input [%lu] must be the same as the output [%lu].", input->GetDataSize(),
                          output->GetDataSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }

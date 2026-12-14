@@ -1293,8 +1293,9 @@ uint32_t MulCpuKernel::MulCompute(const CpuKernelContext& ctx) const
     std::vector<int64_t> y_shape = y_tensor->GetTensorShape()->GetDimSizes();
     std::vector<int64_t> out_shape = out_tensor->GetTensorShape()->GetDimSizes();
     KERNEL_CHECK_FALSE(OutputShapeMatches(x_shape, y_shape, out_shape), KERNEL_STATUS_PARAM_INVALID,
-                       "[%s] Input rank exceeds the supported limit or output shape does not match the broadcast.",
-                       ctx.GetOpType().c_str())
+                       "[%s] Invalid broadcast from x [%s] and y [%s] to output [%s] (maximum input rank %d).",
+                       ctx.GetOpType().c_str(), VectorToString(x_shape).c_str(), VectorToString(y_shape).c_str(),
+                       VectorToString(out_shape).c_str(), kMulMaxBcastDims)
 
     const bool same_shape = x_shape == y_shape;
     const bool x_has_one_element = ShapeHasOneElement(x_shape);
@@ -1311,7 +1312,7 @@ uint32_t MulCpuKernel::MulCompute(const CpuKernelContext& ctx) const
 
     const size_t raw_rank = std::max(x_shape.size(), y_shape.size());
     KERNEL_CHECK_FALSE(raw_rank <= static_cast<size_t>(kMulMaxBcastDims), KERNEL_STATUS_PARAM_INVALID,
-                       "[%s] Rank of output should less than [%d] but get [%zu].", ctx.GetOpType().c_str(),
+                       "[%s] Maximum input rank must be at most %d, got %zu.", ctx.GetOpType().c_str(),
                        kMulMaxBcastDims, raw_rank)
 
     MulBcastPlan plan;

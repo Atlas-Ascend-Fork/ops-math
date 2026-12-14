@@ -123,7 +123,7 @@ uint32_t TransShapeHwcnToFzC04WithGroups(const std::vector<int64_t>& src_shape, 
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (groups != 1) {
-        KERNEL_LOG_ERROR("The attr of groups must be equal to 1.");
+        KERNEL_LOG_ERROR("Expected groups=1, got %ld.", groups);
         return KERNEL_STATUS_PARAM_INVALID;
     }
 
@@ -223,7 +223,7 @@ uint32_t BuildFractalZCtx(const Format& format_4d, const std::vector<int64_t>& s
     const DataType data_type = args.src_data_type;
     ctx.cube_k = GetC0ValueByArgs(args);
     KERNEL_LOG_INFO("C0 is [%ld]", ctx.cube_k);
-    KERNEL_CHECK_FALSE((ctx.cube_k > 0), KERNEL_STATUS_PARAM_INVALID, "C0 must greater than 0, now is [%ld].",
+    KERNEL_CHECK_FALSE((ctx.cube_k > 0), KERNEL_STATUS_PARAM_INVALID, "C0 must be greater than 0, now is [%ld].",
                        ctx.cube_k);
     ctx.e_mult = std::min(Lcm(Lcm(ctx.cin_ori, ctx.cube_k) / (ctx.cin_ori),
                               Lcm(ctx.cout_ori, static_cast<int64_t>(kCubeSize)) / (ctx.cout_ori)),
@@ -337,7 +337,7 @@ uint32_t TransFormatForFzC04(const Format& format_4d, const std::vector<int64_t>
     }
     const errno_t mret = memset_s(args.output, static_cast<size_t>(ctx.dst_size), 0, static_cast<size_t>(ctx.dst_size));
     if (mret != EOK) {
-        KERNEL_LOG_ERROR("memset_s failed, size [%ld], errno [%d].", ctx.dst_size, mret);
+        KERNEL_LOG_ERROR("memset_s failed, size [%ld] bytes, errno [%d].", ctx.dst_size, mret);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     for (int64_t c = 0; c < ctx.c_dim; c++) {

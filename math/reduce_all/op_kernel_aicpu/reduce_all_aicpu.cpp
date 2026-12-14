@@ -51,13 +51,13 @@ uint32_t ReduceAllCpuKernel::AxisCal(T axis, const std::vector<int64_t>& data_di
         }
         if (axis_appear) {
             if (data_dims[i] != 0 && end_dim > (INT64_MAX / data_dims[i])) {
-                KERNEL_LOG_ERROR("Product is overflow. multiplier 1: %ld. multiplier 2: %ld.", end_dim, data_dims[i]);
+                KERNEL_LOG_ERROR("Product overflow. Multiplier 1: %ld. multiplier 2: %ld.", end_dim, data_dims[i]);
                 return KERNEL_STATUS_PARAM_INVALID;
             }
             end_dim *= data_dims[i];
         } else {
             if (data_dims[i] != 0 && head_dim > (INT64_MAX / data_dims[i])) {
-                KERNEL_LOG_ERROR("Product is overflow. multiplier 1: %ld. multiplier 2: %ld.", head_dim, data_dims[i]);
+                KERNEL_LOG_ERROR("Product overflow. Multiplier 1: %ld. multiplier 2: %ld.", head_dim, data_dims[i]);
                 return KERNEL_STATUS_PARAM_INVALID;
             }
             head_dim *= data_dims[i];
@@ -127,7 +127,7 @@ uint32_t ReduceAllCpuKernel::ReduceAllOneAxes(const T* input_data, std::vector<i
         return KERNEL_STATUS_PARAM_INVALID;
     }
     auto* output_data_temp = new (std::nothrow) T[head_dim * end_dim];
-    KERNEL_CHECK_NULLPTR(output_data_temp, KERNEL_STATUS_INNER_ERROR, "apply memory failed.");
+    KERNEL_CHECK_NULLPTR(output_data_temp, KERNEL_STATUS_INNER_ERROR, "Failed to allocate temporary output memory.");
     bool tmp_x = true;
     bool tmp_y = true;
     auto axis_dim = input_dims[axes[axes_idx_]];
@@ -204,12 +204,11 @@ uint32_t ReduceAllCpuKernel::ReduceAllCheck(const CpuKernelContext& ctx) const
     auto* axes = ctx.Input(kSecondInputIndex);
     if (x != nullptr && x->GetData() != nullptr) {
         KERNEL_CHECK_FALSE((x->GetDataType() == DT_BOOL), KERNEL_STATUS_PARAM_INVALID,
-                           "Data type of x is not supported, x data type is [%u].",
-                           static_cast<uint32_t>(x->GetDataType()));
+                           "Expected DT_BOOL for x, got dtype [%u].", static_cast<uint32_t>(x->GetDataType()));
     }
     if (axes != nullptr && axes->GetData() != nullptr) {
         KERNEL_CHECK_FALSE((axes->GetDataType() == DT_INT32 || axes->GetDataType() == DT_INT64),
-                           KERNEL_STATUS_PARAM_INVALID, "Data type of axis is not supported, axis data type is [%u].",
+                           KERNEL_STATUS_PARAM_INVALID, "Expected DT_INT32 or DT_INT64 for axes, got dtype [%u].",
                            static_cast<uint32_t>(axes->GetDataType()));
     }
     return KERNEL_STATUS_OK;
@@ -236,7 +235,7 @@ uint32_t ReduceAllCpuKernel::Compute(CpuKernelContext& ctx)
             ret = ReduceAllCompute<bool, int64_t>(ctx);
             break;
         default:
-            KERNEL_LOG_ERROR("Data type is not supported[%s].", DTypeStr(axes_data_type).c_str());
+            KERNEL_LOG_ERROR("Expected DT_INT32 or DT_INT64 for axes, got [%s].", DTypeStr(axes_data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
 

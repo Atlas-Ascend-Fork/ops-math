@@ -393,7 +393,9 @@ KernelStatus TopkV2DCpuKernel::DispatchByDtype(const CpuKernelContext& ctx) cons
         case DT_INT64:
             return DoCompute<int64_t>(ctx);
         default:
-            KERNEL_LOG_ERROR("[TopKV2D] input tensor dtype=%d not supported.", static_cast<int>(data_type_));
+            KERNEL_LOG_ERROR("Unsupported input dtype [%d]. Expected float16, float32, float64 or signed or unsigned "
+                             "8-, 16-, 32- or 64-bit integers.",
+                             static_cast<int>(data_type_));
             return KERNEL_STATUS_PARAM_INVALID;
     }
 }

@@ -69,7 +69,7 @@ uint32_t Selectv2CpuKernel::Compute(CpuKernelContext& ctx)
         SELECTV2_COMPUTE_CASE(DT_COMPLEX128, std::complex<double>, ctx);
         SELECTV2_COMPUTE_CASE(DT_BOOL, bool, ctx);
         default:
-            KERNEL_LOG_ERROR("[%s] Data type of input is not support, input data type is [%s].",
+            KERNEL_LOG_ERROR("[%s] Data type of input is not supported, input data type is [%s].",
                              ctx.GetOpType().c_str(), DTypeStr(data_type).c_str());
             return static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
     }
@@ -79,7 +79,8 @@ uint32_t Selectv2CpuKernel::Compute(CpuKernelContext& ctx)
 KernelStatus Selectv2CpuKernel::Selectv2ParamCheck(const CpuKernelContext& ctx) const
 {
     KERNEL_CHECK_FALSE((ctx.GetInputsSize() >= kInputNum), KERNEL_STATUS_PARAM_INVALID,
-                       "[%s] need [%u] inputs, but got [%u].", ctx.GetOpType().c_str(), kInputNum, ctx.GetInputsSize());
+                       "[%s] requires at least %u inputs, got %u.", ctx.GetOpType().c_str(), kInputNum,
+                       ctx.GetInputsSize());
     DataType input1_type = DT_INT8;
     DataType input2_type = DT_UINT8;
     for (uint32_t i = 0; i < kInputNum; ++i) {
@@ -101,7 +102,7 @@ KernelStatus Selectv2CpuKernel::Selectv2ParamCheck(const CpuKernelContext& ctx) 
         }
     }
     KERNEL_CHECK_FALSE((input1_type == input2_type), KERNEL_STATUS_PARAM_INVALID,
-                       "The data type of input1 [%s] need be same with "
+                       "The data type of input1 [%s] must be the same as "
                        "input2 [%s].",
                        DTypeStr(input1_type).c_str(), DTypeStr(input2_type).c_str())
     Tensor* output = ctx.Output(kFirstOutputIndex);
@@ -163,7 +164,7 @@ KernelStatus Selectv2CpuKernel::Selectv2BuildBcast(const CpuKernelContext& ctx)
             SELECTV2_DIM_CASE(Dim::SEVEN_DIM, T, calc_info);
             SELECTV2_DIM_CASE(Dim::EIGHT_DIM, T, calc_info);
         default:
-            KERNEL_LOG_ERROR("[%s] Rank of output should less than 9 but get [%zu].", ctx.GetOpType().c_str(),
+            KERNEL_LOG_ERROR("[%s] Unsupported output rank [%zu]. Expected a rank below 9.", ctx.GetOpType().c_str(),
                              calc_info.shape_out.size());
             return KERNEL_STATUS_PARAM_INVALID;
     }
@@ -256,7 +257,7 @@ KernelStatus Selectv2CpuKernel::Selectv2GenerateBcastInfo(const SelectV2BCalcInf
     }
     for (size_t i = 0; i < max_size; ++i) {
         if (shape_out_[i] != std::max({x_reshape_[i], y_reshape_[i], z_reshape_[i]})) {
-            KERNEL_LOG_ERROR("shape mismatch, index=%zu, dim_x=%ld, dim_y=%ld, dim_z=%ld"
+            KERNEL_LOG_ERROR("shape mismatch, index=%zu, dim_x=%ld, dim_y=%ld, dim_z=%ld, "
                              "dim_out=%ld.",
                              i, x_reshape_[i], y_reshape_[i], z_reshape_[i], shape_out_[i]);
             return KERNEL_STATUS_PARAM_INVALID;
@@ -265,7 +266,7 @@ KernelStatus Selectv2CpuKernel::Selectv2GenerateBcastInfo(const SelectV2BCalcInf
 
     // genarate broarcast info
     if (SelectV2BcastInfo(max_size) != KERNEL_STATUS_OK) {
-        KERNEL_LOG_ERROR("SelectV2 genarate broarcast info failed.");
+        KERNEL_LOG_ERROR("SelectV2 failed to generate broadcast information.");
         return KERNEL_STATUS_PARAM_INVALID;
     }
     return KERNEL_STATUS_OK;
@@ -284,8 +285,8 @@ KernelStatus Selectv2CpuKernel::SelectV2BcastInfo(size_t max_size)
         }
 
         if (SelectV2BcastCheck(x_reshape_[i], y_reshape_[i], z_reshape_[i]) != KERNEL_STATUS_OK) {
-            KERNEL_LOG_ERROR("Broadcast not support, dim_x[%zu]=%ld, dim_y[%zu]=%ld.", i, x_reshape_[i], i,
-                             y_reshape_[i]);
+            KERNEL_LOG_ERROR("Cannot broadcast axis %zu with dimensions x=%ld, y=%ld, z=%ld.", i, x_reshape_[i],
+                             y_reshape_[i], z_reshape_[i]);
             return KERNEL_STATUS_PARAM_INVALID;
         }
         if (x_reshape_[i] == kNoBroadcastValue) {

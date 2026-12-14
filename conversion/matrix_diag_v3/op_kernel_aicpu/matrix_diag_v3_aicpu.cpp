@@ -29,40 +29,39 @@ const uint32_t kNumRowsInputIndex = 2;
 const uint32_t kNumColsInputIndex = 3;
 const uint32_t kPaddingValueInputIndex = 4;
 const int64_t kConstTwo = 2;
-const char *const kMatrixDiagV3 = "MatrixDiagV3";
+const char* const kMatrixDiagV3 = "MatrixDiagV3";
 
-#define MATRIX_DIAG_V3_COMPUTE_CASE(DTYPE, TYPE, CTX)                     \
-    case (DTYPE): {                                                       \
-        KernelStatus result = DoCompute<TYPE>(CTX);                       \
-        if (result != KERNEL_STATUS_OK) {                                 \
-            KERNEL_LOG_ERROR("MatrixDiagV3 kernel compute failed.");      \
-            return static_cast<uint32_t>(result);                         \
-        }                                                                 \
-        break;                                                            \
+#define MATRIX_DIAG_V3_COMPUTE_CASE(DTYPE, TYPE, CTX)                \
+    case (DTYPE): {                                                  \
+        KernelStatus result = DoCompute<TYPE>(CTX);                  \
+        if (result != KERNEL_STATUS_OK) {                            \
+            KERNEL_LOG_ERROR("MatrixDiagV3 kernel compute failed."); \
+            return static_cast<uint32_t>(result);                    \
+        }                                                            \
+        break;                                                       \
     }
 } // namespace
 
 namespace aicpu {
-KernelStatus MatrixDiagV3CpuKernel::CheckParam(const CpuKernelContext &ctx)
+KernelStatus MatrixDiagV3CpuKernel::CheckParam(const CpuKernelContext& ctx)
 {
     std::string align = "RIGHT_LEFT";
-    AttrValue *attr_align = ctx.GetAttr("align");
+    AttrValue* attr_align = ctx.GetAttr("align");
     if (attr_align != nullptr) {
         align = attr_align->GetString();
     }
 
-    KERNEL_CHECK_FALSE((align == "RIGHT_LEFT" || align == "RIGHT_RIGHT" || align == "LEFT_LEFT" ||
-                        align == "LEFT_RIGHT"),
-                       KERNEL_STATUS_PARAM_INVALID,
-                       "Attr 'align' of 'MatrixDiagV3' is not in: 'LEFT_RIGHT', 'RIGHT_LEFT', 'LEFT_LEFT', "
-                       "'RIGHT_RIGHT'.");
+    KERNEL_CHECK_FALSE(
+        (align == "RIGHT_LEFT" || align == "RIGHT_RIGHT" || align == "LEFT_LEFT" || align == "LEFT_RIGHT"),
+        KERNEL_STATUS_PARAM_INVALID, "Invalid align [%s]. Expected LEFT_RIGHT, RIGHT_LEFT, LEFT_LEFT or RIGHT_RIGHT.",
+        align.c_str());
     left_align_superdiagonal_ = align == "LEFT_LEFT" || align == "LEFT_RIGHT";
     left_align_subdiagonal_ = align == "LEFT_LEFT" || align == "RIGHT_LEFT";
 
     const auto diagonal_data_type = ctx.Input(0)->GetDataType();
     const auto output_data_type = ctx.Output(0)->GetDataType();
     KERNEL_CHECK_FALSE(diagonal_data_type == output_data_type, KERNEL_STATUS_PARAM_INVALID,
-                       "The data type of input0 [%s] need be same with output0 [%s].",
+                       "The data type of input0 [%s] must be the same as output0 [%s].",
                        DTypeStr(diagonal_data_type).c_str(), DTypeStr(output_data_type).c_str());
 
     KERNEL_CHECK_FALSE(GetDiagIndex(ctx) == KERNEL_STATUS_OK, KERNEL_STATUS_PARAM_INVALID, "GetDiagIndex failed.");
@@ -86,11 +85,11 @@ KernelStatus MatrixDiagV3CpuKernel::CheckParam(const CpuKernelContext &ctx)
     min_num_rows_ = static_cast<int32_t>(max_diag_len_ - std::min(upper_diag_index_, 0));
     min_num_cols_ = static_cast<int32_t>(max_diag_len_ + std::max(lower_diag_index_, 0));
     if (num_rows_ != -1 && num_rows_ < min_num_rows_) {
-        KERNEL_LOG_ERROR("The number of rows is too small.");
+        KERNEL_LOG_ERROR("num_rows must be -1 or at least %d, got %d.", min_num_rows_, num_rows_);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (num_cols_ != -1 && num_cols_ < min_num_cols_) {
-        KERNEL_LOG_ERROR("The number of columns is too small.");
+        KERNEL_LOG_ERROR("num_cols must be -1 or at least %d, got %d.", min_num_cols_, num_cols_);
         return KERNEL_STATUS_PARAM_INVALID;
     }
 
@@ -99,10 +98,9 @@ KernelStatus MatrixDiagV3CpuKernel::CheckParam(const CpuKernelContext &ctx)
     return KERNEL_STATUS_OK;
 }
 
-uint32_t MatrixDiagV3CpuKernel::Compute(CpuKernelContext &ctx)
+uint32_t MatrixDiagV3CpuKernel::Compute(CpuKernelContext& ctx)
 {
-    KERNEL_HANDLE_ERROR(NormalCheck(ctx, kInputNum, kOutputNum),
-                        "MatrixDiagV3 check input and output number failed.");
+    KERNEL_HANDLE_ERROR(NormalCheck(ctx, kInputNum, kOutputNum), "MatrixDiagV3 check input and output number failed.");
     KERNEL_CHECK_FALSE(CheckParam(ctx) == KERNEL_STATUS_OK, KERNEL_STATUS_PARAM_INVALID, "CheckParam failed.");
     switch (ctx.Input(0)->GetDataType()) {
         MATRIX_DIAG_V3_COMPUTE_CASE(DT_BOOL, bool, ctx)
@@ -120,7 +118,7 @@ uint32_t MatrixDiagV3CpuKernel::Compute(CpuKernelContext &ctx)
         MATRIX_DIAG_V3_COMPUTE_CASE(DT_COMPLEX128, std::complex<std::double_t>, ctx)
         MATRIX_DIAG_V3_COMPUTE_CASE(DT_COMPLEX64, std::complex<std::float_t>, ctx)
         default:
-            KERNEL_LOG_ERROR("MatrixDiagV3 kernel data type [%s] not support.",
+            KERNEL_LOG_ERROR("MatrixDiagV3 kernel data type [%s] is not supported.",
                              DTypeStr(ctx.Input(0)->GetDataType()).c_str());
             return static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
     }
@@ -136,13 +134,13 @@ std::pair<int, int> MatrixDiagV3CpuKernel::ComputeDiagLenAndContentOffset(int di
     return {diag_len, content_offset};
 }
 
-KernelStatus MatrixDiagV3CpuKernel::GetDiagIndex(const CpuKernelContext &ctx)
+KernelStatus MatrixDiagV3CpuKernel::GetDiagIndex(const CpuKernelContext& ctx)
 {
-    auto *k_tensor = ctx.Input(kDiagIndexInputIndex);
-    auto *num_rows_tensor = ctx.Input(kNumRowsInputIndex);
-    auto *num_cols_tensor = ctx.Input(kNumColsInputIndex);
+    auto* k_tensor = ctx.Input(kDiagIndexInputIndex);
+    auto* num_rows_tensor = ctx.Input(kNumRowsInputIndex);
+    auto* num_cols_tensor = ctx.Input(kNumColsInputIndex);
 
-    auto *k_data = reinterpret_cast<int32_t *>(k_tensor->GetData());
+    auto* k_data = reinterpret_cast<int32_t*>(k_tensor->GetData());
     lower_diag_index_ = k_data[0];
     upper_diag_index_ = lower_diag_index_;
     const int64_t k_num = k_tensor->NumElements();
@@ -161,8 +159,8 @@ KernelStatus MatrixDiagV3CpuKernel::GetDiagIndex(const CpuKernelContext &ctx)
                        "num_rows must have only one element, received [%ld] elements.", num_rows_tensor->NumElements());
     KERNEL_CHECK_FALSE(num_cols_tensor->NumElements() == 1, KERNEL_STATUS_PARAM_INVALID,
                        "num_cols must have only one element, received [%ld] elements.", num_cols_tensor->NumElements());
-    num_rows_ = reinterpret_cast<int32_t *>(num_rows_tensor->GetData())[0];
-    num_cols_ = reinterpret_cast<int32_t *>(num_cols_tensor->GetData())[0];
+    num_rows_ = reinterpret_cast<int32_t*>(num_rows_tensor->GetData())[0];
+    num_cols_ = reinterpret_cast<int32_t*>(num_cols_tensor->GetData())[0];
     return KERNEL_STATUS_OK;
 }
 
@@ -177,16 +175,17 @@ KernelStatus MatrixDiagV3CpuKernel::AdjustRowsAndCols()
         num_cols_ = min_num_cols_;
     }
     if (num_rows_ != min_num_rows_ && num_cols_ != min_num_cols_) {
-        KERNEL_LOG_ERROR("The number of rows or columns is not consistent with the specified d_lower, d_upper, and diagonal.");
+        KERNEL_LOG_ERROR("Expected num_rows=%d or num_cols=%d for this diagonal, got rows=%d and cols=%d.",
+                         min_num_rows_, min_num_cols_, num_rows_, num_cols_);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     return KERNEL_STATUS_OK;
 }
 
 template <typename T>
-KernelStatus MatrixDiagV3CpuKernel::DoCompute(const CpuKernelContext &ctx)
+KernelStatus MatrixDiagV3CpuKernel::DoCompute(const CpuKernelContext& ctx)
 {
-    auto *padding_value_data = reinterpret_cast<T *>(ctx.Input(kPaddingValueInputIndex)->GetData());
+    auto* padding_value_data = reinterpret_cast<T*>(ctx.Input(kPaddingValueInputIndex)->GetData());
     const T padding_value = padding_value_data[0];
     const int64_t num_diags = static_cast<int64_t>(upper_diag_index_ - lower_diag_index_) + 1;
     const int64_t diag_elements_in_batch = num_diags * max_diag_len_;
@@ -201,10 +200,10 @@ KernelStatus MatrixDiagV3CpuKernel::DoCompute(const CpuKernelContext &ctx)
 }
 
 template <typename T>
-void MatrixDiagV3CpuKernel::SetResult(const CpuKernelContext &ctx, T padding_value, int64_t diag_batch_base_index)
+void MatrixDiagV3CpuKernel::SetResult(const CpuKernelContext& ctx, T padding_value, int64_t diag_batch_base_index)
 {
-    auto *output_data = reinterpret_cast<T *>(ctx.Output(0)->GetData());
-    auto *diagonal_data = reinterpret_cast<T *>(ctx.Input(0)->GetData());
+    auto* output_data = reinterpret_cast<T*>(ctx.Output(0)->GetData());
+    auto* diagonal_data = reinterpret_cast<T*>(ctx.Input(0)->GetData());
     for (int64_t i = 0; i < num_rows_; ++i) {
         for (int64_t j = 0; j < num_cols_; ++j) {
             const int diag_index = static_cast<int>(j - i);
@@ -214,8 +213,8 @@ void MatrixDiagV3CpuKernel::SetResult(const CpuKernelContext &ctx, T padding_val
             std::tie(diag_len, content_offset) = ComputeDiagLenAndContentOffset(diag_index);
             const int index_in_the_diagonal = (j - std::max<int64_t>(diag_index, 0)) + content_offset;
             if (lower_diag_index_ <= diag_index && diag_index <= upper_diag_index_) {
-                output_data[elem_] =
-                    diagonal_data[diag_batch_base_index + diag_index_in_input * max_diag_len_ + index_in_the_diagonal];
+                output_data[elem_] = diagonal_data[diag_batch_base_index + diag_index_in_input * max_diag_len_ +
+                                                   index_in_the_diagonal];
             } else {
                 output_data[elem_] = padding_value;
             }

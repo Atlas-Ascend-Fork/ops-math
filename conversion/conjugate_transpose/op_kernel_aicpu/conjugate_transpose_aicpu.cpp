@@ -192,7 +192,7 @@ KernelStatus ConjugateTranspose::ConjugateTransposeParamCheck(const CpuKernelCon
         } else {
             KERNEL_CHECK_FALSE((0 <= perm_value && perm_value <= (unsigned int)shape_x.size() - 1),
                                KERNEL_STATUS_PARAM_INVALID, "Expected perm[%zu] in [0, %zu], but got %ld.", i,
-                               shape_x.size(), perm_value)
+                               shape_x.size() - 1, perm_value)
         }
         int64_t temp_value = 0;
         for (size_t j = 0; j < shape_x.size(); ++j) {
@@ -201,7 +201,7 @@ KernelStatus ConjugateTranspose::ConjugateTransposeParamCheck(const CpuKernelCon
             } else {
                 temp_value = j + 1;
                 KERNEL_CHECK_FALSE((temp_value < (unsigned int)shape_x.size()), KERNEL_STATUS_PARAM_INVALID,
-                                   "Expected perm value is unique.")
+                                   "Input axis %zu was not found after checking %ld entries of perm.", i, temp_value)
             }
         }
         shape_y.push_back(shape_x.at(perm_value));

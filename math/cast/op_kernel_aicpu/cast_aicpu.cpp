@@ -633,11 +633,12 @@ uint32_t CastCpuKernel::ValidateDataType()
     }
     SetMap();
     if (calls_.find(x_data_type_) == calls_.end()) {
-        KERNEL_LOG_WARN("Cast kernel input types:[%u] not support", x_data_type_);
+        KERNEL_LOG_WARN("Cast kernel input type [%d] is not supported", x_data_type_);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (calls_[x_data_type_].find(y_data_type_) == calls_[x_data_type_].end()) {
-        KERNEL_LOG_WARN("Cast kernel output types:[%u] not support", y_data_type_);
+        KERNEL_LOG_WARN("Cast does not support conversion from [%s] to [%s].", DTypeStr(x_data_type_).c_str(),
+                        DTypeStr(y_data_type_).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     x_data_size_ = x_data_size_ / static_cast<uint64_t>(x_type_size);

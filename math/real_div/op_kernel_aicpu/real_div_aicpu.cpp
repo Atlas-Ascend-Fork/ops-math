@@ -355,7 +355,7 @@ uint32_t RealDivKernel::RealDivSameTypeCompute(const CpuKernelContext& ctx, Data
         case DT_COMPLEX128:
             return RealDivCompute<std::complex<double>>(ctx, false);
         default:
-            KERNEL_LOG_ERROR("[%s] Data type of input is not support, input data type is [%s].",
+            KERNEL_LOG_ERROR("[%s] Data type of input is not supported, input data type is [%s].",
                              ctx.GetOpType().c_str(), DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }

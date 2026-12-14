@@ -68,7 +68,9 @@ uint32_t ReduceSumCpuKernel::Compute(CpuKernelContext& ctx)
         REDUCESUM_COMPUTE_CASE_COMPLEX(DT_COMPLEX64, std::complex<float>, float, ctx)
         REDUCESUM_COMPUTE_CASE_COMPLEX(DT_COMPLEX128, std::complex<double>, double, ctx)
         default:
-            KERNEL_LOG_ERROR("ReduceSum kernel data type [%s] not supported.", DTypeStr(input_data_type).c_str());
+            KERNEL_LOG_ERROR("Unsupported input dtype [%s]. Expected float16, float32, float64, complex64, complex128 "
+                             "or signed or unsigned 8-, 16-, 32- or 64-bit integers.",
+                             DTypeStr(input_data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     return KERNEL_STATUS_OK;
@@ -87,7 +89,7 @@ uint32_t ReduceSumCpuKernel::ReduceSumCheck(const CpuKernelContext& ctx) const
     KERNEL_CHECK_NULLPTR(y->GetData(), KERNEL_STATUS_PARAM_INVALID, "get output data failed.");
     if (axes != nullptr && axes->GetData() != nullptr) {
         KERNEL_CHECK_FALSE((axes->GetDataType() == DT_INT32 || axes->GetDataType() == DT_INT64),
-                           KERNEL_STATUS_PARAM_INVALID, "Data type of axis is not supported, axis data type is [%u].",
+                           KERNEL_STATUS_PARAM_INVALID, "Expected DT_INT32 or DT_INT64 for axes, got dtype [%d].",
                            axes->GetDataType());
     }
     return KERNEL_STATUS_OK;

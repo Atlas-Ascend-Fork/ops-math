@@ -102,7 +102,7 @@ uint32_t LinSpaceCpuKernel::Compute(CpuKernelContext& ctx)
         case DT_DOUBLE:
             return LinSpaceCompute<double>(ctx, num_value);
         default:
-            KERNEL_LOG_ERROR("LinSpace dtype[%d] is invalid.", data_type);
+            KERNEL_LOG_ERROR("LinSpace expects float32 or float64, got dtype [%d].", data_type);
             return KERNEL_STATUS_PARAM_INVALID;
     }
 }

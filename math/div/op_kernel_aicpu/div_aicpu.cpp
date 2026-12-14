@@ -56,7 +56,8 @@ template <typename T>
 uint32_t CheckDivOverflow(T lhs, T rhs)
 {
     if (IsDivOverflow(lhs, rhs)) {
-        KERNEL_LOG_ERROR("Invalid argument: Integer division overflow.");
+        KERNEL_LOG_ERROR("Division overflow: the minimum signed value %lld cannot be divided by %lld.",
+                         static_cast<long long>(lhs), static_cast<long long>(rhs));
         return aicpu::KERNEL_STATUS_INNER_ERROR;
     }
     return aicpu::KERNEL_STATUS_OK;
@@ -207,24 +208,24 @@ uint32_t ComputeDivRange(int64_t start, int64_t end, T* output, const LhsGetter&
     return aicpu::KERNEL_STATUS_OK;
 }
 
-#define DIV_COMPUTE_CASE_INT(DTYPE, TYPE, CTX)              \
-    case (DTYPE): {                                         \
-        uint32_t result = DivComputeInt<TYPE>(CTX);         \
-        if (result != KERNEL_STATUS_OK) {                   \
-            KERNEL_LOG_ERROR("Div kernel compute failed."); \
-            return result;                                  \
-        }                                                   \
-        break;                                              \
+#define DIV_COMPUTE_CASE_INT(DTYPE, TYPE, CTX)                                 \
+    case (DTYPE): {                                                            \
+        uint32_t result = DivComputeInt<TYPE>(CTX);                            \
+        if (result != KERNEL_STATUS_OK) {                                      \
+            KERNEL_LOG_ERROR("Div kernel compute failed, status=%u.", result); \
+            return result;                                                     \
+        }                                                                      \
+        break;                                                                 \
     }
 
-#define DIV_COMPUTE_CASE(DTYPE, TYPE, CTX)                  \
-    case (DTYPE): {                                         \
-        uint32_t result = DivCompute<TYPE>(CTX);            \
-        if (result != KERNEL_STATUS_OK) {                   \
-            KERNEL_LOG_ERROR("Div kernel compute failed."); \
-            return result;                                  \
-        }                                                   \
-        break;                                              \
+#define DIV_COMPUTE_CASE(DTYPE, TYPE, CTX)                                     \
+    case (DTYPE): {                                                            \
+        uint32_t result = DivCompute<TYPE>(CTX);                               \
+        if (result != KERNEL_STATUS_OK) {                                      \
+            KERNEL_LOG_ERROR("Div kernel compute failed, status=%u.", result); \
+            return result;                                                     \
+        }                                                                      \
+        break;                                                                 \
     }
 } // namespace
 
@@ -265,7 +266,7 @@ uint32_t DivCpuKernel::DivParamCheck(CpuKernelContext& ctx)
     DataType input0_type = input_0->GetDataType();
     DataType input1_type = input_1->GetDataType();
     KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-                       "The data type of input0 [%s] need be same with "
+                       "The data type of input0 [%s] must be the same as "
                        "input1 [%s].",
                        DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str())
     KERNEL_LOG_DEBUG("DivCpuKernel[%s], input0: size[%llu];"

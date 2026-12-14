@@ -22,7 +22,7 @@
 #include "utils/kernel_util.h"
 
 namespace {
-const char *const kMatrixDiagPartV3 = "MatrixDiagPartV3";
+const char* const kMatrixDiagPartV3 = "MatrixDiagPartV3";
 constexpr int64_t kZero = 0;
 constexpr int64_t kDimSize = 2;
 constexpr int64_t kInputDimSize = 2;
@@ -35,7 +35,7 @@ constexpr int64_t kTwoNum = 2;
 
 namespace aicpu {
 std::pair<int64_t, int64_t> MatrixDiagPartV3CpuKernel::ComputeDiagLenAndContentOffset(int64_t diag_index,
-                                                                                       int64_t max_diag_len) const
+                                                                                      int64_t max_diag_len) const
 {
     const bool left_align = (diag_index >= 0 && left_align_superdiagonal_) ||
                             (diag_index <= 0 && left_align_subdiagonal_);
@@ -45,7 +45,7 @@ std::pair<int64_t, int64_t> MatrixDiagPartV3CpuKernel::ComputeDiagLenAndContentO
 }
 
 template <typename T>
-void MatrixDiagPartV3CpuKernel::PadOutput(T *output_data, int64_t output_base_index, int64_t content_offset,
+void MatrixDiagPartV3CpuKernel::PadOutput(T* output_data, int64_t output_base_index, int64_t content_offset,
                                           int64_t diag_len, int64_t max_diag_len, T padding_value) const
 {
     const bool left_align = (content_offset == 0);
@@ -57,7 +57,7 @@ void MatrixDiagPartV3CpuKernel::PadOutput(T *output_data, int64_t output_base_in
 }
 
 template <typename T>
-void MatrixDiagPartV3CpuKernel::ExtractDiagonal(T *output_data, int64_t output_base_index, const T *input_data,
+void MatrixDiagPartV3CpuKernel::ExtractDiagonal(T* output_data, int64_t output_base_index, const T* input_data,
                                                 int64_t batch, int64_t diag_index, int64_t max_diag_len,
                                                 T padding_value) const
 {
@@ -68,22 +68,22 @@ void MatrixDiagPartV3CpuKernel::ExtractDiagonal(T *output_data, int64_t output_b
     std::tie(diag_len, content_offset) = ComputeDiagLenAndContentOffset(diag_index, max_diag_len);
     const size_t batch_base_index = static_cast<size_t>(batch) * static_cast<size_t>(num_rows_ * num_cols_);
     for (int64_t n = 0; n < diag_len; ++n) {
-        output_data[output_base_index + content_offset + n] =
-            input_data[batch_base_index + static_cast<size_t>((n + y_offset) * num_cols_ + n + x_offset)];
+        output_data[output_base_index + content_offset +
+                    n] = input_data[batch_base_index + static_cast<size_t>((n + y_offset) * num_cols_ + n + x_offset)];
     }
     PadOutput(output_data, output_base_index, content_offset, diag_len, max_diag_len, padding_value);
 }
 
-KernelStatus MatrixDiagPartV3CpuKernel::CheckParam(const CpuKernelContext &ctx)
+KernelStatus MatrixDiagPartV3CpuKernel::CheckParam(const CpuKernelContext& ctx)
 {
-    Tensor *input_tensor = ctx.Input(0);
-    Tensor *k = ctx.Input(kDiagIndexInputIndex);
-    Tensor *padding_value = ctx.Input(kPaddingValueInputIndex);
+    Tensor* input_tensor = ctx.Input(0);
+    Tensor* k = ctx.Input(kDiagIndexInputIndex);
+    Tensor* padding_value = ctx.Input(kPaddingValueInputIndex);
 
     KERNEL_CHECK_NULLPTR(ctx.Output(0)->GetData(), KERNEL_STATUS_PARAM_INVALID, "[%s] get output data failed.",
                          kMatrixDiagPartV3);
-    KERNEL_CHECK_NULLPTR(padding_value->GetData(), KERNEL_STATUS_PARAM_INVALID,
-                         "[%s] get padding_value data failed.", kMatrixDiagPartV3);
+    KERNEL_CHECK_NULLPTR(padding_value->GetData(), KERNEL_STATUS_PARAM_INVALID, "[%s] get padding_value data failed.",
+                         kMatrixDiagPartV3);
     KERNEL_CHECK_NULLPTR(k, KERNEL_STATUS_PARAM_INVALID, "[%s] get k data failed.", kMatrixDiagPartV3);
 
     auto k_shape = k->GetTensorShape();
@@ -92,31 +92,31 @@ KernelStatus MatrixDiagPartV3CpuKernel::CheckParam(const CpuKernelContext &ctx)
                        kMatrixDiagPartV3, k_dims.size());
 
     std::string align = "RIGHT_LEFT";
-    AttrValue *attr_align = ctx.GetAttr("align");
+    AttrValue* attr_align = ctx.GetAttr("align");
     if (attr_align != nullptr) {
         align = attr_align->GetString();
     }
     left_align_superdiagonal_ = (align == "LEFT_LEFT" || align == "LEFT_RIGHT");
     left_align_subdiagonal_ = (align == "LEFT_LEFT" || align == "RIGHT_LEFT");
-    KERNEL_CHECK_FALSE((align == "RIGHT_LEFT" || align == "LEFT_LEFT" || align == "RIGHT_RIGHT" ||
-                        align == "LEFT_RIGHT"),
-                       KERNEL_STATUS_PARAM_INVALID,
-                       "align must be one of RIGHT_LEFT,LEFT_LEFT,RIGHT_RIGHT,LEFT_RIGHT.");
+    KERNEL_CHECK_FALSE(
+        (align == "RIGHT_LEFT" || align == "LEFT_LEFT" || align == "RIGHT_RIGHT" || align == "LEFT_RIGHT"),
+        KERNEL_STATUS_PARAM_INVALID, "Invalid align [%s]. Expected RIGHT_LEFT, LEFT_LEFT, RIGHT_RIGHT or LEFT_RIGHT.",
+        align.c_str());
 
     auto input_shape = input_tensor->GetTensorShape();
     std::vector<int64_t> input_dims = input_shape->GetDimSizes();
-    KERNEL_CHECK_FALSE(input_dims.size() >= kInputDimSize, KERNEL_STATUS_PARAM_INVALID,
-                       "input dims must >=2 while %zu", input_dims.size());
+    KERNEL_CHECK_FALSE(input_dims.size() >= kInputDimSize, KERNEL_STATUS_PARAM_INVALID, "input dims must >=2 while %zu",
+                       input_dims.size());
     return KERNEL_STATUS_OK;
 }
 
 template <typename T>
-uint32_t MatrixDiagPartV3CpuKernel::MultiProcessFunc(const CpuKernelContext &ctx, int64_t upper_diag_index,
+uint32_t MatrixDiagPartV3CpuKernel::MultiProcessFunc(const CpuKernelContext& ctx, int64_t upper_diag_index,
                                                      int64_t max_diag_len)
 {
-    auto input_data = reinterpret_cast<T *>(ctx.Input(0)->GetData());
-    auto output_data = reinterpret_cast<T *>(ctx.Output(0)->GetData());
-    auto padding_value = reinterpret_cast<T *>(ctx.Input(kPaddingValueInputIndex)->GetData());
+    auto input_data = reinterpret_cast<T*>(ctx.Input(0)->GetData());
+    auto output_data = reinterpret_cast<T*>(ctx.Output(0)->GetData());
+    auto padding_value = reinterpret_cast<T*>(ctx.Input(kPaddingValueInputIndex)->GetData());
     const int64_t output_elements_in_batch = num_diags_ * max_diag_len;
     uint32_t min_core_num = 1;
     int64_t max_core_num = static_cast<int64_t>(std::max(min_core_num, aicpu::CpuKernelUtils::GetCPUNum(ctx)));
@@ -144,12 +144,12 @@ uint32_t MatrixDiagPartV3CpuKernel::MultiProcessFunc(const CpuKernelContext &ctx
 }
 
 template <typename T>
-uint32_t MatrixDiagPartV3CpuKernel::SingleProcessFunc(const CpuKernelContext &ctx, int64_t upper_diag_index,
+uint32_t MatrixDiagPartV3CpuKernel::SingleProcessFunc(const CpuKernelContext& ctx, int64_t upper_diag_index,
                                                       int64_t max_diag_len)
 {
-    auto input_data = reinterpret_cast<T *>(ctx.Input(0)->GetData());
-    auto output_data = reinterpret_cast<T *>(ctx.Output(0)->GetData());
-    auto padding_value = reinterpret_cast<T *>(ctx.Input(kPaddingValueInputIndex)->GetData());
+    auto input_data = reinterpret_cast<T*>(ctx.Input(0)->GetData());
+    auto output_data = reinterpret_cast<T*>(ctx.Output(0)->GetData());
+    auto padding_value = reinterpret_cast<T*>(ctx.Input(kPaddingValueInputIndex)->GetData());
     int64_t output_base_index = 0;
     for (int64_t batch = 0; batch < num_array_; ++batch) {
         for (int64_t m = 0; m < num_diags_; ++m) {
@@ -163,11 +163,11 @@ uint32_t MatrixDiagPartV3CpuKernel::SingleProcessFunc(const CpuKernelContext &ct
 }
 
 template <typename T>
-uint32_t MatrixDiagPartV3CpuKernel::DoCompute(const CpuKernelContext &ctx)
+uint32_t MatrixDiagPartV3CpuKernel::DoCompute(const CpuKernelContext& ctx)
 {
-    Tensor *input = ctx.Input(0);
-    Tensor *k = ctx.Input(kDiagIndexInputIndex);
-    auto k_data = reinterpret_cast<int32_t *>(k->GetData());
+    Tensor* input = ctx.Input(0);
+    Tensor* k = ctx.Input(kDiagIndexInputIndex);
+    auto k_data = reinterpret_cast<int32_t*>(k->GetData());
 
     int64_t lower_diag_index = k_data[0];
     int64_t upper_diag_index = k_data[0];
@@ -175,20 +175,20 @@ uint32_t MatrixDiagPartV3CpuKernel::DoCompute(const CpuKernelContext &ctx)
         upper_diag_index = k_data[1];
     }
     KERNEL_CHECK_FALSE(lower_diag_index <= upper_diag_index, static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID),
-                       "k[0] must not be larger than k[1].");
+                       "k[0] (%ld) must be at most k[1] (%ld).", lower_diag_index, upper_diag_index);
 
     auto input_shape = input->GetTensorShape();
     const int64_t rank = input_shape->GetDims();
     if (rank < kTwoNum) {
-        KERNEL_LOG_ERROR("input dims must >=2");
+        KERNEL_LOG_ERROR("Input rank must be at least 2, got %ld.", rank);
         return static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
     }
     num_rows_ = input_shape->GetDimSize(static_cast<int32_t>(rank - kTwoNum));
     num_cols_ = input_shape->GetDimSize(static_cast<int32_t>(rank - 1));
     num_array_ = input_shape->NumElements() / (num_rows_ * num_cols_);
     num_diags_ = (upper_diag_index - lower_diag_index) + 1;
-    const int64_t max_diag_len =
-        std::min(num_rows_ + std::min(upper_diag_index, kZero), num_cols_ - std::max(lower_diag_index, kZero));
+    const int64_t max_diag_len = std::min(num_rows_ + std::min(upper_diag_index, kZero),
+                                          num_cols_ - std::max(lower_diag_index, kZero));
     const int64_t output_elements_in_batch = num_diags_ * max_diag_len;
     const int64_t data_num = num_array_ * output_elements_in_batch;
     const int64_t kParallelArrayNumSameShape = 2048;
@@ -198,7 +198,7 @@ uint32_t MatrixDiagPartV3CpuKernel::DoCompute(const CpuKernelContext &ctx)
     return SingleProcessFunc<T>(ctx, upper_diag_index, max_diag_len);
 }
 
-uint32_t MatrixDiagPartV3CpuKernel::Compute(CpuKernelContext &ctx)
+uint32_t MatrixDiagPartV3CpuKernel::Compute(CpuKernelContext& ctx)
 {
     KERNEL_HANDLE_ERROR(NormalCheck(ctx, kInputNum, kOutputNum),
                         "MatrixDiagPartV3 check input and output number failed.");

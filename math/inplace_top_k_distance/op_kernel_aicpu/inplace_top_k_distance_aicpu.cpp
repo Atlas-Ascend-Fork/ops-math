@@ -50,7 +50,7 @@ uint32_t InplaceTopKDistanceCpuKernel::Compute(CpuKernelContext& ctx)
             res = DoCompute<float>(inputs);
             break;
         default:
-            KERNEL_LOG_ERROR("[%s] input topk_pq_distance only support type[DT_FLOAT16, DT_FLOAT], but got type[%s].",
+            KERNEL_LOG_ERROR("[%s] input topk_pq_distance only supports type[DT_FLOAT16, DT_FLOAT], but got type[%s].",
                              kInplaceTopKDistance, DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
@@ -114,7 +114,7 @@ uint32_t InplaceTopKDistanceCpuKernel::CheckInputDataType(const Inputs& inputs) 
     for (size_t i = 0; i < sizeof(int32_inputs) / sizeof(int32_inputs[0]); i++) {
         DataType index_type = int32_inputs[i]->GetDataType();
         KERNEL_CHECK_FALSE((index_type == DT_INT32), KERNEL_STATUS_PARAM_INVALID,
-                           "Input [%s] only support type[DT_INT32], but got type[%s].", int32_input_names[i],
+                           "Input [%s] only supports type[DT_INT32], but got type[%s].", int32_input_names[i],
                            DTypeStr(index_type).c_str())
     }
     return KERNEL_STATUS_OK;

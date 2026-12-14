@@ -167,7 +167,7 @@ uint32_t NotEqualCpuKernel::Compute(CpuKernelContext& ctx)
         case DT_BOOL:
             return NotEqualComputeCase<bool>(ctx);
         default:
-            KERNEL_LOG_WARN("NotEqual kernel data type [%u] not support.", x1_type);
+            KERNEL_LOG_WARN("NotEqual kernel data type [%d] is not supported.", x1_type);
             return KERNEL_STATUS_PARAM_INVALID;
     }
 

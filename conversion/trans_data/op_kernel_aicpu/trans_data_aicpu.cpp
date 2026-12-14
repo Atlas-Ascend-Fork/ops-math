@@ -421,7 +421,7 @@ uint32_t TransDataCpuKernel::HandleHwcnToFzC04(const Tensor* input_tensor, const
     auto output_addr = aicpu::PtrToPtr<void, uint8_t>(output_tensor->GetData());
     const int64_t c0_cube = formats::GetC0ValueForTransShape(
         args.src_data_type, static_cast<int32_t>(output_tensor->GetTensorShape()->GetFormat()));
-    KERNEL_CHECK_FALSE((c0_cube > 0), KERNEL_STATUS_PARAM_INVALID, "c0_cube must greater than 0, now is [%ld].",
+    KERNEL_CHECK_FALSE((c0_cube > 0), KERNEL_STATUS_PARAM_INVALID, "c0_cube must be greater than 0, now is [%ld].",
                        c0_cube);
     const uint32_t ret = FormatTransferHwcnToFZC04(args, output_addr, data_byte_size, c0_cube);
     if (ret != KERNEL_STATUS_OK) {
@@ -469,7 +469,9 @@ uint32_t TransDataCpuKernel::Compute(CpuKernelContext& ctx)
     const int32_t primary_out_put_format = GetPrimaryFormat(static_cast<int32_t>(output_format));
     if ((primary_out_put_format != static_cast<int32_t>(FORMAT_FRACTAL_Z)) &&
         (primary_out_put_format != static_cast<int32_t>(FORMAT_FRACTAL_Z_3D))) {
-        KERNEL_LOG_EVENT("%s unsupport output_format [%d]", kTransData, primary_out_put_format);
+        KERNEL_LOG_EVENT(
+            "%s output format [%d] is unsupported for this conversion. Expected FRACTAL_Z or FRACTAL_Z_3D.", kTransData,
+            primary_out_put_format);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     auto input_shape = input_tensor->GetTensorShape();
@@ -632,7 +634,7 @@ uint32_t TransDataCpuKernel::GetPaddingOneShape(const TransArgs& args, std::vect
     auto c = args.src_shape.at(formats::kHwcnC);
     auto n = args.src_shape.at(formats::kHwcnN);
     if (c > kMaxDimsNumC) {
-        KERNEL_LOG_ERROR("Invalid dim c num[%lu].It should be in (0, %ld]", c, kMaxDimsNumC);
+        KERNEL_LOG_ERROR("Channel dimension %ld exceeds the maximum of %ld.", c, kMaxDimsNumC);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     dst_shape.resize(formats::kHwcnDimsNum);

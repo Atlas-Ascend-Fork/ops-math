@@ -83,8 +83,8 @@ uint32_t SqrtGradCpuKernel::SqrtGradParamCheck(CpuKernelContext& ctx)
     DataType input0_type = input_0->GetDataType();
     DataType input1_type = input_1->GetDataType();
     KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-                       "The data type of input0 [%s] need to be the same as input1 [%s].",
-                       DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str())
+                       "The data type of input0 [%s] must be the same as input1 [%s].", DTypeStr(input0_type).c_str(),
+                       DTypeStr(input1_type).c_str())
     KERNEL_LOG_DEBUG("SqrtGradCpuKernel[%s], input0: size[%lu];"
                      "input1: size[%lu], output: size[%lu].",
                      ctx.GetOpType().c_str(), input_0->GetDataSize(), input_1->GetDataSize(), output->GetDataSize());
@@ -204,8 +204,8 @@ uint32_t SqrtGradCpuKernel::SqrtGradCompute(CpuKernelContext& ctx)
     auto input1_shape = input1_tensor->GetTensorShape()->GetDimSizes();
     int64_t input1_elements_nums = input1_tensor->NumElements();
     if (input0_elements_nums != input1_elements_nums) {
-        KERNEL_LOG_WARN("Invalid element numbers, got[%d] and [%d]", static_cast<int32_t>(input0_elements_nums),
-                        static_cast<int32_t>(input1_elements_nums));
+        KERNEL_LOG_ERROR("Input element counts must match, got %ld and %ld.", input0_elements_nums,
+                         input1_elements_nums);
         return KERNEL_STATUS_PARAM_INVALID;
     } else {
         return NoBcastCompute<T>(ctx);
@@ -223,8 +223,8 @@ uint32_t SqrtGradCpuKernel::SqrtGradComputeComplex(CpuKernelContext& ctx)
     auto input1_shape = input1_tensor->GetTensorShape()->GetDimSizes();
     int64_t input1_elements_nums = input1_tensor->NumElements();
     if (input0_elements_nums != input1_elements_nums) {
-        KERNEL_LOG_WARN("Invalid element numbers, got[%d] and [%d]", static_cast<int32_t>(input0_elements_nums),
-                        static_cast<int32_t>(input1_elements_nums));
+        KERNEL_LOG_ERROR("Input element counts must match, got %ld and %ld.", input0_elements_nums,
+                         input1_elements_nums);
         return KERNEL_STATUS_PARAM_INVALID;
     } else {
         return NoBcastComputeComplex<T>(ctx);

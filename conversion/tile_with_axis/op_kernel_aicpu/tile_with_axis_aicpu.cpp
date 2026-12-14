@@ -46,7 +46,8 @@ uint32_t TileWithAxisCpuKernel::TileComputeByAxis(const CpuKernelContext& ctx) c
         T* input0 = static_cast<T*>(input->GetData());
         T* output0 = static_cast<T*>(output->GetData());
         KERNEL_CHECK_FALSE((memcpy_s(output0, output->GetDataSize(), input0, output->GetDataSize()) == EOK),
-                           KERNEL_STATUS_INNER_ERROR, "TileWithAxis memcpy failed, dst len is %ld, src size is %ld.",
+                           KERNEL_STATUS_INNER_ERROR,
+                           "TileWithAxis memcpy failed, destination capacity %lu bytes, copy length %lu bytes.",
                            output->GetDataSize(), output->GetDataSize());
 
         return KERNEL_STATUS_OK;
@@ -104,7 +105,8 @@ uint32_t TileWithAxisCpuKernel::TileComputeInDims(const CpuKernelContext& ctx) c
         case kRank8:
             return TileComputeByAxis<T, OPTION, kRank8>(ctx);
         default:
-            KERNEL_LOG_ERROR("[%s] Rank of output should be less than 8 but got [%d].", ctx.GetOpType().c_str(), dims);
+            KERNEL_LOG_ERROR("[%s] Unsupported output rank [%d]. Expected a rank from 1 through 8.",
+                             ctx.GetOpType().c_str(), dims);
             return KERNEL_STATUS_PARAM_INVALID;
     }
 }
@@ -160,7 +162,8 @@ uint32_t TileWithAxisCpuKernel::TileParaCheck(const CpuKernelContext& ctx) const
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (shape_output[axis] != shape_input[axis] * tiles) {
-        KERNEL_LOG_ERROR("TileWithAxis output_shape[%ld] is invalid.", axis);
+        KERNEL_LOG_ERROR("Output dimension %ld must equal input dimension %ld times tiles %ld at axis %ld.",
+                         shape_output[axis], shape_input[axis], tiles, axis);
         return KERNEL_STATUS_PARAM_INVALID;
     }
 

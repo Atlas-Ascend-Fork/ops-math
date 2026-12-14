@@ -51,7 +51,7 @@ uint32_t SquaredDifferenceCpuKernel::Compute(CpuKernelContext& ctx)
         SQUAREDDIFFERENCE_COMPUTE_CASE(DT_COMPLEX64, std::complex<float>, ctx)
         SQUAREDDIFFERENCE_COMPUTE_CASE(DT_COMPLEX128, std::complex<double>, ctx)
         default:
-            KERNEL_LOG_ERROR("SquaredDifference kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+            KERNEL_LOG_ERROR("SquaredDifference kernel data type [%s] is not supported.", DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     return KERNEL_STATUS_OK;
@@ -87,7 +87,7 @@ uint32_t SquaredDifferenceCpuKernel::SquaredDifferenceCheck(const CpuKernelConte
     DataType input0_type = input_0->GetDataType();
     DataType input1_type = input_1->GetDataType();
     KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-                       "The data type of input0 [%s] need be same with "
+                       "The data type of input0 [%s] must be the same as "
                        "input1 [%s].",
                        DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str())
     KERNEL_LOG_DEBUG("SquaredDifferenceCpuKernel[%s], input0: size[%lu];"

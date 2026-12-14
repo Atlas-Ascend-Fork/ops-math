@@ -175,7 +175,7 @@ uint32_t TransFormatToWINO(const Format& format_4d, const std::vector<int64_t>& 
         return KERNEL_STATUS_OK;
     }
     if (!BiggerMemSet(args.output, static_cast<size_t>(b.dst_size), 0, static_cast<size_t>(b.dst_size))) {
-        KERNEL_LOG_ERROR("BiggerMemSet failed, size [%ld].", b.dst_size);
+        KERNEL_LOG_ERROR("BiggerMemSet failed, size [%ld] bytes.", b.dst_size);
         return KERNEL_STATUS_PARAM_INVALID;
     }
 

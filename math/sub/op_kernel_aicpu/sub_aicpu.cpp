@@ -88,7 +88,7 @@ uint32_t SubCpuKernel::DoCompute(const CpuKernelContext& ctx)
         case kRank8:
             return BroadcastCompute<T, kRank8>(input0, input1, output, bcast);
         default:
-            KERNEL_LOG_ERROR("sub kernel rank exceed %d.", rank);
+            KERNEL_LOG_ERROR("Sub supports a coalesced broadcast rank from 1 to 8, got %d.", rank);
             return KERNEL_STATUS_PARAM_INVALID;
     }
 }
