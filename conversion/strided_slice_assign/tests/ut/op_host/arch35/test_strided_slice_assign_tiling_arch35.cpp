@@ -60,7 +60,7 @@ TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_float16_0)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "2 4 4 1 0 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 4 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
+    string expectTilingData = "2 4 4 4 16 4 0 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 4 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -93,7 +93,83 @@ TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_float32_1)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "3 4 4 1 0 0 0 0 0 0 0 0 1 2 1 0 0 0 0 0 2 2 4 0 0 0 0 0 12 4 1 0 0 0 0 0 ";
+    string expectTilingData = "3 4 4 4 16 4 0 0 0 0 0 0 0 0 1 2 1 0 0 0 0 0 2 2 4 0 0 0 0 0 12 4 1 0 0 0 0 0 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+// 行极短且行数超过 SSA_ROW_PER_CHUNK_MAX_ROWS：保留多行块（一块 32 行 = 64 元素），核数取块数与物理核数的较小值；var
+// 的最后一维只覆盖一部分（4 列取前 2 列），避免整维覆盖合并把各行并成一段
+TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_many_short_rows_multi_row_chunk)
+{
+    struct StridedSliceAssignCompileInfo {
+    } compileInfo;
+    vector<int64_t> beginValue = {0, 0};
+    vector<int64_t> endValue = {70000, 2}; // var 为 70000 × 4，只覆盖前 2 列
+    vector<int64_t> stridesValue = {1, 1};
+    gert::TilingContextPara tilingContextPara(
+        "StridedSliceAssign",
+        {
+            {{{70000, 4}, {70000, 4}}, ge::DT_INT16, ge::FORMAT_ND},              // var
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, beginValue.data()},   // begin (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, endValue.data()},     // end (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, stridesValue.data()}, // strides (const)
+            {{{70000, 2}, {70000, 2}}, ge::DT_INT16, ge::FORMAT_ND},              // input_value
+        },
+        {
+            {{{70000, 2}, {70000, 2}}, ge::DT_INT16, ge::FORMAT_ND}, // output var
+        },
+        {
+            gert::TilingContextPara::OpAttr("begin_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("end_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("ellipsis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("new_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("shrink_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 0;
+    // 70000 行 × 2 元素（int16，行宽 4B < 48B；var 每行 4 个元素，只覆盖前 2 个），行数 > 65536：
+    // 块大小下限取一个 lane 组 32 行 = 64 元素，按元素总量均分得到的 18 小于该下限，故块大小为 64；
+    // 块数 ceil(140000 / 64) = 2188，核数 64
+    string expectTilingData = "2 70000 2 64 140000 64 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 70000 2 0 0 0 0 0 0 4 1 0 0 0 0 "
+                              "0 0 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+// 长行：行长 4096 元素（不小于 SSA_ROW_PER_CHUNK_ELEMS），块大小按总量均分后取下限 256 元素并按 256 对齐
+TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_long_row_chunk)
+{
+    struct StridedSliceAssignCompileInfo {
+    } compileInfo;
+    vector<int64_t> beginValue = {0, 0};
+    vector<int64_t> endValue = {4, 4096}; // var 为 4 × 4100，只覆盖前 4096 列
+    vector<int64_t> stridesValue = {1, 1};
+    gert::TilingContextPara tilingContextPara(
+        "StridedSliceAssign",
+        {
+            {{{4, 4100}, {4, 4100}}, ge::DT_FLOAT16, ge::FORMAT_ND},              // var
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, beginValue.data()},   // begin (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, endValue.data()},     // end (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, stridesValue.data()}, // strides (const)
+            {{{4, 4096}, {4, 4096}}, ge::DT_FLOAT16, ge::FORMAT_ND},              // input_value
+        },
+        {
+            {{{4, 4096}, {4, 4096}}, ge::DT_FLOAT16, ge::FORMAT_ND}, // output var
+        },
+        {
+            gert::TilingContextPara::OpAttr("begin_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("end_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("ellipsis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("new_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("shrink_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 0;
+    // 4 行 × 4096 元素（var 每行 4100 个元素，只覆盖前 4096 个），总量 16384：按元素总量均分得到的 2 小于下限 256
+    // （总量 / warp 总数 = 8，仍取下限 256），故块大小为 256；块数 ceil(16384 / 256) = 64，核数 64
+    string expectTilingData = "2 4 4096 64 16384 256 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 4096 0 0 0 0 0 0 4100 1 0 0 0 0 "
+                              "0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -127,7 +203,7 @@ TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_scalar_shrink_1d_5)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "1 1 1 1 2 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 ";
+    string expectTilingData = "1 1 1 1 1 1 2 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -161,7 +237,7 @@ TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_scalar_shrink_2d_6)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "2 1 1 1 1 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0 5 1 0 0 0 0 0 0 ";
+    string expectTilingData = "2 1 1 1 1 1 1 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0 5 1 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -226,7 +302,75 @@ TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_shrink_ignores_begi
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "1 1 1 1 5 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 ";
+    string expectTilingData = "1 1 1 1 1 1 5 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+// 两维均被整维覆盖：各行在 var 上首尾相接，外层维并入连续段（sliceLen[0] 置 1，段长 lastDimLen 为 4×8）
+TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_full_cover_merge_9)
+{
+    struct StridedSliceAssignCompileInfo {
+    } compileInfo;
+    vector<int64_t> beginValue = {0, 0};
+    vector<int64_t> endValue = {4, 8};
+    vector<int64_t> stridesValue = {1, 1};
+    gert::TilingContextPara tilingContextPara(
+        "StridedSliceAssign",
+        {
+            {{{4, 8}, {4, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND},                    // var
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, beginValue.data()},   // begin (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, endValue.data()},     // end (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, stridesValue.data()}, // strides (const)
+            {{{4, 8}, {4, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND},                    // input_value
+        },
+        {
+            {{{4, 8}, {4, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND}, // output var
+        },
+        {
+            gert::TilingContextPara::OpAttr("begin_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("end_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("ellipsis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("new_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("shrink_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 0;
+    string expectTilingData = "2 1 32 1 32 32 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 1 8 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+// 外层维 stride 为 2（未整维覆盖）：不得并入连续段，仍为 2 行 × 8
+TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_strided_outer_no_merge_10)
+{
+    struct StridedSliceAssignCompileInfo {
+    } compileInfo;
+    vector<int64_t> beginValue = {0, 0};
+    vector<int64_t> endValue = {4, 8};
+    vector<int64_t> stridesValue = {2, 1};
+    gert::TilingContextPara tilingContextPara(
+        "StridedSliceAssign",
+        {
+            {{{4, 8}, {4, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND},                    // var
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, beginValue.data()},   // begin (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, endValue.data()},     // end (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, stridesValue.data()}, // strides (const)
+            {{{2, 8}, {2, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND},                    // input_value
+        },
+        {
+            {{{4, 8}, {4, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND}, // output var
+        },
+        {
+            gert::TilingContextPara::OpAttr("begin_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("end_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("ellipsis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("new_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("shrink_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 0;
+    string expectTilingData = "2 2 8 2 16 8 0 0 0 0 0 0 0 0 2 1 0 0 0 0 0 0 2 8 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -259,7 +403,7 @@ TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_bfloat16_2)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "1 1 8 1 4 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 8 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 ";
+    string expectTilingData = "1 1 8 1 8 8 4 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 8 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -292,7 +436,7 @@ TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_int32_3)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "2 4 4 1 0 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 4 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
+    string expectTilingData = "2 4 4 4 16 4 0 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 4 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -325,7 +469,7 @@ TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_int16_4)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "2 4 4 1 0 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 4 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
+    string expectTilingData = "2 4 4 4 16 4 0 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 4 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -360,7 +504,7 @@ TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_ellipsis_new_axis_s
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "2 4 4 1 0 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 4 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
+    string expectTilingData = "2 4 4 4 16 4 0 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 4 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -395,7 +539,77 @@ TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_ellipsis_shrink_sam
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "2 4 4 1 0 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 4 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
+    string expectTilingData = "2 4 4 4 16 4 0 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 4 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+// 空切片（最内维切片长度为 0，input_value 对应维为 0）：合法的 no-op，块大小取 1、块数为 0，核数为 1；
+// kernel 侧按 totalRows == 0 || lastDimLen == 0 直接返回
+TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_empty_innermost_slice)
+{
+    struct StridedSliceAssignCompileInfo {
+    } compileInfo;
+    vector<int64_t> beginValue = {0, 2};
+    vector<int64_t> endValue = {4, 2};
+    vector<int64_t> stridesValue = {1, 1};
+    gert::TilingContextPara tilingContextPara(
+        "StridedSliceAssign",
+        {
+            {{{4, 8}, {4, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND},                    // var
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, beginValue.data()},   // begin (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, endValue.data()},     // end (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, stridesValue.data()}, // strides (const)
+            {{{4, 0}, {4, 0}}, ge::DT_FLOAT16, ge::FORMAT_ND},                    // input_value（最内维为 0）
+        },
+        {
+            {{{4, 8}, {4, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND}, // output var
+        },
+        {
+            gert::TilingContextPara::OpAttr("begin_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("end_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("ellipsis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("new_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("shrink_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 0;
+    string expectTilingData = "2 4 0 1 0 1 0 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 4 0 0 0 0 0 0 0 8 1 0 0 0 0 0 0 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+// 多块：短行 72 行 × 11 元素（float，行宽 44B < 48B），行数不超过 SSA_ROW_PER_CHUNK_MAX_ROWS，
+// 一块一行：块大小 11 元素，块数 72，核数取块数与物理核数的较小值（UT 平台为 64）
+TEST_F(StridedSliceAssignTiling, strided_slice_assign_tiling_multi_chunk_core_num)
+{
+    struct StridedSliceAssignCompileInfo {
+    } compileInfo;
+    vector<int64_t> beginValue = {8, 0};
+    vector<int64_t> endValue = {80, 11};
+    vector<int64_t> stridesValue = {1, 1};
+    gert::TilingContextPara tilingContextPara(
+        "StridedSliceAssign",
+        {
+            {{{80, 11}, {80, 11}}, ge::DT_FLOAT, ge::FORMAT_ND},                  // var
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, beginValue.data()},   // begin (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, endValue.data()},     // end (const)
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, stridesValue.data()}, // strides (const)
+            {{{72, 11}, {72, 11}}, ge::DT_FLOAT, ge::FORMAT_ND},                  // input_value
+        },
+        {
+            {{{80, 11}, {80, 11}}, ge::DT_FLOAT, ge::FORMAT_ND}, // output var
+        },
+        {
+            gert::TilingContextPara::OpAttr("begin_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("end_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("ellipsis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("new_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("shrink_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 0;
+    string expectTilingData = "2 72 11 64 792 11 8 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 72 11 0 0 0 0 0 0 11 1 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

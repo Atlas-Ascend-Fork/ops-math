@@ -14,18 +14,27 @@
  * \file strided_slice_assign_simt.h
  * \brief SIMT kernel for strided_slice_assign operator
  *
- * Row-level grid-stride copy: each thread processes rows of the slice
- * (processing shape minus the innermost dim), computes the target row offset
- * on var via coordinate decomposition, then copies lastDimLen contiguous
- * elements. Deterministic: every slice position is written exactly once by a
- * unique thread; no atomic, no reduction, no cross-thread data exchange.
+ * Warp-chunk copy over the flattened input_value index space. The slice on var is a
+ * sequence of rows (segments): row r covers lastDimLen contiguous elements starting at
+ * RowOffset(r) on var and at r * lastDimLen on input_value. input_value is copied as a
+ * whole, so the copy is partitioned into chunks of the input_value index space; each warp
+ * walks the chunks assigned to it by grid-stride and splits a chunk at row boundaries.
+ * Long rows are copied with 16-byte vector accesses (the destination is framed on
+ * 16-byte boundaries and a byte-misaligned source is re-assembled from two aligned source
+ * frames); scalar and vector accesses share the default access path, so no cache line
+ * receives both cached and bypassing writes. Rows shorter than SHORT_ROW_BYTES are copied
+ * with one lane per row. Rows shorter than SSA_ROW_PER_CHUNK_ELEMS elements are normally copied
+ * one row per chunk by a dedicated entry (OpStridedSliceAssignRowChunk below), in which lane
+ * sub-groups of a warp copy one row each so that every memory instruction touches only the few
+ * cache lines its rows occupy. All threads of all launched cores take part regardless of the row
+ * count or the row length. Deterministic: every slice position is written exactly once by
+ * a unique thread; no atomic, no reduction, no cross-thread data exchange.
  *
- * Performance notes (op_perf_skill Stage 1):
- *   R002: row coordinate decomposition uses Simt::UintDiv fast division;
- *         magic/shift are precomputed in Process (__aicore__ scope) and
- *         passed via UB (reserved optimization space).
- *   R003: index width is templated (IDX_T = uint32_t / uint64_t); Process
- *         selects the 32-bit instance when all touched offsets fit in int32.
+ * Performance notes:
+ *   R002: chunk-to-row and row coordinate decomposition use Simt::UintDiv fast division;
+ *         magic/shift are precomputed in Process (__aicore__ scope) and passed via UB.
+ *   R003: index width is templated (IDX_T = uint32_t / uint64_t); Process selects the
+ *         32-bit instance when all touched offsets fit in int32.
  */
 
 #ifndef STRIDED_SLICE_ASSIGN_SIMT_H_
@@ -35,6 +44,7 @@
 #include "kernel_tiling/kernel_tiling.h"
 #include "simt_api/common_functions.h"
 #include "simt_api/asc_simt.h"
+#include "simt_api/device_warp_functions.h"
 #include "strided_slice_assign_tiling_data.h"
 #include "strided_slice_assign_tiling_key.h"
 
@@ -42,49 +52,388 @@ namespace NsStridedSliceAssign {
 using namespace AscendC;
 
 constexpr uint32_t THREAD_NUM = 1024; // VF 线程数，编译期常量，禁止从 tiling 获取
+constexpr uint32_t WARP_SIZE = 32;    // warp 线程数
+constexpr uint32_t FRAME_BYTES = 16;  // 单线程单次向量访存的字节数（uint4）
+// 行长短于 SSA_SHORT_ROW_BYTES（3 个 16B 帧）时整帧访问无法铺满一个 warp，改为“一个 lane 负责一行”
+constexpr uint32_t SHORT_ROW_BYTES = SSA_SHORT_ROW_BYTES;
+// 一块一行的 kernel 入口中，行长不超过该元素数时行内每个元素由一个 lane 拷贝，否则每个 lane 拷贝一个 16B 帧
+constexpr uint32_t LANE_SCALAR_ROW_ELEMS = 16;
 
-// UB 数组布局：begin | strides | sliceLen | varStride | magic | shift，各 SSA_MAX_DIM_NUM 个 int64
-// magic/shift 仅 [0, dimNum-1) 维有效（行分解除数），其余槽位置 0
+// UB 数组布局（单位 int64）：begin | strides | sliceLen | varStride | magic | shift | segMagic | segShift
+// magic/shift 为行维（[0, dimNum-1)）行下标分解除数 sliceLen[d] 的快除参数；
+// segMagic/segShift 为块起始元素定位行号时除数 lastDimLen 的快除参数
 constexpr uint32_t SSA_UB_BEGIN_OFF = 0;
 constexpr uint32_t SSA_UB_STRIDES_OFF = SSA_MAX_DIM_NUM;
 constexpr uint32_t SSA_UB_SLICE_LEN_OFF = 2 * SSA_MAX_DIM_NUM;
 constexpr uint32_t SSA_UB_VAR_STRIDE_OFF = 3 * SSA_MAX_DIM_NUM;
 constexpr uint32_t SSA_UB_MAGIC_OFF = 4 * SSA_MAX_DIM_NUM;
 constexpr uint32_t SSA_UB_SHIFT_OFF = 5 * SSA_MAX_DIM_NUM;
-constexpr uint32_t SSA_UB_TOTAL_ELEMS = 6 * SSA_MAX_DIM_NUM; // 48 * 8B = 384B（32B 对齐）
+constexpr uint32_t SSA_UB_SEG_MAGIC_OFF = 6 * SSA_MAX_DIM_NUM;
+constexpr uint32_t SSA_UB_SEG_SHIFT_OFF = 6 * SSA_MAX_DIM_NUM + 1;
+constexpr uint32_t SSA_UB_TOTAL_ELEMS = 7 * SSA_MAX_DIM_NUM; // 56 * 8B = 448B（32B 对齐）
+
+// 行下标分解：row 为按 sliceLen[0..rowDims-1) 混合进制表示的行号，返回该行在 var 上的元素偏移；
+// idxLow 带出最低行维的下标，供相邻行偏移递推
+template <typename IDX_T>
+__simt_callee__ __aicore__ inline IDX_T RowOffsetOf(__ubuf__ const int64_t* paramUb, int64_t rowDims, IDX_T row,
+                                                    IDX_T& idxLow)
+{
+    IDX_T off = 0;
+    IDX_T tmp = row;
+    idxLow = 0;
+    for (int64_t d = rowDims - 1; d >= 0; d--) {
+        const IDX_T len = static_cast<IDX_T>(paramUb[SSA_UB_SLICE_LEN_OFF + d]);
+        const IDX_T magic = static_cast<IDX_T>(paramUb[SSA_UB_MAGIC_OFF + d]);
+        const IDX_T shift = static_cast<IDX_T>(paramUb[SSA_UB_SHIFT_OFF + d]);
+        const IDX_T q = Simt::UintDiv<IDX_T>(tmp, magic, shift);
+        const IDX_T idx = tmp - q * len;
+        tmp = q;
+        if (d == rowDims - 1) {
+            idxLow = idx;
+        }
+        off += (static_cast<IDX_T>(paramUb[SSA_UB_BEGIN_OFF + d]) +
+                idx * static_cast<IDX_T>(paramUb[SSA_UB_STRIDES_OFF + d])) *
+               static_cast<IDX_T>(paramUb[SSA_UB_VAR_STRIDE_OFF + d]);
+    }
+    return off;
+}
+
+// 取 warp 内第 srcLane 个 lane 的行偏移（行偏移表按 lane 存放）
+template <typename IDX_T>
+__simt_callee__ __aicore__ inline IDX_T ShflLane(IDX_T val, IDX_T srcLane)
+{
+    if constexpr (sizeof(IDX_T) == 4) {
+        return static_cast<IDX_T>(asc_shfl(static_cast<uint32_t>(val), static_cast<int32_t>(srcLane)));
+    } else {
+        return static_cast<IDX_T>(asc_shfl(static_cast<uint64_t>(val), static_cast<int32_t>(srcLane)));
+    }
+}
+
+// lo|hi 拼成 8 个 32bit 字的流，取其中第 I 个字（I 为编译期常量，条件链由编译器折叠）
+template <uint32_t I>
+__simt_callee__ __aicore__ inline uint32_t StreamWord(const uint4& lo, const uint4& hi)
+{
+    return I == 0 ? lo.x :
+           I == 1 ? lo.y :
+           I == 2 ? lo.z :
+           I == 3 ? lo.w :
+           I == 4 ? hi.x :
+           I == 5 ? hi.y :
+           I == 6 ? hi.z :
+                    hi.w;
+}
+
+// 从 lo|hi 字流第 W 个字起、再右移 R 个字节，组装出一个 16B 帧（小端）
+template <uint32_t W, uint32_t R>
+__simt_callee__ __aicore__ inline uint4 MergeFrame(const uint4& lo, const uint4& hi)
+{
+    uint4 r;
+    if (R == 0) {
+        r.x = StreamWord<W>(lo, hi);
+        r.y = StreamWord<W + 1>(lo, hi);
+        r.z = StreamWord<W + 2>(lo, hi);
+        r.w = StreamWord<W + 3>(lo, hi);
+    } else {
+        constexpr uint32_t bits = R * 8;
+        r.x = (StreamWord<W>(lo, hi) >> bits) | (StreamWord<W + 1>(lo, hi) << (32 - bits));
+        r.y = (StreamWord<W + 1>(lo, hi) >> bits) | (StreamWord<W + 2>(lo, hi) << (32 - bits));
+        r.z = (StreamWord<W + 2>(lo, hi) >> bits) | (StreamWord<W + 3>(lo, hi) << (32 - bits));
+        r.w = (StreamWord<W + 3>(lo, hi) >> bits) | (StreamWord<W + 4>(lo, hi) << (32 - bits));
+    }
+    return r;
+}
+
+// 源帧相对目标帧错位 smis 字节时，由两个 16B 对齐的源帧按字节移位合并出目标帧数据。
+// 错位量必为 sizeof(T) 的整数倍，故按元素位宽只保留可能出现的分支
+template <typename T>
+__simt_callee__ __aicore__ inline uint4 ShiftFrame(const uint4& lo, const uint4& hi, uint32_t smis)
+{
+#define SSA_MERGE_CASE(S) \
+    case S:               \
+        return MergeFrame<(S) / 4, (S) % 4>(lo, hi);
+    if constexpr (sizeof(T) == 2) {
+        switch (smis) {
+            SSA_MERGE_CASE(2)
+            SSA_MERGE_CASE(4)
+            SSA_MERGE_CASE(6)
+            SSA_MERGE_CASE(8)
+            SSA_MERGE_CASE(10)
+            SSA_MERGE_CASE(12)
+            SSA_MERGE_CASE(14)
+            default:
+                return lo;
+        }
+    } else {
+        switch (smis) {
+            SSA_MERGE_CASE(4)
+            SSA_MERGE_CASE(8)
+            SSA_MERGE_CASE(12)
+            default:
+                return lo;
+        }
+    }
+#undef SSA_MERGE_CASE
+}
+
+// 装载一个 16B 目标帧的数据。目标地址 16B 对齐；源侧错位 srcShift（1~15 字节）时读两个 16B 对齐的源帧合并。
+// 返回 false 表示第二个源帧会越过 input_value 末尾（只可能是整个拷贝的最后一帧），由调用方逐元素标量拷贝
+template <typename T>
+__simt_callee__ __aicore__ inline bool LoadFrame(__gm__ uint8_t* src, uint64_t srcByte, uint32_t srcShift,
+                                                 uint64_t srcEndByte, uint4& val)
+{
+    if (srcShift == 0) {
+        val = *(reinterpret_cast<__gm__ uint4*>(src + srcByte));
+        return true;
+    }
+    const uint64_t alignedByte = srcByte - srcShift;
+    if (alignedByte + 2 * FRAME_BYTES > srcEndByte) {
+        return false;
+    }
+    const uint4 lo = *(reinterpret_cast<__gm__ uint4*>(src + alignedByte));
+    const uint4 hi = *(reinterpret_cast<__gm__ uint4*>(src + alignedByte + FRAME_BYTES));
+    val = ShiftFrame<T>(lo, hi, srcShift);
+    return true;
+}
+
+// 写回一个 16B 目标帧；val 无效（装载越界回退）时逐元素标量拷贝该帧
+template <typename T>
+__simt_callee__ __aicore__ inline void StoreFrame(__gm__ uint8_t* dst, __gm__ uint8_t* src, uint64_t dstByte,
+                                                  uint64_t srcByte, const uint4& val, bool valOk)
+{
+    constexpr uint32_t EPF = FRAME_BYTES / sizeof(T);
+    if (valOk) {
+        *(reinterpret_cast<__gm__ uint4*>(dst + dstByte)) = val;
+        return;
+    }
+    for (uint32_t e = 0; e < EPF; e++) {
+        *(__gm__ T*)(dst + dstByte + e * sizeof(T)) = *(__gm__ const T*)(src + srcByte + e * sizeof(T));
+    }
+}
+
+// 拷贝一个行段（向量路径，要求 src/dst 基址均 16B 对齐）：
+// input_value [srcElem, srcElem + len) → var [dstElem, dstElem + len)，两段内部各自连续。
+// 头部对齐到 16B 目标帧边界（前 EPF-1 个元素由低 lane 标量拷贝）→ 整帧向量拷贝 → 尾部不足一帧的元素标量拷贝
+template <typename T, typename IDX_T>
+__simt_callee__ __aicore__ inline void CopyRunVec(__gm__ uint8_t* dst, __gm__ uint8_t* src, IDX_T srcElem,
+                                                  IDX_T dstElem, IDX_T len, IDX_T totalElems, uint32_t lane)
+{
+    constexpr uint32_t ESZ = sizeof(T);
+    constexpr uint32_t EPF = FRAME_BYTES / ESZ;
+    const uint64_t srcEndByte = static_cast<uint64_t>(totalElems) * ESZ;
+    // 1. 头部：补齐到 16B 对齐的目标帧起点
+    const uint32_t mis = static_cast<uint32_t>((static_cast<uint64_t>(dstElem) * ESZ) & (FRAME_BYTES - 1));
+    IDX_T head = (mis == 0) ? 0 : static_cast<IDX_T>((FRAME_BYTES - mis) / ESZ);
+    head = head < len ? head : len;
+    if (lane < head) {
+        *(__gm__ T*)(dst + static_cast<uint64_t>(dstElem + lane) *
+                               ESZ) = *(__gm__ const T*)(src + static_cast<uint64_t>(srcElem + lane) * ESZ);
+    }
+    // 2. 整帧：相邻 lane 处理相邻帧，warp 单次访存覆盖连续 512B
+    const IDX_T rem = len - head;
+    const IDX_T frameNum = rem / EPF;
+    const uint64_t srcByte = static_cast<uint64_t>(srcElem + head) * ESZ;
+    const uint64_t dstByte = static_cast<uint64_t>(dstElem + head) * ESZ;
+    const uint32_t srcShift = static_cast<uint32_t>(srcByte & (FRAME_BYTES - 1));
+    for (IDX_T k = lane; k < frameNum; k += WARP_SIZE) {
+        const uint64_t frameSrcByte = srcByte + static_cast<uint64_t>(k) * FRAME_BYTES;
+        uint4 val;
+        const bool valOk = LoadFrame<T>(src, frameSrcByte, srcShift, srcEndByte, val);
+        StoreFrame<T>(dst, src, dstByte + static_cast<uint64_t>(k) * FRAME_BYTES, frameSrcByte, val, valOk);
+    }
+    // 3. 尾部：不足一帧的元素
+    const IDX_T tail = rem - frameNum * EPF;
+    if (lane < tail) {
+        const IDX_T e = frameNum * EPF + lane;
+        *(__gm__ T*)(dst + static_cast<uint64_t>(dstElem + head + e) *
+                               ESZ) = *(__gm__ const T*)(src + static_cast<uint64_t>(srcElem + head + e) * ESZ);
+    }
+}
+
+// 短行拷贝：一个 lane 负责一整行，逐元素标量拷贝（行长小于 SHORT_ROW_BYTES 时使用）
+template <typename T, typename IDX_T>
+__simt_callee__ __aicore__ inline void CopyRowScalar(__gm__ uint8_t* dst, __gm__ uint8_t* src, IDX_T srcElem,
+                                                     IDX_T dstElem, IDX_T segLen)
+{
+    for (IDX_T e = 0; e < segLen; e++) {
+        *(__gm__ T*)(dst + static_cast<uint64_t>(dstElem + e) *
+                               sizeof(T)) = *(__gm__ const T*)(src + static_cast<uint64_t>(srcElem + e) * sizeof(T));
+    }
+}
+
+// 标量拷贝一个行段（GM 基址未 16B 对齐时的回退路径）：相邻 lane 处理相邻元素
+template <typename T, typename IDX_T>
+__simt_callee__ __aicore__ inline void CopyRunScalar(__gm__ uint8_t* dst, __gm__ uint8_t* src, IDX_T srcElem,
+                                                     IDX_T dstElem, IDX_T len, uint32_t lane)
+{
+    for (IDX_T k = lane; k < len; k += WARP_SIZE) {
+        *(__gm__ T*)(dst + static_cast<uint64_t>(dstElem + k) *
+                               sizeof(T)) = *(__gm__ const T*)(src + static_cast<uint64_t>(srcElem + k) * sizeof(T));
+    }
+}
+
+// ========== 一块一行的 kernel 入口（块大小等于行长时由 Process 选择） ==========
+// 一个 lane 小组（lanePerRow 个 lane）拷贝第 myChunk 行：很短的行（或 GM 基址未 16B 对齐时）行内每个元素由一个
+// lane 拷贝；否则复用 CopyRunVec，每个 lane 拷贝一个 16B 帧（整帧数不超过 lanePerRow）
+template <typename T, typename IDX_T>
+__simt_callee__ __aicore__ inline void CopyOneRow(__gm__ uint8_t* dst, __gm__ uint8_t* src, IDX_T segLen, IDX_T myChunk,
+                                                  IDX_T myDst, IDX_T totalElems, uint32_t laneInRow,
+                                                  uint32_t lanePerRow, bool scalar)
+{
+    if (scalar) {
+        for (IDX_T e = static_cast<IDX_T>(laneInRow); e < segLen; e += static_cast<IDX_T>(lanePerRow)) {
+            *(__gm__ T*)(dst + static_cast<uint64_t>(myDst + e) * sizeof(T)) = *(
+                __gm__ const T*)(src + static_cast<uint64_t>(myChunk * segLen + e) * sizeof(T));
+        }
+    } else {
+        CopyRunVec<T, IDX_T>(dst, src, myChunk * segLen, myDst, segLen, totalElems, laneInRow);
+    }
+}
+
+// 一块一行：warp 每轮让 groups 个 lane 小组各拷一行（每行 WARP_SIZE / groups 个 lane），一条访存指令只触及
+// 每行所在的少量缓存行。groups 不超过每个 warp 分到的行数：行数很少时由整个 warp 协作拷贝一行，
+// 行数很多时小组数取上限，很短的行即“一 lane 一行”
+template <typename T, typename IDX_T>
+__simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void OpStridedSliceAssignRowChunk(
+    int64_t rowDims, IDX_T segLen, IDX_T chunkCount, IDX_T dstBase, __ubuf__ const int64_t* paramUb,
+    __gm__ uint8_t* src, __gm__ uint8_t* dst)
+{
+    const uint32_t lane = threadIdx.x % WARP_SIZE;
+    const uint32_t warpsPerCore = blockDim.x / WARP_SIZE;
+    const IDX_T warpId = static_cast<IDX_T>(blockIdx.x * warpsPerCore + threadIdx.x / WARP_SIZE);
+    const IDX_T warpNum = static_cast<IDX_T>(gridDim.x * warpsPerCore);
+    // 帧对齐以 16B 对齐的 GM 基址为前提；基址实际错位（正常不发生）时整体走标量拷贝
+    const uint32_t baseMis = static_cast<uint32_t>((reinterpret_cast<uint64_t>(src) | reinterpret_cast<uint64_t>(dst)) &
+                                                   (FRAME_BYTES - 1));
+    const bool scalar = segLen <= static_cast<IDX_T>(LANE_SCALAR_ROW_ELEMS) || baseMis != 0;
+    // 协作拷贝一行所需的 lane 数（2 的幂）：帧模式下头尾的标量元素也不超过每帧元素数，故下限取每帧元素数
+    uint32_t lanesNeeded = static_cast<uint32_t>(segLen);
+    if (!scalar) {
+        constexpr uint32_t EPF = FRAME_BYTES / sizeof(T);
+        const uint32_t frames = static_cast<uint32_t>((segLen + static_cast<IDX_T>(EPF) - 1) / static_cast<IDX_T>(EPF));
+        lanesNeeded = (frames < EPF) ? static_cast<uint32_t>(EPF) : frames;
+    }
+    uint32_t lanePerRowMax = 1;
+    while (lanePerRowMax < lanesNeeded && lanePerRowMax < WARP_SIZE) {
+        lanePerRowMax *= 2; // 封顶为一个 warp：更多的帧由 CopyRunVec 的循环覆盖
+    }
+    const IDX_T rowsPerWarp = (chunkCount + warpNum - 1) / warpNum;
+    uint32_t groups = WARP_SIZE / lanePerRowMax;
+    while (groups > 1 && static_cast<IDX_T>(groups) > rowsPerWarp) {
+        groups /= 2;
+    }
+    const uint32_t lanePerRow = WARP_SIZE / groups;
+    const uint32_t laneInRow = lane % lanePerRow;
+    const uint32_t group = lane / lanePerRow;
+    for (IDX_T first = warpId; first < chunkCount; first += warpNum * static_cast<IDX_T>(groups)) {
+        const IDX_T myChunk = first + static_cast<IDX_T>(group) * warpNum;
+        if (myChunk >= chunkCount) {
+            continue;
+        }
+        IDX_T lowTmp = 0;
+        const IDX_T myDst = dstBase + RowOffsetOf(paramUb, rowDims, myChunk, lowTmp);
+        CopyOneRow<T, IDX_T>(dst, src, segLen, myChunk, myDst, chunkCount * segLen, laneInRow, lanePerRow, scalar);
+    }
+}
 
 template <typename T, typename IDX_T>
 __simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void OpStridedSliceAssignSimt(
-    int64_t dimNum, IDX_T totalRows, IDX_T lastDimLen, __ubuf__ const int64_t* paramUb, __gm__ const T* inputValue,
-    __gm__ T* varOut)
+    int64_t rowDims, IDX_T segLen, IDX_T totalElems, IDX_T chunkElems, IDX_T dstBase, __ubuf__ const int64_t* paramUb,
+    __gm__ uint8_t* src, __gm__ uint8_t* dst)
 {
-    // Grid-Stride 行循环：每线程处理 row, row+stride, ...
-    for (IDX_T row = static_cast<IDX_T>(blockIdx.x * blockDim.x + threadIdx.x); row < totalRows;
-         row += static_cast<IDX_T>(blockDim.x * gridDim.x)) {
-        // 1. 行下标分解（行主序：最低位对应第 n-2 维；n==1 时循环不执行）
-        IDX_T tmp = row;
-        IDX_T varRowOff = static_cast<IDX_T>(paramUb[SSA_UB_BEGIN_OFF + dimNum - 1]);
-        for (int64_t d = dimNum - 2; d >= 0; d--) {
-            const IDX_T len = static_cast<IDX_T>(paramUb[SSA_UB_SLICE_LEN_OFF + d]);
-            const IDX_T magic = static_cast<IDX_T>(paramUb[SSA_UB_MAGIC_OFF + d]);
-            const IDX_T shift = static_cast<IDX_T>(paramUb[SSA_UB_SHIFT_OFF + d]);
-            const IDX_T q = Simt::UintDiv<IDX_T>(tmp, magic, shift); // R002 快除
-            const IDX_T idx = tmp - q * len;                         // 乘减取模
-            tmp = q;
-            varRowOff += (static_cast<IDX_T>(paramUb[SSA_UB_BEGIN_OFF + d]) +
-                          idx * static_cast<IDX_T>(paramUb[SSA_UB_STRIDES_OFF + d])) *
-                         static_cast<IDX_T>(paramUb[SSA_UB_VAR_STRIDE_OFF + d]);
+    const uint32_t lane = threadIdx.x % WARP_SIZE;
+    const uint32_t warpsPerCore = blockDim.x / WARP_SIZE;
+    const IDX_T warpId = static_cast<IDX_T>(blockIdx.x * warpsPerCore + threadIdx.x / WARP_SIZE);
+    const IDX_T warpNum = static_cast<IDX_T>(gridDim.x * warpsPerCore);
+    const IDX_T chunkCount = (totalElems + chunkElems - 1) / chunkElems;
+    const IDX_T rowTotal = totalElems / segLen; // 行总数
+    // 帧对齐以 16B 对齐的 GM 基址为前提；基址实际错位（正常不发生）时整体走标量回退路径
+    const uint32_t baseMis = static_cast<uint32_t>((reinterpret_cast<uint64_t>(src) | reinterpret_cast<uint64_t>(dst)) &
+                                                   (FRAME_BYTES - 1));
+    const bool vecOk = (baseMis == 0);
+    // 短行模式：行长不足一次 warp 整帧迭代（块已按整行对齐），一个 lane 负责一行
+    const bool shortRow = static_cast<uint64_t>(segLen) * sizeof(T) < SHORT_ROW_BYTES;
+    const IDX_T segMagic = static_cast<IDX_T>(paramUb[SSA_UB_SEG_MAGIC_OFF]);
+    const IDX_T segShift = static_cast<IDX_T>(paramUb[SSA_UB_SEG_SHIFT_OFF]);
+    const IDX_T lowLen = (rowDims > 0) ? static_cast<IDX_T>(paramUb[SSA_UB_SLICE_LEN_OFF + rowDims - 1]) : 1;
+    const IDX_T rowStep = (rowDims > 0) ? static_cast<IDX_T>(paramUb[SSA_UB_STRIDES_OFF + rowDims - 1]) *
+                                              static_cast<IDX_T>(paramUb[SSA_UB_VAR_STRIDE_OFF + rowDims - 1]) :
+                                          0;
+
+    // Grid-Stride 块循环：warp 依次处理块 chunk, chunk + warpNum, ...
+    for (IDX_T chunk = warpId; chunk < chunkCount; chunk += warpNum) {
+        const IDX_T beg = chunk * chunkElems;
+        const IDX_T end = (beg + chunkElems < totalElems) ? beg + chunkElems : totalElems;
+        IDX_T row = Simt::UintDiv<IDX_T>(beg, segMagic, segShift);
+        IDX_T pos = beg - row * segLen;
+        IDX_T idxLow = 0;
+        // 短行且最低行维长度不足一个 lane 组时，每组都需逐 lane 分解，块首不再做统一的行偏移分解；
+        // 长行模式的行偏移由下方的行偏移表提供，同样不在块首分解
+        const bool lazyShort = shortRow && (lowLen < static_cast<IDX_T>(WARP_SIZE));
+        IDX_T dstPos = 0;
+        if (shortRow && !lazyShort) {
+            dstPos = dstBase + RowOffsetOf(paramUb, rowDims, row, idxLow);
         }
-        // 2. input_value 行偏移（处理形状扁平布局 == input_value 扁平布局）
-        const IDX_T inRowOff = row * lastDimLen;
-        // 3. 行内连续搬运（最内维 stride==1，var 上连续）
-        for (IDX_T i = 0; i < lastDimLen; i++) {
-            varOut[varRowOff + i] = inputValue[inRowOff + i];
+        if (shortRow) {
+            // 短行模式：每轮 32 个 lane 各拷一行；最低行维不回绕时行偏移按常量步长递推，回绕时重新分解
+            const IDX_T rowEnd = end / segLen;
+            while (row < rowEnd) {
+                const bool noWrap = !lazyShort && (idxLow + static_cast<IDX_T>(WARP_SIZE - 1) < lowLen);
+                const IDX_T myRow = row + static_cast<IDX_T>(lane);
+                IDX_T myDst = 0;
+                if (noWrap) {
+                    myDst = dstPos + static_cast<IDX_T>(lane) * rowStep;
+                } else if (myRow < rowEnd) {
+                    IDX_T lowTmp = 0;
+                    myDst = dstBase + RowOffsetOf(paramUb, rowDims, myRow, lowTmp);
+                }
+                if (myRow < rowEnd) {
+                    CopyRowScalar<T, IDX_T>(dst, src, myRow * segLen, myDst, segLen);
+                }
+                row += WARP_SIZE;
+                if (noWrap) {
+                    idxLow += WARP_SIZE;
+                    dstPos += static_cast<IDX_T>(WARP_SIZE) * rowStep;
+                } else if (!lazyShort && row < rowEnd) {
+                    dstPos = dstBase + RowOffsetOf(paramUb, rowDims, row, idxLow);
+                }
+            }
+            continue;
+        }
+        // 长行模式：块内按行段行走，[a, a + run) 在 input_value 与 var 上各自连续。
+        // 行偏移表：32 个 lane 并行算出 [rowBase, rowBase + 32) 各行的 var 偏移，行走时按行号 shuffle 取用，
+        // 每组 32 行只做一次并行的行下标分解
+        IDX_T rowBase = row;
+        IDX_T offLane = 0;
+        {
+            IDX_T lowTmp = 0;
+            const IDX_T myRow = row + static_cast<IDX_T>(lane);
+            if (myRow < rowTotal) {
+                offLane = dstBase + RowOffsetOf(paramUb, rowDims, myRow, lowTmp);
+            }
+        }
+        IDX_T a = beg;
+        while (a < end) {
+            const IDX_T run = (end - a < segLen - pos) ? end - a : segLen - pos;
+            const IDX_T dstPos = ShflLane<IDX_T>(offLane, row - rowBase);
+            if (vecOk) {
+                CopyRunVec<T, IDX_T>(dst, src, a, dstPos + pos, run, totalElems, lane);
+            } else {
+                CopyRunScalar<T, IDX_T>(dst, src, a, dstPos + pos, run, lane);
+            }
+            a += run;
+            pos = 0;
+            row++;
+            if (a < end && row - rowBase == static_cast<IDX_T>(WARP_SIZE)) {
+                rowBase = row;
+                IDX_T lowTmp = 0;
+                const IDX_T myRow = row + static_cast<IDX_T>(lane);
+                offLane = (myRow < rowTotal) ? dstBase + RowOffsetOf(paramUb, rowDims, myRow, lowTmp) : 0;
+            }
         }
     }
 }
 
-// 拷贝 4 组稠密数组到 UB（scalar 作用域）
+// 拷贝稠密数组到 UB（scalar 作用域）
 __aicore__ inline void CopySliceParamToUb(__ubuf__ int64_t* paramUb, const StridedSliceAssignTilingData* tilingData)
 {
     for (int64_t d = 0; d < SSA_MAX_DIM_NUM; d++) {
@@ -95,6 +444,8 @@ __aicore__ inline void CopySliceParamToUb(__ubuf__ int64_t* paramUb, const Strid
         paramUb[SSA_UB_MAGIC_OFF + d] = 0;
         paramUb[SSA_UB_SHIFT_OFF + d] = 0;
     }
+    paramUb[SSA_UB_SEG_MAGIC_OFF] = 0;
+    paramUb[SSA_UB_SEG_SHIFT_OFF] = 0;
 }
 
 // 计算 kernel 实际触及的最大 var 写偏移（用于 R003 32/64 位路径选择）。
@@ -132,12 +483,12 @@ __aicore__ inline void Process(GM_ADDR var, GM_ADDR input_value, GM_ADDR var_out
     const bool use32Bit = (maxVarOff <= static_cast<int64_t>(INT32_MAX)) &&
                           (maxInOff <= static_cast<int64_t>(INT32_MAX));
 
-    // 1. 动态 UB 分配并拷贝 tiling 数组（scalar 作用域），48×8B = 384B（32B 对齐）
+    // 1. 动态 UB 分配并拷贝 tiling 数组（scalar 作用域），56×8B = 448B（32B 对齐）
     LocalMemAllocator<AscendC::Hardware::UB> ubAlloc;
     LocalTensor<int64_t> paramLocal = ubAlloc.Alloc<int64_t>(SSA_UB_TOTAL_ELEMS);
     __ubuf__ int64_t* paramUb = (__ubuf__ int64_t*)paramLocal.GetPhyAddr();
     CopySliceParamToUb(paramUb, tilingData);
-    // R002: 行分解除数（sliceLen[d]，d ∈ [0, n-1)）预计算 magic/shift
+    // R002: 行分解除数（sliceLen[d]，d ∈ [0, n-1)）与块定位除数（lastDimLen）预计算 magic/shift
     for (int64_t d = 0; d < dimNum - 1; d++) {
         if (use32Bit) {
             uint32_t magic = 0;
@@ -153,17 +504,48 @@ __aicore__ inline void Process(GM_ADDR var, GM_ADDR input_value, GM_ADDR var_out
             paramUb[SSA_UB_SHIFT_OFF + d] = static_cast<int64_t>(shift);
         }
     }
+    if (use32Bit) {
+        uint32_t magic = 0;
+        uint32_t shift = 0;
+        GetUintDivMagicAndShift<uint32_t>(magic, shift, static_cast<uint32_t>(lastDimLen));
+        paramUb[SSA_UB_SEG_MAGIC_OFF] = static_cast<int64_t>(magic);
+        paramUb[SSA_UB_SEG_SHIFT_OFF] = static_cast<int64_t>(shift);
+    } else {
+        uint64_t magic = 0;
+        uint64_t shift = 0;
+        GetUintDivMagicAndShift<uint64_t>(magic, shift, static_cast<uint64_t>(lastDimLen));
+        paramUb[SSA_UB_SEG_MAGIC_OFF] = static_cast<int64_t>(magic);
+        paramUb[SSA_UB_SEG_SHIFT_OFF] = static_cast<int64_t>(shift);
+    }
     // 2. Scalar→VF 写可见性屏障（UB 操作必须）
     DataSyncBarrier<MemDsbT::UB>();
     // 3. 启动 SIMT VF（单次 VF 调用，无需 V_S flag）；R003: 按位宽选择实例
+    __gm__ uint8_t* src = (__gm__ uint8_t*)input_value;
+    __gm__ uint8_t* dst = (__gm__ uint8_t*)var_out;
+    // 一块一行（块大小等于行长）时走独立的 kernel 入口，块数即行数
+    const bool rowPerChunk = tilingData->chunkElems == lastDimLen;
     if (use32Bit) {
-        asc_vf_call<OpStridedSliceAssignSimt<T, uint32_t>>(
-            dim3(THREAD_NUM), dimNum, static_cast<uint32_t>(totalRows), static_cast<uint32_t>(lastDimLen),
-            (__ubuf__ const int64_t*)paramUb, (__gm__ const T*)input_value, (__gm__ T*)var_out);
+        if (rowPerChunk) {
+            asc_vf_call<OpStridedSliceAssignRowChunk<T, uint32_t>>(
+                dim3(THREAD_NUM), dimNum - 1, static_cast<uint32_t>(lastDimLen), static_cast<uint32_t>(totalRows),
+                static_cast<uint32_t>(tilingData->begin[dimNum - 1]), (__ubuf__ const int64_t*)paramUb, src, dst);
+        } else {
+            asc_vf_call<OpStridedSliceAssignSimt<T, uint32_t>>(
+                dim3(THREAD_NUM), dimNum - 1, static_cast<uint32_t>(lastDimLen),
+                static_cast<uint32_t>(tilingData->totalElems), static_cast<uint32_t>(tilingData->chunkElems),
+                static_cast<uint32_t>(tilingData->begin[dimNum - 1]), (__ubuf__ const int64_t*)paramUb, src, dst);
+        }
     } else {
-        asc_vf_call<OpStridedSliceAssignSimt<T, uint64_t>>(
-            dim3(THREAD_NUM), dimNum, static_cast<uint64_t>(totalRows), static_cast<uint64_t>(lastDimLen),
-            (__ubuf__ const int64_t*)paramUb, (__gm__ const T*)input_value, (__gm__ T*)var_out);
+        if (rowPerChunk) {
+            asc_vf_call<OpStridedSliceAssignRowChunk<T, uint64_t>>(
+                dim3(THREAD_NUM), dimNum - 1, static_cast<uint64_t>(lastDimLen), static_cast<uint64_t>(totalRows),
+                static_cast<uint64_t>(tilingData->begin[dimNum - 1]), (__ubuf__ const int64_t*)paramUb, src, dst);
+        } else {
+            asc_vf_call<OpStridedSliceAssignSimt<T, uint64_t>>(
+                dim3(THREAD_NUM), dimNum - 1, static_cast<uint64_t>(lastDimLen),
+                static_cast<uint64_t>(tilingData->totalElems), static_cast<uint64_t>(tilingData->chunkElems),
+                static_cast<uint64_t>(tilingData->begin[dimNum - 1]), (__ubuf__ const int64_t*)paramUb, src, dst);
+        }
     }
 }
 

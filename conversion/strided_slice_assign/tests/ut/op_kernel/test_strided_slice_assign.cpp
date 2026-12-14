@@ -93,6 +93,9 @@ TEST_F(StridedSliceAssignTest, test_case_0)
     tilingDatafromBin->totalRows = 2;
     tilingDatafromBin->lastDimLen = 8;
     tilingDatafromBin->needCoreNum = 2;
+    tilingDatafromBin->totalElems = 16; // 2 行 × 8 元素
+    // 行长 8 元素不足 256：host tiling 一块一行，块大小等于行长，kernel 走一块一行的入口
+    tilingDatafromBin->chunkElems = 8;
     tilingDatafromBin->begin[0] = 1;
     tilingDatafromBin->begin[1] = 0;
     tilingDatafromBin->strides[0] = 1;
