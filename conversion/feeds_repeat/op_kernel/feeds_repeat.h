@@ -29,6 +29,7 @@ public:
 
 private:
     __aicore__ inline void RepeatTimesCast();
+    __aicore__ inline int64_t SumRepeatTimesExact(uint32_t start, uint32_t end);
     __aicore__ inline void ClearOutputSpace();
     __aicore__ inline void ComputeStartDest();
     __aicore__ inline void RepeatSingleRow();
@@ -86,6 +87,8 @@ protected:
     int64_t left_index;
     const int64_t align_num = 32;
     const int64_t cast_num = 4;
+    const float fp32_exact_limit = 16777216.0f;
+    bool exact_times = false;
 
     event_t event_v_to_s;
     event_t event_mte3_to_v;
@@ -144,6 +147,29 @@ __aicore__ inline void FeedsRepeatND<T1, T2>::RepeatTimesCast()
 }
 
 template <typename T1, typename T2>
+__aicore__ inline int64_t FeedsRepeatND<T1, T2>::SumRepeatTimesExact(uint32_t start, uint32_t end)
+{
+    // int64 标量精确累加，并按 output_feeds_size 饱和：fp32 累加在 2^24 以上会丢整数位，
+    // 此路径用于保证大重复次数下的行偏移精确
+    if (empty_size <= 0) {
+        return 0;
+    }
+    int64_t sum = 0;
+    for (uint32_t i = start; i < end; i++) {
+        int64_t times = static_cast<int64_t>(feeds_repeat_times_ub.GetValue(i));
+        if (times <= 0) {
+            continue;
+        }
+        int64_t remain = empty_size - sum;
+        if (times >= remain) {
+            return empty_size;
+        }
+        sum += times;
+    }
+    return sum;
+}
+
+template <typename T1, typename T2>
 __aicore__ inline void FeedsRepeatND<T1, T2>::ClearOutputSpace()
 {
     end_sum = end_sum_buf.Get<float>();
@@ -152,10 +178,19 @@ __aicore__ inline void FeedsRepeatND<T1, T2>::ClearOutputSpace()
     sumParams_total.inner = length_aligned;
     sumParams_total.n = length;
     Sum(end_sum, feeds_repeat_times_float, sumParams_total);
-    Cast(end_sum_int64, end_sum, RoundMode::CAST_RINT, cast_num);
     SetFlag<HardEvent::V_S>(event_v_to_s);
     WaitFlag<HardEvent::V_S>(event_v_to_s);
-    end_index += end_sum_int64.GetValue(0);
+    // fp32 仅能精确表示 2^24 以内的整数：总重复次数小于 2^24 时，各元素与所有部分和均可精确表示，
+    // fp32 归约结果可信；否则改用 int64 标量累加，避免 16777217 被舍入为 16777216 造成行偏移错位
+    exact_times = !(end_sum.GetValue(0) < fp32_exact_limit);
+    if (exact_times) {
+        end_index = SumRepeatTimesExact(0, length);
+    } else {
+        Cast(end_sum_int64, end_sum, RoundMode::CAST_RINT, cast_num);
+        SetFlag<HardEvent::V_S>(event_v_to_s);
+        WaitFlag<HardEvent::V_S>(event_v_to_s);
+        end_index += end_sum_int64.GetValue(0);
+    }
     // int64 极端重复次数经 float32 归约后可能溢出，且 sum(repeats) 允许大于 output_feeds_size：
     // 将清零起点钳制到 [0, empty_size]，避免负偏移写入或清零范围被放大
     if (end_index < 0) {
@@ -184,6 +219,10 @@ __aicore__ inline void FeedsRepeatND<T1, T2>::ComputeStartDest()
     sum_result_int64 = sum_result_int64_buf.Get<int64_t>();
     // 计算搬运起始地址
     if (start_row != 0) {
+        if (exact_times) {
+            y_start_index = SumRepeatTimesExact(0, start_row);
+            return;
+        }
         sumParams.inner = start_aligned;
         sumParams.n = start_row;
         Sum(sum_result, feeds_repeat_times_float, sumParams);
