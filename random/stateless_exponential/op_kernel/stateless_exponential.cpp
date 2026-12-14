@@ -20,16 +20,53 @@
  * (l0op::Add output) with no host value at tiling time, so the tiling layer cannot read
  * their values (host-gathering an unmapped device page faults). Following the stateless_normal
  * reference, the kernel reads the real seed/offset directly from GM at runtime and applies
- * them here. The tiling split-block kernelOffset carries only the per-block counter increments
- * (base offset 0), so the real offset from GM is added on top of kernelOffset (identical scheme
- * to stateless_normal). Values are the same as the original tiling-fed design intended; only
- * their source moves from a crashing host-gather to a valid device read.
+ * them here. The real offset from GM is added on top of the block's kernelOffset (0 for this
+ * operator, since tiling stores placeholders).
+ *
+ * Split execution is shape-invariant: the Philox stream is generated over the global element
+ * index, so every split block shares the whole-tensor thread window and the user offset and
+ * a split run is element-wise identical to a single-block run. To keep this fix confined to
+ * StatelessExponential, the global-index kernel is defined locally below instead of changing
+ * the shared PhiloxSimtKernelDiscontinuous used by the other random operators.
  */
 #include "../sim_thread_exponential/arch35/sim_thread_exponential_simt.h"
 
 namespace StatelessExponential {
 using namespace AscendC;
 using namespace RandomKernelBase;
+
+template <typename T, typename TransformFunc, uint32_t UNROLL = 4>
+__simt_vf__ __aicore__ LAUNCH_BOUND(DEFAULT_SIMT_THREAD_NUM) inline void PhiloxKernelGlobal(
+    __gm__ volatile T* outputGm, int64_t offset, int64_t seed, uint64_t outputSize, uint64_t globalOffset,
+    uint64_t totalThreads, TransformFunc transform)
+{
+    uint32_t key[ALG_KEY_SIZE] = {0, 0};
+    uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+    PhiloxAlgParsInit(key, counter, seed, offset);
+
+    uint64_t idx = blockIdx.x * blockDim.x + threadIdx.x;
+    const uint64_t window = totalThreads * UNROLL;
+    const uint64_t endGlobal = globalOffset + outputSize;
+    const uint64_t beginLoop = globalOffset / window;
+    const uint64_t endLoop = (endGlobal + window - 1) / window;
+
+    for (uint64_t loopIdx = beginLoop; loopIdx < endLoop; ++loopIdx) {
+        for (uint64_t linearIndex = idx; linearIndex < totalThreads; linearIndex += blockDim.x * gridDim.x) {
+            uint32_t counterTmp[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+            CopyArray<ALG_COUNTER_SIZE>(counterTmp, counter);
+            FlashCounter(linearIndex, loopIdx, counterTmp);
+
+            uint32_t results[SIMT_STEP];
+            PhiloxRandomSimt(key, counterTmp, results);
+            for (uint32_t iStep = 0; iStep < UNROLL; ++iStep) {
+                uint64_t li = linearIndex + loopIdx * window + totalThreads * iStep;
+                if (li >= globalOffset && li < endGlobal) {
+                    transform(outputGm, li - globalOffset, results, iStep, SIMT_STEP / UNROLL);
+                }
+            }
+        }
+    }
+}
 
 template <typename T>
 struct StatelessExponentialLauncher {
@@ -42,14 +79,16 @@ struct StatelessExponentialLauncher {
         : seed_(seed), realOffset_(realOffset), lambda_(lambda), baseAddr_(baseAddr)
     {}
 
-    __aicore__ inline void operator()(const ExecutionPolicyKernel& policy, int64_t gmOffset, int64_t kernelOffset,
-                                      int64_t numel, [[maybe_unused]] int64_t grid, int64_t totalThreads)
+    __aicore__ inline void operator()([[maybe_unused]] const ExecutionPolicyKernel& policy, int64_t gmOffset,
+                                      int64_t kernelOffset, int64_t numel, [[maybe_unused]] int64_t grid,
+                                      int64_t totalThreads)
     {
         __gm__ volatile T* gmPtr = (__gm__ volatile T*)baseAddr_ + gmOffset;
         SimThreadExponential::ExponentialTransform<T> transform(lambda_);
-        AscendC::Simt::VF_CALL<PhiloxSimtKernelDiscontinuous<T, SimThreadExponential::ExponentialTransform<T>>>(
-            AscendC::Simt::Dim3(DEFAULT_SIMT_THREAD_NUM), gmPtr, realOffset_ + kernelOffset, seed_, numel, policy.magic,
-            policy.shift, totalThreads, transform);
+        // C-style SIMT launch API (the C++ launch wrapper is blocked by the ops-math code check).
+        asc_vf_call<PhiloxKernelGlobal<T, SimThreadExponential::ExponentialTransform<T>>>(
+            dim3(DEFAULT_SIMT_THREAD_NUM), gmPtr, realOffset_ + kernelOffset, seed_, numel,
+            static_cast<uint64_t>(gmOffset), static_cast<uint64_t>(totalThreads), transform);
     }
 };
 
