@@ -92,7 +92,7 @@ $$
       <td>dim</td>
       <td>输入</td>
       <td>用来作为排序标准的维度。</td>
-      <td>范围为 [-self.dim(), self.dim()-1]。</td>
+      <td>范围为 [-self.dim(), self.dim()-1]。dim指定的排序轴长度不超过INT32_MAX。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -144,7 +144,7 @@ $$
   <!-- npu="A3,910b" id7 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
     - 数据类型不支持UINT16、UINT32、UINT64。
-    - 当self数据类型为BFLOAT16时，不支持排序轴为1。
+    - 当self的数据类型为BFLOAT16时，dim指定的排序轴长度不能为1。
   <!-- end id7 -->
 
 - **返回值：**
@@ -179,7 +179,7 @@ $$
       <td>dim的取值不在 [-N, N-1]的范围中。</td>
     </tr>
     <tr>
-      <td>self数据类型为BFLOAT16且排序轴为1。</td>
+      <td>dim指定的排序轴长度超出支持范围。</td>
     </tr>
   </tbody>
   </table>

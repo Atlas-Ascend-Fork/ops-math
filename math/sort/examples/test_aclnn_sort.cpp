@@ -166,7 +166,7 @@ int main()
     auto size2 = GetShapeSize(outIndicesShape);
     std::vector<int64_t> resultData2(size2, 0);
     ret = aclrtMemcpy(resultData2.data(), resultData2.size() * sizeof(resultData2[0]), outIndicesDeviceAddr.get(),
-                      size * sizeof(resultData2[0]), ACL_MEMCPY_DEVICE_TO_HOST);
+                      size2 * sizeof(resultData2[0]), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
     for (int64_t i = 0; i < size2; i++) {
         LOG_PRINT("result indices [%ld] is: %ld\n", i, resultData2[i]);
