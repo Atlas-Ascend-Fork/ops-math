@@ -144,6 +144,14 @@ static ge::graphStatus ValidateShape(gert::TilingContext* context)
                     "xyz dim[0] must be 3 (x/y/z coordinates)"),
                 return ge::GRAPH_FAILED);
 
+    // xyz dim[1] (totalLengthXyz) 以 int32 存入 tiling；超出 int32 会静默截断，导致平面偏移错位，故显式报错
+    OP_CHECK_IF(xyzShape->GetStorageShape().GetDim(1) > static_cast<int64_t>(INT32_MAX) ||
+                    xyzShape->GetStorageShape().GetDim(1) < 0,
+                OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
+                    opName, "xyz", ("xyz dim[1]=" + std::to_string(xyzShape->GetStorageShape().GetDim(1))).c_str(),
+                    "xyz dim[1] (totalLengthXyz) must be within int32 range"),
+                return ge::GRAPH_FAILED);
+
     auto centerXyzShape = context->GetInputShape(INDEX_INPUT_CENTER_XYZ);
     if (centerXyzShape == nullptr) {
         OP_LOGE_WITH_INVALID_INPUT(opName, "center_xyz");
