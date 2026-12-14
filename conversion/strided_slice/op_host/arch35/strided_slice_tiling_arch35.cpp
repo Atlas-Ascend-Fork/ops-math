@@ -873,6 +873,14 @@ static bool CheckPackAlignment(SliceParametersRuntime2& sliceParam, const int64_
                                int64_t packFactor)
 {
     int32_t lastAxis = dimNum - 1;
+    // 输入各维 packed 步长必须能被 packFactor 整除, 否则 packedInputProd = inputShapeProd / packFactor
+    // 会被整数截断, kernel 行/段定位错误 (参考 view_copy DoDtypeImproveForViewCopy、as_strided TryMergeSimtDtypeTo)
+    for (int32_t i = 0; i < dimNum; i++) {
+        if (inputShapeProd[i] % packFactor != 0) {
+            return false;
+        }
+    }
+    // begin 偏移必须能被 packFactor 整除, 保证 packedBegin 不丢余数
     if (sliceParam.beginList.GetDim(lastAxis) % packFactor != 0) {
         return false;
     }
@@ -914,6 +922,8 @@ void StrideSliceTiling::CalSimtPackFactor()
         }
         int64_t p = target / xDtypeSize_;
         if (!CheckPackAlignment(sliceParam_, inputShapeProd_, dimNum_, p)) {
+            OP_LOGD(tilingContext_->GetNodeName(),
+                    "SIMT pack skip target %ld bytes(p=%ld): inputShapeProd or begin not divisible by p", target, p);
             continue;
         }
         int64_t block = Ops::Base::CeilDiv(outputShapeProd_[0] / p, coreNum_);
@@ -934,8 +944,9 @@ void StrideSliceTiling::CalSimtPackFactor()
     bool hasB16 = (levels[0].target == SIMT_PACK_BYTES_2);
 
     if (hasB16) {
-        // int8: L0=b16, L1=b32(无条件 base), L2+=升级需 block>=maxThread
-        if (levels[1].mergedBlock <= 1) {
+        // int8: L0=b16, L1=b32(基础级别), L2+=升级需 block>=maxThread
+        // 注意: 高一级 packFactor 被整除性/begin 校验拒绝时 levelCnt 可能只有 1, 不能再访问 levels[1]
+        if (levelCnt < 2 || levels[1].mergedBlock <= 1) {
             simtPackFactor_ = levels[0].packFactor;
             return;
         }
