@@ -173,7 +173,7 @@ ge::graphStatus SliceWithAxesTiling::GetParams()
         OP_CHECK_IF(
             outShape_[i] <= 0,
             OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context_->GetNodeName(), "y", std::to_string(outShape_[i]).c_str(),
-                                                     "The shape dim of y must be >= 0."),
+                                                     "The shape dim of y must be > 0."),
             return ge::GRAPH_FAILED);
     }
 
@@ -411,7 +411,7 @@ ge::graphStatus SliceWithAxesTiling::DoTiling()
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "GetParams", "failed", ""), return ret);
     ret = ComputeAndSetTiling();
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "ComputeAndSetTiling", "failed", ""),
+                OP_LOGE(context_->GetNodeName(), "ComputeAndSetTiling failed, ret = %d", static_cast<int32_t>(ret)),
                 return ret);
 
     size_t* workSpaceSize = context_->GetWorkspaceSizes(1);

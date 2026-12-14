@@ -52,9 +52,9 @@ static ge::graphStatus GetPlatformInfo(const gert::TilingContext* context, uint6
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     *coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(*coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*coreNum == 0, OP_LOGE(context, "coreNum is 0, expected greater than 0"), return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, *ubSize);
-    OP_CHECK_IF(*ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(*ubSize == 0, OP_LOGE(context, "ubSize is 0 bytes, expected greater than 0"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -148,7 +148,8 @@ static ge::graphStatus ExpintTilingFunc(gert::TilingContext* context)
     tiling->totalNum = totalIdx;
 
     int64_t ubBlockSize = GetUbBlockSize(context);
-    OP_CHECK_IF(ubBlockSize == 0, OP_LOGE(context, "ubBlockSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ubBlockSize == 0, OP_LOGE(context, "ubBlockSize is 0, expected greater than 0"),
+                return ge::GRAPH_FAILED);
     tiling->blockFactor = CeilAlign(CeilDiv(totalIdx, coreNum), ubBlockSize);
     int64_t usedCoreNum = CeilDiv(totalIdx, tiling->blockFactor);
 

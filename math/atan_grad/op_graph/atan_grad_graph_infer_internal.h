@@ -30,7 +30,10 @@ inline ge::graphStatus InferDataType(gert::InferDataTypeContext* context)
     OP_CHECK_IF(
         yDtype == ge::DT_UNDEFINED || dyDtype == ge::DT_UNDEFINED || yDtype == ge::DT_MAX || dyDtype == ge::DT_MAX,
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-            context->GetNodeName(), "y and dy", "DT_UNDEFINED",
+            context->GetNodeName(), "y and dy",
+            ("y dtype " + std::to_string(static_cast<int>(yDtype)) + ", dy dtype " +
+             std::to_string(static_cast<int>(dyDtype)))
+                .c_str(),
             "required input y/dy is missing or has undefined dtype, both y and dy are REQUIRED inputs"),
         return ge::GRAPH_FAILED);
     // 接口层拦截：dtype 白名单（README 约束仅支持 FLOAT16/FLOAT/BF16，

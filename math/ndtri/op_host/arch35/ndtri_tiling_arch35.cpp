@@ -98,7 +98,10 @@ static ge::graphStatus GetTotalNum(gert::TilingContext* context, int64_t& totalN
                     return ge::GRAPH_FAILED);
     }
     totalNum = selfShape.GetShapeSize();
-    OP_CHECK_IF(totalNum < 0, OP_LOGE(context, "Ndtri: input element count overflows int64"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(totalNum < 0,
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "x", std::to_string(totalNum),
+                                                          "the element count of x overflows int64"),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -108,9 +111,11 @@ static ge::graphStatus DoTiling(gert::TilingContext* context, ge::DataType dtype
 {
     int64_t ubBlockSize = Ops::Base::GetUbBlockSize(context);
     int64_t typeSize = (dtype == ge::DT_FLOAT) ? TYPE_SIZE_FP32 : TYPE_SIZE_FP16_BF16;
-    OP_CHECK_IF(typeSize <= 0, OP_LOGE(context, "typeSize<=0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(typeSize <= 0, OP_LOGE(context, "typeSize is %ld, which should be greater than 0", typeSize),
+                return ge::GRAPH_FAILED);
     alignElem = ubBlockSize / typeSize;
-    OP_CHECK_IF(alignElem <= 0, OP_LOGE(context, "alignElem<=0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(alignElem <= 0, OP_LOGE(context, "alignElem is %ld, which should be greater than 0", alignElem),
+                return ge::GRAPH_FAILED);
 
     if (totalNum < alignElem) {
         tiling->blockFactor = totalNum;
@@ -123,7 +128,9 @@ static ge::graphStatus DoTiling(gert::TilingContext* context, ge::DataType dtype
     OP_CHECK_IF(usedCoreNum == 0, OP_LOGE(context, "usedCoreNum is 0"), return ge::GRAPH_FAILED);
 
     int64_t availableUb = static_cast<int64_t>(ubSize) - RESERVED_UB;
-    OP_CHECK_IF(availableUb <= 0, OP_LOGE(context, "availableUb<=0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(availableUb <= 0,
+                OP_LOGE(context, "availableUb is %ld bytes, which should be greater than 0", availableUb),
+                return ge::GRAPH_FAILED);
     int64_t bytePerElem = (dtype == ge::DT_FLOAT) ? BYTE_PER_ELEM_FP32 : BYTE_PER_ELEM_FP16_BF16;
     int64_t tileElem = availableUb / bytePerElem;
     tileElem = Ops::Base::FloorAlign(tileElem, TILE_ALIGN);
