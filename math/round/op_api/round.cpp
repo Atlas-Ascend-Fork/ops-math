@@ -27,11 +27,15 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
 static const std::initializer_list<op::DataType> ASCEND910B_AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_INT32, op::DataType::DT_BF16};
 
-inline static bool IsAiCoreSupport(const aclTensor* self)
+inline static bool IsAiCoreSupport(const aclTensor* self, int64_t decimals = 0)
 {
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-        IsRegBase()) {
+    const auto soc = GetCurrentPlatformInfo().GetSocVersion();
+    const bool isA2OrA3 = soc == SocVersion::ASCEND910B || soc == SocVersion::ASCEND910_93;
+    // Legacy A2/A3 AI Core kernels copy INT32 regardless of decimals.
+    if (isA2OrA3 && self->GetDataType() == op::DataType::DT_INT32 && decimals < 0) {
+        return false;
+    }
+    if (isA2OrA3 || IsRegBase()) {
         return CheckType(self->GetDataType(), ASCEND910B_AICORE_DTYPE_SUPPORT_LIST);
     }
     return CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST);
@@ -41,8 +45,8 @@ inline const aclTensor* RoundAiCore(const aclTensor* self, aclTensor* out, aclOp
 {
     L0_DFX(RoundAiCore, self, out);
     auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(Round, OP_INPUT(self), OP_OUTPUT(out));
-    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(
-        retAicore != ACLNN_SUCCESS, return nullptr, "Round ADD_TO_LAUNCHER_LIST_AICORE failed.");
+    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(retAicore != ACLNN_SUCCESS, return nullptr,
+                                         "Round ADD_TO_LAUNCHER_LIST_AICORE failed.");
     return out;
 }
 
@@ -66,8 +70,8 @@ const aclTensor* Round(const aclTensor* self, aclOpExecutor* executor)
 }
 
 // AICORE算子kernel
-static inline const aclTensor* RoundDecimalsAiCore(
-    const aclTensor* self, int64_t decimals, aclTensor* output, aclOpExecutor* executor)
+static inline const aclTensor* RoundDecimalsAiCore(const aclTensor* self, int64_t decimals, aclTensor* output,
+                                                   aclOpExecutor* executor)
 {
     L0_DFX(RoundDecimalsAiCore, self, decimals, output);
     // 使用框架宏ADD_TO_LAUNCHER_LIST_AICORE，将AiCore Round算子加入任务队列
@@ -76,14 +80,14 @@ static inline const aclTensor* RoundDecimalsAiCore(
 }
 
 // AICPU算子kernel
-static inline const aclTensor* RoundDecimalsAiCpu(
-    const aclTensor* self, int64_t decimals, aclTensor* output, aclOpExecutor* executor)
+static inline const aclTensor* RoundDecimalsAiCpu(const aclTensor* self, int64_t decimals, aclTensor* output,
+                                                  aclOpExecutor* executor)
 {
     L0_DFX(RoundDecimalsAiCpu, self, decimals, output);
     // 使用框架宏ADD_TO_LAUNCHER_LIST_AICPU，将AiCpu Round算子加入任务队列
     static internal::AicpuTaskSpace space("Round");
-    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(
-        Round, OP_ATTR_NAMES({"decimals"}), OP_INPUT(self), OP_ATTR(decimals), OP_OUTPUT(output));
+    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(Round, OP_ATTR_NAMES({"decimals"}), OP_INPUT(self), OP_ATTR(decimals),
+                                          OP_OUTPUT(output));
     CHECK_RET(ret == ACLNN_SUCCESS, nullptr);
     return output;
 }
@@ -91,7 +95,7 @@ static inline const aclTensor* RoundDecimalsAiCpu(
 const aclTensor* RoundDecimals(const aclTensor* self, int64_t decimals, aclOpExecutor* executor)
 {
     auto out = executor->AllocTensor(self->GetViewShape(), self->GetDataType(), self->GetViewFormat());
-    if (IsAiCoreSupport(self)) {
+    if (IsAiCoreSupport(self, decimals)) {
         return RoundDecimalsAiCore(self, decimals, out, executor);
     } else {
         return RoundDecimalsAiCpu(self, decimals, out, executor);

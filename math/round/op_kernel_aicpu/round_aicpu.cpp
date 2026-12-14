@@ -10,6 +10,10 @@
 
 #include "round_aicpu.h"
 
+#include <cmath>
+#include <limits>
+#include <type_traits>
+
 #include "unsupported/Eigen/CXX11/Tensor"
 #include "aicpu/math_aicpu_register.h"
 #include "cpu_kernel_utils.h"
@@ -59,6 +63,26 @@ inline auto ScalarRoundWithDecimals(const T& x, const T& pow_decimals, const boo
     T roundval = neg_flag ? DoCompute<T>(x / pow_decimals) : DoCompute<T>(x * pow_decimals);
     return neg_flag ? roundval * pow_decimals : roundval / pow_decimals;
 }
+
+template <typename T>
+T RoundInteger(T x, T scale, T maxQuotient)
+{
+    T quotient = x / scale;
+    const T remainder = x % scale;
+    // The remainder is strictly smaller than scale, even for the minimum input.
+    const T magnitude = remainder < 0 ? -remainder : remainder;
+    const T half = scale / 2;
+    const bool roundAway = magnitude > half || (magnitude == half && quotient % 2 != 0);
+    if (roundAway) {
+        // Match arch35's INT32 overflow result. For INT64 keep the closest representable multiple.
+        if (quotient == maxQuotient || quotient == -maxQuotient) {
+            return std::is_same_v<T, int32_t> ? std::numeric_limits<T>::min() : quotient * scale;
+        }
+        // A quotient of zero loses the input sign, e.g. -6 rounded to tens.
+        quotient += x < 0 ? -1 : 1;
+    }
+    return quotient * scale;
+}
 } // namespace
 
 namespace aicpu {
@@ -69,10 +93,9 @@ uint32_t RangeRound(CpuKernelContext& ctx, T* input, T* out, int64_t decimals)
     uint32_t max_core_num = std::max(1U, aicpu::CpuKernelUtils::GetCPUNum(ctx));
     int64_t input_datasize = ctx.Input(0)->NumElements();
     auto per_unit_size = CeilMultiple(input_datasize, max_core_num);
-    if (decimals == 0) {
+    if (decimals == 0 || (std::is_integral_v<T> && decimals > 0)) {
         auto shard_copy = [&input, &out](int64_t start, int64_t end) {
-            constexpr bool isInt = (Eigen::NumTraits<T>::IsInteger != 0);
-            if (isInt) {
+            if constexpr (std::is_integral_v<T>) {
                 for (int64_t i = start; i < end; ++i) {
                     out[i] = input[i];
                 }
@@ -80,6 +103,20 @@ uint32_t RangeRound(CpuKernelContext& ctx, T* input, T* out, int64_t decimals)
                 for (int64_t i = start; i < end; ++i) {
                     out[i] = DoCompute<T>(input[i]);
                 }
+            }
+        };
+        ret = CpuKernelUtils::ParallelFor(ctx, input_datasize, per_unit_size, shard_copy);
+    } else if constexpr (std::is_integral_v<T>) {
+        // Check the exponent before building the scale, without negating INT64_MIN.
+        const bool allZero = decimals < -std::numeric_limits<T>::digits10;
+        T scale = 1;
+        for (int64_t d = decimals; !allZero && d < 0; ++d) {
+            scale *= 10;
+        }
+        const T maxQuotient = std::numeric_limits<T>::max() / scale;
+        auto shard_copy = [input, out, allZero, scale, maxQuotient](int64_t start, int64_t end) {
+            for (int64_t i = start; i < end; ++i) {
+                out[i] = allZero ? 0 : RoundInteger(input[i], scale, maxQuotient);
             }
         };
         ret = CpuKernelUtils::ParallelFor(ctx, input_datasize, per_unit_size, shard_copy);
