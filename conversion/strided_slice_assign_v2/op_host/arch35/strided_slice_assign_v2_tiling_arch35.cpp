@@ -281,8 +281,9 @@ int64_t CalcContigRun(const SsaReducedShape& red)
     return (innerStep == 1) ? red.sliceShape[red.dimNum - 1] : 1;
 }
 
-// T2 逐段 DMA 要求每个段首 32B 对齐，故 varBase 与全部外层 axisStep（字节）均须 32B 对齐；
-// 不满足则判 T3（Scatter 逐元素寻址无对齐约束）。
+// T2 逐段 DMA 的 32B 对齐检查（历史判据）。
+// 注：T2 kernel 全程使用 DataCopyPad（blockCount=1，GM 端仅需元素对齐），该限制已不再作为
+// 路由的必要条件；保留此函数供调试 / 后续对齐优化路径复用，故显式标注 maybe_unused。
 bool SsaContigSegsAligned32B(const SsaReducedShape& red, int64_t elemSize)
 {
     if ((red.varBase * elemSize) % SSA_ALIGN_32_BYTES != 0) {
@@ -529,6 +530,41 @@ ge::graphStatus FillContigTiling(gert::TilingContext* context, const SsaReducedS
 // ---------------------------------------------------------------------------
 // T3 StridedSliceAssignV2Scatter
 // ---------------------------------------------------------------------------
+/**
+ * @brief 紧凑帧可用性判据（k=2，切分轴 a==n'-2、升地址行序）。
+ *        T3 tiling（SsaScatterSolver::CompactEligible）与 S0-7 路由共用同一判据。
+ */
+inline bool SsaCompactFrameEligible(const int64_t* shape, const int64_t* step, int64_t n, int64_t elemSize)
+{
+    if (n < 2) {
+        return false; // 需要 a==n'-2 才有"行"结构
+    }
+    if (step[n - 2] <= 0) {
+        return false; // 仅升地址方向（负步长行序反转，暂不启用）
+    }
+    const int64_t sL = std::abs(step[n - 1]);
+    const int64_t span = (shape[n - 1] - 1) * sL + 1; // 行内实占跨度（元素）
+    const int64_t rowStep = step[n - 2];
+    if (span <= 0 || rowStep < span) {
+        return false;
+    }
+    if (span * elemSize > SSA_T3_MAX_ROW_SPAN_BYTES) {
+        return false;
+    }
+    const int64_t rows = shape[n - 2];
+    // 每行摊薄字节 vs 原路径每行触达字节（GM 事务 ≥32B），允许 1.2 倍摊薄
+    const int64_t perRowOrigin = std::max<int64_t>(span * elemSize, SSA_ALIGN_32_BYTES);
+    const int64_t perRowCompact = rowStep * elemSize;
+    if (perRowCompact * 5 > perRowOrigin * 6) {
+        return false;
+    }
+    // 段过短会使任务数过多
+    if (((rows - 1) * rowStep + span) * elemSize < SSA_T3_MIN_COMPACT_SEG_BYTES) {
+        return false;
+    }
+    return true;
+}
+
 struct SsaScatterSolver {
     int64_t n = 0;
     const int64_t* shape = nullptr;
@@ -543,6 +579,7 @@ struct SsaScatterSolver {
     int64_t maxIdxValue = 0;  // 索引位宽上限
     int64_t maxTblElems = 0;  // 索引表条目数上限
     int64_t coreNum = 1;
+    bool compact = false; // 紧凑帧：k∈{2,3}、升地址、行距 ≤ 阈值·行跨度 → UB 行距取真实行距，整帧按连续块搬运
 
     int64_t InnerElems(int64_t a) const
     {
@@ -553,8 +590,40 @@ struct SsaScatterSolver {
         return prod;
     }
 
+    /** 行内实占跨度（元素）：(S[n-1]-1)·|T[n-1]|+1 */
+    int64_t RowSpan() const { return (shape[n - 1] - 1) * sL + 1; }
+
+    /** 紧凑帧可用性：k=2、升地址、单行跨度受限，且每行摊到字节不超过原路径的 1.2 倍 */
+    bool CompactEligible(int64_t a) const
+    {
+        if (a < 0 || a >= n - 1) {
+            return false; // 需要 a==n'-2 才有"行"结构；n'<2 时无紧凑帧
+        }
+        const int64_t k = n - a;
+        if (k != 2) {
+            return false;
+        }
+        return SsaCompactFrameEligible(shape, step, n, elemSize);
+    }
+
+    /** 单任务整段元素数上界（var BUFFER_NUM_VAR 槽） */
+    int64_t MaxCompactSegElems() const
+    {
+        const int64_t ubRoom = ubBudget - (SSA_SCATTER_BUFFER_NUM * SSA_VF_OVERREAD_BYTES * 2 + SSA_ALIGN_32_BYTES);
+        if (ubRoom <= 0) {
+            return 0;
+        }
+        return ubRoom / (SSA_BUFFER_NUM_VAR * elemSize + 1); // +1：余量给 input/offset 每元素开销
+    }
+
+    /** 紧凑帧 UB 行距（元素）= 真实 var 行距 */
+    int64_t CompactPitch() const { return step[n - 2]; }
+
     int64_t PitchUb(int64_t cols) const
     {
+        if (compact) {
+            return CompactPitch();
+        }
         const int64_t span = (cols - 1) * sL + 1;
         return Ops::Base::CeilAlign(span * elemSize, SSA_ALIGN_32_BYTES) / elemSize;
     }
@@ -673,6 +742,62 @@ struct SsaScatterSolver {
         f = std::max<int64_t>(f, 1);
     }
 
+    /**
+     * 紧凑帧（k=2）：行距取真实 var 行距，一组 f 行在 var 中恰好是地址连续的一段，
+     * 整段一次 DataCopyPad 读改写，取代"每行一个 4~16B 小块"的百万级短块 DMA。
+     * 约束：整段字节 ≤ 1MB（blockLen 上限）、索引表 max 偏移 < 索引位宽、UB 预算。
+     */
+    void PickAxisCompact(int64_t& a, int64_t& f) const
+    {
+        a = n - 2; // k = 2：只有切分轴（rows）与最内维（cols）
+        const int64_t fMaxByShape = std::max<int64_t>(shape[a], 1);
+        const int64_t rowStep = step[n - 2];
+        const int64_t span = RowSpan();
+        const int64_t cols = shape[n - 1];
+        // 整段字节 ≤ 1MB（单块 DMA 保守上界）
+        const int64_t maxBlockBytes = 1 << 20;
+        int64_t fByBlock = fMaxByShape;
+        if (rowStep > 0) {
+            const int64_t room = maxBlockBytes / elemSize - span;
+            fByBlock = (room <= 0) ? 1 : (room / rowStep + 1);
+        }
+        fByBlock = std::max<int64_t>(fByBlock, 1);
+        // UB 预算（与 kernel InitBuffer 一致）：
+        //   var    BUFFER_NUM_VAR 槽 × ((f-1)·rowStep + span)·esz
+        //   input  BUFFER_NUM 槽   × (f·cols·esz + 256)
+        //   offset 1 份            × (f·cols·idx + 256)
+        // 对 f 线性：f·coef ≤ ubRoom − 4·span·esz + 4·rowStep·esz − 1280
+        const int64_t fixedUb = SSA_SCATTER_BUFFER_NUM * SSA_VF_OVERREAD_BYTES * 2 + SSA_ALIGN_32_BYTES;
+        const int64_t ubRoom = ubBudget - fixedUb;
+        const int64_t coef = SSA_BUFFER_NUM_VAR * rowStep * elemSize + SSA_SCATTER_BUFFER_NUM * cols * elemSize +
+                             cols * idxDtypeSize;
+        const int64_t rhs = ubRoom - SSA_BUFFER_NUM_VAR * span * elemSize + SSA_BUFFER_NUM_VAR * rowStep * elemSize -
+                            static_cast<int64_t>(1280);
+        int64_t fByUb = (coef > 0 && rhs > 0) ? (rhs / coef) : 1;
+        fByUb = std::max<int64_t>(fByUb, 1);
+        // 索引位宽：表内最大偏移 ((f-1)·rowStep + span) 元素须 < maxTblElems（2B 索引时 65535）
+        int64_t fByIdx = fMaxByShape;
+        if (rowStep > 0 && maxTblElems > span) {
+            fByIdx = (maxTblElems - span) / rowStep + 1;
+        }
+        fByIdx = std::max<int64_t>(fByIdx, 1);
+        f = std::min<int64_t>(fMaxByShape, std::min<int64_t>(fByBlock, std::min<int64_t>(fByUb, fByIdx)));
+        // 核间平衡：outer 不足以铺核时收缩 f，否则保持满值
+        int64_t outer = 1;
+        for (int64_t d = 0; d < a; ++d) {
+            outer *= shape[d];
+        }
+        const int64_t coreTarget = static_cast<int64_t>(SSA_MIN_USED_CORES_RATIO *
+                                                        static_cast<float>(std::max<int64_t>(coreNum, 1)));
+        if (outer < coreTarget && outer > 0) {
+            const int64_t fByCore = CeilDivPos(shape[a], CeilDivPos(coreTarget, outer));
+            if (fByCore >= 1) {
+                f = std::min<int64_t>(f, fByCore);
+            }
+        }
+        f = std::max<int64_t>(f, 1);
+    }
+
     /** Step 3 —— 核间铺核 */
     void CountTasks(int64_t a, int64_t f, int64_t& total, int64_t& perCore, int64_t& usedCore) const
     {
@@ -726,12 +851,32 @@ ge::graphStatus FillScatterTiling(gert::TilingContext* context, const SsaReduced
 
     int64_t a = red.dimNum - 1;
     int64_t f = 1;
-    solver.PickAxis(a, f);
+    solver.compact = solver.CompactEligible(red.dimNum - 2); // k=2 紧凑帧（k=3 留待后续版本）
+    if (solver.compact) {
+        solver.PickAxisCompact(a, f);
+        // 整段须装进 BUFFER_NUM_VAR 个 UB 槽
+        const int64_t spanC = solver.RowSpan();
+        const int64_t rowStepC = red.axisStep[red.dimNum - 2];
+        const int64_t maxSeg = solver.MaxCompactSegElems();
+        if (maxSeg <= spanC) {
+            solver.compact = false;
+            solver.PickAxis(a, f);
+        } else if (rowStepC > 0) {
+            const int64_t fCap = (maxSeg - spanC) / rowStepC + 1;
+            if (fCap < f) {
+                f = std::max<int64_t>(fCap, 1);
+            }
+        }
+    } else {
+        solver.PickAxis(a, f);
+    }
     int64_t total = 0;
     int64_t perCore = 1;
     int64_t usedCore = 1;
     solver.CountTasks(a, f, total, perCore, usedCore);
-    solver.Balance(a, f, total, perCore, usedCore);
+    if (!solver.compact) {
+        solver.Balance(a, f, total, perCore, usedCore); // 紧凑帧不允许把切分轴内移（会破坏整段连续性）
+    }
 
     const int64_t innerElems = solver.InnerElems(a);
     const int64_t cols = (a == red.dimNum - 1) ? f : red.sliceShape[red.dimNum - 1];
@@ -739,6 +884,18 @@ ge::graphStatus FillScatterTiling(gert::TilingContext* context, const SsaReduced
     const int64_t ubSpan = (cols - 1) * solver.sL + 1;
     const int64_t pitchUb = solver.PitchUb(cols);
     const int64_t tileElemNum = f * innerElems;
+    // 索引表以 IdxT 承载，tileElemNum 超限会回绕导致偏移错误
+    OP_CHECK_IF(tileElemNum > solver.maxTblElems,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context->GetNodeName(), "tileElemNum", std::to_string(tileElemNum).c_str(),
+                    ("The value of tileElemNum must be less than or equal to max table elems (" +
+                     std::to_string(solver.maxTblElems) + ").")
+                        .c_str()),
+                return ge::GRAPH_FAILED);
+    // denseSkipLoad：每任务覆盖的 var 字节全部由 Scatter 写入（无洞需保留原值）时可跳过帧读
+    //   ① a==n'-1 且最内步长==1：单任务即一段升序连续元素；② a==n'-2 且最内步长==1 且行距==行宽：整帧无洞
+    const bool denseSkip = (red.axisStep[red.dimNum - 1] == 1) &&
+                           ((a == red.dimNum - 1) || (a == red.dimNum - 2 && red.axisStep[red.dimNum - 2] == cols));
 
     auto* tiling = context->GetTilingData<StridedSliceAssignV2ScatterTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
@@ -754,6 +911,8 @@ ge::graphStatus FillScatterTiling(gert::TilingContext* context, const SsaReduced
     tiling->cols = cols;
     tiling->ubSpan = ubSpan;
     tiling->pitchUb = pitchUb;
+    tiling->compactFrame = solver.compact ? 1 : 0;
+    tiling->denseSkipLoad = denseSkip ? 1 : 0;
     tiling->varBase = red.varBase;
     CopyReducedArrays(red, *tiling);
     for (int32_t j = 0; j < red.dimNum; ++j) {
@@ -1068,18 +1227,24 @@ ge::graphStatus Tiling4StridedSliceAssignV2Arch35(gert::TilingContext* context)
     // ---- S0-7：模板选择判据（顺序判定，命中即定模板，不再回判）----
     const int64_t contigRunBytes = CalcContigRun(red) * elemSize;
     const int64_t minContigRunBytes = (red.dimNum >= 3) ? SSA_T2_MIN_CHUNK_BYTES : SSA_MIN_CONTIG_RUN_BYTES;
-    const bool batched2dPossible = (red.directionId == SSA_DIR_ALL_POSITIVE) && (red.dimNum >= 2) &&
-                                   (contigRunBytes * SSA_BUFFER_NUM <= ubUsable);
-    const bool runBytesAligned = !batched2dPossible || (contigRunBytes % SSA_ALIGN_32_BYTES == 0);
+    // T2 全程 DataCopyPad，段首无需 32B 对齐；非对齐段逐段发 DMA，故要求段长 ≥ 1KB
+    const bool segsAligned = SsaContigSegsAligned32B(red, elemSize);
+    const bool contigEligible = (contigRunBytes >= minContigRunBytes) &&
+                                (segsAligned || contigRunBytes >= SSA_T2_MIN_CHUNK_BYTES * 4);
     bool useHybrid = false;
     bool useContig = false;
     if (red.directionId == SSA_DIR_MIXED) {
         useHybrid = true;
     } else if (CalcValidNumInCacheLine(context, red, elemSize) <= SSA_SPARSITY_THRESHOLD) {
         useHybrid = true;
-    } else if (contigRunBytes >= minContigRunBytes && runBytesAligned && SsaContigSegsAligned32B(red, elemSize)) {
+    } else if (contigEligible) {
         useContig = true;
     } else if (red.sliceElemNum <= SSA_SMALL_SHAPE_THRESHOLD) {
+        useHybrid = true;
+    } else if (!SsaCompactFrameEligible(red.sliceShape, red.axisStep, red.dimNum, elemSize) && red.dimNum >= 2 &&
+               red.sliceShape[red.dimNum - 1] <= SSA_SIMT_SHORT_RUN_COLS && red.sliceElemNum >= SSA_SIMT_MIN_ELEMS) {
+        // 最内约简维 ≤3 的非紧凑帧大切片：T3 每行仅拆出 4~24B 短块、任务数达百万级，
+        // 持续小 DMA 慢于 SIMT(T1) 的向量化逐元素 gather/scatter
         useHybrid = true;
     }
     OP_LOGD(context->GetNodeName(),
