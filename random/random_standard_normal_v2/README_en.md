@@ -6,12 +6,12 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
-| Ascend 950PR&950DT products                        |    √     |
-| Atlas A3 products     |    ×     |
-| Atlas A2 products |    ×     |
-| Atlas 200I/500 A2 inference products                      |    ×     |
-| Atlas inference products                              |    ×     |
-| Atlas training products                              |    ×     |
+| <term>Ascend 950PR&950DT products</term>                        |    √     |
+| <term>Atlas A3 products</term>     |    ×     |
+| <term>Atlas A2 products</term> |    ×     |
+| <term>Atlas 200I/500 A2 inference products</term>                      |    ×     |
+| <term>Atlas inference products</term>                              |    ×     |
+| <term>Atlas training products</term>                              |    ×     |
 
 ## Function Description
 
@@ -66,7 +66,7 @@ English | [简体中文](./README.md)
     <tr>
       <td>dtype</td>
       <td>Attribute</td>
-      <td>Specifies the data type of the output.</td>
+      <td>Specifies the data type of the output. The value can be 0 (float32), 1 (float16), or 27 (bfloat16). The default value is 0.</td>
       <td>INT</td>
       <td>ND</td>
     </tr>
@@ -88,7 +88,7 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-None
+- The value of the offset input must be a multiple of 256.
 
 ## Invocation Description
 

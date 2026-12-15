@@ -4,12 +4,12 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| Ascend 950PR&950DT系列产品                        |    √     |
-| Atlas A3系列产品     |    ×     |
-| Atlas A2系列产品 |    ×     |
-| Atlas 200I/500 A2推理产品                      |    ×     |
-| Atlas推理系列产品                              |    ×     |
-| Atlas训练系列产品                              |    ×     |
+| <term>Ascend 950PR&950DT系列产品</term>                        |    √     |
+| <term>Atlas A3系列产品</term>     |    ×     |
+| <term>Atlas A2系列产品</term> |    ×     |
+| <term>Atlas 200I/500 A2推理产品</term>                      |    ×     |
+| <term>Atlas推理系列产品</term>                              |    ×     |
+| <term>Atlas训练系列产品</term>                              |    ×     |
 
 ## 功能说明
 
@@ -64,7 +64,7 @@
     <tr>
       <td>dtype</td>
       <td>属性</td>
-      <td>指定输出的数据类型。</td>
+      <td>指定输出的数据类型，取值：0（float32）、1（float16）、27（bfloat16），默认值为0。</td>
       <td>INT</td>
       <td>ND</td>
     </tr>
@@ -86,7 +86,7 @@
 
 ## 约束说明
 
-无
+- offset输入的取值需为256的倍数。
 
 ## 调用说明
 
