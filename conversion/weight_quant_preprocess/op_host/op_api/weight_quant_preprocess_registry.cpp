@@ -226,7 +226,7 @@ static bool IsMMA16MXF4NonTransNzDataFlow(QuantContext& ctx)
 
 // ===== A16W8 judge 判定件 =====
 // A16W8：x fp16/bf16 + weight INT8（1 字节元素，无 4-bit 打包约束）；
-// scale 与 x dtype 一致（fp16/bf16），xScale 无语义统一排除
+// x 和 weightScale 分别支持 FP16/BF16，xScale 不参与该路径
 static bool IsA16INT8Base(const QuantContext& ctx)
 {
     bool xDtypeMatch = (ctx.xDtype == op::DataType::DT_FLOAT16 || ctx.xDtype == op::DataType::DT_BF16);
@@ -234,16 +234,28 @@ static bool IsA16INT8Base(const QuantContext& ctx)
            ctx.weight->GetViewShape().GetDimNum() == DIMS_2;
 }
 
-static bool IsA16INT8ScaleDtypeMatch(const QuantContext& ctx)
+static bool IsWeightScaleFp16OrBf16(const QuantContext& ctx)
 {
     auto scaleDtype = ctx.weightScale->GetDataType();
     return scaleDtype == op::DataType::DT_FLOAT16 || scaleDtype == op::DataType::DT_BF16;
 }
 
+static bool IsScaleExtendedPerChannel(const QuantContext& ctx)
+{
+    if (IsScalePerChannel(ctx)) {
+        return true;
+    }
+    // N = 1 时，[1] 和 [1,1] 均按 per-channel 处理。
+    const auto scaleRank = ctx.weightScale->GetViewShape().GetDimNum();
+    return ctx.weight->GetViewShape().GetDim(IDX_1) == SINGLE && (scaleRank == DIMS_1 || scaleRank == DIMS_2) &&
+           IsScalePerTensor(ctx);
+}
+
 // A16INT8 per-tensor：转置/非转置均 ND 直拷（wqbmmv2 INT8-NZ 不支持 per-tensor，无 NZ 路径）
 static bool IsMMA16INT8PerTensorDataFlow(QuantContext& ctx)
 {
-    if (IsA16INT8Base(ctx) && IsA16INT8ScaleDtypeMatch(ctx) && IsXScaleUndefined(ctx) && IsScalePerTensor(ctx)) {
+    if (IsA16INT8Base(ctx) && IsWeightScaleFp16OrBf16(ctx) && IsXScaleUndefined(ctx) && IsScalePerTensor(ctx) &&
+        !IsScaleExtendedPerChannel(ctx)) {
         ctx.dataFlow = QuantDataFlow::MM_A16INT8_PERTENSOR;
         return true;
     }
@@ -253,7 +265,8 @@ static bool IsMMA16INT8PerTensorDataFlow(QuantContext& ctx)
 // A16INT8 per-channel：转置/非转置均 ND 直拷（物理透传，weight ND 场景不提供 NZ 转换路径）
 static bool IsMMA16INT8PerChannelDataFlow(QuantContext& ctx)
 {
-    if (IsA16INT8Base(ctx) && IsA16INT8ScaleDtypeMatch(ctx) && IsXScaleUndefined(ctx) && IsScalePerChannel(ctx)) {
+    if (IsA16INT8Base(ctx) && IsWeightScaleFp16OrBf16(ctx) && IsXScaleUndefined(ctx) &&
+        IsScaleExtendedPerChannel(ctx)) {
         ctx.dataFlow = QuantDataFlow::MM_A16INT8_PERCHANNEL;
         return true;
     }
@@ -263,7 +276,7 @@ static bool IsMMA16INT8PerChannelDataFlow(QuantContext& ctx)
 // A16INT8 per-group：转置/非转置均 ND 直拷（wqbmmv2 INT8-NZ 不支持 per-group）
 static bool IsMMA16INT8PerGroupDataFlow(QuantContext& ctx)
 {
-    if (IsA16INT8Base(ctx) && IsA16INT8ScaleDtypeMatch(ctx) && IsXScaleUndefined(ctx) && IsScalePerGroup(ctx)) {
+    if (IsA16INT8Base(ctx) && IsWeightScaleFp16OrBf16(ctx) && IsXScaleUndefined(ctx) && IsScalePerGroup(ctx)) {
         ctx.dataFlow = QuantDataFlow::MM_A16INT8_PERGROUP;
         return true;
     }
@@ -277,11 +290,9 @@ static bool IsMMA16FP8HIF8PerChannelDataFlow(QuantContext& ctx)
     auto weightDtype = ctx.weight->GetDataType();
     bool weightDtypeMatch = (weightDtype == op::DataType::DT_FLOAT8_E4M3FN || weightDtype == op::DataType::DT_HIFLOAT8);
     bool xDtypeMatch = (ctx.xDtype == op::DataType::DT_FLOAT16 || ctx.xDtype == op::DataType::DT_BF16);
-    auto scaleDtype = ctx.weightScale->GetDataType();
-    bool scaleDtypeMatch = (scaleDtype == op::DataType::DT_FLOAT16 || scaleDtype == op::DataType::DT_BF16);
 
-    if (weightDtypeMatch && xDtypeMatch && scaleDtypeMatch && IsXScaleUndefined(ctx) &&
-        ctx.weight->GetViewShape().GetDimNum() == DIMS_2 && IsScalePerChannel(ctx)) {
+    if (weightDtypeMatch && xDtypeMatch && IsWeightScaleFp16OrBf16(ctx) && IsXScaleUndefined(ctx) &&
+        ctx.weight->GetViewShape().GetDimNum() == DIMS_2 && IsScaleExtendedPerChannel(ctx)) {
         ctx.dataFlow = QuantDataFlow::MM_A16FP8HIF8_PERCHANNEL;
         return true;
     }
@@ -392,7 +403,7 @@ static bool IsMMA16S4PerChannelDataFlow(QuantContext& ctx)
     return false;
 }
 
-static bool IsMMC064PerGroupA16W4DataFlow(QuantContext& ctx)
+static bool IsMMA16W4PerGroupNzC064DataFlow(QuantContext& ctx)
 {
     if (IsA16DAV9201Spec(ctx) && IsB4TypeNormal(ctx.weight) && IsScalePerGroup(ctx) &&
         (ctx.kGroupSize == KGROUP_SIZE_64 || ctx.kGroupSize == KGROUP_SIZE_128) &&
@@ -403,7 +414,7 @@ static bool IsMMC064PerGroupA16W4DataFlow(QuantContext& ctx)
     return false;
 }
 
-static bool IsMMA16S4PerGroupDataFlow(QuantContext& ctx)
+static bool IsMMA16Int4PerGroupNzC016DataFlow(QuantContext& ctx)
 {
     if (IsA16DAV9201ScaleSame(ctx) && ctx.weight->GetDataType() == op::DataType::DT_INT4 && IsScalePerGroup(ctx)) {
         ctx.dataFlow = QuantDataFlow::MM_A16S4_PERGROUP;
@@ -412,11 +423,42 @@ static bool IsMMA16S4PerGroupDataFlow(QuantContext& ctx)
     return false;
 }
 
-static bool IsMMA16Fp4PerGroupDataFlow(QuantContext& ctx)
+static bool IsMMA16Fp4PerGroupNzC016DataFlow(QuantContext& ctx)
 {
     if (IsA16DAV9201ScaleSame(ctx) && ctx.weight->GetDataType() == op::DataType::DT_FLOAT4_E2M1 &&
         IsScalePerGroup(ctx)) {
         ctx.dataFlow = QuantDataFlow::MM_A16F4_PERGROUP;
+        return true;
+    }
+    return false;
+}
+
+static bool IsMMA16W8PerGroupNzC032DataFlow(QuantContext& ctx)
+{
+    if (!IsA16DAV9201Base(ctx) || !IsWeightScaleFp16OrBf16(ctx) || !IsScalePerGroup(ctx) ||
+        ctx.weightOffsetOptional != nullptr) {
+        return false;
+    }
+
+    const auto weightDtype = ctx.weight->GetDataType();
+    const auto& weightShape = ctx.weight->GetViewShape();
+    constexpr int64_t A16W8_NZ_ALIGN = 32;
+    const bool useInt8C032 = weightDtype == op::DataType::DT_INT8 &&
+                             (ctx.kGroupSize == KGROUP_SIZE_64 || ctx.kGroupSize == KGROUP_SIZE_128) &&
+                             weightShape.GetDim(IDX_0) % ctx.kGroupSize == 0 &&
+                             weightShape.GetDim(IDX_1) % A16W8_NZ_ALIGN == 0;
+    if (weightDtype == op::DataType::DT_FLOAT8_E4M3FN || useInt8C032) {
+        ctx.dataFlow = QuantDataFlow::MM_A16W8_PERGROUP_NZ_C032;
+        return true;
+    }
+    return false;
+}
+
+static bool IsMMA16Int8PerGroupNzC016DataFlow(QuantContext& ctx)
+{
+    if (ctx.weight->GetDataType() == op::DataType::DT_INT8 && IsA16DAV9201Base(ctx) && IsWeightScaleFp16OrBf16(ctx) &&
+        IsScalePerGroup(ctx)) {
+        ctx.dataFlow = QuantDataFlow::MM_A16INT8_PERGROUP_NZ_C016;
         return true;
     }
     return false;
@@ -639,20 +681,20 @@ const std::unordered_map<NpuArch, std::vector<DataFlowEntry>> NPU_DATA_FLOW_REGI
                   CheckOutBiasOptionalSameAsInput},
        .processes = {ProcessWeightNd2NzNoShapeLimit<false, true>, ProcessWeightScaleToOutput<false>,
                      ProcessWeightOffsetToOutput<false>, ProcessBiasDirectCopy}},
-      {.judge = IsMMC064PerGroupA16W4DataFlow,
+      {.judge = IsMMA16W4PerGroupNzC064DataFlow,
        .checks = {CheckWeight<DIMS_2>, CheckOutWeight<true>,
                   CheckOutWeightNz<NZ_C0_64, op::Format::FORMAT_FRACTAL_NZ, true>, CheckWeightScale<DIMS_2>,
                   CheckOutWeightScale<false>, CheckWeightOffsetOptionalNull, CheckOutBiasOptionalSameAsInput},
        .processes = {ProcessWeightNd2NzNoShapeLimit<true, false>, ProcessWeightScaleToOutput<false>,
                      ProcessBiasDirectCopy}},
-      {.judge = IsMMA16S4PerGroupDataFlow,
+      {.judge = IsMMA16Int4PerGroupNzC016DataFlow,
        .checks = {CheckWeight<DIMS_2>, CheckOutWeight<false>,
                   CheckOutWeightNz<NZ_C0_16, op::Format::FORMAT_FRACTAL_NZ, false>, CheckWeightScale<DIMS_2>,
                   CheckOutWeightScale<false>, CheckWeightOffset<DIMS_2>, CheckOutWeightOffset<false>,
                   CheckOutBiasOptionalSameAsInput},
        .processes = {ProcessWeightNd2NzNoShapeLimit<false, true>, ProcessWeightScaleToOutput<false>,
                      ProcessWeightOffsetToOutput<false>, ProcessBiasDirectCopy}},
-      {.judge = IsMMA16Fp4PerGroupDataFlow,
+      {.judge = IsMMA16Fp4PerGroupNzC016DataFlow,
        .checks = {CheckWeight<DIMS_2>, CheckOutWeight<false>,
                   CheckOutWeightNz<NZ_C0_16, op::Format::FORMAT_FRACTAL_NZ, false>, CheckWeightScale<DIMS_2>,
                   CheckOutWeightScale<false>, CheckWeightOffsetOptionalNull, CheckOutBiasOptionalSameAsInput},
@@ -663,4 +705,51 @@ const std::unordered_map<NpuArch, std::vector<DataFlowEntry>> NPU_DATA_FLOW_REGI
                   CheckOutWeightNz<NZ_C0_64, op::Format::FORMAT_FRACTAL_NZ, true>, CheckWeightScale<DIMS_2, DIMS_3>,
                   CheckOutWeightScale<true, op::DataType::DT_FLOAT8_E8M0>, CheckWeightOffsetOptionalNull,
                   CheckOutBiasOptionalSameAsInput},
-       .processes = {ProcessWeightNd2NzNoShapeLimit<true, false>, ProcessMxScale, ProcessBiasDirectCopy}}}}};
+       .processes = {ProcessWeightNd2NzNoShapeLimit<true, false>, ProcessMxScale, ProcessBiasDirectCopy}},
+      // ===== A16W8 数据流 =====
+      // A16INT8/A16FP8（E4M3FN）per-group：ND → NZ C0=32，输出转置权重与连续 [G,N] scale，不支持 offset
+      {.judge = IsMMA16W8PerGroupNzC032DataFlow,
+       .checks = {CheckWeight<DIMS_2>, CheckOutWeight<true>, CheckOutWeightNzStorageDim,
+                  CheckOutWeightNz<NZ_C0_32, op::Format::FORMAT_FRACTAL_NZ, true>, CheckWeightScale<DIMS_2>,
+                  CheckOutWeightScale<false>, CheckWeightOffsetOptionalNull, CheckOutBiasOptionalSameAsInput},
+       .processes = {ProcessWeightNd2NzNoShapeLimit<true, false>, ProcessWeightScaleToOutput<false>,
+                     ProcessBiasDirectCopy}},
+      // A16INT8 per-group：未匹配 C0=32 时尝试 NZ C0=16，输出非转置权重，支持可选 offset
+      {.judge = IsMMA16Int8PerGroupNzC016DataFlow,
+       .checks = {CheckWeight<DIMS_2>, CheckOutWeight<false>, CheckOutWeightNzStorageDim,
+                  CheckOutWeightNz<NZ_C0_16, op::Format::FORMAT_FRACTAL_NZ, false>, CheckWeightScale<DIMS_2>,
+                  CheckOutWeightScale<false>, CheckWeightOffset<DIMS_2>, CheckOutWeightOffset<false>,
+                  CheckOutBiasOptionalSameAsInput},
+       .processes = {ProcessWeightNd2NzNoShapeLimit<false, true>, ProcessWeightScaleToOutput<false>,
+                     ProcessWeightOffsetToOutput<false>, ProcessBiasDirectCopy}},
+      // A16INT8 per-tensor：转置/非转置均 ND 直拷，scale 和可选 offset 支持 [1] 或 [1,1]
+      {.judge = IsMMA16INT8PerTensorDataFlow,
+       .checks = {CheckWeight<DIMS_2>, CheckOutWeightSameAsInput, CheckWeightScale<DIMS_1, DIMS_2>,
+                  CheckOutWeightScale<false>, CheckWeightOffset<DIMS_1, DIMS_2>, CheckOutWeightOffset<false>,
+                  CheckOutBiasOptionalSameAsInput},
+       .processes = {ProcessWeightDirectCopy, ProcessWeightScaleDirectCopy, ProcessWeightOffsetDirectCopy,
+                     ProcessBiasDirectCopy}},
+      // A16INT8 per-channel：转置/非转置均 ND 直拷，支持可选 offset
+      {.judge = IsMMA16INT8PerChannelDataFlow,
+       .checks = {CheckWeight<DIMS_2>, CheckOutWeightSameAsInput, CheckWeightScale<DIMS_1, DIMS_2>,
+                  [](const QuantContext& ctx) {
+                      return IsTensor2DTransposed(ctx.weight) ? CheckOutWeightScale<true>(ctx) :
+                                                                CheckOutWeightScale<false>(ctx);
+                  },
+                  CheckWeightOffset<DIMS_1, DIMS_2>,
+                  [](const QuantContext& ctx) {
+                      return IsTensor2DTransposed(ctx.weight) ? CheckOutWeightOffset<true>(ctx) :
+                                                                CheckOutWeightOffset<false>(ctx);
+                  },
+                  CheckOutBiasOptionalSameAsInput},
+       .processes = {ProcessWeightDirectCopy, ProcessWeightScaleDirectCopy, ProcessWeightOffsetDirectCopy,
+                     ProcessBiasDirectCopy}},
+      // A16FP8HIF8 per-channel（E4M3FN/HIF8）：转置/非转置均 ND 直拷，不支持 offset
+      {.judge = IsMMA16FP8HIF8PerChannelDataFlow,
+       .checks = {CheckWeight<DIMS_2>, CheckOutWeightSameAsInput, CheckWeightScale<DIMS_1, DIMS_2>,
+                  [](const QuantContext& ctx) {
+                      return IsTensor2DTransposed(ctx.weight) ? CheckOutWeightScale<true>(ctx) :
+                                                                CheckOutWeightScale<false>(ctx);
+                  },
+                  CheckWeightOffsetOptionalNull, CheckOutBiasOptionalSameAsInput},
+       .processes = {ProcessWeightDirectCopy, ProcessWeightScaleDirectCopy, ProcessBiasDirectCopy}}}}};

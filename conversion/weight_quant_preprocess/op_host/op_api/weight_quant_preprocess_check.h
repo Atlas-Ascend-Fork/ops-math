@@ -225,16 +225,6 @@ static aclnnStatus CheckOutWeight(const QuantContext& ctx)
 template <bool isTransposedOutput = true, op::DataType needDataType = op::DataType::DT_UNDEFINED>
 static aclnnStatus CheckOutWeightScale(const QuantContext& ctx)
 {
-    if (ctx.dataFlow == QuantDataFlow::MM_C064_A16W4) {
-        auto viewShape = ctx.outWeightScale->GetViewShape();
-        if (viewShape.GetDimNum() == DIMS_2) {
-            auto viewStrides = ctx.outWeightScale->GetViewStrides();
-            op::Shape realViewShape(viewShape);
-            std::swap(realViewShape[IDX_0], realViewShape[IDX_1]);
-            ctx.outWeightScale->SetViewShape(realViewShape);
-            ctx.outWeightScale->SetViewStrides(viewStrides);
-        }
-    }
     auto ret = CheckOutTensorBase<isTransposedOutput>(
         ctx.outWeightScale, "outWeightScale",
         needDataType == op::DataType::DT_UNDEFINED ? ctx.weightScale->GetDataType() : needDataType, ctx);

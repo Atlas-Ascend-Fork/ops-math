@@ -116,7 +116,7 @@ public:
         ge::DT_FLOAT16,     ge::DT_BF16,          ge::DT_INT32,       ge::DT_INT32,    ge::DT_INT32,
         ge::DT_INT32,       ge::DT_INT32,         ge::DT_FLOAT,       ge::DT_FLOAT,    ge::DT_FLOAT,
         ge::DT_FLOAT,       ge::DT_FLOAT,         ge::DT_FLOAT4_E1M2, ge::DT_INT4,     ge::DT_FLOAT4_E2M1,
-        ge::DT_HIFLOAT4};
+        ge::DT_HIFLOAT4,    ge::DT_INT8};
     const std::vector<ge::Format> srcFormat960 = {ge::FORMAT_ND,
                                                   ge::FORMAT_ND,
                                                   ge::FORMAT_ND,
@@ -154,6 +154,7 @@ public:
                                                   ge::FORMAT_FRACTAL_NZ_C0_4,
                                                   ge::FORMAT_FRACTAL_NZ_C0_16,
                                                   ge::FORMAT_FRACTAL_NZ_C0_32,
+                                                  ge::FORMAT_ND,
                                                   ge::FORMAT_ND,
                                                   ge::FORMAT_ND,
                                                   ge::FORMAT_ND,
@@ -198,7 +199,8 @@ public:
                                                   ge::FORMAT_FRACTAL_NZ,
                                                   ge::FORMAT_FRACTAL_NZ_C0_16,
                                                   ge::FORMAT_FRACTAL_NZ_C0_16,
-                                                  ge::FORMAT_FRACTAL_NZ};
+                                                  ge::FORMAT_FRACTAL_NZ,
+                                                  ge::FORMAT_FRACTAL_NZ_C0_16};
 
     explicit TransData(const char* name) : OpDef(name)
     {
