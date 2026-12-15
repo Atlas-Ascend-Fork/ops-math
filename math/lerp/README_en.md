@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                             |    √     |
 | <term>Ascend 950PR&950DT products</term>                             |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term> |    √     |
@@ -73,7 +74,7 @@ $$
 
 ## Constraint Description
 
-<term>Ascend 950PR&950DT products</term>: When start is float16 or bfloat16, weight also supports float32.
+<term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term>: When start is float16 or bfloat16, weight also supports float32.
 
 ## Invocation Description
 

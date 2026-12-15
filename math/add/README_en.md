@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                    | Supported |
 | :-------------------------------------- | :------: |
+| <term>Ascend 960DT products</term> |    √    |
 | <term>Ascend 950PR&950DT products</term> |    √    |
 | <term>Atlas A3 products</term>           |    √    |
 | <term>Atlas A2 products</term>           |    √    |
@@ -67,7 +68,7 @@ English | [简体中文](./README.md)
 ## Constraint Description
 
 - The STRING data type is not supported. Registering DT\_STRING in the operator IR (add\_proto.h) is only for compatibility with the TensorFlow Add operator. Although the graph-mode (GEIR) invocation path can pass type inference, no corresponding kernel implementation exists, and execution fails at runtime.
-- COMPLEX32 is supported only by the kernel implementation of Ascend 950. Neither the aclnnAdd / aclnnInplaceAdd APIs nor the graph-mode path supports it. Use COMPLEX64 / COMPLEX128 instead.
+- COMPLEX32 is supported only by the kernel implementation of Ascend 950/960DT. Neither the aclnnAdd / aclnnInplaceAdd APIs nor the graph-mode path supports it. Use COMPLEX64 / COMPLEX128 instead.
 - KirinX90/Kirin9030 processor series products support the INT8, UINT8, INT32, FLOAT16, and FLOAT32 data types
 
 ## Invocation Description

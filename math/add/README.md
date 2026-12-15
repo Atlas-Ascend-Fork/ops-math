@@ -4,6 +4,7 @@
 
 | 产品                                    | 是否支持 |
 | :-------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term> |    √    |
 | <term>Ascend 950PR&950DT系列产品</term> |    √    |
 | <term>Atlas A3系列产品</term>           |    √    |
 | <term>Atlas A2系列产品</term>           |    √    |
@@ -65,7 +66,7 @@
 ## 约束说明
 
 - 不支持 STRING 数据类型。算子IR（add\_proto.h）中注册 DT\_STRING 仅为兼容 TensorFlow Add 算子，图模式（GEIR）调用通路虽可通过类型推断，但无对应kernel实现，运行时会失败。
-- COMPLEX32 仅 Ascend 950 内核实现支持，aclnnAdd / aclnnInplaceAdd 接口及图模式通路均不支持，请使用 COMPLEX64 / COMPLEX128。
+- COMPLEX32 仅 Ascend 950/960DT 内核实现支持，aclnnAdd / aclnnInplaceAdd 接口及图模式通路均不支持，请使用 COMPLEX64 / COMPLEX128。
 - KirinX90/Kirin9030系列产品支持INT8，UINT8，INT32，FLOAT16，FLOAT32数据类型
 
 ## 调用说明
