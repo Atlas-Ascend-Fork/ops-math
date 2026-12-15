@@ -35,7 +35,7 @@ static constexpr int64_t TRANSTO5HD10_DIM_FIVE = 5;
 /**
  * @brief TRANSTO5HD_10(10007) 准入检查
  *
- *   !isRelatedTranspose_ && arch==DAV_5102 && IsPermValue({1, 0})
+ *   !isRelatedTranspose_ && arch ∈ {DAV_5102, DAV_5162} && IsPermValue({1, 0})
  *   && eleLenInBytes==2 && reducedInShape[0]>5。
  */
 bool TransposeTransTo5HD10Strategy::IsSupport() const
@@ -43,8 +43,8 @@ bool TransposeTransTo5HD10Strategy::IsSupport() const
     if (isRelatedTranspose_) {
         return false; // 融合（related）场景不尝试 TRANSTO5HD_10
     }
-    if (npuArch_ != Ops::Base::DAV_5102) {
-        return false; // DAV_5102 专用硬件指令路径
+    if (npuArch_ != Ops::Base::DAV_5102 && npuArch_ != Ops::Base::DAV_5162) {
+        return false; // DAV_5102 / DAV_5162 专用硬件指令路径
     }
     if (!IsPermValue({1, 0})) {
         return false; // dim==2 且 perm=[1,0]（基类统一 perm 判定）

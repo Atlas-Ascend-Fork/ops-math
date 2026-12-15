@@ -24,7 +24,7 @@
 #define TK_N_LAST 10004          // 尾轴不转置 + 尾轴≥32元素，双缓冲流水线连续行搬移
 #define TK_NDDMA_BIG_DIM 10005   // 维度>5，压缩到5维NDDMA格式进行搬运
 #define TK_GATHER 10006          // 尾轴转置+大shape，使用DataCopyGather硬件指令(RegBase路径)
-#define TK_TRANSTO5HD_10 10007   // 2D perm=[1,0]+16bit(DAV_5102)，TransDataTo5HD硬件指令
+#define TK_TRANSTO5HD_10 10007   // 2D perm=[1,0]+16bit(DAV_5102/DAV_5162)，TransDataTo5HD硬件指令
 #define TK_TRANSTO5HD_021 10008  // 3D perm=[0,2,1]+8/16/32bit(DAV_5102)，TransDataTo5HD硬件指令
 #define TK_B4 10009              // B4 双切分
 #define TK_SMALL_SHAPE_23D 10011 // 二/三维 SIMT 小shape（24B 精简 TilingData）

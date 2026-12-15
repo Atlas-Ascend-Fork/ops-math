@@ -206,6 +206,7 @@ function(add_framework_ut_modules OP_FRAMEWORK_MODULE_NAME)
     ${OP_FRAMEWORK_MODULE_NAME}_cases_obj
     PRIVATE ${UT_COMMON_INC} ${ONNX_PLUGIN_COMMON_INCLUDE} ${JSON_INCLUDE_DIR}
             ${GTEST_INCLUDE} ${OP_PROTO_INCLUDE} ${ASCEND_DIR}/include
+            ${OPS_MATH_DIR}/common/inc/op_host
             ${ASCEND_DIR}/pkg_inc ${ASCEND_DIR}/include/base/context_builder
             ${CMAKE_BINARY_DIR}/proto)
   target_link_libraries(

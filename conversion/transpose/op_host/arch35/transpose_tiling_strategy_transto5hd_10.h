@@ -12,7 +12,7 @@
  * \file transpose_tiling_strategy_transto5hd_10.h
  * \brief TRANSTO5HD_10(10007) 策略类
  *
- * 适用场景：DAV_5102 平台、2D perm=[1,0] 且 16bit 的 TransDataTo5HD 转置路径。
+ * 适用场景：DAV_5102 / DAV_5162 平台、2D perm=[1,0] 且 16bit 的 TransDataTo5HD 转置路径。
  */
 
 #ifndef AIR_CXX_RUNTIME_V2_OP_IMPL_TRANSPOSE_TILING_STRATEGY_TRANSTO5HD_10_H

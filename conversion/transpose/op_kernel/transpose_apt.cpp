@@ -247,7 +247,7 @@ extern "C" __aicore__ inline void TransposeGatherProcess(GM_ADDR x, GM_ADDR y, G
 
 /**
  * @brief TRANSTO5HD_10(10007) 策略的 Process 函数
- * DAV_5102(Ascend950) 特定路径：2D perm=[1,0] + 16bit数据类型。
+ * DAV_5102(Ascend950) / DAV_5162 路径：2D perm=[1,0] + 16bit数据类型。
  * 使用 TransDataTo5HD 硬件指令实现2D矩阵转置，以16行为单位进行行列互换。
  * 运行时仅 16bit dtype 会路由到该模板。
  *

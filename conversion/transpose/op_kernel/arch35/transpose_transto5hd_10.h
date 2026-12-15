@@ -12,7 +12,7 @@
  * \file transpose_transto5hd_10.h
  * \brief TilingKey=10007 TRANSTO5HD_10 策略实现
  *
- * 适用场景：DAV_5102(Ascend950) + 2D perm=[1,0] + 16bit 数据类型(fp16/bf16) + shape[0]>5
+ * 适用场景：DAV_5102(Ascend950) / DAV_5162 + 2D perm=[1,0] + 16bit 数据类型(fp16/bf16) + shape[0]>5
  *
  * 核心机制：使用 TransDataTo5HD 硬件指令实现2D矩阵转置
  *   TransDataTo5HD 以16行为单位进行行列互换，每次处理16×16 的数据块。
@@ -83,7 +83,13 @@ private:
 
 private:
     const TransposeTransTo5HD10TilingData* tiling_ = nullptr;
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 5162)
+    // 预取时会有两段输入同时在队列里，队列深度需要 2
+    TQue<TPosition::VECIN, 2> inQueueSrc;
+#else
     TQue<TPosition::VECIN, 1> inQueueSrc;
+#endif
+
     TQue<TPosition::VECOUT, 1> outQueueDst;
     GlobalTensor<T> srcGlobal, dstGlobal;
     int64_t fullCoreNum = 0;
@@ -215,6 +221,32 @@ __aicore__ inline void TransposeTransTo5HD10<T>::Process()
             }
         }
     } else {
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 5162)
+        // 预取流水（仅 DAV_5162）：先下发下一段的搬入，使下一段的搬入(MTE2)能与当前段的转置(V)并行
+        if (loopCount > 1) {
+            const auto& rp = tiling_->rUbSplitPara;
+            const auto& cp = tiling_->cUbSplitPara;
+            SetBasePocessData(0, isRsplit, isRCSplit);
+            BaseCopyIn(0);
+            for (uint32_t i = 0; i < loopCount; i++) {
+                if (i + 1 < loopCount) {
+                    SetBasePocessData(i + 1, isRsplit, isRCSplit);
+                    BaseCopyIn(i + 1);
+                }
+                // 恢复第 i 段的偏移量（搬入、搬出的搬运参数由各自函数重新填写）
+                SetBasePocessData(i, isRsplit, isRCSplit);
+                if (i < loopCount - 1) {
+                    BaseCompute(rp.TailCoreUbFactor, cp.TailCoreUbFactor, rp.TailCoreUbAlignFactor,
+                                cp.TailCoreUbAlignFactor);
+                } else {
+                    BaseCompute(rp.TailCoreTailUbFactor, cp.TailCoreTailUbFactor, rp.TailCoreTailUbAlignFactor,
+                                cp.TailCoreTailUbAlignFactor);
+                }
+                BaseCopyOut(i);
+            }
+            return;
+        }
+#endif
         for (int i = 0; i < loopCount; i++) {
             if (i < loopCount - 1) {
                 SetBasePocessData(i, isRsplit, isRCSplit);
