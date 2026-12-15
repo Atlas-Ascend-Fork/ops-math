@@ -30,21 +30,23 @@ ge::graphStatus GroupedBiasAddGradTiling::GetPlatformInfo()
 {
     OP_LOGD(nodeName_, "[GroupedBiasAddGrad] GetPlatformInfo start running.");
     auto compileInfo = reinterpret_cast<const GroupedBiasAddGradCompileInfo*>(context_->GetCompileInfo());
-    OP_CHECK_IF(compileInfo == nullptr,
-                REPORT_PREDEFINED_ERR_MSG("EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                                          (std::vector<const char*>{nodeName_, "compileInfo is unavailable; check "
-                                                                               "TilingParse registration and platform "
-                                                                               "metadata."})),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        compileInfo == nullptr,
+        REPORT_PREDEFINED_ERR_MSG(
+            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
+            (std::vector<const char*>{nodeName_, "Required device resource data is unavailable; verify that the "
+                                                 "CANN installation is complete and the operator package matches "
+                                                 "the CANN version."})),
+        return ge::GRAPH_FAILED);
 
     baseInfoOp_.vectorCoreNum = compileInfo->coreNum;
     OP_CHECK_IF((baseInfoOp_.vectorCoreNum <= 0),
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{
-                        nodeName_, (std::string("vector core number must be greater than zero; actual=") +
-                                    std::to_string(baseInfoOp_.vectorCoreNum) + "; check platform resource metadata.")
-                                       .c_str()})),
+                    (std::vector<const char*>{nodeName_, (std::string("Vector core number is invalid; actual=") +
+                                                          std::to_string(baseInfoOp_.vectorCoreNum) +
+                                                          ", expected=greater than 0; verify the device configuration.")
+                                                             .c_str()})),
                 return ge::GRAPH_FAILED);
 
     baseInfoOp_.ubSize = compileInfo->ubSize;
@@ -52,8 +54,8 @@ ge::graphStatus GroupedBiasAddGradTiling::GetPlatformInfo()
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
                     (std::vector<const char*>{
-                        nodeName_, (std::string("UB size must be greater than zero; actual=") +
-                                    std::to_string(baseInfoOp_.ubSize) + "; check platform resource metadata.")
+                        nodeName_, (std::string("UB size is invalid; actual=") + std::to_string(baseInfoOp_.ubSize) +
+                                    " bytes, expected=greater than 0 bytes; verify the device configuration.")
                                        .c_str()})),
                 return ge::GRAPH_FAILED);
 
@@ -133,19 +135,21 @@ ge::graphStatus GroupedBiasAddGradTiling::GetAttrInfo()
 {
     OP_LOGD(nodeName_, "[GroupedBiasAddGrad] GetAttrInfo start running.");
     auto* attrs = context_->GetAttrs();
-    OP_CHECK_IF(attrs == nullptr,
-                REPORT_PREDEFINED_ERR_MSG("EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                                          (std::vector<const char*>{nodeName_, "GetAttrs returned null; check the "
-                                                                               "TilingContext attribute container."})),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        attrs == nullptr,
+        REPORT_PREDEFINED_ERR_MSG(
+            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
+            (std::vector<const char*>{nodeName_, "Operator attribute data is unavailable; verify that the model "
+                                                 "contains a valid GroupedBiasAddGrad node and uses a compatible "
+                                                 "CANN version."})),
+        return ge::GRAPH_FAILED);
 
     auto* attrGroupIdxType = attrs->GetAttrPointer<int64_t>(ATTR_GROUP_IDX_TYPE_INDEX);
     OP_CHECK_IF(attrGroupIdxType == nullptr,
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{nodeName_, "Registered attribute group_idx_type is unavailable; check "
-                                                         "context construction and default-attribute "
-                                                         "materialization."})),
+                    (std::vector<const char*>{nodeName_, "Required attribute group_idx_type is unavailable; provide "
+                                                         "group_idx_type with a value of 0 or 1."})),
                 return ge::GRAPH_FAILED);
 
     baseInfoOp_.groupIdxType = static_cast<int32_t>(*attrGroupIdxType);
@@ -161,12 +165,14 @@ ge::graphStatus GroupedBiasAddGradTiling::CheckOutput()
 {
     // grad_bias
     auto gradBiasOutputShapePtr = context_->GetOutputShape(0);
-    OP_CHECK_IF(gradBiasOutputShapePtr == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{nodeName_, "Output shape grad_bias is unavailable; check InferShape "
-                                                         "registration and output shape materialization."})),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        gradBiasOutputShapePtr == nullptr,
+        REPORT_PREDEFINED_ERR_MSG(
+            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
+            (std::vector<const char*>{nodeName_, "Output grad_bias has no shape information; verify that grad_bias "
+                                                 "is declared and its shape can be inferred from grad_y and "
+                                                 "group_idx."})),
+        return ge::GRAPH_FAILED);
     auto gradBiasOutputShape = gradBiasOutputShapePtr->GetStorageShape();
     OP_CHECK_IF((gradBiasOutputShape.GetDimNum() != TWO_NUM),
                 OP_LOGE_FOR_INVALID_SHAPEDIM(nodeName_, "grad_bias",
@@ -374,12 +380,14 @@ ge::graphStatus GroupedBiasAddGradTiling::RunGroupedBiasAddGradTiling()
 
 ge::graphStatus TilingForGroupedBiasAddGrad(gert::TilingContext* context)
 {
-    OP_CHECK_IF(context == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{"GroupedBiasAddGrad", "TilingContext is null; check the tiling "
-                                                                    "framework context construction."})),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        context == nullptr,
+        REPORT_PREDEFINED_ERR_MSG(
+            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
+            (std::vector<const char*>{"GroupedBiasAddGrad",
+                                      "Operator execution data is unavailable; verify that the model contains a "
+                                      "valid GroupedBiasAddGrad node and uses a compatible CANN version."})),
+        return ge::GRAPH_FAILED);
 
     GroupedBiasAddGradTiling tiling(context);
     return tiling.RunGroupedBiasAddGradTiling();
@@ -387,47 +395,56 @@ ge::graphStatus TilingForGroupedBiasAddGrad(gert::TilingContext* context)
 
 ge::graphStatus TilingPrepareForGroupedBiasAddGrad(gert::TilingParseContext* context)
 {
-    OP_CHECK_IF(context == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{"GroupedBiasAddGrad", "TilingParseContext is null; check the tiling "
-                                                                    "framework context construction."})),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        context == nullptr,
+        REPORT_PREDEFINED_ERR_MSG(
+            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
+            (std::vector<const char*>{"GroupedBiasAddGrad",
+                                      "Device resource data is unavailable; verify that the CANN installation is "
+                                      "complete and the operator package matches the CANN version."})),
+        return ge::GRAPH_FAILED);
     auto nodeName = context->GetNodeName();
     OP_LOGD(nodeName, "TilingPrepareForGroupedBiasAddGrad start.");
 
     auto compileInfo = context->GetCompiledInfo<GroupedBiasAddGradCompileInfo>();
-    OP_CHECK_IF(compileInfo == nullptr,
-                REPORT_PREDEFINED_ERR_MSG("EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                                          (std::vector<const char*>{nodeName, "compileInfo is unavailable; check "
-                                                                              "TilingParse registration."})),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        compileInfo == nullptr,
+        REPORT_PREDEFINED_ERR_MSG(
+            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
+            (std::vector<const char*>{nodeName, "Device resource data cannot be initialized; verify that the CANN "
+                                                "installation is complete and the operator package matches the "
+                                                "CANN version."})),
+        return ge::GRAPH_FAILED);
     auto platformInfo = context->GetPlatformInfo();
-    OP_CHECK_IF(platformInfo == nullptr,
-                REPORT_PREDEFINED_ERR_MSG("EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                                          (std::vector<const char*>{nodeName, "platformInfo is unavailable; check "
-                                                                              "platform metadata configuration."})),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        platformInfo == nullptr,
+        REPORT_PREDEFINED_ERR_MSG(
+            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
+            (std::vector<const char*>{nodeName, "Device platform metadata is invalid; actual=unavailable, "
+                                                "expected=available; verify that the CANN installation is complete "
+                                                "and the operator package matches the CANN version."})),
+        return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF((compileInfo->coreNum <= 0),
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{
-                        nodeName, (std::string("Failed to get core number; actual=") +
-                                   std::to_string(compileInfo->coreNum) + "; check platform resource metadata.")
-                                      .c_str()})),
+                    (std::vector<const char*>{nodeName, (std::string("Vector core number is invalid; actual=") +
+                                                         std::to_string(compileInfo->coreNum) +
+                                                         ", expected=greater than 0; verify the device configuration.")
+                                                            .c_str()})),
                 return ge::GRAPH_FAILED);
 
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfo->ubSize);
-    OP_CHECK_IF(
-        (compileInfo->ubSize <= 0),
-        REPORT_PREDEFINED_ERR_MSG("EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                                  (std::vector<const char*>{nodeName, (std::string("Failed to get ub size; actual=") +
-                                                                       std::to_string(compileInfo->ubSize) +
-                                                                       "; check platform resource metadata.")
-                                                                          .c_str()})),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((compileInfo->ubSize <= 0),
+                REPORT_PREDEFINED_ERR_MSG(
+                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
+                    (std::vector<const char*>{
+                        nodeName, (std::string("UB size is invalid; actual=") + std::to_string(compileInfo->ubSize) +
+                                   " bytes, expected=greater than 0 bytes; verify the "
+                                   "device configuration.")
+                                      .c_str()})),
+                return ge::GRAPH_FAILED);
 
     OP_LOGD(nodeName, "TilingPrepareForGroupedBiasAddGrad end.");
     return ge::GRAPH_SUCCESS;
