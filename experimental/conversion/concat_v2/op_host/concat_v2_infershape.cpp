@@ -20,27 +20,62 @@
  * \file concat_v2_infer.cpp
  * \brief
  */
+#include <algorithm>
+#include <limits>
+#include "graph/types.h"
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 
 using namespace ge;
 
 namespace ops {
-static constexpr int64_t IDX_0 = 0;
-
 static ge::graphStatus InferShapeConcatV2(gert::InferShapeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeConcatV2");
+    const auto* x1 = context->GetInputShape(0);
+    const auto* x2 = context->GetInputShape(1);
+    auto* output = context->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, x1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, x2);
+    OP_CHECK_NULL_WITH_CONTEXT(context, output);
 
-    // get input shapes
-    const gert::Shape* xShape = context->GetInputShape(IDX_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
+    const auto* attrs = context->GetAttrs();
+    const auto* d = attrs != nullptr && attrs->GetAttrNum() > 0 ? attrs->GetInt(0) : nullptr;
+    const int64_t axis = d == nullptr ? 0 : *d;
+    if (axis < 0) {
+        OP_LOGE(context, "ConcatV2 requires a nonnegative axis.");
+        return GRAPH_FAILED;
+    }
+    const bool unknown1 = x1->GetDimNum() == 1 && x1->GetDim(0) == UNKNOWN_DIM_NUM;
+    const bool unknown2 = x2->GetDimNum() == 1 && x2->GetDim(0) == UNKNOWN_DIM_NUM;
+    if (unknown1 && unknown2) {
+        *output = *x1;
+        return GRAPH_SUCCESS;
+    }
+    const size_t rank = unknown1 ? x2->GetDimNum() : x1->GetDimNum();
+    if ((!unknown2 && x2->GetDimNum() != rank) || static_cast<size_t>(axis) >= rank) {
+        OP_LOGE(context, "ConcatV2 requires equal input ranks and an axis within the rank.");
+        return GRAPH_FAILED;
+    }
 
-    // get output shapes
-    gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
-
-    OP_LOGD(context->GetNodeName(), "End to do InferShapeConcatV2");
+    gert::Shape result;
+    for (size_t i = 0; i < rank; ++i) {
+        const int64_t left = unknown1 ? UNKNOWN_DIM : x1->GetDim(i);
+        const int64_t right = unknown2 ? UNKNOWN_DIM : x2->GetDim(i);
+        if (i == static_cast<size_t>(axis)) {
+            if (left >= 0 && right > std::numeric_limits<int64_t>::max() - left) {
+                OP_LOGE(context, "Concatenated dimension exceeds int64 range.");
+                return GRAPH_FAILED;
+            }
+            result.AppendDim(left == UNKNOWN_DIM || right == UNKNOWN_DIM ? UNKNOWN_DIM : left + right);
+        } else {
+            if (left != UNKNOWN_DIM && right != UNKNOWN_DIM && left != right) {
+                OP_LOGE(context, "ConcatV2 inputs disagree at non-concatenation dimension %zu.", i);
+                return GRAPH_FAILED;
+            }
+            result.AppendDim(std::max(left, right));
+        }
+    }
+    *output = result;
     return GRAPH_SUCCESS;
 }
 
