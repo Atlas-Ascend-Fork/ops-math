@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-将tensors中所有tensor按照维度dim进行级联，除了dim对应的维度以外的维度必须一致。
+将tensors中所有Tensor按照维度dim进行级联，除了dim对应的维度以外的维度必须一致。
 
 ## 函数原型
 
@@ -216,7 +216,7 @@ aclnnStatus aclnnCat(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

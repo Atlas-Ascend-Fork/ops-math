@@ -195,7 +195,7 @@ aclnnStatus aclnnTransMatmulWeight(
 - 确定性计算：
   - aclnnTransMatmulWeight默认确定性实现。
 
-- 不支持cache缓存能力。
+- 不支持缓存能力。
 
 ## 调用示例
 

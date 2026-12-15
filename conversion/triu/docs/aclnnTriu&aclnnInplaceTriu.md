@@ -38,9 +38,9 @@
 
   $self = \begin{bmatrix} [9&6&3] \\ [1&2&3] \\ [3&4&1] \end{bmatrix}$，
   triu(self, diagonal=0)的结果为：
-  $\begin{bmatrix} [9&6&3] \\ [0&2&3] \\ [0&0&1] \end{bmatrix}$；
+  $\begin{bmatrix} [9&6&3] \\ [0&2&3] \\ [0&0&1] \end{bmatrix}$。
   调整diagonal的值，triu(self, diagonal=1)结果为：
-  $\begin{bmatrix} [0&6&3] \\ [0&0&3] \\ [0&0&0] \end{bmatrix}$；
+  $\begin{bmatrix} [0&6&3] \\ [0&0&3] \\ [0&0&0] \end{bmatrix}$。
   调整diagonal为-1，triu(self, diagonal=-1)结果为：
   $\begin{bmatrix} [9&6&3] \\ [1&2&3] \\ [0&4&1] \end{bmatrix}$。
 
@@ -141,7 +141,7 @@ aclnnStatus aclnnInplaceTriu(
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
-      <td>出参</td>
+      <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
       <td>-</td>
@@ -151,7 +151,7 @@ aclnnStatus aclnnInplaceTriu(
     </tr>
     <tr>
       <td>executor (aclOpExecutor**)</td>
-      <td>出参</td>
+      <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
@@ -247,7 +247,7 @@ aclnnStatus aclnnInplaceTriu(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>
@@ -304,7 +304,7 @@ aclnnStatus aclnnInplaceTriu(
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
-      <td>出参</td>
+      <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
       <td>-</td>
@@ -314,7 +314,7 @@ aclnnStatus aclnnInplaceTriu(
     </tr>
     <tr>
       <td>executor (aclOpExecutor**)</td>
-      <td>出参</td>
+      <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
@@ -401,7 +401,7 @@ aclnnStatus aclnnInplaceTriu(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

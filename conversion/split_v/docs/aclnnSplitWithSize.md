@@ -79,7 +79,7 @@ aclnnStatus aclnnSplitWithSize(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>表示被split的输入tensor。</td>
+      <td>表示被split的输入Tensor。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16。</td>
       <td>ND</td>

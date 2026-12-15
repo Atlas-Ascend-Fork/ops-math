@@ -86,7 +86,7 @@ aclnnStatus aclnnClampTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，需要进行限制的张量，即公式中的x<sub>i</sub>。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要可以和clipValueMin、clipValueMax进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与clipValueMin、clipValueMax的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要可以和clipValueMin、clipValueMax进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>，数据类型与clipValueMin、clipValueMax的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnClampTensor(
       <td>clipValueMin（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，对self的下界限制，即公式中的min_value<sub>i</sub>。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要可以和self、clipValueMax进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要可以和self、clipValueMax进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td>ND</td>
       <td>1-8</td>
@@ -106,7 +106,7 @@ aclnnStatus aclnnClampTensor(
       <td>clipValueMax（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor，对self的上界限制，即公式中的max_value<sub>i</sub>。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要可以和clipValueMin、self进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要可以和clipValueMin、self进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td>ND</td>
       <td>1-8</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnClampTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor，即公式中的y<sub>i</sub>。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape是self、clipValueMin、clipValueMax进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>后的shape，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape是self、clipValueMin、clipValueMax进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>后的shape，数据类型与self的数据类型需满足数据类型转换规则（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -172,10 +172,10 @@ aclnnStatus aclnnClampTensor(
       <td>self、out的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>self、clipValueMin、clipValueMax的shape不满足broadcast关系。</td>
+      <td>self、clipValueMin、clipValueMax的shape不满足Broadcast关系。</td>
     </tr>
     <tr>
-      <td>self、clipValueMin、clipValueMax进行broadcast后的shape与输出out的shape不一致。</td>
+      <td>self、clipValueMin、clipValueMax进行Broadcast后的shape与输出out的shape不一致。</td>
     </tr>
     <tr>
       <td>self、clipValueMin、clipValueMax类型推导失败，或推导类型无法转为out的数据类型。</td>
@@ -226,7 +226,6 @@ aclnnStatus aclnnClampTensor(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
-
 
 - 确定性计算：
   - aclnnClampTensor默认确定性实现。

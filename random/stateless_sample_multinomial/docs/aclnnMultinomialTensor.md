@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-在输入tensor中根据每个多项分布的概率，抽取numsamples个样本，并将这些样本的索引存储在输出tensor中。
+在输入Tensor中根据每个多项分布的概率，抽取numsamples个样本，并将这些样本的索引存储在输出Tensor中。
 
 ## 函数原型
 
@@ -73,13 +73,13 @@ aclnnStatus aclnnMultinomialTensor(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度(shape)</th>
-      <th>非连续tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor，表示每个多项分布的概率。</td>
+      <td>输入Tensor，表示每个多项分布的概率。</td>
       <td>self的取值范围需要大于等于0，且不能包含NaN或Inf；self每一行（一维输入视为单行）的元素之和必须大于0。该值域由调用方保证，第一段接口不做校验；传入负值、NaN或某行全为0时，错误将在任务同步阶段以设备侧异常（如507018）暴露，不会返回参数错误码；传入Inf时采样结果未定义。</td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnMultinomialTensor(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor。</td>
+      <td>输出Tensor。</td>
       <td>-</td>
       <td>INT64</td>
       <td>ND</td>

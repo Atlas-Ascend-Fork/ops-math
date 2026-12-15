@@ -47,7 +47,7 @@
 
 **注意**：用户需自行构造输出张量，参考约束说明中的shape计算公式。
 
-```c++
+```cpp
 aclnnStatus aclnnWeightQuantPreprocessGetWorkspaceSize(
     const aclTensor  *weight,
     const aclTensor  *weightScale,
@@ -101,7 +101,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>weight(aclTensor *)</td>
       <td>输入</td>
       <td>Matmul的权重矩阵</td>
-      <td>不支持空tensor</td>
+      <td>不支持空Tensor</td>
       <td>float4_e2m1/INT4/INT8/float8_e4m3fn/hifloat8</td>
       <td>ND</td>
       <td>2-3</td>
@@ -111,7 +111,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>weightScale(aclTensor *)</td>
       <td>输入</td>
       <td>权重的反量化scale参数</td>
-      <td>不支持空tensor</td>
+      <td>不支持空Tensor</td>
       <td>float8_e8m0/FLOAT16/BFLOAT16</td>
       <td>ND/NCL/NCHW</td>
       <td>1-4</td>
@@ -131,7 +131,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>biasOptional(aclTensor *)</td>
       <td>可选输入</td>
       <td>Matmul的偏置矩阵</td>
-      <td>不支持空tensor，必须contiguous</td>
+      <td>不支持空Tensor，必须contiguous</td>
       <td>FLOAT16/BFLOAT16</td>
       <td>ND</td>
       <td>1-2</td>
@@ -182,7 +182,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>输出</td>
       <td>预处理后的weightScale</td>
       <td>-</td>
-      <td>FLOAT16/BFLOAT16/fp8_e8m0</td>
+      <td>FLOAT16/BFLOAT16/FLOAT8_E8M0</td>
       <td>ND/NCL/NCHW、FRACTAL_NZ_C0_2</td>
       <td>1-4</td>
       <td>仅转置场景支持</td>
@@ -319,7 +319,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - view shape：2-D `{K, N}`
   - storage shape：`{N, K}`（transposed）
   - stride：`[1, K]`（最后两维transposed）
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightScale**
   - 数据类型：FLOAT8_E8M0
@@ -327,7 +327,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - view shape：3-D `{ceildiv(K, 64), N, 2}`
   - storage shape：`{N, ceildiv(K, 64), 2}`（transposed）
   - stride：`[2, 2*ceildiv(K,64), 1]`（维度0和1交换）
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightOffsetOptional**
   - 当前不支持，必须为nullptr
@@ -337,7 +337,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - 数据类型：FLOAT16/BFLOAT16
   - 格式：ND
   - 必须为contiguous
-  - 不支持空tensor（若提供）
+  - 不支持空Tensor（若提供）
 
 - **kGroupSize**
   - 必须等于32
@@ -379,7 +379,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - view shape：3-D `{G, K, N}`
   - storage shape：`{G, N, K}`（transposed，最后两维交换）
   - stride：`[K*N, 1, K]`（维度1和2 transposed）
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightScale**
   - 数据类型：FLOAT8_E8M0
@@ -387,7 +387,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - view shape：4-D `{G, ceildiv(K, 64), N, 2}`
   - storage shape：`{G, N, ceildiv(K, 64), 2}`（transposed，维度2和3交换）
   - stride：`[2*ceildiv(K,64)*N, 2, 2*ceildiv(K,64), 1]`（维度2和3交换）
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightOffsetOptional**
   - 当前不支持，必须为nullptr
@@ -397,7 +397,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - 数据类型：FLOAT16/BFLOAT16
   - 格式：ND
   - 必须为contiguous
-  - 不支持空tensor（若提供）
+  - 不支持空Tensor（若提供）
 
 - **kGroupSize**
   - 必须等于32
@@ -438,7 +438,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - view shape：2-D `{K, N}`（K为reduction维，N为输出维）
   - 支持连续或末两维严格转置（stride `[1, K]`）
   - 紧凑4-bit打包维（连续维）必须为偶数：非转置时N为偶数，转置时K为偶数
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightScale**
   - 数据类型：FLOAT16/BFLOAT16
@@ -447,17 +447,17 @@ aclnnStatus aclnnWeightQuantPreprocess(
     - pertensor：单元素，`{1}`或`{1, 1}`
     - perchannel：`{N}`或`{1, N}`
     - pergroup：2-D `{ceildiv(K, kGroupSize), N}`，且分组数大于1；weight转置输入时，weightScale需与weight布局一致（同为转置视图）
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightOffsetOptional**
-  - 可选；若提供，数据类型与view shape必须与weightScale相同，格式为ND，不支持空tensor
+  - 可选；若提供，数据类型与view shape必须与weightScale相同，格式为ND，不支持空Tensor
   - outWeightOffsetOptional同步要求：与weightOffsetOptional同view shape、同storage shape、同数据类型
 
 - **biasOptional**
   - 格式：ND
   - view shape：`{N}`或`{1, N}`
   - 必须为contiguous
-  - 不支持空tensor（若提供）
+  - 不支持空Tensor（若提供）
 
 - **kGroupSize**
   - pertensor/perchannel：必须等于0
@@ -498,7 +498,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - 格式：ND
   - view shape：2-D `{K, N}`（K为reduction维，N为输出维）
   - 支持连续或末两维严格转置（stride `[1, K]`）
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightScale**
   - 数据类型：FLOAT16/BFLOAT16
@@ -507,17 +507,17 @@ aclnnStatus aclnnWeightQuantPreprocess(
     - pertensor：单元素，`{1}`或`{1, 1}`
     - perchannel：`{N}`或`{1, N}`
     - pergroup：2-D `{ceildiv(K, kGroupSize), N}`，且分组数大于1；weight转置输入时，weightScale需与weight布局一致（同为转置视图）
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightOffsetOptional**
-  - 可选；若提供，数据类型与view shape必须与weightScale相同，格式为ND，不支持空tensor
+  - 可选；若提供，数据类型与view shape必须与weightScale相同，格式为ND，不支持空Tensor
   - outWeightOffsetOptional同步要求：与weightOffsetOptional同view shape、同storage shape、同数据类型
 
 - **biasOptional**
   - 格式：ND
   - view shape：`{N}`或`{1, N}`
   - 必须为contiguous
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **kGroupSize**
   - pertensor/perchannel：必须等于0
@@ -558,13 +558,13 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - 格式：ND
   - view shape：2-D `{K, N}`（K为reduction维，N为输出维）
   - 支持连续或末两维严格转置（stride `[1, K]`）
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightScale**
   - 数据类型：FLOAT16/BFLOAT16
   - 格式：ND
   - view shape：perchannel：`{N}`或`{1, N}`
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightOffsetOptional**
   - 当前不支持，必须为nullptr
@@ -574,7 +574,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - 格式：ND
   - view shape：`{N}`或`{1, N}`
   - 必须为contiguous
-  - 不支持空tensor（若提供）
+  - 不支持空Tensor（若提供）
 
 - **kGroupSize**
   - 必须等于0
@@ -615,13 +615,13 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - view shape：2-D `{K, N}`（K为reduction维，N为输出维）
   - 转置场景：stride `[1, K]`（末两维严格转置），ND直拷透传；非转置场景：连续（stride `[N, 1]`），ND→NZ分形转换
   - 紧凑4-bit打包维必须为偶数：非转置时N为偶数（本算子拦截）；转置时K为偶数（由下游QuantBatchMatmulV4校验）
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightScale**
   - 数据类型：FLOAT16/BFLOAT16
   - 格式：ND
   - view shape：pergroup 2-D `{ceildiv(K, kGroupSize), N}`，且分组数大于1；weight转置输入时，weightScale需与weight布局一致（同为转置视图）
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightOffsetOptional**
   - 支持透传；outWeightOffsetOptional须与weightOffsetOptional同时为空或同时非空，非空时同view shape、同storage shape、同数据类型
@@ -631,7 +631,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - 格式：ND
   - view shape：`{N}`或`{1, N}`
   - 必须为contiguous
-  - 不支持空tensor（若提供）
+  - 不支持空Tensor（若提供）
 
 - **kGroupSize**
   - 必须等于32（取值及与weightScale量化粒度的匹配约束由下游QuantBatchMatmulV4校验，本算子不拦截）
@@ -672,13 +672,13 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - view shape：2-D `{K, N}`（K为reduction维，N为输出维）
   - 仅支持连续（非转置，stride `[N, 1]`）；转置weight一律返回ACLNN_ERR_PARAM_INVALID
   - 紧凑4-bit打包维（连续维）必须为偶数：非转置时N为偶数
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightScale**
   - 数据类型：FLOAT16/BFLOAT16
   - 格式：ND
   - view shape：pergroup 2-D `{ceildiv(K, kGroupSize), N}`，且分组数大于1
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightOffsetOptional**
   - 当前不支持，必须为nullptr
@@ -688,7 +688,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - 格式：ND
   - view shape：`{N}`或`{1, N}`
   - 必须为contiguous
-  - 不支持空tensor（若提供）
+  - 不支持空Tensor（若提供）
 
 - **kGroupSize**
   - 必须大于0，且weightScale第0维等于ceildiv(K, kGroupSize)
@@ -729,13 +729,13 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - view shape：2-D `{K, N}`（K为reduction维，N为输出维）
   - 支持连续或末两维严格转置（stride `[1, K]`）
   - 紧凑4-bit打包维（连续维）必须为偶数：非转置时N为偶数，转置时K为偶数
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightScale**
   - 数据类型：FLOAT8_E8M0
   - 格式：ND
   - view shape：2-D `{ceildiv(K, 32), N}`；weight转置输入时，weightScale需与weight布局一致（同为转置视图，stride `[1, ceildiv(K, 32)]`）
-  - 不支持空tensor
+  - 不支持空Tensor
 
 - **weightOffsetOptional**
   - 当前不支持，必须为nullptr
@@ -745,7 +745,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
   - 格式：ND
   - view shape：`{N}`或`{1, N}`
   - 必须为contiguous
-  - 不支持空tensor（若提供）
+  - 不支持空Tensor（若提供）
 
 - **kGroupSize**
   - 必须等于32
@@ -1617,7 +1617,7 @@ int main()
 }
 ```
 
-MM_A16INT8/MM_A16FP8HIF8数据流调用示例如下（共10个场景：A16INT8 pertensor/perchannel/pergroup × 转置/非转置，A16FP8HIF8 E4M3FN/HIFLOAT8 perchannel × 转置/非转置）：
+MM_A16INT8/MM_A16FP8HIF8数据流调用示例如下（共10个场景：A16INT8 pertensor/perchannel/pergroup × 转置/非转置、A16FP8HIF8 E4M3FN/HIFLOAT8 perchannel × 转置/非转置）：
 
 - outWeight viewShape：与weight viewShape相同
 - outWeight storageShape：所有场景均为ND直拷，与输入weight保持相同的view shape/strides
@@ -1957,11 +1957,11 @@ int main()
 }
 ```
 
-MM_A8F4_TCG数据流调用示例如下（共2个场景：转置 × ND直拷，非转置 × ND→FRACTAL_NZ_C0_32分形转换）：
+MM_A8F4_TCG数据流调用示例如下（共2个场景：转置 × ND直拷、非转置 × ND→FRACTAL_NZ_C0_32分形转换）：
 
 - 转置场景：outWeight为ND直拷（物理透传），与输入weight保持相同的view shape/strides，format为`ACL_FORMAT_ND`
 - 非转置场景：outWeight format为`ACL_FORMAT_FRACTAL_NZ_C0_32`，storageShape为`{ceildiv(N, 32), ceildiv(K, 16), 16, 32}`（N块在前，区别于MM_MX_A8W4转置NZ的K块在前）
-- weight为紧凑4比特（FLOAT4_E2M1），内存按numel/2字节申请；非转置时N须为偶数，转置时K须为偶数
+- weight为紧凑4-bit（FLOAT4_E2M1），内存按numel/2字节申请；非转置时N须为偶数，转置时K须为偶数
 - T-CG数据流无xScale语义，xScaleDtype固定传`ACL_DT_UNDEFINED`；kGroupSize固定为32
 
 ```cpp

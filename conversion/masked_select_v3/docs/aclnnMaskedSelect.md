@@ -81,7 +81,7 @@ aclnnStatus aclnnMaskedSelect(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>功能说明中的输入张量self。</td>
-      <td>shape需要与mask满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>shape需要与mask满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>BFLOAT16、FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -93,7 +93,7 @@ aclnnStatus aclnnMaskedSelect(
       <td>功能说明中的布尔掩码张量mask。</td>
       <td>
         <ul>
-          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
           <li>当数据类型是UINT8时，值只能是0或1。</li>
         </ul>
       </td>
@@ -175,7 +175,7 @@ aclnnStatus aclnnMaskedSelect(
       <td>self和mask的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>self和mask的shape无法做broadcast。</td>
+      <td>self和mask的shape无法做Broadcast。</td>
     </tr>
     <tr>
       <td>out的shape不是一维时。</td>

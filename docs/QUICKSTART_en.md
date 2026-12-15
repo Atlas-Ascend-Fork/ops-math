@@ -219,7 +219,7 @@ After the operator function is verified to be correct, use the `msprof op` comma
     Enter the executable file directory `ops-math/build/` of the AddExample operator and run the following command:
 
     ```bash
-    msprof op --application="./test_aclnn_add_example"
+    msprof op ./test_aclnn_add_example
     ```
 
     After execution, the basic operator information (such as Op Name, Op Type, Task Duration, and Block Dim) and performance bottleneck prompts are printed directly.

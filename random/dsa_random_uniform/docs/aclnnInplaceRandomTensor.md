@@ -72,14 +72,14 @@ aclnnStatus aclnnInplaceRandomTensor(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度(shape)</th>
-      <th>非连续tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>selfRef</td>
       <td>输入/输出</td>
-      <td>输入输出tensor。</td>
-      <td>支持空tensor场景。</td>
+      <td>输入输出Tensor。</td>
+      <td>支持空Tensor场景。</td>
       <td>BFLOAT16、FLOAT16、FLOAT32、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>0-8</td>

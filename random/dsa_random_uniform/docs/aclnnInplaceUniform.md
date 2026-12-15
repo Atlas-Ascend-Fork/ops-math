@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-生成[from, to)区间内均匀分布的随机数，并将其填充到selfRef张量中。(该接口的BOOL类型已废弃，如需使用，建议采用aclnnBernoulli或者aclnnInplaceBernoulli接口)
+生成[from, to)区间内均匀分布的随机数，并将其填充到selfRef张量中。（该接口的BOOL类型已废弃，如需使用，建议采用aclnnBernoulli或者aclnnInplaceBernoulli接口）
 
 ## 函数原型
 
@@ -71,7 +71,7 @@ aclnnStatus aclnnInplaceUniform(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度(shape)</th>
-      <th>非连续tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
@@ -237,7 +237,7 @@ aclnnStatus aclnnInplaceUniform(
 <!-- npu="950" id8 -->
 - <term>Ascend 950PR&950DT系列产品</term>：
   - 通过aclnnSetPyTorchRandom设置对标PyTorch模式时，offset必须为4的倍数。
-  - from和to的值不能超出self数据类型的表示范围。
+  - from和to的值不能超出selfRef数据类型的表示范围。
   - to - from的值不能超出selfRef数据类型的表示范围。
 
 <!-- end id8 -->

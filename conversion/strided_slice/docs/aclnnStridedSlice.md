@@ -38,7 +38,7 @@
   $$
   end = \begin{cases}
   &N, & if\; end >= N\\
-  &begin, & else\;if\;  (end+N)\%N < begin \\
+  &begin, & else\;if\; (end+N)\%N < begin \\
   &(end+N)\%N, & otherwise\\
   \end{cases}
   $$

@@ -11,7 +11,7 @@
 
 - **示例代码**
 
-   已知Abs算子功能是计算张量中每个元素的绝对值，计算公式为：y<sub>i</sub>=|x<sub>i</sub>|。您可以从aclnnAbs文档中获取调用示例代码，并将代码文件命名为“**test\_abs.cpp**”。
+   已知Abs算子功能是计算张量中每个元素的绝对值，计算公式为：y<sub>i</sub>=|x<sub>i</sub>|。可以从aclnnAbs文档中获取调用示例代码，并将代码文件命名为“**test\_abs.cpp**”。
 
 - **CMakeLists文件**
 
@@ -82,7 +82,7 @@
   1. 提前准备好算子的调用代码（\*.cpp）和编译脚本（CMakeLists.txt）。
   2. 配置环境变量。
 
-     安装CANN软件后，使用CANN运行用户登录环境，执行如下命令生效环境变量。
+     安装CANN软件后，使用CANN运行用户登录环境，执行如下命令使环境变量生效。
 
         ```bash
         source ${INSTALL_DIR}/set_env.sh

@@ -37,7 +37,7 @@ $$
 $$
 ends[i] = \begin{cases}
 &N, & if\; ends[i] >= N\\
-&starts[i], & else\;if\;  (ends[i]+N)\%N < starts[i] \\
+&starts[i], & else\;if\; (ends[i]+N)\%N < starts[i] \\
 &(ends[i]+N)\%N, & otherwise\\
 \end{cases}
 $$

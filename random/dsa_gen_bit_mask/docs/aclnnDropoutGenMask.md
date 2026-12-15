@@ -117,7 +117,7 @@ aclnnStatus aclnnDropoutGenMask(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出的tensor，bit类型并使用UINT8类型存储的mask数据。</td>
+      <td>输出的Tensor，bit类型并使用UINT8类型存储的mask数据。</td>
       <td>out的shape应为一维[align(N, 128)/8]，其中N为shape各维度大小的乘积。</td>
       <td>UINT8</td>
       <td>ND</td>

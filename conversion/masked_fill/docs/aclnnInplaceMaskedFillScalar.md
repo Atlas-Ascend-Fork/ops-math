@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：用value填充selfRef里面与mask矩阵中值为true的位置相对应的元素。
+- 接口功能：用value填充selfRef中与mask中值为true的位置相对应的元素。
 - 计算公式：
 
   $$
@@ -87,7 +87,7 @@ aclnnStatus aclnnInplaceMaskedFillScalar(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入输出Tensor</td>
-      <td>被填充的张量。shape需等于selfRef与mask进行broadcast后的shape。</td>
+      <td>被填充的张量。shape需等于selfRef与mask进行Broadcast后的shape。</td>
       <td>BOOL、INT8、INT16、INT32、INT64、FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -97,7 +97,7 @@ aclnnStatus aclnnInplaceMaskedFillScalar(
       <td>mask（aclTensor*）</td>
       <td>输入</td>
       <td>输入selfRef中需要被填充的mask标记。</td>
-      <td>shape与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>关系。</td>
+      <td>shape与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>关系。</td>
       <td>BOOL</td>
       <td>ND</td>
       <td>0-8</td>

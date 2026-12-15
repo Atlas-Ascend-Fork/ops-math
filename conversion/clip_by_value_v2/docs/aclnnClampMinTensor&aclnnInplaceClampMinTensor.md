@@ -344,7 +344,7 @@ aclnnStatus aclnnInplaceClampMinTensor(
       <td>selfRef的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>selfRef和clipValueMin的shape不满足broadcast关系。</td>
+      <td>selfRef和clipValueMin的shape不满足Broadcast关系。</td>
     </tr>
     <tr>
       <td>selfRef和clipValueMin类型推导失败，或推导类型无法转为selfRef的数据类型。</td>

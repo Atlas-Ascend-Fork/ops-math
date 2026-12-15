@@ -152,7 +152,7 @@ aclnnStatus aclnnSimThreadExponential(
       </tr>
     </tbody></table>
     </div>
-- **返回值**
+- **返回值：**
 
   返回aclnnStatus状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
@@ -192,7 +192,7 @@ aclnnStatus aclnnSimThreadExponential(
 
 ## aclnnSimThreadExponential
 
-- ​**参数说明**​：
+- **参数说明：**
 
   <div style="overflow-x: auto;">
     <table style="table-layout: fixed; width: 900px"><colgroup>
@@ -230,7 +230,7 @@ aclnnStatus aclnnSimThreadExponential(
     </tbody></table>
     </div>
 
-- ​**返回值**​：
+- **返回值：**
   返回aclnnStatus状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明

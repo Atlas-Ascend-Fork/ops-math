@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-使用mean和std的参数正态分布的元素进行填充张量。从给定的均值mean和标准差std的离散正态分布中抽取随机数，用于填充selfRef张量。其中，均值mean是一个基础类型float，包含每个输出元素相关的正态分布均值。std是一个基础类型float，包含每个输出元素相关的正态分布的标准差。该接口的随机数偏移量为offsetTensor的值与offset之和。
+使用mean和std参数的正态分布的元素进行填充张量。从给定的均值mean和标准差std的离散正态分布中抽取随机数，用于填充selfRef张量。其中，均值mean是一个基础类型float，包含每个输出元素相关的正态分布均值。std是一个基础类型float，包含每个输出元素相关的正态分布的标准差。该接口的随机数偏移量为offsetTensor的值与offset之和。
 
 ## 函数原型
 
@@ -72,7 +72,7 @@ aclnnStatus aclnnInplaceNormalTensor(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度(shape)</th>
-      <th>非连续tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>

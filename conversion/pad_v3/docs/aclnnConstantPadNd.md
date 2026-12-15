@@ -30,7 +30,7 @@
 
 - 计算公式：
 
-  - out tensor的shape推导公式：
+  - out Tensor的shape推导公式：
     $$
     \begin{aligned}
     &假设输入self的shape为：
@@ -159,7 +159,7 @@
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor</td>
+      <td>输出Tensor</td>
       <td>填充后的输出结果。支持空Tensor。</td>
       <td>与self一致</td>
       <td>ND</td>

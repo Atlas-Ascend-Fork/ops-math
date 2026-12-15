@@ -106,7 +106,7 @@ aclnnStatus aclnnDropoutV3Tensor(
       <td>p</td>
       <td>输入</td>
       <td>元素置零的概率。</td>
-      <td>取值范围为[0, 1]</td>
+      <td>取值范围为[0, 1]。</td>
       <td>DOUBLE</td>
       <td>-</td>
       <td>-</td>
@@ -145,7 +145,7 @@ aclnnStatus aclnnDropoutV3Tensor(
     <tr>
       <td>out</td>
       <td>输出</td>
-      <td>公式中的<code>out</code></td>
+      <td>公式中的<code>out</code>。</td>
       <td>数据类型需要是input可转换的数据类型，shape需要与input一致。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>

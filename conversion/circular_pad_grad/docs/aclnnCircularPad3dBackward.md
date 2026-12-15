@@ -169,7 +169,7 @@ aclnnStatus aclnnCircularPad3dBackward(
       <td>gradOutput、self、padding和gradInput的输入shape在支持范围之外。</td>
     </tr>
     <tr>
-      <td>self为4D时，self为空；当self为5D且为空tensor时，且存在非第一维度的大小为0。</td>
+      <td>self为4D时，self为空；当self为5D且为空Tensor时，且存在非第一维度的大小为0。</td>
     </tr>
     <tr>
       <td>padding的size不等于6。</td>
@@ -237,6 +237,7 @@ aclnnStatus aclnnCircularPad3dBackward(
   - aclnnCircularPad3dBackward默认确定性实现。
 
 gradOutput的最后一维在不同数据类型下的大小需满足如下约束：
+
 - FLOAT16、BFLOAT16：(0, 16384)
 - FLOAT32：(0, 24576)
 

@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：使用输入循环填充输入tensor的最后三维。
+- 接口功能：使用输入循环填充输入Tensor的最后三维。
 - 示例：
 
   ```text
@@ -54,7 +54,7 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnCircularPad3dGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCircularPad3d”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnCircularPad3dGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的op执行器，再调用“aclnnCircularPad3d”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnCircularPad3dGetWorkspaceSize(
@@ -186,7 +186,7 @@ aclnnStatus aclnnCircularPad3d(
       <td>self、padding和out的输入shape在支持范围之外。</td>
     </tr>
     <tr>
-      <td>五维self为空tensor且存在非batch size维度的大小为0。</td>
+      <td>五维self为空tensor且存在非Batch size维度的大小为0。</td>
     </tr>
     <tr>
       <td>四维self不支持为空tensor。</td>

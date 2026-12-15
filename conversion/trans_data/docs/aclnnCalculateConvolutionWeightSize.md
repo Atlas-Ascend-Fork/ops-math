@@ -25,7 +25,7 @@
 
 - 接口功能：在Convolution算子NCHW格式输入下，计算需要申请的weight的大小，仅支持Float16数据类型，该接口仅仅用于判断对weight Tensor进行预处理需要使用多少size才可使Convolution算子执行性能最优。
 
-- 例如：输入[2, 4, 8, 8]，该函数出于性能角度考虑，会将shape变化为[64, 1, 16, 16]，因此函数会将输入修改为16384。
+- 例如：输入[2, 4, 8, 8]，该函数从性能角度考虑，会将shape变换为[64, 1, 16, 16]，因此函数会将输入修改为16384。
 
 ## 函数原型
 
@@ -56,7 +56,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
   <tr>
   <td>tensorShape（aclIntArray*）</td>
   <td>输入</td>
-  <td>用于表达该次Convolution载入weight的Shape。</td>
+  <td>用于表达该次Convolution载入weight的shape。</td>
   <td>仅支持NCHW格式的4维shape，且各维度需&gt;=0。支持空Tensor，返回weightTensorSize为0。</td>
   <td>INT64</td>
   <td>NCHW</td>

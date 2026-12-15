@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-将输入Tensor，基于给定的axis，扁平化为一个2D的Tensor。
+将输入Tensor基于给定的axis扁平化为一个2D的Tensor。
 
 - 若self的shape为(d\_0, d\_1, ..., d\_n)，那么输出out的shape为(d\_0\*d\_1 ... \*d\_\(axis-1\), d\_axis\*d\_\(axis+1\)... \*d\_n)。
 - 若axis取值为0，则输出out的shape为(1, d\_0\*d\_1 ... \*d\_n)。
@@ -200,7 +200,7 @@ aclnnStatus aclnnFlatten(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

@@ -94,7 +94,7 @@ aclnnStatus aclnnReflectionPad2d(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待填充的原输入数据。</td>
-      <td>维度支持三维或四维。支持空Tensor（仅支持batch维为0、其余维度非0的空Tensor）。</td>
+      <td>维度支持三维或四维。支持空Tensor（仅支持Batch维为0、其余维度非0的空Tensor）。</td>
       <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT32、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
       <td>ND</td>
       <td>3-4</td>

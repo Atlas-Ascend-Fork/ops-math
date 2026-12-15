@@ -40,7 +40,7 @@
     tril(self, diagonal=0)的结果为：
     $\begin{bmatrix} [9&0&0] \\ [1&2&0] \\ [3&4&1] \end{bmatrix}$；
     调整diagonal的值，tril(self, diagonal=1)结果为：
-    $\begin{bmatrix} [9&6&0] \\ [1&2&3] \\ [3&4&1] \end{bmatrix}$；
+    $\begin{bmatrix} [9&6&0] \\ [1&2&3] \\ [3&4&1] \end{bmatrix}$。
     调整diagonal为-1，tril(self, diagonal=-1)结果为：
     $\begin{bmatrix} [0&0&0] \\ [1&0&0] \\ [3&4&0] \end{bmatrix}$。
 
@@ -141,7 +141,7 @@ aclnnStatus aclnnInplaceTril(
     </tr>
       <tr>
       <td>workspaceSize (uint64_t*)</td>
-      <td>出参</td>
+      <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
       <td>-</td>
@@ -151,7 +151,7 @@ aclnnStatus aclnnInplaceTril(
     </tr>
     <tr>
       <td>executor (aclOpExecutor**)</td>
-      <td>出参</td>
+      <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
@@ -299,7 +299,7 @@ aclnnStatus aclnnInplaceTril(
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
-      <td>出参</td>
+      <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
       <td>-</td>
@@ -309,7 +309,7 @@ aclnnStatus aclnnInplaceTril(
     </tr>
     <tr>
       <td>executor (aclOpExecutor**)</td>
-      <td>出参</td>
+      <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>

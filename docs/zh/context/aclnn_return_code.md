@@ -1,16 +1,16 @@
 # aclnn返回码
 
 调用aclnn API时，常见的接口返回码如[表1](#table1)所示。
-对于异常状态码值，可以通过[aclGetRecentErrMsg接口](https://hiascend.com/document/redirect/CannCommunityruntimeapiaclGetRecentErrMsg)获取异常信息，您可以根据报错提示排查问题或者提交[issue](https://gitcode.com/cann/ops-math/issues)。
+对于异常状态码值，可以通过[aclGetRecentErrMsg接口](https://hiascend.com/document/redirect/CannCommunityruntimeapiaclGetRecentErrMsg)获取异常信息，可以根据报错提示排查问题或者提交[issue](https://gitcode.com/cann/ops-math/issues)。
 
-**表1**  返回状态码 <a id="table1"></a>
+**表1** 返回状态码 <a id="table1"></a>
 
 | 状态码名称 | 状态码值 | 状态码说明 |
 | ----- | ----- | ------ |
 | ACLNN_SUCCESS | 0 | 成功。 |
 | ACLNN_ERR_PARAM_NULLPTR | 161001 | 参数校验错误，参数中存在非法的nullptr。 |
 | ACLNN_ERR_PARAM_INVALID | 161002 | 参数校验错误，如输入的两个数据类型不满足输入类型推导关系。 |
-| ACLNN_ERR_RUNTIME_ERROR | 361001 | API内部调用NPU runtime的接口异常。 |
+| ACLNN_ERR_RUNTIME_ERROR | 361001 | API内部调用NPU Runtime的接口异常。 |
 | ACLNN_ERR_INNER_XXX | 561xxx | API内部发生异常。 |
 
 更多关于ACLNN_ERR_INNER_XXX类状态码的说明如[表2](#table2)所示。
@@ -31,7 +31,7 @@
 | ACLNN_ERR_INNER_KEY_CONFLICT             |   561105     |   内部异常：aclnn API内部发生异常，算子的kernel匹配的hash key发生冲突。 |
 | ACLNN_ERR_INNER_INVALID_IMPL_MODE     |   561106     |   内部异常：aclnn API内部发生异常，算子的实现模式参数错误。    |
 | ACLNN_ERR_INNER_OPP_PATH_NOT_FOUND     |  561107     |  内部异常：aclnn API内部发生异常，没有检测到需要配置的环境变量ASCEND_OPP_PATH。       |
-| ACLNN_ERR_INNER_LOAD_JSON_FAILED     |  561108      |   内部异常：aclnn API内部发生异常，加载算子kernel库中算子信息json文件失败。      |
+| ACLNN_ERR_INNER_LOAD_JSON_FAILED     |  561108      |   内部异常：aclnn API内部发生异常，加载算子kernel库中算子信息JSON文件失败。      |
 | ACLNN_ERR_INNER_JSON_VALUE_NOT_FOUND     |   561109      |   内部异常：aclnn API内部发生异常，加载算子kernel库中算子信息json文件的某个字段失败。      |
 | ACLNN_ERR_INNER_JSON_FORMAT_INVALID     |  561110     |     内部异常：aclnn API内部发生异常，算子kernel库中算子信息json文件的format填写为非法值。    |
 | ACLNN_ERR_INNER_JSON_DTYPE_INVALID     |    561111      |     内部异常：aclnn API内部发生异常，算子kernel库中算子信息json文件的dtype填写为非法值。    |

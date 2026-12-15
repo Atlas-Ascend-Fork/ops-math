@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：使用输入循环填充输入tensor的最后两维。
+- 接口功能：使用输入循环填充输入Tensor的最后两维。
 - 示例：
 
   ```text
@@ -175,10 +175,10 @@ aclnnStatus aclnnCircularPad2d(
       <td>self、padding和out的输入shape在支持范围之外。</td>
     </tr>
     <tr>
-      <td>四维self为空tensor且存在非第一维度的大小为0。</td>
+      <td>四维self为空Tensor且存在非第一维度的大小为0。</td>
     </tr>
     <tr>
-      <td>三维self不支持为空tensor。</td>
+      <td>三维self不支持为空Tensor。</td>
     </tr>
     <tr>
       <td>out后两维度的大小不等于self后两维度的大小加对应padding。</td>

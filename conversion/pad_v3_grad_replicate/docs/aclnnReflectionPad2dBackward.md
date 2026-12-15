@@ -134,7 +134,7 @@ aclnnStatus aclnnReflectionPad2dBackward(
     <tr>
       <td>executor</td>
       <td>输出</td>
-      <td>返回OP执行器，包含了算子计算流程。</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -163,7 +163,7 @@ aclnnStatus aclnnReflectionPad2dBackward(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>gradOutput、self、padding、 gradInput任何一个为空指针。</td>
+      <td>gradOutput、self、padding、gradInput任何一个为空指针。</td>
     </tr>
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
@@ -174,7 +174,7 @@ aclnnStatus aclnnReflectionPad2dBackward(
       <td>gradOutput、self、padding和gradInput的输入shape在支持范围之外。</td>
     </tr>
     <tr>
-      <td>self为空tensor且存在非第一维度的值为0（3维输入为H/W维，4维输入为C/H/W维）。</td>
+      <td>self为空Tensor且存在非第一维度的值为0（3维输入为H/W维，4维输入为C/H/W维）。</td>
     </tr>
     <tr>
       <td>padding的size不等于4。</td>

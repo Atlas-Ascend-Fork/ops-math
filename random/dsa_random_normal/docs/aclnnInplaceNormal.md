@@ -71,14 +71,14 @@ aclnnStatus aclnnInplaceNormal(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>输入输出tensor。</td>
-      <td>当selfRef为空tensor时，直接返回成功，不执行计算。</td>
+      <td>输入输出Tensor。</td>
+      <td>当selfRef为空Tensor时，直接返回成功，不执行计算。</td>
       <td>FLOAT32、INT32、INT64、BFLOAT16、FLOAT16、INT16、INT8、UINT8、BOOL、DOUBLE</td>
       <td>ND</td>
       <td>支持0-8维</td>
@@ -226,7 +226,7 @@ aclnnStatus aclnnInplaceNormal(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

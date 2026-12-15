@@ -33,7 +33,7 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnStackGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnStack”接口执行计算。
 
-```CPP
+```cpp
 aclnnStatus aclnnStackGetWorkspaceSize(
     const aclTensorList *tensors,
     int64_t              dim,
@@ -42,7 +42,7 @@ aclnnStatus aclnnStackGetWorkspaceSize(
     aclOpExecutor      **executor)
 ```
 
-```CPP
+```cpp
 aclnnStatus aclnnStack(
     void             *workspace,
     uint64_t          workspaceSize,
@@ -79,7 +79,7 @@ aclnnStatus aclnnStack(
     <tr>
       <td>tensors（aclTensorList*）</td>
       <td>输入</td>
-      <td>需要连接的tensor序列。数据类型需要列表内部构成满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</td>
+      <td>需要连接的Tensor序列。数据类型需要列表内部构成满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</td>
       <td>-</td>
       <td>FLOAT16、FLOAT、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64、BOOL、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN。</td>
       <td>ND</td>
@@ -233,7 +233,7 @@ aclnnStatus aclnnStack(
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-```CPP
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

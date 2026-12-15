@@ -50,7 +50,7 @@
 
 必须先调用`aclnnNpuFormatCastCalculateSizeAndFormat`计算出dstTensor的shape和实际数据格式，再调用[两段式接口](../../../docs/zh/context/two_phase_api.md)。两段式接口先调用`aclnnNpuFormatCastGetWorkspaceSize`接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用`aclnnNpuFormatCast`接口执行计算。
 
-```c++
+```cpp
 aclnnStatus aclnnNpuFormatCastCalculateSizeAndFormat(
     const aclTensor* srcTensor,
     const int        dstFormat,
@@ -60,7 +60,7 @@ aclnnStatus aclnnNpuFormatCastCalculateSizeAndFormat(
     int*             actualFormat)
 ```
 
-```c++
+```cpp
 aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(
     const aclTensor* srcTensor,
     aclTensor*       dstTensor,
@@ -68,7 +68,7 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(
     aclOpExecutor**  executor)
 ```
 
-```c++
+```cpp
 aclnnStatus aclnnNpuFormatCast(
     void*          workspace,
     uint64_t       workspaceSize,
@@ -99,7 +99,7 @@ aclnnStatus aclnnNpuFormatCast(
           <th>使用说明</th>
           <th>数据类型</th>
           <th>数据格式</th>
-          <th>维度(shape)</th>
+          <th>维度（shape）</th>
           <th>非连续Tensor</th>
       </tr>
   </thead>
@@ -242,7 +242,7 @@ aclnnStatus aclnnNpuFormatCast(
           <th>使用说明</th>
           <th>数据类型</th>
           <th>数据格式</th>
-          <th>维度(shape)</th>
+          <th>维度（shape）</th>
           <td>非连续Tensor</td>
       </tr>
   </thead>
@@ -320,10 +320,10 @@ aclnnStatus aclnnNpuFormatCast(
       <tr>
         <td rowspan="4"> ACLNN_ERR_PARAM_INVALID </td>
         <td rowspan="4"> 161002 </td>
-        <td>srcTensor的数据类型，数据格式不在支持范围内。</td>
+        <td>srcTensor的数据类型、数据格式不在支持范围内。</td>
       </tr>
       <tr>
-        <td>dstTensor的数据类型，数据格式不在支持范围内。</td>
+        <td>dstTensor的数据类型、数据格式不在支持范围内。</td>
       </tr>
       <tr>
         <td>srcTensor、dstTensor传入非连续的Tensor。</td>
@@ -763,7 +763,7 @@ aclnnStatus aclnnNpuFormatCast(
 
   示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
-  ```c++
+  ```cpp
   #include <cstddef>
   #include <iostream>
   #include <limits>

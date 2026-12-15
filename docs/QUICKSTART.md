@@ -101,7 +101,7 @@ bash build.sh --run_example add_example eager cust --vendor_name=custom --soc=${
 - <算子名>：add_example
 - <运行模式>：eager
 - <包模式>：cust
-- --vendor_name（可选）：vendor_name表示构建的自定义算子包名，默认名为custom。
+- --vendor_name（可选）：--vendor_name表示构建的自定义算子包名，默认名为custom
 
 > **注意**：运行样例时需确保`--soc`参数与编译算子包时使用的`--soc`取值一致，否则可能报`error 161001`（如`aclnnXxxGetWorkspaceSize failed`）。如遇此错误，请回到[第2节](#2编译addexample算子)核对`--soc`取值后重新编译安装。
 
@@ -184,7 +184,7 @@ __aicore__ inline void AddExample<T>::Compute(int64_t currentNum)
 
   该接口支持打印Scalar类型数据，如整数、字符型、布尔型等，详细介绍请参见《[Ascend C API](https://hiascend.com/document/redirect/CannCommunityAscendCApi)》中“Ascend C算子开发接口 > Utils API > 调测接口 > printf”。
 
-  ```c++
+  ```cpp
   int64_t remainderLength = tilingData->totalNum - tilingData->blockFactor * AscendC::GetBlockIdx();
   blockLength_ = (remainderLength > tilingData->blockFactor) ? tilingData->blockFactor : remainderLength;
   ubLength_ = tilingData->ubFactor;
@@ -196,7 +196,7 @@ __aicore__ inline void AddExample<T>::Compute(int64_t currentNum)
 
   该接口支持Dump指定Tensor的内容，同时支持打印自定义附加信息，比如当前行号等，详细介绍请参见《[Ascend C API](https://hiascend.com/document/redirect/CannCommunityAscendCApi)》中“Ascend C算子开发接口 > SIMD API > 基础API > 调试接口 > 上板打印 > DumpTensor”。
 
-  ```c++
+  ```cpp
   DumpTensor(zLocal, 0, 128);
   ```
 
@@ -217,7 +217,7 @@ __aicore__ inline void AddExample<T>::Compute(int64_t currentNum)
     进入AddExample算子可执行文件目录`ops-math/build/`，执行如下命令：
 
     ```bash
-    msprof op --application="./test_aclnn_add_example"
+    msprof op ./test_aclnn_add_example
     ```
 
     执行后会直接打印算子基础信息（如Op Name、Op Type、Task Duration、Block Dim等）和性能瓶颈提示。
@@ -234,7 +234,7 @@ __aicore__ inline void AddExample<T>::Compute(int64_t currentNum)
 
 **修改输入数据**：保持当前支持的shape不变，修改初始化数据，构造更有区分度的输入Tensor。
 
-```c++
+```cpp
 int main()
 {
     // ... 初始化代码 ...

@@ -136,14 +136,14 @@ aclnnStatus aclnnConfusionTranspose(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>表示reshape和transpose之后的计算结果。</td>
-      <td>调用者按结果形状创建out。x为空Tensor时，out支持空Tensor。transpose_first为true时，out的形状为shape。为false时，out的第i维长度为shape[perm[i]]。</td>
+      <td>调用者按结果形状创建out。x为空Tensor时，out支持空Tensor。transpose_first为true时，out的形状为shape，为false时，out的第i维长度为shape[perm[i]]。</td>
       <td>与输入x保持一致</td>
       <td>与输入x保持一致</td>
       <td>1-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize(uint64_t*)</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -153,7 +153,7 @@ aclnnStatus aclnnConfusionTranspose(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor(aclOpExecutor**)</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>

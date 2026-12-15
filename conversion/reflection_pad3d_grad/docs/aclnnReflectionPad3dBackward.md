@@ -166,7 +166,7 @@ aclnnStatus aclnnReflectionPad3dBackward(
       <td>gradOutput、self、padding和gradInput的输入shape在支持范围之外。</td>
     </tr>
     <tr>
-      <td>self为空tensor且后4维存在维度大小为0。</td>
+      <td>self为空Tensor且后4维存在维度大小为0。</td>
     </tr>
     <tr>
       <td>padding的size不等于6。</td>

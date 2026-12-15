@@ -106,7 +106,7 @@ aclnnStatus aclnnReflectionPad3d(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待填充的原输入数据。</td>
-      <td>维度支持四维或五维，在最后三维做填充。支持空Tensor（仅支持batch维为0、其余维度非0的空Tensor）。</td>
+      <td>维度支持四维或五维，在最后三维做填充。支持空Tensor（仅支持Batch维为0、其余维度非0的空Tensor）。</td>
       <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT32、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
       <td>ND</td>
       <td>4-5</td>
@@ -193,10 +193,10 @@ aclnnStatus aclnnReflectionPad3d(
       <td>self、padding和out的输入shape在支持范围之外。</td>
     </tr>
     <tr>
-      <td>五维self为空Tensor且存在非batch size维度的大小为0。</td>
+      <td>五维self为空Tensor且存在非Batch size维度的大小为0。</td>
     </tr>
     <tr>
-      <td>四维self不支持为空tensor。</td>
+      <td>四维self不支持为空Tensor。</td>
     </tr>
     <tr>
       <td>padding的数值大于等于self对应维度的值。</td>
@@ -266,8 +266,8 @@ aclnnStatus aclnnReflectionPad3d(
 - 确定性计算：
   - aclnnReflectionPad3d默认确定性实现。
 
-- 如果计算量过大可能会导致算子执行超时（AI Core error类型报错，errorStr为:timeout or trap error），场景为最后2轴合轴小于16，前面的轴合轴超大。
-- 五维self为空Tensor且存在非batch size维度的大小为0。四维self不支持为空tensor。
+- 如果计算量过大可能会导致算子执行超时（AI Core error类型报错，errorStr为：timeout or trap error），场景为最后2轴合轴小于16，前面的轴合轴超大。
+- 五维self为空Tensor且存在非batch size维度的大小为0。四维self不支持为空Tensor。
 
 ## 调用示例
 

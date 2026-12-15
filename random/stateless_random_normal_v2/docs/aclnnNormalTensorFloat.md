@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-算子功能：返回一个随机数张量，该随机数是从给定的均值（tensor）和标准差（float）的独立正态分布中获取。
+算子功能：返回一个随机数张量，该随机数是从给定的均值（Tensor）和标准差（float）的独立正态分布中获取。
 
 ## 函数原型
 
@@ -118,7 +118,7 @@ aclnnStatus aclnnNormalTensorFloat(
       <td>out</td>
       <td>输出</td>
       <td>输出张量，Device侧的aclTensor。</td>
-      <td>数据类型需要同mean数据类型一致。shape需要和mean做broadcast之后的shape相等。当mean为空tensor或元素个数为1，且out为空tensor且维度与mean相同时，直接返回成功，不执行计算。</td>
+      <td>数据类型需要同mean数据类型一致。shape需要和mean做Broadcast之后的shape相等。当mean为空tensor或元素个数为1，且out为空tensor且维度与mean相同时，直接返回成功，不执行计算。</td>
       <td>BF16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
@@ -224,7 +224,7 @@ aclnnStatus aclnnNormalTensorFloat(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>
@@ -238,7 +238,7 @@ aclnnStatus aclnnNormalTensorFloat(
 - 确定性计算：aclnnNormalTensorFloat默认确定性实现。
 
 <!-- npu="950" id7 -->
-- <term>Ascend 950PR&950DT系列产品</term>：通过aclnnSetPytorchRandom设置对标PyTorch模式时，offset必须为4的倍数。
+- <term>Ascend 950PR&950DT系列产品</term>：通过aclnnSetPyTorchRandom设置对标PyTorch模式时，offset必须为4的倍数。
 
 <!-- end id7 -->
 

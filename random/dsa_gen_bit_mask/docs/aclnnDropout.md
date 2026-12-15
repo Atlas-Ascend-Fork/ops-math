@@ -78,13 +78,13 @@ aclnnStatus aclnnDropout(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度(shape)</th>
-      <th>非连续tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>input（aclTensor*）</td>
       <td>输入</td>
-      <td>表示待处理的tensor，公式中的input。</td>
+      <td>表示待处理的Tensor，公式中的input。</td>
       <td>不支持空Tensor。</td>
       <td>BFLOAT16、FLOAT16、FLOAT32</td>
       <td>ND</td>
@@ -134,7 +134,7 @@ aclnnStatus aclnnDropout(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出的tensor，公式中的out。</td>
+      <td>输出的Tensor，公式中的out。</td>
       <td><ul><li>不支持空Tensor。</li><li>数据类型需要是input可转换的数据类型，shape需要与input一致。</li></ul></td>
       <td>BFLOAT16、FLOAT16、FLOAT32</td>
       <td>ND</td>
@@ -145,7 +145,7 @@ aclnnStatus aclnnDropout(
       <td>maskOut（aclTensor*）</td>
       <td>输出</td>
       <td>bit类型并使用UINT8类型存储的mask数据，低位优先（LSB-first）：第i个元素对应mask[i/8]的第i%8位，尾部不足128 bit的部分补0。</td>
-      <td><ul><li>不支持空Tensor。</li><li>当p=0、p=1或train=false场景下,不对传入的maskOut做任何处理；其他场景下以给定的p为置零概率生成mask。</li><li>shape需要为(align(input的元素个数, 128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li><li>该mask可直接作为aclnnDropoutBackward或aclnnDropoutDoMask的mask入参复用。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>当p=0、p=1或train=false场景下，不对传入的maskOut做任何处理；其他场景下以给定的p为置零概率生成mask。</li><li>shape需要为(align(input的元素个数, 128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li><li>该mask可直接作为aclnnDropoutBackward或aclnnDropoutDoMask的mask入参复用。</li></ul></td>
       <td>UINT8</td>
       <td>ND</td>
       <td>1</td>
@@ -164,7 +164,7 @@ aclnnStatus aclnnDropout(
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回OP执行器，包含了算子计算流程。</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

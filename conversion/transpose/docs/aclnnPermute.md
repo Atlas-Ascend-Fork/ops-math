@@ -78,7 +78,7 @@ aclnnStatus aclnnPermute(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>输入的tensor</td>
+      <td>输入的Tensor</td>
       <td>支持空Tensor，当self的shape中存在0时，输出为空Tensor。</td>
       <td>FLOAT、FLOAT16、DOUBLE、UINT64、INT64、UINT32、INT32、UINT16、INT16、UINT8、INT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN</td>
       <td>ND</td>

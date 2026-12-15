@@ -96,7 +96,7 @@ aclnnStatus aclnnDiag(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出Tensor</td>
+      <td>输出Tensor。</td>
       <td>-</td>
       <td>与self保持一致</td>
       <td>ND</td>

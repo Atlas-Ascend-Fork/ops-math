@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-算子功能：返回一个随机数，该随机数是从给定的均值（张量）和标准差（张量）的独立正态分布中获取，mean和std的shape不需要匹配，但需要满足broadcast关系。
+算子功能：返回一个随机数，该随机数是从给定的均值（张量）和标准差（张量）的独立正态分布中获取，mean和std的shape不需要匹配，但需要满足Broadcast关系。
 
 ## 函数原型
 
@@ -88,7 +88,7 @@ aclnnStatus aclnnNormalTensorTensor(
       <td>std</td>
       <td>输入</td>
       <td>生成随机数分布标准差的张量，Device侧的aclTensor。</td>
-      <td>数据类型与mean的数据类型一致。shape需要与mean满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，且每个元素的值必须大于等于0。</td>
+      <td>数据类型与mean的数据类型一致。shape需要与mean满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，且每个元素的值必须大于等于0。</td>
       <td>BF16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnNormalTensorTensor(
       <td>out</td>
       <td>输出</td>
       <td>输出张量，Device侧的aclTensor。</td>
-      <td>数据类型需要同mean与std数据类型一致。shape需要和mean与std broadcast之后的shape相等。当mean或std为空tensor且out也为空tensor时，直接返回成功，不执行计算。</td>
+      <td>数据类型需要同mean与std数据类型一致。shape需要和mean与std broadcast之后的shape相等。当mean或std为空Tensor且out也为空Tensor时，直接返回成功，不执行计算。</td>
       <td>BF16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>

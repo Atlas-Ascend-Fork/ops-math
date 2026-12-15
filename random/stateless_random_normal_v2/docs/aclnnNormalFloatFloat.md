@@ -118,7 +118,7 @@ aclnnStatus aclnnNormalFloatFloat(
       <td>out</td>
       <td>输出</td>
       <td>输出张量，Device侧的aclTensor。</td>
-      <td>shape可以为任意维度（不超过8维），输出tensor的shape即为生成的随机数的shape。当out为空tensor时，直接返回成功，不执行计算。</td>
+      <td>shape可以为任意维度（不超过8维），输出Tensor的shape即为生成的随机数的shape。当out为空Tensor时，直接返回成功，不执行计算。</td>
       <td>BF16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
@@ -218,7 +218,7 @@ aclnnStatus aclnnNormalFloatFloat(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

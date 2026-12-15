@@ -174,7 +174,7 @@ aclnnStatus aclnnReflectionPad1dBackward(
       <td>gradOutput、self、padding和gradInput的输入shape在支持范围之外。</td>
     </tr>
     <tr>
-      <td>self为空Tensor且存在非batch size维度的值为0。</td>
+      <td>self为空Tensor且存在非Batch size维度的值为0。</td>
     </tr>
     <tr>
       <td>padding的size不等于2。</td>
