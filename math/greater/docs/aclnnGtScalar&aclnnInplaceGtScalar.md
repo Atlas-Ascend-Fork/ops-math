@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id17 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id17 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -154,8 +157,8 @@ aclnnStatus aclnnInplaceGtScalar(
   <!-- npu="A3,910b,910,310p" id15 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型不支持FLOAT8_E4M3FN、FLOAT8_E5M2。
   <!-- end id15 -->
-  <!-- npu="950" id13 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：
+  <!-- npu="950,960" id13 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
   - 针对self/other为FLOAT8_E4M3FN、FLOAT8_E5M2的场景：标量按self的FP8类型量化后参与比较；NaN标量量化后参与比较（结果全false）；FLOAT8_E5M2支持±Inf标量，有限值绝对值超出57344时参数检查拒绝；FLOAT8_E4M3FN无Inf编码，标量为±Inf或绝对值超出448时参数检查拒绝。
   - 针对out为FLOAT8_E4M3FN、FLOAT8_E5M2的场景：结果经BOOL->FP16->FP8两段Cast转换。
   <!-- end id13 -->
@@ -318,8 +321,8 @@ aclnnStatus aclnnInplaceGtScalar(
   <!-- npu="A3,910b,910,310p" id16 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型不支持FLOAT8_E4M3FN、FLOAT8_E5M2。
   <!-- end id16 -->
-  <!-- npu="950" id14 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：
+  <!-- npu="950,960" id14 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
   - 针对selfRef为FLOAT8_E4M3FN、FLOAT8_E5M2的场景：selfRef同时为输入输出，比较结果经BOOL->FP16->FP8两段Cast回写selfRef；标量值域与aclnnGtScalar一致。
   <!-- end id14 -->
 

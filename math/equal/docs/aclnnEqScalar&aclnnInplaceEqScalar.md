@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id13 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id13 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -151,8 +154,8 @@ aclnnStatus aclnnInplaceEqScalar(
   </tbody>
   </table>
 
-  <!-- npu="950" id7 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：
+  <!-- npu="950,960" id7 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
     - self与other满足[TensorScalar互推导关系](../../../docs/zh/context/deduction_relationship.md)。
     - self、other不支持UINT32数据类型。
   <!-- end id7 -->
@@ -321,8 +324,8 @@ aclnnStatus aclnnInplaceEqScalar(
   </tbody>
   </table>
 
-  <!-- npu="950" id10 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：
+  <!-- npu="950,960" id10 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
     - selfRef与other满足[TensorScalar互推导关系](../../../docs/zh/context/deduction_relationship.md)。
     - selfRef、other不支持UINT32数据类型。
   <!-- end id10 -->

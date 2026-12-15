@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id11 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id11 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -156,8 +159,8 @@ aclnnStatus aclnnInplaceClampMax(
     - self和out的数据类型不支持BOOL、BFLOAT16。
     - clipValueMax的数据类型不支持BFLOAT16。
   <!-- end id7 -->
-  <!-- npu="950,A3,910b" id8 -->
-  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>：
+  <!-- npu="950,A3,910b,960" id8 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
     - self和clipValueMax数据类型需满足数据类型推导规则（参见[TensorScalar互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
     - out的数据类型需要是self、clipValueMax推导之后可转换的数据类型。
     - self和out的数据类型不支持BOOL。
@@ -318,8 +321,8 @@ aclnnStatus aclnnInplaceClampMax(
     - selfRef的数据类型不支持BOOL、BFLOAT16。
     - clipValueMax的数据类型不支持BFLOAT16。
   <!-- end id9 -->
-  <!-- npu="950,A3,910b" id10 -->
-  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>：
+  <!-- npu="950,A3,910b,960" id10 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
     - selfRef和clipValueMax数据类型需满足数据类型推导规则（参见[TensorScalar互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
     - selfRef的数据类型不支持BOOL。
   <!-- end id10 -->

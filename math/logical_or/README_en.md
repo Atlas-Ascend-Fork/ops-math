@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                     | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                             |    √     |
 | <term>Ascend 950PR&950DT products</term>                             |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term> |    √     |
@@ -58,6 +59,7 @@ Operator function: performs a logical OR operation on the elements of the given 
     </tr>
   </tbody></table>
 
+- <term>Ascend 960DT products</term>: All data types (BOOL, INT8, UINT8, INT16, INT32, INT64, FLOAT16, BFLOAT16, FLOAT) are supported.
 - <term>Ascend 950PR&950DT products</term>: All data types (BOOL, INT8, UINT8, INT16, INT32, INT64, FLOAT16, BFLOAT16, FLOAT) are supported.
 
 - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, and <term>Atlas training products</term>:

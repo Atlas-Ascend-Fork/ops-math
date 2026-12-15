@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id11 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id11 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -159,8 +162,8 @@ aclnnStatus aclnnInplaceLtScalar(
   <!-- npu="910,310b" id7 -->
   - <term>Atlas 200I/500 A2推理产品</term>、<term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
   <!-- end id7 -->
-  <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：self与other的数据类型需相互满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
+  <!-- npu="950,960" id8 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：self与other的数据类型需相互满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
   <!-- end id8 -->
 
 - **返回值：**
@@ -317,8 +320,8 @@ aclnnStatus aclnnInplaceLtScalar(
   <!-- npu="910,310b" id9 -->
   - <term>Atlas 200I/500 A2推理产品</term>、<term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
   <!-- end id9 -->
-  <!-- npu="950" id10 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：self与other的数据类型需相互满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
+  <!-- npu="950,960" id10 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：self与other的数据类型需相互满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
   <!-- end id10 -->
 
 - **返回值：**
