@@ -45,6 +45,15 @@ static ge::graphStatus DoTilingAscendC(gert::TilingContext* context, const Cdist
 {
     ge::graphStatus status = ge::GRAPH_FAILED;
 
+    // Only the dtypes that have a matching DAG are supported. Reject the others up front so that an unsupported
+    // dtype is reported as a parameter error instead of being masked by the tiling failure further below.
+    OP_CHECK_IF((opInput.inputDtype != ge::DT_FLOAT) && (opInput.inputDtype != ge::DT_FLOAT16) &&
+                    (opInput.inputDtype != ge::DT_BF16),
+                OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
+                    context->GetNodeName(), "grad", Ops::Base::ToString(opInput.inputDtype).c_str(),
+                    "only float32, float16 and bfloat16 have a matching DAG on the current SoC"),
+                return ge::GRAPH_FAILED);
+
     // The GENERAL / LARGE_P DAGs evaluate base^exp with Power(DOUBLE_FLOAT_TECH), whose no-tmp
     // overload takes its 3 float scratch planes from the TPipe stack area right after the ReduceSch
     // static pool. Tell the reduce tiler to keep that area free (same reservation lp_norm_v2 does
@@ -99,9 +108,12 @@ static ge::graphStatus DoTilingAscendC(gert::TilingContext* context, const Cdist
     }
 
     OP_CHECK_IF((status == ge::GRAPH_FAILED),
-                OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
-                    context->GetNodeName(), "grad", std::to_string(static_cast<int>(opInput.inputDtype)).c_str(),
-                    "ReduceOp Tiling failed, dtype should be in (float16/bfloat16/float)"),
+                OP_LOGE(context->GetNodeName(),
+                        "ReduceOp tiling failed; actual=GRAPH_FAILED, dtype=%s, normMode=%s, input rank=%s. "
+                        "The reduce tiler rejected the tiling parameters derived from this input; collect the full "
+                        "log and contact the technical support channel if it persists.",
+                        Ops::Base::ToString(opInput.inputDtype).c_str(), std::to_string(normMode).c_str(),
+                        std::to_string(static_cast<int64_t>(opInput.shape.size())).c_str()),
                 return ge::GRAPH_FAILED);
     return status;
 }
@@ -132,13 +144,21 @@ static ge::graphStatus Tiling4CdistGrad(gert::TilingContext* context)
     }
 
     ReduceOpInputParam opInput;
-    OP_CHECK_IF((ReduceOpTmpl::GetInputParam(context, opInput, 0) == ge::GRAPH_FAILED),
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(),
-                                              "ReduceOp GetInputParam failed for grad; check input shape and dtype "
-                                              "metadata."})),
-                return ge::GRAPH_FAILED);
+    if (ReduceOpTmpl::GetInputParam(context, opInput, 0) == ge::GRAPH_FAILED) {
+        const gert::StorageShape* gradStorageShape = context->GetInputShape(0);
+        const gert::CompileTimeTensorDesc* gradDesc = context->GetInputDesc(0);
+        std::string dtypeStr = (gradDesc == nullptr) ? "unavailable" : Ops::Base::ToString(gradDesc->GetDataType());
+        std::string shapeStr = (gradStorageShape == nullptr) ? "unavailable" :
+                                                               Ops::Base::ToString(gradStorageShape->GetOriginShape());
+        OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(
+            context->GetNodeName(), "grad",
+            ("ReduceOp failed to parse the grad tensor descriptor; actual dtype=" + dtypeStr +
+             ", actual shape=" + shapeStr +
+             "; expected a supported dtype (float32/float16/bfloat16), a known rank of at least 2 and no unknown "
+             "dimension (-1)")
+                .c_str());
+        return ge::GRAPH_FAILED;
+    }
 
     int64_t dimNum = static_cast<int64_t>(opInput.shape.size());
     OP_CHECK_IF(dimNum < 2,
@@ -176,11 +196,9 @@ static ge::graphStatus Tiling4CdistGrad(gert::TilingContext* context)
     ReduceTilingKey key;
     OP_CHECK_IF((DoTilingAscendC(context, compileInfo, opInput, key, &(tilingData->reduceTiling), normMode) ==
                  ge::GRAPH_FAILED),
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(),
-                                              "DoTilingAscendC failed for CdistGrad; check ReduceOp tiling "
-                                              "parameters and tiling key selection."})),
+                // DoTilingAscendC() already reported the first error; keep the context of the caller in the log only.
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "tiling aborted; normMode=%s, attr p=%f.",
+                                       std::to_string(normMode).c_str(), p),
                 return ge::GRAPH_FAILED);
 
     uint64_t tilingKey;
@@ -205,53 +223,55 @@ static ge::graphStatus TilingPrepare4ReduceOp(ContextT* context, ReduceOpCompile
     }
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->vectorCoreNum = ascendcPlatform.GetCoreNumAiv();
+    // Platform resource metadata is framework-owned: report these failures through the internal error code and add
+    // the actual value, the expected range and a user-actionable next step.
     OP_CHECK_IF((compileInfo->vectorCoreNum == 0UL),
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(),
-                                              (std::string("GetHardwareInfo failed: vectorCoreNum=0; check platform "
-                                                           "resource metadata.")
-                                                   .c_str())})),
+                OP_LOGE(context->GetNodeName(),
+                        "Failed to get vectorCoreNum; actual=%s, expected greater than 0 (AI vector core count). The "
+                        "platform metadata of the current SoC reports no usable vector core; check that the device is "
+                        "healthy (npu-smi info) and that the installed CANN package matches the device SoC.",
+                        std::to_string(compileInfo->vectorCoreNum).c_str()),
                 return ge::GRAPH_FAILED);
 
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     OP_CHECK_IF(ubSize <= CACHE_BUF_SIZE,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{
-                        context->GetNodeName(),
-                        (std::string("GetHardwareInfo failed: ubSize=") + std::to_string(ubSize) + ", at least " +
-                         std::to_string(CACHE_BUF_SIZE) + "; check platform resource metadata.")
-                            .c_str()})),
+                OP_LOGE(context->GetNodeName(),
+                        "Failed to get ubSize; actual=%s bytes, expected greater than %s bytes (the reduce tiling "
+                        "reserves that much UB for its cache buffer). No usable UB is reported for the current SoC; "
+                        "check that the device is healthy (npu-smi info) and that the installed CANN package matches "
+                        "the device SoC.",
+                        std::to_string(ubSize).c_str(), std::to_string(static_cast<uint64_t>(CACHE_BUF_SIZE)).c_str()),
                 return ge::GRAPH_FAILED);
     compileInfo->ubSize = ubSize;
 
     compileInfo->cacheLineSize = GetCacheLineSize(context);
     OP_CHECK_IF(compileInfo->cacheLineSize == 0UL,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(),
-                                              "GetHardwareInfo failed: cacheLineSize=0; check platform resource "
-                                              "metadata."})),
+                OP_LOGE(context->GetNodeName(),
+                        "Failed to get cacheLineSize; actual=%s bytes, expected greater than 0 bytes. The platform "
+                        "metadata of the current SoC reports no usable cache line size; check that the device is "
+                        "healthy (npu-smi info) and that the installed CANN package matches the device SoC.",
+                        std::to_string(compileInfo->cacheLineSize).c_str()),
                 return ge::GRAPH_FAILED);
 
     compileInfo->ubBlockSize = GetUbBlockSize(context);
     OP_CHECK_IF(
         compileInfo->ubBlockSize == 0UL,
-        REPORT_PREDEFINED_ERR_MSG(
-            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{context->GetNodeName(), "GetHardwareInfo failed: ubBlockSize=0; check platform "
-                                                              "resource metadata."})),
+        OP_LOGE(context->GetNodeName(),
+                "Failed to get ubBlockSize; actual=%s bytes, expected greater than 0 bytes. The platform metadata of "
+                "the current SoC reports no usable UB block size; check that the device is healthy (npu-smi info) "
+                "and that the installed CANN package matches the device SoC.",
+                std::to_string(compileInfo->ubBlockSize).c_str()),
         return ge::GRAPH_FAILED);
 
     compileInfo->vRegSize = GetVRegSize(context);
     OP_CHECK_IF(
         compileInfo->vRegSize == 0UL,
-        REPORT_PREDEFINED_ERR_MSG(
-            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{context->GetNodeName(), "GetHardwareInfo failed: vRegSize=0; check platform "
-                                                              "resource metadata."})),
+        OP_LOGE(context->GetNodeName(),
+                "Failed to get vRegSize; actual=%s bytes, expected greater than 0 bytes. The platform metadata of the "
+                "current SoC reports no usable vector register size; check that the device is healthy (npu-smi info) "
+                "and that the installed CANN package matches the device SoC.",
+                std::to_string(compileInfo->vRegSize).c_str()),
         return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
