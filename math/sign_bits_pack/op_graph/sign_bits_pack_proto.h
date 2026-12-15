@@ -24,7 +24,7 @@ namespace ge {
 
 /**
  *@brief SignBitsPack: extract sign bits of float elements and pack into uint8 bytes.
- *   Each 8 sign bits are packed into 1 uint8 byte (MSB-first).
+ *   Each 8 non-negative flags are packed into 1 uint8 byte (LSB-first).
  *@par Inputs:
  * @li x: A 1D ND Tensor of type float16 or float32. Input float tensor.
  *

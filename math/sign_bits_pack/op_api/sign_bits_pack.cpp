@@ -17,18 +17,22 @@ using namespace op;
 namespace l0op {
 OP_TYPE_REGISTER(SignBitsPack);
 static constexpr size_t OUT_DIM = 2;
+static constexpr int64_t PACK_SIZE = 8;
 
 const aclTensor* SignBitsPack(const aclTensor* self, int64_t size, aclOpExecutor* executor)
 {
     L0_DFX(SignBitsPack, self, size);
 
     int64_t selfDimOne = self->GetViewShape().GetDim(0);
-
-    auto ysize = (selfDimOne + 7) / 8;
-    if (size <= 0 || ysize % size != 0) {
+    if (selfDimOne < 0 || size <= 0) {
         return nullptr;
     }
-    int64_t outDimTwo = ysize / size;
+
+    const int64_t packedLen = selfDimOne / PACK_SIZE + ((selfDimOne % PACK_SIZE) != 0 ? 1 : 0);
+    if (packedLen % size != 0) {
+        return nullptr;
+    }
+    int64_t outDimTwo = packedLen / size;
 
     op::Shape outShape;
     outShape.SetDimNum(OUT_DIM);

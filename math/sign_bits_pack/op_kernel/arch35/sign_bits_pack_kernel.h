@@ -14,52 +14,37 @@
 #include "sign_bits_pack_tiling_data.h"
 
 constexpr int kDB = 2;
-// GM 搬运块粒度（与 tiling 的 kAlignUnit 一致，单次 DataCopyPad 输入 16KB@fp32 / 8KB@fp16）
+// GM 搬运块粒度（与 tiling 的 kAlignUnit 一致，256个元素对应单次 DataCopyPad 输入 1KiB@fp32 / 512B@fp16）
 constexpr int kDmaElems = static_cast<int>(kAlignUnit);
 // 向量计算子块粒度（Compare/VF 单次处理的元素数，保持已验证的 256 粒度）
 constexpr int kSlotElems = 256;
-constexpr int kSubChunksPerBlock = kDmaElems / kSlotElems;
 constexpr int kOutSlotBytes = kSlotElems / static_cast<int>(kPackRate);
 constexpr int kDmaOutBytes = kDmaElems / static_cast<int>(kPackRate);
+constexpr uint32_t kVectorBytes = AscendC::GetVecLen();
+constexpr uint32_t kOutSlotStrideBytes = kVectorBytes;
+static_assert(kOutSlotStrideBytes >= static_cast<uint32_t>(kOutSlotBytes),
+              "each output slot must cover the vector packing workspace");
 
-__simd_vf__ inline void SignBitsPackBitReverseVF(__ubuf__ uint16_t* addr, uint32_t count, uint32_t oneRepeatSize,
-                                                 uint16_t repeatTimes)
+template <typename T>
+__simd_vf__ inline void SignBitsPackComputeVF(__ubuf__ T* inAddr, __ubuf__ uint8_t* outAddr, uint32_t elemCount)
 {
-    AscendC::Reg::RegTensor<uint16_t> regV, regT, regMask, regNotMask;
-    AscendC::Reg::MaskReg predMask;
-    AscendC::Reg::AddrReg aReg;
+    constexpr uint32_t elemsPerRepeat = AscendC::VECTOR_REG_WIDTH / sizeof(T);
+    uint32_t remaining = elemCount;
+    const uint16_t repeatTimes = static_cast<uint16_t>((elemCount + elemsPerRepeat - 1) / elemsPerRepeat);
+    AscendC::Reg::RegTensor<T> xReg;
+    AscendC::Reg::MaskReg cmpMask;
+    AscendC::Reg::MaskReg pred;
+    AscendC::Reg::UnalignReg uReg;
+    __ubuf__ T* packAddr = reinterpret_cast<__ubuf__ T*>(outAddr);
 
     for (uint16_t i = 0; i < repeatTimes; ++i) {
-        aReg = AscendC::Reg::CreateAddrReg<uint16_t>(i, oneRepeatSize);
-        predMask = AscendC::Reg::UpdateMask<uint16_t>(count);
-        AscendC::Reg::LoadAlign(regV, addr, aReg);
-
-        AscendC::Reg::Duplicate(regMask, static_cast<uint16_t>(0x5555u));
-        AscendC::Reg::Duplicate(regNotMask, static_cast<uint16_t>(0xAAAAu));
-        AscendC::Reg::And(regT, regV, regMask, predMask);
-        AscendC::Reg::ShiftLefts(regT, regT, static_cast<int16_t>(1), predMask);
-        AscendC::Reg::And(regV, regV, regNotMask, predMask);
-        AscendC::Reg::ShiftRights(regV, regV, static_cast<int16_t>(1), predMask);
-        AscendC::Reg::Or(regV, regV, regT, predMask);
-
-        AscendC::Reg::Duplicate(regMask, static_cast<uint16_t>(0x3333u));
-        AscendC::Reg::Duplicate(regNotMask, static_cast<uint16_t>(0xCCCCu));
-        AscendC::Reg::And(regT, regV, regMask, predMask);
-        AscendC::Reg::ShiftLefts(regT, regT, static_cast<int16_t>(2), predMask);
-        AscendC::Reg::And(regV, regV, regNotMask, predMask);
-        AscendC::Reg::ShiftRights(regV, regV, static_cast<int16_t>(2), predMask);
-        AscendC::Reg::Or(regV, regV, regT, predMask);
-
-        AscendC::Reg::Duplicate(regMask, static_cast<uint16_t>(0x0F0Fu));
-        AscendC::Reg::Duplicate(regNotMask, static_cast<uint16_t>(0xF0F0u));
-        AscendC::Reg::And(regT, regV, regMask, predMask);
-        AscendC::Reg::ShiftLefts(regT, regT, static_cast<int16_t>(4), predMask);
-        AscendC::Reg::And(regV, regV, regNotMask, predMask);
-        AscendC::Reg::ShiftRights(regV, regV, static_cast<int16_t>(4), predMask);
-        AscendC::Reg::Or(regV, regV, regT, predMask);
-
-        AscendC::Reg::StoreAlign(addr, regV, aReg, predMask);
+        pred = AscendC::Reg::UpdateMask<T>(remaining);
+        AscendC::Reg::LoadAlign(xReg, inAddr + i * elemsPerRepeat);
+        AscendC::Reg::Compares<T, AscendC::CMPMODE::GE>(cmpMask, xReg, static_cast<T>(0), pred);
+        AscendC::Reg::StoreUnAlign(packAddr, cmpMask, uReg);
     }
+    outAddr = reinterpret_cast<__ubuf__ uint8_t*>(packAddr);
+    AscendC::Reg::StoreUnAlignPost<uint8_t, AscendC::Reg::PostLiteral::POST_MODE_NORMAL>(outAddr, uReg, 0);
 }
 
 template <typename T, int UB_AXES_IN_BLOCK>
@@ -70,7 +55,6 @@ class SignBitsPackKernel {
     AscendC::GlobalTensor<uint8_t> gmOut_;
 
     AscendC::TBuf<AscendC::TPosition::VECCALC> inputTBuf_;
-    AscendC::TBuf<AscendC::TPosition::VECCALC> zeroCmpTBuf_;
     AscendC::TBuf<AscendC::TPosition::VECCALC> outTBuf_;
 
 public:
@@ -81,16 +65,8 @@ public:
         gmOut_.SetGlobalBuffer((__gm__ uint8_t*)y, td->packedLen);
 
         const uint32_t inSlotBytes = static_cast<uint32_t>(kDmaElems * sizeof(T));
-        const uint32_t outSlotBytes = static_cast<uint32_t>(kDmaOutBytes);
         pipe_.InitBuffer(inputTBuf_, kDB * inSlotBytes);
-        pipe_.InitBuffer(zeroCmpTBuf_, kDB * kSlotElems * sizeof(T));
-        pipe_.InitBuffer(outTBuf_, kDB * outSlotBytes);
-
-        for (int s = 0; s < kDB; s++) {
-            auto zeroLocal = zeroCmpTBuf_.template GetWithOffset<T>(kSlotElems,
-                                                                    static_cast<uint32_t>(s) * kSlotElems * sizeof(T));
-            AscendC::Duplicate<T>(zeroLocal, static_cast<T>(0), kSlotElems);
-        }
+        pipe_.InitBuffer(outTBuf_, kDB * kOutSlotStrideBytes);
     }
 
     __aicore__ inline void Process()
@@ -144,14 +120,9 @@ private:
         const uint32_t slotBytes = static_cast<uint32_t>(kDmaElems * sizeof(T));
         return inputTBuf_.template GetWithOffset<T>(kDmaElems, slot * slotBytes);
     }
-    __aicore__ inline AscendC::LocalTensor<T> GetZeroCmpSlot(uint32_t slot)
-    {
-        const uint32_t slotBytes = static_cast<uint32_t>(kSlotElems * sizeof(T));
-        return zeroCmpTBuf_.template GetWithOffset<T>(kSlotElems, slot * slotBytes);
-    }
     __aicore__ inline AscendC::LocalTensor<uint8_t> GetOutSlot(uint32_t slot)
     {
-        return outTBuf_.template GetWithOffset<uint8_t>(kDmaOutBytes, slot * kDmaOutBytes);
+        return outTBuf_.template GetWithOffset<uint8_t>(kOutSlotStrideBytes, slot * kOutSlotStrideBytes);
     }
 
     __aicore__ inline void CopyIn(uint32_t slot, uint64_t blockId, bool isTail)
@@ -172,29 +143,15 @@ private:
         AscendC::DataCopyPad(inLocal, gmIn_[inElemBase], extParams, padParams);
     }
 
-    static constexpr bool kEnableBitReverse = true;
-    static constexpr uint32_t kVecLenU16 = AscendC::GetVecLen() / sizeof(uint16_t);
-
-    // CMPMODE::LT: bit = (x < 0). +0/-0 均视为非负（IEEE 754 -0 == +0），
-    // nan 视为非负（nan < 0 == false）。符号位语义为"是否为负数"而非 IEEE 754 sign bit。
+    // CMPMODE::GE: bit = (x >= 0). +0/-0/+Inf 均置1，负数/-Inf 置0；NaN 不在支持域。
+    // StoreUnAlign 以输入元素顺序将有效谓词连续压为 LSB-first 位流，Post 将尾部高位清0。
     __aicore__ inline void Compute(uint32_t slot, uint32_t elemCount)
     {
         auto outLocal = GetOutSlot(slot);
         auto xLocal = GetInputSlot(slot);
-        auto zeroLocal = GetZeroCmpSlot(slot);
-
-        const uint32_t subChunks = (elemCount + kSlotElems - 1) / kSlotElems;
-        for (uint32_t s = 0; s < subChunks; ++s) {
-            AscendC::Compare<T, uint8_t>(outLocal[s * kOutSlotBytes], xLocal[s * kSlotElems], zeroLocal,
-                                         AscendC::CMPMODE::LT, static_cast<uint32_t>(kSlotElems));
-
-            if constexpr (kEnableBitReverse) {
-                __ubuf__ uint16_t* outAddr = (__ubuf__ uint16_t*)outLocal[s * kOutSlotBytes].GetPhyAddr();
-                const uint32_t count = static_cast<uint32_t>(kOutSlotBytes / sizeof(uint16_t));
-                const uint16_t repeatTimes = static_cast<uint16_t>((count + kVecLenU16 - 1) / kVecLenU16);
-                asc_vf_call<SignBitsPackBitReverseVF>(outAddr, count, kVecLenU16, repeatTimes);
-            }
-        }
+        __ubuf__ T* inAddr = (__ubuf__ T*)xLocal.GetPhyAddr();
+        __ubuf__ uint8_t* outAddr = (__ubuf__ uint8_t*)outLocal.GetPhyAddr();
+        asc_vf_call<SignBitsPackComputeVF<T>>(inAddr, outAddr, elemCount);
     }
 
     __aicore__ inline void CopyOut(uint32_t slot, uint64_t blockId, bool isTail)

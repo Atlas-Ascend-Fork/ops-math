@@ -24,60 +24,88 @@ using namespace ge;
 namespace ops {
 
 static constexpr int64_t IDX_0 = 0;
+static constexpr int64_t PACK_SIZE = 8;
+
+static bool CheckInputShapeAndSize(const gert::InferShapeContext* context, const gert::Shape* inputShape, int64_t size)
+{
+    const size_t dimNum = inputShape->GetDimNum();
+    if (dimNum != 1) {
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(dimNum),
+                                                 "input x must be rank 1");
+        return false;
+    }
+    if (size < 1) {
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "size", std::to_string(size),
+                                              "size must be greater than or equal to 1");
+        return false;
+    }
+    const int64_t n = inputShape->GetDim(IDX_0);
+    if (n < ge::UNKNOWN_DIM_NUM) {
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(n),
+                                                 "dimension must be non-negative or a supported unknown marker");
+        return false;
+    }
+    return true;
+}
+
+static int64_t GetPackedLength(int64_t n) { return n / PACK_SIZE + ((n % PACK_SIZE) != 0 ? 1 : 0); }
+
+static bool GetRequiredSizeAttr(const gert::InferShapeContext* context, int64_t& size)
+{
+    const auto* attrs = context->GetAttrs();
+    if (attrs == nullptr || attrs->GetAttrNum() == 0) {
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "size", "missing",
+                                              "required attribute size must be provided");
+        return false;
+    }
+    const int64_t* sizePtr = attrs->GetAttrPointer<int64_t>(IDX_0);
+    if (sizePtr == nullptr) {
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "size", "missing",
+                                              "required attribute size must be an integer");
+        return false;
+    }
+    size = *sizePtr;
+    return true;
+}
 
 static ge::graphStatus InferShape4SignBitsPack(gert::InferShapeContext* context)
 {
     const gert::Shape* input_shape = context->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, input_shape);
+    if (input_shape == nullptr) {
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "x", "null",
+                                              "required input shape metadata must not be null");
+        return ge::GRAPH_FAILED;
+    }
 
     gert::Shape* output_shape = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, output_shape);
 
-    auto attrs = context->GetAttrs();
-    if (attrs == nullptr) {
-        OP_LOGE(context->GetNodeName(), "attrs is null.");
-        return ge::GRAPH_FAILED;
-    }
-    const int64_t* size_ptr = attrs->GetAttrPointer<int64_t>(0);
-    if (size_ptr == nullptr) {
-        OP_LOGE(context->GetNodeName(), "size attr is null.");
-        return ge::GRAPH_FAILED;
-    }
-    int64_t size = *size_ptr;
-
-    size_t dim_num = input_shape->GetDimNum();
-    if (dim_num != 1 || size < 1) {
-        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "input",
-                                                 std::to_string(dim_num) + ", " + std::to_string(size),
-                                                 "input dim_num must be 1 and size must be >= 1");
+    int64_t size = 0;
+    if (!GetRequiredSizeAttr(context, size)) {
         return ge::GRAPH_FAILED;
     }
 
-    bool is_unknown_rank = (dim_num == 1 && input_shape->GetDim(0) == -2);
+    if (!CheckInputShapeAndSize(context, input_shape, size)) {
+        return ge::GRAPH_FAILED;
+    }
+
+    bool is_unknown_rank = (input_shape->GetDim(IDX_0) == ge::UNKNOWN_DIM_NUM);
     if (is_unknown_rank) {
         output_shape->SetDimNum(0);
         output_shape->AppendDim(size);
-        output_shape->AppendDim(-1);
+        output_shape->AppendDim(ge::UNKNOWN_DIM);
         return ge::GRAPH_SUCCESS;
     }
 
     int64_t n = input_shape->GetDim(0);
-    if (n == -1) {
+    if (n == ge::UNKNOWN_DIM) {
         output_shape->SetDimNum(0);
         output_shape->AppendDim(size);
-        output_shape->AppendDim(-1);
+        output_shape->AppendDim(ge::UNKNOWN_DIM);
         return ge::GRAPH_SUCCESS;
     }
 
-    int64_t packed_len = (n + 7) / 8;
-
-    if (packed_len % size != 0) {
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-            context->GetNodeName(), "input",
-            (std::to_string(packed_len) + ", " + std::to_string(size) + ", " + std::to_string(n)).c_str(),
-            "packed_len is not divisible by size");
-        return ge::GRAPH_FAILED;
-    }
+    int64_t packed_len = GetPackedLength(n);
 
     output_shape->SetDimNum(0);
     output_shape->AppendDim(size);

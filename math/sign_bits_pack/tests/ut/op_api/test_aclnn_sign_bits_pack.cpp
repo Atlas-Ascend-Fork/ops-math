@@ -168,3 +168,55 @@ TEST_F(sign_bits_pack_test, ascend910B2_case_float_float)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
+
+// CheckValue negative self dim
+TEST_F(sign_bits_pack_test, case_rejects_illegal_negative_self_dim)
+{
+    int64_t size = 2;
+    auto self_tensor_desc = TensorDesc({-4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_tensor_desc = TensorDesc({2, 1}, ACL_UINT8, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnSignBitsPack, INPUT(self_tensor_desc, size), OUTPUT(out_tensor_desc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// CheckValue negative out dim
+TEST_F(sign_bits_pack_test, case_rejects_illegal_negative_out_dim)
+{
+    int64_t size = 2;
+    auto self_tensor_desc = TensorDesc({16}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_tensor_desc = TensorDesc({1, -3}, ACL_UINT8, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnSignBitsPack, INPUT(self_tensor_desc, size), OUTPUT(out_tensor_desc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// CheckValue safe ceil near INT64_MAX without signed overflow
+TEST_F(sign_bits_pack_test, case_huge_dim_no_signed_overflow)
+{
+    int64_t size = 1;
+    auto self_tensor_desc = TensorDesc({9223372036854775801LL}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_tensor_desc = TensorDesc({1, 1152921504606846976LL}, ACL_UINT8, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnSignBitsPack, INPUT(self_tensor_desc, size), OUTPUT(out_tensor_desc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// CheckValue safe ceil at exact INT64_MAX without signed overflow
+TEST_F(sign_bits_pack_test, case_int64_max_no_signed_overflow)
+{
+    int64_t size = 1;
+    auto self_tensor_desc = TensorDesc({9223372036854775807LL}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_tensor_desc = TensorDesc({1, 1152921504606846976LL}, ACL_UINT8, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnSignBitsPack, INPUT(self_tensor_desc, size), OUTPUT(out_tensor_desc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}

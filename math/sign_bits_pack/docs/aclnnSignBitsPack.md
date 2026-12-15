@@ -23,11 +23,12 @@
 
 ## 功能说明
 
-将FLOAT16类型或者FLOAT类型的1位Adam打包为UINT8。
+将FLOAT16类型或者FLOAT类型输入的非负标志打包为UINT8。
 
-- 每 8 个输入元素的符号位打包为一个 `UINT8` 字节，按最高有效位优先（MSB-first）排列。组内第一个元素对应 `bit7`，第八个对应 `bit0`。
-- 最后一组不足 8 个元素时，剩余位均填为 `1`。
-- 正无穷（`+Inf`）编码为 `0`，负无穷（`-Inf`）编码为 `1`。
+- 每 8 个输入元素的非负标志打包为一个 `UINT8` 字节，按最低有效位优先（LSB-first）排列。组内第一个元素对应 `bit0`，第八个对应 `bit7`。
+- 输入元素满足 `x >= 0` 时标志为 `1`，满足 `x < 0` 时标志为 `0`。
+- 最后一组不足 8 个元素时，最后一个字节未使用的高位均填为 `0`。
+- 正无穷（`+Inf`）编码为 `1`，负无穷（`-Inf`）编码为 `0`。
 
 ## 函数原型
 
@@ -79,8 +80,8 @@ aclnnStatus aclnnSignBitsPack(
     <tr>
       <td>self（const aclTensor*）</td>
       <td>输入</td>
-      <td>表示待打包的浮点张量，提取每个元素的符号位。</td>
-      <td><li>支持空Tensor。</li><li>不支持NaN值输入。</li><li>+0和-0均视为非负（符号位为0）。</li></td>
+      <td>表示待打包的浮点张量，提取每个元素的非负标志。</td>
+      <td><li>支持空Tensor。</li><li>不支持NaN值输入。</li><li>+0和-0均视为非负（标志为1）。</li></td>
       <td>FLOAT16、FLOAT</td>
       <td>ND</td>
       <td>1</td>
@@ -99,8 +100,8 @@ aclnnStatus aclnnSignBitsPack(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>表示符号位打包结果。</td>
-      <td><li>支持空Tensor。</li><li>输出第一维必须等于size。</li><li>输出总长度在self元素个数不被8整除时为（self元素个数 // 8）+ 1，在被8整除时为（self元素个数 / 8）。</li></td>
+      <td>表示非负标志打包结果。每8个输入元素打包为1个UINT8，第1个输入元素对应bit0，第8个输入元素对应bit7。</td>
+      <td><li>支持空Tensor。</li><li>输出第一维必须等于size。</li><li>输出总长度为ceil(N/8)，其中N为self的元素个数。</li><li>当N不是8的倍数时，最后一个字节未被输入元素占用的高位填0。该补零只影响打包结果，不改变输入Tensor。</li></td>
       <td>UINT8</td>
       <td>ND</td>
       <td>2</td>
@@ -150,15 +151,12 @@ aclnnStatus aclnnSignBitsPack(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self或out是空指针。</td>
+      <td>传入的self、out、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
       <td>传入的self或out的数据类型不在支持的范围之内。</td>
-    </tr>
-    <tr>
-      <td>传入的self或out的数据格式不为ND。</td>
     </tr>
     <tr>
       <td>self的维度不是一维，或out的维度不是二维。</td>
@@ -168,6 +166,19 @@ aclnnStatus aclnnSignBitsPack(
     </tr>
     <tr>
       <td>out的第一维大小不等于size。</td>
+    </tr>
+    <tr>
+      <td>out的第二维大小不等于ceil(N/8)/size。</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_CREATE_EXECUTOR</td>
+      <td>561101</td>
+      <td>创建内部算子执行器失败。</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_NULLPTR</td>
+      <td>561103</td>
+      <td>内部Tensor创建、算子注册、输入连续化或输出ViewCopy失败。</td>
     </tr>
     </tbody></table>
 
@@ -198,20 +209,19 @@ aclnnStatus aclnnSignBitsPack(
 ## 约束说明
 
 - 确定性说明：aclnnSignBitsPack默认确定性实现。
-- 数据格式仅支持ND。
 - 输入self必须为1D（rank=1），输出out必须为2D（rank=2）。
 - 类型组合固定为FLOAT16→UINT8或FLOAT→UINT8，不支持其他dtype组合。
-- 属性size必须为正整数（size &ge; 1），且ceil(N/8)必须能被size整除。
+- 属性size必须为正整数（size >= 1），且ceil(N/8)必须能被size整除。
 - 输出out的第一维大小必须等于size。
-- 支持空Tensor（N=0），直接返回shape为[size, 0]的空输出。
-- 支持非连续Tensor。
-- +0和-0均视为非负（符号位为0）；NaN不支持，行为未定义。
+- +0和-0均视为非负（标志为1）；NaN不支持，行为未定义。
 
 ## 调用示例
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
 ```cpp
+#include <cstdio>
+#include <cstdlib>
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -241,9 +251,10 @@ int Init(int32_t deviceId, aclrtStream* stream) {
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); aclFinalize(); return ret);
     ret = aclrtCreateStream(stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); aclrtResetDevice(deviceId);
+              aclFinalize(); return ret);
     return 0;
 }
 
@@ -254,7 +265,8 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); aclrtFree(*deviceAddr);
+              *deviceAddr = nullptr; return ret);
 
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
@@ -263,16 +275,67 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
+    CHECK_RET(*tensor != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); aclrtFree(*deviceAddr);
+              *deviceAddr = nullptr; return ACL_ERROR_FAILURE);
     return 0;
 }
 
+class PendingStreamGuard {
+public:
+    explicit PendingStreamGuard(aclrtStream stream) noexcept : stream_(stream) {}
+    PendingStreamGuard(const PendingStreamGuard&) = delete;
+    PendingStreamGuard& operator=(const PendingStreamGuard&) = delete;
+
+    void MarkSubmitted() noexcept { pending_ = true; }
+    void RecordApiStatus(int status) noexcept
+    {
+        apiStatus_ = status;
+        apiStatusKnown_ = true;
+    }
+
+    aclError Synchronize(bool fromCleanup = false) noexcept
+    {
+        const auto syncStatus = aclrtSynchronizeStream(stream_);
+        if (syncStatus != ACL_SUCCESS) {
+            // 等待失败不能确认任务已完成，继续正常析构清理并不安全。
+            std::fprintf(stderr,
+                         "Pending stream failed: api2_status_known=%d api2_status=%d "
+                         "sync_status=%d cleanup=%d; exiting without normal cleanup\n",
+                         static_cast<int>(apiStatusKnown_), apiStatus_, static_cast<int>(syncStatus),
+                         static_cast<int>(fromCleanup));
+            std::fflush(stderr);
+            std::_Exit(EXIT_FAILURE);
+        }
+        pending_ = false;
+        return syncStatus;
+    }
+
+    ~PendingStreamGuard() noexcept
+    {
+        if (pending_) {
+            (void)Synchronize(true);
+        }
+    }
+
+private:
+    aclrtStream stream_;
+    bool pending_ = false;
+    bool apiStatusKnown_ = false;
+    int apiStatus_ = 0;
+};
+
 int main() {
     int32_t deviceId = 0;
-    aclrtStream stream;
+    aclrtStream stream = nullptr;
+    uint64_t workspaceSize = 0;
+    aclOpExecutor* executor = nullptr;
+    void* workspaceAddr = nullptr;
+    std::vector<uint8_t> resultData;
+    int64_t outSize = 0;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    int64_t outsize = 2;
+    int64_t size = 2;
     std::vector<int64_t> selfShape = {16};
     std::vector<int64_t> outShape = {2, 1};
     void* selfDeviceAddr = nullptr;
@@ -284,45 +347,69 @@ int main() {
     std::vector<uint8_t> outHostData = {0, 0};
 
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    CHECK_RET(ret == ACL_SUCCESS, goto cleanup);
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_UINT8, &out);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    CHECK_RET(ret == ACL_SUCCESS, goto cleanup);
 
-    uint64_t workspaceSize = 0;
-    aclOpExecutor* executor;
-    ret = aclnnSignBitsPackGetWorkspaceSize(self, outsize, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSignBitsPackGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnSignBitsPackGetWorkspaceSize(self, size, out, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSignBitsPackGetWorkspaceSize failed. ERROR: %d\n", ret);
+              goto cleanup);
 
-    void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); goto cleanup);
     }
-    ret = aclnnSignBitsPack(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSignBitsPack failed. ERROR: %d\n", ret); return ret);
+    {
+        PendingStreamGuard pendingStream(stream);
+        pendingStream.MarkSubmitted();
+        ret = aclnnSignBitsPack(workspaceAddr, workspaceSize, executor, stream);
+        executor = nullptr;
+        pendingStream.RecordApiStatus(ret);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSignBitsPack failed. ERROR: %d\n", ret); goto cleanup);
 
-    ret = aclrtSynchronizeStream(stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
+        ret = pendingStream.Synchronize();
+    }
 
-    auto outSize = GetShapeSize(outShape);
-    std::vector<uint8_t> resultData(outSize, 0);
+    outSize = GetShapeSize(outShape);
+    resultData.assign(outSize, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(uint8_t), outDeviceAddr,
                       outSize * sizeof(uint8_t), ACL_MEMCPY_DEVICE_TO_HOST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); goto cleanup);
+    // 输入交替为负数/正数，预期两个输出字节均为170（0xAA）
     for (int64_t i = 0; i < outSize; i++) {
         LOG_PRINT("result[%ld] is: %u\n", i, (unsigned int)resultData[i]);
     }
 
-    aclDestroyTensor(self);
-    aclDestroyTensor(out);
-    aclrtFree(selfDeviceAddr);
-    aclrtFree(outDeviceAddr);
-    if (workspaceSize > 0) {
+cleanup:
+    if (executor != nullptr) {
+        auto executorRet = aclSetAclOpExecutorRepeatable(executor);
+        if (executorRet == ACL_SUCCESS) {
+            executorRet = aclDestroyAclOpExecutor(executor);
+        }
+        if (executorRet != ACL_SUCCESS) {
+            LOG_PRINT("destroy executor failed. ERROR: %d\n", executorRet);
+        }
+    }
+    if (self != nullptr) {
+        aclDestroyTensor(self);
+    }
+    if (out != nullptr) {
+        aclDestroyTensor(out);
+    }
+    if (selfDeviceAddr != nullptr) {
+        aclrtFree(selfDeviceAddr);
+    }
+    if (outDeviceAddr != nullptr) {
+        aclrtFree(outDeviceAddr);
+    }
+    if (workspaceAddr != nullptr) {
         aclrtFree(workspaceAddr);
     }
-    aclrtDestroyStream(stream);
+    if (stream != nullptr) {
+        aclrtDestroyStream(stream);
+    }
     aclrtResetDevice(deviceId);
     aclFinalize();
-    return 0;
+    return ret;
 }
 ```

@@ -30,7 +30,8 @@ enum class SignBitsPackTilingStatus : int {
     kEmptyShortCircuit = 1,
     kDtypeNotSupported = 2,
     kShapeMismatch = 3,
-    kAttrOutOfRange = 4
+    kAttrOutOfRange = 4,
+    kPlatformInvalid = 5
 };
 
 SignBitsPackTilingStatus ComputeTilingSignBitsPack(const SignBitsPackTilingInputs& in, SignBitsPackTilingData& out);
