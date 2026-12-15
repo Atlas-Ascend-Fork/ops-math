@@ -30,6 +30,9 @@ namespace StridedSliceAssignV2ContigNs {
 using namespace AscendC;
 
 constexpr int32_t SSA_KERNEL_BUFFER_NUM = 2;
+constexpr int64_t SSA_BATCH_BLOCK_MAX = 4095; // DataCopyPad blockCount 上限
+
+__aicore__ inline int64_t MinInt64(int64_t a, int64_t b) { return (a < b) ? a : b; }
 
 template <typename T>
 class StridedSliceAssignV2Contig {
@@ -62,6 +65,21 @@ public:
         inputValueGm_.SetGlobalBuffer((__gm__ T*)inputValue);
         varOutGm_.SetGlobalBuffer((__gm__ T*)varOut);
 
+        // 批量搬运：全正、无 chunk 切分、n'≥2。normal 模式下框架按 32B 补齐 UB 每行，
+        // 段长无需对齐，UB 容量按 alignUp(runB,32) 计提
+        rowSegs_ = (dimNum_ >= 2) ? sliceShape_[dimNum_ - 2] : 1;
+        segStep_ = (dimNum_ >= 2) ? axisStep_[dimNum_ - 2] : contigRun_;
+        batchMode_ = (!negative_) && (chunksPerSeg_ == 1) && (dimNum_ >= 2) && (rowSegs_ > 1) && (segStep_ > 0);
+        // 单命令最大段数（UB 容量与 blockCount 上限）
+        const int64_t runB = contigRun_ * static_cast<int64_t>(sizeof(T));
+        const int64_t ALIGN_32 = 32;
+        const int64_t ubRowB = (runB + ALIGN_32 - 1) / ALIGN_32 * ALIGN_32;
+        batchMaxCount_ = (ubRowB > 0) ? (ubFactor_ * static_cast<int64_t>(sizeof(T)) / ubRowB) : 0;
+        batchMaxCount_ = MinInt64(batchMaxCount_, SSA_BATCH_BLOCK_MAX);
+        if (batchMaxCount_ < 1) {
+            batchMode_ = false;
+        }
+
         if (negative_) {
             // 全负：两级 TQue 双缓冲 + 寄存器索引反转
             const int64_t slotBytes = ubFactor_ * static_cast<int64_t>(sizeof(T));
@@ -87,6 +105,10 @@ public:
         int64_t s = startChunk_ / chunksPerSeg_;
         int64_t c = startChunk_ % chunksPerSeg_;
         int64_t segVarOff = SegVarHead(s);
+        if (batchMode_) {
+            ProcessBatch(s, segVarOff);
+            return;
+        }
         for (int64_t i = 0; i < chunksThisCore_; ++i) {
             const int64_t chunkStart = c * chunkLen_ + ((c < chunkRem_) ? c : chunkRem_);
             const int64_t curLen = chunkLen_ + ((c < chunkRem_) ? 1 : 0);
@@ -101,6 +123,43 @@ public:
                 segVarOff = SegVarHead(++s);
             }
         }
+    }
+
+private:
+    // 批量搬运：同一外层行内等间隔的多段合并为一条 blockCount×blockLen DMA
+    __aicore__ inline void ProcessBatch(int64_t s, int64_t segVarOff)
+    {
+        int64_t done = 0;
+        while (done < chunksThisCore_) {
+            const int64_t inRow = s % rowSegs_;
+            int64_t count = rowSegs_ - inRow; // 不跨行（跨行间隔不同）
+            count = MinInt64(count, chunksThisCore_ - done);
+            count = MinInt64(count, batchMaxCount_);
+            if (count < 1) {
+                count = 1;
+            }
+            BatchCopy(s * contigRun_, segVarOff, count);
+            s += count;
+            segVarOff = SegVarHead(s);
+            done += count;
+        }
+    }
+
+    // input 连续 count·runLen；var 侧 count 块，块间步长 segStep_
+    __aicore__ inline void BatchCopy(int64_t inOff, int64_t varOff, int64_t count)
+    {
+        const uint32_t runB = static_cast<uint32_t>(contigRun_ * static_cast<int64_t>(sizeof(T)));
+        const int64_t gapB = segStep_ * static_cast<int64_t>(sizeof(T)) - static_cast<int64_t>(runB);
+        LocalTensor<T> xLocal = chunkBind_.AllocTensor<T>();
+
+        DataCopyExtParams cpIn = {static_cast<uint16_t>(count), runB, 0u, 0u, 0u};
+        DataCopyPad(xLocal, inputValueGm_[inOff], cpIn, padParams_);
+        chunkBind_.EnQue(xLocal);
+        xLocal = chunkBind_.DeQue<T>();
+
+        DataCopyExtParams cpOut = {static_cast<uint16_t>(count), runB, 0u, static_cast<int64_t>(gapB), 0u};
+        DataCopyPad(varOutGm_[varOff], xLocal, cpOut);
+        chunkBind_.FreeTensor(xLocal);
     }
 
 private:
@@ -237,6 +296,11 @@ private:
 
     int64_t startChunk_{0};
     int64_t chunksThisCore_{0};
+    // 批量搬运（blockCount×blockLen）参数
+    bool batchMode_{false};
+    int64_t batchMaxCount_{0}; // 单条批量命令的最大段数（UB 容量 + blockCount 上限）
+    int64_t rowSegs_{1};       // 同一外层行内的段数（= S'[n'-2]，组内等间隔）
+    int64_t segStep_{0};       // var 侧相邻段起点间隔（元素）= |T'[n'-2]|
 };
 
 } // namespace StridedSliceAssignV2ContigNs

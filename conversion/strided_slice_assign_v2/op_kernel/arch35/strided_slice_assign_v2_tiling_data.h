@@ -62,19 +62,21 @@ struct StridedSliceAssignV2ContigTilingData {
 
 // ---- TilingKey 30 / 31：T3 StridedSliceAssignV2Scatter ----
 struct StridedSliceAssignV2ScatterTilingData {
-    uint8_t ubAxis = 0;                        // 切分轴 a ∈ [max(0,n-4), n-1]
-    uint32_t ubFactor = 0;                     // 切分轴单任务最大元素数 f
-    uint32_t ubPerCount = 0;                   // 每核任务单元数
-    uint32_t ubTotalCount = 0;                 // 任务单元总数
-    uint32_t tileElemNum = 0;                  // = f·innerElems(a)（单任务有效元素上限）
-    int32_t idxDtypeSize = 0;                  // Scatter 索引字节数（2/4，按 dtype 配对）
-    int64_t dimNum = 0;                        // n'
-    int64_t innerElems = 0;                    // = Π_{d>a}S[d]
-    int64_t rows = 0;                          // var 帧行数上限 = DMA blockCount
-    int64_t cols = 0;                          // var 帧列数上限
-    int64_t ubSpan = 0;                        // = (cols-1)·|axisStep[n-1]|+1
-    int64_t pitchUb = 0;                       // UB 内行距（元素，32B 对齐）
-    int64_t varBase = 0;                       // 切片首元素 var 线性偏移（标量）
+    uint8_t ubAxis = 0;        // 切分轴 a ∈ [max(0,n-4), n-1]
+    uint32_t ubFactor = 0;     // 切分轴单任务最大元素数 f
+    uint32_t ubPerCount = 0;   // 每核任务单元数
+    uint32_t ubTotalCount = 0; // 任务单元总数
+    uint32_t tileElemNum = 0;  // = f·innerElems(a)（单任务有效元素上限）
+    int32_t idxDtypeSize = 0;  // Scatter 索引字节数（2/4，按 dtype 配对）
+    int64_t dimNum = 0;        // n'
+    int64_t innerElems = 0;    // = Π_{d>a}S[d]
+    int64_t rows = 0;          // var 帧行数上限 = DMA blockCount
+    int64_t cols = 0;          // var 帧列数上限
+    int64_t ubSpan = 0;        // = (cols-1)·|axisStep[n-1]|+1
+    int64_t pitchUb = 0; // UB 内行距（元素，32B 对齐；紧凑帧下 = 真实行距 S[n'-2]·|T[n'-2]|·cols 的元素形式）
+    int32_t compactFrame = 0; // 1 = 紧凑帧（a==n'-2 且行距/行跨度≤阈值）：行内洞由框架承担，整帧按行距连续搬
+    int64_t denseSkipLoad = 0; // 1 = 每任务全量覆盖（k==1，或紧凑帧且切分轴步长==1）：跳过 var 帧读
+    int64_t varBase = 0;       // 切片首元素 var 线性偏移（标量）
     int64_t sliceShape[SSA_MAX_DIM_NUM] = {};  // 约简形状 S'[]
     int64_t axisStep[SSA_MAX_DIM_NUM] = {};    // 约简元素步长 T'[]（含符号）
     int64_t sliceCum[SSA_MAX_DIM_NUM] = {};    // 切片后缀积（仅填 d ∈ [0, n')，下标 n' 不下发）

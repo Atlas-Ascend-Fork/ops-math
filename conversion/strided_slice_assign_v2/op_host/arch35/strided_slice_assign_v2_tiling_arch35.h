@@ -61,6 +61,10 @@ constexpr int64_t SSA_MAX_DMA_LOOP_SIZE = 1 << 21;   // Loop 模式单级循环�
 constexpr int64_t SSA_SIMT_DCACHE_BYTES = 32 * 1024; // T1 SIMT DCache 预留（UB 尾部，须 ≥32KB）
 constexpr int64_t SSA_VF_OVERREAD_BYTES = 256;       // Reg 寄存器整宽：UB 缓冲尾部越读预留
 constexpr int64_t SSA_INT32_MAX = 0x7FFFFFFF;        // int32 上界
+constexpr int64_t SSA_T3_MAX_ROW_SPAN_BYTES = 1024;  // T3 紧凑帧：单行 var 跨度上限（字节）
+constexpr int64_t SSA_T3_MIN_COMPACT_SEG_BYTES = 256; // T3 紧凑帧：单任务整段最小字节数（低于此值任务数爆炸）
+constexpr int64_t SSA_SIMT_SHORT_RUN_COLS = 3; // 短连续段：最内约简维元素数 ≤ 该值（T3 每行仅拆出极短块）
+constexpr int64_t SSA_SIMT_MIN_ELEMS = 2000000; // 短连续段大切片走 SIMT(T1) 的最小切片元素数
 
 // TilingParse 模板占位（不做预填充，核数 / UB 均在 Tiling 侧经 PlatformInfo 实时查询）
 struct StridedSliceAssignV2CompileInfo {

@@ -74,6 +74,8 @@ public:
 private:
     __aicore__ inline int64_t ComputePositionIndices(int64_t* posIdx, int64_t task) const;
     __aicore__ inline void ProcessOneFactor(const int64_t* posIdx, int64_t curFactor);
+    __aicore__ inline void ProcessCompactFactor(int64_t blkVarOff, int64_t blkInOff, int64_t curFactor,
+                                                int64_t blockElems);
     __aicore__ inline int64_t BlkVarOff(const int64_t* posIdx, int64_t curFactor) const;
     __aicore__ inline int64_t BlkInputOff(const int64_t* posIdx) const;
     __aicore__ inline int64_t TblOff(int64_t curFactor) const;
@@ -118,6 +120,8 @@ private:
     int64_t sLast_{0};
     int64_t varBase_{0};
     bool positive_{true};
+    bool compactFrame_{false};  // 紧凑帧：行距=真实 var 行距，整段一次 DMA
+    bool denseSkipLoad_{false}; // 帧目标区无洞：跳过 var 帧读
 
     int64_t axisStep_[SSA_MAX_DIM_NUM] = {};
     int64_t sliceShape_[SSA_MAX_DIM_NUM] = {};
@@ -145,6 +149,8 @@ __aicore__ inline void StridedSliceAssignV2Scatter<T>::Init(GM_ADDR var, GM_ADDR
     ubSpan_ = tilingData->ubSpan;
     pitchUb_ = tilingData->pitchUb;
     varBase_ = tilingData->varBase;
+    compactFrame_ = (tilingData->compactFrame != 0);
+    denseSkipLoad_ = (tilingData->denseSkipLoad != 0);
     for (int32_t i = 0; i < SSA_MAX_DIM_NUM; ++i) {
         sliceShape_[i] = tilingData->sliceShape[i];
         axisStep_[i] = tilingData->axisStep[i];
@@ -161,7 +167,9 @@ __aicore__ inline void StridedSliceAssignV2Scatter<T>::Init(GM_ADDR var, GM_ADDR
     inputValueGm_.SetGlobalBuffer((__gm__ T*)inputValue);
     varOutGm_.SetGlobalBuffer((__gm__ T*)varOut);
 
-    const uint32_t varBytes = static_cast<uint32_t>(SsaAlignUp(rows_ * pitchUb_ * ELEM_SIZE, ALIGN_32_BYTES));
+    // var 槽容量：紧凑帧为整段长，普通帧为 rows·pitchUb（UB 行距）
+    const int64_t varElems = compactFrame_ ? ((rows_ - 1) * pitchUb_ + ubSpan_) : (rows_ * pitchUb_);
+    const uint32_t varBytes = static_cast<uint32_t>(SsaAlignUp(varElems * ELEM_SIZE, ALIGN_32_BYTES));
     const uint32_t inBytes = static_cast<uint32_t>(
         SsaAlignUp(tileElemNum_ * ELEM_SIZE + VEC_WIDTH_BYTES, ALIGN_32_BYTES));
     const uint32_t offBytes = static_cast<uint32_t>(
@@ -228,8 +236,16 @@ __aicore__ inline void StridedSliceAssignV2Scatter<T>::ProcessOneFactor(const in
     const int64_t blkVarOff = BlkVarOff(posIdx, curFactor);
     const int64_t blkInOff = BlkInputOff(posIdx);
 
+    // 紧凑帧：任务在 var 中为一段连续地址，一次 DMA 搬完；Scatter 只写有效元素，洞保持原值
+    if (compactFrame_) {
+        ProcessCompactFactor(blkVarOff, blkInOff, curFactor, blockElems);
+        return;
+    }
+
     LocalTensor<T> varLocal = varQue_.AllocTensor<T>();
-    MultiDimCopyBlock(varLocal, varGm_, blkVarOff, curFactor, true);
+    if (!denseSkipLoad_) {
+        MultiDimCopyBlock(varLocal, varGm_, blkVarOff, curFactor, true);
+    }
 
     LocalTensor<T> inLocal = inputQueue_.AllocTensor<T>();
     const DataCopyExtParams cpIn = {1, static_cast<uint32_t>(blockElems * ELEM_SIZE), 0, 0, 0};
@@ -252,6 +268,44 @@ __aicore__ inline void StridedSliceAssignV2Scatter<T>::ProcessOneFactor(const in
     WaitFlag<HardEvent::V_MTE3>(evVMte3);
 
     MultiDimCopyBlock(varLocal, varOutGm_, blkVarOff, curFactor, false);
+
+    varQue_.FreeTensor(varLocal);
+    inputQueue_.FreeTensor(inLocal);
+}
+
+// 紧凑帧单任务：var 侧 ((curFactor-1)·pitchUb + ubSpan) 元素连续读写
+template <typename T>
+__aicore__ inline void StridedSliceAssignV2Scatter<T>::ProcessCompactFactor(int64_t blkVarOff, int64_t blkInOff,
+                                                                            int64_t curFactor, int64_t blockElems)
+{
+    const int64_t segElems = (curFactor - 1) * pitchUb_ + ubSpan_;
+    const DataCopyExtParams cpSeg = {1, static_cast<uint32_t>(segElems * ELEM_SIZE), 0, 0, 0};
+
+    LocalTensor<T> varLocal = varQue_.AllocTensor<T>();
+    if (!denseSkipLoad_) {
+        DataCopyPad(varLocal, varGm_[blkVarOff], cpSeg, padParams_); // 洞字节保持原值
+    }
+    LocalTensor<T> inLocal = inputQueue_.AllocTensor<T>();
+    const DataCopyExtParams cpIn = {1, static_cast<uint32_t>(blockElems * ELEM_SIZE), 0, 0, 0};
+    DataCopyPad(inLocal, inputValueGm_[blkInOff], cpIn, padParams_);
+
+    inputQueue_.EnQue(inLocal);
+    varQue_.EnQue(varLocal);
+
+    inLocal = inputQueue_.DeQue<T>();
+    varLocal = varQue_.DeQue<T>();
+
+    const event_t evMte2V = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+    SetFlag<HardEvent::MTE2_V>(evMte2V);
+    WaitFlag<HardEvent::MTE2_V>(evMte2V);
+
+    ComputeScatter(varLocal, inLocal, curFactor);
+
+    const event_t evVMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+    SetFlag<HardEvent::V_MTE3>(evVMte3);
+    WaitFlag<HardEvent::V_MTE3>(evVMte3);
+
+    DataCopyPad(varOutGm_[blkVarOff], varLocal, cpSeg);
 
     varQue_.FreeTensor(varLocal);
     inputQueue_.FreeTensor(inLocal);
