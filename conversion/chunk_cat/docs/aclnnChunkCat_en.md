@@ -36,7 +36,7 @@ The first-dimension size does not need to be divisible by numChunks. For example
  [4, 5, 0]]
 ```
 
-## Prototype
+## Function Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnChunkCatGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation process, and then call the "aclnnChunkCat" API to perform the computation.
 
@@ -79,7 +79,7 @@ aclnnStatus aclnnChunkCat(
       <th>Description</th>
       <th>Instruction</th>
       <th>Data Type</th>
-      <th>Format Type</th>
+      <th>Data Format</th>
       <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
@@ -243,7 +243,7 @@ aclnnStatus aclnnChunkCat(
   - The tensors list must be non-empty, and each tensor in the list must be a non-empty tensor.
   - out must be a non-null pointer.
 
-## Examples
+## Example
 
 The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
