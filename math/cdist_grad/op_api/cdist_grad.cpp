@@ -9,7 +9,6 @@
  */
 
 #include "cdist_grad.h"
-#include "base/err_msg.h"
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
@@ -78,7 +77,14 @@ const aclTensor* CdistGrad(const aclTensor* grad, const aclTensor* x1, const acl
             }
         }
         yOut = executor->AllocTensor(outputShape, grad->GetDataType(), grad->GetStorageFormat());
-        CHECK_RET(yOut != nullptr, nullptr);
+        if (yOut == nullptr) {
+            OP_LOGE_WITHOUT_REPORT(ACLNN_ERR_INNER_NULLPTR,
+                                   "CdistGrad failed to allocate the output tensor of shape %s, dtype %s. Free unused "
+                                   "device memory or reduce the input size, then call the interface again.",
+                                   op::ToString(outputShape).GetString(),
+                                   op::ToString(grad->GetDataType()).GetString());
+            return nullptr;
+        }
     } else {
         op::Shape outputShape;
         auto dimnum = grad->GetViewShape().GetDimNum();
@@ -88,12 +94,13 @@ const aclTensor* CdistGrad(const aclTensor* grad, const aclTensor* x1, const acl
         outputShape.AppendDim(grad->GetViewShape().GetDim(dimnum - 1));
         yOut = executor->AllocTensor(outputShape, grad->GetDataType());
         if (yOut == nullptr) {
+            // Device memory shortage is reported by the allocator/ACL layer; keep an actionable log and propagate
+            // the allocation failure instead of masking it with an execution-error code.
             OP_LOGE_WITHOUT_REPORT(ACLNN_ERR_INNER_NULLPTR,
-                                   "alloc out tensor failed; propagate the executor allocation failure.");
-            REPORT_PREDEFINED_ERR_MSG(
-                "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                (std::vector<const char*>{"CdistGrad",
-                                          "output tensor allocation failed; check device memory and executor state."}));
+                                   "CdistGrad failed to allocate the output tensor of shape %s, dtype %s. Free unused "
+                                   "device memory or reduce the input size, then call the interface again.",
+                                   op::ToString(outputShape).GetString(),
+                                   op::ToString(grad->GetDataType()).GetString());
             return nullptr;
         }
     }

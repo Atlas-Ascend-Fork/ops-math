@@ -117,20 +117,25 @@ static ge::graphStatus GetPlatformLimits(gert::TilingContext* context,
                                          int64_t& ubSize)
 {
     coreNum = static_cast<int64_t>(ascendcPlatform.GetCoreNumAiv());
-    OP_CHECK_IF(coreNum == 0,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(),
-                                              "Failed to get coreNum; actual=0; check platform resource metadata."})),
-                return ge::GRAPH_FAILED);
+    // Platform resource metadata is framework-owned: these failures are internal, so they are reported through the
+    // internal error code with the actual value, the expected range and a user-actionable next step.
+    OP_CHECK_IF(
+        coreNum == 0,
+        OP_LOGE(context->GetNodeName(),
+                "Failed to get coreNum; actual=%s, expected greater than 0 (AI vector core count). The platform "
+                "metadata of the current SoC reports no usable vector core; check that the device is healthy "
+                "(npu-smi info) and that the installed CANN package matches the device SoC.",
+                std::to_string(coreNum).c_str()),
+        return ge::GRAPH_FAILED);
     uint64_t ubSizeU64 = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizeU64);
     ubSize = static_cast<int64_t>(ubSizeU64);
     OP_CHECK_IF(ubSize == 0,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(),
-                                              "Failed to get ubSize; actual=0; check platform resource metadata."})),
+                OP_LOGE(context->GetNodeName(),
+                        "Failed to get ubSize; actual=%s bytes, expected greater than 0 bytes. No usable UB is "
+                        "reported for the current SoC; check that the device is healthy (npu-smi info) and that the "
+                        "installed CANN package matches the device SoC.",
+                        std::to_string(ubSize).c_str()),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -350,11 +355,15 @@ static ge::graphStatus FillTilingData(gert::TilingContext* context, const CdistG
         OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "tiling");
         return ge::GRAPH_FAILED;
     }
-    OP_CHECK_IF(memset_s(tiling, sizeof(CdistGradTilingData), 0, sizeof(CdistGradTilingData)) != EOK,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(),
-                                              "memset_s tiling failed; check tiling data buffer validity and size."})),
+    auto memsetRet = memset_s(tiling, sizeof(CdistGradTilingData), 0, sizeof(CdistGradTilingData));
+    OP_CHECK_IF(memsetRet != EOK,
+                OP_LOGE(context->GetNodeName(),
+                        "memset_s failed to clear the tiling data; actual=%s, expected=0 (EOK). The tiling data "
+                        "buffer is not writable for the declared size (%s bytes); check that the tiling data "
+                        "registered for the operator is not smaller than sizeof(CdistGradTilingData), and collect "
+                        "the full log for the technical support channel if it persists.",
+                        std::to_string(static_cast<int32_t>(memsetRet)).c_str(),
+                        std::to_string(sizeof(CdistGradTilingData)).c_str()),
                 return ge::GRAPH_FAILED);
 
     tiling->batchSize = shape.batchSize;
