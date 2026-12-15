@@ -115,8 +115,8 @@ ge::graphStatus IsFiniteRegbaseTiling::RunTiling()
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
                     (std::vector<const char*>{tilingContext->GetNodeName(),
-                                              "Tiling data buffer EleBaseTilingDataV2 is unavailable; check tiling "
-                                              "data registration and workspace capacity."})),
+                                              "Tiling data buffer for the operator is unavailable; reduce the input "
+                                              "tensor size or check the configured workspace size."})),
                 return ge::GRAPH_FAILED);
 
     ge::graphStatus baseTilingResult = ge::GRAPH_FAILED;
@@ -138,8 +138,8 @@ ge::graphStatus IsFiniteRegbaseTiling::RunTiling()
                 REPORT_PREDEFINED_ERR_MSG(
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
                     (std::vector<const char*>{tilingContext->GetNodeName(),
-                                              "ElewiseBaseTiling failed; check elewise tiling parameters and UB "
-                                              "capacity."})),
+                                              "Operator tiling failed because the input shape needs more UB memory "
+                                              "than available; reduce the input size or split the tensor."})),
                 return ge::GRAPH_FAILED);
 
     return SetTilingData();

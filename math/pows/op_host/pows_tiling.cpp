@@ -172,7 +172,8 @@ static ge::graphStatus TilingPrepare4Pows(gert::TilingParseContext* context)
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
                     (std::vector<const char*>{context->GetNodeName(), (std::string("Failed to get coreNum; actual=") +
                                                                        std::to_string(compileInfo->totalCoreNum) +
-                                                                       "; check platform resource metadata.")
+                                                                       "; coreNum must be greater than 0; check "
+                                                                       "platform resource metadata.")
                                                                           .c_str()})),
                 return ge::GRAPH_FAILED);
 
@@ -184,7 +185,8 @@ static ge::graphStatus TilingPrepare4Pows(gert::TilingParseContext* context)
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
                     (std::vector<const char*>{context->GetNodeName(), (std::string("Failed to get ubSize; actual=") +
                                                                        std::to_string(compileInfo->ubSizePlatForm) +
-                                                                       "; check platform resource metadata.")
+                                                                       " bytes; ubSize must be greater than 0 bytes; "
+                                                                       "check platform resource metadata.")
                                                                           .c_str()})),
                 return ge::GRAPH_FAILED);
     OP_LOGD(context, "TilingPrepare4Pows exit.");

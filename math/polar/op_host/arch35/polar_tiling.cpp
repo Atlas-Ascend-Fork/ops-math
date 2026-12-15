@@ -200,8 +200,8 @@ ge::graphStatus PolarTiling::PostTiling()
     if (ret != EOK) {
         REPORT_PREDEFINED_ERR_MSG(
             "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{context_->GetNodeName(), "memcpy_s failed to serialize tiling data; check tiling "
-                                                               "data size and buffer capacity."}));
+            (std::vector<const char*>{context_->GetNodeName(), "Failed to prepare tiling data for the operator; "
+                                                               "reduce the input size or check the workspace size."}));
         return ge::GRAPH_FAILED;
     }
     context_->GetRawTilingData()->SetDataSize(sizeof(PolarTilingData));
@@ -242,7 +242,8 @@ static ge::graphStatus TilingPrepare4PolarAscendc(gert::TilingParseContext* cont
                     "EZ1008", (std::vector<const char*>{"opName", "reason"}),
                     (std::vector<const char*>{context->GetNodeName(), (std::string("Failed to get coreNum; actual=") +
                                                                        std::to_string(compileInfo->coreNum) +
-                                                                       "; check platform resource metadata.")
+                                                                       "; coreNum must be greater than 0; check "
+                                                                       "platform resource metadata.")
                                                                           .c_str()})),
                 return ge::GRAPH_FAILED);
 
