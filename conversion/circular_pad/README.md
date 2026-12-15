@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-- 算子功能：使用循环填充方式对输入张量进行填充操作。本算子为单一GEIR算子，通过paddings长度区分2d/3d模式。
+- 算子功能：使用循环填充方式对输入张量进行填充操作。
 - CircularPad2d：对输入张量的最后两维进行循环填充。
 - CircularPad3d：对输入张量的最后三维进行循环填充。
 
@@ -80,3 +80,5 @@
 | --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
 | aclnn接口 | [test_aclnn_circular_pad](./examples/test_aclnn_circular_pad.cpp) | 通过[aclnnCircularPad2d](docs/aclnnCircularPad2d.md)、[aclnnCircularPad3d](docs/aclnnCircularPad3d.md)接口调用CircularPad算子。 |
 | 图模式调用 | [test_geir_circular_pad](./examples/test_geir_circular_pad.cpp) | 通过[算子IR](./op_graph/circular_pad_proto.h)构图方式调用CircularPad算子。 |
+
+- 说明：Atlas A2/A3系列产品不支持图模式（GEIR）。
