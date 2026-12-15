@@ -41,7 +41,6 @@ private:
     bool CheckDtype(const ge::DataType& x1Dtype, const ge::DataType& x2Dtype, const ge::DataType& x3Dtype,
                     const ge::DataType& outputDtype) const;
     bool CheckShape() const;
-    bool CheckFormat() const;
     ge::graphStatus HandleEmptyTensor();
 };
 
