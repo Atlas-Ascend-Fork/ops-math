@@ -100,11 +100,6 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t* 
                                                       "It should be DT_FLOAT, DT_FLOAT16, DT_BF16"),
                 return ge::GRAPH_FAILED);
 
-    auto inputFormat = inputDesc->GetFormat().GetStorageFormat();
-    OP_CHECK_IF(inputFormat != ge::FORMAT_ND,
-                OP_LOGE_FOR_INVALID_FORMAT(context->GetNodeName(), "x", ge::GetFormatName(inputFormat), "ND"),
-                return ge::GRAPH_FAILED);
-
     return ge::GRAPH_SUCCESS;
 }
 
