@@ -4,6 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term>                           |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>                     |    √     |
 | <term>Atlas A3系列产品</term>     |    √     |
 | <term>Atlas A2系列产品</term>      |    √     |
@@ -75,7 +76,7 @@ $$
 |<=100000000（亿） |-200000~200000(二十万)|
 |<=1000000000（十亿） |-20000~20000(两万)|
 
-Ascend 950PR&950DT系列产品的Pow AICore Kernel支持FLOAT16、BFLOAT16、FLOAT、INT8、UINT8、INT16和INT32，且两个输入与输出的数据类型须相同。
+<term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：Pow AICore Kernel支持FLOAT16、BFLOAT16、FLOAT、INT8、UINT8、INT16和INT32，且两个输入与输出的数据类型须相同。
 
 ## 调用说明
 

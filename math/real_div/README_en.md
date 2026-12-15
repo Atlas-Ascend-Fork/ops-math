@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                             |    √     |
 | <term>Ascend 950PR&950DT products</term>                       |    √     |
 | <term>Atlas A3 products</term>       |    √     |
 | <term>Atlas A2 products</term>       |    √     |
@@ -70,7 +71,7 @@ English | [简体中文](./README.md)
 
 The parameter table above lists the type sets defined by the [operator IR](./op_graph/real_div_proto.h). It does not mean that each product's AICore implementation supports every listed type or arbitrary combinations of those types.
 
-In the current [OpDef](./op_host/real_div_def.cpp), input and output types for DAV_3510 are paired by position. The registered ND-format combinations are:
+In the current [OpDef](./op_host/real_div_def.cpp), input and output types for DAV_3510 and DAV_9201 are paired by position. The registered ND-format combinations are:
 
 | x1 | x2 | y |
 | --- | --- | --- |
@@ -83,9 +84,9 @@ In the current [OpDef](./op_host/real_div_def.cpp), input and output types for D
 
 In graph mode, the framework selects an implementation for the target product and installed operator package. Do not infer execution support beyond these AICore combinations from the IR type sets alone. This description does not change type support for other products or APIs. Refer to the corresponding ACLNN API documentation for its type conversion and support rules.
 
-## Ascend 950PR&950DT products AICore Kernel Support
+## Constraints
 
-For two INT32 inputs, the RealDiv AICore kernel supports both INT32 and FLOAT outputs. In graph mode, type inference selects INT32 for this input combination.
+<term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term>: For two INT32 inputs, the RealDiv AICore kernel supports both INT32 and FLOAT outputs. In graph mode, type inference selects INT32 for this input combination.
 
 ## Invocation Description
 
