@@ -100,6 +100,8 @@ public:
             .ExtendCfgInfo("opFile.value", "trilu_apt");
         this->AICore().AddConfig("ascend950", aicoreConfig);
         this->AICore().AddConfig("ascend350", aicoreConfig);
+        this->AICore().AddConfig("ascend960dt", aicoreConfig);
+        this->AICore().AddConfig("ascend960pr", aicoreConfig);
     }
 };
 OP_ADD(Trilu);

@@ -62,7 +62,10 @@ inline ge::graphStatus SetTilingKey4FillDiagonalV2(gert::TilingContext* context,
     OP_CHECK_IF(platformInfo == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "platformInfo"),
                 return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-    bool isDav3510Arch = ascendcPlatform.GetCurNpuArch() == NpuArch::DAV_3510;
+    // ascend960dt/ascend960pr(DAV_9201/DAV_9202)与A5同样走sparse路径，规避L2 cache一致性问题
+    const auto curNpuArch = ascendcPlatform.GetCurNpuArch();
+    bool isDav3510Arch = curNpuArch == NpuArch::DAV_3510 || curNpuArch == NpuArch::DAV_9201 ||
+                         curNpuArch == NpuArch::DAV_9202;
     if (!isDav3510Arch && wrap && (end > DENSE_END_THRESHOLD) &&
         (step < stepThreshold)) { // dense: A2A3 only, A5 uses sparse due to L2 cache coherence issue
         tilingKey = 1;

@@ -30,8 +30,8 @@ static const std::initializer_list<DataType> AICORE_910B_DTYPE_SUPPORT_LIST = {D
 // 根据芯片类型、dtype判断算子是否支持走aicore
 static inline bool IsAiCoreSupport(DataType inputDtype)
 {
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 || IsRegBase()) {
+    const auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == NpuArch::DAV_2201 || IsRegBase(curArch)) {
         return CheckType(inputDtype, AICORE_910B_DTYPE_SUPPORT_LIST);
     }
     return CheckType(inputDtype, AICORE_DTYPE_SUPPORT_LIST);

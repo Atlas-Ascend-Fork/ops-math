@@ -702,7 +702,8 @@ __aicore__ inline void ReduceStdV2UpdateKernel<DType, isTailR>::DoCopyInTile(Glo
 
     if (K >= 2) {
         extParams.blockCount = static_cast<uint16_t>(ubAxes[1].ubSize);
-#if defined(__NPU_ARCH__) && ((__NPU_ARCH__ == 3510) || (__NPU_ARCH__ == 5102))
+#if defined(__NPU_ARCH__) && \
+    ((__NPU_ARCH__ == 3510) || (__NPU_ARCH__ == 5102) || (__NPU_ARCH__ == 9201) || (__NPU_ARCH__ == 9202))
         // DAV_3510/5102 的 srcStride 原生 int64，直传避免 uint32 截断回绕；
         // host 侧 tiling 已统一按 uint32 上限校验各轴 GM 跨度
         extParams.srcStride = ubAxes[1].gmStride * dtBytes - static_cast<int64_t>(extParams.blockLen);
@@ -735,10 +736,10 @@ __aicore__ inline void ReduceStdV2UpdateKernel<DType, isTailR>::DoCopyInTile(Glo
 
     const bool useLoopMode = (K >= 3);
     // LoopMode 要求 K≥3，否则用 host for 循环：
-    //   K∈[3,4] 的 Loop 模式（SetLoopModePara/ResetLoopModePara）在 Ascend 950（DAV_3510）
-    //   与 Ascend 960DT（DAV_9201）上均支持；
+    //   K∈[3,4] 的 Loop 模式（SetLoopModePara/ResetLoopModePara）在 Ascend 950（DAV_3510）、
+    //   Ascend 960DT（DAV_9201）与 Ascend 960PR（DAV_9202）上均支持；
     //   其余平台不支持 LoopMode 硬件特性，须重写 DoCopyInTile 用全 host for 拆所有 K>=3 的轴。
-#if __NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201
+#if __NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202
     if (useLoopMode) {
         SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB); // ★ 调用前 set
     }

@@ -35,10 +35,12 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {Da
 static bool IsAiCoreSupport(const aclTensor* x, const aclTensor* y)
 {
     auto npuArch = GetCurrentPlatformInfo().GetCurNpuArch();
-    OP_CHECK(npuArch == NpuArch::DAV_3510,
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Xlog1py only supported on ascend950 (DAV_3510). npuArch=%d.",
-                     static_cast<int>(npuArch)),
-             return false);
+    OP_CHECK(
+        npuArch == NpuArch::DAV_3510 || npuArch == NpuArch::DAV_9201 || npuArch == NpuArch::DAV_9202,
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Xlog1py only supported on ascend950/ascend960dt/ascend960pr (DAV_3510/DAV_9201/DAV_9202). npuArch=%d.",
+                static_cast<int>(npuArch)),
+        return false);
     OP_CHECK(CheckType(x->GetDataType(), AICORE_DTYPE_SUPPORT_LIST) &&
                  CheckType(y->GetDataType(), AICORE_DTYPE_SUPPORT_LIST),
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Xlog1py dtype not supported: x_dtype=%d, y_dtype=%d.",
