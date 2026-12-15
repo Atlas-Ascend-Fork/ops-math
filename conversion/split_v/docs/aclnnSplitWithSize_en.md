@@ -234,6 +234,12 @@ aclnnStatus aclnnSplitWithSize(
 
 ## Constraints
 
+- The number of splits (the length of splitSize) is constrained by the UB capacity: the split metadata must reside in UB at once. The upper limit depends on the actual UB size, the split metadata data type, and the selected implementation template (Ascend950 reference values: about 31736 for the pure-copy template with int64 metadata, about 63472 for int32, and about 21152 for the UB-split template). When the limit is exceeded, the operator rejects execution with an error at the tiling stage; reduce the number of splits in this case.
+
+- The total flattened element count of a single split block (splitSize[i] multiplied by the product of all dims after dim) must not exceed INT32_MAX (2147483647); otherwise the operator rejects execution with an error at the tiling stage. Reduce the split block size in this case.
+
+- When the product of all dims before the split axis is too large (the per-core m-axis block factor exceeds INT32_MAX (2147483647)), the operator rejects execution with an error at the tiling stage.
+
 - Deterministic computation:
   - aclnnSplitWithSize defaults to a deterministic implementation.
 

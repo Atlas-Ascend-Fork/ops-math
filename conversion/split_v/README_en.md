@@ -79,6 +79,10 @@ English | [简体中文](./README.md)
 * Each element in size_splits is greater than or equal to 1.
 * The length of size_splits equals the value of num_split.
 * The sum of the elements in size_splits equals the size of the dimension split_dim.
+* num_split is constrained by the UB capacity: the split metadata must reside in UB at once. The upper limit depends on the actual UB size, the size_splits data type, and the selected implementation template (Ascend950 reference values: about 31736 for the pure-copy template with int64 size_splits, about 63472 for int32, and about 21152 for the UB-split template). When the limit is exceeded, the operator rejects execution with an error at the tiling stage; reduce the number of splits in this case.
+* When size_splits is INT32/UINT32, the total flattened element count of a single split block (size_splits[i] multiplied by the product of all dims after split_dim, including the -1 auto-derived result) must not exceed INT32_MAX (2147483647); otherwise the operator rejects execution with an error at the tiling stage. This constraint does not apply to INT64/UINT64 size_splits.
+* When size_splits is INT32/UINT32, the product of all dims after split_dim must not exceed INT32_MAX (2147483647); otherwise the operator rejects execution with an error at the tiling stage. This constraint does not apply to INT64/UINT64 size_splits.
+* When the product of all dims before the split axis is too large (the per-core m-axis block factor exceeds INT32_MAX (2147483647)), the operator rejects execution with an error at the tiling stage.
 
 ## Invocation Description
 

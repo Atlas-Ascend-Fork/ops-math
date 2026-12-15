@@ -53,9 +53,17 @@ constexpr int64_t BLOCK_SIZE = 32;
 constexpr double PURE_MOVE_RATIO = 0.9;    // 90%
 constexpr double PURE_MOVE_RATIO_M1 = 0.8; // M == 1 80%
 constexpr int64_t INT16_MAX_VALUE = 32767;
+constexpr int64_t INT32_MAX_VALUE = 2147483647; // int32 lane/形参安全域上界
 constexpr int64_t PREF_BRANCH_GSIZE = 15;
 constexpr int64_t MAX_SIMT_PER_CORE_SIZE = 131072; // 128KB
 constexpr int32_t SIMT_THREAD_NUM = 1024;
+
+// (不支持拦截上限表) key102/103 模板 kernel 侧按全量 num_split 预留 splitOffset 索引区, 索引区 +
+// 最小双缓冲超出 UB(arch35 平台值 253952B) 时 kernel 侧 uint32 预算差值下溢回绕。
+// 按 模板 × size_splits 数据类型 正交给出 num_split 支持上限:
+constexpr int64_t PURE_COPY_INT32_MAX_NUM_SPLIT = 63472; // 63472*4=253888, +2*32=253952
+constexpr int64_t PURE_COPY_INT64_MAX_NUM_SPLIT = 31736; // 31736*8=253888, +2*32=253952
+constexpr int64_t UB_SPLIT_MAX_NUM_SPLIT = 21152;        // 21152*12=253824, +4*32=253952
 constexpr int64_t MAX_NUM = 9223372036854775807;
 constexpr int32_t BASE_TWO = 2;
 constexpr int32_t BASE_FOUR = 4;
@@ -1250,6 +1258,64 @@ ge::graphStatus SplitVTiling::DoSplitVTiling(int32_t maxCoreNum, uint32_t ubSize
     } else {
         CalBlockTilingParams();
         SetTilingMode();
+    }
+
+    // num_split 超出模板支持上限
+    if (tilingKey_ == SPLITV_KEY_PURE_MOVE) {
+        const int64_t maxNumSplit = (isInt32_ == 1L) ? PURE_COPY_INT32_MAX_NUM_SPLIT : PURE_COPY_INT64_MAX_NUM_SPLIT;
+        OP_CHECK_IF(numSplit_ > maxNumSplit,
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        context_->GetNodeName(), "num_split",
+                        ("numSplit=" + std::to_string(numSplit_) + " exceeds the supported upper bound " +
+                         std::to_string(maxNumSplit) + " of the pure-copy template with " +
+                         ((isInt32_ == 1L) ? "int32" : "int64") + " size_splits.")
+                            .c_str(),
+                        "reduce the number of splits so that all size_splits metadata fits in UB."),
+                    return ge::GRAPH_FAILED);
+        // 单个输出切分偏移(splitSize * sizeAfterSplitDim)超界: int32 lane 回绕
+        int64_t maxSplitSize = 0;
+        for (int64_t s : oriSizeSplits_) {
+            maxSplitSize = maxSplitSize > s ? maxSplitSize : s;
+        }
+        OP_CHECK_IF((isInt32_ == 1L) && maxSplitSize * splitStride_ > INT32_MAX_VALUE,
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        context_->GetNodeName(), "x",
+                        ("flattened split size " + std::to_string(maxSplitSize * splitStride_) +
+                         " (splitSize * sizeAfterSplitDim) exceeds INT32_MAX (2147483647) with int32 "
+                         "size_splits, which is not supported by the pure-copy template.")
+                            .c_str(),
+                        "reduce the flattened split sizes or use int64 size_splits."),
+                    return ge::GRAPH_FAILED);
+        // M 轴核内切分因子超界: min() int32 形参截断
+        OP_CHECK_IF(mBlockFactor_ > INT32_MAX_VALUE || mBlockFactorTail_ > INT32_MAX_VALUE,
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        context_->GetNodeName(), "x",
+                        ("m-axis block factor " +
+                         std::to_string(mBlockFactor_ > mBlockFactorTail_ ? mBlockFactor_ : mBlockFactorTail_) +
+                         " exceeds INT32_MAX (2147483647), which is not supported by the pure-copy template.")
+                            .c_str(),
+                        "reduce the total elements of the dims before split_dim."),
+                    return ge::GRAPH_FAILED);
+    } else if (tilingKey_ == SPLITV_KEY_UB_SPLIT_WITH_PURE_MOVE) {
+        OP_CHECK_IF(numSplit_ > UB_SPLIT_MAX_NUM_SPLIT,
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        context_->GetNodeName(), "num_split",
+                        ("numSplit=" + std::to_string(numSplit_) + " exceeds the supported upper bound " +
+                         std::to_string(UB_SPLIT_MAX_NUM_SPLIT) + " of the UB_SPLIT template.")
+                            .c_str(),
+                        "reduce the number of splits so that all size_splits metadata fits in UB."),
+                    return ge::GRAPH_FAILED);
+        // sizeAfterSplitDim 超界: int32 分支强转截断, 该场景必选 key102 已被乘积检查拦截, 此处为
+        // 纵深防御
+        if (isInt32_ == 1L && splitStride_ > INT32_MAX_VALUE) {
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                context_->GetNodeName(), "x",
+                ("sizeAfterSplitDim " + std::to_string(splitStride_) +
+                 " exceeds INT32_MAX (2147483647) with int32 size_splits, which is not supported.")
+                    .c_str(),
+                "reduce the inner dims product after the split axis or use int64 size_splits.");
+            return ge::GRAPH_FAILED;
+        }
     }
 
     // 111/112 走纯标量tiling数据, 与kernel侧 SplitVScalarTilingData 解析布局保持一致
