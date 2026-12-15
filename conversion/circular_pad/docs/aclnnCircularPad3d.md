@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id11 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id11 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -242,8 +245,8 @@ aclnnStatus aclnnCircularPad3d(
 - 确定性计算：
   - aclnnCircularPad3d默认确定性实现。
 
-<!-- npu="950" id7 -->
-- <term>Ascend 950PR&950DT系列产品</term>：padding可为负：负值表示裁剪，从对应维度边界移除|padding|个元素，裁剪后该维度大小必须大于0；每侧正padding不超过对应维度大小（允许等于）。
+<!-- npu="950,960" id7 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：padding可为负：负值表示裁剪，从对应维度边界移除|padding|个元素，裁剪后该维度大小必须大于0；每侧正padding不超过对应维度大小（允许等于）。
 <!-- end id7 -->
 <!-- npu="A3,910b" id8 -->
 - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：padding可为负：负值表示裁剪，裁剪后该维度大小必须大于0；每侧正padding不超过对应维度大小（允许等于）。
@@ -251,8 +254,8 @@ aclnnStatus aclnnCircularPad3d(
 <!-- npu="A3,910b" id9 -->
 - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：self的最后一维需小于UB容量的一半除以元素字节数，当前CANN版本下INT8为(0, 98176)、FLOAT16/BFLOAT16为(0, 49088)、INT32/FLOAT32为(0, 24544)；超出该上限时接口报错。
 <!-- end id9 -->
-<!-- npu="950" id10 -->
-- <term>Ascend 950PR&950DT系列产品</term>：self的最后一维无此上限约束。
+<!-- npu="950,960" id10 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：self的最后一维无此上限约束。
 <!-- end id10 -->
 
 ## 调用示例

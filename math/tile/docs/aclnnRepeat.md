@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id11 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id11 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -300,8 +303,8 @@ aclnnStatus aclnnRepeat(
 
 <!-- end id9 -->
 
-<!-- npu="950" id10 -->
-- <term>Ascend 950PR&950DT系列产品</term>：repeats的参数个数不超过8，各维度均可同时进行repeat操作。
+<!-- npu="950,960" id10 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：repeats的参数个数不超过8，各维度均可同时进行repeat操作。
 <!-- end id10 -->
 
 ## 调用示例

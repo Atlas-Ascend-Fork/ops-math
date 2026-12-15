@@ -78,12 +78,12 @@
 | [aclnnCdist](../../math/cdist/docs/aclnnCdist.md)            | 计算两个向量集合中每个点之间的p范数距离。    | 默认确定性实现| 默认确定性实现| - |
 | [aclnnCdistBackward](../../math/cdist_grad/docs/aclnnCdistBackward.md)            | 完成aclnnCdist的反向。    | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnCeil&aclnnInplaceCeil](../../math/ceil/docs/aclnnCeil&aclnnInplaceCeil.md) | 返回输入tensor中每个元素向上取整的结果。                     | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
-| [aclnnChannelShuffle](../../conversion/transpose/docs/aclnnChannelShuffle.md) | 将(N, C, \*)张量按通道维（固定为第1维，下标从0开始，长度为C）分成groups个组，然后将每个通道组中的通道进行重排，最后将所有通道合并输出，同时保持输出张量的shape与输入张量一致。 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnChannelShuffle](../../conversion/transpose/docs/aclnnChannelShuffle.md) | 将(N, C, \*)张量按通道维（固定为第1维，下标从0开始，长度为C）分成groups个组，然后将每个通道组中的通道进行重排，最后将所有通道合并输出，同时保持输出张量的shape与输入张量一致。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnChunkCat](../../conversion/chunk_cat/docs/aclnnChunkCat.md) | 将tensors中所有tensor先按照维度dim切分为numChunks块，再按照dim后一维进行级联，最后转换为out的数据类型。 | 默认确定性实现| 默认确定性实现| - |
-| [aclnnCircularPad2d](../../conversion/circular_pad/docs/aclnnCircularPad2d.md) | 使用输入循环填充输入tensor的最后两维。                       | 默认确定性实现| 默认确定性实现| - |
-| [aclnnCircularPad2dBackward](../../conversion/circular_pad_grad/docs/aclnnCircularPad2dBackward.md) | circular_pad2d的反向传播，前向计算参考aclnnCircularPad2d。   | 默认确定性实现| 默认确定性实现| - |
-| [aclnnCircularPad3d](../../conversion/circular_pad/docs/aclnnCircularPad3d.md) | 使用输入循环填充输入tensor的最后三维。                       | 默认确定性实现| 默认确定性实现| - |
-| [aclnnCircularPad3dBackward](../../conversion/circular_pad_grad/docs/aclnnCircularPad3dBackward.md) | aclnnCircularPad3d的反向传播。                               | 默认确定性实现| 默认确定性实现| - |
+| [aclnnCircularPad2d](../../conversion/circular_pad/docs/aclnnCircularPad2d.md) | 使用输入循环填充输入tensor的最后两维。                       | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnCircularPad2dBackward](../../conversion/circular_pad_grad/docs/aclnnCircularPad2dBackward.md) | circular_pad2d的反向传播，前向计算参考aclnnCircularPad2d。   | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnCircularPad3d](../../conversion/circular_pad/docs/aclnnCircularPad3d.md) | 使用输入循环填充输入tensor的最后三维。                       | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnCircularPad3dBackward](../../conversion/circular_pad_grad/docs/aclnnCircularPad3dBackward.md) | aclnnCircularPad3d的反向传播。                               | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnClamp](../../conversion/clip_by_value_v2/docs/aclnnClamp.md) | 将输入的所有元素限制在[min,max]范围内，如果min为None，则没有下限，如果max为None，则没有上限。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnClampMax&aclnnInplaceClampMax](../../conversion/clip_by_value_v2/docs/aclnnClampMax&aclnnInplaceClampMax.md) | 将输入的所有元素限制在[-inf,max]范围内。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnClampMaxTensor&aclnnInplaceClampMaxTensor](../../conversion/clip_by_value_v2/docs/aclnnClampMaxTensor&aclnnInplaceClampMaxTensor.md) | 将输入的所有元素限制在[-inf, max]范围内。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
@@ -92,7 +92,7 @@
 | [aclnnClampTensor](../../conversion/clip_by_value_v2/docs/aclnnClampTensor.md) | 将输入的所有元素限制在[min, max]范围内，如果min缺省，则无下限，如果max缺省，则无上限。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnComplex](../../math/complex/docs/aclnnComplex.md)         | 输入两个Shape满足broadcast关系、Dtype一致的Tensor。               | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnConfusionTranspose](../../conversion/confusion_transpose_d/docs/aclnnConfusionTranspose.md) | 融合reshape和transpose运算。 | -| 默认确定性实现 | 默认确定性实现 |
-| [aclnnConstantPadNd](../../conversion/pad_v3/docs/aclnnConstantPadNd.md) | 对输入的张量self，以pad参数为基准进行数据填充，填充值为value。 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnConstantPadNd](../../conversion/pad_v3/docs/aclnnConstantPadNd.md) | 对输入的张量self，以pad参数为基准进行数据填充，填充值为value。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnCos&aclnnInplaceCos](../../math/cos/docs/aclnnCos&aclnnInplaceCos.md) | 对输入矩阵的每个元素进行余弦操作后输出。                     | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnCosh&aclnnInplaceCosh](../../math/cosh/docs/aclnnCosh&aclnnInplaceCosh.md) | 双曲函数，根据公式返回一个新的tensor。结果的形状与输入tensor相同。 | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnCummax](../../math/cummax/docs/aclnnCummax.md)            | 计算self中的累积最大值，并返回最大值以及对应的索引。         | 默认确定性实现| - | - |
@@ -121,10 +121,10 @@
 | [aclnnEqTensor&aclnnInplaceEqTensor](../../math/equal/docs/aclnnEqTensor&aclnnInplaceEqTensor.md) | 计算两个Tensor中的元素是否相等，返回一个Tensor，self=other时为True(1.)，否则为False(0.)。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnEqual](../../math/tensor_equal/docs/aclnnEqual.md)               | 计算两个Tensor是否有相同的大小和元素，返回一个Bool类型。     | 默认确定性实现| 默认确定性实现  | - |
 | [aclnnErf&aclnnInplaceErf](../../math/erf/docs/aclnnErf&aclnnInplaceErf.md) | 返回输入Tensor中每个元素对应的误差函数的值。                 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
-| [aclnnErfc&aclnnInplaceErfc](../../math/erfc/docs/aclnnErfc&aclnnInplaceErfc.md) | 返回输入Tensor中每个元素对应的误差互补函数的值。             | 默认确定性实现| 默认确定性实现 | - |
+| [aclnnErfc&aclnnInplaceErfc](../../math/erfc/docs/aclnnErfc&aclnnInplaceErfc.md) | 返回输入Tensor中每个元素对应的误差互补函数的值。             | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnExp&aclnnInplaceExp](../../math/exp/docs/aclnnExp&aclnnInplaceExp.md) | 返回一个新的张量，该张量的每个元素都是输入张量对应元素的指数。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnExp2&aclnnInplaceExp2](../../math/pow/docs/aclnnExp2&aclnnInplaceExp2.md) | self每个元素作为基数2的幂完成计算。                          | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
-| [aclnnExpand](../../math/expand/docs/aclnnExpand.md)            | 将输入张量self广播成指定size的张量。                         | 默认确定性实现| 默认确定性实现| - |
+| [aclnnExpand](../../math/expand/docs/aclnnExpand.md)            | 将输入张量self广播成指定size的张量。                         | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnExpm1&aclnnInplaceExpm1](../../math/expm1/docs/aclnnExpm1&aclnnInplaceExpm1.md) | 以输入的self为指数，计算自然常数e的幂，并对指数计算结果进行减1计算。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnExpSegsum](../../math/segsum/docs/aclnnExpSegsum.md)      | 进行分段和计算。生成对角线为1、上三角为0的半可分矩阵。 | 默认确定性实现| 默认确定性实现| - |
 | [aclnnExpSegsumBackward](../../math/exp_segsum_grad/docs/aclnnExpSegsumBackward.md)      | [aclnnExpSegsum](../../math/segsum/docs/aclnnExpSegsum.md)的反向计算。  | 默认确定性实现| 默认确定性实现 | - |
@@ -231,7 +231,7 @@
 | [aclnnOneHot](../../math/one_hot/docs/aclnnOneHot.md)           | 对长度为n的输入self，经过one_hot的计算后得到一个元素数量为n\*k的输出out。           | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnPdist](../../math/pdist/docs/aclnnPdist.md)               | 计算输入self中每对行向量的p范数距离。                        | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnPdistForward](../../math/pdist/docs/aclnnPdistForward.md) | 计算输入self中每对行向量的p范数距离。                        | 默认确定性实现| 默认确定性实现 | - |
-| [aclnnPermute](../../conversion/transpose/docs/aclnnPermute.md) | 对tensor的任意维度进行调换。如输入self是shape为[2, 3, 5]的tensor，dims为(2, 0, 1)，则输出是shape为[5, 2, 3]的tensor。 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnPermute](../../conversion/transpose/docs/aclnnPermute.md) | 对tensor的任意维度进行调换。如输入self是shape为[2, 3, 5]的tensor，dims为(2, 0, 1)，则输出是shape为[5, 2, 3]的tensor。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnPolar](../../math/polar/docs/aclnnPolar.md) | 对输入input做绝对值和angle对应的极坐标求对应的笛卡尔坐标，得到一个复数张量out。              | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnPowScalarTensor](../../math/pow/docs/aclnnPowScalarTensor.md) | exponent每个元素作为input对应元素的幂完成计算。              | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnPowTensorScalar&aclnnInplacePowTensorScalar](../../math/pow/docs/aclnnPowTensorScalar&aclnnInplacePowTensorScalar.md) | exponent每个元素作为input对应元素的幂完成计算。              | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
@@ -249,22 +249,22 @@
 | [aclnnReduceLogSum](../../math/reduce_log_sum/docs/aclnnReduceLogSum.md) | 返回给定维度中输入张量每行的和再取对数。                     | 默认确定性实现| 默认确定性实现| - |
 | [aclnnReduceNansum](../../math/reduce_nansum/docs/aclnnReduceNansum.md) | 将tensor中NaN处理为0后，返回输入tensor给定维度上的和。       | 默认确定性实现| 默认确定性实现| - |
 | [aclnnReduceSum](../../math/reduce_sum/docs/aclnnReduceSum.md) | 返回给定维度中输入张量每行的和。                             | 默认确定性实现| 默认确定性实现| - |
-| [aclnnReflectionPad1d](../../conversion/mirror_pad/docs/aclnnReflectionPad1d.md) | 使用输入边界的反射填充输入tensor。                           | 默认确定性实现| 默认确定性实现| - |
+| [aclnnReflectionPad1d](../../conversion/mirror_pad/docs/aclnnReflectionPad1d.md) | 使用输入边界的反射填充输入tensor。                           | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnReflectionPad1dBackward](../../conversion/pad_v4_grad/docs/aclnnReflectionPad1dBackward.md) | reflection_pad1d的反向传播，前向计算参考aclnnReflectionPad1d。 | 默认确定性实现| 默认确定性实现| - |
-| [aclnnReflectionPad2d](../../conversion/mirror_pad/docs/aclnnReflectionPad2d.md) | 使用输入边界的反射填充输入tensor。                           | 默认确定性实现| 默认确定性实现| - |
+| [aclnnReflectionPad2d](../../conversion/mirror_pad/docs/aclnnReflectionPad2d.md) | 使用输入边界的反射填充输入tensor。                           | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnReflectionPad2dBackward](../../conversion/pad_v3_grad_replicate/docs/aclnnReflectionPad2dBackward.md) | reflection_pad2d的反向传播，前向计算参考aclnnReflectionPad2d。 | 默认确定性实现| 默认确定性实现| - |
-| [aclnnReflectionPad3d](../../conversion/mirror_pad/docs/aclnnReflectionPad3d.md) | 3D反射填充。             | 默认确定性实现| 默认确定性实现| - |
+| [aclnnReflectionPad3d](../../conversion/mirror_pad/docs/aclnnReflectionPad3d.md) | 3D反射填充。             | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnReflectionPad3dBackward](../../conversion/reflection_pad3d_grad/docs/aclnnReflectionPad3dBackward.md) | 计算aclnnReflectionPad3d API的反向传播。                     | 默认确定性实现| 默认确定性实现| - |
 | [aclnnRemainderScalarTensor](../../math/floor_mod/docs/aclnnRemainderScalarTensor.md) | 将scalar self进行broadcast成和tensor other一样shape的tensor以后，其中的每个元素都转换为除以other的对应元素以后得到的余数。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnRemainderTensorScalar&aclnnInplaceRemainderTensorScalar](../../math/floor_mod/docs/aclnnRemainderTensorScalar&aclnnInplaceRemainderTensorScalar.md) | 将tensor self中的每个元素都转换为除以scalar other以后得到的余数。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor](../../math/floor_mod/docs/aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor.md) | 将tensor self和tensor other进行broadcast成一致的shape后，其中的每个元素都转换为除以other的对应元素以后得到的余数。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
-| [aclnnRepeat](../../math/tile/docs/aclnnRepeat.md)              | 对输入tensor沿着repeats中对每个维度指定的复制次数进行复制。  | 默认确定性实现| 默认确定性实现| - |
-| [aclnnReplicationPad1d](../../conversion/pad_v3/docs/aclnnReplicationPad1d.md) | 使用输入边界填充输入tensor的最后一维。                       | 默认确定性实现| 默认确定性实现| - |
+| [aclnnRepeat](../../math/tile/docs/aclnnRepeat.md)              | 对输入tensor沿着repeats中对每个维度指定的复制次数进行复制。  | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnReplicationPad1d](../../conversion/pad_v3/docs/aclnnReplicationPad1d.md) | 使用输入边界填充输入tensor的最后一维。                       | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnReplicationPad1dBackward](../../conversion/pad_v3_grad_replicate/docs/aclnnReplicationPad1dBackward.md) | replication_pad1d的反向传播。                                | 默认确定性实现| 默认确定性实现| - |
-| [aclnnReplicationPad2d](../../conversion/pad_v3/docs/aclnnReplicationPad2d.md) | 使用输入边界填充输入tensor的最后两维。                       | 默认确定性实现| 默认确定性实现| - |
+| [aclnnReplicationPad2d](../../conversion/pad_v3/docs/aclnnReplicationPad2d.md) | 使用输入边界填充输入tensor的最后两维。                       | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnReplicationPad2dBackward](../../conversion/pad_v3_grad_replicate/docs/aclnnReplicationPad2dBackward.md) | replication_pad2d的反向传播，前向计算参考aclnnReplicationPad2d。 | 默认确定性实现| 默认确定性实现| - |
-| [aclnnReplicationPad3d](../../conversion/pad_v3/docs/aclnnReplicationPad3d.md) | 使用输入边界填充输入tensor的最后三维。                       | 默认确定性实现| 默认确定性实现| - |
-| [aclnnReplicationPad3dBackward](../../conversion/pad_v3_grad_replication/docs/aclnnReplicationPad3dBackward.md) | 计算aclnnReplicationPad3d的反向传播。                        | 默认确定性实现| 默认确定性实现| - |
+| [aclnnReplicationPad3d](../../conversion/pad_v3/docs/aclnnReplicationPad3d.md) | 使用输入边界填充输入tensor的最后三维。                       | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnReplicationPad3dBackward](../../conversion/pad_v3_grad_replication/docs/aclnnReplicationPad3dBackward.md) | 计算aclnnReplicationPad3d的反向传播。                        | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnRightShift](../../math/right_shift/docs/aclnnRightShift.md)         | 对于输入张量input中每个元素，根据输入张量shiftBits对应位置的参数，按位进行右移。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnRoll](../../conversion/roll/docs/aclnnRoll.md)            | 沿给定尺寸和维度移动Tensor中的数据。                         | 默认确定性实现| 默认确定性实现| - |
 | [aclnnRound&aclnnInplaceRound](../../math/round/docs/aclnnRound&aclnnInplaceRound.md) | 将输入的值舍入到最接近的整数，若该值与两个整数距离一样则向偶数取整。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
@@ -285,7 +285,7 @@
 | [aclnnSilentCheckV2](../../math/silent_check_v2/docs/aclnnSilentCheckV2.md) | 根据stepRef参数与马尔可夫不等式阈值来识别是否触发静默检测故障。 | 默认确定性实现| - | - |
 | [aclnnSimThreadExponential](../../random/sim_thread_exponential/docs/aclnnSimThreadExponential.md) | 生成服从参数为lambda的指数分布随机数，并将其填充到selfRef张量中。                                    | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnSin&aclnnInplaceSin](../../math/sin/docs/aclnnSin&aclnnInplaceSin.md) | 对输入Tensor完成sin运算。                                    | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
-| [aclnnSinc&aclnnInplaceSinc](../../math/sinc/docs/aclnnSinc&aclnnInplaceSinc.md) | 对输入Tensor完成sinc运算。                                   | 默认确定性实现| 默认确定性实现 | - |
+| [aclnnSinc&aclnnInplaceSinc](../../math/sinc/docs/aclnnSinc&aclnnInplaceSinc.md) | 对输入Tensor完成sinc运算。                                   | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnSinh&aclnnInplaceSinh](../../math/sinh/docs/aclnnSinh&aclnnInplaceSinh.md) | 对输入Tensor完成sinh运算。                                   | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnSinkhorn](../../math/sinkhorn/docs/aclnnSinkhorn.md)      | 计算Sinkhorn距离，可以用于MoE模型中的专家路由。              | 默认确定性实现| 默认确定性实现| - |
 | [aclnnSlice](../../conversion/slice/docs/aclnnSlice.md) | 在指定维度dim上，根据给定的范围[start,end]和步长step，从输入张量self中提取子张量out。 | 默认确定性实现| 默认确定性实现| - |

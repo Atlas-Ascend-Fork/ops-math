@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id9 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id9 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -141,8 +144,8 @@ aclnnStatus aclnnReplicationPad3dBackward(
   - <term>Atlas训练系列产品</term>：数据类型不支持BFLOAT16。
   <!-- end id7 -->
 
-  <!-- npu="950,A3,910b" id8 -->
-  - <term>Ascend 950PR&950DT系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型为FLOAT16、FLOAT32、BFLOAT16时，padding各元素须大于等于0。
+  <!-- npu="950,960,A3,910b" id8 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型为FLOAT16、FLOAT32、BFLOAT16时，padding各元素须大于等于0。
   <!-- end id8 -->
 
 - **返回值**
