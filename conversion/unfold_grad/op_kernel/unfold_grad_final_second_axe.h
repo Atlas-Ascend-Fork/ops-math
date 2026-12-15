@@ -50,7 +50,7 @@ public:
         AscendC::WaitFlag<hardEvent>(eventID);
     }
 
-    __aicore__ inline void ProcessFinalSecondAxes(int curSrcStart, int curDstStart)
+    __aicore__ inline void ProcessFinalSecondAxes(int64_t curSrcStart, int64_t curDstStart)
     {
         for (int k = 0; k < this->iterationNumPerCore; k++) {
             this->tasksOnce = this->tasksOnceMaxPerCore;
@@ -77,8 +77,8 @@ public:
                 }
             }
 
-            curSrcStart += this->size * this->inputSizeLastDim;
-            curDstStart += this->step * this->inputSizeLastDim;
+            curSrcStart += static_cast<int64_t>(this->size) * this->inputSizeLastDim;
+            curDstStart += static_cast<int64_t>(this->step) * this->inputSizeLastDim;
         }
     }
 
@@ -347,8 +347,8 @@ private:
     int64_t gradOutBlockOffset;
     int64_t gradInBlockOffset;
     uint32_t curCoreBatchNum{0};
-    int srcStart = 0;
-    int dstStart = 0;
+    int64_t srcStart = 0;
+    int64_t dstStart = 0;
     int64_t preTreatmentTasksOnce{0};
 };
 #endif // UNFOLD_GRAD_FINAL_SECOND_AXE_H

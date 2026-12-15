@@ -44,8 +44,8 @@ struct CopyParams {
 
 struct TransDataTo5HDParams {
     __aicore__ inline TransDataTo5HDParams(){};
-    __aicore__ inline TransDataTo5HDParams(
-        int rowLengthSrc, int rowLengthDst, int idxH, int idxW, AscendC::TransDataTo5HDParams transDataParams)
+    __aicore__ inline TransDataTo5HDParams(int rowLengthSrc, int rowLengthDst, int idxH, int idxW,
+                                           AscendC::TransDataTo5HDParams transDataParams)
         : rowLengthSrc(rowLengthSrc),
           rowLengthDst(rowLengthDst),
           idxH(idxH),
@@ -59,8 +59,7 @@ struct TransDataTo5HDParams {
 };
 
 template <typename T1, typename T2, bool ISCAST = false>
-class UnfoldGrad
-{
+class UnfoldGrad {
 public:
     __aicore__ inline UnfoldGrad(AscendC::TPipe* p) : pipe(p){};
 
@@ -175,9 +174,8 @@ public:
         }
     }
 
-    __aicore__ inline void CopyGMToGMOnceCastFromFP32(
-        AscendC::GlobalTensor<T2> srcGM, AscendC::GlobalTensor<T1> dstGM, CopyParams& inCopyParams,
-        CopyParams& outCopyParams)
+    __aicore__ inline void CopyGMToGMOnceCastFromFP32(AscendC::GlobalTensor<T2> srcGM, AscendC::GlobalTensor<T1> dstGM,
+                                                      CopyParams& inCopyParams, CopyParams& outCopyParams)
     {
         AscendC::DataCopyPadExtParams<T2> padParmsT2{false, 0, 0, 0};
         auto inLocalT2 = computeOutQueueDst.AllocTensor<T2>();
@@ -231,7 +229,7 @@ public:
         step = tilingData->step;
         loop = tilingData->loop;
         tail = tilingData->tail;
-        sizeLevel = tilingData->sizeLevel;   
+        sizeLevel = tilingData->sizeLevel;
     }
 
 protected:
@@ -257,8 +255,8 @@ protected:
     int sizeLevel = 0;
     int ubSizeT1 = 0;
     int ubSizeT2 = 0;
-    int workspaceLen_ = 0;
-    int outputLen_ = 0;
+    int64_t workspaceLen_ = 0;
+    int64_t outputLen_ = 0;
     int dim = 0;
     int step = 0;
     int size = 0;
