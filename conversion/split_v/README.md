@@ -77,6 +77,10 @@
 * size_splits中的每个元素都大于或等于1。
 * size_splits的长度等于num_split的值。
 * size_splits中的元素总和为维度split_dim的大小。
+* num_split受UB容量约束：切分元数据需整体内驻UB，num_split上限与UB实际大小、size_splits数据类型及命中的实现模板相关（Ascend950参考值：size_splits为int64时纯搬运模板上限约31736、int32约63472，UB切分模板上限约21152），超限时算子在tiling阶段报错，请减少切分数量。
+* size_splits为INT32/UINT32时，单个切分块的扁平化元素总数（size_splits[i]与split_dim后所有维度乘积之积，含-1自动推导结果）不超过INT32_MAX（2147483647），超限时算子在tiling阶段报错；size_splits为INT64/UINT64时无此约束。
+* size_splits为INT32/UINT32时，split_dim后所有维度乘积不超过INT32_MAX（2147483647），超限时算子在tiling阶段报错；size_splits为INT64/UINT64时无此约束。
+* 切分轴之前所有维度乘积过大（核内切分因子超出INT32_MAX(2147483647)）时，算子在tiling阶段报错。
 
 ## 调用说明
 

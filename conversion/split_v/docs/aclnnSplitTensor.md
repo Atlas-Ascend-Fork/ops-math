@@ -237,6 +237,14 @@ aclnnStatus aclnnSplitTensor(
 
 ## 约束说明
 
+- 切分块数（dim轴大小除以splitSections向上取整，整除时不受此约束）受UB容量约束：切分元数据需整体内驻UB，上限与UB实际大小、切分元数据数据类型及命中的实现模板相关（Ascend950参考值：切分元数据为int64时纯搬运模板上限约31736、int32约63472，UB切分模板上限约21152），超限时算子在tiling阶段报错，请增大splitSections以减少切分数量。
+
+- 单个切分块的扁平化元素总数（splitSections与dim后所有维度乘积之积）不超过INT32_MAX（2147483647），超限时算子在tiling阶段报错，请减小splitSections。
+
+- dim后所有维度乘积不超过INT32_MAX（2147483647），超限时算子在tiling阶段报错。
+
+- 切分轴之前所有维度乘积过大（核内切分因子超出INT32_MAX(2147483647)）时，算子在tiling阶段报错。
+
 - 确定性计算：
   - aclnnSplitTensor默认确定性实现。
 
