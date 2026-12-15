@@ -6,12 +6,12 @@ English | [简体中文](./README.md)
 
 | Product                                                               | Supported |
 | :----------------------------------------------------------------- | :------: |
-| Ascend 950PR&950DT products                                        |    √    |
-| Atlas A3 products                        |    ×    |
-| Atlas A2 products |    ×    |
-| Atlas 200I/500 A2 inference products                                         |    ×    |
-| Atlas inference products                                                 |    ×    |
-| Atlas training products                                                 |    ×    |
+| <term>Ascend 950PR&950DT products</term>                            |    √    |
+| <term>Atlas A3 products</term>                                      |    ×    |
+| <term>Atlas A2 products</term>                                      |    ×    |
+| <term>Atlas 200I/500 A2 inference products</term>                   |    ×    |
+| <term>Atlas inference products</term>                               |    ×    |
+| <term>Atlas training products</term>                                |    ×    |
 
 ## Function Description
 
@@ -52,23 +52,23 @@ English | [简体中文](./README.md)
     <tr>
       <td>seed</td>
       <td>Attribute</td>
-      <td>Random number seed.</td>
+      <td>Random number seed. Default value: 0.</td>
       <td>INT</td>
-      <td>ND</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>seed2</td>
       <td>Attribute</td>
-      <td>Random number seed.</td>
+      <td>Random number seed. Default value: 0.</td>
       <td>INT</td>
-      <td>ND</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>dtype</td>
       <td>Attribute</td>
       <td>Specifies the data type of the output.</td>
       <td>INT</td>
-      <td>ND</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>y</td>

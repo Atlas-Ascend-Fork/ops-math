@@ -167,7 +167,7 @@ aclnnStatus aclnnDropoutDoMask(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>

@@ -13,7 +13,7 @@
 
 ## 功能说明
 
-- 算子功能：训练过程中，按照概率keep_prob随机将输入中的元素置零，并将输出按照1/keep_prob的比例放大。若mask对应比特位为1，则输入中相应的元素放大。若mask中比特位为0，则x相应的元素置零。特别地，若keep_prob为1，则不改变x的元素；若keep_prob为0，则将所有元素置为0。
+- 算子功能：训练过程中，按照概率1-keep_prob随机将输入中的元素置零，并将输出按照1/keep_prob的比例放大。若mask对应比特位为1，则输入中相应的元素放大。若mask中比特位为0，则x相应的元素置零。特别地，若keep_prob为1，则不改变x的元素；若keep_prob为0，则将所有元素置为0。
 
 - 计算公式：
 
@@ -82,5 +82,6 @@ $$
 
 | 调用方式 | 调用样例                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
+| GE图模式 | [test_geir_drop_out_do_mask](./examples/test_geir_drop_out_do_mask.cpp) | 通过[算子IR](op_graph/drop_out_do_mask_proto.h)构图方式调用DropOutDoMask算子。 |
 | aclnn调用 | [test_aclnn_drop_out_do_mask](./examples/test_aclnn_drop_out_do_mask.cpp) | 通过[aclnnDropoutDoMask](docs/aclnnDropoutDoMask.md)接口方式调用DropOutDoMask算子。 |
 | aclnn调用 | [test_aclnn_drop_out_backward](./examples/test_aclnn_drop_out_backward.cpp) | 通过[aclnnDropoutBackward](docs/aclnnDropoutBackward.md)接口方式调用DropoutDoMask算子。 |

@@ -91,7 +91,7 @@ aclnnStatus aclnnDropoutBackward(
       <td>gradOutput (aclTensor*)</td>
       <td>Input</td>
       <td>Tensor to be processed.</td>
-      <td>Empty tensors are not supported.</td>
+      <td>Empty tensors are supported.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -101,7 +101,7 @@ aclnnStatus aclnnDropoutBackward(
       <td>mask (aclTensor*)</td>
       <td>Input</td>
       <td>Mask data in bit type, stored using UINT8.</td>
-      <td><ul><li>Empty tensors are not supported.</li><li>Data type: UINT8.</li><li>The shape must be (align(number of elements in gradOutput,128)/8), indicating that the number of bits must be aligned to 128. align rounds the number of elements in input up to a multiple of 128. For example, align(1111, 128) returns 1152.</li></ul></td>
+      <td><ul><li>Empty tensors are supported.</li><li>Data type: UINT8.</li><li>The shape must be (align(number of elements in gradOutput,128)/8), indicating that the number of bits must be aligned to 128. align rounds the number of elements in input up to a multiple of 128. For example, align(1111, 128) returns 1152.</li></ul></td>
       <td>UINT8</td>
       <td>ND</td>
       <td>1-8</td>
@@ -121,7 +121,7 @@ aclnnStatus aclnnDropoutBackward(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output <code>out</code>.</td>
-      <td><ul><li>Empty tensors are not supported.</li><li>The data type must be a data type that gradOutput can be converted to.</li><li>The shape must be the same as that of gradOutput.</li></ul></td>
+      <td><ul><li>Empty tensors are supported.</li><li>The data type must be a data type that gradOutput can be converted to.</li><li>The shape must be the same as that of gradOutput.</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -167,7 +167,7 @@ aclnnStatus aclnnDropoutBackward(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>

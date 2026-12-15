@@ -4,12 +4,12 @@
 
 | 产品                                                               | 是否支持 |
 | :----------------------------------------------------------------- | :------: |
-| Ascend 950PR&950DT系列产品                                        |    √    |
-| Atlas A3系列产品                        |    ×    |
-| Atlas A2系列产品 |    ×    |
-| Atlas 200I/500 A2推理产品                                         |    ×    |
-| Atlas推理系列产品                                                 |    ×    |
-| Atlas训练系列产品                                                 |    ×    |
+| <term>Ascend 950PR&950DT系列产品</term>                            |    √    |
+| <term>Atlas A3系列产品</term>                                      |    ×    |
+| <term>Atlas A2系列产品</term>                                      |    ×    |
+| <term>Atlas 200I/500 A2推理产品</term>                             |    ×    |
+| <term>Atlas推理系列产品</term>                                     |    ×    |
+| <term>Atlas训练系列产品</term>                                     |    ×    |
 
 ## 功能说明
 
@@ -50,23 +50,23 @@
     <tr>
       <td>seed</td>
       <td>属性</td>
-      <td>随机数种子。</td>
+      <td>随机数种子，默认值为0。</td>
       <td>INT</td>
-      <td>ND</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>seed2</td>
       <td>属性</td>
-      <td>随机数种子。</td>
+      <td>随机数种子，默认值为0。</td>
       <td>INT</td>
-      <td>ND</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>dtype</td>
       <td>属性</td>
       <td>指定输出的数据类型。</td>
       <td>INT</td>
-      <td>ND</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>y</td>

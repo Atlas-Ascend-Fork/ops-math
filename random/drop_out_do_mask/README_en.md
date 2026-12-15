@@ -15,7 +15,7 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: during training, randomly sets the elements in the input to zero with the probability keep_prob, and scales up the output by a factor of 1/keep_prob. If the corresponding bit in mask is 1, the corresponding element in the input is scaled up. If the bit in mask is 0, the corresponding element in x is set to zero. Specifically, if keep_prob is 1, the elements of x are not changed; if keep_prob is 0, all elements are set to 0.
+- Operator function: during training, randomly sets the elements in the input to zero with the probability 1-keep_prob, and scales up the output by a factor of 1/keep_prob. If the corresponding bit in mask is 1, the corresponding element in the input is scaled up. If the bit in mask is 0, the corresponding element in x is set to zero. Specifically, if keep_prob is 1, the elements of x are not changed; if keep_prob is 0, all elements are set to 0.
 
 - Computation formula:
 
@@ -84,5 +84,6 @@ $$
 
 | Invocation Method | Invocation Sample                                                                   | Description                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
+| GE graph mode | [test_geir_drop_out_do_mask](./examples/test_geir_drop_out_do_mask.cpp) | Invokes the DropOutDoMask operator by building a graph through the [operator IR](op_graph/drop_out_do_mask_proto.h). |
 | aclnn invocation | [test_aclnn_drop_out_do_mask](./examples/test_aclnn_drop_out_do_mask.cpp) | Invokes the DropOutDoMask operator through the [aclnnDropoutDoMask](docs/aclnnDropoutDoMask_en.md) API. |
 | aclnn invocation | [test_aclnn_drop_out_backward](./examples/test_aclnn_drop_out_backward.cpp) | Invokes the DropoutDoMask operator through the [aclnnDropoutBackward](docs/aclnnDropoutBackward_en.md) API. |

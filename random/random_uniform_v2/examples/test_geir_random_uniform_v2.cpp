@@ -17,17 +17,17 @@
 #include <map>
 #include "assert.h"
 
-#include "graph.h"
-#include "types.h"
-#include "tensor.h"
-#include "ge_error_codes.h"
-#include "ge_api_types.h"
-#include "ge_api.h"
-#include "array_ops.h"
-#include "ge_ir_build.h"
+#include "graph/graph.h"
+#include "graph/types.h"
+#include "graph/tensor.h"
+#include "graph/ge_error_codes.h"
+#include "graph/operator.h"
+#include "graph/operator_factory.h"
+#include "graph/operator_reg.h"
+#include "ge/ge_api_types.h"
+#include "ge/ge_api.h"
+#include "ge/ge_ir_build.h"
 
-#include "experiment_ops.h"
-#include "nn_other.h"
 #include "../op_graph/random_uniform_v2_proto.h"
 
 #define FAILED -1
@@ -39,7 +39,8 @@ using std::string;
 using std::vector;
 #define ADD_INPUT(intputIndex, intputName, intputDtype, inputShape, value)                                          \
     vector<int64_t> placeholder##intputIndex##_shape = inputShape;                                                  \
-    auto placeholder##intputIndex = op::Data("placeholder" + intputIndex).set_attr_index(0);                        \
+    auto placeholder##intputIndex = ge::OperatorFactory::CreateOperator("placeholder" + intputIndex, "Data");       \
+    placeholder##intputIndex.SetAttr("index", static_cast<int64_t>(0));                                             \
     TensorDesc placeholder##intputIndex##_desc = TensorDesc(ge::Shape(placeholder##intputIndex##_shape), FORMAT_ND, \
                                                             intputDtype);                                           \
     placeholder##intputIndex##_desc.SetPlacement(ge::kPlacementHost);                                               \
@@ -51,7 +52,7 @@ using std::vector;
         printf("%s - ERROR - [XIR]: Generate input data failed\n", GetTime().c_str());                              \
         return FAILED;                                                                                              \
     }                                                                                                               \
-    placeholder##intputIndex.update_input_desc_x(placeholder##intputIndex##_desc);                                  \
+    placeholder##intputIndex.UpdateOutputDesc("y", placeholder##intputIndex##_desc);                                \
     input.push_back(tensor_placeholder##intputIndex);                                                               \
     graph.AddOp(placeholder##intputIndex);                                                                          \
     add1.set_input_##intputName(placeholder##intputIndex);                                                          \
@@ -59,7 +60,8 @@ using std::vector;
 
 #define ADD_INT_INPUT(intputIndex, intputName, intputDtype, inputShape, value)                                      \
     vector<int64_t> placeholder##intputIndex##_shape = inputShape;                                                  \
-    auto placeholder##intputIndex = op::Data("placeholder" + intputIndex).set_attr_index(0);                        \
+    auto placeholder##intputIndex = ge::OperatorFactory::CreateOperator("placeholder" + intputIndex, "Data");       \
+    placeholder##intputIndex.SetAttr("index", static_cast<int64_t>(0));                                             \
     TensorDesc placeholder##intputIndex##_desc = TensorDesc(ge::Shape(placeholder##intputIndex##_shape), FORMAT_ND, \
                                                             intputDtype);                                           \
     placeholder##intputIndex##_desc.SetPlacement(ge::kPlacementHost);                                               \
@@ -71,7 +73,7 @@ using std::vector;
         printf("%s - ERROR - [XIR]: Generate input data failed\n", GetTime().c_str());                              \
         return FAILED;                                                                                              \
     }                                                                                                               \
-    placeholder##intputIndex.update_input_desc_x(placeholder##intputIndex##_desc);                                  \
+    placeholder##intputIndex.UpdateOutputDesc("y", placeholder##intputIndex##_desc);                                \
     input.push_back(tensor_placeholder##intputIndex);                                                               \
     graph.AddOp(placeholder##intputIndex);                                                                          \
     add1.set_input_##intputName(placeholder##intputIndex);                                                          \
@@ -85,7 +87,7 @@ using std::vector;
 
 #define ADD_CONST_INPUT(intputIndex, intputName, intputDtype, inputShape)                                           \
     vector<int64_t> placeholder##intputIndex##_shape = inputShape;                                                  \
-    auto placeholder##intputIndex = op::Const("placeholder" + intputIndex);                                         \
+    auto placeholder##intputIndex = ge::OperatorFactory::CreateOperator("placeholder" + intputIndex, "Const");      \
     TensorDesc placeholder##intputIndex##_desc = TensorDesc(ge::Shape(placeholder##intputIndex##_shape), FORMAT_ND, \
                                                             intputDtype);                                           \
     placeholder##intputIndex##_desc.SetPlacement(ge::kPlacementHost);                                               \
@@ -99,7 +101,7 @@ using std::vector;
     }                                                                                                               \
     placeholder##intputIndex.SetAttr("value", tensor_placeholder##intputIndex);                                     \
                                                                                                                     \
-    placeholder##intputIndex.update_output_desc_y(placeholder##intputIndex##_desc);                                 \
+    placeholder##intputIndex.UpdateOutputDesc("y", placeholder##intputIndex##_desc);                                \
     graph.AddOp(placeholder##intputIndex);                                                                          \
     add1.set_input_##intputName(placeholder##intputIndex);                                                          \
     add1.update_input_desc_##intputName(placeholder##intputIndex##_desc);                                           \
