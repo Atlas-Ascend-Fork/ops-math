@@ -4,6 +4,7 @@
 
 | 产品                                              | 是否支持 |
 |:------------------------------------------------| :------: |
+| <term>Ascend 960DT系列产品</term>                |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>          |    √     |
 | <term>Atlas A3系列产品</term>    |    √     |
 | <term>Atlas A2系列产品</term>    |    √     |
@@ -75,4 +76,4 @@ $$z_i=dy_i \times sign(y_i)$$
 
 | 调用方式 | 调用样例 | 说明 |
 |--------------|--------|------|
-| 图模式调用 | - | 通过[算子IR](./op_graph/abs_grad_proto.h)构图方式调用AbsGrad算子。 |
+| 图模式调用 | [test_geir_abs_grad](./examples/test_geir_abs_grad.cpp) | 通过[算子IR](./op_graph/abs_grad_proto.h)构图方式调用AbsGrad算子。 |

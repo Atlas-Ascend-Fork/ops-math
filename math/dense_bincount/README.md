@@ -106,7 +106,7 @@
 - `input`的rank只能为1或2。
 - `size`必须是标量或仅含一个非负常量值的一维ND张量，且数据类型必须与`input`相同。
 - `weights`不可省略，rank不能超过2。无权重时传入零元素张量；非空时元素数量必须与`input`相同，按展平顺序逐元素对应，不要求与`input`逐维同shape。
-- <term>Ascend 950PR&950DT系列产品</term>：
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
   - `weights`为FLOAT32类型ND张量，rank不能超过2；元素数量为0时表示不使用权重，非空时元素数量必须与`input`相同。
   - 支持`input`任意维度大小为0或`M`为0。`input`的shape为`[0]`时，输出shape为`[M]`；shape为`[N, 0]`时，输出shape为`[N, M]`；shape为`[0, N]`或`[0, 0]`时，输出shape为`[0, M]`。`M`为0时，输出最后一维大小为0。
   - 输出元素数`rows * M`不能超过INT64索引可表示的FLOAT32元素数量上限，且输出张量所需存储必须能由运行环境分配；一维输入的`rows`取1。

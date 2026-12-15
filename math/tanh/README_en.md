@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                                   |     √     |
 | <term>Ascend 950PR&950DT products</term>                             |     √     |
 | <term>Atlas A3 products</term>     |    √       |
 | <term>Atlas A2 products</term> |    √     |
@@ -67,3 +68,4 @@ None
 | Invocation Method | Invocation Sample                                            | Description                                                           |
 |--------------|-------------------------------------------------|--------------------------------------------------------------|
 | aclnn invocation | [test_aclnn_tanh](./examples/test_aclnn_tanh.cpp) | Invokes the Tanh operator through the [test_aclnn_tanh](./docs/aclnnTanh&aclnnInplaceTanh_en.md) API. |
+| Graph-mode invocation | [test_geir_tanh](./examples/test_geir_tanh.cpp) | Invokes the Tanh operator by building a graph through the [operator IR](./op_graph/tanh_proto.h). |

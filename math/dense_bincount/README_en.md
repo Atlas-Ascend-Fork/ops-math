@@ -108,7 +108,7 @@ English | [简体中文](./README.md)
 - The rank of `input` can only be 1 or 2.
 - `size` must be a scalar or a one-dimensional ND tensor containing only one non-negative constant value, and its data type must be the same as that of `input`.
 - `weights` cannot be omitted, and its rank cannot exceed 2. Pass a zero-element tensor when no weights exist. When it is not empty, the number of elements must be the same as that of `input`, elements correspond one by one in the flattened order, and the shape is not required to be the same as that of `input` dimension by dimension.
-- <term>Ascend 950PR&950DT products</term>:
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
   - `weights` is a FLOAT32 ND tensor whose rank cannot exceed 2. A value of 0 for the number of elements indicates that weights are not used; when it is not empty, the number of elements must be the same as that of `input`.
   - `input` with any dimension of size 0 or with `M` of 0 is supported. When the shape of `input` is `[0]`, the output shape is `[M]`; when the shape is `[N, 0]`, the output shape is `[N, M]`; when the shape is `[0, N]` or `[0, 0]`, the output shape is `[0, M]`. When `M` is 0, the last dimension of the output has size 0.
   - The number of output elements `rows * M` cannot exceed the maximum number of FLOAT32 elements representable by INT64 indexes, and the storage required by the output tensor must be allocatable by the running environment. For one-dimensional input, `rows` is 1.

@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id9 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id9 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -141,8 +144,8 @@ aclnnStatus aclnnInplaceTrunc(
   <!-- npu="910" id7 -->
   - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
-  <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>: data types supported: FLOAT, FLOAT16, BFLOAT16, INT32, INT8, UINT8.
+  <!-- npu="950,960" id8 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: data types supported: FLOAT, FLOAT16, BFLOAT16, INT32, INT8, UINT8.
   <!-- end id8 -->
 
 - **Return value**

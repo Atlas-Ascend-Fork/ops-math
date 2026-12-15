@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id10 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id10 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -151,8 +154,8 @@ aclnnStatus aclnnCummin(
   <!-- npu="910,310p,310b" id7 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>、<term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
   <!-- end id7 -->
-  <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：self为INT8、UINT8或BOOL时，valuesOut支持与self不同的可转换数据类型；self为其他数据类型时，valuesOut的数据类型需要与self一致。
+  <!-- npu="950,960" id8 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：self为INT8、UINT8或BOOL时，valuesOut支持与self不同的可转换数据类型；self为其他数据类型时，valuesOut的数据类型需要与self一致。
   <!-- end id8 -->
   <!-- npu="A3,910b,310b,310p,910" id9 -->
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：self的数据类型需要能转换为valuesOut的数据类型。

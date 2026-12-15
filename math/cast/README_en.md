@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product | Supported |
 | ---- | :----:|
+| <term>Ascend 960DT products</term>                                   |    √     |
 | <term>Ascend 950PR&950DT products</term>                             |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term> |    √     |
@@ -77,7 +78,7 @@ Converts the input tensor to the specified dtype.
   - For the scenario where the data type is converted from INT64 to FLOAT32:
     Accuracy is error-free only when the input data is in the range (-2147483648, 2147483647).
 
-- <term>Ascend 950PR&950DT products</term>:
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
   - For input and output types involving COMPLEX32, COMPLEX64, FLOAT4_E2M1, FLOAT4_E1M2, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, and FLOAT8_E8M0, only the conversion paths in the following table are supported:
 
     | `self` data type | `out` data type |

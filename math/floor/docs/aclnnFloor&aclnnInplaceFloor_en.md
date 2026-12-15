@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id9 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id9 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -140,8 +143,8 @@ aclnnStatus aclnnInplaceFloor(
     </tr>
   </tbody></table>
 
-  <!-- npu="950,A3,910b" id7 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: self additionally supports BFLOAT16, and out additionally supports BFLOAT16.
+  <!-- npu="950,960,A3,910b" id7 -->
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: self additionally supports BFLOAT16, and out additionally supports BFLOAT16.
   <!-- end id7 -->
 
 - **Return value**
@@ -285,8 +288,8 @@ aclnnStatus aclnnInplaceFloor(
     </tr>
   </tbody></table>
 
-  <!-- npu="950,A3,910b" id8 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: selfRef additionally supports BFLOAT16.
+  <!-- npu="950,960,A3,910b" id8 -->
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: selfRef additionally supports BFLOAT16.
   <!-- end id8 -->
 
 - **Return value**

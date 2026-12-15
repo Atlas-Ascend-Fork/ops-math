@@ -4,6 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term>                                   |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>                             |    √     |
 | <term>Atlas A3系列产品</term>     |    √     |
 | <term>Atlas A2系列产品</term> |    √     |
@@ -65,3 +66,4 @@ $$
 | 调用方式 | 调用样例                                                                   | 说明                                                             |
 |--------------|------------------------------------------------------------------------|----------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_log1p](./examples/test_aclnn_log1p.cpp) | 通过[aclnnLog1p或aclnnInplaceLog1p](./docs/aclnnLog1p&aclnnInplaceLog1p.md)接口方式调用Log1p算子。 |
+| 图模式调用 | [test_geir_log1p](./examples/test_geir_log1p.cpp) | 通过[算子IR](./op_graph/log1p_proto.h)构图方式调用Log1p算子。 |

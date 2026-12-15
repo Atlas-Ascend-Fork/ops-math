@@ -28,14 +28,14 @@
 
 |    接口名   |   说明     | 确定性说明（A2/A3） | 确定性说明（Ascend 950） | 确定性说明（Ascend 960） |
 | ----------- | ------------------- | --------- | --------- | --------- |
-| [aclnnAbs](../../math/abs/docs/aclnnAbs.md)     | 实现张量的绝对值运算。    | 默认确定性实现| 默认确定性实现| - |
+| [aclnnAbs](../../math/abs/docs/aclnnAbs.md)     | 实现张量的绝对值运算。    | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnAcos&aclnnInplaceAcos](../../math/acos/docs/aclnnAcos&aclnnInplaceAcos.md) | 对输入矩阵的每个元素进行反余弦操作后输出。                   | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnAcosh&aclnnInplaceAcosh](../../math/acosh/docs/aclnnAcosh&aclnnInplaceAcosh.md) | 对输入Tensor中的每个元素进行反双曲余弦操作后输出。           | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnAdd&aclnnInplaceAdd](../../math/add/docs/aclnnAdd&aclnnInplaceAdd.md) | 完成加法计算。        | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnAddcdiv&aclnnInplaceAddcdiv](../../math/addcdiv/docs/aclnnAddcdiv&aclnnInplaceAddcdiv.md) | 执行tensor1与tensor2的逐元素除法，将结果乘以标量值value并与输入self/selfRef做逐元素加法。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnAddcmul&aclnnInplaceAddcmul](../../math/addcmul/docs/aclnnAddcmul&aclnnInplaceAddcmul.md) | 执行tensor1与tensor2的逐元素乘法，将结果乘以标量值value并与输入self/selfRef做逐元素加法。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnAddLora](../../math/add_lora/docs/aclnnAddLora.md)        | 为神经网络添加LoRA（Low-Rank Adaptation）层功能，通过低秩分解减少参数数量。 | 默认确定性实现| - | - |
-| [aclnnAddN](../../math/add_n/docs/aclnnAddN.md)    |  对输入进行逐元素相加求和操作。  | 默认确定性实现 | 默认确定性实现 | - |
+| [aclnnAddN](../../math/add_n/docs/aclnnAddN.md)    |  对输入进行逐元素相加求和操作。  | 默认确定性实现 | 默认确定性实现 | 默认确定性实现 |
 | [aclnnAddr&aclnnInplaceAddr](../../math/addr/docs/aclnnAddr&aclnnInplaceAddr.md) | 求一维向量vec1和vec2的外积得到一个二维矩阵，并将外积结果矩阵乘一个系数后和自身乘系数相加后输出。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnAdds&aclnnInplaceAdds](../../math/add/docs/aclnnAdds&aclnnInplaceAdds.md) | 完成加法计算。 | 默认确定性实现|  默认确定性实现 | 默认确定性实现 |
 | [aclnnAddV3&aclnnInplaceAddV3](../../math/add/docs/aclnnAddV3&aclnnInplaceAddV3.md) | 完成加法计算。                                               | - |  默认确定性实现 | 默认确定性实现 |
@@ -55,10 +55,10 @@
 | [aclnnAsin&aclnnInplaceAsin](../../math/asin/docs/aclnnAsin&aclnnInplaceAsin.md) | 对输入矩阵的每个元素进行反正弦操作后输出。                   | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnAsinh&aclnnInplaceAsinh](../../math/asinh/docs/aclnnAsinh&aclnnInplaceAsinh.md) | 对输入Tensor中的每个元素进行反双曲正弦操作后输出。           | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnAsStrided](../../conversion/as_strided/docs/aclnnAsStrided.md) | 按输出形状size、读取步幅stride和存储偏移storageOffset，从输入张量x中读取元素，物化生成形状为size的输出张量y。 | - | 默认确定性实现 | 默认确定性实现 |
-| [aclnnAtan&aclnnInplaceAtan](../../math/atan/docs/aclnnAtan&aclnnInplaceAtan.md) | 对输入矩阵的每个元素进行反正切操作后输出。                   | 默认确定性实现| 默认确定性实现| - |
+| [aclnnAtan&aclnnInplaceAtan](../../math/atan/docs/aclnnAtan&aclnnInplaceAtan.md) | 对输入矩阵的每个元素进行反正切操作后输出。                   | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnAtan2&aclnnInplaceAtan2](../../math/atan2/docs/aclnnAtan2&aclnnInplaceAtan2.md) | 对输入张量self和other进行逐元素的反正切运算。                | 默认确定性实现| 默认确定性实现  | - |
 | [aclnnAtanh&aclnnInplaceAtanh](../../math/atanh/docs/aclnnAtanh&aclnnInplaceAtanh.md) | 对输入Tensor中的每个元素进行反双曲正切操作后输出。           | 默认确定性实现| 默认确定性实现 | - |
-| [aclnnBatchNormStats](../../math/reduce_std_with_mean/docs/aclnnBatchNormStats.md) | 计算单卡输入数据的均值和标准差的倒数。                       | 默认确定性实现| 默认确定性实现| - |
+| [aclnnBatchNormStats](../../math/reduce_std_with_mean/docs/aclnnBatchNormStats.md) | 计算单卡输入数据的均值和标准差的倒数。                       | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnBernoulli&aclnnInplaceBernoulli](../../random/stateless_bernoulli/docs/aclnnBernoulli&aclnnInplaceBernoulli.md) | 从伯努利分布中提取二进制随机数（0或1），prob为生成二进制随机数的概率，输入的张量用于指定shape。  | 默认确定性实现|  默认确定性实现 | - |
 | [aclnnBernoulliTensor&aclnnInplaceBernoulliTensor](../../random/stateless_bernoulli/docs/aclnnBernoulliTensor&aclnnInplaceBernoulliTensor.md) | 从伯努利分布中提取二进制随机数（0或1），prob为生成二进制随机数的概率，输入的张量用于指定shape。   | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnBincount](../../math/bincount/docs/aclnnBincount.md) | 计算非负整数数组中每个数的频率。                             | 默认确定性实现| 默认非确定性实现，支持配置开启 | 默认非确定性实现，支持配置开启 |
@@ -73,11 +73,11 @@
 | [aclnnCalculateConvolutionWeightSize](../../conversion/trans_data/docs/aclnnCalculateConvolutionWeightSize.md)   | 在Convolution算子NCHW格式输入下，计算需要申请的weight的大小，仅支持Float16数据类型，该接口仅仅用于判断对weight Tensor进行预处理需要使用多少size才可使Convolution算子执行性能最优。 | -| - | - |
 | [aclnnCalculateMatmulWeightSize](../../conversion/trans_data/docs/aclnnCalculateMatmulWeightSize.md)   | 在Matmul算子ND格式输入下，计算需要申请的weight的大小，该接口仅仅用于判断对weight Tensor进行预处理需要使用多少size才可使Matmul算子执行性能最优。 | 默认确定性实现|  默认确定性实现 | - |
 | [aclnnCalculateMatmulWeightSizeV2](../../conversion/trans_data/docs/aclnnCalculateMatmulWeightSizeV2.md)      | 在Matmul算子ND格式输入下，计算如果要转换到NZ格式下需要占用的空间大小（单位为元素个数），该接口仅仅用于判断对weight Tensor预处理需要使用多少size才可使Matmul算子执行性能最优。 | 默认确定性实现| 默认确定性实现  | - |
-| [aclnnCast](../../math/cast/docs/aclnnCast.md)                  | 实现张量数据类型转换。                                       | 默认确定性实现| 默认确定性实现| - |
+| [aclnnCast](../../math/cast/docs/aclnnCast.md)                  | 实现张量数据类型转换。                                       | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnCat](../../conversion/concat_d/docs/aclnnCat.md)            | 将tensors中所有tensor按照维度dim进行级联。    | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
 | [aclnnCdist](../../math/cdist/docs/aclnnCdist.md)            | 计算两个向量集合中每个点之间的p范数距离。    | 默认确定性实现| 默认确定性实现| - |
 | [aclnnCdistBackward](../../math/cdist_grad/docs/aclnnCdistBackward.md)            | 完成aclnnCdist的反向。    | 默认确定性实现| 默认确定性实现 | - |
-| [aclnnCeil&aclnnInplaceCeil](../../math/ceil/docs/aclnnCeil&aclnnInplaceCeil.md) | 返回输入tensor中每个元素向上取整的结果。                     | 默认确定性实现| 默认确定性实现| - |
+| [aclnnCeil&aclnnInplaceCeil](../../math/ceil/docs/aclnnCeil&aclnnInplaceCeil.md) | 返回输入tensor中每个元素向上取整的结果。                     | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnChannelShuffle](../../conversion/transpose/docs/aclnnChannelShuffle.md) | 将(N, C, \*)张量按通道维（固定为第1维，下标从0开始，长度为C）分成groups个组，然后将每个通道组中的通道进行重排，最后将所有通道合并输出，同时保持输出张量的shape与输入张量一致。 | 默认确定性实现| 默认确定性实现| - |
 | [aclnnChunkCat](../../conversion/chunk_cat/docs/aclnnChunkCat.md) | 将tensors中所有tensor先按照维度dim切分为numChunks块，再按照dim后一维进行级联，最后转换为out的数据类型。 | 默认确定性实现| 默认确定性实现| - |
 | [aclnnCircularPad2d](../../conversion/circular_pad/docs/aclnnCircularPad2d.md) | 使用输入循环填充输入tensor的最后两维。                       | 默认确定性实现| 默认确定性实现| - |
@@ -93,10 +93,10 @@
 | [aclnnComplex](../../math/complex/docs/aclnnComplex.md)         | 输入两个Shape满足broadcast关系、Dtype一致的Tensor。               | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnConfusionTranspose](../../conversion/confusion_transpose_d/docs/aclnnConfusionTranspose.md) | 融合reshape和transpose运算。 | -| 默认确定性实现 | 默认确定性实现 |
 | [aclnnConstantPadNd](../../conversion/pad_v3/docs/aclnnConstantPadNd.md) | 对输入的张量self，以pad参数为基准进行数据填充，填充值为value。 | 默认确定性实现| 默认确定性实现| - |
-| [aclnnCos&aclnnInplaceCos](../../math/cos/docs/aclnnCos&aclnnInplaceCos.md) | 对输入矩阵的每个元素进行余弦操作后输出。                     | 默认确定性实现| 默认确定性实现 | - |
+| [aclnnCos&aclnnInplaceCos](../../math/cos/docs/aclnnCos&aclnnInplaceCos.md) | 对输入矩阵的每个元素进行余弦操作后输出。                     | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnCosh&aclnnInplaceCosh](../../math/cosh/docs/aclnnCosh&aclnnInplaceCosh.md) | 双曲函数，根据公式返回一个新的tensor。结果的形状与输入tensor相同。 | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnCummax](../../math/cummax/docs/aclnnCummax.md)            | 计算self中的累积最大值，并返回最大值以及对应的索引。         | 默认确定性实现| - | - |
-| [aclnnCummin](../../math/cummin/docs/aclnnCummin.md)            | 计算self中的累积最小值，并返回最小值以及对应的索引。         | 默认确定性实现| 默认确定性实现  | - |
+| [aclnnCummin](../../math/cummin/docs/aclnnCummin.md)            | 计算self中的累积最小值，并返回最小值以及对应的索引。         | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
 | [aclnnCumprod&aclnnInplaceCumprod](../../math/cumprod/docs/aclnnCumprod&aclnnInplaceCumprod.md) | 计算输入张量在指定维度上的累积乘积。 | 默认确定性实现| - | - |
 | [aclnnCumsum](../../math/cumsum/docs/aclnnCumsum.md)            | 对输入张量self的元素，按照指定维度dim依次进行累加，并将结果保存到输出张量out中。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnCumsumV2](../../math/cumsum/docs/aclnnCumsumV2.md)        | 对输入张量self的元素，按照指定维度dim依次进行累加，并将结果保存到输出张量out中。 | 默认确定性实现| 默认确定性实现| - |
@@ -120,17 +120,17 @@
 | [aclnnEqScalar&aclnnInplaceEqScalar](../../math/equal/docs/aclnnEqScalar&aclnnInplaceEqScalar.md) | 计算self中的元素的值与other的值是否相等，将self每个元素与other的值的比较结果写入out中。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnEqTensor&aclnnInplaceEqTensor](../../math/equal/docs/aclnnEqTensor&aclnnInplaceEqTensor.md) | 计算两个Tensor中的元素是否相等，返回一个Tensor，self=other时为True(1.)，否则为False(0.)。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnEqual](../../math/tensor_equal/docs/aclnnEqual.md)               | 计算两个Tensor是否有相同的大小和元素，返回一个Bool类型。     | 默认确定性实现| 默认确定性实现  | - |
-| [aclnnErf&aclnnInplaceErf](../../math/erf/docs/aclnnErf&aclnnInplaceErf.md) | 返回输入Tensor中每个元素对应的误差函数的值。                 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnErf&aclnnInplaceErf](../../math/erf/docs/aclnnErf&aclnnInplaceErf.md) | 返回输入Tensor中每个元素对应的误差函数的值。                 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnErfc&aclnnInplaceErfc](../../math/erfc/docs/aclnnErfc&aclnnInplaceErfc.md) | 返回输入Tensor中每个元素对应的误差互补函数的值。             | 默认确定性实现| 默认确定性实现 | - |
-| [aclnnExp&aclnnInplaceExp](../../math/exp/docs/aclnnExp&aclnnInplaceExp.md) | 返回一个新的张量，该张量的每个元素都是输入张量对应元素的指数。 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnExp&aclnnInplaceExp](../../math/exp/docs/aclnnExp&aclnnInplaceExp.md) | 返回一个新的张量，该张量的每个元素都是输入张量对应元素的指数。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnExp2&aclnnInplaceExp2](../../math/pow/docs/aclnnExp2&aclnnInplaceExp2.md) | self每个元素作为基数2的幂完成计算。                          | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnExpand](../../math/expand/docs/aclnnExpand.md)            | 将输入张量self广播成指定size的张量。                         | 默认确定性实现| 默认确定性实现| - |
-| [aclnnExpm1&aclnnInplaceExpm1](../../math/expm1/docs/aclnnExpm1&aclnnInplaceExpm1.md) | 以输入的self为指数，计算自然常数e的幂，并对指数计算结果进行减1计算。 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnExpm1&aclnnInplaceExpm1](../../math/expm1/docs/aclnnExpm1&aclnnInplaceExpm1.md) | 以输入的self为指数，计算自然常数e的幂，并对指数计算结果进行减1计算。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnExpSegsum](../../math/segsum/docs/aclnnExpSegsum.md)      | 进行分段和计算。生成对角线为1、上三角为0的半可分矩阵。 | 默认确定性实现| 默认确定性实现| - |
 | [aclnnExpSegsumBackward](../../math/exp_segsum_grad/docs/aclnnExpSegsumBackward.md)      | [aclnnExpSegsum](../../math/segsum/docs/aclnnExpSegsum.md)的反向计算。  | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnEye](../../math/eye/docs/aclnnEye.md)                     | 返回一个二维张量，该张量的对角线上元素值为1，其余元素值为0。 | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
 | [aclnnFlatten](../../conversion/flatten/docs/aclnnFlatten.md)   | 将输入Tensor，基于给定的axis，扁平化为一个2D的Tensor。       | 默认确定性实现| 默认确定性实现| - |
-| [aclnnFloor&aclnnInplaceFloor](../../math/floor/docs/aclnnFloor&aclnnInplaceFloor.md) | 返回输入Tensor中每个元素向下取整，并将结果回填到输入Tensor中。 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnFloor&aclnnInplaceFloor](../../math/floor/docs/aclnnFloor&aclnnInplaceFloor.md) | 返回输入Tensor中每个元素向下取整，并将结果回填到输入Tensor中。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnFloorDivide&aclnnInplaceFloorDivide](../../math/floor_div/docs/aclnnFloorDivide&aclnnInplaceFloorDivide.md) |  完成除法计算，对结果向下取整。                                                            | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnFloorDivides&aclnnInplaceFloorDivides](../../math/floor_div/docs/aclnnFloorDivides&aclnnInplaceFloorDivides.md) | 完成除法计算，对结果向下取整。                               | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnFmodScalar&aclnnInplaceFmodScalar](../../math/mod/docs/aclnnFmodScalar&aclnnInplaceFmodScalar.md) | 返回self除以other的余数。                                   | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
@@ -168,16 +168,16 @@
 | [aclnnInplaceUniform](../../random/dsa_random_uniform/docs/aclnnInplaceUniform.md) | 生成[from, to)区间内离散均匀分布的随机数，并将其填充到selfRef张量中。（该接口的BOOL类型已废弃，如需使用，建议采用aclnnBernoulli或者aclnnInplaceBernoulli接口）     | 默认确定性实现|  默认确定性实现 | - |
 | [aclnnInplaceUniformTensor](../../random/dsa_random_uniform/docs/aclnnInplaceUniformTensor.md) | 生成[from, to)区间内离散均匀分布的随机数，并将其填充到selfRef张量中。                | 默认确定性实现| 默认确定性实现  | - |
 | [aclnnInplaceZero](../../math/zero_op/docs/aclnnInplaceZero.md) | 将selfRef张量填充为全零。                                    | 默认确定性实现| 默认确定性实现| - |
-| [aclnnIsClose](../../math/is_close/docs/aclnnIsClose.md)        | 返回一个带有布尔元素的新张量，判断给定的self和other是否彼此接近，如果值接近，则返回True，否则返回False。 | 默认确定性实现| 默认确定性实现| - |
-| [aclnnIsFinite](../../math/is_finite/docs/aclnnIsFinite.md)     | 判断张量中哪些元素是有限数值，即不是inf、-inf或nan。         | 默认确定性实现| 默认确定性实现| - |
-| [aclnnIsInf](../../math/is_inf/docs/aclnnIsInf.md)              | 判断张量中哪些元素是无限大值，即是inf、-inf。                | 默认确定性实现| 默认确定性实现| - |
+| [aclnnIsClose](../../math/is_close/docs/aclnnIsClose.md)        | 返回一个带有布尔元素的新张量，判断给定的self和other是否彼此接近，如果值接近，则返回True，否则返回False。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnIsFinite](../../math/is_finite/docs/aclnnIsFinite.md)     | 判断张量中哪些元素是有限数值，即不是inf、-inf或nan。         | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnIsInf](../../math/is_inf/docs/aclnnIsInf.md)              | 判断张量中哪些元素是无限大值，即是inf、-inf。                | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnIsInScalarTensor](../../math/equal/docs/aclnnIsInScalarTensor.md) | 检查标量element是否存在于张量testElements中；invert为true时对结果取反。                     | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnIsInTensorScalar](../../math/equal/docs/aclnnIsInTensorScalar.md) | 检查element中的元素是否等于testElement。                     | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
-| [aclnnIsNegInf](../../math/is_neg_inf/docs/aclnnIsNegInf.md)    | 判断输入张量的元素是否为负无穷。                             | 默认确定性实现| 默认确定性实现| - |
-| [aclnnIsPosInf](../../math/is_pos_inf/docs/aclnnIsPosInf.md)    | 判断输入张量的元素是否为正无穷。                             | 默认确定性实现| 默认确定性实现| - |
+| [aclnnIsNegInf](../../math/is_neg_inf/docs/aclnnIsNegInf.md)    | 判断输入张量的元素是否为负无穷。                             | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnIsPosInf](../../math/is_pos_inf/docs/aclnnIsPosInf.md)    | 判断输入张量的元素是否为正无穷。                             | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnKlDiv](../../math/kl_div_v2/docs/aclnnKlDiv.md)           | 计算KL散度。                                                 | 默认确定性实现| 默认确定性实现| - |
-| [aclnnLeftShift](../../math/left_shift/docs/aclnnLeftShift.md)           | 对于输入张量self中每个元素，根据输入张量shiftBits对应位置的参数，按位进行左移。           | 默认确定性实现| 默认确定性实现| - |
-| [aclnnLeftShifts](../../math/left_shift/docs/aclnnLeftShifts.md)           | 对于输入张量self中每个元素，根据输入标量shiftBits，按位进行左移。   | 默认确定性实现| 默认确定性实现| - |
+| [aclnnLeftShift](../../math/left_shift/docs/aclnnLeftShift.md)           | 对于输入张量self中每个元素，根据输入张量shiftBits对应位置的参数，按位进行左移。           | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnLeftShifts](../../math/left_shift/docs/aclnnLeftShifts.md)           | 对于输入张量self中每个元素，根据输入标量shiftBits，按位进行左移。   | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnLerp&aclnnInplaceLerp](../../math/lerp/docs/aclnnLerp&aclnnInplaceLerp.md) | 根据给定的权重，在起始和结束Tensor之间进行线性插值，返回插值后的Tensor。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnLerps&aclnnInplaceLerps](../../math/lerp/docs/aclnnLerps&aclnnInplaceLerps.md) | 根据给定的权重，在起始和结束Tensor之间进行线性插值，返回插值后的Tensor。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnLeScalar&aclnnInplaceLeScalar](../../math/less_equal/docs/aclnnLeScalar&aclnnInplaceLeScalar.md) | 判断输入self中的元素值是否小于等于other的值，并将self的每个元素的值与other值的比较结果写入out中。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
@@ -187,22 +187,22 @@
 | [aclnnLinalgCross](../../math/cross/docs/aclnnLinalgCross.md)     | 对输入Tensor完成linear_cross运算。             | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnLinalgQr](../../math/qr/docs/aclnnLinalgQr.md)     | 对输入Tensor进行正交分解。             | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnLinspace](../../math/lin_space/docs/aclnnLinspace.md)     | 生成一个等间隔数值序列。                                     | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
-| [aclnnLog&aclnnInplaceLog](../../math/log/docs/aclnnLog&aclnnInplaceLog.md) | 完成自然对数的计算。                                           | 默认确定性实现| 默认确定性实现| - |
-| [aclnnLog2&aclnnInplaceLog2](../../math/log/docs/aclnnLog2&aclnnInplaceLog2.md) | 完成以2为底的对数计算。                                       | 默认确定性实现| 默认确定性实现| - |
-| [aclnnLog10&aclnnInplaceLog10](../../math/log/docs/aclnnLog10&aclnnInplaceLog10.md) | 完成输入以10为底的对数计算。                                   | 默认确定性实现| 默认确定性实现| - |
-| [aclnnLog1p&aclnnInplaceLog1p](../../math/log1p/docs/aclnnLog1p&aclnnInplaceLog1p.md) | 对输入Tensor完成log1p运算。                                  | 默认确定性实现| 默认确定性实现| - |
+| [aclnnLog&aclnnInplaceLog](../../math/log/docs/aclnnLog&aclnnInplaceLog.md) | 完成自然对数的计算。                                           | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnLog2&aclnnInplaceLog2](../../math/log/docs/aclnnLog2&aclnnInplaceLog2.md) | 完成以2为底的对数计算。                                       | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnLog10&aclnnInplaceLog10](../../math/log/docs/aclnnLog10&aclnnInplaceLog10.md) | 完成输入以10为底的对数计算。                                   | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnLog1p&aclnnInplaceLog1p](../../math/log1p/docs/aclnnLog1p&aclnnInplaceLog1p.md) | 对输入Tensor完成log1p运算。                                  | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnLogAddExp](../../math/log_add_exp/docs/aclnnLogAddExp.md) | 对输入的tensor计算幂和的对数（以e为底）。                                           | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnLogAddExp2](../../math/log_add_exp/docs/aclnnLogAddExp2.md) | 对输入的tensor计算幂和的对数（以2为底）。                                           | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnLogdet](../../math/logdet/docs/aclnnLogdet.md) | 计算输入self的行列式的自然对数。                                         | 默认确定性实现|  默认确定性实现 | - |
 | [aclnnLogicalAnd&aclnnInplaceLogicalAnd](../../math/logical_and/docs/aclnnLogicalAnd&aclnnInplaceLogicalAnd.md) | 完成给定输入张量元素的逻辑与运算。0被视为False，非0被视为True。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
-| [aclnnLogicalNot&aclnnInplaceLogicalNot](../../math/logical_not/docs/aclnnLogicalNot&aclnnInplaceLogicalNot.md) | 计算给定输入Tensor的逐元素逻辑非。如果未指定输出类型，输出Tensor是bool类型。 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnLogicalNot&aclnnInplaceLogicalNot](../../math/logical_not/docs/aclnnLogicalNot&aclnnInplaceLogicalNot.md) | 计算给定输入Tensor的逐元素逻辑非。如果未指定输出类型，输出Tensor是bool类型。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnLogicalOr&aclnnInplaceLogicalOr](../../math/logical_or/docs/aclnnLogicalOr&aclnnInplaceLogicalOr.md) | 完成给定输入张量元素的逻辑或运算。当两个输入张量为非bool类型时，0被视为False，非0被视为True。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnLogicalXor](../../math/not_equal/docs/aclnnLogicalXor.md) | 完成给定输入张量元素的逻辑异或运算。当self和other为非bool类型时，0被视为False，非0被视为True。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnLogSpace](../../math/logspace/docs/aclnnLogSpace.md) | 创建一个大小为$\text{steps}$的一维张量，其值在$\text{base}^\text{start}$到$\text{base}^\text{end}$上以对数尺度均匀间隔，包含端点，以$\text{base}$为底。                                      | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnLogSumExp](../../math/reduce_log_sum_exp/docs/aclnnLogSumExp.md) | 返回输入tensor指定维度上的指数之和的对数。                   | 默认确定性实现| 默认确定性实现| - |
 | [aclnnLtScalar&aclnnInplaceLtScalar](../../math/less/docs/aclnnLtScalar&aclnnInplaceLtScalar.md) | 判断输入self中的每个元素是否小于输入other的值，返回一个Bool类型的Tensor。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnLtTensor&aclnnInplaceLtTensor](../../math/less/docs/aclnnLtTensor&aclnnInplaceLtTensor.md) | 判断输入self中的每个元素是否小于输入other中的元素，返回一个Bool类型的Tensor。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
-| [aclnnMaskedScale](../../math/masked_scale/docs/aclnnMaskedScale.md) | 完成elementwise计算。                                        | 默认确定性实现| 默认确定性实现| - |
+| [aclnnMaskedScale](../../math/masked_scale/docs/aclnnMaskedScale.md) | 完成elementwise计算。                                        | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnMaskedSelect](../../conversion/masked_select_v3/docs/aclnnMaskedSelect.md) | 根据一个布尔掩码张量（mask）中的值选择输入张量（self）中的元素作为输出，形成一个新的一维张量。 | 默认确定性实现| 默认确定性实现| - |
 | [aclnnMax](../../math/reduce_max/docs/aclnnMax.md)              | 返回Tensor所有元素中的最大值。                               | 默认确定性实现| 默认确定性实现| - |
 | [aclnnMaxDim](../../math/arg_max_with_value/docs/aclnnMaxDim.md) | 返回Tensor指定维度的最大值及其索引位置。                     | 默认确定性实现| 默认确定性实现| - |
@@ -219,8 +219,8 @@
 | [aclnnMuls&aclnnInplaceMuls](../../math/muls/docs/aclnnMuls&aclnnInplaceMuls.md) | 完成tensor与scalar间的乘法计算。                             | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnMultinomial](../../random/stateless_sample_multinomial/docs/aclnnMultinomial.md) | 在输入张量中根据每个多项分布的概率，抽取numsamples个样本，并将这些样本的索引存储在输出张量中。                | 默认确定性实现| 默认确定性实现  | - |
 | [aclnnMultinomialTensor](../../random/stateless_sample_multinomial/docs/aclnnMultinomialTensor.md) | 在输入张量中根据每个多项分布的概率，抽取numsamples个样本，并将这些样本的索引存储在输出张量中。                | 默认确定性实现| 默认确定性实现 | - |
-| [aclnnNanToNum&aclnnInplaceNanToNum](../../math/nan_to_num/docs/aclnnNanToNum&aclnnInplaceNanToNum.md) | 将输入中的NaN、正无穷大和负无穷大值分别替换为nan、posinf、neginf指定的值。 | 默认确定性实现| 默认确定性实现| - |
-| [aclnnNeg&aclnnInplaceNeg](../../math/neg/docs/aclnnNeg&aclnnInplaceNeg.md) | 对输入的每个元素完成相反数计算。                             | 默认确定性实现| 默认确定性实现| - |
+| [aclnnNanToNum&aclnnInplaceNanToNum](../../math/nan_to_num/docs/aclnnNanToNum&aclnnInplaceNanToNum.md) | 将输入中的NaN、正无穷大和负无穷大值分别替换为nan、posinf、neginf指定的值。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnNeg&aclnnInplaceNeg](../../math/neg/docs/aclnnNeg&aclnnInplaceNeg.md) | 对输入的每个元素完成相反数计算。                             | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnNeScalar&aclnnInplaceNeScalar](../../math/not_equal/docs/aclnnNeScalar&aclnnInplaceNeScalar.md) | 计算selfRef中的元素的值与other的值是否不相等。               | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnNeTensor&aclnnInplaceNeTensor](../../math/not_equal/docs/aclnnNeTensor&aclnnInplaceNeTensor.md) | 计算self（selfRef）中的元素的值与other的值是否不相等。       | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnNormalFloatFloat](../../random/stateless_random_normal_v2/docs/aclnnNormalFloatFloat.md)         | 返回一个随机数张量，该随机数是从给定的均值(float)和标准差(float)的独立正态分布中获取。 | - |  默认确定性实现 | - |
@@ -245,7 +245,7 @@
 | [aclnnRandperm](../../random/stateless_randperm/docs/aclnnRandperm.md)     | 返回从0到n-1的整数随机排列。                         | 默认确定性实现|  默认确定性实现 | - |
 | [aclnnRange](../../math/range/docs/aclnnRange.md)               | 从start起始到end结束按照step的间隔取值。                     | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnReal](../../math/real/docs/aclnnReal.md)                  | 为输入张量的每一个元素取实数部分。                           | 默认确定性实现| 默认确定性实现 | - |
-| [aclnnReciprocal&aclnnInplaceReciprocal](../../math/reciprocal/docs/aclnnReciprocal&aclnnInplaceReciprocal.md) | 返回一个具有每个输入元素倒数的新张量。                       | 默认确定性实现| 默认确定性实现| - |
+| [aclnnReciprocal&aclnnInplaceReciprocal](../../math/reciprocal/docs/aclnnReciprocal&aclnnInplaceReciprocal.md) | 返回一个具有每个输入元素倒数的新张量。                       | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnReduceLogSum](../../math/reduce_log_sum/docs/aclnnReduceLogSum.md) | 返回给定维度中输入张量每行的和再取对数。                     | 默认确定性实现| 默认确定性实现| - |
 | [aclnnReduceNansum](../../math/reduce_nansum/docs/aclnnReduceNansum.md) | 将tensor中NaN处理为0后，返回输入tensor给定维度上的和。       | 默认确定性实现| 默认确定性实现| - |
 | [aclnnReduceSum](../../math/reduce_sum/docs/aclnnReduceSum.md) | 返回给定维度中输入张量每行的和。                             | 默认确定性实现| 默认确定性实现| - |
@@ -265,11 +265,11 @@
 | [aclnnReplicationPad2dBackward](../../conversion/pad_v3_grad_replicate/docs/aclnnReplicationPad2dBackward.md) | replication_pad2d的反向传播，前向计算参考aclnnReplicationPad2d。 | 默认确定性实现| 默认确定性实现| - |
 | [aclnnReplicationPad3d](../../conversion/pad_v3/docs/aclnnReplicationPad3d.md) | 使用输入边界填充输入tensor的最后三维。                       | 默认确定性实现| 默认确定性实现| - |
 | [aclnnReplicationPad3dBackward](../../conversion/pad_v3_grad_replication/docs/aclnnReplicationPad3dBackward.md) | 计算aclnnReplicationPad3d的反向传播。                        | 默认确定性实现| 默认确定性实现| - |
-| [aclnnRightShift](../../math/right_shift/docs/aclnnRightShift.md)         | 对于输入张量input中每个元素，根据输入张量shiftBits对应位置的参数，按位进行右移。 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnRightShift](../../math/right_shift/docs/aclnnRightShift.md)         | 对于输入张量input中每个元素，根据输入张量shiftBits对应位置的参数，按位进行右移。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnRoll](../../conversion/roll/docs/aclnnRoll.md)            | 沿给定尺寸和维度移动Tensor中的数据。                         | 默认确定性实现| 默认确定性实现| - |
-| [aclnnRound&aclnnInplaceRound](../../math/round/docs/aclnnRound&aclnnInplaceRound.md) | 将输入的值舍入到最接近的整数，若该值与两个整数距离一样则向偶数取整。 | 默认确定性实现| 默认确定性实现| - |
-| [aclnnRoundDecimals&aclnnInplaceRoundDecimals](../../math/round/docs/aclnnRoundDecimals&aclnnInplaceRoundDecimals.md) | 将输入Tensor的元素四舍五入到指定的位数。                     | 默认确定性实现| 默认确定性实现| - |
-| [aclnnRsqrt&aclnnInplaceRsqrt](../../math/rsqrt/docs/aclnnRsqrt&aclnnInplaceRsqrt.md) | 求input(Tensor)每个元素的平方根的倒数。                      | 默认确定性实现| 默认确定性实现| - |
+| [aclnnRound&aclnnInplaceRound](../../math/round/docs/aclnnRound&aclnnInplaceRound.md) | 将输入的值舍入到最接近的整数，若该值与两个整数距离一样则向偶数取整。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnRoundDecimals&aclnnInplaceRoundDecimals](../../math/round/docs/aclnnRoundDecimals&aclnnInplaceRoundDecimals.md) | 将输入Tensor的元素四舍五入到指定的位数。                     | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnRsqrt&aclnnInplaceRsqrt](../../math/rsqrt/docs/aclnnRsqrt&aclnnInplaceRsqrt.md) | 求input(Tensor)每个元素的平方根的倒数。                      | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnRsub](../../math/sub/docs/aclnnRsub.md)                   | 完成减法计算。                                               | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnRsubs](../../math/sub/docs/aclnnRsubs.md)         | 完成减法计算。    | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnScale](../../math/scale/docs/aclnnScale.md)               | 对输入Tensor进行scale和bias计算。若不输入bias，则 $y = x \cdot scale$；若输入bias，则 $y = x \cdot scale + bias$。                                               | 默认确定性实现| 默认确定性实现 | - |
@@ -277,14 +277,14 @@
 | [aclnnSearchSorteds](../../math/search_sorted/docs/aclnnSearchSorteds.md) | 在一个已排序的一维张量（sortedSequence）中查找给定Scalar值（self）应该插入的位置。 | 默认确定性实现| - | - |
 | [aclnnSelectTopK](../../math/select_top_k/docs/aclnnSelectTopK.md) | 沿指定维度从每行的有效区间内选取k个极值，支持返回值、索引或两者。 | 默认确定性实现 | - | - |
 | [aclnnSetPytorchRandom](../../random/random_common/docs/aclnnSetPytorchRandom.md) | 设置随机数精度对标模式，供PyTorch Ascend等上层框架调用。0表示兼容模式，1表示对标PyTorch模式。 | - | - | - |
-| [aclnnSign](../../math/sign/docs/aclnnSign.md)                  | 对输入的tensor逐元素进行Sign符号函数的运算并输出结果tensor。 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnSign](../../math/sign/docs/aclnnSign.md)                  | 对输入的tensor逐元素进行Sign符号函数的运算并输出结果tensor。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnSignbit](../../math/signbit/docs/aclnnSignbit.md)            | 判断输入中的每个元素符号位是否为1，返回一个tensor。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnSignBitsPack](../../math/sign_bits_pack/docs/aclnnSignBitsPack.md) | 将float16类型或者float32类型的1位Adam打包为uint8。           | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnSignBitsUnpack](../../math/sign_bits_unpack/docs/aclnnSignBitsUnpack.md) | 将uint8类型1位Adam拆包为float32或者float16。                 | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnSilentCheck](../../math/silent_check/docs/aclnnSilentCheck.md) | SilentCheck算子功能主要根据输入特征值（val），与绝对阈值、相对阈值比较，来识别是否触发静默检测故障。 | 默认确定性实现| - | - |
 | [aclnnSilentCheckV2](../../math/silent_check_v2/docs/aclnnSilentCheckV2.md) | 根据stepRef参数与马尔可夫不等式阈值来识别是否触发静默检测故障。 | 默认确定性实现| - | - |
 | [aclnnSimThreadExponential](../../random/sim_thread_exponential/docs/aclnnSimThreadExponential.md) | 生成服从参数为lambda的指数分布随机数，并将其填充到selfRef张量中。                                    | 默认确定性实现| 默认确定性实现 | - |
-| [aclnnSin&aclnnInplaceSin](../../math/sin/docs/aclnnSin&aclnnInplaceSin.md) | 对输入Tensor完成sin运算。                                    | 默认确定性实现| 默认确定性实现| - |
+| [aclnnSin&aclnnInplaceSin](../../math/sin/docs/aclnnSin&aclnnInplaceSin.md) | 对输入Tensor完成sin运算。                                    | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnSinc&aclnnInplaceSinc](../../math/sinc/docs/aclnnSinc&aclnnInplaceSinc.md) | 对输入Tensor完成sinc运算。                                   | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnSinh&aclnnInplaceSinh](../../math/sinh/docs/aclnnSinh&aclnnInplaceSinh.md) | 对输入Tensor完成sinh运算。                                   | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnSinkhorn](../../math/sinkhorn/docs/aclnnSinkhorn.md)      | 计算Sinkhorn距离，可以用于MoE模型中的专家路由。              | 默认确定性实现| 默认确定性实现| - |
@@ -294,11 +294,11 @@
 | [aclnnSort](../../math/sort/docs/aclnnSort.md)                  | 将输入tensor中的元素根据指定维度进行升序/降序，并且返回对应的index值。 | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnSplitTensor](../../conversion/split_v/docs/aclnnSplitTensor.md) | 将输入self沿dim轴按照splitSections大小均匀切分。             | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnSplitWithSize](../../conversion/split_v/docs/aclnnSplitWithSize.md) | 将输入self沿dim轴切分至splitSize中每个元素的大小。           | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
-| [aclnnSqrt&aclnnInplaceSqrt](../../math/sqrt/docs/aclnnSqrt&aclnnInplaceSqrt.md) | 完成非负数平方根计算，负数情况返回nan。                      | 默认确定性实现| 默认确定性实现| - |
-| [aclnnSquare](../../math/square/docs/aclnnSquare.md) | 为输入张量的每一个元素计算平方值。                      | 默认确定性实现| 默认确定性实现| - |
+| [aclnnSqrt&aclnnInplaceSqrt](../../math/sqrt/docs/aclnnSqrt&aclnnInplaceSqrt.md) | 完成非负数平方根计算，负数情况返回nan。                      | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
+| [aclnnSquare](../../math/square/docs/aclnnSquare.md) | 为输入张量的每一个元素计算平方值。                      | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnStack](../../conversion/pack/docs/aclnnStack.md)          | 沿着新维度连接张量序列。                                     | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
 | [aclnnStd](../../math/reduce_std_v2/docs/aclnnStd.md)           | 计算指定维度(dim)的标准差，这个dim可以是单个维度，维度列表或者None。 | 默认确定性实现| 默认确定性实现| - |
-| [aclnnStdMeanCorrection](../../math/reduce_std_with_mean/docs/aclnnStdMeanCorrection.md) | 计算样本标准差和均值。                                       | 默认确定性实现| 默认确定性实现| - |
+| [aclnnStdMeanCorrection](../../math/reduce_std_with_mean/docs/aclnnStdMeanCorrection.md) | 计算样本标准差和均值。                                       | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnStridedSlice](../../conversion/strided_slice/docs/aclnnStridedSlice.md) | 按照指定的起始、结束位置和步长，从输入张量中提取一个子张量。 | - | 默认确定性实现 | - |
 | [aclnnStridedSliceAssignV2](../../conversion/strided_slice_assign_v2/docs/aclnnStridedSliceAssignV2.md) | StridedSliceAssign是一种张量切片赋值操作，它可以将张量inputValue的内容，赋值给目标张量varRef中的指定位置。 | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnStridedSliceGrad](../../conversion/strided_slice_grad/docs/aclnnStridedSliceGrad.md) | StridedSlice的反向算子，将切片梯度张量dy映射回原始张量形状shape的对应位置，未被切片覆盖的位置填零。 | - | 默认确定性实现 | 默认确定性实现 |
@@ -308,7 +308,7 @@
 | [aclnnSvd](../../math/svd/docs/aclnnSvd.md)          | 计算一个或多个矩阵的奇异值分解。           | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnSWhere](../../math/select/docs/aclnnSWhere.md)            | 根据条件选取self或other中元素并返回（支持广播）。            | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnTan&aclnnInplaceTan](../../math/tan/docs/aclnnTan&aclnnInplaceTan.md) | 它计算输入张量self中每个元素的正切值，并将结果存储在输出张量out中。 | 默认确定性实现| 默认确定性实现 | - |
-| [aclnnTanh&aclnnInplaceTanh](../../math/tanh/docs/aclnnTanh&aclnnInplaceTanh.md) | 激活函数。返回与输入tensor shape相同的tensor，对输入tensor进行elementwise的计算。 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnTanh&aclnnInplaceTanh](../../math/tanh/docs/aclnnTanh&aclnnInplaceTanh.md) | 激活函数。返回与输入tensor shape相同的tensor，对输入tensor进行elementwise的计算。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnTanhBackward](../../math/tanh_grad/docs/aclnnTanhBackward.md) | aclnnTanh的反向。                                            | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnTopk](../../math/topk/docs/aclnnTopk.md) | 返回输入Tensor在指定维度上的k个极值及索引。                                            | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnTopkV2](../../math/topk/docs/aclnnTopkV2.md) | 返回输入Tensor在指定维度上的k个极值及索引。                                            | - | 默认确定性实现 | - |
@@ -319,7 +319,7 @@
 | [aclnnTriangularSolve](../../math/triangular_solve/docs/aclnnTriangularSolve.md) | 求解一个具有方形上或下三角形可逆矩阵A和多个右侧b的方程组。   | 默认确定性实现| 默认确定性实现| - |
 | [aclnnTril&aclnnInplaceTril](../../conversion/tril/docs/aclnnTril&aclnnInplaceTril.md) | 将输入的self张量的最后二维（按shape从左向右数）沿对角线的右上部分置零。   | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
 | [aclnnTriu&aclnnInplaceTriu](../../conversion/triu/docs/aclnnTriu&aclnnInplaceTriu.md) | 将输入的self张量的最后二维（按shape从左向右数）沿对角线的左下部分置零。   | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
-| [aclnnTrunc&aclnnInplaceTrunc](../../math/trunc/docs/aclnnTrunc&aclnnInplaceTrunc.md) | 对输入Tensor完成trunc运算（将数字的小数部分截去，返回整数部分）。 | 默认确定性实现| 默认确定性实现| - |
+| [aclnnTrunc&aclnnInplaceTrunc](../../math/trunc/docs/aclnnTrunc&aclnnInplaceTrunc.md) | 对输入Tensor完成trunc运算（将数字的小数部分截去，返回整数部分）。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnUnfoldGrad](../../conversion/unfold_grad/docs/aclnnUnfoldGrad.md) | 实现Unfold算子的反向功能，计算相应的梯度。                   | 默认确定性实现| 默认确定性实现  | - |
 | [aclnnVar](../../math/reduce_var/docs/aclnnVar.md)  | 返回输入Tensor指定维度的值求得的方差。                       | 默认确定性实现| 默认确定性实现| - |
 | [aclnnVarCorrection](../../math/reduce_var/docs/aclnnVarCorrection.md)              | 返回输入Tensor指定维度的值求得的方差。                      | 默认确定性实现| 默认确定性实现  | - |

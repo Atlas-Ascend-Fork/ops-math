@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                                   |    √     |
 | <term>Ascend 950PR&950DT products</term>                             |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term> |    √     |
@@ -64,3 +65,4 @@ English | [简体中文](./README.md)
 | Invocation Method | Invocation Sample                                             | Description                                                                                         |
 |---------|----------------------------------------------------|----------------------------------------------------------------------------------------------|
 | aclnn invocation | [test_aclnn_isneginf](./examples/test_aclnn_isneginf.cpp) | Invokes the IsNegInf operator through the [aclnnIsNegInf](./docs/aclnnIsNegInf_en.md) API  |
+| Graph-mode invocation | [test_geir_is_neg_inf](./examples/test_geir_is_neg_inf.cpp) | Invokes the IsNegInf operator by building a graph through the [operator IR](./op_graph/is_neg_inf_proto.h). |

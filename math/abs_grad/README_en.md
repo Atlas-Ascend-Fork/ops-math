@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                              | Supported |
 |:------------------------------------------------| :------: |
+| <term>Ascend 960DT products</term>                |    √     |
 | <term>Ascend 950PR&950DT products</term>          |    √     |
 | <term>Atlas A3 products</term>    |    √     |
 | <term>Atlas A2 products</term>    |    √     |
@@ -77,4 +78,4 @@ $$z_i=dy_i \times sign(y_i)$$
 
 | Invocation Method | Invocation Sample | Description |
 |--------------|--------|------|
-| Graph-mode invocation | - | Invokes the AbsGrad operator by building a graph through the [operator IR](./op_graph/abs_grad_proto.h). |
+| Graph-mode invocation | [test_geir_abs_grad](./examples/test_geir_abs_grad.cpp) | Invokes the AbsGrad operator by building a graph through the [operator IR](./op_graph/abs_grad_proto.h). |

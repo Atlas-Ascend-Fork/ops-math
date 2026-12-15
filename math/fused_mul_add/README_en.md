@@ -77,7 +77,7 @@ English | [简体中文](./README.md)
 - x1, x2, x3, and y must be of the same data type, and mixed data types are not supported.
 - The numbers of dimensions (ranks) of x1, x2, and x3 must not exceed 8. Otherwise, the check fails in the tiling phase.
 - Any NumPy broadcasting form is supported (including scalars, single-dimension broadcast, and cross-rank broadcast), and dynamic shapes and dynamic ranks are supported.
-- <term>Ascend 950PR&950DT products</term>: Supports empty tensors (0 elements) as inputs; the output is an empty tensor with the broadcast shape (0 elements).
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: Supports empty tensors (0 elements) as inputs; the output is an empty tensor with the broadcast shape (0 elements).
 
 ## Invocation Description
 

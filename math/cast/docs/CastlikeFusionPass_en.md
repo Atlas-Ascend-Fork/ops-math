@@ -22,6 +22,9 @@ This fusion replaces the CastLike operator in the figure with a Cast operator. T
 
 ## Applicable Products
 
+<!-- npu="960" id2 -->
+Ascend 960DT products
+<!-- end id2 -->
 <!-- npu="950" id1 -->
 Ascend 950PR&950DT products
 <!-- end id1 -->

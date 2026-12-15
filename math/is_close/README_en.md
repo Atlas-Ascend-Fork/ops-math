@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                                   |    √     |
 | <term>Ascend 950PR&950DT products</term>                             |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term> |    √     |
@@ -97,3 +98,4 @@ None
 | Invocation Method | Invocation Sample                                                                   | Description                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn invocation | [test_aclnn_isclose](./examples/test_aclnn_isclose.cpp) | Invokes the IsClose operator through the [aclnnIsClose](./docs/aclnnIsClose_en.md) API. |
+| Graph-mode invocation | [test_geir_is_close](./examples/test_geir_is_close.cpp) | Invokes the IsClose operator by building a graph through the [operator IR](./op_graph/is_close_proto.h). |

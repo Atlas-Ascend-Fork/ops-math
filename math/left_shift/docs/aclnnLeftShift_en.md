@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id10 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id10 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -229,8 +232,8 @@ aclnnStatus aclnnLeftShift(
 
 - Broadcast description:
 
-  <!-- npu="950" id7 -->
-  - <term>Ascend 950PR&950DT products</term>: The LeftShift kernel natively supports broadcast. The API does not insert an additional BroadcastTo operator internally.
+  <!-- npu="950,960" id7 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: The LeftShift kernel natively supports broadcast. The API does not insert an additional BroadcastTo operator internally.
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
   - <term>Atlas A3 products</term> and <term>Atlas A2 products</term>: The API explicitly calls BroadcastTo internally to broadcast the input to the shape of out before computation.

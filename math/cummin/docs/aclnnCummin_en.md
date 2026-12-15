@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id10 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id10 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -153,8 +156,8 @@ aclnnStatus aclnnCummin(
   <!-- npu="910,310p,310b" id7 -->
   - <term>Atlas inference products</term>, <term>Atlas 200I/500 A2 inference products</term>, and <term>Atlas training products</term>: BFLOAT16 is not supported.
   <!-- end id7 -->
-  <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>: When self is INT8, UINT8, or BOOL, valuesOut may use a different, convertible data type. For all other self data types, valuesOut must have the same data type as self.
+  <!-- npu="950,960" id8 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: When self is INT8, UINT8, or BOOL, valuesOut may use a different, convertible data type. For all other self data types, valuesOut must have the same data type as self.
   <!-- end id8 -->
   <!-- npu="A3,910b,310b,310p,910" id9 -->
   - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas 200I/500 A2 inference products</term>, <term>Atlas inference products</term>, and <term>Atlas training products</term>: The data type of self must be convertible to the data type of valuesOut.

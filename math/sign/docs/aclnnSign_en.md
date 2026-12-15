@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id11 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id11 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -89,8 +92,8 @@ Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md)
     <!-- npu="A3,910b" id7 -->
     - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: The supported data types include DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
     <!-- end id7 -->
-    <!-- npu="950" id10 -->
-    - <term>Ascend 950PR&950DT products</term>: Supported data types include DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
+    <!-- npu="950,960" id10 -->
+    - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: Supported data types include DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
     <!-- end id10 -->
 
   - result(aclTensor, calculation output): tensor on the device, supporting 1 to 8 dimensions. Non-contiguous tensors are supported. The supported [data format](../../../docs/en/context/data_format.md) is ND. The type and shape must be the same as those of self, and the dtype must be the same as that of self.
@@ -98,8 +101,8 @@ Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md)
     <!-- npu="A3,910b" id8 -->
     - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: The supported data types include DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
     <!-- end id8 -->
-    <!-- npu="950" id9 -->
-    - <term>Ascend 950PR&950DT products</term>: Supported data types include DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
+    <!-- npu="950,960" id9 -->
+    - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: Supported data types include DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
     <!-- end id9 -->
 
   - workspaceSize (uint64_t*, output parameter): Returns the workspace size to be allocated on the Device side.

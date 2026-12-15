@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                                   |    √     |
 | <term>Ascend 950PR&950DT products</term>                             |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term> |    √     |
@@ -64,3 +65,4 @@ English | [简体中文](./README.md)
 | Invocation Method | Invocation Sample                                             | Description                                                                                         |
 |---------|----------------------------------------------------|----------------------------------------------------------------------------------------------|
 | aclnn invocation | [test_aclnn_isposinf](./examples/test_aclnn_isposinf.cpp) | Invokes the IsPosInf operator through the [aclnnIsPosInf](./docs/aclnnIsPosInf_en.md) API  |
+| Graph-mode invocation | [test_geir_is_pos_inf](./examples/test_geir_is_pos_inf.cpp) | Invokes the IsPosInf operator by building a graph through the [operator IR](./op_graph/is_pos_inf_proto.h). |

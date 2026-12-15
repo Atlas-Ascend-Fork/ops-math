@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id11 -->
+- <term>Ascend 960DT products</term>: supported
+<!-- end id11 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: supported
 <!-- end id1 -->
@@ -142,8 +145,8 @@ aclnnStatus aclnnInplaceAtan(
   <!-- npu="910,310p" id7 -->
   - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
   <!-- end id7 -->
-  <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>: Does not support the DOUBLE data type.
+  <!-- npu="950,960" id8 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: Does not support the DOUBLE data type.
   <!-- end id8 -->
 
 - **Return value**:
@@ -288,8 +291,8 @@ aclnnStatus aclnnInplaceAtan(
   <!-- npu="910,310p" id9 -->
   - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
   <!-- end id9 -->
-  <!-- npu="950" id10 -->
-  - <term>Ascend 950PR&950DT products</term>: Does not support the DOUBLE data type.
+  <!-- npu="950,960" id10 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: Does not support the DOUBLE data type.
   <!-- end id10 -->
 
 - **Return value**:

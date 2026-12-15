@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id10 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id10 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -224,8 +227,8 @@ aclnnStatus aclnnLeftShifts(
 
 - 广播（broadcast）说明：
 
-  <!-- npu="950" id7 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：LeftShift kernel原生支持广播，接口内部不额外插入BroadcastTo算子。
+  <!-- npu="950,960" id7 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：LeftShift kernel原生支持广播，接口内部不额外插入BroadcastTo算子。
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：接口内部会显式调用BroadcastTo，将输入广播至out的shape后再计算。

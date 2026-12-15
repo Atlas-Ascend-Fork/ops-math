@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                | Supported |
 |-----------------------------------| :----: |
+| <term>Ascend 960DT products</term>                                   |     √     |
 | <term>Ascend 950PR&950DT products</term>                             |     √     |
 | <term>Atlas A3 products</term>     |    √       |
 | <term>Atlas A2 products</term> |    √     |
@@ -67,3 +68,4 @@ None
 | Invocation Method   | Invocation Sample                                                                                     | Description                                                                         |
 | ---------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
 | aclnn invocation  | [test_aclnn_trunc](./examples/test_aclnn_trunc.cpp)                                         | Invokes the Trunc operator through the [aclnnTrunc](./docs/aclnnTrunc&aclnnInplaceTrunc_en.md) or [aclnnInplaceTrunc](./docs/aclnnTrunc&aclnnInplaceTrunc_en.md) API. |
+| Graph-mode invocation | [test_geir_trunc](./examples/test_geir_trunc.cpp) | Invokes the Trunc operator by building a graph through the [operator IR](./op_graph/trunc_proto.h). |

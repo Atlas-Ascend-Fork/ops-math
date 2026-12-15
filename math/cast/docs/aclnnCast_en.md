@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id12 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id12 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -244,8 +247,8 @@ aclnnStatus aclnnCast(
   - For the use case of converting data type from float32 to int64 and from float32 to uint8, precision is guaranteed only if the input data is within the range (-2147483648, 2147483583).
   - For the use case of converting data type from int64 to float32, precision is guaranteed only if the input data is within the range (-2147483648, 2147483647).
 <!-- end id10 -->
-<!-- npu="950" id11 -->
-- <term>Ascend 950PR&950DT products</term>:
+<!-- npu="950,960" id11 -->
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
   - For scenarios where the output type is INT4: the last axis of the input shape being odd is not supported, and non-contiguous input is not supported.
   - For input and output types involving COMPLEX32, COMPLEX64, FLOAT4_E2M1, FLOAT4_E1M2, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, or INT4, only the conversion paths in the following table are supported:
 

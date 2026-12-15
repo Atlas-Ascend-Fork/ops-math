@@ -81,7 +81,7 @@ x1 shape (3, 1), x2 shape (1, 4) -> y shape (3, 4)
 - 输入、输出的数据类型以参数说明为准，不支持DOUBLE、COMPLEX128。
 - 静态shape和动态shape均支持输入ND→输出ND；动态shape支持固定rank。
 - rank取值范围为[0,8]，rank为0时表示标量。
-- <term>Ascend 950PR&950DT系列产品</term>：
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
   - 支持参数说明中列出的全部数据类型。
   - 支持动态rank。
   - 支持空Tensor，输出y的shape仍必须是两路输入的广播结果。

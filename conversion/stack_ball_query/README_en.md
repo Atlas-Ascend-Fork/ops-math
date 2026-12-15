@@ -58,4 +58,4 @@ Output the saved indexes.
 
 | Invocation Method  | Sample Code                                                              | Description                                                                        |
 | --------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| aclnn API | [test_geir_stack_ball_query](./examples/test_geir_stack_ball_query.cpp) | Invokes the StackBallQuery operator by building a graph through the [operator IR](./op_graph/stack_ball_query_proto.h). |
+| Graph-mode invocation | [test_geir_stack_ball_query](./examples/test_geir_stack_ball_query.cpp) | Invokes the StackBallQuery operator by building a graph through the [operator IR](./op_graph/stack_ball_query_proto.h). |

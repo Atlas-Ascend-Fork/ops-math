@@ -83,7 +83,7 @@ During broadcasting, dimensions are aligned from the last dimension forward. For
 - The data types of inputs and outputs are subject to the Parameter Description. DOUBLE and COMPLEX128 are not supported.
 - Both static shape and dynamic shape support input ND → output ND. Dynamic shape supports a fixed rank.
 - The value range of rank is [0,8]. A rank of 0 indicates a scalar.
-- <term>Ascend 950PR&950DT products</term>:
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
   - Supports all data types listed in the Parameter Description.
   - Supports dynamic rank.
   - Supports empty tensors. The shape of output y must still be the broadcast result of the two inputs.

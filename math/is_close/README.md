@@ -4,6 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term>                                   |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>                             |    √     |
 | <term>Atlas A3系列产品</term>     |    √     |
 | <term>Atlas A2系列产品</term> |    √     |
@@ -95,3 +96,4 @@
 | 调用方式 | 调用样例                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_isclose](./examples/test_aclnn_isclose.cpp) | 通过[aclnnIsClose](./docs/aclnnIsClose.md)接口方式调用IsClose算子。 |
+| 图模式调用 | [test_geir_is_close](./examples/test_geir_is_close.cpp) | 通过[算子IR](./op_graph/is_close_proto.h)构图方式调用IsClose算子。 |

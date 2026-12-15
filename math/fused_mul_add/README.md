@@ -75,7 +75,7 @@
 - x1、x2、x3、y必须为同一种数据类型，不支持混合数据类型。
 - x1、x2、x3的维度数（rank）均不能超过8，超过时在tiling阶段校验失败。
 - 支持任意NumPy广播形态（含标量、单维broadcast、跨rank broadcast），支持动态shape与动态rank。
-- <term>Ascend 950PR&950DT系列产品</term>：支持空Tensor（0元素）输入，输出为广播后的空Tensor（元素数为0）。
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：支持空Tensor（0元素）输入，输出为广播后的空Tensor（元素数为0）。
 
 ## 调用说明
 

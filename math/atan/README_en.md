@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                                   |    √     |
 | <term>Ascend 950PR&950DT products</term>                             |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term> |    √     |
@@ -57,7 +58,7 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
-- <term>Ascend 950PR&950DT products</term>: Supports FLOAT, FLOAT16, and BFLOAT16.
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: Supports FLOAT, FLOAT16, and BFLOAT16.
 - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 is not supported.
 
 ## Constraint Description

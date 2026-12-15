@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                              | Supported |
 |:------------------------------------------------| :------: |
+| <term>Ascend 960DT products</term>                |    √     |
 | <term>Ascend 950PR&950DT products</term>          |    √     |
 | <term>Atlas A3 products</term>    |    √     |
 | <term>Atlas A2 products</term>    |    √     |
@@ -66,3 +67,4 @@ None
 | Invocation Method | Invocation Sample                                                                   | Description                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn invocation | [test_aclnn_expm1](./examples/test_aclnn_expm1.cpp) | Invokes the Expm1 operator through the [aclnnExpm1](./docs/aclnnExpm1&aclnnInplaceExpm1_en.md) API. |
+| Graph-mode invocation | [test_geir_expm1](./examples/test_geir_expm1.cpp) | Invokes the Expm1 operator by building a graph through the [operator IR](./op_graph/expm1_proto.h). |

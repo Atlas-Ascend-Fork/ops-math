@@ -32,4 +32,4 @@ For API parameters, data types, and product support, see [aclnnLogicalNot&aclnnI
 | Invocation Method | Invocation Sample | Description |
 | :--- | :--- | :--- |
 | aclnn invocation | [test_aclnn_logical_not](./examples/test_aclnn_logical_not.cpp) | Invokes the LogicalNot operator through the aclnnLogicalNot or aclnnInplaceLogicalNot API. |
-| Graph-mode invocation | - | Invokes the LogicalNot operator by building a graph through the [operator IR](./op_graph/logical_not_proto.h). |
+| Graph-mode invocation | [test_geir_logical_not](./examples/test_geir_logical_not.cpp) | Invokes the LogicalNot operator by building a graph through the [operator IR](./op_graph/logical_not_proto.h). |
