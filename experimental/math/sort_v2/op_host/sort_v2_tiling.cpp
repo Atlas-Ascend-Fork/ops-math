@@ -26,7 +26,7 @@
 #include "register/op_impl_registry.h"
 #include <graph/utils/type_utils.h>
 #include "tiling/platform/platform_ascendc.h"
-#include "../op_kernel/sort_v2_tiling_data.h"
+#include "sort_v2_partition.h"
 #include "../op_kernel/sort_v2_tiling_key.h"
 
 namespace optiling {
@@ -120,20 +120,11 @@ static ge::graphStatus CalculateCoreNum(gert::TilingContext* context, SortV2Tili
         OP_LOGE(context, "coreNum must be positive");
         return ge::GRAPH_FAILED;
     }
-    const uint32_t workCoreNum = std::min(static_cast<uint32_t>(coreNum), std::max(1U, (axis == 0) ? dimW : dimH));
-    const uint32_t smallCoreNum = workCoreNum - (sliceLen % workCoreNum == 0 ? 0 : sliceLen % workCoreNum);
-    const uint32_t bigCoreNum = workCoreNum - smallCoreNum;
-    const uint32_t smallCoreDataNum = sliceLen / workCoreNum;
-    const uint32_t bigCoreDataNum = smallCoreDataNum + (sliceLen % workCoreNum == 0 ? 0 : 1);
     const uint32_t realSortLen = ((sliceLen + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE;
     const uint32_t align8 = ((sliceLen + ALIGN - 1) / ALIGN) * ALIGN;
     const uint32_t padLen = align8 - sliceLen;
     const uint32_t dupCount = BLOCK_SIZE - align8 % BLOCK_SIZE;
 
-    tiling->smallCoreDataNum = smallCoreDataNum;
-    tiling->bigCoreDataNum = bigCoreDataNum;
-    tiling->smallCoreNum = smallCoreNum;
-    tiling->bigCoreNum = bigCoreNum;
     tiling->axis = axis;
     tiling->descending = descending;
     tiling->dimH = dimH;
@@ -143,8 +134,8 @@ static ge::graphStatus CalculateCoreNum(gert::TilingContext* context, SortV2Tili
     tiling->align8 = align8;
     tiling->padLen = padLen;
     tiling->dupCount = dupCount;
-    tiling->startBlockIdx = workCoreNum;
-    context->SetBlockDim(workCoreNum);
+    PartitionSortV2Slices(*tiling, static_cast<uint32_t>(coreNum));
+    context->SetBlockDim(tiling->startBlockIdx);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -154,22 +145,24 @@ static ge::graphStatus SortV2TilingFunc(gert::TilingContext* context)
     // 1. platform
     uint64_t ubSize = 0;
     int64_t coreNum = 0;
-    OP_CHECK_IF(
-        GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
 
     // 2. shapes & dtype
     int64_t totalIdx = 0;
     ge::DataType dataType;
-    OP_CHECK_IF(
-        GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
+
+    auto* rawTilingData = context->GetRawTilingData();
+    OP_CHECK_NULL_WITH_CONTEXT(context, rawTilingData);
 
     // handle empty input
     if (totalIdx <= 0) {
         SortV2TilingData* tiling = context->GetTilingData<SortV2TilingData>();
         OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
         memset_s(tiling, sizeof(SortV2TilingData), 0, sizeof(SortV2TilingData));
+        rawTilingData->SetDataSize(sizeof(SortV2TilingData));
         context->SetBlockDim(1);
         context->SetTilingKey(GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0));
         return ge::GRAPH_SUCCESS;
@@ -177,28 +170,25 @@ static ge::graphStatus SortV2TilingFunc(gert::TilingContext* context)
 
     // --- safer numeric types ---
     uint32_t typeLength = 0;
-    ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
+    ge::TypeUtils::GetDataTypeLength(dataType, typeLength);
     if (typeLength == 0) {
         OP_LOGE(context, "typeLength is 0");
         return ge::GRAPH_FAILED;
     }
 
     // 3. workspace
-    OP_CHECK_IF(
-        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
+                return ge::GRAPH_FAILED);
 
     SortV2TilingData* tiling = context->GetTilingData<SortV2TilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(
-        memset_s(tiling, sizeof(SortV2TilingData), 0, sizeof(SortV2TilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(memset_s(tiling, sizeof(SortV2TilingData), 0, sizeof(SortV2TilingData)) != EOK,
+                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
     // 4. CoreNum & Tiling Calculation
-    OP_CHECK_IF(
-        CalculateCoreNum(context, tiling, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "CalculateCoreNum error"),
-        return ge::GRAPH_FAILED);
-    context->GetRawTilingData()->SetDataSize(sizeof(SortV2TilingData));
+    OP_CHECK_IF(CalculateCoreNum(context, tiling, coreNum) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "CalculateCoreNum error"), return ge::GRAPH_FAILED);
+    rawTilingData->SetDataSize(sizeof(SortV2TilingData));
 
     return ge::GRAPH_SUCCESS;
 }
