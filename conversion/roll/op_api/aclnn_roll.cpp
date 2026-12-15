@@ -171,6 +171,22 @@ static inline int64_t WrapDim(int64_t dim, uint32_t dimPostExpr)
     return dim;
 }
 
+static inline int64_t AddMod(int64_t lhs, int64_t rhs, int64_t mod)
+{
+    int64_t lhsMod = lhs % mod;
+    int64_t rhsMod = rhs % mod;
+    if (lhsMod < 0) {
+        lhsMod += mod;
+    }
+    if (rhsMod < 0) {
+        rhsMod += mod;
+    }
+    if (lhsMod >= mod - rhsMod) {
+        return lhsMod - (mod - rhsMod);
+    }
+    return lhsMod + rhsMod;
+}
+
 // 新建 aclIntArray: 只有1个元素
 static inline aclIntArray* GetIntArray(int64_t x, aclOpExecutor* executor)
 {
@@ -270,15 +286,17 @@ aclnnStatus aclnnRollGetWorkspaceSize(const aclTensor* x, const aclIntArray* shi
     auto newDims = dims;
     auto newshifts = shifts;
 
-    bool hasDim1 = false;
+    bool needSqueeze = false;
     int64_t shiftNum = 0;
-    for (int64_t i = 0; i < dimSize; i++) {
-        if (WrapDim((*dims)[i], tensorDim) == 1) {
-            hasDim1 = true;
-            shiftNum += (*shifts)[i];
+    if (tensorDim == 2 && x->GetViewShape().GetDim(0) == 1) {
+        const int64_t shiftDim = x->GetViewShape().GetDim(1);
+        for (int64_t i = 0; i < dimSize; i++) {
+            if (WrapDim((*dims)[i], tensorDim) == 1) {
+                needSqueeze = true;
+                shiftNum = AddMod(shiftNum, (*shifts)[i], shiftDim);
+            }
         }
     }
-    bool needSqueeze = (x->GetViewShape().GetDimNum() == 2 && x->GetViewShape().GetDim(0) == 1 && hasDim1);
     const int64_t appendDim[] = {0};
     aclIntArray* dimArray = (uniqueExecutor.get())->AllocIntArray(appendDim, 1);
     if (needSqueeze) {
