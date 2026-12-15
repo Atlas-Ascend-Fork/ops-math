@@ -527,16 +527,37 @@ function(AddOpsTestCase)
     endforeach()
   endif()
 
+  # Resolve the kernel entry from the caller's own operator directory first.
+  # The UT CMakeLists is located in <op_root>/tests/ut/op_kernel, so the
+  # kernel entry of the operator under test is
+  # <op_root>/op_kernel/${MODULE_OP_NAME}.cpp. This keeps kernel, tiling and
+  # test sources from the same directory origin and prevents a same-named
+  # mainline operator from being selected for an experimental UT. Fall back
+  # to the legacy project-root glob for non-standard layouts so existing
+  # behavior is preserved.
+  get_filename_component(OP_UT_CALLER_ROOT
+                         "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
+
   if(MODULE_KERNEL_SRC_FILE)
     set(KernelFile "${MODULE_KERNEL_SRC_FILE}")
   elseif(kernel_src_from_cmake)
     file(
       GLOB KernelFile
-      "${PROJECT_SOURCE_DIR}/*/${MODULE_OP_NAME}/op_kernel/**/${kernel_src_from_cmake}.cpp")
+      "${OP_UT_CALLER_ROOT}/op_kernel/**/${kernel_src_from_cmake}.cpp")
+    if(NOT KernelFile)
+      file(
+        GLOB KernelFile
+        "${PROJECT_SOURCE_DIR}/*/${MODULE_OP_NAME}/op_kernel/**/${kernel_src_from_cmake}.cpp")
+    endif()
   else()
-    file(
-      GLOB KernelFile
-      "${PROJECT_SOURCE_DIR}/*/${MODULE_OP_NAME}/op_kernel/${MODULE_OP_NAME}.cpp")
+    set(op_kernel_entry "${OP_UT_CALLER_ROOT}/op_kernel/${MODULE_OP_NAME}.cpp")
+    if(EXISTS "${op_kernel_entry}")
+      set(KernelFile "${op_kernel_entry}")
+    else()
+      file(
+        GLOB KernelFile
+        "${PROJECT_SOURCE_DIR}/*/${MODULE_OP_NAME}/op_kernel/${MODULE_OP_NAME}.cpp")
+    endif()
   endif()
 
   # standardize tiling files
