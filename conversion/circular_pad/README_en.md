@@ -17,7 +17,7 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: pads the input tensor in a circular padding mode. This operator is a single GEIR operator, and the 2d/3d mode is determined by the length of paddings.
+- Operator function: pads the input tensor in a circular padding mode.
 - CircularPad2d: performs circular padding on the last two dimensions of the input tensor.
 - CircularPad3d: performs circular padding on the last three dimensions of the input tensor.
 
@@ -81,3 +81,5 @@ English | [简体中文](./README.md)
 | --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
 | aclnn API | [test_aclnn_circular_pad](./examples/test_aclnn_circular_pad.cpp) | Invokes the CircularPad operator through the [aclnnCircularPad2d](docs/aclnnCircularPad2d_en.md) and [aclnnCircularPad3d](docs/aclnnCircularPad3d_en.md) APIs. |
 | Graph-mode invocation | [test_geir_circular_pad](./examples/test_geir_circular_pad.cpp) | Invokes the CircularPad operator by building a graph through the [operator IR](./op_graph/circular_pad_proto.h). |
+
+- Note: Atlas A2/A3 products do not support graph-mode (GEIR) invocation.

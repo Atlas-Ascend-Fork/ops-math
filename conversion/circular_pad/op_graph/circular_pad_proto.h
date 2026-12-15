@@ -34,7 +34,7 @@ namespace ge {
  * @par Third-party framework compatibility
  * Compatible with the PyTorch operator CircularPad2d and CircularPad3d.
  *
- * @platform: Ascend910B, Ascend910_93, KirinX90, Kirin9030, Ascend950, Ascend960DT, Ascend960PR, Ascend350
+ * @platform: KirinX90, Kirin9030, Ascend950, Ascend960DT, Ascend960PR, Ascend350
  *
  */
 REG_OP(CircularPad)
