@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <array>
+#include <limits>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -956,4 +957,57 @@ TEST_F(l2_roll_test, test_duplicate_dims)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+TEST_F(l2_roll_test, test_duplicate_axis_shift_sum_overflow)
+{
+    auto input = TensorDesc({2, 8}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto maxShift = std::numeric_limits<int64_t>::max();
+    auto shifts = IntArrayDesc(vector<int64_t>{maxShift - 1, 2});
+    auto dims = IntArrayDesc(vector<int64_t>{1, 1});
+    auto output = TensorDesc({2, 8}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+TEST_F(l2_roll_test, test_duplicate_axis_shift_sum_overflow_with_squeeze)
+{
+    auto input = TensorDesc({1, 8}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto maxShift = std::numeric_limits<int64_t>::max();
+    auto shifts = IntArrayDesc(vector<int64_t>{1, maxShift});
+    auto dims = IntArrayDesc(vector<int64_t>{1, 1});
+    auto output = TensorDesc({1, 8}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+TEST_F(l2_roll_test, test_empty_tensor_duplicate_axis_extreme_shifts)
+{
+    auto input = TensorDesc({1, 0}, ACL_INT32, ACL_FORMAT_ND);
+    auto shifts = IntArrayDesc(vector<int64_t>{1, std::numeric_limits<int64_t>::max()});
+    auto dims = IntArrayDesc(vector<int64_t>{1, 1});
+    auto output = TensorDesc({1, 0}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
+    uint64_t workspaceSize = 1;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+    EXPECT_EQ(workspaceSize, 0);
+}
+
+TEST_F(l2_roll_test, test_duplicate_axis_shift_sum_underflow_with_squeeze)
+{
+    auto input = TensorDesc({1, 9}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto shifts = IntArrayDesc(vector<int64_t>{std::numeric_limits<int64_t>::min(), -1});
+    auto dims = IntArrayDesc(vector<int64_t>{1, 1});
+    auto output = TensorDesc({1, 9}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
 }
