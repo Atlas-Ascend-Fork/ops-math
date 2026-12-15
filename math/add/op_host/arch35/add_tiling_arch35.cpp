@@ -87,9 +87,16 @@ ge::graphStatus AddTiling::DoOpTiling()
         ret = brcBaseTiling.DoTiling();
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input0Dtype == ge::DT_FLOAT16 || input0Dtype == ge::DT_BF16) {
-        BroadcastBaseTiling<AddOp::AddWithCastCompute<half>::OpDag> brcBaseTiling(context_);
-        ret = brcBaseTiling.DoTiling();
-        tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
+        auto ascendcPlatform = platform_ascendc::PlatformAscendC(context_->GetPlatformInfo());
+        if (input0Dtype == ge::DT_FLOAT16 && ascendcPlatform.GetCurNpuArch() == Ops::Base::DAV_5162) {
+            BroadcastBaseTiling<AddOp::AddWithoutCastCompute<half>::OpDag> brcBaseTiling(context_);
+            ret = brcBaseTiling.DoTiling();
+            tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
+        } else {
+            BroadcastBaseTiling<AddOp::AddWithCastCompute<half>::OpDag> brcBaseTiling(context_);
+            ret = brcBaseTiling.DoTiling();
+            tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
+        }
     } else if (input0Dtype == ge::DT_FLOAT) {
         BroadcastBaseTiling<AddOp::AddWithCastCompute<float>::OpDag> brcBaseTiling(context_);
         ret = brcBaseTiling.DoTiling();

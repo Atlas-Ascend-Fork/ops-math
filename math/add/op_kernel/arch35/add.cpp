@@ -28,9 +28,14 @@ __global__ __aicore__ void add(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR worksp
                                 (std::is_same<DTYPE_X1, float>::value && std::is_same<DTYPE_X2, half>::value) ||
                                 (std::is_same<DTYPE_X1, bfloat16_t>::value && std::is_same<DTYPE_X2, float>::value) ||
                                 (std::is_same<DTYPE_X1, float>::value && std::is_same<DTYPE_X2, bfloat16_t>::value);
+#if (__NPU_ARCH__ == 5162)
+    constexpr bool isNeedCast = (std::is_same<DTYPE_X1, bfloat16_t>::value || std::is_same<DTYPE_X1, float>::value) &&
+                                (!isMixDtype);
+#else
     constexpr bool isNeedCast = (std::is_same<DTYPE_X1, half>::value || std::is_same<DTYPE_X1, bfloat16_t>::value ||
                                  std::is_same<DTYPE_X1, float>::value) &&
                                 (!isMixDtype);
+#endif
 
     if constexpr (std::is_same<DTYPE_X1, bool>::value) {
         using OpDag = AddOp::AddBoolCompute<int8_t>::OpDag;
