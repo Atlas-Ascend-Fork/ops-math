@@ -19,13 +19,23 @@ using namespace ge;
 namespace ops {
 static ge::graphStatus SortInferShapeFunc(gert::InferShapeContext* context)
 {
+    const char* nodeName = Ops::Base::GetOpInfo(context->GetNodeName());
     const gert::Shape* x1_shape = context->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, x1_shape);
+    OP_CHECK_IF(x1_shape == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(nodeName, "x",
+                                                         "Shape inference needs the input shape to infer both outputs"),
+                return ge::GRAPH_FAILED);
 
     gert::Shape* output_shape_1 = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, output_shape_1);
+    OP_CHECK_IF(output_shape_1 == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(
+                    nodeName, "y1", "The shape context must provide a writable shape for the sorted values"),
+                return ge::GRAPH_FAILED);
     gert::Shape* output_shape_2 = context->GetOutputShape(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, output_shape_2);
+    OP_CHECK_IF(output_shape_2 == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(
+                    nodeName, "y2", "The shape context must provide a writable shape for the sorted indices"),
+                return ge::GRAPH_FAILED);
 
     *output_shape_1 = *x1_shape;
     *output_shape_2 = *x1_shape;

@@ -20,8 +20,12 @@ namespace ops {
 graphStatus InferDataType4Sort(gert::InferDataTypeContext* context)
 {
     context->SetOutputDataType(0, context->GetInputDataType(0));
+    const char* nodeName = Ops::Base::GetOpInfo(context->GetNodeName());
     auto attrs = context->GetAttrs();
-    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
+    OP_CHECK_IF(attrs == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(
+                    nodeName, "attributes", "Dtype inference needs the attribute list to resolve y2_dtype"),
+                return ge::GRAPH_FAILED);
     int64_t y2Dtype = static_cast<int64_t>(ge::DataType::DT_INT32);
     ge::DataType indicesDtype = ge::DT_INT32;
     OP_LOGI(context->GetNodeName(), "The default dtype of output indices is int32.");
@@ -33,9 +37,9 @@ graphStatus InferDataType4Sort(gert::InferDataTypeContext* context)
             indicesDtype = ge::DT_INT64;
         } else {
             if (y2Dtype != static_cast<int64_t>(ge::DataType::DT_INT32)) {
-                OP_LOGE_FOR_INVALID_DTYPE(context->GetNodeName(), "indices_dtype",
-                                          Ops::Base::ToString(static_cast<ge::DataType>(y2Dtype)).c_str(),
-                                          "INT32 or INT64");
+                OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(nodeName, "y2_dtype",
+                                                      Ops::Base::ToString(static_cast<ge::DataType>(y2Dtype)).c_str(),
+                                                      "The sorted indices dtype must be INT32 or INT64");
                 return GRAPH_FAILED;
             }
         }

@@ -44,6 +44,16 @@ constexpr uint32_t SMALL_AXIS_MAX_DATACOPY_BLOCK_COUNT = 4095; // DataCopy hardw
 constexpr uint32_t SORT_STRUCT_BYTES = 8;                      // fp32 sort struct size (index + value)
 
 constexpr bool IsRadixUint32CounterRange(int64_t axisLen) { return axisLen <= RADIX_UINT32_VALUE_MAX; }
+constexpr bool TryExpandRadixOneCoreIndexUbForInt64(uint32_t& indexUbSize)
+{
+    const uint64_t expandedSize = static_cast<uint64_t>(indexUbSize) * (sizeof(int64_t) / sizeof(int32_t));
+    if (expandedSize > std::numeric_limits<uint32_t>::max()) {
+        return false;
+    }
+    indexUbSize = static_cast<uint32_t>(expandedSize);
+    return true;
+}
+
 constexpr bool NeedsSignedZeroSourceOrder(ge::DataType dataType)
 {
     return dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16 || dataType == ge::DT_FLOAT;
@@ -56,6 +66,7 @@ bool CeilAlignUint32(uint64_t rawSize, uint32_t alignSize, uint32_t& alignedSize
 bool CeilDivUint32(uint64_t value, uint64_t divisor, uint32_t& result);
 
 uint64_t ComputeUbAfterSimtReserve(uint32_t ubSize);
+size_t* GetSortWorkspaceSizes(gert::TilingContext& context);
 
 // =============================================================================
 // General utility functions

@@ -38,8 +38,11 @@ namespace optiling {
 // =============================================================================
 ge::graphStatus CheckInputAndOutput(gert::TilingContext* context, SortKthTileInfo& sortTileInfo)
 {
+    const char* nodeName = Ops::Base::GetOpInfo(context->GetNodeName());
     auto platformInfo = context->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    OP_CHECK_IF(platformInfo == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(nodeName, "platformInfo", "Platform information is missing"),
+                return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
@@ -51,32 +54,35 @@ ge::graphStatus CheckInputAndOutput(gert::TilingContext* context, SortKthTileInf
     OP_LOGI(context->GetNodeName(), "ubSize is %ld, blockUbSize %u", ubSize, sortTileInfo.blockUbSize);
     sortTileInfo.ubSize = static_cast<uint32_t>(ubSize);
     auto inputShapePtr = context->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputShapePtr);
+    OP_CHECK_IF(inputShapePtr == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(nodeName, "x", "The input storage shape is missing"),
+                return ge::GRAPH_FAILED);
     const gert::Shape& inputShape = Ops::Base::EnsureNotScalar(inputShapePtr->GetStorageShape());
     auto yStorage = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yStorage);
+    OP_CHECK_IF(yStorage == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(nodeName, "y1", "The sorted values storage shape is missing"),
+                return ge::GRAPH_FAILED);
     const gert::Shape& outShape = Ops::Base::EnsureNotScalar(yStorage->GetStorageShape());
     auto yStorage1 = context->GetOutputShape(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yStorage1);
+    OP_CHECK_IF(yStorage1 == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(nodeName, "y2", "The sorted indices storage shape is missing"),
+                return ge::GRAPH_FAILED);
     const gert::Shape& outShape1 = Ops::Base::EnsureNotScalar(yStorage1->GetStorageShape());
-    OP_CHECK_IF(
-        inputShape.GetShapeSize() == 0 || outShape.GetShapeSize() == 0,
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-            context->GetNodeName(), "x, y1",
-            (std::to_string(inputShape.GetShapeSize()) + ", " + std::to_string(outShape.GetShapeSize())).c_str(),
-            "The values of shape sizes of x and y1 must be positive."),
-        return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        outShape != outShape1 || outShape != inputShape,
-        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context->GetNodeName(), "x, y1, y2",
-                                               (Ops::Base::ToString(inputShape) + ", " + Ops::Base::ToString(outShape) +
-                                                ", " + Ops::Base::ToString(outShape1))
-                                                   .c_str(),
-                                               "The shapes of x, y1, and y2 must be the same."),
-        return ge::GRAPH_FAILED);
-    int32_t xDimNum = inputShape.GetDimNum();
-    sortTileInfo.rank = xDimNum;
-    sortTileInfo.sortAxis = xDimNum - 1;
+    if (inputShape.GetShapeSize() == 0 || outShape.GetShapeSize() == 0) {
+        const auto sizes = std::to_string(inputShape.GetShapeSize()) + ", " + std::to_string(outShape.GetShapeSize());
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(nodeName, "x, y1", sizes.c_str(),
+                                              "The values of shape sizes of x and y1 must be positive.");
+        return ge::GRAPH_FAILED;
+    }
+    if (outShape != outShape1 || outShape != inputShape) {
+        const auto shapes = Ops::Base::ToString(inputShape) + ", " + Ops::Base::ToString(outShape) + ", " +
+                            Ops::Base::ToString(outShape1);
+        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(nodeName, "x, y1, y2", shapes.c_str(),
+                                               "The shapes of x, y1, and y2 must be the same.");
+        return ge::GRAPH_FAILED;
+    }
+    sortTileInfo.rank = inputShape.GetDimNum();
+    sortTileInfo.sortAxis = static_cast<int32_t>(sortTileInfo.rank) - 1;
     ComputeAxisDimProducts(inputShape, sortTileInfo.sortAxis, sortTileInfo);
     return ge::GRAPH_SUCCESS;
 }
@@ -84,11 +90,18 @@ ge::graphStatus CheckInputAndOutput(gert::TilingContext* context, SortKthTileInf
 ge::graphStatus CheckSortOutputDtypes(gert::TilingContext* context, SortKthTileInfo& sortTileInfo,
                                       ge::DataType dataType)
 {
+    const char* nodeName = Ops::Base::GetOpInfo(context->GetNodeName());
     auto outDescPtr = context->GetOutputDesc(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outDescPtr);
+    OP_CHECK_IF(
+        outDescPtr == nullptr,
+        OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(nodeName, "y2", "The sorted indices tensor descriptor is missing"),
+        return ge::GRAPH_FAILED);
     auto y2DType = outDescPtr->GetDataType();
     auto outDescPtr0 = context->GetOutputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outDescPtr0);
+    OP_CHECK_IF(
+        outDescPtr0 == nullptr,
+        OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(nodeName, "y1", "The sorted values tensor descriptor is missing"),
+        return ge::GRAPH_FAILED);
     auto y1DType = outDescPtr0->GetDataType();
     OP_CHECK_IF(
         (y2DType != ge::DT_INT64) && (y2DType != ge::DT_INT32),
@@ -107,7 +120,11 @@ ge::graphStatus CheckSortOutputDtypes(gert::TilingContext* context, SortKthTileI
 ge::graphStatus ComputeNonLastAxisLayout(gert::TilingContext* context, SortKthTileInfo& sortTileInfo, int32_t sortAxis)
 {
     auto inputShapePtr = context->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputShapePtr);
+    OP_CHECK_IF(inputShapePtr == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(
+                    Ops::Base::GetOpInfo(context->GetNodeName()), "x",
+                    "The input storage shape is required to compute the non-last-axis layout"),
+                return ge::GRAPH_FAILED);
     const gert::Shape& inputShape = Ops::Base::EnsureNotScalar(inputShapePtr->GetStorageShape());
     ComputeAxisDimProducts(inputShape, sortAxis, sortTileInfo);
     return ge::GRAPH_SUCCESS;
@@ -115,12 +132,14 @@ ge::graphStatus ComputeNonLastAxisLayout(gert::TilingContext* context, SortKthTi
 
 ge::graphStatus SortCheckParams(gert::TilingContext* context, SortKthTileInfo& sortTileInfo)
 {
-    OP_CHECK_IF(CheckInputAndOutput(context, sortTileInfo) != ge::GRAPH_SUCCESS,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "CheckInputAndOutput", "GRAPH_FAILED",
-                                                      "The value of CheckInputAndOutput must be GRAPH_SUCCESS."),
-                return ge::GRAPH_FAILED);
+    if (CheckInputAndOutput(context, sortTileInfo) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    const char* nodeName = Ops::Base::GetOpInfo(context->GetNodeName());
     auto inputDescPtr = context->GetInputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputDescPtr);
+    OP_CHECK_IF(inputDescPtr == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(nodeName, "x", "The input tensor descriptor is missing"),
+                return ge::GRAPH_FAILED);
     ge::DataType dataType = inputDescPtr->GetDataType();
     sortTileInfo.dataType = dataType;
     OP_CHECK_IF(
@@ -128,31 +147,34 @@ ge::graphStatus SortCheckParams(gert::TilingContext* context, SortKthTileInfo& s
         OP_LOGE_FOR_INVALID_DTYPE(context->GetNodeName(), "x", Ops::Base::ToString(dataType).c_str(),
                                   "INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64, FLOAT, FLOAT16, BF16"),
         return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CheckSortOutputDtypes(context, sortTileInfo, dataType) != ge::GRAPH_SUCCESS,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "CheckSortOutputDtypes", "GRAPH_FAILED",
-                                                      "The value of CheckSortOutputDtypes must be GRAPH_SUCCESS."),
-                return ge::GRAPH_FAILED);
+    if (CheckSortOutputDtypes(context, sortTileInfo, dataType) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
     auto const attrs = context->GetAttrs();
-    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
+    OP_CHECK_IF(attrs == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(nodeName, "attributes", "Attribute list is missing"),
+                return ge::GRAPH_FAILED);
     const bool* isDescending = attrs->GetAttrPointer<bool>(1);
     const int64_t* sortAxisPtr = attrs->GetAttrPointer<int64_t>(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, isDescending);
-    OP_CHECK_NULL_WITH_CONTEXT(context, sortAxisPtr);
+    OP_CHECK_IF(isDescending == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(nodeName, "descending", "Bool attribute is missing"),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(sortAxisPtr == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(nodeName, "axis", "Int64 attribute is missing"),
+                return ge::GRAPH_FAILED);
     int32_t sortAxis = static_cast<int32_t>(*sortAxisPtr);
     sortAxis = sortAxis < 0 ? (sortAxis + static_cast<int32_t>(sortTileInfo.rank)) : sortAxis;
-    OP_CHECK_IF(sortAxis < 0 || sortAxis >= static_cast<int32_t>(sortTileInfo.rank),
-                OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "axis", std::to_string(sortAxis).c_str(),
-                                          "range [-dimNum, dimNum - 1)"),
-                return ge::GRAPH_FAILED);
+    if (sortAxis < 0 || sortAxis >= static_cast<int32_t>(sortTileInfo.rank)) {
+        const auto rank = std::to_string(sortTileInfo.rank);
+        const auto validRange = "The axis must be in [-" + rank + ", " + rank + ") for the input rank";
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(nodeName, "axis", std::to_string(*sortAxisPtr).c_str(),
+                                              validRange.c_str());
+        return ge::GRAPH_FAILED;
+    }
     sortTileInfo.sortAxis = sortAxis;
     sortTileInfo.isNonLastAxis = (sortAxis != (static_cast<int32_t>(sortTileInfo.rank) - 1));
     if (sortTileInfo.isNonLastAxis) {
-        OP_CHECK_IF(
-            ComputeNonLastAxisLayout(context, sortTileInfo, sortAxis) != ge::GRAPH_SUCCESS,
-            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ComputeNonLastAxisLayout", "GRAPH_FAILED",
-                                                  "The value of ComputeNonLastAxisLayout must be "
-                                                  "GRAPH_SUCCESS."),
-            return ge::GRAPH_FAILED);
+        return ComputeNonLastAxisLayout(context, sortTileInfo, sortAxis);
     }
     return ge::GRAPH_SUCCESS;
 }
@@ -233,10 +255,11 @@ bool IsRadixSortOneCore(SortKthTileInfo& sortTileInfo)
         return false;
     }
 
-    // Sort API writes uint32 indices first. For int64 output, reserve the other half for Cast result.
+    // For int64 output, the kernel writes the temporary uint32 indices in the upper half.
     uint32_t halfNum = y2UbSize / static_cast<uint32_t>(sizeof(int32_t));
-    if (sortTileInfo.y2DtypeSize == static_cast<uint32_t>(sizeof(int64_t))) {
-        y2UbSize = y2UbSize * static_cast<uint32_t>(sizeof(int64_t) / sizeof(int32_t));
+    if (sortTileInfo.y2DtypeSize == static_cast<uint32_t>(sizeof(int64_t)) &&
+        !TryExpandRadixOneCoreIndexUbForInt64(y2UbSize)) {
+        return false;
     }
     sortTileInfo.keyParams0 = xUbSize;
     sortTileInfo.keyParams1 = y2UbSize;
@@ -280,8 +303,7 @@ bool IsAxisOneCopy(const SortKthTileInfo& sortTileInfo) { return sortTileInfo.la
 ge::graphStatus SetAxisOneCopyTiling(gert::TilingContext* context, SortKthTileInfo& sortTileInfo)
 {
     // double buffer
-    uint64_t bytesPerElem = static_cast<uint64_t>(2) * (static_cast<uint64_t>(sortTileInfo.dtypeSize) +
-                                                        static_cast<uint64_t>(sortTileInfo.y2DtypeSize));
+    const uint64_t bytesPerElem = 2ULL * (static_cast<uint64_t>(sortTileInfo.dtypeSize) + sortTileInfo.y2DtypeSize);
     if (bytesPerElem == 0) {
         OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "x",
                                               Ops::Base::ToString(sortTileInfo.dataType).c_str(),
@@ -301,9 +323,7 @@ ge::graphStatus SetAxisOneCopyTiling(gert::TilingContext* context, SortKthTileIn
             "The value of copyElemsPerLoop must be less than or equal to uint32 max.");
         return ge::GRAPH_FAILED;
     }
-    uint32_t copyElemsPerLoop = static_cast<uint32_t>(copyElemsPerLoop64);
-    uint64_t totalElems = static_cast<uint64_t>(sortTileInfo.unsortedDim) *
-                          static_cast<uint64_t>(sortTileInfo.lastAxis);
+    const uint64_t totalElems = static_cast<uint64_t>(sortTileInfo.unsortedDim) * sortTileInfo.lastAxis;
     uint64_t loopTimes64 = (totalElems + copyElemsPerLoop64 - 1) / copyElemsPerLoop64;
     if (loopTimes64 > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "loopTimes", std::to_string(loopTimes64).c_str(),
@@ -313,8 +333,8 @@ ge::graphStatus SetAxisOneCopyTiling(gert::TilingContext* context, SortKthTileIn
     uint32_t loopTimes = static_cast<uint32_t>(loopTimes64);
 
     uint32_t coreNumNeed = std::min(sortTileInfo.maxCoreNum, loopTimes);
-    sortTileInfo.numTileDataSize = copyElemsPerLoop;
-    sortTileInfo.keyParams0 = copyElemsPerLoop;
+    sortTileInfo.numTileDataSize = static_cast<uint32_t>(copyElemsPerLoop64);
+    sortTileInfo.keyParams0 = sortTileInfo.numTileDataSize;
     sortTileInfo.keyParams1 = loopTimes;
     sortTileInfo.coreNumNeed = coreNumNeed;
     sortTileInfo.unsortedDimParallel = coreNumNeed;
@@ -323,15 +343,23 @@ ge::graphStatus SetAxisOneCopyTiling(gert::TilingContext* context, SortKthTileIn
     sortTileInfo.sortLoopTimes = Ops::Base::CeilDiv(static_cast<int64_t>(loopTimes), static_cast<int64_t>(coreNumNeed));
     sortTileInfo.tmpUbSize = 0;
 
-    size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
+    size_t* userWorkSpaceSize = GetSortWorkspaceSizes(*context);
+    if (userWorkSpaceSize == nullptr) {
+        return ge::GRAPH_FAILED;
+    }
     userWorkSpaceSize[0] = 0;
     OP_LOGI("AxisOneCopyTiling", "totalElems %lu, copyElemsPerLoop %u, loopTimes %u, coreNumNeed %u", totalElems,
             sortTileInfo.keyParams0, sortTileInfo.keyParams1, coreNumNeed);
     return ge::GRAPH_SUCCESS;
 }
 
-void FillSmallAxisBatched(gert::TilingContext* context, SortKthTileInfo& sortTileInfo, const SmallAxisRoutePlan& plan)
+bool FillSmallAxisBatched(gert::TilingContext* context, SortKthTileInfo& sortTileInfo, const SmallAxisRoutePlan& plan)
 {
+    size_t* userWorkSpaceSize = GetSortWorkspaceSizes(*context);
+    if (userWorkSpaceSize == nullptr) {
+        return false;
+    }
+
     sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB; // reserve 32KB for SIMT kernel scratch
     sortTileInfo.numTileDataSize = static_cast<uint32_t>(sortTileInfo.lastAxis);
     sortTileInfo.keyParams0 = plan.batchSize;                // rows per batch
@@ -352,8 +380,8 @@ void FillSmallAxisBatched(gert::TilingContext* context, SortKthTileInfo& sortTil
     }
     sortTileInfo.coreNumNeed = plan.blockDim;
     sortTileInfo.tmpUbSize = plan.tmpUbSize;
-    size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
     userWorkSpaceSize[0] = 0;
+    return true;
 }
 
 // Compute per-row UB footprint for merge-sort multi-core kernel, then derive
@@ -366,10 +394,11 @@ ge::graphStatus SetMergeMoreCoreTiling(gert::TilingContext* context, SortKthTile
         byteNum += MERGE_SORT_LIST_NUM * static_cast<uint32_t>(sizeof(int64_t)); // int64 index extra
     }
     byteNum += MERGE_SORT_LIST_NUM * info.dtypeSize;
-    OP_CHECK_IF(!ComputeMergeMoreCoreTiling(context, info, byteNum),
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ComputeMergeMoreCoreTiling", "false",
-                                                      "The value of ComputeMergeMoreCoreTiling must be true."),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        !ComputeMergeMoreCoreTiling(context, info, byteNum),
+        OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(Ops::Base::GetOpInfo(context->GetNodeName()), "tiling",
+                                                 "Unable to prepare the multi-core merge partitions and buffers"),
+        return ge::GRAPH_FAILED);
     OP_LOGI("[mergeSort]", "maxDealingNum: %u, syncMergeBlockSize: %u", info.keyParams0, info.keyParams1);
     return ge::GRAPH_SUCCESS;
 }
@@ -395,7 +424,10 @@ ge::graphStatus SetRadixOneCoreTiling(gert::TilingContext* context, SortKthTileI
         sortTileInfo.coreNumNeed = core == uint32_t(0) ? sortTileInfo.maxCoreNum : core;
     }
     sortTileInfo.unsortedDimParallel = sortTileInfo.coreNumNeed;
-    size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
+    size_t* userWorkSpaceSize = GetSortWorkspaceSizes(*context);
+    if (userWorkSpaceSize == nullptr) {
+        return ge::GRAPH_FAILED;
+    }
     userWorkSpaceSize[0] = 0;
     return ge::GRAPH_SUCCESS;
 }
@@ -403,11 +435,15 @@ ge::graphStatus SetRadixOneCoreTiling(gert::TilingContext* context, SortKthTileI
 ge::graphStatus SetRadixMoreCoreTiling(gert::TilingContext* context, SortKthTileInfo& info)
 {
     OP_CHECK_IF(!FillRadixMoreCoreInfo(info),
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "FillRadixMoreCoreInfo", "false",
-                                                      "The value of FillRadixMoreCoreInfo must be true."),
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(
+                    Ops::Base::GetOpInfo(context->GetNodeName()), "tiling",
+                    "Unable to compute the multi-core radix tiles and workspace for this input"),
                 return ge::GRAPH_FAILED);
     info.ubSize = info.ubSize - SIMT_UB;
-    size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
+    size_t* userWorkSpaceSize = GetSortWorkspaceSizes(*context);
+    if (userWorkSpaceSize == nullptr) {
+        return ge::GRAPH_FAILED;
+    }
     userWorkSpaceSize[0] = info.workspaceSize;
     context->SetScheduleMode(1);
     return ge::GRAPH_SUCCESS;
@@ -469,8 +505,8 @@ ge::graphStatus SetMergeSortTiling(gert::TilingContext* context, SortKthTileInfo
 ge::graphStatus SetMergeIntraCoreTiling(gert::TilingContext* context, SortKthTileInfo& info)
 {
     OP_CHECK_IF(!ComputeMergeIntraCoreTiling(context, info),
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ComputeMergeIntraCoreTiling", "false",
-                                                      "The value of ComputeMergeIntraCoreTiling must be true."),
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(Ops::Base::GetOpInfo(context->GetNodeName()), "tiling",
+                                                         "Unable to prepare the per-core merge partitions and buffers"),
                 return ge::GRAPH_FAILED);
     if (info.lastDimTileNum == SORT_RESIDENT_MERGE_MAX_BLOCKS) {
         constexpr uint32_t proposalBytes = sizeof(float) + sizeof(uint32_t);
@@ -535,8 +571,7 @@ bool TrySmallAxis(gert::TilingContext* context, SortKthTileInfo& sortTileInfo, u
     } else {
         return false;
     }
-    FillSmallAxisBatched(context, sortTileInfo, smallAxisRoutePlan);
-    return true;
+    return FillSmallAxisBatched(context, sortTileInfo, smallAxisRoutePlan);
 }
 
 static bool TryAlignBytesToUint32(uint64_t bytes, uint32_t alignBytes, uint32_t& alignedBytes)
@@ -693,9 +728,8 @@ bool ApplyNonLastSmallAxisResult(gert::TilingContext* context, SortKthTileInfo& 
     // Schedule 9 and 10 share the same GM/UB layout. Only the per-row sort primitive
     // differs, so use the selected sort type to choose the binary.
     schId = useMergeSort ? SORT_SCHID_9 : SORT_SCHID_10;
-    size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
+    size_t* userWorkSpaceSize = GetSortWorkspaceSizes(*context);
     if (userWorkSpaceSize == nullptr) {
-        OP_LOGE(context->GetNodeName(), "get workspace size pointer failed");
         return false;
     }
     userWorkSpaceSize[0] = 0;
@@ -982,11 +1016,7 @@ ge::graphStatus SelectSortSchedule(gert::TilingContext* context, SortKthTileInfo
     }
 
     schId = SORT_SCHID_2;
-    OP_CHECK_IF(SetRadixMoreCoreTiling(context, sortTileInfo) != ge::GRAPH_SUCCESS,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "SetRadixMoreCoreTiling", "GRAPH_FAILED",
-                                                      "The value of SetRadixMoreCoreTiling must be GRAPH_SUCCESS."),
-                return ge::GRAPH_FAILED);
-    return ge::GRAPH_SUCCESS;
+    return SetRadixMoreCoreTiling(context, sortTileInfo);
 }
 
 // =============================================================================
@@ -996,17 +1026,24 @@ ge::graphStatus RadixSortTiling(gert::TilingContext* context, int32_t maxCoreNum
 {
     SortRegBaseTilingData* sortTilingData{nullptr};
     sortTilingData = context->GetTilingData<SortRegBaseTilingData>();
-    OP_CHECK_IF(sortTilingData == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "tilingData"),
+    const char* nodeName = Ops::Base::GetOpInfo(context->GetNodeName());
+    OP_CHECK_IF(sortTilingData == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(
+                    nodeName, "tilingData",
+                    "The tiling context needs a writable buffer large enough for SortRegBaseTilingData"),
                 return ge::GRAPH_FAILED);
-    OP_CHECK_IF((memset_s(sortTilingData, sizeof(SortRegBaseTilingData), 0, sizeof(SortRegBaseTilingData)) != EOK),
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "memset_s", "not EOK",
-                                                      "The value of memset_s must be EOK."),
+    const auto clearStatus = memset_s(sortTilingData, sizeof(SortRegBaseTilingData), 0, sizeof(SortRegBaseTilingData));
+    OP_CHECK_IF(clearStatus != EOK,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(nodeName, "memset_s status", std::to_string(clearStatus).c_str(),
+                                                      "Failed to zero-initialize the Sort tiling data"),
                 return ge::GRAPH_FAILED);
     SortKthTileInfo sortTileInfo;
-    OP_CHECK_IF(SortCheckParams(context, sortTileInfo) != ge::GRAPH_SUCCESS,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "SortCheckParams", "GRAPH_FAILED",
-                                                      "The value of SortCheckParams must be GRAPH_SUCCESS."),
-                return ge::GRAPH_FAILED);
+    if (SortCheckParams(context, sortTileInfo) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    if (GetSortWorkspaceSizes(*context) == nullptr) {
+        return ge::GRAPH_FAILED;
+    }
     sortTileInfo.maxCoreNum = static_cast<uint32_t>(maxCoreNum);
     uint64_t isInt32 = static_cast<uint64_t>(IsRadixUint32CounterRange(sortTileInfo.lastAxis));
     const bool* isDescending = context->GetAttrs()->GetAttrPointer<bool>(1);
@@ -1015,10 +1052,9 @@ ge::graphStatus RadixSortTiling(gert::TilingContext* context, int32_t maxCoreNum
     sortTileInfo.isInt32 = static_cast<uint32_t>(isInt32);
     OP_LOGI(context->GetNodeName(), "isInt32 is %lu, isDescend is %lu", isInt32, isDescend);
     uint64_t schId = static_cast<uint64_t>(0);
-    OP_CHECK_IF(SelectSortSchedule(context, sortTileInfo, schId) != ge::GRAPH_SUCCESS,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "SelectSortSchedule", "GRAPH_FAILED",
-                                                      "The value of SelectSortSchedule must be GRAPH_SUCCESS."),
-                return ge::GRAPH_FAILED);
+    if (SelectSortSchedule(context, sortTileInfo, schId) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
     const uint64_t tilingKey = GET_TPL_TILING_KEY(schId, isInt32, isDescend);
     OP_LOGI(context->GetNodeName(), "tilingKey is %lu, maxCoreNum %d, schId %lu", tilingKey, maxCoreNum, schId);
     context->SetTilingKey(tilingKey);

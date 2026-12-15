@@ -195,9 +195,11 @@ TEST_F(SortTilingTest, test_sort_fp32_8x30x11325_large_ub_uses_bounded_merge_blo
     EXPECT_EQ(tilingData->keyParams4, 8160U);
 }
 
-TEST_F(SortTilingTest, test_sort_falls_back_to_sync_merge_when_radix_plan_is_unavailable)
+TEST_F(SortTilingTest, test_sort_uses_sync_merge_with_limited_core_budget)
 {
     auto tilingContextPara = MakeSortTilingContext({{9, 32768}, {9, 32768}}, ge::DT_FLOAT, ge::DT_INT64);
+    // Nine rows can use up to six cores each in one round.
+    tilingContextPara.coreNum_ = 56;
 
     TilingInfo tilingInfo;
     ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
@@ -741,4 +743,37 @@ TEST_F(SortTilingTest, test_sort_rejects_empty_input_shape)
     auto tilingContextPara = MakeSortTilingContext({{0, 1024}, {0, 1024}}, ge::DT_FLOAT, ge::DT_INT64);
 
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(SortTilingTest, test_sort_rejects_missing_workspace)
+{
+    std::vector<gert::TilingContextPara> cases = {
+        MakeSortTilingContext({{4096, 1}, {4096, 1}}, ge::DT_FLOAT, ge::DT_INT64, 1),
+        MakeSortTilingContext({{256, 12}, {256, 12}}, ge::DT_INT64, ge::DT_INT64),
+        MakeSortTilingContext({{64, 2049}, {64, 2049}}, ge::DT_FLOAT16, ge::DT_INT32),
+        MakeSortTilingContext({{2, 32767}, {2, 32767}}, ge::DT_FLOAT16, ge::DT_INT64),
+        MakeSortTilingContext({{2, 1024}, {2, 1024}}, ge::DT_FLOAT, ge::DT_INT64),
+        MakeSortTilingContext({{2, 4097}, {2, 4097}}, ge::DT_FLOAT, ge::DT_INT64),
+        MakeSortTilingContext({{128, 8191}, {128, 8191}}, ge::DT_FLOAT, ge::DT_INT64),
+        MakeSortTilingContext({{8, 13, 64}, {8, 13, 64}}, ge::DT_INT32, ge::DT_INT32, 1),
+    };
+
+    for (size_t i = 0; i < cases.size(); ++i) {
+        auto bundle = BuildTilingContext(cases[i], false);
+        ASSERT_EQ(bundle.context->GetWorkspaceSizes(1), nullptr) << "case index: " << i;
+        EXPECT_EQ(RunTiling(bundle, cases[i]), ge::GRAPH_FAILED) << "case index: " << i;
+    }
+}
+
+TEST_F(SortTilingTest, test_sort_radix_one_core_int64_index_buffer_size_boundary)
+{
+    constexpr uint32_t firstOverflowingSize = uint32_t{1} << 31;
+    constexpr uint32_t blockBytes = 32U;
+    uint32_t indexUbSize = firstOverflowingSize - blockBytes;
+    ASSERT_TRUE(optiling::TryExpandRadixOneCoreIndexUbForInt64(indexUbSize));
+    EXPECT_EQ(indexUbSize, (static_cast<uint64_t>(firstOverflowingSize) - blockBytes) * 2U);
+
+    indexUbSize = firstOverflowingSize;
+    EXPECT_FALSE(optiling::TryExpandRadixOneCoreIndexUbForInt64(indexUbSize));
+    EXPECT_EQ(indexUbSize, firstOverflowingSize);
 }

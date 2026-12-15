@@ -25,6 +25,18 @@
 
 namespace optiling {
 
+size_t* GetSortWorkspaceSizes(gert::TilingContext& context)
+{
+    auto* workspaceSizes = context.GetWorkspaceSizes(1);
+    if (workspaceSizes == nullptr) {
+        const char* nodeName = context.GetNodeName();
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(nodeName == nullptr ? "Sort" : nodeName, "workspaceSizes", "nullptr",
+                                              "The tiling context must provide a writable workspace size buffer "
+                                              "with capacity for at least one entry.");
+    }
+    return workspaceSizes;
+}
+
 // =============================================================================
 // Safe arithmetic utilities
 // =============================================================================
@@ -788,7 +800,10 @@ bool ComputeMergeSortTiling(gert::TilingContext* context, SortKthTileInfo& info,
     if (!FillMergeSortInfo(info, indexDtypeSize, useUbCapacity)) {
         return false;
     }
-    size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
+    size_t* userWorkSpaceSize = GetSortWorkspaceSizes(*context);
+    if (userWorkSpaceSize == nullptr) {
+        return false;
+    }
     userWorkSpaceSize[0] = info.workspaceSize;
     return true;
 }
@@ -978,7 +993,10 @@ bool ComputeMergeMoreCoreTiling(gert::TilingContext* context, SortKthTileInfo& i
     if (!FillMergeMoreCoreInfo(info, mergeBytesPerElem)) {
         return false;
     }
-    size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
+    size_t* userWorkSpaceSize = GetSortWorkspaceSizes(*context);
+    if (userWorkSpaceSize == nullptr) {
+        return false;
+    }
     userWorkSpaceSize[0] = info.workspaceSize;
     context->SetScheduleMode(1);
     return true;
@@ -1115,7 +1133,10 @@ bool ComputeMergeIntraCoreTiling(gert::TilingContext* context, SortKthTileInfo& 
     if (!FillMergeIntraCoreInfo(info)) {
         return false;
     }
-    size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
+    size_t* userWorkSpaceSize = GetSortWorkspaceSizes(*context);
+    if (userWorkSpaceSize == nullptr) {
+        return false;
+    }
     userWorkSpaceSize[0] = info.workspaceSize;
     return true;
 }

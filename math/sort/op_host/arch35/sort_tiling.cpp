@@ -37,22 +37,26 @@ namespace optiling {
 static ge::graphStatus Tiling4Sort(gert::TilingContext* context)
 {
     auto platformInfo = context->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    OP_CHECK_IF(
+        platformInfo == nullptr,
+        OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(Ops::Base::GetOpInfo(context->GetNodeName()), "platformInfo",
+                                                 "Tiling needs platform information to determine the AIV core count"),
+        return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     std::string opType(context->GetNodeType());
     OP_LOGD(context->GetNodeName(), "AscendC Sort simt tiling");
-    OP_CHECK_IF(SortTilingSimt(context, ascendcPlatform.GetCoreNumAiv()) != ge::GRAPH_SUCCESS,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "SortTilingSimt", "GRAPH_FAILED",
-                                                      "The value of SortTilingSimt must be GRAPH_SUCCESS."),
-                return ge::GRAPH_FAILED);
-    return ge::GRAPH_SUCCESS;
+    return SortTilingSimt(context, ascendcPlatform.GetCoreNumAiv());
 }
 
 static ge::graphStatus TilingPrepare4Sort(gert::TilingParseContext* context)
 {
     OP_LOGD(context->GetNodeName(), "AscendC Tiling starting GRAPH_SUCCESS");
     auto platformInfo = context->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    OP_CHECK_IF(platformInfo == nullptr,
+                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(
+                    Ops::Base::GetOpInfo(context->GetNodeName()), "platformInfo",
+                    "Tiling preparation needs platform information to validate the AIV core count"),
+                return ge::GRAPH_FAILED);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     OP_CHECK_IF((ascendcPlatform.GetCoreNumAiv() <= 0),
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "coreNum",
