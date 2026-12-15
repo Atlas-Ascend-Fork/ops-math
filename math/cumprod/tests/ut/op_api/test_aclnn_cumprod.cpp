@@ -160,6 +160,34 @@ TEST_F(l2_cumprod_test, l2_cumprod_normal_inplace_empty_tensor)
     EXPECT_EQ(workspaceSize, 0u);
 }
 
+TEST_F(l2_cumprod_test, l2_cumprod_accepts_legacy_dtypes)
+{
+    // Empty tensors exercise public dtype validation independently of device dispatch.
+    for (const auto dtype : {ACL_DOUBLE, ACL_INT16, ACL_INT64, ACL_UINT16, ACL_UINT32, ACL_UINT64}) {
+        SCOPED_TRACE(static_cast<int>(dtype));
+        auto inputDesc = TensorDesc({0, 3}, dtype, ACL_FORMAT_ND);
+        auto outDesc = TensorDesc({0, 3}, dtype, ACL_FORMAT_ND);
+        auto dimDesc = ScalarDesc(static_cast<int32_t>(0));
+        auto ut = OP_API_UT(aclnnCumprod, INPUT(inputDesc, dimDesc, dtype), OUTPUT(outDesc));
+        uint64_t workspaceSize = 5;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_SUCCESS);
+        EXPECT_EQ(workspaceSize, 0u);
+    }
+}
+
+TEST_F(l2_cumprod_test, l2_cumprod_inplace_accepts_legacy_dtypes)
+{
+    for (const auto dtype : {ACL_DOUBLE, ACL_INT16, ACL_INT64, ACL_UINT16, ACL_UINT32, ACL_UINT64}) {
+        SCOPED_TRACE(static_cast<int>(dtype));
+        auto inputDesc = TensorDesc({0, 3}, dtype, ACL_FORMAT_ND);
+        auto dimDesc = ScalarDesc(static_cast<int32_t>(0));
+        auto ut = OP_API_UT(aclnnInplaceCumprod, INPUT(inputDesc, dimDesc), OUTPUT());
+        uint64_t workspaceSize = 5;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_SUCCESS);
+        EXPECT_EQ(workspaceSize, 0u);
+    }
+}
+
 TEST_F(l2_cumprod_test, l2_cumprod_normal_inplace_empty_tensor_tail_zero)
 {
     auto inputDesc = TensorDesc({3, 0}, ACL_FLOAT, ACL_FORMAT_ND);

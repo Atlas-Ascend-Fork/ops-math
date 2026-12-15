@@ -1,0 +1,6 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,scalar_dtypes,attributes,output_tensor_indexes,output_inplace_indexes,input_data_ranges,precision_tolerances,absolute_precision
+cumprod_aclnn_fp32_forward,aclnnCumprod,"((3, 67), (3, 67))","('float32', 'float32')","('ND', 'ND')","('int32',)","{'dim': 0, 'dtype': -1}","(1,)",(),"((0.98, 1.02), (0, 0))","((0.0001, 0.0001),)",1e-7
+cumprod_aclnn_fp16_widen,aclnnCumprod,"((3, 27), (3, 27))","('float16', 'float16')","('ND', 'ND')","('int32',)","{'dim': -1, 'dtype': -1}","(1,)",(),"((0.9, 1.1), (0, 0))","((0.002, 0.002),)",1e-6
+cumprod_aclnn_bf16_widen,aclnnCumprod,"((3, 27), (3, 27))","('bfloat16', 'bfloat16')","('ND', 'ND')","('int64',)","{'dim': -1, 'dtype': -1}","(1,)",(),"((0.9, 1.1), (0, 0))","((0.008, 0.008),)",1e-6
+cumprod_aclnn_cast_fp32_to_int32,aclnnCumprod,"((2, 7, 5), (2, 7, 5))","('float32', 'int32')","('ND', 'ND')","('int32',)","{'dim': 1, 'dtype': 3}","(1,)",(),"((1.1, 4.9), (0, 0))","((0, 0),)",0
+cumprod_aclnn_inplace_int8,aclnnInplaceCumprod,"((2, 13),)","('int8',)","('ND',)","('int32',)",{'dim': -1},"(0,)","(0,)","((-9, 9),)","((0, 0),)",0

@@ -5,7 +5,7 @@
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT products</term>: Not supported
+- <term>Ascend 950PR&950DT products</term>: Supported. See Constraints for AICore data types.
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - <term>Atlas A3 products</term>: Supported
@@ -438,6 +438,8 @@ aclnnStatus aclnnInplaceCumprod(
 
 ## Constraints
 
+- <term>Atlas A3 products</term> and <term>Atlas A2 products</term> retain the data types listed in the tables and use the existing AICPU implementation.
+- On <term>Ascend 950PR&950DT products</term>, the AICore path is used only when the computation type is FLOAT, FLOAT16, BFLOAT16, INT8, INT32, or UINT8.
 - Deterministic computation:
   - aclnnCumprod and aclnnInplaceCumprod default to a deterministic implementation.
 
@@ -479,13 +481,13 @@ int64_t GetShapeSize(const std::vector<int64_t> &shape)
 void PrintOutResult(std::vector<int64_t> &shape, void **deviceAddr)
 {
     auto size = GetShapeSize(shape);
-    std::vector<int64_t> resultData(size, 0);
+    std::vector<int32_t> resultData(size, 0);
     auto ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]),
                            *deviceAddr, size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
     for (int64_t i = 0; i < size; i++)
     {
-        LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
+        LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
     }
 }
 
@@ -563,9 +565,9 @@ int main()
     void *xDeviceAddr = nullptr;
     aclTensor *input = nullptr;
     std::vector<int64_t> xShape = {3};
-    std::vector<int64_t> xHostData = {1,2,3};
+    std::vector<int32_t> xHostData = {1,2,3};
     // Create the original input x.
-    ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_INT64, &input);
+    ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_INT32, &input);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // Create the axis aclScalar.
@@ -575,16 +577,16 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // Create the result aclTensor.
-    std::vector<int64_t> resultHostData(3, 0);
+    std::vector<int32_t> resultHostData(3, 0);
     std::vector<int64_t> resultShape = {3};
     void *resultDeviceAddr = nullptr;
     aclTensor *result = nullptr;
-    ret = CreateAclTensor(resultHostData, resultShape, &resultDeviceAddr, aclDataType::ACL_INT64, &result);
+    ret = CreateAclTensor(resultHostData, resultShape, &resultDeviceAddr, aclDataType::ACL_INT32, &result);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     uint64_t workspaceSize = 0;
     aclOpExecutor *executor;
-    aclDataType dtype = ACL_INT64;
+    aclDataType dtype = ACL_INT32;
     void *workspaceAddr = nullptr;
     // 3. Call the CANN operator library API.
     // Call the first-phase API of aclnnCumprod.

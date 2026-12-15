@@ -3,7 +3,7 @@
 ## 产品支持情况
 
 <!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT系列产品</term>：不支持
+- <term>Ascend 950PR&950DT系列产品</term>：支持，AICore路径的数据类型见约束说明。
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - <term>Atlas A3系列产品</term>：支持
@@ -436,6 +436,8 @@ aclnnStatus aclnnInplaceCumprod(
 
 ## 约束说明
 
+- <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：沿用表中数据类型和既有AICPU实现。
+- <term>Ascend 950PR&950DT系列产品</term>：AICore路径仅用于计算类型为FLOAT、FLOAT16、BFLOAT16、INT8、INT32、UINT8的场景。
 - 确定性计算：
   - aclnnCumprod&aclnnInplaceCumprod默认确定性实现。
 
@@ -477,13 +479,13 @@ int64_t GetShapeSize(const std::vector<int64_t> &shape)
 void PrintOutResult(std::vector<int64_t> &shape, void **deviceAddr)
 {
     auto size = GetShapeSize(shape);
-    std::vector<int64_t> resultData(size, 0);
+    std::vector<int32_t> resultData(size, 0);
     auto ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]),
                            *deviceAddr, size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
     for (int64_t i = 0; i < size; i++)
     {
-        LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
+        LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
     }
 }
 
@@ -561,9 +563,9 @@ int main()
     void *xDeviceAddr = nullptr;
     aclTensor *input = nullptr;
     std::vector<int64_t> xShape = {3};
-    std::vector<int64_t> xHostData = {1,2,3};
+    std::vector<int32_t> xHostData = {1,2,3};
     // 创建原始输入x
-    ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_INT64, &input);
+    ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_INT32, &input);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // 创建axis aclScalar
@@ -573,16 +575,16 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // 创建result aclTensor
-    std::vector<int64_t> resultHostData(3, 0);
+    std::vector<int32_t> resultHostData(3, 0);
     std::vector<int64_t> resultShape = {3};
     void *resultDeviceAddr = nullptr;
     aclTensor *result = nullptr;
-    ret = CreateAclTensor(resultHostData, resultShape, &resultDeviceAddr, aclDataType::ACL_INT64, &result);
+    ret = CreateAclTensor(resultHostData, resultShape, &resultDeviceAddr, aclDataType::ACL_INT32, &result);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     uint64_t workspaceSize = 0;
     aclOpExecutor *executor;
-    aclDataType dtype = ACL_INT64;
+    aclDataType dtype = ACL_INT32;
     void *workspaceAddr = nullptr;
     // 3.调用CANN算子库API
     // 调用aclnnCumprod第一段接口
