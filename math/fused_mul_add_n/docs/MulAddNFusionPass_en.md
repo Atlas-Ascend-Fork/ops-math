@@ -29,8 +29,8 @@ The computation relationship is `y = sum(x1[i] * x2[i])`, where `i` ranges from 
 
 ## Applicable Products
 
-<!-- npu="950" id1 -->
-Ascend 950PR&950DT products: Supports scenario 1.
+<!-- npu="950,960" id1 -->
+Ascend 950PR&950DT products and Ascend 960DT products: Supports scenario 1.
 <!-- end id1 -->
 
 <!-- npu="A3" id2 -->

@@ -9,7 +9,7 @@ This fusion replaces the `HardMax` operator in the graph with `ArgMaxD` or `ArgM
 ![HardMax fusion mode](./figures/hard_max_fusion_pass.svg)
 
 - The choice between `ArgMaxD` and `ArgMaxV2` depends on the runtime support query for `ArgMaxD`: `ArgMaxD` is used when supported, and `ArgMaxV2` is used when unsupported or when the query fails.
-- `OneHot` is used on Ascend 950PR&950DT, and `OneHotD` is used in other cases. `depth` takes the dimension of the input shape at `axis`, and `on_value` and `off_value` are 1 and 0 respectively, consistent with the input type.
+- `OneHot` is used on Ascend 950PR&950DT and Ascend 960DT, and `OneHotD` is used in other cases. `depth` takes the dimension of the input shape at `axis`, and `on_value` and `off_value` are 1 and 0 respectively, consistent with the input type.
 
 ## Constraints
 
@@ -20,8 +20,8 @@ This fusion replaces the `HardMax` operator in the graph with `ArgMaxD` or `ArgM
 
 ## Applicable Products
 
-<!-- npu="950" id1 -->
-Ascend 950PR&950DT products
+<!-- npu="950,960" id1 -->
+Ascend 950PR&950DT products, Ascend 960DT products
 <!-- end id1 -->
 
 <!-- npu="A3" id2 -->

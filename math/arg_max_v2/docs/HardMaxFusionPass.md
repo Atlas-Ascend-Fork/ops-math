@@ -7,7 +7,7 @@
 ![HardMax 融合模式](./figures/hard_max_fusion_pass.svg)
 
 - `ArgMaxD` 和 `ArgMaxV2` 的选择取决于运行时对 `ArgMaxD` 的支持查询：支持时使用 `ArgMaxD`，不支持或查询失败时使用 `ArgMaxV2`。
-- Ascend 950PR&950DT 时使用 `OneHot`，其他情况使用 `OneHotD`。`depth` 取输入 shape 在 `axis` 处的维度，`on_value` 和 `off_value` 分别为与输入类型一致的 1 和 0。
+- Ascend 950PR&950DT、Ascend 960DT 时使用 `OneHot`，其他情况使用 `OneHotD`。`depth` 取输入 shape 在 `axis` 处的维度，`on_value` 和 `off_value` 分别为与输入类型一致的 1 和 0。
 
 ## 使用约束
 
@@ -18,8 +18,8 @@
 
 ## 支持的型号
 
-<!-- npu="950" id1 -->
-Ascend 950PR&950DT系列产品
+<!-- npu="950,960" id1 -->
+Ascend 950PR&950DT系列产品、Ascend 960DT系列产品
 <!-- end id1 -->
 
 <!-- npu="A3" id2 -->
