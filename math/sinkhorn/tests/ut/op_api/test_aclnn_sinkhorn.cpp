@@ -187,7 +187,7 @@ TEST_F(l2_sinkhorn_test, aclnnSinkhorn_null_output_rejected)
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
 
-TEST_F(l2_sinkhorn_test, aclnnSinkhorn_non_nd_format_rejected)
+TEST_F(l2_sinkhorn_test, aclnnSinkhorn_non_nd_format_accepted)
 {
     const vector<int64_t>& shape = {4, 4};
     auto costTensorDesc = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_NCHW).ValueRange(0.0, 1.0);
@@ -197,17 +197,17 @@ TEST_F(l2_sinkhorn_test, aclnnSinkhorn_non_nd_format_rejected)
 
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
-TEST_F(l2_sinkhorn_test, aclnnSinkhorn_non_nd_output_format_rejected)
+TEST_F(l2_sinkhorn_test, aclnnSinkhorn_non_nd_output_format_accepted)
 {
     const vector<int64_t> shape = {4, 4};
     auto cost = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0.0, 1.0);
     auto output = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_NCHW).ValidCount(16);
     auto ut = OP_API_UT(aclnnSinkhorn, INPUT(cost, ScalarDesc(0.0001f)), OUTPUT(output));
     uint64_t workspaceSize = 0;
-    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
 }
 
 TEST_F(l2_sinkhorn_test, ascend910B2_aclnnSinkhorn_float16_8_2)

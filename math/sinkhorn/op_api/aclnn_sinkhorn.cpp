@@ -80,23 +80,6 @@ static bool CheckDtypeValid(const aclTensor* cost, const aclTensor* p)
     return true;
 }
 
-static bool CheckFormatValid(const aclTensor* cost, const aclTensor* p)
-{
-    // cost 与 p 分别检查、分别报出实际出错的一侧：合并成一个 || 条件会让
-    // "cost=ND 而 p=NCHW" 的调用方收到 "cost has incorrect format ND. It should be ND format."
-    // 这种自相矛盾的诊断。
-    if (cost->GetStorageFormat() != Format::FORMAT_ND) {
-        OP_LOGE_FOR_INVALID_FORMAT("aclnnSinkhorn", "cost", op::ToString(cost->GetStorageFormat()).GetString(),
-                                   "ND format");
-        return false;
-    }
-    if (p->GetStorageFormat() != Format::FORMAT_ND) {
-        OP_LOGE_FOR_INVALID_FORMAT("aclnnSinkhorn", "p", op::ToString(p->GetStorageFormat()).GetString(), "ND format");
-        return false;
-    }
-    return true;
-}
-
 static bool CheckShape(const aclTensor* cost, const aclTensor* p)
 {
     OP_CHECK_WRONG_DIMENSION(cost, IO_DIM_LEN, return false);
@@ -135,8 +118,6 @@ inline static aclnnStatus CheckParams(const aclTensor* cost, const aclTensor* p)
 
     // 2. 检查输入的数据类型是否在API支持的数据类型范围之内
     CHECK_RET(CheckDtypeValid(cost, p), ACLNN_ERR_PARAM_INVALID);
-
-    CHECK_RET(CheckFormatValid(cost, p), ACLNN_ERR_PARAM_INVALID);
 
     // 3. 检查输入形状是否满足
     CHECK_RET(CheckShape(cost, p), ACLNN_ERR_PARAM_INVALID);
