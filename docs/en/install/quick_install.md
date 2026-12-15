@@ -122,6 +122,7 @@ The above dependencies can be installed with one click through the project scrip
 
     ```bash
     git clone -b ${tag_version} https://gitcode.com/cann/ops-math.git
+    cd ops-math
     ```
 
 2. Install dependencies.
