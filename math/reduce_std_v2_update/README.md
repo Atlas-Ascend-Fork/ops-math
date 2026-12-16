@@ -12,7 +12,7 @@
 | <term>Atlas推理系列产品</term>                              |    ×     |
 | <term>Atlas训练系列产品</term>                              |    ×     |
 
-> 产品与芯片映射关系参见[昇腾产品形态说明](https://www.hiascend.com/document/redirect/CannCommunityProductForm)。其中 <term>Ascend 950PR&950DT系列产品</term> 为本次新增 Ascend C Kernel 实现的目标平台；其余支持产品由已有 TBE binary 覆盖。
+> 产品与芯片映射关系参见[昇腾产品形态说明](https://www.hiascend.com/document/redirect/CannCommunityProductForm)。其中 <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term> 为本次新增 Ascend C Kernel 实现的目标平台；其余支持产品由已有 TBE binary 覆盖。
 
 ## 功能说明
 
@@ -132,7 +132,7 @@
 - shape 约束：`mean` 必须已通过 Expand 广播到 `x` 的 shape；output shape 为 `x` 沿 `dim` 归约后的 shape（keepdim=true 维度设 1，false 移除）。
 - correction/unbiased 约束：correction 支持任意非负整数（分母 N-correction，N≤correction 时输出 NaN，与基线及 torch.var 路由一致），负值拒绝。unbiased 与 correction 互斥：unbiased=false 时强制有偏（分母 N，忽略 correction），unbiased=true 时按 correction 取分母，不建议同时设置两者。
 - 边界情况：空Tensor、单元素且correction≥1的场景通常由上层 `aclnnVar`/`aclnnVarCorrection` 提前处理；kernel仍做防御性处理，其中输出为空的EMPTY_A路径零操作，归约轴为空但输出非空的EMPTY_R路径返回NaN，normal路径在 `N <= correction` 时通过 `cof=NaN` 保持相同语义。
-- 精度约束（950 实现严格对齐 canndev 原型）：
+- 精度约束（950、960DT 实现严格对齐 canndev 原型）：
   - FP16/BF16 输入固定提升到 FP32 累加（固定提升，无 GetPromoteType），FP32 输入直接计算；结果转回原 dtype。
   - BF16 输出回转使用 round 模式（对应 AscendC Cast round），保留 BF16 舍入语义。
   - if_std=true 时使用 high_precision vsqrt 开方。

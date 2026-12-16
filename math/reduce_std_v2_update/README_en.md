@@ -14,7 +14,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                              |    ×     |
 | <term>Atlas training products</term>                              |    ×     |
 
-> For the mapping between products and chips, refer to [Ascend Product Form Description](https://www.hiascend.com/document/redirect/CannCommunityProductForm). <term>Ascend 950PR&950DT products</term> is the target platform of the newly added Ascend C Kernel implementation in this update. The other supported products are covered by the existing TBE binary.
+> For the mapping between products and chips, refer to [Ascend Product Form Description](https://www.hiascend.com/document/redirect/CannCommunityProductForm). <term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term> is the target platform of the newly added Ascend C Kernel implementation in this update. The other supported products are covered by the existing TBE binary.
 
 ## Function Description
 
@@ -134,7 +134,7 @@ English | [简体中文](./README.md)
 - shape restriction: `mean` must have been broadcast to the shape of `x` through Expand. The output shape is the shape of `x` after reduction along `dim` (the dimension is set to 1 if keepdim=true, and is removed if keepdim=false).
 - correction/unbiased restriction: correction supports any non-negative integer (denominator N-correction; NaN when N<=correction, consistent with the baseline and the torch.var routing), and negative values are rejected. unbiased and correction are mutually exclusive: unbiased=false forces biased (denominator N, correction is ignored); unbiased=true uses correction for the denominator. Setting both at the same time is not recommended.
 - Edge cases: scenarios with an empty tensor, or a single element and correction≥1, are usually handled in advance by the upper-layer `aclnnVar`/`aclnnVarCorrection`. The kernel still performs defensive processing. In the EMPTY_A path where the output is empty, no operation is performed. In the EMPTY_R path where the reduction axis is empty but the output is not empty, NaN is returned. In the normal path, when `N <= correction`, the same semantics are maintained through `cof=NaN`.
-- Precision restrictions (the 950 implementation is strictly aligned with the canndev prototype):
+- Precision restrictions (the 950 and 960DT implementations are strictly aligned with the canndev prototype):
   - FP16/BF16 inputs are always promoted to FP32 for accumulation (fixed promotion, without GetPromoteType). FP32 inputs are computed directly. The results are converted back to the original dtype.
   - The conversion back to BF16 output uses the round mode (corresponding to AscendC Cast round), retaining the rounding semantics of BF16.
   - When if_std=true, high_precision vsqrt is used for the square root operation.
