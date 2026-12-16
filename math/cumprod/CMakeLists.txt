@@ -9,11 +9,21 @@
 # ----------------------------------------------------------------------------
 
 # PyPTO Pro AICore kernel（ascend950）接入：
-#   1) require_pypto_pro：ascend950环境中没有pypto_pro时告警并跳过本算子
+#   1) require_pypto_pro：环境中没有pypto_pro时告警并跳过本算子
 #   2) enable_pypto_kernel：configure阶段对op_kernel/cumprod.py做codegen，生成tiling/tilingkey
-#      头文件并force-include到tiling源文件
+#      头文件，其目录经 pypto_include_tiling_gen() 注入tiling目标的include路径
 # 注意 enable_pypto_kernel 必须在 add_all_modules_sources 之前调用
-if("${ASCEND_COMPUTE_UNIT}" STREQUAL "ascend950")
+#
+# tiling 的收集口径是 npuArch：下方 add_all_modules_sources 的 COMPUTE_UNIT ascend950 会映射为
+# dav_3510，而 ascend350 同为 dav_3510，因此 ascend350 构建同样会命中 arch35 tiling 并编译
+# cumprod_tiling.cpp。codegen 必须与之一致（按同一 arch 触发），否则会在 ascend350 等共享
+# dav_3510 的构建里“编译了 tiling 却没有生成 CumprodTiling_tiling.h”，报 fatal error。
+# 故此处按 arch 而非字面 soc 名触发 codegen。
+get_npu_arch_by_soc_version("${ASCEND_COMPUTE_UNIT}" _CUMPROD_CUR_ARCH)
+if(NOT _CUMPROD_CUR_ARCH)
+    string(TOLOWER "${ASCEND_COMPUTE_UNIT}" _CUMPROD_CUR_ARCH)
+endif()
+if(_CUMPROD_CUR_ARCH STREQUAL "dav_3510")
     require_pypto_pro(cumprod)
     enable_pypto_kernel(cumprod)
 endif()
