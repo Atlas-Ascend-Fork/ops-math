@@ -1,9 +1,10 @@
-# Stft
+# STFT
 
 ## 产品支持情况
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>Ascend 960DT系列产品</term>   |     √    |
 |  <term>Ascend 950PR&950DT系列产品</term>   |     √    |
 |  <term>Atlas A3系列产品</term>   |     √    |
 |  <term>Atlas A2系列产品</term>     |     √    |
@@ -16,13 +17,13 @@
 - 算子功能：计算输入在滑动窗口内的傅里叶变换。
 - 计算公式：
 
-  - 当normalized=false时：
+  - 当`normalized=false`时：
 
     $$
     X[w,m]=\sum_{k=0}^{nFft-1}window_{pad}[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft})
     $$
 
-  - 当normalized=true时：
+  - 当`normalized=true`时：
 
     $$
     X[w,m]=\frac{1}{\sqrt{nFft}}(\sum_{k=0}^{nFft-1}window_{pad}[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft}))
@@ -116,11 +117,14 @@
     <tr>
       <td>y</td>
       <td>输出</td>
-      <td>`x`在`window`内的傅里叶变换结果，要求是一个2D/3D/4D的Tensor，对应公式中的`X[w,m]`。如果return_complex=True，y是shape为[N, T]或者[B, N, T]的复数Tensor；如果return_complex=False，y是shape为[N, T, 2]或者[B, N, T, 2]的实数Tensor。其中，N=n_fft(onesided=False)或者(n_fft // 2 + 1)(onesided=True)；T是滑动窗口的个数，T = (L - n_fft) // hop_length + 1。</td>
+      <td>`x`在`window`内的傅里叶变换结果，要求是一个2D/3D/4D的Tensor，对应公式中的`X[w,m]`。如果`return_complex=True`，y是shape为[N, T]或者[B, N, T]的复数Tensor；如果`return_complex=False`，y是shape为[N, T, 2]或者[B, N, T, 2]的实数Tensor。其中，`N=n_fft(onesided=False)`或者`(n_fft // 2 + 1)(onesided=True)`；T是滑动窗口的个数，T = (L - n_fft) // hop_length + 1。</td>
       <td>FLOAT32、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
     </tr>
   </tbody></table>
+
+- DOUBLE、COMPLEX64、COMPLEX128通过AICPU路径计算。
+- `plan`是AI Core实现内部使用的DFT矩阵，由接口在内部生成，用户无需传入。
 
 ## 约束说明
 
@@ -131,5 +135,5 @@
 
 | 调用方式   | 样例代码           | 说明                                         |
 | ---------------- | --------------------------- | --------------------------------------------------- |
-| aclnn接口  | [test_aclnn_stft](examples/test_aclnn_stft.cpp) | 通过[aclStft](docs/aclStft.md)接口方式调用Stft算子。 |
-| 图模式 | -  | 通过[算子IR](op_graph/stft_proto.h)构图方式调用Stft算子。         |
+| aclnn接口  | [test_aclnn_stft](examples/test_aclnn_stft.cpp) | 通过[aclStft](docs/aclStft.md)接口方式调用STFT算子。 |
+| 图模式 | -  | 通过[算子IR](op_graph/stft_proto.h)构图方式调用STFT算子。         |

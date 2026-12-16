@@ -4,6 +4,7 @@
 
 | 产品                                              | 是否支持 |
 |:------------------------------------------------| :------: |
+| <term>Ascend 960DT系列产品</term>          |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>          |    √     |
 | <term>Atlas A3系列产品</term>    |    √     |
 | <term>Atlas A2系列产品</term>    |    √     |
@@ -62,6 +63,7 @@
 </tbody>
 </table>
 
+- <term>Ascend 960DT系列产品</term>：不支持BFLOAT16。
 - Atlas推理系列产品、KirinX90处理器系列产品、Kirin9030处理器系列产品：不支持BFLOAT16。
 
 ## 约束说明

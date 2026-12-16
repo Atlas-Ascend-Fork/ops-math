@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                              | Supported |
 |:------------------------------------------------| :------: |
+| <term>Ascend 960DT products</term>          |    √     |
 | <term>Ascend 950PR&950DT products</term>          |    √     |
 | <term>Atlas A3 products</term>    |    √     |
 | <term>Atlas A2 products</term>    |    √     |
@@ -19,7 +20,9 @@ English | [简体中文](./README.md)
 
 - Computation formula:
 
-  $$out = \begin{cases} 0 & \text{if } x = 0 \\ \frac{x}{y} & \text{otherwise} \end{cases}$$
+  $$
+  out = \begin{cases} 0 & \text{if } x = 0 \\ \frac{x}{y} & \text{otherwise} \end{cases}
+  $$
 
 - Supports broadcast: the shapes of x and y must satisfy the broadcast relationship, and the output shape is the maximum shape after broadcasting.
 

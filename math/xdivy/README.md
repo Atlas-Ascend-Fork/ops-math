@@ -4,6 +4,7 @@
 
 | 产品                                              | 是否支持 |
 |:------------------------------------------------| :------: |
+| <term>Ascend 960DT系列产品</term>          |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>          |    √     |
 | <term>Atlas A3系列产品</term>    |    √     |
 | <term>Atlas A2系列产品</term>    |    √     |
@@ -17,7 +18,9 @@
 
 - 计算公式：
 
-  $$out = \begin{cases} 0 & \text{if } x = 0 \\ \frac{x}{y} & \text{otherwise} \end{cases}$$
+  $$
+  out = \begin{cases} 0 & \text{if } x = 0 \\ \frac{x}{y} & \text{otherwise} \end{cases}
+  $$
 
 - 支持broadcast：x和y的shape需满足broadcast关系，输出shape为广播后的最大值shape。
 

@@ -4,6 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term>                             |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>                             |    √     |
 | <term>Atlas A3系列产品</term>     |    √     |
 | <term>Atlas A2系列产品</term> |    √     |
@@ -17,7 +18,7 @@
 
 - 计算公式：
 
-  如果指定了weights，则
+  如果指定了weights，则：
 
   $$
   y[labels_i, predictions_i] = y[labels_i, predictions_i] + weights_i
@@ -96,11 +97,11 @@
 - labels和predictions的shape必须一致。
 - labels和predictions的dtype相互独立（与TensorFlow语义一致，内部各自转换为整型索引）。当前预编译kernel覆盖labels与predictions同dtype、weights与输出同dtype的25种组合。
 - weights不为空时，其shape必须与labels一致，且dtype必须与输出y的dtype（即dtype属性）一致。
-- labels和predictions中的值必须在[0, num_classes)范围内；越界样本按 TensorFlow 语义安全丢弃（不参与累加，不报错）。
+- labels和predictions中的值必须在[0, num_classes)范围内；越界样本按TensorFlow语义安全丢弃（不参与累加，不报错）。
 - num_classes取值范围为[1, 4096]。
 - labels和predictions为1维tensor，支持的数据类型为FLOAT、FLOAT16、INT32、INT8、UINT8。
 - 精度约束：输出为FLOAT16时，计数在fp16整数精确表示范围（≤2048）内为精确值；单桶计数超出该范围后存在精度损失（累加在输出精度上进行），大计数场景建议使用float32或int32输出。
-- FLOAT16 验收口径：单桶计数 ≤ 2048 的用例按逐位/容差比对；计数 > 2048 的用例不以高精度 golden 为真值判精度（与声明行为一致），仅用于功能连通验证或改用 FLOAT32/INT32 输出比对。labels/predictions 以 FLOAT16 承载时，取值不得超过 2047（fp16 可精确表示的整数上界），否则舍入后可能等于 num_classes 而越界。
+- FLOAT16验收口径：单桶计数 ≤ 2048的用例按逐位/容差比对；计数 > 2048的用例不以高精度golden为真值判精度（与声明行为一致），仅用于功能连通验证或改用FLOAT32/INT32输出比对。labels/predictions以FLOAT16承载时，取值不得超过2047（fp16可精确表示的整数上界），否则舍入后可能等于num_classes而越界。
 
 ## 调用说明
 

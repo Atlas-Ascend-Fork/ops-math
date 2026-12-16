@@ -22,6 +22,7 @@ See LICENSE in the root of the software repository for the full text of the Lice
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term>                     |     √    |
 | <term>Ascend 950PR&950DT系列产品</term>                     |     √    |
 | <term>Atlas A3系列产品</term>    |    √     |
 | <term>Atlas A2系列产品</term>    |    √     |
@@ -75,7 +76,7 @@ $$
 
 ## 约束说明
 
-- 输入x的值域为(-1, 1)，|x|>1时输出NaN，x=±1时输出±Inf。
+- 输入x的值域为(-1, 1)，`|x|>1`时输出NaN，`x=±1`时输出±Inf。
 - 输出shape与输入shape完全相同。
 - 输出dtype与输入dtype相同。
 
@@ -91,12 +92,12 @@ $$
   <tr>
     <td>aclnn调用</td>
     <td><a href="./examples/test_aclnn_atanh.cpp">test_aclnn_atanh</a></td>
-    <td>参见<a href="../../docs/zh/invocation/quick_op_invocation.md">算子调用</a>完成算子编译和验证。</td>
+    <td>通过aclnnAtanh&amp;aclnnInplaceAtanh接口方式调用Atanh算子，参见<a href="../../docs/zh/invocation/quick_op_invocation.md">算子调用</a>完成算子编译和验证。</td>
   </tr>
   <tr>
     <td>图模式调用</td>
     <td><a href="./examples/test_geir_atanh.cpp">test_geir_atanh</a></td>
-    <td>参见<a href="../../docs/zh/invocation/quick_op_invocation.md">算子调用</a>完成算子编译和验证。</td>
+    <td>通过<a href="./op_graph/atanh_proto.h">算子IR</a>构图方式调用Atanh算子，参见<a href="../../docs/zh/invocation/quick_op_invocation.md">算子调用</a>完成算子编译和验证。</td>
   </tr>
 </tbody>
 </table>

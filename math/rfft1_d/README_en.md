@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                             |    √     |
 | <term>Ascend 950PR&950DT products</term>                             |    ×     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term> |    √     |
@@ -22,11 +23,11 @@ English | [简体中文](./README.md)
   y = W \cdot x
   $$
 
-  Here, W is the DFT matrix, which is defined as $W_{jk}=e^{-ij2\pi{\tfrac{k}{N}}n}$
+  Here, W is the DFT matrix, which is defined as $W_{jk}=e^{-ij2\pi{\tfrac{k}{N}}n}$.
 
 - Example:
 
-  Assume that x is {1, 2, 3, 4}. Then y = {10, 0, -2, 2, -2, 0} = {10 + 0j, -2 + 2j, -2 + 0j}
+  Assume that x is {1, 2, 3, 4}. Then y = {10, 0, -2, 2, -2, 0} = {10 + 0j, -2 + 2j, -2 + 0j}.
 
 ## Parameter Description
 

@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                           | Supported |
 |:------------------------------------------------| :------: |
+| <term>Ascend 960DT products</term>          |    √     |
 | <term>Ascend 950PR&950DT products</term>          |    √     |
 | <term>Atlas A3 products</term>    |    √     |
 | <term>Atlas A2 products</term>    |    √     |
@@ -64,6 +65,7 @@ English | [简体中文](./README.md)
 </tbody>
 </table>
 
+- <term>Ascend 960DT products</term>: BFLOAT16 is not supported.
 - Atlas inference products and KirinX90/Kirin9030 processor series products: BFLOAT16 is not supported.
 
 ## Constraint Description

@@ -24,6 +24,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                     |     √    |
 | <term>Ascend 950PR&950DT products</term>                     |     √    |
 | <term>Atlas A3 products</term>    |    √     |
 | <term>Atlas A2 products</term>    |    √     |
@@ -77,7 +78,7 @@ $$
 
 ## Constraint Description
 
-- The value range of the input x is (-1, 1). If |x|>1, NaN is output; if x=±1, ±Inf is output.
+- The value range of the input x is (-1, 1). If `|x|>1`, NaN is output; if `x=±1`, ±Inf is output.
 - The output shape is identical to the input shape.
 - The output dtype is identical to the input dtype.
 
@@ -93,12 +94,12 @@ $$
   <tr>
     <td>aclnn invocation</td>
     <td><a href="./examples/test_aclnn_atanh.cpp">test_aclnn_atanh</a></td>
-    <td>Refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a> to complete operator compilation and verification.</td>
+    <td>Invokes the Atanh operator through the aclnnAtanh&amp;aclnnInplaceAtanh API. Refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a> to complete operator compilation and verification.</td>
   </tr>
   <tr>
     <td>Graph-mode invocation</td>
     <td><a href="./examples/test_geir_atanh.cpp">test_geir_atanh</a></td>
-    <td>Refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a> to complete operator compilation and verification.</td>
+    <td>Invokes the Atanh operator by building a graph through the <a href="./op_graph/atanh_proto.h">operator IR</a>. Refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a> to complete operator compilation and verification.</td>
   </tr>
 </tbody>
 </table>

@@ -4,6 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term>                       |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>                       |    √     |
 | <term>Atlas A3系列产品</term>     |    √     |
 | <term>Atlas A2系列产品</term>     |    √     |
@@ -20,8 +21,8 @@
   output_i = \mathrm{Re}(input_i)
   $$
 
-  - 当 $input_i = a_i + b_i \cdot j$ 为复数时，$output_i = a_i$；
-  - 当 $input_i$ 为实数时，$output_i = input_i$（透传）。
+  - 当$input_i = a_i + b_i \cdot j$为复数时，$output_i = a_i$；
+  - 当$input_i$为实数时，$output_i = input_i$（透传）。
 
 ## 参数说明
 
@@ -44,7 +45,7 @@
   <tr>
     <td>input</td>
     <td>输入</td>
-    <td>待取实部的输入张量，公式中的 $input_i$。</td>
+    <td>待取实部的输入张量，公式中的$input_i$。</td>
     <td>FLOAT、FLOAT16、COMPLEX64、COMPLEX32</td>
     <td>ND</td>
   </tr>
@@ -58,7 +59,7 @@
   <tr>
     <td>output</td>
     <td>输出</td>
-    <td>取实部后的输出张量，公式中的 $output_i$，shape与input一致。</td>
+    <td>取实部后的输出张量，公式中的$output_i$，shape与input一致。</td>
     <td>FLOAT、FLOAT16</td>
     <td>ND</td>
   </tr>
@@ -72,6 +73,8 @@ input / output dtype对应关系：
 | FLOAT16 | FLOAT16 |
 | COMPLEX64 | FLOAT |
 | COMPLEX32 | FLOAT16 |
+
+- <term>Ascend 960DT系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：通过aclnn接口调用时，input还支持COMPLEX128，此时output的数据类型为DOUBLE。
 
 ## 约束说明
 

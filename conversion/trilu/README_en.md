@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                     |     √    |
 | <term>Ascend 950PR&950DT products</term>                     |     √    |
 | <term>Atlas A3 products</term>    |    √     |
 | <term>Atlas A2 products</term>    |    √     |
@@ -86,4 +87,4 @@ $$
 
 | Invocation Method | Invocation Sample | Description |
 | :--- | :--- | :--- |
-| Graph-mode invocation | [test_geir_trilu](./examples/test_geir_trilu.cpp) | Invokes the trilu operator by building a graph through the GE IR on the host side. |
+| Graph-mode invocation | [test_geir_trilu](./examples/test_geir_trilu.cpp) | Invokes the trilu operator by building a graph through the GE IR ([operator IR](./op_graph/trilu_proto.h)) on the host side. |

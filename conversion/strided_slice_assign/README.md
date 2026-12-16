@@ -6,6 +6,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term>                     |     √    |
 | <term>Ascend 950PR&950DT系列产品</term>                     |     √    |
 | <term>Atlas A3系列产品</term>    |    √     |
 | <term>Atlas A2系列产品</term>    |    √     |
@@ -116,7 +117,7 @@ $$
   <tr>
     <td>shrink_axis_mask</td>
     <td>属性</td>
-    <td>int类型，第i位为1时收缩该维（该维从切片shape中移除，切片长度为1）。要求该维strides[i]=1（非1报错）；end[i]被忽略、取begin[i]+1；begin[i]仅做负索引归一化（x<0时x=x+dim）、不截断到[0, dim]，越界报错；该位上begin_mask/end_mask不生效。与new_axis_mask同位置置位时shrink失效。默认值为0。</td>
+    <td>int类型，第i位为1时收缩该维（该维从切片shape中移除，切片长度为1）。要求该维strides[i]=1（非1报错）；end[i]被忽略、取begin[i]+1；begin[i]仅做负索引归一化（`x<0`时`x=x+dim`）、不截断到[0, dim]，越界报错；该位上begin_mask/end_mask不生效。与new_axis_mask同位置置位时shrink失效。默认值为0。</td>
     <td>-</td>
     <td>-</td>
   </tr>

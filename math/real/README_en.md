@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                       |    √     |
 | <term>Ascend 950PR&950DT products</term>                       |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term>     |    √     |
@@ -75,6 +76,8 @@ Correspondence between input and output dtypes:
 | FLOAT16 | FLOAT16 |
 | COMPLEX64 | FLOAT |
 | COMPLEX32 | FLOAT16 |
+
+- <term>Ascend 960DT products</term>, <term>Ascend 950PR&950DT products</term>, <term>Atlas A3 products</term>, and <term>Atlas A2 products</term>: When the operator is invoked through the aclnn API, input also supports COMPLEX128, and the data type of output is DOUBLE in this case.
 
 ## Constraint Description
 

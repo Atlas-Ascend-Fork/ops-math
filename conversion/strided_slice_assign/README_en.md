@@ -8,6 +8,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                     |     √    |
 | <term>Ascend 950PR&950DT products</term>                     |     √    |
 | <term>Atlas A3 products</term>    |    √     |
 | <term>Atlas A2 products</term>    |    √     |
@@ -118,7 +119,7 @@ The length of the i-th dimension of the slice is $sliceLen[i] = \max(0, \lceil\f
   <tr>
     <td>shrink_axis_mask</td>
     <td>Attribute</td>
-    <td>int type. If the i-th bit is 1, end[i]=begin[i]+1 is forced and the stride is 1, shrinking this dimension. The default value is 0.</td>
+    <td>int type. If the i-th bit is 1, this dimension is shrunk (it is removed from the slice shape, and the slice length is 1). strides[i] of this dimension must be 1 (an error is reported otherwise); end[i] is ignored and begin[i] + 1 is used; begin[i] is only normalized for negative indices (x = x + dim when x &lt; 0) and is not truncated to [0, dim], and an out-of-range index reports an error; begin_mask and end_mask do not take effect on this bit. When the same position is set in new_axis_mask, shrinking does not take effect. The default value is 0.</td>
     <td>-</td>
     <td>-</td>
   </tr>
@@ -127,7 +128,8 @@ The length of the i-th dimension of the slice is $sliceLen[i] = \max(0, \lceil\f
 ## Constraint Description
 
 - begin, end, and strides are value-dependent inputs, and their concrete values must be obtainable on the host side.
-- The input var supports 1D to 8D, and the lengths of begin, end, and strides must equal the number of dimensions of var.
+- The input var supports 1D to 8D, and the length of each dimension must be greater than 0 (an empty var is not supported).
+- begin, end, and strides are 1D tensors of equal length (length m < 32). After the bits set in ellipsis_mask and new_axis_mask are excluded, the number of spec items must not exceed the number of dimensions n of var. If the number is less than n, the unspecified trailing dimensions are sliced over the full range [0, dim).
 - strides[i] must be greater than 0, and the stride of the innermost dimension must be 1.
 - The dtype of input_value must be the same as that of var, and its shape must strictly equal the final shape after slice computation. Broadcasting is not supported.
 - The output var and the input var are in-place semantics, and the output shape equals the shape of the input var.
@@ -145,7 +147,7 @@ The length of the i-th dimension of the slice is $sliceLen[i] = \max(0, \lceil\f
   <tr>
     <td>Graph-mode invocation</td>
     <td><a href="./examples/test_geir_strided_slice_assign.cpp">test_geir_strided_slice_assign</a></td>
-    <td>For operator compilation and verification, refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a>.</td>
+    <td>For operator compilation and verification, refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a>. For the operator IR definition, see <a href="./op_graph/strided_slice_assign_proto.h">strided_slice_assign_proto.h</a>.</td>
   </tr>
 </tbody>
 </table>

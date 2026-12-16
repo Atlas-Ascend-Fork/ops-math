@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product | Supported |
 | ---- | :----: |
+| <term>Ascend 960DT products</term> | √ |
 | <term>Ascend 950PR&950DT products</term> | √ |
 | <term>Atlas A3 products</term> | √ |
 | <term>Atlas A2 products</term> | √ |
@@ -15,11 +16,13 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-Bias derives the logical broadcast shape of `bias` according to `axis`, `num_axes`, and `bias_from_blob`, and computes `y = x + broadcast(bias)`.
+- Operator function: Bias derives the logical broadcast shape of `bias` according to `axis`, `num_axes`, and `bias_from_blob`, and computes `y = x + broadcast(bias)`.
 
 The computation formula is as follows:
 
-$$y_i = x_i + bias_i$$
+$$
+y_i = x_i + bias_i
+$$
 
 The derivation rules of `broadcast(bias)` are as follows:
 
