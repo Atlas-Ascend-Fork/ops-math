@@ -116,10 +116,13 @@ aclnnStatus aclnnAminmaxAllGetWorkspaceSize(const aclTensor* self, aclTensor* mi
 
     // 当输入tensor是0维时，直接将输入tensor作为最大值和最小值返回
     if (self->GetViewShape().GetDimNum() == 0) {
-        auto viewCopyMinResult = l0op::ViewCopy(self, minOut, uniqueExecutor.get());
+        auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto viewCopyMinResult = l0op::ViewCopy(selfContiguous, minOut, uniqueExecutor.get());
         CHECK_RET(viewCopyMinResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-        auto viewCopyMaxResult = l0op::ViewCopy(self, maxOut, uniqueExecutor.get());
+        auto viewCopyMaxResult = l0op::ViewCopy(selfContiguous, maxOut, uniqueExecutor.get());
         CHECK_RET(viewCopyMaxResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
         *workspaceSize = uniqueExecutor->GetWorkspaceSize();
         uniqueExecutor.ReleaseTo(executor);

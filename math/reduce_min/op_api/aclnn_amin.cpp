@@ -203,7 +203,10 @@ aclnnStatus aclnnAminGetWorkspaceSize(const aclTensor* self, const aclIntArray* 
 
     // 当输入tensor是0维时，直接将输入tensor作为输出返回
     if (self->GetViewShape().GetDimNum() == 0) {
-        auto viewCopyResult = l0op::ViewCopy(self, out, uniqueExecutor.get());
+        auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto viewCopyResult = l0op::ViewCopy(selfContiguous, out, uniqueExecutor.get());
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
         *workspaceSize = uniqueExecutor->GetWorkspaceSize();
         uniqueExecutor.ReleaseTo(executor);
