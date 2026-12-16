@@ -14,12 +14,13 @@
  *
  * All Reduce 简化：isTailR 恒为 true，kernel 类不带 isTailR 模板参数。
  * 双输入：CopyIn 加载 x1 和 x2 两个张量。
- * pre_elewise 7 步 VF 链：Cast(仅整数)→AbsSub→Abs→Muls→Adds→Compare<GT>→Select+Duplicate
+ * 比较精度：FP16 和 8 位整数用 half，int32 先做整数减法，其余使用 float。
  * Reducer = ReduceSum（identity=0, combine=+, needs_bisection=true, is_fast_path=true）
  */
 #ifndef OPS_DATA_COMPARE_H_
 #define OPS_DATA_COMPARE_H_
 
+#include <type_traits>
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "adv_api/reduce/reduce.h"
@@ -52,10 +53,6 @@ static constexpr AscendC::Reg::CastTrait kCastTraitB8ToB16{
     AscendC::Reg::RegLayout::ZERO, AscendC::Reg::SatMode::UNKNOWN, AscendC::Reg::MaskMergeMode::ZEROING,
     AscendC::RoundMode::UNKNOWN};
 
-static constexpr AscendC::Reg::CastTrait kCastTraitB16ToF32Int{
-    AscendC::Reg::RegLayout::ZERO, AscendC::Reg::SatMode::UNKNOWN, AscendC::Reg::MaskMergeMode::ZEROING,
-    AscendC::RoundMode::CAST_TRUNC};
-
 static constexpr AscendC::Reg::CastTrait kCastTraitI32ToF32{
     AscendC::Reg::RegLayout::ZERO, AscendC::Reg::SatMode::UNKNOWN, AscendC::Reg::MaskMergeMode::ZEROING,
     AscendC::RoundMode::CAST_RINT};
@@ -65,7 +62,7 @@ class DataCompareKernel {
 public:
     using D_T = DType;
 
-    static constexpr bool kIsFp32 = AscendC::IsSameType<D_T, float>::value;
+    static constexpr bool kIsFp16 = AscendC::IsSameType<D_T, half>::value;
     static constexpr bool kIsB16 = (sizeof(D_T) == 2);
     static constexpr bool kIsB8 = (sizeof(D_T) == 1);
     static constexpr bool kIsI32 = AscendC::IsSameType<D_T, int32_t>::value;
@@ -546,13 +543,14 @@ __aicore__ inline void DataCompareKernel<DType>::PreElewiseVf(AscendC::LocalTens
     const uint32_t totalElems = static_cast<uint32_t>(aUbFactorAlign_ * innerAProdAlign_ * rUbFactorAlign_ *
                                                       innerRProdAlign_);
     const uint16_t repeatTime = static_cast<uint16_t>((totalElems + kRepF32U - 1) / kRepF32U);
-    const float atolVal = atol_;
-    const float rtolVal = rtol_;
+    using CompareType = std::conditional_t<kIsFp16 || kIsB8, half, float>;
+    const CompareType atolVal = static_cast<CompareType>(atol_);
+    const CompareType rtolVal = static_cast<CompareType>(rtol_);
 
     __VEC_SCOPE__
     {
-        AscendC::Reg::RegTensor<float> x1Reg, x2Reg, diffReg, absX2Reg, threshReg, resultReg;
-        AscendC::Reg::RegTensor<float> oneReg, zeroReg;
+        AscendC::Reg::RegTensor<CompareType> x1Reg, x2Reg, diffReg, absX2Reg, threshReg;
+        AscendC::Reg::RegTensor<float> oneReg, zeroReg, resultReg;
         AscendC::Reg::MaskReg mask, cmpMask;
         AscendC::Reg::Duplicate(oneReg, 1.0f);
         AscendC::Reg::Duplicate(zeroReg, 0.0f);
@@ -562,8 +560,11 @@ __aicore__ inline void DataCompareKernel<DType>::PreElewiseVf(AscendC::LocalTens
             int32_t off = static_cast<int32_t>(i) * static_cast<int32_t>(kRepF32);
             mask = AscendC::Reg::UpdateMask<float>(remaining);
 
-            // Load x1, x2 → fp32
-            if constexpr (kIsB16) {
+            // 按 32 位间隔解包，half 比较结果与 float 计数标记共用掩码。
+            if constexpr (kIsFp16) {
+                AscendC::Reg::LoadAlign<D_T, AscendC::Reg::LoadDist::DIST_UNPACK_B16>(x1Reg, x1Ptr + off);
+                AscendC::Reg::LoadAlign<D_T, AscendC::Reg::LoadDist::DIST_UNPACK_B16>(x2Reg, x2Ptr + off);
+            } else if constexpr (kIsB16) {
                 AscendC::Reg::RegTensor<D_T> b16Reg1, b16Reg2;
                 AscendC::Reg::LoadAlign<D_T, AscendC::Reg::LoadDist::DIST_UNPACK_B16>(b16Reg1, x1Ptr + off);
                 AscendC::Reg::LoadAlign<D_T, AscendC::Reg::LoadDist::DIST_UNPACK_B16>(b16Reg2, x2Ptr + off);
@@ -573,27 +574,30 @@ __aicore__ inline void DataCompareKernel<DType>::PreElewiseVf(AscendC::LocalTens
                 AscendC::Reg::RegTensor<D_T> b8Reg1, b8Reg2;
                 AscendC::Reg::LoadAlign<D_T, AscendC::Reg::LoadDist::DIST_UNPACK4_B8>(b8Reg1, x1Ptr + off);
                 AscendC::Reg::LoadAlign<D_T, AscendC::Reg::LoadDist::DIST_UNPACK4_B8>(b8Reg2, x2Ptr + off);
-                AscendC::Reg::RegTensor<half> h16Reg1, h16Reg2;
-                AscendC::Reg::Cast<half, D_T, kCastTraitB8ToB16>(h16Reg1, b8Reg1, mask);
-                AscendC::Reg::Cast<half, D_T, kCastTraitB8ToB16>(h16Reg2, b8Reg2, mask);
-                AscendC::Reg::Cast<float, half, kCastTraitB16ToF32Int>(x1Reg, h16Reg1, mask);
-                AscendC::Reg::Cast<float, half, kCastTraitB16ToF32Int>(x2Reg, h16Reg2, mask);
+                AscendC::Reg::Cast<half, D_T, kCastTraitB8ToB16>(x1Reg, b8Reg1, mask);
+                AscendC::Reg::Cast<half, D_T, kCastTraitB8ToB16>(x2Reg, b8Reg2, mask);
             } else if constexpr (kIsI32) {
                 AscendC::Reg::RegTensor<int32_t> iReg1, iReg2;
                 AscendC::Reg::LoadAlign(iReg1, x1Ptr + off);
                 AscendC::Reg::LoadAlign(iReg2, x2Ptr + off);
-                AscendC::Reg::Cast<float, int32_t, kCastTraitI32ToF32>(x1Reg, iReg1, mask);
+                // 与 A2 的 VSUB.s32 一致，保留差值的低 32 位后再转 float。
+                AscendC::Reg::Sub(iReg1, iReg1, iReg2, mask);
+                AscendC::Reg::Cast<float, int32_t, kCastTraitI32ToF32>(diffReg, iReg1, mask);
                 AscendC::Reg::Cast<float, int32_t, kCastTraitI32ToF32>(x2Reg, iReg2, mask);
             } else {
                 AscendC::Reg::LoadAlign(x1Reg, reinterpret_cast<__ubuf__ float*>(x1Ptr) + off);
                 AscendC::Reg::LoadAlign(x2Reg, reinterpret_cast<__ubuf__ float*>(x2Ptr) + off);
             }
 
-            AscendC::Reg::AbsSub(diffReg, x1Reg, x2Reg, mask);
+            if constexpr (kIsI32) {
+                AscendC::Reg::Abs(diffReg, diffReg, mask);
+            } else {
+                AscendC::Reg::AbsSub(diffReg, x1Reg, x2Reg, mask);
+            }
             AscendC::Reg::Abs(absX2Reg, x2Reg, mask);
             AscendC::Reg::Muls(threshReg, absX2Reg, rtolVal, mask);
             AscendC::Reg::Adds(threshReg, threshReg, atolVal, mask);
-            AscendC::Reg::Compare<float, AscendC::CMPMODE::GT>(cmpMask, diffReg, threshReg, mask);
+            AscendC::Reg::Compare<CompareType, AscendC::CMPMODE::GT>(cmpMask, diffReg, threshReg, mask);
             AscendC::Reg::Select(resultReg, oneReg, zeroReg, cmpMask);
             AscendC::Reg::StoreAlign(dstPtr + off, resultReg, mask);
         }

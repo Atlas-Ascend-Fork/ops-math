@@ -70,6 +70,8 @@ struct DataCompareTilingParam {
     ge::graphStatus expectStatus;
     uint64_t coreNum;
     uint64_t ubSize;
+    float expectedAtol = atol;
+    float expectedRtol = rtol;
 };
 
 class DataCompareTilingTest : public testing::Test {
@@ -127,8 +129,8 @@ static void RunTilingTest(const DataCompareTilingParam& param)
                     EXPECT_EQ(td->axisNum, 2) << "axisNum should be 2 (AR pattern)";
                     EXPECT_GE(td->usedCoreNum, 1) << "usedCoreNum should be >= 1";
                 }
-                EXPECT_FLOAT_EQ(td->atol, param.atol);
-                EXPECT_FLOAT_EQ(td->rtol, param.rtol);
+                EXPECT_FLOAT_EQ(td->atol, param.expectedAtol);
+                EXPECT_FLOAT_EQ(td->rtol, param.expectedRtol);
 
                 std::cout << "  TilingData: axisNum=" << td->axisNum << ", axisShape=[" << td->axisShape[0] << ","
                           << td->axisShape[1] << "]"
@@ -165,12 +167,14 @@ TEST_F(DataCompareTilingTest, normal_int8_small)
 
 TEST_F(DataCompareTilingTest, normal_uint8_small)
 {
-    RunTilingTest({"normal_uint8_small", {16}, ge::DT_UINT8, 1e-5f, 1e-3f, ge::GRAPH_SUCCESS, 32, 248 * 1024});
+    RunTilingTest(
+        {"normal_uint8_small", {16}, ge::DT_UINT8, 1e-5f, 1e-3f, ge::GRAPH_SUCCESS, 32, 248 * 1024, 0.0f, 0.0f});
 }
 
 TEST_F(DataCompareTilingTest, normal_int32_small)
 {
-    RunTilingTest({"normal_int32_small", {100}, ge::DT_INT32, 1e-5f, 1e-3f, ge::GRAPH_SUCCESS, 32, 248 * 1024});
+    RunTilingTest(
+        {"normal_int32_small", {100}, ge::DT_INT32, 1e-5f, 1e-3f, ge::GRAPH_SUCCESS, 32, 248 * 1024, 0.0f, 0.0f});
 }
 
 // ─── 标量输入（rank=0）───
@@ -225,6 +229,15 @@ TEST_F(DataCompareTilingTest, normal_exact_compare)
 }
 
 // ─── 大 atol/rtol ───
+
+TEST_F(DataCompareTilingTest, integer_tolerances)
+{
+    RunTilingTest({"int32_fraction", {128}, ge::DT_INT32, 1.9f, 0.9f, ge::GRAPH_SUCCESS, 32, 248 * 1024, 1.0f, 0.0f});
+    RunTilingTest(
+        {"int32_large", {128}, ge::DT_INT32, 1e38f, 0x1p32f, ge::GRAPH_SUCCESS, 32, 248 * 1024, 0x1p63f, 0x1p32f});
+    RunTilingTest({"int8_group", {65536}, ge::DT_INT8, 128.5f, 1.9f, ge::GRAPH_SUCCESS, 32, 248 * 1024, 128.0f, 1.0f});
+    RunTilingTest({"uint8_large", {128}, ge::DT_UINT8, 256.5f, 0.01f, ge::GRAPH_SUCCESS, 32, 248 * 1024, 256.0f, 0.0f});
+}
 
 TEST_F(DataCompareTilingTest, normal_large_tolerance)
 {
@@ -285,11 +298,9 @@ TEST_F(DataCompareTilingTest, failed_dtype_mismatch)
     EXPECT_FALSE(result) << "Tiling should fail when x1/x2 dtype mismatch";
 }
 
-// ─── x1/x2 format 非 ND（仅支持 ND）───
-
-static void RunFormatMismatchTest(ge::Format x1Format, ge::Format x2Format)
+static bool RunFormatTest(ge::Format x1Format, ge::Format x2Format)
 {
-    gert::StorageShape x1Shape = {{5, 16, 20, 17, 6, 8}, {5, 16, 20, 17, 6, 8}};
+    gert::StorageShape x1Shape = {{1, 2, 3, 4}, {1, 2, 3, 4}};
     gert::StorageShape numShape = {{}, {}};
     std::vector<gert::TilingContextPara::TensorDescription> inputTensors = {{x1Shape, ge::DT_INT32, x1Format},
                                                                             {x1Shape, ge::DT_INT32, x2Format}};
@@ -299,13 +310,20 @@ static void RunFormatMismatchTest(ge::Format x1Format, ge::Format x2Format)
     gert::TilingContextPara tilingContextPara(OP_NAME, inputTensors, outputTensors, attrs, &compileInfo, 32, 248 * 1024,
                                               4096);
     TilingInfo tilingInfo;
-    bool result = ExecuteTiling(tilingContextPara, tilingInfo);
-    EXPECT_FALSE(result) << "Tiling should fail when input format is not ND";
+    return ExecuteTiling(tilingContextPara, tilingInfo);
 }
 
-TEST_F(DataCompareTilingTest, failed_x1_format_not_nd) { RunFormatMismatchTest(ge::FORMAT_FRACTAL_NZ, ge::FORMAT_ND); }
+TEST_F(DataCompareTilingTest, public_formats)
+{
+    EXPECT_TRUE(RunFormatTest(ge::FORMAT_NCHW, ge::FORMAT_NCHW));
+    EXPECT_TRUE(RunFormatTest(ge::FORMAT_NHWC, ge::FORMAT_NHWC));
+}
 
-TEST_F(DataCompareTilingTest, failed_x2_format_not_nd) { RunFormatMismatchTest(ge::FORMAT_ND, ge::FORMAT_FRACTAL_NZ); }
+TEST_F(DataCompareTilingTest, dense_inputs_ignore_format_labels)
+{
+    EXPECT_TRUE(RunFormatTest(ge::FORMAT_HWCN, ge::FORMAT_ND));
+    EXPECT_TRUE(RunFormatTest(ge::FORMAT_ND, ge::FORMAT_HWCN));
+}
 
 // ─── 高 rank ───
 
@@ -385,9 +403,9 @@ static void RunDetailedTilingTest(const DataCompareTilingParam& param, int64_t e
     EXPECT_GT(td->tmpBufUbSize, 0);
     EXPECT_EQ(td->cacheBufUbSize, 16 * 1024);
 
-    // ─── attrs 透传 ───
-    EXPECT_FLOAT_EQ(td->atol, param.atol);
-    EXPECT_FLOAT_EQ(td->rtol, param.rtol);
+    // ─── 计算用容差 ───
+    EXPECT_FLOAT_EQ(td->atol, param.expectedAtol);
+    EXPECT_FLOAT_EQ(td->rtol, param.expectedRtol);
 
     // ─── Group 判定 ───
     int64_t aOuter = td->aLoopCntTotal;
@@ -482,7 +500,8 @@ TEST_F(DataCompareTilingTest, empty_bf16)
 
 TEST_F(DataCompareTilingTest, empty_int32)
 {
-    RunTilingTest({"empty_int32", {4, 0, 8}, ge::DT_INT32, 1e-5f, 1e-3f, ge::GRAPH_SUCCESS, 32, 248 * 1024});
+    RunTilingTest(
+        {"empty_int32", {4, 0, 8}, ge::DT_INT32, 1e-5f, 1e-3f, ge::GRAPH_SUCCESS, 32, 248 * 1024, 0.0f, 0.0f});
 }
 
 // ─── 最大 rank=8 ───
