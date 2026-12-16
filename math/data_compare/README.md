@@ -98,8 +98,10 @@
 
 - x1和x2的shape必须完全相同，不支持broadcast。
 - x1和x2的dtype必须完全相同，不支持混合dtype。
-- x1、x2和输出num的format仅支持ND，非ND format输入将校验报错。
-- 除FLOAT外的输入类型（FLOAT16/BFLOAT16/INT8/UINT8/INT32）输入时，算子内部先升精度到FLOAT（fp32）再执行整条比较链计算，比较阈值与差值均按fp32精度计算。
+- FLOAT 和 BFLOAT16 输入以 FP32 计算差值和阈值。
+- FLOAT16 输入先将 atol 和 rtol 转为 FP16，再以 FP16 计算差值、阈值并比较。乘法和加法分别舍入。
+- 整数输入的 atol 和 rtol 分别截去小数部分，上限为 $2^{63}$，不按输入位宽回绕。
+- INT32 输入先做 32 位减法，将结果的低 32 位按有符号数转为 FP32 后取绝对值，阈值使用 FP32 计算。INT8 和 UINT8 输入先转为 FP16，再以 FP16 计算差值、阈值并比较。
 - atol/rtol取值范围为$[0, 1\times10^{38}]$，超出取值范围的输入将校验报错。
 - 归约方式为All Reduce（对所有轴归约），用户不可指定axis。
 - 支持动态shape/动态rank输入：允许传入含未知维（-1）的shape构图；实际执行时shape需已完成具体化，算子按具体化后的元素总数执行比较，输出恒为标量，语义与静态shape一致。

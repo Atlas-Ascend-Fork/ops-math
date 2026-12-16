@@ -18,6 +18,8 @@
  *   - 3 套 TilingKey：Normal / EMPTY / Group
  *   - Reducer = ReduceSum（identity=0, needs_bisection=true, is_fast_path=true）
  */
+#include <algorithm>
+#include <cmath>
 #include "register/op_def_registry.h"
 #include "op_common/log/log.h"
 #include "op_common/op_host/util/math_util.h"
@@ -109,17 +111,6 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, ShapeAttr
                     Ops::Base::ToString(dataType) + ", " + Ops::Base::ToString(inputDescX2->GetDataType()),
                     "x1 and x2 must have the same dtype"),
                 return ge::GRAPH_FAILED);
-    // format 兜底校验（注册白名单仅 FORMAT_ND；图模式下显式声明的非 ND format 此处拦截）
-    OP_CHECK_IF(
-        inputDesc->GetOriginFormat() != ge::FORMAT_ND,
-        OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(
-            context->GetNodeName(), "x1", Ops::Base::ToString(inputDesc->GetOriginFormat()), "only ND is supported"),
-        return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        inputDescX2->GetOriginFormat() != ge::FORMAT_ND,
-        OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(
-            context->GetNodeName(), "x2", Ops::Base::ToString(inputDescX2->GetOriginFormat()), "only ND is supported"),
-        return ge::GRAPH_FAILED);
 
     auto attrs = context->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
@@ -134,6 +125,14 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, ShapeAttr
     OP_CHECK_IF(!(info->rtol >= 0.0f && info->rtol <= kMaxTolerance),
                 OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "rtol", std::to_string(info->rtol), "[0, 1e38]"),
                 return ge::GRAPH_FAILED);
+
+    if (dataType == ge::DT_INT32 || dataType == ge::DT_INT8 || dataType == ge::DT_UINT8) {
+        // A2 静态 TBE 的整数常量去掉小数部分，INT64_MAX 转 float 后为 2^63。
+        // 在浮点域内截断，避免超范围的浮点转整数以及按输入位宽回绕。
+        constexpr float maxIntTolerance = 0x1p63f;
+        info->atol = std::min(std::trunc(info->atol), maxIntTolerance);
+        info->rtol = std::min(std::trunc(info->rtol), maxIntTolerance);
+    }
 
     for (int64_t i = 0; i < x1Rank; ++i) {
         int64_t dim = x1Shape.GetDim(static_cast<size_t>(i));

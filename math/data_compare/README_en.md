@@ -100,8 +100,10 @@ English | [简体中文](./README.md)
 
 - The shapes of x1 and x2 must be exactly the same, and broadcasting is not supported.
 - The dtypes of x1 and x2 must be exactly the same, and mixed dtypes are not supported.
-- Only the ND format is supported for x1, x2, and the output num; non-ND format inputs are rejected by validation.
-- For input types other than FLOAT (FLOAT16/BFLOAT16/INT8/UINT8/INT32), the operator first casts them to FLOAT (fp32) internally and then performs the entire comparison chain; both the comparison threshold and the difference are computed in fp32 precision.
+- For FLOAT and BFLOAT16 inputs, the operator computes the difference and threshold in FP32.
+- For FLOAT16 inputs, the operator converts atol and rtol to FP16 and uses FP16 for the difference, threshold, and comparison. Multiplication and addition round separately.
+- For integer inputs, the operator truncates both tolerances toward zero and caps each at $2^{63}$ without wrapping to the input bit width.
+- For INT32, subtraction wraps to signed 32 bits before conversion to FP32 and absolute value. The threshold uses FP32. For INT8 and UINT8, both inputs are converted to FP16 for subtraction, threshold calculation, and comparison.
 - The value range of atol/rtol is $[0, 1\times10^{38}]$, and out-of-range inputs are rejected by validation.
 - The reduction method is All Reduce (reduction over all axes), and users cannot specify the axis.
 - Dynamic shape/dynamic rank inputs are supported: graphs may be built with shapes containing unknown dims (-1); at execution time the shape must have been materialized, the operator performs the comparison based on the total number of elements after materialization, the output is always a scalar, and the semantics are identical to those of static shapes.
