@@ -119,6 +119,7 @@ HistogramV2TilingData* GetTilingData(uint64_t tilingKey, uint8_t* tiling, uint32
 
 TEST_F(histogram_v2_test, test_case_0)
 {
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
     int64_t totalLength = 128;
     int64_t bins = 1;
 
@@ -139,7 +140,7 @@ TEST_F(histogram_v2_test, test_case_0)
     system("cp -r ../../../../math/histogram_v2/tests/ut/op_kernel/histogram_v2_data ./");
     system("chmod -R 755 ./histogram_v2_data/");
     system("cd ./histogram_v2_data/ && rm -rf ./*bin");
-    system("cd ./histogram_v2_data/ && python3 gen_data.py 128 1 -1 1");
+    ASSERT_EQ(system("cd ./histogram_v2_data/ && python3 gen_data.py 128 1 -1 1"), 0);
 
     char* path_ = get_current_dir_name();
     string path(path_);
@@ -150,6 +151,16 @@ TEST_F(histogram_v2_test, test_case_0)
     auto tilingData = GetTilingData(tilingKey, tiling, numBlocks);
     ICPU_SET_TILING_KEY(tilingKey);
     ICPU_RUN_KF(histogram_v2, numBlocks, self, min, max, binsCount, workspace, (uint8_t*)(tilingData));
+
+    std::vector<int32_t> expected(bins);
+    size_t expectedSize = binsCount_size;
+    ASSERT_TRUE(ReadFile(path + "/histogram_v2_data/golden.bin", expectedSize,
+                         reinterpret_cast<uint8_t*>(expected.data()), binsCount_size));
+    ASSERT_EQ(expectedSize, binsCount_size);
+    const auto* actual = reinterpret_cast<const int32_t*>(binsCount);
+    for (int64_t i = 0; i < bins; ++i) {
+        EXPECT_EQ(actual[i], expected[i]) << "histogram bin " << i;
+    }
 
     AscendC::GmFree(self);
     AscendC::GmFree(min);

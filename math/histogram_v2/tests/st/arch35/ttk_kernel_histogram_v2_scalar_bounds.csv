@@ -1,0 +1,4 @@
+testcase_name,op_name,input_shapes,input_dtypes,output_shapes,output_dtypes,attributes,input_data_ranges
+p2_hist_scalar_float32,histogram_v2,"((16,), (), ())","('float32', 'float32', 'float32')","((4,),)","('int32',)",{'bins': 4},"((0, 4), (0, 0), (4, 4))"
+p2_hist_scalar_int16,histogram_v2,"((16,), (), ())","('int16', 'int16', 'int16')","((4,),)","('int32',)",{'bins': 4},"((0, 4), (0, 0), (4, 4))"
+p2_hist_scalar_int64,histogram_v2,"((16,), (), ())","('int64', 'int64', 'int64')","((4,),)","('int32',)",{'bins': 4},"((0, 4), (0, 0), (4, 4))"

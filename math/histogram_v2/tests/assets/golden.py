@@ -297,8 +297,10 @@ def histogram_v2_golden(x, min, max, *, bins=100, y_dtype=3, **kwargs):
     if out_dtype not in ("float32", "int32"):
         print("out dtype error")
 
-    min_data = min[0]
-    max_data = max[0]
+    if min.size != 1 or max.size != 1:
+        raise ValueError("min and max must each contain exactly one element")
+    min_data = min.reshape(-1)[0]
+    max_data = max.reshape(-1)[0]
     x_dtype = x.dtype.name
 
     if x_dtype in ("float16", "float32", "bfloat16"):
@@ -341,7 +343,18 @@ def histogram_v2_golden(x, min, max, *, bins=100, y_dtype=3, **kwargs):
     res = numpy.zeros((bins,), dtype=numpy.int64)
     for value in x.reshape(-1):
         if min_data <= value <= max_data:
-            index = int((value - min_data) * bins_val / (max_data - min_data))
+            with numpy.errstate(over="ignore", invalid="ignore", divide="ignore"):
+                position = (value - min_data) * bins_val / (max_data - min_data)
+            if not numpy.isfinite(position) and x_dtype in (
+                "float16",
+                "float32",
+                "bfloat16",
+            ):
+                # Reference-only overflow recovery; do not infer device behavior from it.
+                low = numpy.float64(min_data)
+                high = numpy.float64(max_data)
+                position = (numpy.float64(value) - low) * bins / (high - low)
+            index = int(position)
             if index == bins:
                 index -= 1
             res[index] += 1

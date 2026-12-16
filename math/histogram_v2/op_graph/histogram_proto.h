@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file hans_encode_proto.h
+ * \file histogram_proto.h
  * \brief
  */
 #ifndef OP_PROTO_HISTOGRAM_PROTO_H_
@@ -47,7 +47,6 @@ REG_OP(Histogram)
     .ATTR(max, Float, 0.0)
     .OP_END_FACTORY_REG(Histogram);
 
-}  // namespace ge
+} // namespace ge
 
-
-#endif  // OP_PROTO_HISTOGRAM_PROTO_H_
+#endif // OP_PROTO_HISTOGRAM_PROTO_H_

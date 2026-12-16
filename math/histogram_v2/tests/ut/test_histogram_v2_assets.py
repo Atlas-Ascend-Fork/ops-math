@@ -45,6 +45,70 @@ class HistogramAssetsTest(unittest.TestCase):
             for actual, expected in zip(result, originals):
                 np.testing.assert_array_equal(actual, expected)
 
+    def test_scalar_min_max_preserve_integer_dtype(self):
+        golden = load_asset("golden")
+        for dtype in (np.float32, np.int16, np.int64):
+            x = np.array([0, 1, 2, 3], dtype=dtype)
+            lo = np.array(0, dtype=dtype)
+            hi = np.array(4, dtype=dtype)
+            actual = golden.histogram_v2_golden(x, lo, hi, bins=2)
+            expected = golden.histogram_v2_golden(
+                x, lo.reshape(1), hi.reshape(1), bins=2
+            )
+            np.testing.assert_array_equal(actual, expected)
+            np.testing.assert_array_equal(actual, [2, 2])
+        with self.assertRaises(ValueError):
+            golden.histogram_v2_golden(x, np.array([0, 1]), hi, bins=2)
+
+    def test_opapi_golden_returns_computed_counts(self):
+        import sys
+        import types
+        import torch
+
+        path = Path(__file__).parent / "op_api/aclnnHistc.py"
+        module_spec = importlib.util.spec_from_file_location("histc_ut_golden", path)
+        module = importlib.util.module_from_spec(module_spec)
+        common = types.ModuleType("ut_golden_common")
+        common.numpy_to_torch_tensor = torch.as_tensor
+        from unittest.mock import patch
+
+        with patch.dict(sys.modules, {"ut_golden_common": common}):
+            module_spec.loader.exec_module(module)
+        values = np.array([[0, 1], [2, 3]], dtype=np.float32)
+        case = {
+            "input_desc": [
+                {"value": values, "view_shape": [2, 2], "storage_shape": [2, 2]},
+                {"value": 2},
+                {"value": 0},
+                {"value": 4},
+            ],
+            "output_desc": [{"view_shape": [2], "dtype": "float32"}],
+        }
+        torch.testing.assert_close(module.gen_golden(case), torch.tensor([2.0, 2.0]))
+        base = 2**53 + 1
+        case["input_desc"][0] = {
+            "value": np.array([base, base + 2], dtype=np.int64),
+            "view_shape": [2],
+            "storage_shape": [2],
+        }
+        case["input_desc"][2]["value"] = base
+        case["input_desc"][3]["value"] = base + 2
+        case["output_desc"][0]["dtype"] = "int64"
+        torch.testing.assert_close(module.gen_golden(case), torch.tensor([1, 1]))
+
+    def test_finite_float32_range_does_not_overflow_reference(self):
+        golden = load_asset("golden")
+        maximum = np.finfo(np.float32).max
+        x = np.array([0, maximum / 2, maximum], dtype=np.float32)
+        result = golden.histogram_v2_golden(
+            x,
+            np.array([0], dtype=np.float32),
+            np.array([maximum], dtype=np.float32),
+            bins=100,
+        )
+        np.testing.assert_array_equal(np.flatnonzero(result), [0, 50, 99])
+        np.testing.assert_array_equal(result[result != 0], [1, 1, 1])
+
 
 if __name__ == "__main__":
     unittest.main()

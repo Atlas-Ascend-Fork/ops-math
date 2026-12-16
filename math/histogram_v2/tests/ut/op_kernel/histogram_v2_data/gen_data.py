@@ -13,9 +13,11 @@
 """
 gen_data.py
 """
+
 import sys
 import numpy as np
 import torch
+
 
 def gen_golden_data_simple(shape, bins, min, max):
     bins = int(bins)
@@ -23,14 +25,14 @@ def gen_golden_data_simple(shape, bins, min, max):
     max = float(max)
     shape = int(shape)
 
-    if (min == max):
-        input_np = np.random.uniform(0, 1024, size = shape).astype(float)
+    if min == max:
+        input_np = np.random.uniform(0, 1024, size=shape).astype(float)
     else:
         input_np = np.random.uniform(min, max, size=shape).astype(float)
     input_x = torch.from_numpy(input_np).reshape(shape)
     input_x_fp32 = input_x.to(torch.float32)
     output_y = torch.histc(input_x_fp32, bins, min, max)
-    golden = output_y.numpy()
+    golden = output_y.numpy().astype(np.int32)
     input_x_fp32.numpy().tofile("./input_self.bin")
     golden.tofile("./golden.bin")
 
@@ -38,6 +40,7 @@ def gen_golden_data_simple(shape, bins, min, max):
     max_tensor = torch.tensor([max], dtype=torch.float32)
     min_tensor.numpy().tofile("./min.bin")
     max_tensor.numpy().tofile("./max.bin")
-    
+
+
 if __name__ == "__main__":
     gen_golden_data_simple(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4])

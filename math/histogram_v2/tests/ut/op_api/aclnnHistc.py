@@ -23,14 +23,21 @@ def gen_golden(case_info: dict):
     maxVal = input_desc[3]["value"]
 
     output_desc = case_info["output_desc"][0]
-    result = torch.from_numpy(np.empty(output_desc["view_shape"], dtype=output_desc["dtype"]))
-
     input0_t = numpy_to_torch_tensor(input0["value"])
-
-    if input0["view_shape"] != input0["storage_shape"]:
-        input0_t = torch.from_numpy(np.copy(input0["value"]).transpose((0,1))).transpose(1,0)
+    if input0_t.is_floating_point():
+        result = torch.histc(input0_t.float(), bins=bins, min=minVal, max=maxVal)
     else:
-        input0_t = torch.from_numpy(input0["value"])
-
-    torch.histc(input0_t, bins=bins, min=minVal, max=maxVal)
-    return result
+        low, high = int(minVal), int(maxVal)
+        values = input0_t.reshape(-1).tolist()
+        if low == high and values:
+            low, high = min(values), max(values)
+            if low == high:
+                low, high = low - 1, high + 1
+        counts = [0] * bins
+        for value in values:
+            if low <= value <= high:
+                index = min((value - low) * bins // (high - low), bins - 1)
+                counts[index] += 1
+        result = torch.tensor(counts, dtype=torch.int64)
+    output_dtype = torch.from_numpy(np.empty((), dtype=output_desc["dtype"])).dtype
+    return result.to(output_dtype).reshape(output_desc["view_shape"])

@@ -21,16 +21,16 @@ class __attribute__((visibility("default"))) HistogramFusionPass : public Patter
 protected:
     std::vector<PatternUniqPtr> Patterns() override;
 
-    bool MeetRequirements(const std::unique_ptr<MatchResult> &match_result) override;
+    bool MeetRequirements(const std::unique_ptr<MatchResult>& match_result) override;
 
-    std::unique_ptr<Graph> Replacement(const std::unique_ptr<MatchResult> &match_result) override;
+    std::unique_ptr<Graph> Replacement(const std::unique_ptr<MatchResult>& match_result) override;
 };
 
-static void GetInputsInfo(const std::vector<SubgraphInput> &subgraphInputs, std::vector<Shape> &inputShapes,
-    std::vector<DataType> &inputDtypes, std::vector<Format> &inputFormats);
+static void GetInputsInfo(const std::vector<SubgraphInput>& subgraphInputs, std::vector<Shape>& inputShapes,
+                          std::vector<DataType>& inputDtypes, std::vector<Format>& inputFormats);
 
-static Status InferShape(const GraphUniqPtr &replaceGraph, const std::vector<SubgraphInput> &subgraphInputs);
+static Status InferShape(const GraphUniqPtr& replaceGraph, const std::vector<SubgraphInput>& subgraphInputs);
 
-}  // namespace ops
+} // namespace ops
 
-#endif  // OPS_MATH_HISTOGRAM_FUSION_PASS_H_
+#endif // OPS_MATH_HISTOGRAM_FUSION_PASS_H_
