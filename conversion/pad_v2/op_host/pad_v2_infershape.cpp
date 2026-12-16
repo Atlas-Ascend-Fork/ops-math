@@ -12,6 +12,8 @@
  * \file pad_v2_infershape.cpp
  * \brief PadV2 InferShape implementation
  */
+#include <algorithm>
+#include <limits>
 #include <string>
 #include "log/log.h"
 #include "register/op_impl_registry.h"
@@ -26,6 +28,28 @@ constexpr size_t INDEX_PADDINGS = 1;
 constexpr size_t INDEX_Y = 0;
 constexpr size_t PAIR = 2;
 static constexpr int64_t UNKNOWN_DIM_VALUE_ = -1L;
+
+std::string Int128ToString(__int128 value)
+{
+    if (value == 0) {
+        return "0";
+    }
+    const bool negative = value < 0;
+    unsigned __int128 absValue = static_cast<unsigned __int128>(value);
+    if (negative) {
+        absValue = -absValue;
+    }
+    std::string digits;
+    while (absValue > 0) {
+        digits.push_back(static_cast<char>('0' + (absValue % 10)));
+        absValue /= 10;
+    }
+    if (negative) {
+        digits.push_back('-');
+    }
+    std::reverse(digits.begin(), digits.end());
+    return digits;
+}
 } // namespace
 
 namespace ops {
@@ -62,19 +86,25 @@ static ge::graphStatus PadV2Infershape(const gert::InferShapeContext* context, c
         auto pad_front = paddings_value[PAIR * i]; // paddings_contiguous=true
         auto pad_end = paddings_value[PAIR * i + 1];
 
-        int64_t dim_value = x_shape->GetDim(i) == UNKNOWN_DIM_VALUE_ ? UNKNOWN_DIM_VALUE_ :
-                                                                       (x_shape->GetDim(i) + pad_front + pad_end);
-        if (x_shape->GetDim(i) != UNKNOWN_DIM_VALUE_ && dim_value < 0) {
+        const int64_t x_dim = x_shape->GetDim(i);
+        if (x_dim == UNKNOWN_DIM_VALUE_) {
+            y_shape->SetDim(i, UNKNOWN_DIM_VALUE_);
+            continue;
+        }
+        const __int128 dim_sum = static_cast<__int128>(x_dim) + static_cast<__int128>(pad_front) +
+                                 static_cast<__int128>(pad_end);
+        if (dim_sum < 0 || dim_sum > static_cast<__int128>(std::numeric_limits<int64_t>::max())) {
+            const std::string sum_str = Int128ToString(dim_sum);
             OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(
-                context->GetNodeName(), "x, paddings", std::to_string(dim_value).c_str(),
+                context->GetNodeName(), "x, paddings", sum_str.c_str(),
                 (std::string("x[") + std::to_string(i) + "] + paddings[" + std::to_string(PAIR * i) + "] + paddings[" +
-                 std::to_string(PAIR * i + 1) + "] = " + std::to_string(x_shape->GetDim(i)) + " + (" +
-                 std::to_string(pad_front) + ") + (" + std::to_string(pad_end) + ") = " + std::to_string(dim_value) +
-                 ", but output shape cannot contain negative values")
+                 std::to_string(PAIR * i + 1) + "] = " + std::to_string(x_dim) + " + (" + std::to_string(pad_front) +
+                 ") + (" + std::to_string(pad_end) + ") = " + sum_str +
+                 ", but output dimension must be in [0, INT64_MAX]")
                     .c_str());
             return ge::GRAPH_FAILED;
         }
-        y_shape->SetDim(i, dim_value);
+        y_shape->SetDim(i, static_cast<int64_t>(dim_sum));
     }
 
     OP_LOGD(context->GetNodeName(), "output y = %s", Ops::Base::ToString(*y_shape).c_str());

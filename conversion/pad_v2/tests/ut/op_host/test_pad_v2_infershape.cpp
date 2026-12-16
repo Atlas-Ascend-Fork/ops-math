@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 #include <iostream>
+#include <limits>
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 #include "base/registry/op_impl_space_registry_v2.h"
@@ -507,4 +508,74 @@ TEST_F(PadV2InferShapeTest, TestNullYShape)
     ySlot->data.pointer = nullptr;
     EXPECT_EQ(inferShapeFunc(holder.GetContext()), ge::GRAPH_FAILED);
     ySlot->data.pointer = yShapeBackup;
+}
+
+// int64 极端负 padding 组合不得因有符号溢出回绕绕过负值检查
+TEST_F(PadV2InferShapeTest, TestInt64NegativePaddingOverflowRejected)
+{
+    gert::StorageShape xShape = {{2}, {2}};
+    const int64_t minVal = std::numeric_limits<int64_t>::min();
+    std::vector<int64_t> paddingsValues = {minVal, minVal};
+    gert::StorageShape paddingsShape = {{1, 2}, {1, 2}};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "PadV2",
+        {{xShape, ge::DT_FLOAT, ge::FORMAT_ND},
+         {paddingsShape, ge::DT_INT64, ge::FORMAT_ND, true, paddingsValues.data()}},
+        {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND}});
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+// int64 正向求和溢出 INT64_MAX 且有符号回绕为正数时，旧实现会误放行；新实现用 __int128 拒绝
+TEST_F(PadV2InferShapeTest, TestInt64PositivePaddingOverflowRejected)
+{
+    gert::StorageShape xShape = {{4}, {4}};
+    const int64_t maxVal = std::numeric_limits<int64_t>::max();
+    std::vector<int64_t> paddingsValues = {maxVal, maxVal};
+    gert::StorageShape paddingsShape = {{1, 2}, {1, 2}};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "PadV2",
+        {{xShape, ge::DT_FLOAT, ge::FORMAT_ND},
+         {paddingsShape, ge::DT_INT64, ge::FORMAT_ND, true, paddingsValues.data()}},
+        {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND}});
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+// 中间部分和超出 INT64_MAX 但最终数学结果合法时保留正确输出维度
+TEST_F(PadV2InferShapeTest, TestInt64CancelingExtremePaddingsValid)
+{
+    gert::StorageShape xShape = {{2}, {2}};
+    const int64_t maxVal = std::numeric_limits<int64_t>::max();
+    std::vector<int64_t> paddingsValues = {maxVal, -maxVal};
+    gert::StorageShape paddingsShape = {{1, 2}, {1, 2}};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "PadV2",
+        {{xShape, ge::DT_FLOAT, ge::FORMAT_ND},
+         {paddingsShape, ge::DT_INT64, ge::FORMAT_ND, true, paddingsValues.data()}},
+        {{{{2}, {2}}, ge::DT_FLOAT, ge::FORMAT_ND}});
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {{2}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// 未知维度 -1 即使配合极端 int64 paddings 也保持未知维度语义
+TEST_F(PadV2InferShapeTest, TestUnknownDimWithExtremeInt64PaddingsPreserved)
+{
+    gert::StorageShape xShape = {{-1}, {-1}};
+    const int64_t minVal = std::numeric_limits<int64_t>::min();
+    std::vector<int64_t> paddingsValues = {minVal, minVal};
+    gert::StorageShape paddingsShape = {{1, 2}, {1, 2}};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "PadV2",
+        {{xShape, ge::DT_FLOAT, ge::FORMAT_ND},
+         {paddingsShape, ge::DT_INT64, ge::FORMAT_ND, true, paddingsValues.data()}},
+        {{{{-1}, {-1}}, ge::DT_FLOAT, ge::FORMAT_ND}});
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {{-1}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
