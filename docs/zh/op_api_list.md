@@ -51,7 +51,7 @@
 | [aclnnArange](../../math/range/docs/aclnnArange.md)             | 从start起始到end结束按照step的间隔获取值，并保存到输出的1维张量，其中数据范围为[start,end)。 | 默认确定性实现|  默认确定性实现  | 默认确定性实现 |
 | [aclnnArgMax](../../math/arg_max_v2/docs/aclnnArgMax.md)        | 返回张量在指定维度（dim）上的最大值的索引，并保存到out张量中。 | 默认确定性实现| 默认确定性实现| - |
 | [aclnnArgMin](../../math/arg_min/docs/aclnnArgMin.md)           | 返回Tensor中指定轴的最小值索引，并保存到out中。              | 默认确定性实现| 默认确定性实现| - |
-| [aclnnArgsort](../../math/sort/docs/aclnnArgsort.md)           | 将输入tensor中的元素根据某个维度进行升序/降序排序，返回对应的index值。              | 默认确定性实现| 默认确定性实现  | - |
+| [aclnnArgsort](../../math/sort/docs/aclnnArgsort.md)           | 将输入tensor中的元素根据某个维度进行升序/降序排序，返回对应的index值。              | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
 | [aclnnAsin&aclnnInplaceAsin](../../math/asin/docs/aclnnAsin&aclnnInplaceAsin.md) | 对输入矩阵的每个元素进行反正弦操作后输出。                   | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnAsinh&aclnnInplaceAsinh](../../math/asinh/docs/aclnnAsinh&aclnnInplaceAsinh.md) | 对输入Tensor中的每个元素进行反双曲正弦操作后输出。           | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnAsStrided](../../conversion/as_strided/docs/aclnnAsStrided.md) | 按输出形状size、读取步幅stride和存储偏移storageOffset，从输入张量x中读取元素，物化生成形状为size的输出张量y。 | - | 默认确定性实现 | 默认确定性实现 |
@@ -291,7 +291,7 @@
 | [aclnnSlice](../../conversion/slice/docs/aclnnSlice.md) | 在指定维度dim上，根据给定的范围[start,end]和步长step，从输入张量self中提取子张量out。 | 默认确定性实现| 默认确定性实现| - |
 | [aclnnSliceV2](../../conversion/strided_slice_v3/docs/aclnnSliceV2.md) | 根据给定的维度axes、范围[starts,ends]和步长steps，从输入张量self中提取张量out。 | 默认确定性实现| 默认确定性实现| - |
 | [aclnnSlogdet](../../math/slogdet/docs/aclnnSlogdet.md) | 计算输入self的行列式的符号和自然对数。 | 默认确定性实现|  默认确定性实现 | - |
-| [aclnnSort](../../math/sort/docs/aclnnSort.md)                  | 将输入tensor中的元素根据指定维度进行升序/降序，并且返回对应的index值。 | 默认确定性实现| 默认确定性实现 | - |
+| [aclnnSort](../../math/sort/docs/aclnnSort.md)                  | 将输入tensor中的元素根据指定维度进行升序/降序，并且返回对应的index值。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnSplitTensor](../../conversion/split_v/docs/aclnnSplitTensor.md) | 将输入self沿dim轴按照splitSections大小均匀切分。             | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnSplitWithSize](../../conversion/split_v/docs/aclnnSplitWithSize.md) | 将输入self沿dim轴切分至splitSize中每个元素的大小。           | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnSqrt&aclnnInplaceSqrt](../../math/sqrt/docs/aclnnSqrt&aclnnInplaceSqrt.md) | 完成非负数平方根计算，负数情况返回nan。                      | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
@@ -310,8 +310,8 @@
 | [aclnnTan&aclnnInplaceTan](../../math/tan/docs/aclnnTan&aclnnInplaceTan.md) | 它计算输入张量self中每个元素的正切值，并将结果存储在输出张量out中。 | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnTanh&aclnnInplaceTanh](../../math/tanh/docs/aclnnTanh&aclnnInplaceTanh.md) | 激活函数。返回与输入tensor shape相同的tensor，对输入tensor进行elementwise的计算。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnTanhBackward](../../math/tanh_grad/docs/aclnnTanhBackward.md) | aclnnTanh的反向。                                            | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
-| [aclnnTopk](../../math/topk/docs/aclnnTopk.md) | 返回输入Tensor在指定维度上的k个极值及索引。                                            | 默认确定性实现| 默认确定性实现 | - |
-| [aclnnTopkV2](../../math/topk/docs/aclnnTopkV2.md) | 返回输入Tensor在指定维度上的k个极值及索引。                                            | - | 默认确定性实现 | - |
+| [aclnnTopk](../../math/topk/docs/aclnnTopk.md) | 返回输入Tensor在指定维度上的k个极值及索引。                                            | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
+| [aclnnTopkV2](../../math/topk/docs/aclnnTopkV2.md) | 返回输入Tensor在指定维度上的k个极值及索引。                                            | - | 默认确定性实现 | 默认确定性实现 |
 | [aclnnTrace](../../math/trace/docs/aclnnTrace.md) | 计算矩阵从左上角开始的主对角线元素的和。                                            | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnTransformBiasRescaleQkv](../../math/transform_bias_rescale_qkv/docs/aclnnTransformBiasRescaleQkv.md) | TransformBiasRescaleQkv算子是一个用于处理多头注意力机制中查询（Query）、键（Key）、值（Value）向量的接口。 | 默认确定性实现| 默认确定性实现   | - |
 | [aclnnTransConvolutionWeight](../../conversion/trans_data/docs/aclnnTransConvolutionWeight.md) | 需要和aclnnCalculateConvolutionWeightSize接口配套使用，用于创建一个对于Convolution算子计算性能亲和的weight Tensor。 | -| - | - |
