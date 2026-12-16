@@ -291,6 +291,9 @@ static ge::graphStatus CalcLinSpaceTilingParam(LinSpaceRegbaseTilingParam& tilin
         tailOfForward = forwardNumOfHalfWayCore - perLoopNum * (loopOfForward - 1);
         loopOfBackward = Ops::Base::CeilDiv(backwardNumOfHalfWayCore, perLoopNum);
         tailOfBackward = backwardNumOfHalfWayCore - perLoopNum * (loopOfBackward - 1);
+    } else if (tilingParam.num == 1) {
+        // 单元素只需正向计算，将界限核设在有效核编号之外，避免反向写回。
+        halfWayCoreIdx = usedCoreNum;
     }
 
     // 赋值给tilingParam
