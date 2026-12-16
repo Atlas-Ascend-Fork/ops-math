@@ -83,7 +83,7 @@ aclnnStatus aclnnMaxV2(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>参与计算的输入tensor。</td>
-      <td>-</td>
+      <td>支持空Tensor，但被归约轴的长度需要非0。self为空Tensor且被归约轴长度非0时，接口返回成功，不写入out。</td>
       <td>FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -128,7 +128,7 @@ aclnnStatus aclnnMaxV2(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出tensor。</td>
-      <td>out数据类型与self保持一致。</td>
+      <td>out数据类型与self保持一致。支持空Tensor：self为空Tensor且被归约轴长度非0时，out为空Tensor，此时接口返回成功，不写入out。</td>
       <td>FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -147,7 +147,7 @@ aclnnStatus aclnnMaxV2(
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回算子执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -174,8 +174,8 @@ aclnnStatus aclnnMaxV2(
   </colgroup>
   <thead>
     <tr>
-      <th>返回值</th>
-      <th>错误码</th>
+      <th>返回码</th>
+      <th>码值</th>
       <th>描述</th>
     </tr></thead>
   <tbody>
@@ -185,15 +185,21 @@ aclnnStatus aclnnMaxV2(
       <td>传入的self、out和dims是空指针时。</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
-      <td>self或out的数据类型不在支持的范围内。</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
+      <td>self或out的数据类型不在支持的范围内，或out与self的数据类型不一致。</td>
     </tr>
     <tr>
       <td>dims数组中元素超出输入tensor的维度范围。</td>
     </tr>
     <tr>
       <td>dims数组中元素重复。</td>
+    </tr>
+    <tr>
+      <td>self或out的维度超过8维。</td>
+    </tr>
+    <tr>
+      <td>dims指定的归约轴长度为0（dims为空数组的场景参见约束说明）。</td>
     </tr>
     <tr>
       <td>out的shape与按dims、keepDims、noopWithEmptyDims推导的结果不一致。</td>
@@ -230,7 +236,7 @@ aclnnStatus aclnnMaxV2(
     <tr>
       <td>executor</td>
       <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
+      <td>算子执行器，包含了算子计算流程。</td>
     </tr>
     <tr>
       <td>stream</td>
@@ -249,7 +255,7 @@ aclnnStatus aclnnMaxV2(
 - 确定性计算：
   - aclnnMaxV2默认确定性实现。
 
-- 输入self为tensor类型时，不支持reduce轴大小为0的场景（dims中的取值0表示第0轴，不受此限制）。
+- 被归约轴的长度为0的场景不支持（`dims`中的取值0表示第0轴，不受此限制）：`dims`非空时，任一被归约轴的长度为0，接口返回`ACLNN_ERR_PARAM_INVALID`；`dims`为空且`noopWithEmptyDims`为`false`时，接口对所有轴归约，但不校验各轴长度，此时若`self`中存在长度为0的轴，接口不返回错误码，也不写入`out`，`out`中的数据不可用。
 
 ## 调用示例
 

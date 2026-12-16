@@ -59,13 +59,20 @@ $$
       <td>axis</td>
       <td>Attribute</td>
       <td>A list of integers, specifying the axes along which the sum is computed.</td>
-      <td>INT32_ARRAY</td>
+      <td>ListInt</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>keep_dims</td>
       <td>Attribute</td>
       <td>Whether to keep the reduced dimensions in the output. The default value is false.</td>
+      <td>bool</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>noop_with_empty_axes</td>
+      <td>Optional attribute</td>
+      <td>Behavior when axis is empty: when it is true, no reduction is performed and the square of x is output element by element; when it is false, reduction is performed over all dimensions. The default value is false.</td>
       <td>bool</td>
       <td>ND</td>
     </tr>

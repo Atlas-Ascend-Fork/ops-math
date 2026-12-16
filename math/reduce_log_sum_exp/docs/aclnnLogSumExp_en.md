@@ -101,7 +101,7 @@ aclnnStatus aclnnLogSumExp(
       <td class="tg-0pky">self (aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">x in the formula.</td>
-      <td class="tg-0pky">The data type must be convertible to the data type of out (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td class="tg-0pky">Empty tensors are supported. When self is an empty tensor, no reduction is performed and all elements of out are filled with -INF.<br>The data type must be convertible to the data type of out (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">0-8</td>
@@ -111,7 +111,7 @@ aclnnStatus aclnnLogSumExp(
       <td class="tg-0pky">dim (aclIntArray*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Dimensions for computation, i in the formula.</td>
-      <td class="tg-0pky">Value range: [-self.dim(), self.dim()-1]</td>
+      <td class="tg-0pky">Value range: [-self.dim(), self.dim()-1].<br>If dim is [], reduction is performed over all dimensions.</td>
       <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -132,8 +132,9 @@ aclnnStatus aclnnLogSumExp(
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">logsumexp(x) in the formula.</td>
       <td class="tg-0pky">        <ul>
+          <li>Empty tensors are supported. No data is written when out is an empty tensor.</li>
           <li>If keepDim is true, the shapes of other dimensions must be the same as self, except that the size of the dimension specified by dim is 1. If keepDim is false, the dimension on the reduce axis is not reserved, and the shapes of other dimensions must be the same as self.</li>
-          <li>The data type must be convertible to the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li>
+          <li>The data type of self must be convertible to the data type of out (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li>
         </ul>
       </td>
       <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16</td>
@@ -188,12 +189,12 @@ aclnnStatus aclnnLogSumExp(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, out, or dim is a null pointer.</td>
+      <td>self, out, dim, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data type of self, out, or dim is not within the supported range.</td>
+      <td>The data type of self or out is not within the supported range.</td>
     </tr>
     <tr>
       <td>A dimension in the dim array is out of the dimension range of the input tensor.</td>
@@ -210,7 +211,7 @@ aclnnStatus aclnnLogSumExp(
     <tr>
       <td>The shape of out is not equal to the shape derived from self, dim, and keepDim.</td>
     </tr>
-  </tbody>
+      </tbody>
   </table>
 
 ## aclnnLogSumExp
@@ -260,6 +261,9 @@ aclnnStatus aclnnLogSumExp(
 
 - deterministic computation:
   - aclnnLogSumExp defaults to a deterministic implementation.
+- Data format:
+  - <term>Ascend 950PR&950DT products</term>: An error is reported when self uses a private format. Only ND, NCHW, NHWC, HWCN, NDHWC, and NCDHW are supported. This check is skipped when self is an empty tensor.
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Atlas inference products</term>, and <term>Atlas training products</term>: Only a warning is printed when self uses a private format, and the API continues to execute, which may cause precision issues.
 
 ## Example
 

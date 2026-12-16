@@ -75,8 +75,8 @@ aclnnStatus aclnnInplaceOne(
     <tr>
       <td>selfRef (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor, corresponding to out in the formula.</td>
-      <td>-</td>
+      <td>Output tensor, that is, the input tensor selfRef itself.</td>
+      <td>Supports empty tensors.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, UINT32, INT64, UINT64, UINT8, UINT16, BOOL, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnInplaceOne(
   <!-- end id7 -->
 
   <!-- npu="910,310p" id9 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The UINT32 and UINT64 data types are not supported.
+  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The UINT16, UINT32, and UINT64 data types are not supported.
   <!-- end id9 -->
 
 - **Return value**
@@ -125,7 +125,7 @@ aclnnStatus aclnnInplaceOne(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Code</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -133,7 +133,7 @@ aclnnStatus aclnnInplaceOne(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>selfRef is a null pointer.</td>
+      <td>selfRef, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
@@ -191,6 +191,10 @@ aclnnStatus aclnnInplaceOne(
 
 - Deterministic computation:
   - aclnnInplaceOne defaults to a deterministic implementation.
+
+<!-- npu="910,310p" id10 -->
+- <term>Atlas training products</term>, <term>Atlas inference products</term>: The UINT16 data type is not supported. When the data type of selfRef is UINT16, the API returns ACLNN_ERR_PARAM_INVALID.
+<!-- end id10 -->
 
 ## Example
 

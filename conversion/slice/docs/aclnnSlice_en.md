@@ -104,7 +104,7 @@ aclnnStatus aclnnSlice(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Tensor self in the formula.</td>
-      <td>The data type of self must be the same as that of out.</td>
+      <td><ul><li>Empty tensors are supported.</li><li>The data type of self must be the same as that of out.</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16, INT32, INT64, INT8, UINT8, BOOL</td>
       <td>ND</td>
       <td>1-8</td>
@@ -154,7 +154,7 @@ aclnnStatus aclnnSlice(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Tensor out in the formula.</td>
-      <td>The shape must comply with the derivation rules in the formula.</td>
+      <td><ul><li>Empty tensors are supported.</li><li>The shape must comply with the derivation rules in the formula.</li></ul></td>
       <td>Consistent with self</td>
       <td>ND</td>
       <td>1-8</td>
@@ -216,7 +216,7 @@ aclnnStatus aclnnSlice(
       <td>The data type of self or out is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The number of dimensions in the shape of self is 0 or greater than 8.</td>
+      <td>The number of dimensions in the shape of self or out is 0 or greater than 8.</td>
     </tr>
     <tr>
       <td>The value of dim is not within [-self.dim(), self.dim() - 1].</td>
@@ -278,7 +278,8 @@ aclnnStatus aclnnSlice(
 
 ## Constraints
 
-None.
+- Deterministic computation:
+  - aclnnSlice defaults to a deterministic implementation.
 
 ## Example
 

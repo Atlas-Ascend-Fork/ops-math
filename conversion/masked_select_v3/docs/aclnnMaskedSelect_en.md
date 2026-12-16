@@ -83,7 +83,12 @@ aclnnStatus aclnnMaskedSelect(
       <td class="tg-0pky">self (aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input tensor self described in Function.</td>
-      <td class="tg-0pky">shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with mask.</td>
+      <td class="tg-0pky">
+        <ul>
+          <li>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with mask.</li>
+          <li>Supports empty tensor: when the number of elements in self, mask, or out is 0 and the parameter checks are passed, the first-phase API returns success, workspaceSize is 0, and no computation is performed and out is not written.</li>
+        </ul>
+      </td>
       <td class="tg-0pky">BFLOAT16, FLOAT16, FLOAT32, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">0-8</td>
@@ -95,7 +100,8 @@ aclnnStatus aclnnMaskedSelect(
       <td class="tg-0pky">Boolean mask tensor mask described in Function.</td>
       <td class="tg-0pky">        <ul>
           <li>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</li>
-          <li>When the data type is UINT8, the value must be 0 or 1.</li>
+          <li>When the data type is UINT8, the API does not validate the mask values: 0 is treated as False, and non-zero values (such as 2 and 255) are treated as True.</li>
+          <li>Supports empty tensor: when the number of elements in self, mask, or out is 0 and the parameter checks are passed, the first-phase API returns success, workspaceSize is 0, and no computation is performed and out is not written.</li>
         </ul>
       </td>
       <td class="tg-0pky">UINT8, BOOL</td>
@@ -107,10 +113,16 @@ aclnnStatus aclnnMaskedSelect(
       <td class="tg-0pky">out (aclTensor*)</td>
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">The one-dimensional output tensor in Function.</td>
-      <td class="tg-0pky">shape is one-dimensional, and the number of elements equals the shape size of mask and self after broadcasting.</td>
+      <td class="tg-0pky">
+        <ul>
+          <li>shape is one-dimensional, and the number of elements equals the shape size of mask and self after broadcasting.</li>
+          <li>dtype can be different from that of self. In the non-empty path, self is first converted to the data type of out (Cast) and then selected. Cross-type conversion may cause precision loss and is subject to the representable range of the target type and the Cast rules.</li>
+          <li>Supports empty tensor: when the number of elements in self, mask, or out is 0 and the parameter checks are passed, the first-phase API returns success, workspaceSize is 0, and no computation is performed and out is not written.</li>
+        </ul>
+      </td>
       <td class="tg-0pky">BFLOAT16, FLOAT16, FLOAT32, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
+      <td class="tg-0pky">1</td>
       <td class="tg-0pky">×</td>
     </tr>
     <tr>
@@ -166,9 +178,12 @@ aclnnStatus aclnnMaskedSelect(
       <td>self, mask, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
-      <td>The data types of self and mask are not within the supported range.</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
+      <td>The data types of self, mask, or out are not within the supported range.</td>
+    </tr>
+    <tr>
+      <td>The number of dimensions of self or mask is greater than 8.</td>
     </tr>
     <tr>
       <td>The shapes of self and mask cannot be broadcast.</td>
@@ -179,7 +194,7 @@ aclnnStatus aclnnMaskedSelect(
     <tr>
       <td>The number of elements in out is not equal to the shape size of self and mask after broadcasting.</td>
     </tr>
-  </tbody>
+      </tbody>
   </table>
 
 ## aclnnMaskedSelect
@@ -230,7 +245,15 @@ aclnnStatus aclnnMaskedSelect(
 - Deterministic computation:
   - aclnnMaskedSelect defaults to a deterministic implementation.
 
-- The broadcast scenario is functionally supported, but performance is not guaranteed. The broadcast scenario is resolved by additionally inserting the BroadcastTo operator.
+- The broadcast scenario is functionally supported, but performance is not guaranteed.
+
+- <term>Ascend 950PR&950DT products</term>, <term>Atlas A3 products</term>, and <term>Atlas A2 products</term>: The broadcast scenario is resolved by additionally inserting the BroadcastTo operator.
+- <term>Atlas inference products</term> and <term>Atlas training products</term>: The BroadcastTo operator is not additionally inserted in the broadcast scenario.
+
+- <term>Ascend 950PR&950DT products</term>: out must be a contiguous Tensor. If out is a non-contiguous Tensor, the first-phase API returns 161002.
+- <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, and <term>Atlas training products</term>: The continuity of out is not checked, and the API does not report an error when out is a non-contiguous Tensor.
+
+- Empty tensor semantics: when self, mask, and out are all valid Tensor pointers and pass the parameter checks of the first-phase API, if the number of elements in self, mask, or out is 0, the first-phase API returns SUCCESS with workspaceSize being 0, and no type conversion, selection, or write to out is performed. This is regarded as a valid no-op.
 
 ## Example
 

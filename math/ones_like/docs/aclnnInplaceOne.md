@@ -74,7 +74,7 @@ aclnnStatus aclnnInplaceOne(
       <td>selfRef（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量，即输入张量selfRef本身。</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、UINT32、INT64、UINT64、UINT8、UINT16、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -93,7 +93,7 @@ aclnnStatus aclnnInplaceOne(
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回算子执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -107,7 +107,7 @@ aclnnStatus aclnnInplaceOne(
   <!-- end id7 -->
 
   <!-- npu="910,310p" id9 -->
-  - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：不支持UINT32、UINT64。
+  - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：不支持UINT16、UINT32、UINT64。
   <!-- end id9 -->
 
 - **返回值：**
@@ -131,7 +131,7 @@ aclnnStatus aclnnInplaceOne(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的selfRef是空指针。</td>
+      <td>传入的selfRef、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
@@ -172,7 +172,7 @@ aclnnStatus aclnnInplaceOne(
     <tr>
       <td>executor</td>
       <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
+      <td>算子执行器，包含了算子计算流程。</td>
     </tr>
     <tr>
       <td>stream</td>
@@ -189,6 +189,7 @@ aclnnStatus aclnnInplaceOne(
 
 - 确定性计算：
   - aclnnInplaceOne默认确定性实现。
+
 
 ## 调用示例
 

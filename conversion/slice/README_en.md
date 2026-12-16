@@ -72,6 +72,7 @@ $$
 ## Constraint Description
 
 - For each dimension n of the input x, the following condition must be satisfied: 0 <= offsets[i] <= offsets[i] + size[i] <= x_dim[i] for i in [0,n].
+- When size[i] is -1, the slice extends from offsets[i] to the end of that dimension, and the output length of that dimension is x_dim[i] - offsets[i]. In this case, offsets must be a const input. If size[i] is less than -1, the operator fails to execute.
 
 ## Invocation Description
 

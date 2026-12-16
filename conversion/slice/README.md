@@ -70,6 +70,7 @@ $$
 ## 约束说明
 
 - 对于输入x的每一个维度n，需要满足：0 <= offsets[i] <= offsets[i] + size[i] <= x_dim[i] for i in [0,n]。
+- size[i]取-1时，表示从offsets[i]取到该维末尾，此时输出该维长度为x_dim[i] - offsets[i]，且offsets须为常量输入；size[i]小于-1时算子执行失败。
 
 ## 调用说明
 

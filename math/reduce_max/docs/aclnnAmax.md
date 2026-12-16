@@ -77,27 +77,27 @@ aclrtStream    stream)
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>-</td>
-      <td>-</td>
+      <td>支持空Tensor。dim非空时，被归约轴的长度不能为0，否则接口返回ACLNN_ERR_PARAM_INVALID；dim为空数组且self存在长度为0的轴时，接口返回成功，不写入out。self为空Tensor且被归约轴长度非0时，接口返回成功，不写入out。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
       <td>dim（aclIntArray*）</td>
       <td>输入</td>
       <td>-</td>
-      <td>范围[-self.dim(), self.dim() - 1]，且dim中的元素不能重复。</td>
+      <td>范围[-self.dim(), self.dim() - 1]，且dim中的元素不能重复。dim为空数组时，表示对所有轴求最大值。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>keepdim（bool）</td>
+      <td>keepDim（bool）</td>
       <td>输入</td>
       <td>reduce轴的维度是否保留。</td>
-      <td>-</td>
+      <td>true：保留reduce轴的维度，输出与self的维度数相同；false：不保留reduce轴的维度，输出维度数减少。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -107,10 +107,10 @@ aclrtStream    stream)
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>-</td>
-      <td>要与self数据类型相同。</td>
+      <td>要与self数据类型相同。shape需要与按dim和keepDim推导的结果一致：keepDim为false时去掉被归约的轴，keepDim为true时将被归约轴的长度置为1。支持空Tensor：self为空Tensor且被归约轴长度非0时，out也为空Tensor，此时接口返回成功，不写入out。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -126,7 +126,7 @@ aclrtStream    stream)
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回算子执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -152,8 +152,8 @@ aclrtStream    stream)
   </colgroup>
   <thead>
     <tr>
-      <th>返回值</th>
-      <th>错误码</th>
+      <th>返回码</th>
+      <th>码值</th>
       <th>描述</th>
     </tr></thead>
   <tbody>
@@ -165,13 +165,10 @@ aclrtStream    stream)
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>self、out和dim的数据类型不在支持的范围内时。</td>
+      <td>self或out的数据类型不在支持的范围内，或out与self的数据类型不一致时。</td>
     </tr>
     <tr>
-      <td>self、out的数据格式不在支持的范围内时。</td>
-    </tr>
-    <tr>
-      <td>self和out的维度超过8维。</td>
+      <td>self或out的维度超过8维。</td>
     </tr>
     <tr>
       <td>dim数组中的维度超出输入Tensor的维度范围。</td>
@@ -181,6 +178,9 @@ aclrtStream    stream)
     </tr>
     <tr>
       <td>self中需要reduce的维度size为0。</td>
+    </tr>
+    <tr>
+      <td>out的shape与按dim和keepDim推导的结果不一致时。</td>
     </tr>
   </tbody>
   </table>
@@ -214,7 +214,7 @@ aclrtStream    stream)
     <tr>
       <td>executor</td>
       <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
+      <td>算子执行器，包含了算子计算流程。</td>
     </tr>
     <tr>
       <td>stream</td>
@@ -232,6 +232,8 @@ aclrtStream    stream)
 
 - 确定性计算：
   - aclnnAmax默认确定性实现。
+
+- 接口不校验self和out的数据格式：self的数据格式为FRACTAL_NZ时仅打印告警日志，不返回错误码，该格式可能导致精度问题。
 
 ## 调用示例
 

@@ -52,7 +52,7 @@ For example, the shape of the input tensor is $(A\times B \times C \times D)$, a
         <td>-</td>
       </tr>
       <tr>
-        <td>keepDim</td>
+        <td>keepdim</td>
         <td>Input</td>
         <td>Specifies whether the dimensions of the reduce axis are retained.</td>
         <td>BOOL</td>

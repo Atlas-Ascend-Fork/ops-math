@@ -75,7 +75,7 @@ aclnnStatus aclnnGlobalMaxPool(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入tensor。</td>
-      <td>-</td>
+      <td>支持空Tensor，self为空Tensor时接口返回成功，不写入out。</td>
       <td>FLOAT、FLOAT16、DOUBLE</td>
       <td>ND、NCHW、NCDHW</td>
       <td>4-8维</td>
@@ -85,7 +85,7 @@ aclnnStatus aclnnGlobalMaxPool(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出tensor。</td>
-      <td>需要与self数据类型相同。out前两维与self相同，其他维度均为1。</td>
+      <td>需要与self数据类型相同。out前两维与self相同，其他维度均为1。支持空Tensor：self为空Tensor时接口返回成功，不写入out。</td>
       <td>FLOAT、FLOAT16、DOUBLE</td>
       <td>ND、NCHW、NCDHW</td>
       <td>4-8维</td>
@@ -104,7 +104,7 @@ aclnnStatus aclnnGlobalMaxPool(
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回OP执行器，包含了算子计算流程。</td>
+      <td>返回算子执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -126,8 +126,8 @@ aclnnStatus aclnnGlobalMaxPool(
   </colgroup>
   <thead>
     <tr>
-      <th>返回值</th>
-      <th>错误码</th>
+      <th>返回码</th>
+      <th>码值</th>
       <th>描述</th>
     </tr></thead>
   <tbody>
@@ -179,7 +179,7 @@ aclnnStatus aclnnGlobalMaxPool(
     <tr>
       <td>executor</td>
       <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
+      <td>算子执行器，包含了算子计算流程。</td>
     </tr>
     <tr>
       <td>stream</td>

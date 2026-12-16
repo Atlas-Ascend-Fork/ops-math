@@ -46,21 +46,21 @@
     <td>begin</td>
     <td>输入</td>
     <td>每个维度的起始值</td>
-    <td>INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、FLOAT、FLOAT16、BF16、BOOL、COMPLEX32、COMPLEX64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN</td>
+    <td>INT32、INT64</td>
     <td>ND</td>
     </tr>
     <tr>
     <td>end</td>
     <td>输入</td>
     <td>每个维度的结束值</td>
-    <td>INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、FLOAT、FLOAT16、BF16、BOOL、COMPLEX32、COMPLEX64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN</td>
+    <td>INT32、INT64</td>
     <td>ND</td>
     </tr>
     <tr>
     <td>strides</td>
     <td>输入</td>
     <td>每个维度上每个点取值的跨度</td>
-    <td>INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、FLOAT、FLOAT16、BF16、BOOL、COMPLEX32、COMPLEX64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN</td>
+    <td>INT32、INT64</td>
     <td>ND</td>
     </tr>
     <tr>
@@ -94,7 +94,7 @@
     <tr>
     <td>shrink_axis_mask</td>
     <td>属性</td>
-    <td>把对应索引处维度强制降为1</td>
+    <td>把对应索引处的维度从输出shape中移除（输出维度数减1），该维度只保留begin指定的一个元素</td>
     <td>INT32、INT64</td>
     <td>ND</td>
     </tr>

@@ -48,21 +48,21 @@ English | [简体中文](./README.md)
     <td>begin</td>
     <td>Input</td>
     <td>Start value of each dimension</td>
-    <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, FLOAT, FLOAT16, BF16, BOOL, COMPLEX32, COMPLEX64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN</td>
+    <td>INT32, INT64</td>
     <td>ND</td>
     </tr>
     <tr>
     <td>end</td>
     <td>Input</td>
     <td>End value of each dimension</td>
-    <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, FLOAT, FLOAT16, BF16, BOOL, COMPLEX32, COMPLEX64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN</td>
+    <td>INT32, INT64</td>
     <td>ND</td>
     </tr>
     <tr>
     <td>strides</td>
     <td>Input</td>
     <td>Interval at which values are taken at each point in each dimension</td>
-    <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, FLOAT, FLOAT16, BF16, BOOL, COMPLEX32, COMPLEX64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN</td>
+    <td>INT32, INT64</td>
     <td>ND</td>
     </tr>
     <tr>
@@ -96,7 +96,7 @@ English | [简体中文](./README.md)
     <tr>
     <td>shrink_axis_mask</td>
     <td>Attribute</td>
-    <td>Forces the dimension at the corresponding index to be reduced to 1</td>
+    <td>Removes the dimension at the corresponding index from the output shape (the number of output dimensions is reduced by 1); only the single element specified by begin is kept for this dimension</td>
     <td>INT32, INT64</td>
     <td>ND</td>
     </tr>

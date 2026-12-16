@@ -99,7 +99,7 @@ aclnnStatus aclnnLogSumExp(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的x。</td>
-      <td>数据类型需要可转换成out的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td>支持空Tensor，self为空Tensor时不进行归约计算，out的元素均填充为-INF。<br>数据类型需要可转换成out的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnLogSumExp(
       <td>dim（aclIntArray*）</td>
       <td>输入</td>
       <td>参与计算的维度，公式中的i。</td>
-      <td>取值范围为[-self.dim(), self.dim()-1]</td>
+      <td>取值范围为[-self.dim(), self.dim()-1]。<br>如果dim为[]，则对所有维度做reduce。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -119,7 +119,7 @@ aclnnStatus aclnnLogSumExp(
       <td>keepDim</td>
       <td>输入</td>
       <td>决定reduce轴的维度是否保留。</td>
-      <td>-</td>
+      <td>true：保留reduce轴的维度，输出与self的维度数相同；false：不保留reduce轴的维度，输出维度数减少。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -131,8 +131,9 @@ aclnnStatus aclnnLogSumExp(
       <td>公式中的logsumexp(x)。</td>
       <td>
         <ul>
+          <li>支持空Tensor，out为空Tensor时不写入数据。</li>
           <li>若keepDim为true，除dim指定维度上的size为1以外，其余维度的shape需要与self保持一致；若keepDim为false，reduce轴的维度不保留，其余维度shape需要与self一致。</li>
-          <li>数据类型需要可转换成self的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
+          <li>self的数据类型需要可转换成out的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
         </ul>
       </td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
@@ -153,7 +154,7 @@ aclnnStatus aclnnLogSumExp(
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回算子执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -179,20 +180,20 @@ aclnnStatus aclnnLogSumExp(
   </colgroup>
   <thead>
     <tr>
-      <th>返回值</th>
-      <th>错误码</th>
+      <th>返回码</th>
+      <th>码值</th>
       <th>描述</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self、out和dim是空指针。</td>
+      <td>传入的self、out、dim、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>self、out和dim的数据类型不在支持的范围内。</td>
+      <td>self或out的数据类型不在支持的范围内。</td>
     </tr>
     <tr>
       <td>dim数组中的维度超出输入Tensor的维度范围。</td>
@@ -209,7 +210,7 @@ aclnnStatus aclnnLogSumExp(
     <tr>
       <td>out的shape不等于由self、dim、keepDim推导得到的shape。</td>
     </tr>
-  </tbody>
+      </tbody>
   </table>
 
 ## aclnnLogSumExp
@@ -241,7 +242,7 @@ aclnnStatus aclnnLogSumExp(
     <tr>
       <td>executor</td>
       <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
+      <td>算子执行器，包含了算子计算流程。</td>
     </tr>
     <tr>
       <td>stream</td>
@@ -259,6 +260,14 @@ aclnnStatus aclnnLogSumExp(
 
 - 确定性计算：
   - aclnnLogSumExp默认确定性实现。
+- 数据格式：self支持ND、NCHW、NHWC、HWCN、NDHWC、NCDHW，使用其他数据格式时的行为如下。
+
+<!-- npu="950" id8 -->
+- <term>Ascend 950PR&950DT系列产品</term>：self使用私有格式（private format）时报错，仅支持ND、NCHW、NHWC、HWCN、NDHWC、NCDHW；self为空Tensor时不做此项校验。
+<!-- end id8 -->
+<!-- npu="A3,910b,910,310p" id9 -->
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：self使用私有格式（private format）时仅打印告警，接口继续执行，可能导致精度问题。
+<!-- end id9 -->
 
 ## 调用示例
 

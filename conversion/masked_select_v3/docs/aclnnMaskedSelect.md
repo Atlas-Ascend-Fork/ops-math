@@ -81,7 +81,12 @@ aclnnStatus aclnnMaskedSelect(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>功能说明中的输入张量self。</td>
-      <td>shape需要与mask满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>
+        <ul>
+          <li>shape需要与mask满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>支持空Tensor：self、mask、out中任一元素个数为0且通过参数校验时，第一段接口返回成功，workspaceSize为0，不执行计算、不写入out。</li>
+        </ul>
+      </td>
       <td>BFLOAT16、FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -94,7 +99,8 @@ aclnnStatus aclnnMaskedSelect(
       <td>
         <ul>
           <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
-          <li>当数据类型是UINT8时，值只能是0或1。</li>
+          <li>当数据类型是UINT8时，接口不校验mask取值：0按False处理，非0值（如2、255）按True处理。</li>
+          <li>支持空Tensor：self、mask、out中任一元素个数为0且通过参数校验时，第一段接口返回成功，workspaceSize为0，不执行计算、不写入out。</li>
         </ul>
       </td>
       <td>UINT8、BOOL</td>
@@ -106,10 +112,15 @@ aclnnStatus aclnnMaskedSelect(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>功能说明中的输出一维张量。</td>
-      <td>shape为一维，且元素个数为mask和self广播后的shape size。</td>
+      <td>
+        <ul>
+          <li>shape为一维，且元素个数为mask和self广播后的shape size。</li>
+          <li>支持空Tensor：self、mask、out中任一元素个数为0且通过参数校验时，第一段接口返回成功，workspaceSize为0，不执行计算、不写入out。</li>
+        </ul>
+      </td>
       <td>BFLOAT16、FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
-      <td>0-8</td>
+      <td>1</td>
       <td>×</td>
     </tr>
     <tr>
@@ -125,7 +136,7 @@ aclnnStatus aclnnMaskedSelect(
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回算子执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -154,8 +165,8 @@ aclnnStatus aclnnMaskedSelect(
   </colgroup>
   <thead>
     <tr>
-      <th>返回值</th>
-      <th>错误码</th>
+      <th>返回码</th>
+      <th>码值</th>
       <th>描述</th>
     </tr></thead>
   <tbody>
@@ -165,9 +176,12 @@ aclnnStatus aclnnMaskedSelect(
       <td>传入的self、mask、out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
-      <td>self和mask的数据类型不在支持的范围之内。</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
+      <td>self、mask或out的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>self或mask的维度大于8。</td>
     </tr>
     <tr>
       <td>self和mask的shape无法做broadcast。</td>
@@ -178,7 +192,7 @@ aclnnStatus aclnnMaskedSelect(
     <tr>
       <td>out的元素个数不等于self和mask广播后的shape size时。</td>
     </tr>
-  </tbody>
+      </tbody>
   </table>
 
 ## aclnnMaskedSelect
@@ -210,7 +224,7 @@ aclnnStatus aclnnMaskedSelect(
     <tr>
       <td>executor</td>
       <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
+      <td>算子执行器，包含了算子计算流程。</td>
     </tr>
     <tr>
       <td>stream</td>
@@ -229,7 +243,21 @@ aclnnStatus aclnnMaskedSelect(
 - 确定性计算：
   - aclnnMaskedSelect默认确定性实现。
 
-- 广播场景功能支持，但是不保证性能，广播场景是通过额外插入BroadcastTo算子解决。
+- 广播场景功能支持，但是不保证性能。
+
+<!-- npu="950,A3,910b" id9 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：广播场景是通过额外插入BroadcastTo算子解决。
+<!-- end id9 -->
+<!-- npu="910,310p" id10 -->
+- <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：广播场景不额外插入BroadcastTo算子。
+<!-- end id10 -->
+
+<!-- npu="950" id11 -->
+- <term>Ascend 950PR&950DT系列产品</term>：out必须为连续Tensor，out为非连续Tensor时第一段接口返回161002。
+<!-- end id11 -->
+<!-- npu="A3,910b,910,310p" id12 -->
+- <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：不校验out的连续性，out为非连续Tensor时接口不会因此报错。
+<!-- end id12 -->
 
 ## 调用示例
 

@@ -81,10 +81,10 @@ aclnnStatus aclnnAny(
         <td>self</td>
         <td>Input</td>
         <td>Input tensor.</td>
-        <td>-</td>
+        <td>Empty tensors are supported. When self is an empty tensor, all elements of out are False.</td>
         <td>BOOL, INT8, UINT8, INT16, INT32, INT64, BFLOAT16, FLOAT16, FLOAT32, DOUBLE</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -111,10 +111,10 @@ aclnnStatus aclnnAny(
         <td>out</td>
         <td>Output</td>
         <td>Output tensor.</td>
-        <td>-</td>
+        <td>Empty tensors are supported. The shape must be the same as the shape derived from self, dim, and keepdim.</td>
         <td>BOOL, UINT8</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -165,15 +165,18 @@ aclnnStatus aclnnAny(
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>self, out, or dim is a null pointer.</td>
+        <td>self, out, dim, workspaceSize, or executor is a null pointer.</td>
       </tr>
       <tr>
-        <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="2">161002</td>
+        <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="3">161002</td>
         <td>The data type of self or out is not in the supported range.</td>
       </tr>
       <tr>
         <td>The dimension specified by dim is out of the valid range.</td>
+      </tr>
+      <tr>
+        <td>The shape of out is inconsistent with the shape derived from self, dim, and keepdim.</td>
       </tr>
     </tbody>
     </table>

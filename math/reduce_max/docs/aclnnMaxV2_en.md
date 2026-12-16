@@ -85,7 +85,7 @@ aclnnStatus aclnnMaxV2(
       <td class="tg-0pky">self(aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input tensor for the computation.</td>
-      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">Empty tensors are supported, but the reduction axes must be non-zero in length. When self is an empty tensor and the reduction axes are non-zero in length, the API returns success and does not write to out.</td>
       <td class="tg-0pky">FLOAT, FLOAT16, INT8, INT16, INT32, INT64, UINT8, DOUBLE, BOOL, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">0-8</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnMaxV2(
       <td class="tg-0pky">out (aclTensor*)</td>
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">Output tensor.</td>
-      <td class="tg-0pky">The data type of out is the same as that of self.</td>
+      <td class="tg-0pky">The data type of out is the same as that of self. Empty tensors are supported: when self is an empty tensor and the reduction axes are non-zero in length, out is an empty tensor, and the API returns success without writing to out.</td>
       <td class="tg-0pky">FLOAT, FLOAT16, INT8, INT16, INT32, INT64, UINT8, DOUBLE, BOOL, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">0-8</td>
@@ -186,15 +186,21 @@ aclnnStatus aclnnMaxV2(
       <td>The input self, out, or dims is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
-      <td>The data type of self or out is not in the supported range.</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
+      <td>The data type of self or out is not in the supported range, or the data types of out and self are inconsistent.</td>
     </tr>
     <tr>
       <td>An element in the dims array exceeds the dimension range of the input tensor.</td>
     </tr>
     <tr>
       <td>The dims array contains duplicate elements.</td>
+    </tr>
+    <tr>
+      <td>The dimensions of self or out exceed 8.</td>
+    </tr>
+    <tr>
+      <td>A reduction axis specified by dims is 0 in length (for the scenario where dims is an empty array, see the Constraints section).</td>
     </tr>
     <tr>
       <td>The shape of out is inconsistent with the result inferred from dims, keepDims, and noopWithEmptyDims.</td>
@@ -250,7 +256,7 @@ aclnnStatus aclnnMaxV2(
 - Deterministic computation:
   - aclnnMaxV2 defaults to a deterministic implementation.
 
-- If the input self is a Tensor, a reduce axis of size 0 is not supported (a value of 0 in dims indicates axis 0 and is not subject to this restriction).
+- A reduction axis of length 0 is not supported (a value of 0 in dims indicates axis 0 and is not subject to this restriction). When `dims` is not empty and any reduction axis is 0 in length, the API returns `ACLNN_ERR_PARAM_INVALID`. When `dims` is empty and `noopWithEmptyDims` is `false`, the API reduces all axes but does not validate the axis lengths. In this case, if any axis of `self` is 0 in length, the API returns no error code and does not write to `out`, so the data in `out` is unavailable.
 
 ## Example
 

@@ -25,7 +25,7 @@
 
 - 接口功能：按照指定的起始、结束位置和步长，从输入张量中提取一个子张量。
 - 计算公式：在指定维度$dim$上，按照指定的起始位置$begin$、结束位置$end$和步长$strides$，从输入张量$self$中提取子张量$out$。
-  $begin$和$end$可以取$[0, self.shape[dim]]$以外的值，取值后根据以下公式转换为合法值，假设self.shape[dim] = N：
+  $begin$和$end$可以取$[0, self.shape[dim]]$以外的值，取值后根据以下公式转换为合法值，假设self.shape[dim] = N。以下公式适用于$strides[dim]$大于0的场景：
 
   $$
   begin = \begin{cases}
@@ -49,12 +49,21 @@
   out.shape[dim] = ⌊\frac{end - begin + strides - 1}{strides}⌋
   $$
 
+  当$strides[dim]$小于0时，$begin$和$end$为负值时先加上$N$（即从维度末尾开始计数），再截断到$[-1, N-1]$区间：小于-1时取-1，大于$N-1$时取$N-1$。由于传入的-1会先转换为$N-1$，若需取到该维度的第0个元素，$end$需传入小于等于$-(N+1)$的值。此时$out.shape[dim]$的计算方式如下：
+
+  $$
+  out.shape[dim] = \begin{cases}
+  &⌈\frac{begin - end}{-strides}⌉, & if\; end < begin \\
+  &0, & otherwise
+  \end{cases}
+  $$
+
   若存在mask参数，则按照以下规则对out.shape进行进一步计算，
   $beginMask$指定$bit$位为1对应的索引维度的$begin$被忽略，
   $endMask$指定$bit$位为1对应的索引维度的$end$被忽略，
   $ellipsisMask$从$bit$位为1对应的索引维度开始全选后续维度，直到遇到指定$begin$才退出，
   $newAxisMask$指定$bit$位为1对应的索引维度增加维度为1的$shape$，
-  $shrinkAxisMask$指定$bit$位为1对应的索引维度强制降为1。
+  $shrinkAxisMask$指定$bit$位为1对应的索引维度只保留$begin$指定的一个元素，并从$out$的$shape$中移除（$out$的维度数减1），该维度不会以长度1的形式保留在$out$的$shape$中。
 
 ## 函数原型
 
@@ -66,14 +75,14 @@ aclnnStatus aclnnStridedSliceGetWorkspaceSize(
     const aclIntArray *begin,
     const aclIntArray *end,
     const aclIntArray *strides,
-    int64_t           beginMask,
-    int64_t           endMask,
-    int64_t           ellipsisMask,
-    int64_t           newAxisMask,
-    int64_t           shrinkAxisMask,
+    int64_t            beginMask,
+    int64_t            endMask,
+    int64_t            ellipsisMask,
+    int64_t            newAxisMask,
+    int64_t            shrinkAxisMask,
     aclTensor         *out,
     uint64_t          *workspaceSize,
-    aclOpExecutor     **executor)
+    aclOpExecutor    **executor)
 ```
 
 ```Cpp
@@ -113,7 +122,7 @@ aclnnStatus aclnnStridedSlice(
       <td>self</td>
       <td>输入</td>
       <td>输入的张量。</td>
-      <td>self与out数据类型一致。</td>
+      <td>self与out数据类型一致。支持空Tensor。</td>
       <td>INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、FLOAT、FLOAT16、BF16、BOOL、COMPLEX32、COMPLEX64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN</td>
       <td>ND</td>
       <td>0-8</td>
@@ -192,8 +201,8 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>shrinkAxisMask</td>
       <td>输入</td>
-      <td>把bit位为1对应的索引维度强制降为1。</td>
-      <td>shrinkAxisMask中bit位为1的索引，对应的strides需要大于0，即正数。</td>
+      <td>把bit位为1对应的索引维度从out的shape中移除（out维度数减1），该维度只保留begin指定的一个元素。</td>
+      <td>shrinkAxisMask中bit位为1的索引，对应的strides需要大于0，即正数；对应的begin为负值时需加上self.shape[索引]，结果需在[0, self.shape[索引])范围内。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -203,10 +212,10 @@ aclnnStatus aclnnStridedSlice(
       <td>out</td>
       <td>输出</td>
       <td>输出张量。</td>
-      <td>self与out数据类型一致。</td>
+      <td>self与out数据类型一致。out的shape需与功能说明中推导出的out.shape一致。self为空Tensor时接口直接返回成功，不校验out的shape，也不向out写入数据。</td>
       <td>INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、FLOAT、FLOAT16、BF16、BOOL、COMPLEX32、COMPLEX64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN</td>
       <td>ND</td>
-      <td>-</td>
+      <td>由self、begin、end、strides及mask推导：维度数为self维度数加上newAxisMask新增的维度数，减去shrinkAxisMask移除的维度数，各维长度见功能说明中的out.shape</td>
       <td>√</td>
     </tr>
     <tr>
@@ -222,7 +231,7 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>executor</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回算子执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -245,8 +254,8 @@ aclnnStatus aclnnStridedSlice(
   </colgroup>
   <thead>
   <tr>
-    <th>返回值</th>
-    <th>错误码</th>
+    <th>返回码</th>
+    <th>码值</th>
     <th>描述</th>
   </tr></thead>
   <tbody>
@@ -282,7 +291,15 @@ aclnnStatus aclnnStridedSlice(
       <td>ellipsisMask不止有一个bit位为1。</td>
     </tr>
     <tr>
-      <td>shrinkAxisMask中bit位为1的索引，对应的strides小于0。</td>
+      <td>shrinkAxisMask中bit位为1的索引，对应的strides小于或等于0。</td>
+    </tr>
+    <tr>
+      <td rowspan="2">ACLNN_ERR_INNER_NULLPTR</td>
+      <td rowspan="2">561103</td>
+      <td>begin、end、strides中实际参与切片的维度个数（不含ellipsisMask、newAxisMask对应的项）超过self的维度数，InferShape推导失败。</td>
+    </tr>
+    <tr>
+      <td>shrinkAxisMask中bit位为1的索引对应的begin超出有效范围，即begin为负值时加上self.shape[索引]后，结果小于0或大于等于self.shape[索引]，InferShape推导失败。</td>
     </tr>
   </tbody>
   </table>
@@ -315,7 +332,7 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>executor</td>
       <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
+      <td>算子执行器，包含了算子计算流程。</td>
     </tr>
     <tr>
       <td>stream</td>

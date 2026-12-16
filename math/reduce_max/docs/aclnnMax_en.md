@@ -77,7 +77,7 @@ aclnnStatus aclnnMax(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor whose maximum value is to be computed.</td>
-      <td>-</td>
+      <td>Empty tensors are not supported. When self is an empty tensor, the API returns ACLNN_ERR_PARAM_INVALID.</td>
       <td>FLOAT16, FLOAT, DOUBLE, UINT8, INT8, INT16, INT32, INT64, BOOL, BFLOAT16</td>
       <td>ND</td>
       <td>Not greater than 8</td>
@@ -87,10 +87,10 @@ aclnnStatus aclnnMax(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor of the maximum value.</td>
-      <td>The output shape is (1).</td>
+      <td>out must contain exactly one element, and its shape can be a scalar, (1), (1, 1), and so on. The data type of out must be the same as that of self. The API does not validate this consistency, and the computation result is incorrect when they are inconsistent. When out is an empty tensor, the API returns success and does not write to out.</td>
       <td>FLOAT16, FLOAT, DOUBLE, UINT8, INT8, INT16, INT32, INT64, BOOL, BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -143,12 +143,18 @@ aclnnStatus aclnnMax(
       <td>When self or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>The data type of self or out is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The shape of out does not match the actual shape.</td>
+      <td>The dimensions of self or out exceed 8.</td>
+    </tr>
+    <tr>
+      <td>self is an empty tensor.</td>
+    </tr>
+    <tr>
+      <td>out is not an empty tensor and does not contain exactly one element.</td>
     </tr>
   </tbody>
   </table>
