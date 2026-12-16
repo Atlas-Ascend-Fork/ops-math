@@ -15,4 +15,5 @@
 using namespace ge;
 namespace ops {
 IMPL_OP_INFERSHAPE(Cast).InferShape(Ops::Base::InferShape4Elewise);
+IMPL_OP_INFERSHAPE(CastLike).InferShape(Ops::Base::InferShape4Elewise);
 } // namespace ops

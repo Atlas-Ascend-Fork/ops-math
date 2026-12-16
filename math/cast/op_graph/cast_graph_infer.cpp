@@ -40,4 +40,16 @@ ge::graphStatus InferDataTypeCast(gert::InferDataTypeContext* context)
 }
 
 IMPL_OP(Cast).InferDataType(InferDataTypeCast);
+
+// CastLike(x, target): 输出 dtype 跟随 target(idx1); shape 跟随 x。
+// 与 Cast 一致分开注册: InferShape 在 op_host(cast_infershape.cpp) 用 IMPL_OP_INFERSHAPE,
+// 此处仅注册 InferDataType, 补齐 geir 通路对 CastLike 的 dtype 推断 (libopgraph_legacy 未注册 infer_datatype)。
+ge::graphStatus InferDataTypeCastLike(gert::InferDataTypeContext* context)
+{
+    OP_CHECK_NULL_WITH_CONTEXT(context, context);
+    context->SetOutputDataType(IDX_0, context->GetInputDataType(1));
+    return ge::GRAPH_SUCCESS;
+}
+
+IMPL_OP(CastLike).InferDataType(InferDataTypeCastLike);
 } // namespace ops
