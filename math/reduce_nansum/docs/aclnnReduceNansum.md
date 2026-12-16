@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id9 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id9 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -146,8 +149,8 @@ aclnnStatus aclnnReduceNansum(
     </tr>
   </tbody></table>
 
-  <!-- npu="950" id7 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：self、dtype和out的数据类型仅支持FLOAT16、FLOAT32、BFLOAT16。
+  <!-- npu="950,960" id7 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：self、dtype和out的数据类型仅支持FLOAT16、FLOAT32、BFLOAT16。
   <!-- end id7 -->
   <!-- npu="910b,A3" id8 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：self、dtype和out的数据类型支持FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16。

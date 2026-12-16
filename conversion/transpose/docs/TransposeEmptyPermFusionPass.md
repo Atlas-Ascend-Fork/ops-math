@@ -40,6 +40,9 @@ graph LR
 
 ## 支持的型号
 
+<!-- npu="960" id7 -->
+Ascend 960DT系列产品
+<!-- end id7 -->
 <!-- npu="950" id6 -->
 Ascend 950PR&950DT系列产品
 <!-- end id6 -->

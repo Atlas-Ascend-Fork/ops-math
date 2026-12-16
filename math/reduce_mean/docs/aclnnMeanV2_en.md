@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id9 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id9 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -247,9 +250,9 @@ aclnnStatus aclnnMeanV2(
 
 - Deterministic computation:
   - aclnnMeanV2 defaults to a deterministic implementation.
-<!-- npu="950" id8 -->
+<!-- npu="950,960" id8 -->
 - Batch consistency:
-  - <term>Ascend 950PR&950DT products</term>: By default, the implementation is not Batch consistent. Batch consistency can be enabled using aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After Batch consistency is enabled, computation results on non-reduction axes are independent of the batch size and position. Batch consistency is not supported on reduction axes. Performance may degrade after Batch consistency is enabled.
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: By default, the implementation is not Batch consistent. Batch consistency can be enabled using aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After Batch consistency is enabled, computation results on non-reduction axes are independent of the batch size and position. Batch consistency is not supported on reduction axes. Performance may degrade after Batch consistency is enabled.
 <!-- end id8 -->
 
 ## Example

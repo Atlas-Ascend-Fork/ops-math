@@ -42,6 +42,9 @@ After the replacement, the `Transpose` node itself remains unchanged. Only the p
 
 ## Applicable Products
 
+<!-- npu="960" id7 -->
+Ascend 960DT products
+<!-- end id7 -->
 <!-- npu="950" id6 -->
 Ascend 950PR&950DT products
 <!-- end id6 -->

@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id13 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id13 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -149,8 +152,8 @@ aclnnStatus aclnnMaskedSelect(
   <!-- npu="910,310p" id7 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
   <!-- end id7 -->
-  <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：self和out数据类型支持BFLOAT16、FLOAT16、FLOAT32、DOUBLE、INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL。
+  <!-- npu="950,960" id8 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：self和out数据类型支持BFLOAT16、FLOAT16、FLOAT32、DOUBLE、INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL。
   <!-- end id8 -->
 
 - **返回值：**
@@ -246,15 +249,15 @@ aclnnStatus aclnnMaskedSelect(
 
 - 广播场景功能支持，但是不保证性能。
 
-<!-- npu="950,A3,910b" id9 -->
-- <term>Ascend 950PR&950DT系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：广播场景是通过额外插入BroadcastTo算子解决。
+<!-- npu="950,960,A3,910b" id9 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：广播场景是通过额外插入BroadcastTo算子解决。
 <!-- end id9 -->
 <!-- npu="910,310p" id10 -->
 - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：广播场景不额外插入BroadcastTo算子。
 <!-- end id10 -->
 
-<!-- npu="950" id11 -->
-- <term>Ascend 950PR&950DT系列产品</term>：out必须为连续Tensor，out为非连续Tensor时第一段接口返回161002。
+<!-- npu="950,960" id11 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：out必须为连续Tensor，out为非连续Tensor时第一段接口返回161002。
 <!-- end id11 -->
 <!-- npu="A3,910b,910,310p" id12 -->
 - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：不校验out的连续性，out为非连续Tensor时接口不会因此报错。

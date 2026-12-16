@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id10 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id10 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -262,8 +265,8 @@ aclnnStatus aclnnLogSumExp(
   - aclnnLogSumExp默认确定性实现。
 - 数据格式：self支持ND、NCHW、NHWC、HWCN、NDHWC、NCDHW，使用其他数据格式时的行为如下。
 
-<!-- npu="950" id8 -->
-- <term>Ascend 950PR&950DT系列产品</term>：self使用私有格式（private format）时报错，仅支持ND、NCHW、NHWC、HWCN、NDHWC、NCDHW；self为空Tensor时不做此项校验。
+<!-- npu="950,960" id8 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：self使用私有格式（private format）时报错，仅支持ND、NCHW、NHWC、HWCN、NDHWC、NCDHW；self为空Tensor时不做此项校验。
 <!-- end id8 -->
 <!-- npu="A3,910b,910,310p" id9 -->
 - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：self使用私有格式（private format）时仅打印告警，接口继续执行，可能导致精度问题。

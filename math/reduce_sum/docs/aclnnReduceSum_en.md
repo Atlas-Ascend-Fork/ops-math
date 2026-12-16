@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id9 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id9 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -245,9 +248,9 @@ aclnnStatus aclnnReduceSum(
 
 - Deterministic computation:
   - aclnnReduceSum defaults to a deterministic implementation.
-<!-- npu="950" id8 -->
+<!-- npu="950,960" id8 -->
 - Batch consistency:
-  - <term>Ascend 950PR&950DT products</term>: defaults to a non-batch consistency implementation. Batch consistency can be enabled by calling aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After batch consistency is enabled, the computation results of non-reduction axes are independent of the batch size and position; reduction axes do not support batch consistency. Enabling batch consistency may degrade performance.
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: defaults to a non-batch consistency implementation. Batch consistency can be enabled by calling aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After batch consistency is enabled, the computation results of non-reduction axes are independent of the batch size and position; reduction axes do not support batch consistency. Enabling batch consistency may degrade performance.
 <!-- end id8 -->
 
 ## Example
