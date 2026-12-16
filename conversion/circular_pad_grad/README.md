@@ -120,9 +120,13 @@
 
 ## 约束说明
 
-- gradOutput的最后一维在不同类型下的大小需满足如下约束：
-  - float16/bfloat16：(0, 16384)
-  - float32：(0, 24576)
+- Atlas A2系列产品、Atlas A3系列产品：
+  - 同一维度一侧的padding为负值、另一侧为正值时，正padding需小于或等于裁剪后该维度的大小。
+  - gradOutput非空时，最后一维在不同数据类型下的大小需满足如下约束：
+    - FLOAT16/BFLOAT16：(0, 16362)
+    - FLOAT32：(0, 24544)
+- Ascend 950PR&950DT系列产品：gradOutput的最后一维无此上限约束。
+- padding为负值时表示裁剪，其绝对值需小于self对应维度的大小，且裁剪后该维度的大小必须大于0。该维度上gradOutput的大小等于self对应维度加上两侧padding。
 - padding值不能超过对应维度的大小。
 - 输入和输出的数据类型必须一致。
 - gradOutput的shape必须与正向传播的output一致。

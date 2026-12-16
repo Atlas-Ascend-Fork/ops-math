@@ -122,9 +122,13 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-- The size of the last dimension of gradOutput under different types must meet the following constraints:
-  - float16/bfloat16: (0, 16384)
-  - float32: (0, 24576)
+- Atlas A2 products and Atlas A3 products:
+  - When padding is negative on one side of a dimension and positive on the other side, the positive padding must be less than or equal to the size of that dimension after cropping.
+  - When gradOutput is non-empty, the size of the last dimension must satisfy the following constraints for different data types:
+    - FLOAT16/BFLOAT16: (0, 16362)
+    - FLOAT32: (0, 24544)
+- Ascend 950PR&950DT products: The last dimension of gradOutput has no such upper bound.
+- A negative padding value indicates cropping. Its absolute value must be less than the size of the corresponding dimension of self, and the size of that dimension after cropping must be greater than 0. The gradOutput size of that dimension equals the corresponding dimension of self plus the padding on both sides.
 - Each padding value must not exceed the size of the corresponding dimension.
 - The data types of the input and output must be the same.
 - The shape of gradOutput must be the same as the output of the forward propagation.

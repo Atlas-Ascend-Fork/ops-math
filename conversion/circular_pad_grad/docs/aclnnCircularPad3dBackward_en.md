@@ -99,7 +99,7 @@ aclnnStatus aclnnCircularPad3dBackward(
       <td>padding (aclIntArray*)</td>
       <td>Input</td>
       <td>Dimensions padded in the forward pass.</td>
-      <td><ul><li>The data format has a length of 6, and the values sequentially represent the padding values for left, right, top, bottom, front, and back.</li><li>The first two values of padding must not exceed the size of the last dimension of self, the middle two values must not exceed the size of the second-to-last dimension of self, and the last two values must not exceed the size of the third-to-last dimension of self.</li></ul></td>
+      <td><ul><li>The data format has a length of 6, and the values sequentially represent the padding values for left, right, top, bottom, front, and back.</li><li>The first two values of padding must not exceed the size of the last dimension of self, the middle two values must not exceed the size of the second-to-last dimension of self, and the last two values must not exceed the size of the third-to-last dimension of self.</li><li>A negative padding value indicates cropping. Its absolute value must be less than the size of the corresponding dimension of self, and the size of that dimension after cropping must be greater than 0. The gradOutput size of that dimension equals the corresponding dimension of self plus the padding on both sides.</li></ul></td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -182,7 +182,7 @@ aclnnStatus aclnnCircularPad3dBackward(
     <tr>
       <td rowspan="1">ACLNN_ERR_INNER_NULLPTR</td>
       <td rowspan="1">561103</td>
-      <td>Operator execution fails or variable initialization fails.</td>
+      <td>Operator execution fails or variable initialization fails. This error code may also be returned when the size of the last dimension of gradOutput or padding does not meet the requirements of the corresponding product in Constraints.</td>
     </tr>
   </tbody>
   </table>
@@ -235,9 +235,17 @@ aclnnStatus aclnnCircularPad3dBackward(
 - deterministic computation:
   - aclnnCircularPad3dBackward defaults to a deterministic implementation.
 
-The size of the last dimension of gradOutput must satisfy the following constraints for different types:
-float16/bfloat16: (0, 16362)
-float32: (0, 24544)
+<!-- npu="A3,910b" id9 -->
+- <term>Atlas A3 products</term>, <term>Atlas A2 products</term>:
+  - When padding is negative on one side of a dimension and positive on the other side, the positive padding must be less than or equal to the size of that dimension after cropping.
+  - When gradOutput is non-empty, the size of the last dimension must satisfy the following constraints for different data types:
+    - FLOAT16/BFLOAT16: (0, 16362)
+    - FLOAT32: (0, 24544)
+<!-- end id9 -->
+
+<!-- npu="950" id8 -->
+- <term>Ascend 950PR&950DT products</term>: The last dimension of gradOutput has no such upper bound.
+<!-- end id8 -->
 
 ## Example
 

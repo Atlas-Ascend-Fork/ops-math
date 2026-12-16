@@ -98,7 +98,8 @@ y.shape[d] = x.shape[d] + paddings[d][0] + paddings[d][1]
    - x为FLOAT4_E2M1、FLOAT4_E1M2时，输入尾轴shape必须为偶数，且尾轴paddings必须为偶数
 
 4. **填充约束**：
-   - 负填充（slice）时，输出shape = x.shape[d] + left + right >= 0
+   - Atlas A2系列产品、Atlas A3系列产品：paddings必须为非负值（不支持负padding）。
+   - 其他产品：负填充（slice）时，输出shape = x.shape[d] + left + right >= 0
 
 4. **paddings参数约束**
    - paddings的形状必须为 [rank, 2]，其中rank为输入x的维度数（1~8）

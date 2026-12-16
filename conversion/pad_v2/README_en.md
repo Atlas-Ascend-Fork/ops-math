@@ -100,7 +100,8 @@ y.shape[d] = x.shape[d] + paddings[d][0] + paddings[d][1]
    - When x is FLOAT4_E2M1 or FLOAT4_E1M2, the shape of the trailing axis of the input must be an even number, and the paddings of the trailing axis must be an even number
 
 4. **Padding constraints**:
-   - For negative padding (slice), the output shape = x.shape[d] + left + right >= 0
+   - Atlas A2 products and Atlas A3 products: paddings must be non-negative (negative padding is not supported).
+   - Other products: for negative padding (slice), the output shape = x.shape[d] + left + right >= 0
 
 4. **paddings parameter constraints**
    - The shape of paddings must be [rank, 2], where rank is the number of dimensions of input x (1 to 8)
