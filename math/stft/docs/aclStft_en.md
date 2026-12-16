@@ -2,6 +2,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id7 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id7 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -26,13 +29,13 @@
 - API function: computes the Fourier transform of the input within a sliding window.
 - Computation formula:
 
-  - When normalized=False:
+  - When `normalized=False`:
 
     $$
     X[w,m]=\sum_{k=0}^{nFft-1}window_{pad}[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft})
     $$
 
-  - When normalized=True:
+  - When `normalized=True`:
 
     $$
     X[w,m]=\frac{1}{\sqrt{nFft}}(\sum_{k=0}^{nFft-1}window_{pad}[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft}))
@@ -126,7 +129,7 @@ aclnnStatus aclStft(
       <td>out</td>
       <td>Output</td>
       <td>Result of the Fourier transform of self within the window, corresponding to `X` in the formula.</td>
-      <td><ul><li>Empty tensors are not supported.</li><li>If returnComplex=True, `out` is a complex Tensor with the shape [N, T] or [B, N, T].</li><li>If returnComplex=False, `out` is a real Tensor with the shape [N, T, 2] or [B, N, T, 2].</li></ul>Here, N=nFft(onesided=False) or (nFft // 2 + 1)(onesided=True); T is the number of sliding windows, T = (L - nFft) // hopLength + 1.</td>
+      <td><ul><li>Empty tensors are not supported.</li><li>If `returnComplex=True`, `out` is a complex Tensor with the shape [N, T] or [B, N, T].</li><li>If `returnComplex=False`, `out` is a real Tensor with the shape [N, T, 2] or [B, N, T, 2].</li></ul>Here, `N=nFft(onesided=False)` or `(nFft // 2 + 1)(onesided=True)`; T is the number of sliding windows, T = (L - nFft) // hopLength + 1.</td>
       <td>FLOAT32, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>3-4</td>
@@ -314,7 +317,7 @@ aclnnStatus aclStft(
 
 - nFft <= L.
 - winLength <= nFft.
-- When normalized=True。
+- When `normalized=True`.
 
   $$
   STFT(w,m)=\frac{1}{\sqrt{N}}X[w,m]

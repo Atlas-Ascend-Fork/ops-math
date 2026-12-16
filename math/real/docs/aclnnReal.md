@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id7 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id7 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -37,7 +40,7 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnRealGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnReal"接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnRealGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnReal”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnRealGetWorkspaceSize(
@@ -200,7 +203,7 @@ aclnnStatus aclnnReal(
 
 ## 约束说明
 
-- 确定性计算：
+- 确定性说明：
   - aclnnReal默认确定性实现。
 
 <p id="表-1-输入输出数据类型对应关系"><strong>表1</strong> 输入/输出数据类型对应关系</p>

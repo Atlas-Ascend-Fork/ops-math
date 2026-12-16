@@ -64,14 +64,14 @@ $$
       <td>x</td>
       <td>Input</td>
       <td>Input parameter for the atanh computation, which is x in the formula. The input value range is (-1, 1).</td>
-      <td>FLOAT16, FLOAT, BF16</td>
+      <td>FLOAT16, FLOAT, BF16, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>Output</td>
       <td>Result of the atanh computation, which is y in the formula.</td>
-      <td>FLOAT16, FLOAT, BF16</td>
+      <td>FLOAT16, FLOAT, BF16, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
     </tr>
   </tbody></table>

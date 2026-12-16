@@ -76,7 +76,7 @@ $$
     </tr>
   </tbody></table>
 
-  - <term>Ascend 950PR&950DT products</term>: The supported data types are UINT64, INT64, UINT32, INT32, UINT16, INT16, UINT8, INT8, FLOAT16, FLOAT32, DOUBLE, BOOL, BFLOAT16, COMPLEX32, and COMPLEX64.
+  - <term>Ascend 960DT products</term> and <term>Ascend 950PR&950DT products</term>: The supported data types are UINT64, INT64, UINT32, INT32, UINT16, INT16, UINT8, INT8, FLOAT16, FLOAT, DOUBLE, BOOL, BFLOAT16, COMPLEX32, and COMPLEX64.
 
 ## Constraint Description
 

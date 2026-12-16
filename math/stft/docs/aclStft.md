@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id7 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id7 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -26,13 +29,13 @@
 - 接口功能：计算输入在滑动窗口内的傅里叶变换。
 - 计算公式：
 
-  - 当normalized=False时：
+  - 当`normalized=False`时：
 
     $$
     X[w,m]=\sum_{k=0}^{nFft-1}window_{pad}[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft})
     $$
 
-  - 当normalized=True时：
+  - 当`normalized=True`时：
 
     $$
     X[w,m]=\frac{1}{\sqrt{nFft}}(\sum_{k=0}^{nFft-1}window_{pad}[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft}))
@@ -126,7 +129,7 @@ aclnnStatus aclStft(
       <td>out</td>
       <td>输出</td>
       <td>self在window内的傅里叶变换结果，对应公式中的`X`。</td>
-      <td><ul><li>不支持空Tensor。</li><li>如果returnComplex=True，`out`是shape为[N, T]或者[B, N, T]的复数Tensor。</li><li>如果returnComplex=False，`out`是shape为[N, T, 2]或者[B, N, T, 2]的实数Tensor。</li></ul>其中，N=nFft(onesided=False)或者(nFft // 2 + 1)(onesided=True)；T是滑动窗口的个数，T = (L - nFft) // hopLength + 1。</td>
+      <td><ul><li>不支持空Tensor。</li><li>如果`returnComplex=True`，`out`是shape为[N, T]或者[B, N, T]的复数Tensor。</li><li>如果`returnComplex=False`，`out`是shape为[N, T, 2]或者[B, N, T, 2]的实数Tensor。</li></ul>其中，`N=nFft(onesided=False)`或者`(nFft // 2 + 1)(onesided=True)`；T是滑动窗口的个数，T = (L - nFft) // hopLength + 1。</td>
       <td>FLOAT32、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>3-4</td>
@@ -301,7 +304,7 @@ aclnnStatus aclStft(
 
 - **返回值：**
 
-  aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
 
@@ -314,7 +317,7 @@ aclnnStatus aclStft(
 
 - nFft <= L。
 - winLength <= nFft。
-- 当normalized=True时。
+- 当`normalized=True`时。
 
   $$
   STFT(w,m)=\frac{1}{\sqrt{N}}X[w,m]
@@ -333,7 +336,7 @@ aclnnStatus aclStft(
   |COMPLEX64|COMPLEX64|False|FLOAT32|
   |COMPLEX128|COMPLEX128|False|DOUBLE|
 
-- 确定性计算：
+- 确定性说明：
   - aclStft默认确定性实现。
 
 ## 调用示例

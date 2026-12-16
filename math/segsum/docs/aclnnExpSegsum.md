@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id7 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id7 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -231,7 +234,7 @@ aclnnStatus aclnnExpSegsum(
 
 ## 约束说明
 
-- 确定性计算：
+- 确定性说明：
   - aclnnExpSegsum默认确定性实现。
 
 ## 调用示例

@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id7 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id7 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -29,9 +32,9 @@
 
 - Formula:
 
-  $
-  input_i = a_i + b_i * j，a_i is the real part of the complex number, b_i is the imaginary part of the complex number
-  $
+  $$
+  input_i = a_i + b_i * j, a_i is the real part of the complex number, b_i is the imaginary part of the complex number
+  $$
 
   $$
   output_i= a_i

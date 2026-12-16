@@ -62,14 +62,14 @@ $$
       <td>x</td>
       <td>输入</td>
       <td>待进行atanh计算的入参，公式中的x。输入值域为(-1, 1)。</td>
-      <td>FLOAT16、FLOAT、BF16</td>
+      <td>FLOAT16、FLOAT、BF16、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
       <td>atanh计算的结果，公式中的y。</td>
-      <td>FLOAT16、FLOAT、BF16</td>
+      <td>FLOAT16、FLOAT、BF16、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
     </tr>
   </tbody></table>

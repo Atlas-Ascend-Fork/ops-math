@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id8 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id8 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -125,6 +128,9 @@ aclnnStatus aclnnInplaceFillDiagonal(
     </tr>
   </tbody></table>
 
+  <!-- npu="960" id9 -->
+  - <term>Ascend 960DT系列产品</term>：不支持BFLOAT16数据类型。
+  <!-- end id9 -->
   <!-- npu="310p" id7 -->
   - <term>Atlas推理系列产品</term>：不支持BFLOAT16数据类型。
   <!-- end id7 -->
@@ -219,7 +225,7 @@ aclnnStatus aclnnInplaceFillDiagonal(
 
 ## 约束说明
 
-- 确定性计算：
+- 确定性说明：
   - aclnnInplaceFillDiagonal默认确定性实现。
 
 ## 调用示例

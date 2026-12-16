@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id8 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id8 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -79,7 +82,7 @@ aclnnStatus aclnnInplaceFillDiagonal(
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
       <td>Indicates the input and output tensor to be filled.</td>
-      <td>The dimension of selfRef must be greater than or equal to 2 and not exceed 8. When the dimension of selfRef is greater than 2, the length of each dimension must be the same. Zero-element empty tensors are supported (no fill is performed and success is returned directly). 0D scalar tensors are not supported. When the total bytes of selfRef exceed 2 GB, operator execution times out.</td>
+      <td>The dimension of selfRef must be greater than or equal to 2 and not exceed 8. When the dimension of selfRef is greater than 2, the length of each dimension must be the same. Zero-element empty tensors are supported (no fill is performed and success is returned directly). 0D scalar tensors are not supported. When the total bytes of selfRef exceed 2GB, operator execution times out.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, BFLOAT16.</td>
       <td>ND</td>
       <td>2-8</td>
@@ -127,6 +130,9 @@ aclnnStatus aclnnInplaceFillDiagonal(
     </tr>
   </tbody></table>
 
+  <!-- npu="960" id9 -->
+  - <term>Ascend 960DT products</term>: The BFLOAT16 data type is not supported.
+  <!-- end id9 -->
   <!-- npu="310p" id7 -->
   - <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
   <!-- end id7 -->
