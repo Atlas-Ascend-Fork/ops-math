@@ -23,9 +23,8 @@
 
 // 运行时接口声明：NpuArch 与 GE 版本查询（aclsysGetVersionNum 为弱符号，旧环境未导出时安全降级）
 extern "C" {
-typedef int32_t rtError_t;
 static const int32_t RT_ERROR_NONE = 0;
-rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint32_t maxLen);
+int32_t rtGetSocSpec(const char* label, const char* key, char* val, const uint32_t maxLen);
 __attribute__((weak)) int32_t aclsysGetVersionNum(char* pkgName, int32_t* versionNum);
 }
 
@@ -51,7 +50,8 @@ static CustomPassStage GetHardMaxPassStage()
 {
     int32_t version = 0;
     if (aclsysGetVersionNum != nullptr) {
-        aclsysGetVersionNum(const_cast<char*>("ge_compiler"), &version);
+        char pkgName[] = "ge_compiler";
+        aclsysGetVersionNum(pkgName, &version);
     }
     if (version >= GE_COMPILER_VERSION_910) {
         return CustomPassStage::kCompatibleInherited;
@@ -67,7 +67,8 @@ static bool IsSupportedRuntimeVersion()
         return false;
     }
     int32_t version = 0;
-    aclsysGetVersionNum(const_cast<char*>("ge_compiler"), &version);
+    char pkgName[] = "ge_compiler";
+    aclsysGetVersionNum(pkgName, &version);
     return version >= GE_COMPILER_VERSION_910;
 }
 
@@ -342,7 +343,8 @@ Status HardMaxPass::Run(GraphPtr& graph, CustomPassContext& passContext)
     int32_t geVersion = 0;
     const bool versionQueryOk = (aclsysGetVersionNum != nullptr);
     if (versionQueryOk) {
-        aclsysGetVersionNum(const_cast<char*>("ge_compiler"), &geVersion);
+        char pkgName[] = "ge_compiler";
+        aclsysGetVersionNum(pkgName, &geVersion);
     } else {
         OP_LOGW(kPassName.c_str(),
                 "aclsysGetVersionNum is not resolved, GE runtime version unknown, defer to the built-in pass.");

@@ -58,6 +58,12 @@ using std::map;
 using std::string;
 using std::vector;
 
+constexpr uint32_t kFloat32ByteSize = 4U;
+constexpr uint32_t kFloat16ByteSize = 2U;
+constexpr size_t kInputValueCount = 8U;
+constexpr size_t kOutputCount = 2U;
+constexpr size_t kOutputDimSize = 2U;
+
 #define LOG_PRINT(message, ...)         \
     do {                                \
         printf(message, ##__VA_ARGS__); \
@@ -75,11 +81,11 @@ string GetTime()
 uint32_t GetDataTypeSize(DataType dt)
 {
     if (dt == ge::DT_FLOAT) {
-        return 4;
+        return kFloat32ByteSize;
     } else if (dt == ge::DT_FLOAT16) {
-        return 2;
+        return kFloat16ByteSize;
     }
-    return 4;
+    return kFloat32ByteSize;
 }
 
 int32_t GenX(const vector<int64_t>& shapes, Tensor& input_tensor, TensorDesc& input_tensor_desc, DataType dt)
@@ -95,9 +101,9 @@ int32_t GenX(const vector<int64_t>& shapes, Tensor& input_tensor, TensorDesc& in
         return FAILED;
     }
     // x = [[1, 2, 3, 4], [2, 4, 6, 8]]
-    const float vals[8] = {1.0f, 2.0f, 3.0f, 4.0f, 2.0f, 4.0f, 6.0f, 8.0f};
+    const float vals[kInputValueCount] = {1.0f, 2.0f, 3.0f, 4.0f, 2.0f, 4.0f, 6.0f, 8.0f};
     for (size_t i = 0; i < size; ++i) {
-        pData[i] = (i < 8) ? vals[i] : 0.0f;
+        pData[i] = (i < kInputValueCount) ? vals[i] : 0.0f;
     }
     input_tensor = Tensor(input_tensor_desc, (uint8_t*)pData, data_len);
     delete[] pData;
@@ -200,7 +206,7 @@ int SaveInputOutput(std::vector<ge::Tensor>& input, std::vector<ge::Tensor>& out
 
 bool CheckOutput(const std::vector<ge::Tensor>& output)
 {
-    if (output.size() != 2) {
+    if (output.size() != kOutputCount) {
         printf("Output count mismatch: expected 2 (y1, y2), actual=%zu\n", output.size());
         return false;
     }
@@ -208,8 +214,8 @@ bool CheckOutput(const std::vector<ge::Tensor>& output)
         printf("Output dtype mismatch: expected FLOAT for y1 and y2\n");
         return false;
     }
-    if (output[0].GetTensorDesc().GetShape().GetDims() != std::vector<int64_t>({2}) ||
-        output[1].GetTensorDesc().GetShape().GetDims() != std::vector<int64_t>({2})) {
+    if (output[0].GetTensorDesc().GetShape().GetDims() != std::vector<int64_t>({kOutputDimSize}) ||
+        output[1].GetTensorDesc().GetShape().GetDims() != std::vector<int64_t>({kOutputDimSize})) {
         printf("Output shape mismatch: expected [2] for y1 and y2\n");
         return false;
     }
@@ -221,7 +227,7 @@ bool CheckOutput(const std::vector<ge::Tensor>& output)
     const float expectedMean[2] = {2.5f, 5.0f};
     const float* stdValues = reinterpret_cast<const float*>(output[0].GetData());
     const float* meanValues = reinterpret_cast<const float*>(output[1].GetData());
-    for (size_t i = 0; i < 2; ++i) {
+    for (size_t i = 0; i < kOutputDimSize; ++i) {
         if (std::fabs(stdValues[i] - expectedStd[i]) > 1e-3f || std::fabs(meanValues[i] - expectedMean[i]) > 1e-3f) {
             printf("Output mismatch: index=%zu, std actual=%f expected=%f, mean actual=%f expected=%f\n", i,
                    stdValues[i], expectedStd[i], meanValues[i], expectedMean[i]);

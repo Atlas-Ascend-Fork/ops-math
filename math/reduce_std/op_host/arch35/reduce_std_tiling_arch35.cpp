@@ -23,7 +23,7 @@ constexpr size_t INDEX_ATTR_UNBIASED = 1;
 
 static ge::graphStatus Tiling4ReduceStd(gert::TilingContext* context)
 {
-    auto compileInfo = reinterpret_cast<const ReduceVarCompileInfo*>(context->GetCompileInfo());
+    auto compileInfo = static_cast<const ReduceVarCompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
 
     auto xDesc = context->GetInputDesc(INPUT_INDEX_X);
