@@ -216,6 +216,13 @@ private:
                     UBRearrange4TransConcat<true>(ubLoopInfo, this->srcLocal_, dstLocalT1_);
                     // 6、跨block对齐转置
                     Trans2<true>(ubLoopInfo, dstLocalT1_, this->srcLocal_);
+                    // 清零转置尾部残值，避免下一批补零读到旧值
+                    int64_t elementsPerCol = TRANS_BLOCK * colRepeatNum_;
+                    int64_t tailCols = ubLoopInfo.totalUbColAlign - ubLoopInfo.totalUbCol;
+                    if (tailCols > 0) {
+                        Duplicate<T1>(this->srcLocal_[elementsPerCol * ubLoopInfo.totalUbCol], 0,
+                                      elementsPerCol * tailCols);
+                    }
                 }
                 SetFlag<HardEvent::V_MTE2>(this->event_);
                 WaitFlag<HardEvent::V_MTE2>(this->event_);
