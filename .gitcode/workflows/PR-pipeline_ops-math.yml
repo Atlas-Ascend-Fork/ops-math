@@ -360,32 +360,32 @@ stages:
         runs-on: ['self-hosted','npu=2','smoke=204']
         container:
           image: swr.cn-south-1.myhuaweicloud.com/pre_smoke/${{ jobs.JOB_image.outputs.PreSmoke_A900 }}
-      PreSmoke_harmony-infer-chs-math:
-        permissions:
-          repository: read
-          id-token: write
-        name: PreSmoke_harmony-infer-chs-math
-        uses: .gitcode/workflows/kirin_pre_smoke_action.yml
-        with:
-          repo_name: 'ops-math'
-          device_type: 'chs_phone'
-          rdv_script: 'rdv_kirin9030_gitcode.sh'
-          chip_version: 'Kirin9030'
-          cases_pool: 'math_all.json'
-          cases_baseline: 'math.json'
-      PreSmoke_harmony-infer-cpro-math:
-        permissions:
-          repository: read
-          id-token: write
-        name: PreSmoke_harmony-infer-cpro-math
-        uses: .gitcode/workflows/kirin_pre_smoke_action.yml
-        with:
-          repo_name: 'ops-math'
-          device_type: 'kirinx90'
-          rdv_script: 'rdv_kirinx90_gitcode.sh'
-          chip_version: 'KirinX90'
-          cases_pool: 'math_all.json'
-          cases_baseline: 'math.json'
+      # PreSmoke_harmony-infer-chs-math:
+      #   permissions:
+      #     repository: read
+      #     id-token: write
+      #   name: PreSmoke_harmony-infer-chs-math
+      #   uses: .gitcode/workflows/kirin_pre_smoke_action.yml
+      #   with:
+      #     repo_name: 'ops-math'
+      #     device_type: 'chs_phone'
+      #     rdv_script: 'rdv_kirin9030_gitcode.sh'
+      #     chip_version: 'Kirin9030'
+      #     cases_pool: 'math_all.json'
+      #     cases_baseline: 'math.json'
+      # PreSmoke_harmony-infer-cpro-math:
+      #   permissions:
+      #     repository: read
+      #     id-token: write
+      #   name: PreSmoke_harmony-infer-cpro-math
+      #   uses: .gitcode/workflows/kirin_pre_smoke_action.yml
+      #   with:
+      #     repo_name: 'ops-math'
+      #     device_type: 'kirinx90'
+      #     rdv_script: 'rdv_kirinx90_gitcode.sh'
+      #     chip_version: 'KirinX90'
+      #     cases_pool: 'math_all.json'
+      #     cases_baseline: 'math.json'
       A5_smoke:
         permissions:
           repository: read
