@@ -79,24 +79,24 @@ aclrtStream    stream)
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>-</td>
-      <td>-</td>
+      <td>Empty tensors are supported, but the reduction axes must not be 0 in length; otherwise, ACLNN_ERR_PARAM_INVALID is returned. When self is an empty tensor and the reduction axes are non-zero in length, the API returns success and does not write to out.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
       <td>dim (aclIntArray*)</td>
       <td>Input</td>
       <td>-</td>
-      <td>Range: [-self.dim(), self.dim() - 1]. Elements in dim cannot be duplicated.</td>
+      <td>Range: [-self.dim(), self.dim() - 1]. Elements in dim cannot be duplicated. If dim is an empty array, the maximum value is computed over all axes.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>keepdim (bool)</td>
+      <td>keepDim (bool)</td>
       <td>Input</td>
       <td>Whether the reduce axis dimension is retained.</td>
       <td>-</td>
@@ -109,10 +109,10 @@ aclrtStream    stream)
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>-</td>
-      <td>Must be the same as the data type of self.</td>
+      <td>Must be the same as the data type of self. The shape must match the result derived from dim and keepDim: when keepDim is false, the reduction axes are removed; when keepDim is true, the reduction axes are set to a length of 1. Empty tensors are supported: when self is an empty tensor and the reduction axes are non-zero in length, out is also an empty tensor, and the API returns success without writing to out.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -167,13 +167,10 @@ aclrtStream    stream)
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>When the data types of self, out, and dim are out of the supported range.</td>
+      <td>When the data type of self or out is not in the supported range, or the data types of out and self are inconsistent.</td>
     </tr>
     <tr>
-      <td>When the data formats of self and out are out of the supported range.</td>
-    </tr>
-    <tr>
-      <td>The dimensions of self and out exceed 8.</td>
+      <td>When the dimensions of self or out exceed 8.</td>
     </tr>
     <tr>
       <td>The dimension in the dim array is out of the dimension range of the input tensor.</td>
@@ -183,6 +180,9 @@ aclrtStream    stream)
     </tr>
     <tr>
       <td>The size of the dimension to be reduced in self is 0.</td>
+    </tr>
+    <tr>
+      <td>When the shape of out is inconsistent with the result derived from dim and keepDim.</td>
     </tr>
   </tbody>
   </table>
@@ -234,6 +234,8 @@ aclrtStream    stream)
 
 - Deterministic computation:
   - aclnnAmax defaults to a deterministic implementation.
+
+- The API does not validate the data format of self or out. When the data format of self is FRACTAL_NZ, the API prints a warning log and returns no error code. This format may cause precision problems.
 
 ## Example
 

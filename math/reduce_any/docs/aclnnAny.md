@@ -81,10 +81,10 @@ aclnnStatus aclnnAny(
         <td>self</td>
         <td>输入</td>
         <td>输入Tensor。</td>
-        <td>-</td>
+        <td>支持空Tensor，self为空Tensor时out的元素均为False。</td>
         <td>BOOL、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、FLOAT16、FLOAT32、DOUBLE</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -101,7 +101,7 @@ aclnnStatus aclnnAny(
         <td>keepdim</td>
         <td>输入</td>
         <td>reduce轴的维度是否保留。</td>
-        <td>-</td>
+        <td>true：保留reduce轴的维度，输出与self的维度数相同；false：不保留reduce轴的维度，输出维度数减少。</td>
         <td>BOOL</td>
         <td>-</td>
         <td>-</td>
@@ -111,10 +111,10 @@ aclnnStatus aclnnAny(
         <td>out</td>
         <td>输出</td>
         <td>输出Tensor。</td>
-        <td>-</td>
+        <td>支持空Tensor。shape需要与由self、dim和keepdim推导得到的shape一致。</td>
         <td>BOOL、UINT8</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -130,7 +130,7 @@ aclnnStatus aclnnAny(
       <tr>
         <td>executor</td>
         <td>输出</td>
-        <td>返回OP执行器，包含了算子计算流程。</td>
+        <td>返回算子执行器，包含了算子计算流程。</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -158,18 +158,18 @@ aclnnStatus aclnnAny(
     <thead>
       <tr>
         <th>返回码</th>
-        <th>错误码</th>
+        <th>码值</th>
         <th>描述</th>
       </tr></thead>
     <tbody>
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>传入的self、out或dim是空指针。</td>
+        <td>传入的self、out、dim、workspaceSize或executor是空指针。</td>
       </tr>
       <tr>
-        <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="3">161002</td>
+        <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="4">161002</td>
         <td>self、out的数据类型不在支持的范围之内。</td>
       </tr>
       <tr>
@@ -177,6 +177,9 @@ aclnnStatus aclnnAny(
       </tr>
       <tr>
         <td>self或out的维度大于8。</td>
+      </tr>
+      <tr>
+        <td>out的shape与由self、dim和keepdim推导得到的shape不一致。</td>
       </tr>
     </tbody>
     </table>
@@ -210,7 +213,7 @@ aclnnStatus aclnnAny(
       <tr>
         <td>executor</td>
         <td>输入</td>
-        <td>op执行器，包含了算子计算流程。</td>
+        <td>算子执行器，包含了算子计算流程。</td>
       </tr>
       <tr>
         <td>stream</td>

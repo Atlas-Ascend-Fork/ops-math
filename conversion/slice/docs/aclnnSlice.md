@@ -102,7 +102,7 @@ aclnnStatus aclnnSlice(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的张量self。</td>
-      <td>self与out的数据类型一致。</td>
+      <td><ul><li>支持空Tensor。</li><li>self与out的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT64、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>1-8</td>
@@ -114,7 +114,7 @@ aclnnStatus aclnnSlice(
       <td>公式中的参数dim，指定的维度。</td>
       <td>取值范围为[-self.dim(), self.dim() - 1]。</td>
       <td>INT64</td>
-      <td>ND</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
@@ -124,7 +124,7 @@ aclnnStatus aclnnSlice(
       <td>公式中的参数start，切片位置的起始索引。</td>
       <td>-</td>
       <td>INT64</td>
-      <td>ND</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
@@ -134,7 +134,7 @@ aclnnStatus aclnnSlice(
       <td>公式中的参数end，切片位置的终止索引。</td>
       <td>-</td>
       <td>INT64</td>
-      <td>ND</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
@@ -144,7 +144,7 @@ aclnnStatus aclnnSlice(
       <td>公式中的参数step，指定切片的步长。</td>
       <td>取值范围必须大于0。</td>
       <td>INT64</td>
-      <td>ND</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
@@ -152,7 +152,7 @@ aclnnStatus aclnnSlice(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的张量out。</td>
-      <td>shape满足计算公式中的推导规则。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape满足计算公式中的推导规则。</li></ul></td>
       <td>与self保持一致</td>
       <td>ND</td>
       <td>1-8</td>
@@ -171,7 +171,7 @@ aclnnStatus aclnnSlice(
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回算子执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -199,7 +199,7 @@ aclnnStatus aclnnSlice(
   <thead>
     <tr>
       <th>返回码</th>
-      <th>错误码</th>
+      <th>码值</th>
       <th>描述</th>
     </tr></thead>
   <tbody>
@@ -214,7 +214,7 @@ aclnnStatus aclnnSlice(
       <td>self或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>self的shape维度为0或大于8。</td>
+      <td>self或out的shape维度为0或大于8。</td>
     </tr>
     <tr>
       <td>dim的取值不在[-self.dim(), self.dim() - 1]。</td>
@@ -260,7 +260,7 @@ aclnnStatus aclnnSlice(
     <tr>
       <td>executor</td>
       <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
+      <td>算子执行器，包含了算子计算流程。</td>
     </tr>
     <tr>
       <td>stream</td>
@@ -276,12 +276,14 @@ aclnnStatus aclnnSlice(
 
 ## 约束说明
 
+- 确定性计算：
+  - aclnnSlice默认确定性实现。
 - self的维度数（rank）范围为1~8，超出范围返回161002。
 - dim取值范围为[-self.dim(), self.dim() - 1]，超出范围返回161002。
 - step必须为正整数，step小于或等于0时返回161002。
 - out的数据类型必须与self一致；out的shape必须与功能说明中公式推导出的shape一致，当start大于或等于end时对应轴长度为0（空切片合法，此时out在该轴的长度必须为0）。
-<!-- npu="A3,910b" id8 -->
-- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：self和out的数据类型不支持FLOAT4_E2M1、FLOAT4_E1M2、HIFLOAT4、HIFLOAT4_SCALE。传入上述类型时，直接返回561103。
+<!-- npu="950,A3,910b,310b,310p,910" id8 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：self和out的数据类型不支持FLOAT4_E2M1、FLOAT4_E1M2、HIFLOAT4、HIFLOAT4_SCALE，传入上述类型时直接返回561103。
 <!-- end id8 -->
 - start/end允许为负值，负值按对应轴长度归一化（加上dim_size）；归一化后超出[0, dim_size]的取值按边界截断，越界不报错；若end小于start，则该轴为空切片。
 - 当self或out为空Tensor（numel为0）时不执行计算，直接返回成功。

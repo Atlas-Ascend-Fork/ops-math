@@ -75,7 +75,7 @@ aclnnStatus aclnnMax(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待求最大值的输入张量。</td>
-      <td>-</td>
+      <td>不支持空Tensor，self为空Tensor时接口返回ACLNN_ERR_PARAM_INVALID。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -85,10 +85,10 @@ aclnnStatus aclnnMax(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>最大值输出张量。</td>
-      <td>输出shape为(1)。</td>
+      <td>out的元素个数需要为1，shape可以为标量、(1)、(1, 1)等。out的数据类型需要与self一致，接口不校验两者是否一致，不一致时计算结果不正确。out为空Tensor时，接口返回成功，不写入out。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -104,7 +104,7 @@ aclnnStatus aclnnMax(
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回算子执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -130,8 +130,8 @@ aclnnStatus aclnnMax(
   </colgroup>
   <thead>
     <tr>
-      <th>返回值</th>
-      <th>错误码</th>
+      <th>返回码</th>
+      <th>码值</th>
       <th>描述</th>
     </tr></thead>
   <tbody>
@@ -141,12 +141,18 @@ aclnnStatus aclnnMax(
       <td>传入的self或out是空指针时。</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>self或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>out的shape与实际不匹配。</td>
+      <td>self或out的维度超过8维。</td>
+    </tr>
+    <tr>
+      <td>self为空Tensor。</td>
+    </tr>
+    <tr>
+      <td>out不为空Tensor，且元素个数不为1。</td>
     </tr>
   </tbody>
   </table>
@@ -180,7 +186,7 @@ aclnnStatus aclnnMax(
     <tr>
       <td>executor</td>
       <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
+      <td>算子执行器，包含了算子计算流程。</td>
     </tr>
     <tr>
       <td>stream</td>

@@ -39,19 +39,23 @@ English | [简体中文](./README.md)
       <td>x</td>
       <td>Input</td>
       <td>Input parameter for the MatrixDiag computation, which is x in the formula.</td>
-      <td>DOUBLE, FLOAT32, FLOAT16, BFLOAT16, COMPLEX32, COMPLEX64, COMPLEX128, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, QINT8, QUINT8, QINT16, QUINT16, QINT32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, BOOL.</td>
+      <td>FLOAT32, FLOAT16, BFLOAT16, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BOOL, COMPLEX32, COMPLEX64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN.</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>Output</td>
-      <td>Output parameter for the MatrixDiag computation, which is out in the formula.</td>
-      <td>DOUBLE, FLOAT32, FLOAT16, BFLOAT16, COMPLEX32, COMPLEX64, COMPLEX128, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, QINT8, QUINT8, QINT16, QUINT16, QINT32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, BOOL.</td>
+      <td>Output parameter for the MatrixDiag computation, which is y in the formula.</td>
+      <td>FLOAT32, FLOAT16, BFLOAT16, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BOOL, COMPLEX32, COMPLEX64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN.</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
 - Atlas training products and Atlas inference products: BFLOAT16 is not supported.
+
+## Constraint Description
+
+None
 
 ## Invocation Description
 

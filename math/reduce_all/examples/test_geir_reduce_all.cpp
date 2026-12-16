@@ -11,6 +11,7 @@
 /*!
  * \file test_geir_reduce_all.cpp
  * \brief Test ReduceAll via GE IR graph mode
+ * \note 适用芯片: Ascend 950PR/950DT (Ascend950PR)，已在 Ascend950PR 上验证。
  */
 
 #include <fstream>
@@ -41,10 +42,10 @@ using std::map;
 using std::string;
 using std::vector;
 
-#define LOG_PRINT(message, ...)     \
-  do {                              \
-    printf(message, ##__VA_ARGS__); \
-  } while (0)
+#define LOG_PRINT(message, ...)         \
+    do {                                \
+        printf(message, ##__VA_ARGS__); \
+    } while (0)
 
 string GetTime()
 {
@@ -73,9 +74,9 @@ uint32_t GetDataTypeSize(DataType dt)
     return 0;
 }
 
-int32_t WriteDataToFile(const string &bin_file, uint64_t data_size, const uint8_t *input_data)
+int32_t WriteDataToFile(const string& bin_file, uint64_t data_size, const uint8_t* input_data)
 {
-    FILE *fp = fopen(bin_file.c_str(), "wb");
+    FILE* fp = fopen(bin_file.c_str(), "wb");
     if (fp == nullptr) {
         printf("Failed to open file: %s\n", bin_file.c_str());
         return FAILED;
@@ -89,8 +90,8 @@ int32_t WriteDataToFile(const string &bin_file, uint64_t data_size, const uint8_
     return SUCCESS;
 }
 
-int32_t GenBoolData(const vector<int64_t> &shapes, Tensor &input_tensor, TensorDesc &input_tensor_desc,
-    const vector<bool> &values)
+int32_t GenBoolData(const vector<int64_t>& shapes, Tensor& input_tensor, TensorDesc& input_tensor_desc,
+                    const vector<bool>& values)
 {
     input_tensor_desc.SetRealDimCnt(shapes.size());
     size_t size = 1;
@@ -109,8 +110,8 @@ int32_t GenBoolData(const vector<int64_t> &shapes, Tensor &input_tensor, TensorD
     return SUCCESS;
 }
 
-int32_t GenInt32Data(const vector<int64_t> &shapes, Tensor &input_tensor, TensorDesc &input_tensor_desc,
-    const vector<int32_t> &values)
+int32_t GenInt32Data(const vector<int64_t>& shapes, Tensor& input_tensor, TensorDesc& input_tensor_desc,
+                     const vector<int32_t>& values)
 {
     input_tensor_desc.SetRealDimCnt(shapes.size());
     size_t size = 1;
@@ -121,12 +122,12 @@ int32_t GenInt32Data(const vector<int64_t> &shapes, Tensor &input_tensor, Tensor
         return FAILED;
     }
 
-    input_tensor = Tensor(input_tensor_desc, reinterpret_cast<const uint8_t *>(values.data()),
-        values.size() * sizeof(int32_t));
+    input_tensor = Tensor(input_tensor_desc, reinterpret_cast<const uint8_t*>(values.data()),
+                          values.size() * sizeof(int32_t));
     return SUCCESS;
 }
 
-int CreateOppInGraph(vector<ge::Tensor> &input, vector<Operator> &inputs, vector<Operator> &outputs, Graph &graph)
+int CreateOppInGraph(vector<ge::Tensor>& input, vector<Operator>& inputs, vector<Operator>& outputs, Graph& graph)
 {
     Status ret = SUCCESS;
     auto reduce_all = op::ReduceAll("reduce_all_graph");
@@ -176,11 +177,11 @@ int CreateOppInGraph(vector<ge::Tensor> &input, vector<Operator> &inputs, vector
     return SUCCESS;
 }
 
-int SaveInputOutput(const vector<ge::Tensor> &input, const vector<ge::Tensor> &output)
+int SaveInputOutput(const vector<ge::Tensor>& input, const vector<ge::Tensor>& output)
 {
     for (size_t i = 0; i < input.size(); ++i) {
         string input_file = "./tc_ge_irrun_reduce_all_npu_input_" + std::to_string(i) + ".bin";
-        const uint8_t *input_data = input[i].GetData();
+        const uint8_t* input_data = input[i].GetData();
         int64_t input_shape = input[i].GetTensorDesc().GetShape().GetShapeSize();
         uint32_t data_size = input_shape * GetDataTypeSize(input[i].GetTensorDesc().GetDataType());
         if (WriteDataToFile(input_file, data_size, input_data) != SUCCESS) {
@@ -191,13 +192,13 @@ int SaveInputOutput(const vector<ge::Tensor> &input, const vector<ge::Tensor> &o
     const bool expected[] = {false, true};
     for (size_t i = 0; i < output.size(); ++i) {
         string output_file = "./tc_ge_irrun_reduce_all_npu_output_" + std::to_string(i) + ".bin";
-        const uint8_t *output_data = output[i].GetData();
+        const uint8_t* output_data = output[i].GetData();
         int64_t output_shape = output[i].GetTensorDesc().GetShape().GetShapeSize();
         uint32_t data_size = output_shape * GetDataTypeSize(output[i].GetTensorDesc().GetDataType());
         if (WriteDataToFile(output_file, data_size, output_data) != SUCCESS) {
             return FAILED;
         }
-        const bool *result_data = reinterpret_cast<const bool *>(output_data);
+        const bool* result_data = reinterpret_cast<const bool*>(output_data);
         for (int64_t j = 0; j < output_shape; ++j) {
             LOG_PRINT("result[%ld] is: %u\n", j, static_cast<unsigned int>(result_data[j]));
             if (result_data[j] != expected[j]) {
@@ -209,12 +210,12 @@ int SaveInputOutput(const vector<ge::Tensor> &input, const vector<ge::Tensor> &o
     return SUCCESS;
 }
 
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
     (void)argc;
     (void)argv;
 
-    const char *graph_name = "tc_ge_irrun_reduce_all";
+    const char* graph_name = "tc_ge_irrun_reduce_all";
     Graph graph(graph_name);
     vector<ge::Tensor> input;
 
@@ -239,7 +240,7 @@ int main(int argc, char *argv[])
     }
 
     map<AscendString, AscendString> build_options;
-    ge::Session *session = new (std::nothrow) Session(build_options);
+    ge::Session* session = new (std::nothrow) Session(build_options);
     if (session == nullptr) {
         printf("%s - ERROR - [XIR]: Create ir session failed\n", GetTime().c_str());
         ge::GEFinalize();

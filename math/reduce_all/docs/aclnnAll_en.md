@@ -80,17 +80,17 @@ const aclrtStream stream)
         <td>self</td>
         <td>Input</td>
         <td>Input tensor.</td>
-        <td>-</td>
+        <td>Empty tensors are supported. When self is an empty tensor, all elements of out are True.</td>
         <td>BOOL, UINT8, INT8, INT16, INT32, INT64, FLOAT, FLOAT16, BFLOAT16, DOUBLE</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
         <td>dim</td>
         <td>Input</td>
         <td>Dimension to reduce.</td>
-        <td>The value must be within the range of the input tensor. Negative values are supported. Value range: [-self.dim(), self.dim() - 1].<br>If dim is [], reduction is performed over all dimensions.</td>
+        <td>The value must be within the range of the input tensor. Negative values are supported. Value range: [-self.dim(), self.dim() - 1].<br>If dim is [], reduction is performed over all dimensions.<br>If dim contains duplicate values (including duplicates after negative index normalization), an error is reported.</td>
         <td>INT</td>
         <td>-</td>
         <td>-</td>
@@ -110,10 +110,10 @@ const aclrtStream stream)
         <td>out</td>
         <td>Output</td>
         <td>Output tensor.</td>
-        <td>-</td>
+        <td>Empty tensors are supported. The shape must be the same as the shape derived from self, dim, and keepdim.</td>
         <td>BOOL, UINT8</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -164,11 +164,11 @@ const aclrtStream stream)
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>self, out, or dim is a null pointer.</td>
+        <td>self, out, dim, workspaceSize, or executor is a null pointer.</td>
       </tr>
       <tr>
-        <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="4">161002</td>
+        <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="6">161002</td>
         <td>The data types of self and out are not within the supported range.</td>
       </tr>
       <tr>
@@ -176,6 +176,12 @@ const aclrtStream stream)
       </tr>
       <tr>
         <td>The dim array contains duplicate elements.</td>
+      </tr>
+      <tr>
+        <td>The number of dimensions of self or out is greater than 8.</td>
+      </tr>
+      <tr>
+        <td>self uses a private format. Only ND, NCHW, NHWC, HWCN, NDHWC, and NCDHW are supported.</td>
       </tr>
       <tr>
         <td>The shape of out does not match the actual shape.</td>

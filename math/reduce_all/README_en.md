@@ -47,7 +47,7 @@ English | [简体中文](./README.md)
         <td>dim</td>
         <td>Input</td>
         <td>Dimensions to reduce.</td>
-        <td>INT</td>
+        <td>INT64</td>
         <td>-</td>
       </tr>
       <tr>
@@ -81,6 +81,7 @@ English | [简体中文](./README.md)
     </tbody>
     </table>
 
+- The data types in the parameter table are those supported when the operator is called through the aclnn APIs.
 - <term>Atlas inference products</term>, <term>Atlas training products</term>, and <term>Atlas 200I/500 A2 inference products</term>: the data type BFLOAT16 is not supported.
 
 ## Constraint Description

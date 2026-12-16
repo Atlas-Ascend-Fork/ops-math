@@ -45,7 +45,7 @@
         <td>dim</td>
         <td>输入</td>
         <td>需要reduce的维度。</td>
-        <td>INT</td>
+        <td>INT64</td>
         <td>-</td>
       </tr>
       <tr>
@@ -79,6 +79,7 @@
     </tbody>
     </table>
 
+- 参数表中的数据类型为通过aclnn接口调用时支持的数据类型。
 - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>：不支持BFLOAT16数据类型。
 
 ## 约束说明

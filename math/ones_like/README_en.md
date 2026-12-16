@@ -57,14 +57,14 @@ English | [简体中文](./README.md)
       <td>x</td>
       <td>Input</td>
       <td>Input parameter for the oneslike computation, which is selfRef in the formula.</td>
-      <td>BOOL, INT8, UINT8, INT16, UINT16, FLOAT16, BFLOAT16, INT32, UINT32, FLOAT, DOUBLE, INT64, UINT64</td>
+      <td>BOOL, INT8, UINT8, INT16, UINT16, FLOAT16, BFLOAT16, INT32, UINT32, FLOAT, INT64, UINT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>Output</td>
       <td>Output parameter for the oneslike computation. The selfRef tensor is filled with all 1s.</td>
-      <td>BOOL, INT8, UINT8, INT16, UINT16, FLOAT16, BFLOAT16, INT32, UINT32, FLOAT, DOUBLE, INT64, UINT64</td>
+      <td>BOOL, INT8, UINT8, INT16, UINT16, FLOAT16, BFLOAT16, INT32, UINT32, FLOAT, INT64, UINT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>

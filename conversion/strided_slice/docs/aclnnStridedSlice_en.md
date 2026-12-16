@@ -27,7 +27,7 @@
 
 - Description: Extracts a sub-tensor from the input tensor based on the specified start position, end position, and stride.
 - Formula: In the specified dimension $dim$, extracts a sub-tensor $out$ from the input tensor $self$ based on the specified start position $begin$, end position $end$, and stride $strides$.
-  $begin$ and $end$ can take values outside $[0, self.shape[dim]]$. After taking a value, it is converted to a valid value according to the following formula, assuming self.shape[dim] = N:
+  $begin$ and $end$ can take values outside $[0, self.shape[dim]]$. After taking a value, it is converted to a valid value according to the following formula, assuming self.shape[dim] = N. The following formulas apply when $strides[dim]$ is greater than 0:
 
   $$
   begin = \begin{cases}
@@ -51,12 +51,21 @@
   out.shape[dim] = ⌊\frac{end - begin + strides - 1}{strides}⌋
   $$
 
+  When $strides[dim]$ is less than 0, a negative $begin$ or $end$ is first converted by adding $N$ (that is, counting from the end of the dimension) and then clamped to the interval $[-1, N-1]$: a value less than -1 is set to -1, and a value greater than $N-1$ is set to $N-1$. Because a value of -1 is first converted to $N-1$, to include element 0 of the dimension, $end$ must be a value less than or equal to $-(N+1)$. In this case, $out.shape[dim]$ is calculated as follows:
+
+  $$
+  out.shape[dim] = \begin{cases}
+  &⌈\frac{begin - end}{-strides}⌉, & if\; end < begin \\
+  &0, & otherwise
+  \end{cases}
+  $$
+
   If a mask parameter exists, out.shape is further calculated according to the following rules:
   $beginMask$: the $begin$ of the index dimension whose specified $bit$ is 1 is ignored,
   $endMask$: the $end$ of the index dimension whose specified $bit$ is 1 is ignored,
   $ellipsisMask$: all subsequent dimensions are selected starting from the index dimension whose specified $bit$ is 1, until a specified $begin$ is encountered,
   $newAxisMask$: a dimension of size 1 is added to the $shape$ at the index dimension whose specified $bit$ is 1,
-  $shrinkAxisMask$: the index dimension whose specified $bit$ is 1 is forcibly reduced to 1.
+  $shrinkAxisMask$: the index dimension whose specified $bit$ is 1 keeps only the single element specified by $begin$ and is removed from the $shape$ of $out$ (the number of dimensions of $out$ is reduced by 1); the dimension is not kept in the $shape$ of $out$ with a length of 1.
 
 ## Function Prototype
 
@@ -115,7 +124,7 @@ aclnnStatus aclnnStridedSlice(
       <td>self</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>The data type of self must be the same as that of out.</td>
+      <td>The data type of self must be the same as that of out. Empty tensors are supported.</td>
       <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, FLOAT, FLOAT16, BF16, BOOL, COMPLEX32, COMPLEX64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN</td>
       <td>ND</td>
       <td>0-8</td>
@@ -194,8 +203,8 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>shrinkAxisMask</td>
       <td>Input</td>
-      <td>Forces the dimension at the index whose corresponding bit is set to 1 to be reduced to 1.</td>
-      <td>For an index whose corresponding bit in shrinkAxisMask is set to 1, the corresponding strides must be greater than 0 (a positive number).</td>
+      <td>Removes the index dimension whose corresponding bit is set to 1 from the shape of out (the number of dimensions of out is reduced by 1); only the single element specified by begin is kept for this dimension.</td>
+      <td>For an index whose corresponding bit in shrinkAxisMask is set to 1, the corresponding strides must be greater than 0 (a positive number); when the corresponding begin is negative, begin plus self.shape[index] must fall within [0, self.shape[index]).</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -205,10 +214,10 @@ aclnnStatus aclnnStridedSlice(
       <td>out</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>self and out must have the same data type.</td>
+      <td>self and out must have the same data type. The shape of out must be the same as out.shape derived in the Function section. When self is an empty tensor, the API returns success directly without checking the shape of out, and no data is written to out.</td>
       <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, FLOAT, FLOAT16, BF16, BOOL, COMPLEX32, COMPLEX64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN</td>
       <td>ND</td>
-      <td>-</td>
+      <td>Derived from self, begin, end, strides, and masks: the number of dimensions of out equals the number of dimensions of self plus the dimensions added by newAxisMask minus the dimensions removed by shrinkAxisMask; see out.shape in the Function section for the length of each dimension</td>
       <td>√</td>
     </tr>
     <tr>
@@ -284,7 +293,15 @@ aclnnStatus aclnnStridedSlice(
       <td>More than one bit in ellipsisMask is set to 1.</td>
     </tr>
     <tr>
-      <td>For an index whose bit in shrinkAxisMask is 1, the corresponding value in strides is less than 0.</td>
+      <td>For an index whose bit in shrinkAxisMask is 1, the corresponding value in strides is less than or equal to 0.</td>
+    </tr>
+    <tr>
+      <td rowspan="2">ACLNN_ERR_INNER_NULLPTR</td>
+      <td rowspan="2">561103</td>
+      <td>The number of dimensions actually involved in slicing in begin, end, and strides (excluding the entries corresponding to ellipsisMask and newAxisMask) exceeds the number of dimensions of self, so InferShape fails.</td>
+    </tr>
+    <tr>
+      <td>The begin corresponding to an index whose bit in shrinkAxisMask is 1 is out of range, that is, when begin is negative, begin plus self.shape[index] is less than 0 or not less than self.shape[index], so InferShape fails.</td>
     </tr>
   </tbody>
   </table>

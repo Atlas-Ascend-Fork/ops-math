@@ -57,13 +57,20 @@ $$
       <td>axis</td>
       <td>属性</td>
       <td>一个整数列表，指定在哪些轴上进行求和。</td>
-      <td>INT32_ARRAY</td>
+      <td>ListInt</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>keep_dims</td>
       <td>属性</td>
       <td>是否在输出中保留减少的维度，默认为false。</td>
+      <td>bool</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>noop_with_empty_axes</td>
+      <td>可选属性</td>
+      <td>axis为空时的行为：为true时不做归约，逐元素输出x的平方；为false时对所有维度做归约。默认为false。</td>
       <td>bool</td>
       <td>ND</td>
     </tr>

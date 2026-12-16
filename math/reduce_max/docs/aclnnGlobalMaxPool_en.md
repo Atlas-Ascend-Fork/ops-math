@@ -77,7 +77,7 @@ aclnnStatus aclnnGlobalMaxPool(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>-</td>
+      <td>Empty tensors are supported. When self is an empty tensor, the API returns success and does not write to out.</td>
       <td>FLOAT, FLOAT16, DOUBLE</td>
       <td>ND, NCHW, NCDHW</td>
       <td>4-8 dimensions</td>
@@ -87,7 +87,7 @@ aclnnStatus aclnnGlobalMaxPool(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>Must have the same data type as self. The first two dimensions of out are the same as those of self, and the other dimensions are all 1.</td>
+      <td>Must have the same data type as self. The first two dimensions of out are the same as those of self, and the other dimensions are all 1. Empty tensors are supported: when self is an empty tensor, the API returns success and does not write to out.</td>
       <td>FLOAT, FLOAT16, DOUBLE</td>
       <td>ND, NCHW, NCDHW</td>
       <td>4-8 dimensions</td>
