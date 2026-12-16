@@ -36,7 +36,7 @@ def gen_data_and_golden(shape_str, d_type="float32"):
         # 先用 float32 生成再转 bfloat16
         input_f32 = np.random.uniform(low, high, size=shape).astype(np.float32)
         input_x = input_f32.astype(np_type)
-        golden = np.arctan(input_f32).astype(np_type)
+        golden = np.arctan(input_x.astype(np.float32)).astype(np_type)
     elif d_type == "float16":
         # 先生成 float16 数据，用 float32 计算 atan，再转回 float16
         input_x = np.random.uniform(low, high, size=shape).astype(np.float16)
