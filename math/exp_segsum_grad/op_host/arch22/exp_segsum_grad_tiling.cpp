@@ -97,11 +97,12 @@ ge::graphStatus ExpSegsumGradTiling::RunBigKernelTiling()
                 return ge::GRAPH_FAILED);
     workspaces[0] = WORK_SPACE_SIZE;
     auto compileInfo = reinterpret_cast<const ExpSegsumGradCompileInfo*>(tilingContext->GetCompileInfo());
+    // TilingParse 注册由框架提供：compileInfo 缺失属 CANN 内部/框架错误，用户无法据此采取动作，
+    // 由 OP_LOGE 按内部码上报，不占用用户错误码段
     OP_CHECK_IF(compileInfo == nullptr,
-                REPORT_PREDEFINED_ERR_MSG("EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                                          (std::vector<const char*>{tilingContext->GetNodeName(),
-                                                                    "compileInfo is unavailable; check TilingParse "
-                                                                    "registration."})),
+                OP_LOGE(tilingContext->GetNodeName(),
+                        "Tiling: compile info is null; check the CANN package installation and environment "
+                        "configuration."),
                 return ge::GRAPH_FAILED);
     uint32_t coreNumPlatform = compileInfo->coreNum;
     uint64_t ubSizePlatform = compileInfo->ubSize;
@@ -201,12 +202,13 @@ ge::graphStatus ExpSegsumGradTiling::FillTilingData()
     tilingContext->SetBlockDim(needCoreNum);
     tilingContext->SetTilingKey(tilingKey);
     if (tilingKey == COMMON_TILING_KEY) {
+        // SetScheduleMode 是框架提供的调度模式设置：失败属 CANN 内部/框架错误，用户无法据此采取动作，
+        // 由 OP_LOGE 按内部码上报，不占用用户错误码段
         OP_CHECK_IF(tilingContext->SetScheduleMode(SCHEDULE_MODE) != ge::GRAPH_SUCCESS,
-                    REPORT_PREDEFINED_ERR_MSG(
-                        "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                        (std::vector<const char*>{tilingContext->GetNodeName(),
-                                                  "SetScheduleMode failed; check the tiling schedule mode and "
-                                                  "framework support."})),
+                    OP_LOGE(tilingContext->GetNodeName(),
+                            "Tiling: SetScheduleMode failed for requested schedule mode=%u; check the CANN package "
+                            "installation and environment configuration.",
+                            static_cast<uint32_t>(SCHEDULE_MODE)),
                     return ge::GRAPH_FAILED);
     }
 
@@ -225,11 +227,12 @@ static ge::graphStatus Tiling4ExpSegsumGrad(gert::TilingContext* context)
 static ge::graphStatus TilingPrepare4ExpSegsumGrad(gert::TilingParseContext* context)
 {
     auto compileInfo = context->GetCompiledInfo<ExpSegsumGradCompileInfo>();
+    // TilingParse 注册与平台元数据由框架提供：失败属 CANN 内部/框架错误，用户无法据此采取动作，
+    // 由 OP_LOGE 按内部码上报，不占用用户错误码段
     OP_CHECK_IF(compileInfo == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(), "compileInfo is unavailable; check TilingParse "
-                                                                      "registration."})),
+                OP_LOGE(context->GetNodeName(),
+                        "TilingPrepare: compile info is null; check the CANN package installation and environment "
+                        "configuration."),
                 return ge::GRAPH_FAILED);
     auto platformInfo = context->GetPlatformInfo();
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
@@ -238,22 +241,17 @@ static ge::graphStatus TilingPrepare4ExpSegsumGrad(gert::TilingParseContext* con
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
     compileInfo->ubSize = ubSize;
 
-    OP_CHECK_IF(
-        compileInfo->coreNum <= 0,
-        REPORT_PREDEFINED_ERR_MSG(
-            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{context->GetNodeName(),
-                                      (std::string("Failed to get vectorCoreNum; actual=") +
-                                       std::to_string(compileInfo->coreNum) + "; check platform resource metadata.")
-                                          .c_str()})),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(compileInfo->coreNum <= 0,
+                OP_LOGE(context->GetNodeName(),
+                        "TilingPrepare: got an invalid vectorCoreNum %u from the platform info; check the CANN "
+                        "package installation and environment configuration.",
+                        compileInfo->coreNum),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(compileInfo->ubSize <= 0,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(), (std::string("Failed to get ubSize; actual=") +
-                                                                       std::to_string(compileInfo->ubSize) +
-                                                                       "; check platform resource metadata.")
-                                                                          .c_str()})),
+                OP_LOGE(context->GetNodeName(),
+                        "TilingPrepare: got an invalid UB size %lu from the platform info; check the CANN package "
+                        "installation and environment configuration.",
+                        static_cast<unsigned long>(compileInfo->ubSize)),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }

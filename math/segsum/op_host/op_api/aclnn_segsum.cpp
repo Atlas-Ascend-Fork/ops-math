@@ -102,9 +102,17 @@ static bool CheckFormat(const aclTensor* self, const aclTensor* out)
                 op::ToString(selfFormat).GetString(), op::ToString(outFormat).GetString());
         return false;
     }
-    if (isA5 ? op::IsPrivateFormat(selfFormat) : selfFormat != op::Format::FORMAT_ND) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Unsupported storage format: %s.", op::ToString(selfFormat).GetString());
-        return false;
+    if (isA5) {
+        if (op::IsPrivateFormat(selfFormat)) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Unsupported storage format: %s.", op::ToString(selfFormat).GetString());
+            return false;
+        }
+    } else {
+        if (selfFormat != op::Format::FORMAT_ND) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input format should be ND. Actual: input[%s].",
+                    op::ToString(selfFormat).GetString());
+            return false;
+        }
     }
     return true;
 }

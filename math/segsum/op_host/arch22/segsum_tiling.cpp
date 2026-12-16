@@ -182,11 +182,12 @@ static ge::graphStatus Tiling4Segsum(gert::TilingContext* context)
 static ge::graphStatus TilingPrepare4Segsum(gert::TilingParseContext* context)
 {
     auto compileInfo = context->GetCompiledInfo<SegsumCompileInfo>();
+    // TilingParse 注册与平台元数据由框架提供：失败属 CANN 内部/框架错误，用户无法据此采取动作，
+    // 由 OP_LOGE 按内部码上报，不占用用户错误码段
     OP_CHECK_IF(compileInfo == nullptr,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(), "compileInfo is unavailable; check TilingParse "
-                                                                      "registration."})),
+                OP_LOGE(context->GetNodeName(),
+                        "TilingPrepare: compile info is null; check the CANN package installation and environment "
+                        "configuration."),
                 return ge::GRAPH_FAILED);
     auto platformInfo = context->GetPlatformInfo();
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
@@ -195,22 +196,17 @@ static ge::graphStatus TilingPrepare4Segsum(gert::TilingParseContext* context)
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
     compileInfo->ubSize = ubSize;
 
-    OP_CHECK_IF(
-        compileInfo->coreNum <= 0,
-        REPORT_PREDEFINED_ERR_MSG(
-            "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-            (std::vector<const char*>{context->GetNodeName(),
-                                      (std::string("Failed to get vectorCoreNum; actual=") +
-                                       std::to_string(compileInfo->coreNum) + "; check platform resource metadata.")
-                                          .c_str()})),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(compileInfo->coreNum <= 0,
+                OP_LOGE(context->GetNodeName(),
+                        "TilingPrepare: got an invalid vectorCoreNum %u from the platform info; check the CANN "
+                        "package installation and environment configuration.",
+                        compileInfo->coreNum),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(compileInfo->ubSize <= 0,
-                REPORT_PREDEFINED_ERR_MSG(
-                    "EZ1008", (std::vector<const char*>{"opName", "reason"}),
-                    (std::vector<const char*>{context->GetNodeName(), (std::string("Failed to get ubSize; actual=") +
-                                                                       std::to_string(compileInfo->ubSize) +
-                                                                       "; check platform resource metadata.")
-                                                                          .c_str()})),
+                OP_LOGE(context->GetNodeName(),
+                        "TilingPrepare: got an invalid UB size %lu from the platform info; check the CANN package "
+                        "installation and environment configuration.",
+                        static_cast<unsigned long>(compileInfo->ubSize)),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }

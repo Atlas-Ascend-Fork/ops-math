@@ -90,7 +90,7 @@ static bool CheckShape(const aclTensor* gradOutput, const aclTensor* gradSelf, a
     }
     if (gradOutputShape.GetDim(gradOutputDimNum - 1) != gradOutputShape.GetDim(gradOutputDimNum - TWODIMS)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "It is expected size of the last two dimensions of gradOutput are equal, but got gradOutput: %s.",
+                "The sizes of the last two dimensions of gradOutput must be equal, but got gradOutput: %s.",
                 op::ToString(gradOutputShape).GetString());
         return false;
     }
