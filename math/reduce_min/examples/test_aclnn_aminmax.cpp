@@ -133,14 +133,14 @@ int main()
                       size * sizeof(minResultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
     for (int64_t i = 0; i < size; i++) {
-        LOG_PRINT("result[%ld] is: %f\n", i, minResultData[i]);
+        LOG_PRINT("min[%ld] is: %f\n", i, minResultData[i]);
     }
     std::vector<float> maxResultData(size, 0);
     ret = aclrtMemcpy(maxResultData.data(), maxResultData.size() * sizeof(maxResultData[0]), maxOutDeviceAddr,
                       size * sizeof(maxResultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
     for (int64_t i = 0; i < size; i++) {
-        LOG_PRINT("result[%ld] is: %f\n", i, maxResultData[i]);
+        LOG_PRINT("max[%ld] is: %f\n", i, maxResultData[i]);
     }
 
     // 6. 释放aclTensor，需要根据具体API的接口定义修改

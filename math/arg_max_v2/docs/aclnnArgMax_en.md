@@ -81,10 +81,10 @@ aclnnStatus aclnnArgMax(
         <td>self</td>
         <td>Input</td>
         <td>Input tensor.</td>
-        <td>-</td>
+        <td>Empty tensors are supported. When self is an empty tensor, the API returns success directly without writing out.</td>
         <td>FLOAT, FLOAT16, BFLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, UINT16</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -111,10 +111,10 @@ aclnnStatus aclnnArgMax(
         <td>out</td>
         <td>Output</td>
         <td>Output tensor that stores the indices of maximum values.</td>
-        <td>-</td>
+        <td>Empty tensors are supported. When self or out is an empty tensor, the API returns success directly without writing out.</td>
         <td>INT32, INT64</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -160,7 +160,7 @@ aclnnStatus aclnnArgMax(
     </colgroup>
     <thead>
       <tr>
-        <th>Error Code</th>
+        <th>Return Code</th>
         <th>Error Code</th>
         <th>Description</th>
       </tr></thead>

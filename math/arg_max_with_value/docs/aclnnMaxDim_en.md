@@ -80,7 +80,7 @@ aclnnStatus aclnnMaxDim(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor for maximum value computation.</td>
-      <td>-</td>
+      <td>Empty tensors are supported. When self is an empty tensor and the dimension specified by dim has a length of 0, the API returns ACLNN_ERR_PARAM_INVALID; in other empty-tensor cases, the API returns success directly without writing out or indices.</td>
       <td>FLOAT, FLOAT16, INT64, BOOL, BFLOAT16, INT32</td>
       <td>ND</td>
       <td>1-8</td>
@@ -110,20 +110,20 @@ aclnnStatus aclnnMaxDim(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor of maximum values.</td>
-      <td><ul><li>Data type is the same as that of self</li><li>If keepdim is false, the output dimension is the dimension of self minus 1</li><li>If keepdim is true, the output dimension is equal to that of self</li></ul></td>
+      <td><ul><li>Data type is the same as that of self</li><li>If keepdim is false, the output dimension is the dimension of self minus 1</li><li>If keepdim is true, the output dimension is equal to that of self</li><li>When self is an empty tensor, out must be an empty tensor; otherwise, the API returns ACLNN_ERR_PARAM_INVALID.</li></ul></td>
       <td>FLOAT, FLOAT16, INT64, BOOL, BFLOAT16, INT32</td>
       <td>ND</td>
-      <td>-</td>
+      <td>Determined by keepdim</td>
       <td>√</td>
     </tr>
     <tr>
       <td>indices (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor of the maximum value indices.</td>
-      <td>-</td>
+      <td>The shape is the same as that of out. When self is an empty tensor, indices must be an empty tensor; otherwise, the API returns ACLNN_ERR_PARAM_INVALID.</td>
       <td>INT32, INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>Same as out</td>
       <td>√</td>
     </tr>
     <tr>

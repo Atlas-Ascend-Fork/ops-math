@@ -90,7 +90,7 @@ aclnnStatus aclnnMinDim(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Target tensor to convert.</td>
-      <td>Data type is consistent with out.</td>
+      <td>Data type is consistent with out. When self is an empty tensor and the dimension specified by dim has a length of 0, the API returns ACLNN_ERR_PARAM_INVALID; in other empty-tensor cases, the API returns success directly without writing out or indices.</td>
       <td>FLOAT, FLOAT16, INT64, BOOL, BFLOAT16, INT32</td>
       <td>ND</td>
       <td>1-8 dimensions</td>
@@ -123,6 +123,7 @@ aclnnStatus aclnnMinDim(
       <td>        The data type is the same as that of self.<br>
         If keepdim is false, the output dimension is the dimension of self minus 1;<br>
         If keepdim is true, the output dimension is the same as the dimension of self.
+        When self is an empty tensor, out must be an empty tensor; otherwise, the API returns ACLNN_ERR_PARAM_INVALID.
       </td>
       <td>FLOAT, FLOAT16, INT64, BOOL, BFLOAT16, INT32</td>
       <td>ND</td>
@@ -133,7 +134,7 @@ aclnnStatus aclnnMinDim(
       <td>indices (aclTensor*)</td>
       <td>Output</td>
       <td>Stores the indices of the minimum values.</td>
-      <td>-</td>
+      <td>When self is an empty tensor, indices must be an empty tensor; otherwise, the API returns ACLNN_ERR_PARAM_INVALID.</td>
       <td>INT32</td>
       <td>ND</td>
       <td>Same as out</td>

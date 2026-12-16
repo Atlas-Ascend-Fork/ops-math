@@ -80,10 +80,10 @@ aclrtStream    stream)
         <td>self</td>
         <td>Input</td>
         <td>Input tensor.</td>
-        <td>-</td>
+        <td>When self is an empty tensor: if the number of elements in dim is not 1, or the dimension specified by dim has a length of 0, the API returns ACLNN_ERR_PARAM_INVALID; otherwise, the API returns success directly without writing minOut or maxOut.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -110,20 +110,20 @@ aclrtStream    stream)
         <td>minOut</td>
         <td>Input</td>
         <td>Output tensor of the minimum value.</td>
-        <td>Data type is the same as that of self.</td>
+        <td>When self is an empty tensor, dim has exactly one element, and the dimension specified by dim has a non-zero length, the API returns success directly without writing minOut.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>Determined by self, dim, and keepDim</td>
         <td>√</td>
       </tr>
       <tr>
         <td>maxOut</td>
         <td>Output</td>
         <td>Output tensor of the maximum values.</td>
-        <td>Same data type as self.</td>
+        <td>When self is an empty tensor, dim has exactly one element, and the dimension specified by dim has a non-zero length, the API returns success directly without writing maxOut.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>Determined by self, dim, and keepDim</td>
         <td>√</td>
       </tr>
       <tr>
@@ -166,7 +166,7 @@ aclrtStream    stream)
     </colgroup>
     <thead>
       <tr>
-        <th>Error Code</th>
+        <th>Return Code</th>
         <th>Error Code</th>
         <th>Description</th>
       </tr></thead>

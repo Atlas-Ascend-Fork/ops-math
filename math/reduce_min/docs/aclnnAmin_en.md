@@ -79,10 +79,10 @@ aclnnStatus aclnnAmin(
       <td>self</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>-</td>
+      <td>When self is an empty tensor, the API returns success and produces an empty output only when all the reduced axes have a non-zero length.</td>
       <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -109,10 +109,10 @@ aclnnStatus aclnnAmin(
       <td>out</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>Requires the same data type as self.</td>
+      <td>Requires the same data type as self. When self is an empty tensor, the API returns success and produces an empty output only when all the reduced axes have a non-zero length.</td>
       <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
       <td>ND</td>
-      <td>-</td>
+      <td>Determined by self and dim</td>
       <td>√</td>
     </tr>
     <tr>

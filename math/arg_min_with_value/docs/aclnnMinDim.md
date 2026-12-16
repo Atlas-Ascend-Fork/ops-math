@@ -88,7 +88,7 @@ aclnnStatus aclnnMinDim(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待求最小值的目标张量。</td>
-      <td>数据类型与out一致。</td>
+      <td>数据类型与out一致。self为空Tensor且dim指定的维度长度为0时，接口返回ACLNN_ERR_PARAM_INVALID；其余空Tensor场景直接返回成功，不写入out和indices。</td>
       <td>FLOAT、FLOAT16、INT64、BOOL、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>1-8维</td>
@@ -122,6 +122,7 @@ aclnnStatus aclnnMinDim(
         数据类型和self一致。<br>
         如果keepdim为false，则输出维度为self维度减1；<br>
         如果keepdim为true，则输出维度等于self维度。
+        self为空Tensor时，out必须为空Tensor，否则接口返回ACLNN_ERR_PARAM_INVALID。
       </td>
       <td>FLOAT、FLOAT16、INT64、BOOL、BFLOAT16、INT32</td>
       <td>ND</td>
@@ -132,7 +133,7 @@ aclnnStatus aclnnMinDim(
       <td>indices（aclTensor*）</td>
       <td>输出</td>
       <td>存储最小值的索引。</td>
-      <td>-</td>
+      <td>self为空Tensor时，indices必须为空Tensor，否则接口返回ACLNN_ERR_PARAM_INVALID。</td>
       <td>INT32</td>
       <td>ND</td>
       <td>与out相同</td>

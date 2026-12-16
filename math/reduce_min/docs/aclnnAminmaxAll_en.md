@@ -78,17 +78,17 @@ aclrtStream    stream)
         <td>self</td>
         <td>Input</td>
         <td>Input tensor.</td>
-        <td>-</td>
+        <td>Empty tensors are not supported. When self is an empty tensor, the API returns ACLNN_ERR_PARAM_INVALID, and minOut and maxOut are not written.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
         <td>minOut</td>
         <td>Output</td>
         <td>Output min value tensor.</td>
-        <td>Data type is the same as self.</td>
+        <td>Data type is the same as self. When self is an empty tensor, the API returns ACLNN_ERR_PARAM_INVALID and minOut is not written.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
         <td>Same shape as the reduction result (0-D) or one element</td>
@@ -98,7 +98,7 @@ aclrtStream    stream)
         <td>maxOut</td>
         <td>Output</td>
         <td>Maximum value tensor in the output.</td>
-        <td>Data type is the same as self.</td>
+        <td>Data type is the same as self. When self is an empty tensor, the API returns ACLNN_ERR_PARAM_INVALID and maxOut is not written.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
         <td>Same shape as the reduction result (0-D) or one element</td>
@@ -144,7 +144,7 @@ aclrtStream    stream)
     </colgroup>
     <thead>
       <tr>
-        <th>Error Code</th>
+        <th>Return Code</th>
         <th>Error Code</th>
         <th>Description</th>
       </tr></thead>

@@ -77,7 +77,7 @@ aclnnStatus aclnnGlobalAveragePool(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor. Corresponds to self in the formula.</td>
-      <td>-</td>
+      <td>Empty tensors are supported. When self is an empty tensor and the reduced dimensions have a length of 0, the corresponding elements of out are filled with NaN.</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND, NCHW, NCDHW</td>
       <td>4-8</td>
@@ -87,7 +87,7 @@ aclnnStatus aclnnGlobalAveragePool(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor. Corresponds to out in the formula.</td>
-      <td>The data type and data format must be the same as those of self.<br>The shape has the same number of dimensions as self. The first two dimensions are the same as those of self, and the remaining dimensions are 1.</td>
+      <td>The data type and data format must be the same as those of self.<br>The shape has the same number of dimensions as self. The first two dimensions are the same as those of self, and the remaining dimensions are 1. When self is an empty tensor and the reduced dimensions have a length of 0, out is filled with NaN.</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND, NCHW, NCDHW</td>
       <td>4-8</td>
@@ -132,7 +132,7 @@ aclnnStatus aclnnGlobalAveragePool(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>

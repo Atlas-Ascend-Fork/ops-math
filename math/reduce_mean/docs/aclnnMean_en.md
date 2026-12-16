@@ -129,7 +129,7 @@ aclnnStatus aclnnMean(
       <td class="tg-0pky">out (aclTensor*)</td>
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">Output tensor.</td>
-      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">Empty tensors are supported. When self is an empty tensor, out is filled with NaN.</td>
       <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, COMPLEX64, COMPLEX128</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">0-8</td>

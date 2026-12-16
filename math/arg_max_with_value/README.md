@@ -15,6 +15,68 @@
 
 算子功能：返回Tensor指定维度的最大值及其索引位置。最大值保存到out中，最大值的索引保存到indices中。如果keepdim为false，则不保留对应的轴；如果为true，则保留指定轴的维度值为1。
 
+## 参数说明
+
+<table style="table-layout: fixed; width: 980px"><colgroup>
+  <col style="width: 100px">
+  <col style="width: 150px">
+  <col style="width: 280px">
+  <col style="width: 330px">
+  <col style="width: 120px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出/属性</th>
+      <th>描述</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>输入</td>
+      <td>待计算最大值的输入张量，支持[非连续的Tensor](../../docs/zh/context/non_contiguous_tensor.md)，支持[1, 8]维。</td>
+      <td>FLOAT、FLOAT16、INT64、BOOL、BFLOAT16、INT32</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>dim</td>
+      <td>输入</td>
+      <td>指定的维度，取值范围在[-self.dim(), self.dim())。</td>
+      <td>INT64</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>keepdim</td>
+      <td>输入</td>
+      <td>reduce轴的维度是否保留。</td>
+      <td>BOOL</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>最大值输出张量，数据类型和self一致，支持[非连续的Tensor](../../docs/zh/context/non_contiguous_tensor.md)。</td>
+      <td>FLOAT、FLOAT16、INT64、BOOL、BFLOAT16、INT32</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>indices</td>
+      <td>输出</td>
+      <td>最大值的索引输出张量，支持[非连续的Tensor](../../docs/zh/context/non_contiguous_tensor.md)。</td>
+      <td>INT32、INT64</td>
+      <td>ND</td>
+    </tr>
+  </tbody></table>
+
+- <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：self、out的数据类型支持FLOAT、FLOAT16、INT64、BOOL。
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：self、out的数据类型支持FLOAT、FLOAT16、INT64、BOOL、BFLOAT16。
+- <term>Ascend 950PR&950DT系列产品</term>：self、out的数据类型支持FLOAT、FLOAT16、INT64、BOOL、BFLOAT16、INT32。
+- <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：indices的数据类型支持BOOL、FLOAT32、FLOAT16、INT8、INT16、UINT16、UINT8、INT32、INT64、UINT32、UINT64、DOUBLE、COMPLEX64、COMPLEX128。
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>：indices的数据类型在上述基础上增加BFLOAT16。
+
 ## 函数原型
 
 每个算子分为[两段式接口](../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnMaxDimGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnMaxDim”接口执行计算。
@@ -78,11 +140,10 @@
 
 ## 约束说明
 
-- 确定性计算：
-  - aclnnMaxDim默认确定性实现。
+无
 
 ## 调用说明
 
-| 调用方式 | 调用样例                                                                   | 说明                                                           |
+| 调用方式 | 样例代码                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_max_dim](./examples/test_aclnn_max_dim.cpp) | 通过[aclnnMaxDim](./docs/aclnnMaxDim.md)接口方式调用ArgMaxWithValue算子。 |

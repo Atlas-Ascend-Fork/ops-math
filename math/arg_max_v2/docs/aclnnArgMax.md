@@ -79,10 +79,10 @@ aclnnStatus aclnnArgMax(
         <td>self</td>
         <td>输入</td>
         <td>输入Tensor。</td>
-        <td>-</td>
+        <td>支持空Tensor：self为空Tensor时，接口直接返回成功，不写入out。</td>
         <td>FLOAT、FLOAT16、BFLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、UINT16</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -109,10 +109,10 @@ aclnnStatus aclnnArgMax(
         <td>out</td>
         <td>输出</td>
         <td>输出Tensor，存储最大值索引。</td>
-        <td>-</td>
+        <td>支持空Tensor：self为空Tensor或out为空Tensor时，接口直接返回成功，不写入out。</td>
         <td>INT32、INT64</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>

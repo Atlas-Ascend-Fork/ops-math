@@ -77,10 +77,10 @@ aclnnStatus aclnnAmin(
       <td>self</td>
       <td>输入</td>
       <td>输入Tensor。</td>
-      <td>-</td>
+      <td>self为空Tensor时，仅当所有归约轴的长度均非0，接口才返回成功并产生空输出。</td>
       <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -107,10 +107,10 @@ aclnnStatus aclnnAmin(
       <td>out</td>
       <td>输出</td>
       <td>输出Tensor。</td>
-      <td>需要与self数据类型相同。</td>
+      <td>需要与self数据类型相同。self为空Tensor时，仅当所有归约轴的长度均非0，接口才返回成功并产生空输出。</td>
       <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
-      <td>-</td>
+      <td>由self和dim决定</td>
       <td>√</td>
     </tr>
     <tr>

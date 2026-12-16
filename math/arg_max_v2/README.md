@@ -15,6 +15,55 @@
 
 返回张量在指定维度（dim）上的最大值的索引，并保存到out张量中。
 
+## 参数说明
+
+<table style="table-layout: fixed; width: 980px"><colgroup>
+  <col style="width: 100px">
+  <col style="width: 150px">
+  <col style="width: 280px">
+  <col style="width: 330px">
+  <col style="width: 120px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出/属性</th>
+      <th>描述</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>输入</td>
+      <td>输入Tensor。</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、UINT16</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>dim</td>
+      <td>输入</td>
+      <td>指定了要进行最大值计算的维度，取值范围在[-self.dim(), self.dim())。</td>
+      <td>INT64</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>keepdim</td>
+      <td>输入</td>
+      <td>是否在输出张量中保留输入张量的维度。</td>
+      <td>BOOL</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>输出Tensor，存储最大值索引。</td>
+      <td>INT32、INT64</td>
+      <td>ND</td>
+    </tr>
+  </tbody></table>
+
 ## 函数原型
 
 每个算子分为[两段式接口](../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnArgMaxGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnArgMax”接口执行计算。
@@ -211,11 +260,10 @@ aclnnStatus aclnnArgMax(
 
 ## 约束说明
 
-- 确定性计算：
-  - aclnnArgMax默认确定性实现。
+无
 
 ## 调用说明
 
-| 调用方式 | 调用样例                                                                   | 说明                                                           |
+| 调用方式 | 样例代码                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_arg_max_v2](./examples/test_aclnn_arg_max_v2.cpp) | 通过[aclnnArgMax](./docs/aclnnArgMax.md)接口方式调用ArgMaxV2算子。 |

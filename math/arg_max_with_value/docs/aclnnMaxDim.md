@@ -78,7 +78,7 @@ aclnnStatus aclnnMaxDim(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待计算最大值的输入张量。</td>
-      <td>-</td>
+      <td>支持空Tensor：self为空Tensor且dim指定的维度长度为0时，接口返回ACLNN_ERR_PARAM_INVALID；其余空Tensor场景直接返回成功，不写入out和indices。</td>
       <td>FLOAT、FLOAT16、INT64、BOOL、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>1-8</td>
@@ -108,20 +108,20 @@ aclnnStatus aclnnMaxDim(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>最大值输出张量。</td>
-      <td><ul><li>数据类型和self一致。</li><li>如果keepdim为false，则输出维度为self维度减1。</li><li>如果keepdim为true，则输出维度等于self维度。</li></ul></td>
+      <td><ul><li>数据类型和self一致。</li><li>如果keepdim为false，则输出维度为self维度减1。</li><li>如果keepdim为true，则输出维度等于self维度。</li><li>self为空Tensor时，out必须为空Tensor，否则接口返回ACLNN_ERR_PARAM_INVALID。</li></ul></td>
       <td>FLOAT、FLOAT16、INT64、BOOL、BFLOAT16、INT32</td>
       <td>ND</td>
-      <td>-</td>
+      <td>根据keepdim决定</td>
       <td>√</td>
     </tr>
     <tr>
       <td>indices（aclTensor*）</td>
       <td>输出</td>
       <td>最大值索引输出张量。</td>
-      <td>-</td>
+      <td>shape与out相同。self为空Tensor时，indices必须为空Tensor，否则接口返回ACLNN_ERR_PARAM_INVALID。</td>
       <td>INT32、INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>与out相同</td>
       <td>√</td>
     </tr>
     <tr>

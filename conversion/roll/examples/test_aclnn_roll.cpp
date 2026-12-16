@@ -92,16 +92,16 @@ int main()
     aclTensor* out = nullptr;
     std::vector<float> xHostData = {0, 1, 2, 3, 4, 5};
     std::vector<float> outHostData(6, 0);
-    std::vector<int64_t> dimsData = {0, 0};
-    std::vector<int64_t> shiftsData = {1, 2};
+    std::vector<int64_t> dimsData = {2};
+    std::vector<int64_t> shiftsData = {1};
     // 创建x aclTensor
     ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_FLOAT, &x);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建shifts aclIntArray
-    shifts = aclCreateIntArray(shiftsData.data(), 2);
+    shifts = aclCreateIntArray(shiftsData.data(), 1);
     CHECK_RET(shifts != nullptr, return ret);
     // 创建dims aclIntArray
-    dims = aclCreateIntArray(dimsData.data(), 2);
+    dims = aclCreateIntArray(dimsData.data(), 1);
     CHECK_RET(dims != nullptr, return ret);
     // 创建out aclTensor
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);

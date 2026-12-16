@@ -19,28 +19,67 @@ Operator function: returns the sum of each row of the input tensor over the give
 
 ## Parameter Description
 
-  - self (aclTensor*, compute input): aclTensor on the device. The shape supports 0-8 dimensions. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported. The supported [data format](../../docs/en/context/data_format.md) is ND.
-    - <term>Atlas inference products</term> and <term>Atlas training products</term>: The data types support FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, and COMPLEX128. When the input is an empty tensor, the output type cannot be the complex types COMPLEX64 and COMPLEX128.
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, and <term>Ascend 950PR&950DT products</term>: The data types support FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, COMPLEX128, and BFLOAT16. When the input is an empty tensor, the output type cannot be the complex types COMPLEX64 and COMPLEX128.
+<table style="table-layout: fixed; width: 980px"><colgroup>
+  <col style="width: 100px">
+  <col style="width: 150px">
+  <col style="width: 280px">
+  <col style="width: 330px">
+  <col style="width: 120px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>Parameter Name</th>
+      <th>Input/Output/Attribute</th>
+      <th>Description</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>Input</td>
+      <td>aclTensor on the device. The shape supports 0-8 dimensions, and [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported.</td>
+      <td>FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>dims</td>
+      <td>Input</td>
+      <td>aclIntArray on the host. It specifies the reduce dimensions. The value range is [-self.dim(), self.dim()-1].</td>
+      <td>INT64</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>keepDims</td>
+      <td>Input</td>
+      <td>BOOL value on the host. It specifies whether to retain the dimensions of the input tensor in the output tensor.</td>
+      <td>BOOL</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>dtype</td>
+      <td>Input</td>
+      <td>aclDataType on the device. It specifies the data type of the output tensor.</td>
+      <td>FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>Output</td>
+      <td>aclTensor on the device. [non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported.</td>
+      <td>FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
+      <td>ND</td>
+    </tr>
+  </tbody></table>
 
-  - dims (aclIntArray*, compute input): aclIntArray on the host. It specifies the reduce dimensions. The data type supports INT64, and the value range is [-self.dim(), self.dim()-1].
-
-  - keepDims (bool, compute input): BOOL value on the host. It specifies whether to retain the dimensions of the input tensor in the output tensor.
-
-  - dtype (aclDataType, compute input): aclDataType on the device. It specifies the data type of the output tensor.
-    - <term>Atlas inference products</term> and <term>Atlas training products</term>: The data types support FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, and COMPLEX128.
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, and <term>Ascend 950PR&950DT products</term>: The data types support FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, COMPLEX128, and BFLOAT16.
-
-  - out (aclTensor*, compute output): aclTensor on the device. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported. The supported [data format](../../docs/en/context/data_format.md) is ND.
-    - <term>Atlas inference products</term> and <term>Atlas training products</term>: The data types support FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, and COMPLEX128.
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, and <term>Ascend 950PR&950DT products</term>: The data types support FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, COMPLEX128, and BFLOAT16.
-
+- <term>Atlas inference products</term>、<term>Atlas training products</term>: self, dtype, and out do not support BFLOAT16.
+- When the input is an empty tensor, the output type cannot be the complex types COMPLEX64 and COMPLEX128.
 ## Constraint Description
 
-- Deterministic computation:
-  - Deterministic implementation by default.
+None
 
-## Invocation Example
+## Invocation Description
 
 | Invocation Method   | Sample Code           | Description                                         |
 | ---------------- | --------------------------- | --------------------------------------------------- |
