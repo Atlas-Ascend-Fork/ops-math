@@ -33,6 +33,7 @@ public:
     __aicore__ inline ~TransposeTransTo5HD10Perf()
     {
         ReleaseMutexID(mutexIn0_);
+        ReleaseMutexID(mutexIn1_);
         ReleaseMutexID(mutexOut0_);
         ReleaseMutexID(mutexOut1_);
     }
@@ -41,8 +42,10 @@ public:
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ProcessTile(uint32_t inRow, uint32_t inCol, uint32_t rows, uint32_t cols,
-                                       LocalTensor<T>& tin, LocalTensor<T>& tout, MutexID mIn, MutexID mOut);
+    __aicore__ inline void CopyInTile(uint32_t inRow, uint32_t inCol, uint32_t rows, uint32_t cols, LocalTensor<T>& tin,
+                                      MutexID mIn);
+    __aicore__ inline void ComputeStoreTile(uint32_t inRow, uint32_t inCol, uint32_t rows, uint32_t cols,
+                                            LocalTensor<T>& tin, LocalTensor<T>& tout, MutexID mIn, MutexID mOut);
     __aicore__ inline void ComputeTranspose(LocalTensor<T>& src, LocalTensor<T>& dst, uint32_t rows, uint32_t cols);
 
     // tile 几何由 tiling 下发: tileM 跟随 m (m<=cap 时取 m, 保证整行搬出不被切碎),
@@ -60,14 +63,16 @@ private:
     int32_t coreNum_;
     __tiling_data_ptr__ TransposeTransTo5HD10PerfTilingData* tiling_;
 
-    // 静态Tensor: LocalMemAllocator分配, 不通过TPipe (in 单缓冲, out 双缓冲)
+    // 静态Tensor: LocalMemAllocator分配, 不通过TPipe (in 双缓冲, out 双缓冲)
     LocalTensor<T> inPing;
+    LocalTensor<T> inPong;
     LocalTensor<T> outPing;
     LocalTensor<T> outPong;
 
-    // Mutex 按 buffer 生命周期拆分: mIn 门控 inbuf 复用 (MTE2写/V读交替),
+    // Mutex 按 buffer 生命周期拆分: mIn[b] 门控 inbuf[b] 复用 (MTE2写/V读交替),
     // mOut[b] 门控 outbuf[b] 复用 (V写/MTE3读交替), 各自独立归还, 消除跨段过度同步
     MutexID mutexIn0_{0};
+    MutexID mutexIn1_{0};
     MutexID mutexOut0_{0};
     MutexID mutexOut1_{0};
 
@@ -106,17 +111,18 @@ __aicore__ inline void TransposeTransTo5HD10Perf<T>::Init(
     outputGM_.SetGlobalBuffer((__gm__ T*)y);
 
     mutexIn0_ = AllocMutexID();
+    mutexIn1_ = AllocMutexID();
     mutexOut0_ = AllocMutexID();
     mutexOut1_ = AllocMutexID();
 
     // 静态Tensor: 用LocalMemAllocator分配UB, 行步长含 padding (bank 冲突规避)
-    // 池深 in 1+out 2。tile 尺寸由 tiling 自适应给出, 预算约 248KB。
-    // MTE3(慢侧)保留双缓冲; in 单缓冲下 MTE2(t+1) 仅等 V(t) 读完 (mIn 在 V 读后即归还),
-    // 周期 = max(MTE2+V, MTE3)。
+    // 池深 in 2+out 2。tile 尺寸由 tiling 自适应给出, 预算约 248KB。
+    // in/out 均双缓冲: MTE2(t+1) 写另一 inbuf 与 V(t) 重叠, 周期 ≈ max(MTE2, V, MTE3)。
     const uint32_t inTileElems = static_cast<uint32_t>(tileM_) * tmcPad_;
     const uint32_t outTileElems = static_cast<uint32_t>(tileN_) * tmrPad_;
     LocalMemAllocator<Hardware::UB> ubAlloc;
     inPing = ubAlloc.Alloc<T>(inTileElems);
+    inPong = ubAlloc.Alloc<T>(inTileElems);
     outPing = ubAlloc.Alloc<T>(outTileElems);
     outPong = ubAlloc.Alloc<T>(outTileElems);
 
@@ -247,20 +253,17 @@ __aicore__ inline void TransposeTransTo5HD10Perf<T>::ComputeTranspose(LocalTenso
 }
 
 template <typename T>
-__aicore__ inline void TransposeTransTo5HD10Perf<T>::ProcessTile(uint32_t inRow, uint32_t inCol, uint32_t rows,
-                                                                 uint32_t cols, LocalTensor<T>& tin,
-                                                                 LocalTensor<T>& tout, MutexID mIn, MutexID mOut)
+__aicore__ inline void TransposeTransTo5HD10Perf<T>::CopyInTile(uint32_t inRow, uint32_t inCol, uint32_t rows,
+                                                                uint32_t cols, LocalTensor<T>& tin, MutexID mIn)
 {
     constexpr uint32_t S = sizeof(T);
     DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
 
     // Scalar hoisting: full tile 用预计算参数, 尾 tile 现算
     DataCopyExtParams copyInParams;
-    DataCopyExtParams copyOutParams;
     const bool isFull = (rows == static_cast<uint32_t>(tileM_)) && (cols == static_cast<uint32_t>(tileN_));
     if (isFull) {
         copyInParams = fullCopyIn_;
-        copyOutParams = fullCopyOut_;
     } else {
         if (tmcPad_ == static_cast<uint32_t>(tileN_) && cols == static_cast<uint32_t>(tileN_)) {
             copyInParams.blockCount = 1;
@@ -273,16 +276,31 @@ __aicore__ inline void TransposeTransTo5HD10Perf<T>::ProcessTile(uint32_t inRow,
             copyInParams.srcStride = static_cast<int64_t>((n_ - cols) * S);
             copyInParams.dstStride = static_cast<int64_t>((tmcPad_ - cols) * S) / static_cast<int64_t>(BLOCK_SIZE_BYTE);
         }
-        copyOutParams.blockCount = static_cast<uint16_t>(cols);
-        copyOutParams.blockLen = rows * S;
-        copyOutParams.srcStride = static_cast<int64_t>((tmrPad_ - rows) * S) / static_cast<int64_t>(BLOCK_SIZE_BYTE);
-        copyOutParams.dstStride = static_cast<int64_t>((m_ - rows) * S);
     }
 
     // MTE2 搬入: mIn 门控 inbuf 复用 — 上一轮读者是 V(i-2), 其计算完成即归还
     Mutex::Lock<PIPE_MTE2>(mIn);
     DataCopyPad(tin, inputGM_[(uint64_t)inRow * n_ + inCol], copyInParams, padParams);
     Mutex::Unlock<PIPE_MTE2>(mIn);
+}
+
+template <typename T>
+__aicore__ inline void TransposeTransTo5HD10Perf<T>::ComputeStoreTile(uint32_t inRow, uint32_t inCol, uint32_t rows,
+                                                                      uint32_t cols, LocalTensor<T>& tin,
+                                                                      LocalTensor<T>& tout, MutexID mIn, MutexID mOut)
+{
+    constexpr uint32_t S = sizeof(T);
+
+    DataCopyExtParams copyOutParams;
+    const bool isFull = (rows == static_cast<uint32_t>(tileM_)) && (cols == static_cast<uint32_t>(tileN_));
+    if (isFull) {
+        copyOutParams = fullCopyOut_;
+    } else {
+        copyOutParams.blockCount = static_cast<uint16_t>(cols);
+        copyOutParams.blockLen = rows * S;
+        copyOutParams.srcStride = static_cast<int64_t>((tmrPad_ - rows) * S) / static_cast<int64_t>(BLOCK_SIZE_BYTE);
+        copyOutParams.dstStride = static_cast<int64_t>((m_ - rows) * S);
+    }
 
     // V 转置: 等 mIn (本轮搬入完成) + mOut (outbuf 空闲, 上一轮 MTE3(i-2) 搬出完已归还)
     Mutex::Lock<PIPE_V>(mIn);
@@ -303,38 +321,73 @@ __aicore__ inline void TransposeTransTo5HD10Perf<T>::Process()
     uint32_t bid = static_cast<uint32_t>(blockIdx_);
     uint32_t bnum = static_cast<uint32_t>(coreNum_);
 
+    const uint32_t m = static_cast<uint32_t>(m_);
+    const uint32_t n = static_cast<uint32_t>(n_);
     uint32_t tileM = static_cast<uint32_t>(tileM_);
     uint32_t tileN = static_cast<uint32_t>(tileN_);
-    uint32_t rowTiles = (static_cast<uint32_t>(m_) + tileM - 1) / tileM;
-    uint32_t colTiles = (static_cast<uint32_t>(n_) + tileN - 1) / tileN;
+    uint32_t rowTiles = (m + tileM - 1) / tileM;
+    uint32_t colTiles = (n + tileN - 1) / tileN;
     uint32_t total = rowTiles * colTiles;
+    if (bid >= total) {
+        return;
+    }
 
     // Scalar hoisting: 增量推进 (rowIdx, colIdx) 替代每 tile 的 t/colTiles 整数除法
     // t 步进 bnum: 分解 bnum = stepQ*colTiles + stepR, 每 tile 仅一次条件减法
     uint32_t stepQ = bnum / colTiles;
     uint32_t stepR = bnum % colTiles;
-    uint32_t rowIdx = bid / colTiles;
-    uint32_t colIdx = bid % colTiles;
+    uint32_t curRow = bid / colTiles;
+    uint32_t curCol = bid % colTiles;
+
+    // 软件流水: 先把首 tile 搬入 (buf0), 再进入 "预取下一 tile + 计算当前 tile" 稳态。
+    // 关键: 下一 tile 的 MTE2 在当前 tile 的 V 之前发射 → Load(t+1) 与 Compute(t)/Store(t-1) 重叠。
+    {
+        uint32_t inRow = curRow * tileM;
+        uint32_t inCol = curCol * tileN;
+        uint32_t rows = (inRow + tileM <= m) ? tileM : (m - inRow);
+        uint32_t cols = (inCol + tileN <= n) ? tileN : (n - inCol);
+        CopyInTile(inRow, inCol, rows, cols, inPing, mutexIn0_);
+    }
+    uint32_t nxtRow = curRow;
+    uint32_t nxtCol = curCol;
+    nxtCol += stepR;
+    nxtRow += stepQ;
+    if (nxtCol >= colTiles) {
+        nxtCol -= colTiles;
+        ++nxtRow;
+    }
 
     uint32_t i = 0;
     for (uint32_t t = bid; t < total; t += bnum, ++i) {
-        uint32_t inRow = rowIdx * tileM;
-        uint32_t inCol = colIdx * tileN;
-        uint32_t rows = (inRow + tileM <= static_cast<uint32_t>(m_)) ? tileM : (m_ - inRow);
-        uint32_t cols = (inCol + tileN <= static_cast<uint32_t>(n_)) ? tileN : (n_ - inCol);
-        // Ping/Pong 交替 (out 池): in 单缓冲下 MTE2(t+1) 与 MTE3(t) 并行,
-        // 仅被 V(t) 读完门控
+        uint32_t inRow = curRow * tileM;
+        uint32_t inCol = curCol * tileN;
+        uint32_t rows = (inRow + tileM <= m) ? tileM : (m - inRow);
+        uint32_t cols = (inCol + tileN <= n) ? tileN : (n - inCol);
+
+        if (t + bnum < total) { // 预取下一 tile 的 MTE2 (在计算当前 tile 之前发射)
+            uint32_t nInRow = nxtRow * tileM;
+            uint32_t nInCol = nxtCol * tileN;
+            uint32_t nRows = (nInRow + tileM <= m) ? tileM : (m - nInRow);
+            uint32_t nCols = (nInCol + tileN <= n) ? tileN : (n - nInCol);
+            uint32_t nb = (i + 1) & 1;
+            CopyInTile(nInRow, nInCol, nRows, nCols, nb ? inPong : inPing, nb ? mutexIn1_ : mutexIn0_);
+            nxtCol += stepR;
+            nxtRow += stepQ;
+            if (nxtCol >= colTiles) {
+                nxtCol -= colTiles;
+                ++nxtRow;
+            }
+        }
+
         uint32_t b = i & 1;
-        MutexID curIn = mutexIn0_;
-        MutexID curOut = b ? mutexOut1_ : mutexOut0_;
-        LocalTensor<T>& tin = inPing;
-        LocalTensor<T>& tout = b ? outPong : outPing;
-        ProcessTile(inRow, inCol, rows, cols, tin, tout, curIn, curOut);
-        colIdx += stepR;
-        rowIdx += stepQ;
-        if (colIdx >= colTiles) {
-            colIdx -= colTiles;
-            ++rowIdx;
+        ComputeStoreTile(inRow, inCol, rows, cols, b ? inPong : inPing, b ? outPong : outPing,
+                         b ? mutexIn1_ : mutexIn0_, b ? mutexOut1_ : mutexOut0_);
+
+        curCol += stepR;
+        curRow += stepQ;
+        if (curCol >= colTiles) {
+            curCol -= colTiles;
+            ++curRow;
         }
     }
 }

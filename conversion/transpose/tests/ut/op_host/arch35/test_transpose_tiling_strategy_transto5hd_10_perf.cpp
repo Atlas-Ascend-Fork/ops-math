@@ -144,9 +144,10 @@ TEST(TransposeTransTo5HD10PerfStrategy, transto5hd_10_perf_route)
     ASSERT_NE(tilingData, nullptr);
     EXPECT_EQ(tilingData->m, 512);
     EXPECT_EQ(tilingData->n, 512);
-    // m=512 > cap(256): tileM 取 256; 248KB UB 预算下 tileN 取最大 2 的幂次 128
+    // m=512 > cap(256): tileM 取 256; 双缓冲下 UB 收紧 tileN, 且核数均衡要求 tile 数 > coreNum
+    // (2 行 tile × 列 tile > 40) → tileN 收紧到 16
     EXPECT_EQ(tilingData->tileM, 256);
-    EXPECT_EQ(tilingData->tileN, 128);
+    EXPECT_EQ(tilingData->tileN, 16);
 }
 
 // 2D perm [1, 0], fp16, m=16: tileM 跟随 m, 避免 tile 退化成 16x128 的 4KB 小块
@@ -171,7 +172,7 @@ TEST(TransposeTransTo5HD10PerfStrategy, transto5hd_10_perf_small_m_tile)
     EXPECT_EQ(tilingData->m, 16);
     EXPECT_EQ(tilingData->n, 262144);
     EXPECT_EQ(tilingData->tileM, 16);
-    EXPECT_EQ(tilingData->tileN, 1552);
+    EXPECT_EQ(tilingData->tileN, 1296);
 }
 
 // 2D perm [1, 0], fp16, 窄列 (m=131072, n=16): 收起多余 tileN, 改为行方向切分,
@@ -223,9 +224,9 @@ TEST(TransposeTransTo5HD10PerfStrategy, transto5hd_10_perf_tail_tile)
     ASSERT_NE(tilingData, nullptr);
     EXPECT_EQ(tilingData->m, 1040);
     EXPECT_EQ(tilingData->n, 1040);
-    // tileM=256 / tileN=128: 1040 既不是 256 也不是 128 的整数倍, 行/列均有尾块
+    // tileM=256 / tileN=48: 1040 既不是 256 也不是 48 的整数倍, 行/列均有尾块
     EXPECT_EQ(tilingData->tileM, 256);
-    EXPECT_EQ(tilingData->tileN, 128);
+    EXPECT_EQ(tilingData->tileN, 48);
 }
 
 // 2D perm [1, 0] 但 n 非 16 对齐: 10017 不适用, 回落主流程
@@ -314,9 +315,8 @@ TEST(TransposeTransTo5HD10PerfStrategy, transto5hd_10_perf_boundary_and_ub_budge
     EXPECT_GT(data->tileM, 0);
     EXPECT_GT(data->tileN, 0);
 
-    // kernel：tileM×(tileN+pad) + 2×tileN×(tileM+pad)，UB 另预留 4096B。
+    // kernel：2×tileM×(tileN+pad) [输入双缓冲] + 2×tileN×(tileM+pad) [输出双缓冲]，另预留 4096B。
     const int64_t pad = kUbBlockSize / eleLen;
-    const int64_t ubElems = static_cast<int64_t>(data->tileM) * (data->tileN + pad) +
-                            2LL * data->tileN * (data->tileM + pad);
+    const int64_t ubElems = 2LL * data->tileM * (data->tileN + pad) + 2LL * data->tileN * (data->tileM + pad);
     EXPECT_LE(ubElems * eleLen + 4096, kUbSize);
 }
