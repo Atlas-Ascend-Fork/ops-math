@@ -27,27 +27,27 @@
 
 - 计算公式：
 
-  $$
-  \text{updated\_scale} = \begin{cases}
-  \text{current\_scale} \times \text{backoff\_factor} & \text{if found\_inf} \neq 0 \\
-  \text{current\_scale} \times \text{growth\_factor} & \text{if growth\_tracker + 1 = growth\_interval and new\_scale is finite} \\
-  \text{current\_scale} & \text{otherwise}
-  \end{cases}
-  $$
+    $$
+    \text{updated\_scale} = \begin{cases}
+    \text{current\_scale} \times \text{backoff\_factor} & \text{if found\_inf} \neq 0 \\
+    \text{current\_scale} \times \text{growth\_factor} & \text{if growth\_tracker + 1 = growth\_interval and new\_scale is finite} \\
+    \text{current\_scale} & \text{otherwise}
+    \end{cases}
+    $$
 
-  $$
-  \text{updated\_growth\_tracker} = \begin{cases}
-  0 & \text{if found\_inf} \neq 0 \text{ or growth triggered} \\
-  \text{growth\_tracker} + 1 & \text{otherwise}
-  \end{cases}
-  $$
+    $$
+    \text{updated\_growth\_tracker} = \begin{cases}
+    0 & \text{if found\_inf} \neq 0 \text{ or growth triggered} \\
+    \text{growth\_tracker} + 1 & \text{otherwise}
+    \end{cases}
+    $$
 
-  说明：
+    说明：
 
-  - 当found_inf不为0时，scale乘以backoff_factor回退，growth_tracker重置为0
-  - 当found_inf为0且growth_tracker + 1等于growth_interval时，scale乘以growth_factor增长
-  - 如果增长后的new_scale溢出（inf/nan），则保持当前scale不变，growth_tracker重置为0
-  - 其他情况下，scale保持不变，growth_tracker递增1
+    - 当found_inf不为0时，scale乘以backoff_factor回退，growth_tracker重置为0
+    - 当found_inf为0且growth_tracker + 1等于growth_interval时，scale乘以growth_factor增长
+    - 如果增长后的new_scale溢出（inf/nan），则保持当前scale不变，growth_tracker重置为0
+    - 其他情况下，scale保持不变，growth_tracker递增1
 
 - 使用场景：AMP训练中的动态损失缩放（Dynamic Loss Scaling），用于在FP16/BF16混合精度训练中防止梯度下溢。
 
@@ -207,7 +207,7 @@ aclnnStatus aclnnAmpUpdateScale(
 
 - **返回值：**
 
-  aclnnStatus： 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
 

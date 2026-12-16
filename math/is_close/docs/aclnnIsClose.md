@@ -32,7 +32,7 @@
   closeness定义为：
 
   $$
-  \left | self_{i}-other_{i}\right | \le  atol + rtol\times \left | other_{i} \right |
+  \left | self_{i}-other_{i}\right | \le atol + rtol\times \left | other_{i} \right |
   $$
 
   当self和other都是有限值时，以上公式成立。当self和other都是非有限值时，且仅当它们相等时，结果为True。当equal_nan为True，NaNs被认为是close的；当equal_nan为False，NaNs被认为是不close。
@@ -94,7 +94,7 @@ aclnnStatus aclnnIsClose(
       <td>
         <ul>
           <li>数据类型需要与other的数据类型一致。</li>
-          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
       <td>FLOAT、INT32、INT64、FLOAT16、INT16、INT8、UINT8、DOUBLE、BOOL、BFLOAT16</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnIsClose(
       <td>
         <ul>
           <li>数据类型需要与self的数据类型一致。</li>
-          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
       <td>FLOAT、INT32、INT64、FLOAT16、INT16、INT8、UINT8、DOUBLE、BOOL、BFLOAT16</td>
@@ -151,7 +151,7 @@ aclnnStatus aclnnIsClose(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量，公式中的out。</td>
-      <td>数据类型为BOOL。shape为self与other broadcast后的shape。</td>
+      <td>数据类型为BOOL。shape为self与other Broadcast后的shape。</td>
       <td>BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -215,10 +215,10 @@ aclnnStatus aclnnIsClose(
       <td>self和other的数据类型不满足数据类型推导规则。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法做broadcast。</td>
+      <td>self和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>out的shape不是self和other broadcast后的shape。</td>
+      <td>out的shape不是self和other Broadcast后的shape。</td>
     </tr>
   </tbody></table>
 

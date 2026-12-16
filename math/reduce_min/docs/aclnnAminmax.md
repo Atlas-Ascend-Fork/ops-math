@@ -80,7 +80,7 @@ aclrtStream    stream)
       <tr>
         <td>self</td>
         <td>输入</td>
-        <td>输入tensor。</td>
+        <td>输入Tensor。</td>
         <td>self为空Tensor时：若dim的元素个数不为1，或dim指定的归约轴长度为0，接口返回ACLNN_ERR_PARAM_INVALID；否则接口直接返回成功，不写入minOut和maxOut。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
@@ -110,7 +110,7 @@ aclrtStream    stream)
       <tr>
         <td>minOut</td>
         <td>输出</td>
-        <td>输出的最小值tensor。</td>
+        <td>输出的最小值Tensor。</td>
         <td>self为空Tensor、dim的元素个数为1且dim指定的归约轴长度非0时，接口直接返回成功，不写入minOut。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
@@ -120,7 +120,7 @@ aclrtStream    stream)
       <tr>
         <td>maxOut</td>
         <td>输出</td>
-        <td>输出的最大值tensor。</td>
+        <td>输出的最大值Tensor。</td>
         <td>self为空Tensor、dim的元素个数为1且dim指定的归约轴长度非0时，接口直接返回成功，不写入maxOut。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
@@ -195,7 +195,7 @@ aclrtStream    stream)
         <td>dim个数等于1且self中归一化后的dim轴对应shape为0（负dim先转换为非负索引）。</td>
       </tr>
       <tr>
-        <td>dim个数不为1且self为空tensor。</td>
+        <td>dim个数不为1且self为空Tensor。</td>
       </tr>
     </tbody>
     </table>

@@ -181,7 +181,7 @@ aclnnStatus aclnnRange(
       <td>start、end、step不满足range的运算逻辑，即在step大于0时输入的start大于end，或者step小于0时输入的start小于end。</td>
     </tr>
     <tr>
-      <td>step等于0</td>
+      <td>step等于0。</td>
     </tr>
   </tbody>
   </table>

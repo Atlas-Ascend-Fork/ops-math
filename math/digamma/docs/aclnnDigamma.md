@@ -72,7 +72,7 @@ aclnnStatus aclnnDigamma(
 
   | 返回值 | 错误码 | 描述 |
   | --- | --- | --- |
-  | ACLNN_ERR_PARAM_NULLPTR | 161001 | 传入的tensor或out是空指针。 |
+  | ACLNN_ERR_PARAM_NULLPTR | 161001 | 传入的Tensor或out是空指针。 |
   | ACLNN_ERR_PARAM_INVALID | 161002 | self和out的数据类型和数据格式不在支持的范围之内。 |
   | ACLNN_ERR_PARAM_INVALID | 161002 | self和out的shape、数据格式或数据类型不一致。 |
   | ACLNN_ERR_PARAM_INVALID | 161002 | self和out的维数大于8。 |

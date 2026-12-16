@@ -39,11 +39,11 @@
   y=x*scale + bias
   $$
 
-  说明：scale/bias支持跟x的广播，scale/bias的shape规则如下：
+  说明：scale/bias支持与x的广播，scale/bias的shape规则如下：
 
   - 当scaleFromBlob为True时（axis转换为正数，numAxes为-1时表示到最后一轴）：
 
-    numAxes=0时，scale必须包含且仅包含一个元素，rank为0~8，允许`()`、`[1]`、`[1,1]`等单元素形状按标量广播；x的rank为1～8，axis等通用约束仍须满足。
+    numAxes=0时，scale必须包含且仅包含一个元素，rank为0~8，允许`()`、`[1]`、`[1,1]`等单元素形状按标量广播；x的rank为1~8，axis等通用约束仍须满足。
 
     numAxes=-1时，scaleShape为xShape[axis:]；numAxes>0时，须满足axis + numAxes ≤ rank(xShape)，scaleShape为xShape[axis:axis + numAxes]。
 
@@ -139,7 +139,7 @@ aclnnStatus aclnnScale(
       <td>scale（const aclTensor*）</td>
       <td>输入</td>
       <td>算子输入的Tensor。</td>
-      <td>不得为空指针。数据类型需要与x的数据类型相同，shape各维度的长度必须为非负数且须满足broadcast要求（参见<a href="#功能说明">功能说明</a>）；仅当合法shape本身包含0维长时支持零元素Tensor，x非空时不能传入零元素scale。</td>
+      <td>不得为空指针。数据类型需要与x的数据类型相同，shape各维度的长度必须为非负数且须满足Broadcast要求（参见<a href="#功能说明">功能说明</a>）；仅当合法shape本身包含0维长时支持零元素Tensor，x非空时不能传入零元素scale。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -189,7 +189,7 @@ aclnnStatus aclnnScale(
       <td>y（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor。</td>
-      <td>不得为空指针。支持空Tensor。数据类型必须与x相同，shape必须与x完全一致（维数以及每一维的长度均相同）。</td>
+      <td>不得为空指针。支持零元素Tensor。数据类型必须与x相同，shape必须与x完全一致（维数以及每一维的长度均相同）。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>

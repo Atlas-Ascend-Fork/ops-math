@@ -249,7 +249,7 @@ aclnnStatus aclnnInplaceNeg(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入输出</td>
-      <td>输入tensor同时也是取反后存放输出结果的tensor。</td>
+      <td>输入Tensor同时也是取反后存放输出结果的Tensor。</td>
       <td>支持非连续。</td>
       <td>INT8、INT32、INT64、FLOAT16、BFLOAT16、FLOAT32、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>

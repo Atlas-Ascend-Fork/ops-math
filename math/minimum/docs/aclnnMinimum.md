@@ -85,7 +85,7 @@ aclnnStatus aclnnMinimum(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>第一个输入张量。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -95,7 +95,7 @@ aclnnStatus aclnnMinimum(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>第二个输入张量。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与self的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与self的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -105,7 +105,7 @@ aclnnStatus aclnnMinimum(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other broadcast之后的shape。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other Broadcast之后的shape。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -172,10 +172,10 @@ aclnnStatus aclnnMinimum(
       <td>推导出的数据类型无法转换为指定输出out的类型。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法做broadcast。</td>
+      <td>self和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>self和other的shape不满足broadcast限制：当参与广播的数据类型（或推导后的数据类型）为COMPLEX64、COMPLEX128、DOUBLE、INT16、UINT16、UINT64时，将连续需要广播的轴与连续不需要广播的轴合并后的段数需小于6。</td>
+      <td>self和other的shape不满足Broadcast限制：当参与广播的数据类型（或推导后的数据类型）为COMPLEX64、COMPLEX128、DOUBLE、INT16、UINT16、UINT64时，将连续需要广播的轴与连续不需要广播的轴合并后的段数需小于6。</td>
     </tr>
     <tr>
       <td>self和other的shape的最大维度超过8。</td>
@@ -217,7 +217,7 @@ aclnnStatus aclnnMinimum(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>
@@ -228,11 +228,10 @@ aclnnStatus aclnnMinimum(
 
 ## 约束说明
 
-
 - 确定性计算：
   - aclnnMinimum默认确定性实现。
 - 广播限制：
-  - 当参与广播的数据类型（或推导后的数据类型）为COMPLEX64、COMPLEX128、DOUBLE、INT16、UINT16、UINT64时，除满足broadcast关系外，还需将连续需要广播的轴与连续不需要广播的轴分别合并，合并后的段数需小于6，否则返回161002（ACLNN_ERR_PARAM_INVALID）。
+  - 当参与广播的数据类型（或推导后的数据类型）为COMPLEX64、COMPLEX128、DOUBLE、INT16、UINT16、UINT64时，除满足Broadcast关系外，还需将连续需要广播的轴与连续不需要广播的轴分别合并，合并后的段数需小于6，否则返回161002（ACLNN_ERR_PARAM_INVALID）。
 
 ## 调用示例
 

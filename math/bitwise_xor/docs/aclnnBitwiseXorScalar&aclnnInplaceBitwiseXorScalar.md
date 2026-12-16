@@ -106,7 +106,7 @@ aclnnStatus aclnnInplaceBitwiseXorScalar(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor，与other进行按位异或运算。</td>
+      <td>输入Tensor，与other进行按位异或运算。</td>
       <td>shape需要与out一致。</td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
@@ -126,7 +126,7 @@ aclnnStatus aclnnInplaceBitwiseXorScalar(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor，存储计算结果。</td>
+      <td>输出Tensor，存储计算结果。</td>
       <td>shape需要与self一致。</td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、FLOAT、FLOAT16、DOUBLE、BFLOAT16、UINT16、UINT32、UINT64、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
@@ -283,7 +283,7 @@ aclnnStatus aclnnInplaceBitwiseXorScalar(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>输入输出tensor，与other进行按位异或运算，计算结果存储在selfRef中。</td>
+      <td>输入输出Tensor，与other进行按位异或运算，计算结果存储在selfRef中。</td>
       <td>-</td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>

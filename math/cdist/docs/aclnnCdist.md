@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-- 算子功能：计算两个向量集合中每个点之间的p范数距离。
+- 算子功能：计算两个向量集合中各点之间的p范数距离。
 - 计算公式：
   $$
   y = \sqrt[p]{\sum |x1 - x2|^p}
@@ -82,7 +82,7 @@ aclnnStatus aclnnCdist(
       <td>x1（aclTensor*）</td>
       <td>输入</td>
       <td>表示Cdist的第一个输入，对应公式中的x1。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape除倒数两维，其他维度需要与x2 shape除倒数两维的其他维度满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li><li>shape的尾轴大小需要和x2 shape的尾轴大小相同。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape除倒数两维，其他维度需要与x2 shape除倒数两维的其他维度满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li><li>shape的尾轴大小需要和x2 shape的尾轴大小相同。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>2-8</td>
@@ -92,7 +92,7 @@ aclnnStatus aclnnCdist(
       <td>x2（aclTensor*）</td>
       <td>输入</td>
       <td>表示Cdist的第二个输入，对应公式中的x2。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape除倒数两维，其他维度需要与x1 shape除倒数两维的其他维度满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li><li>shape的尾轴大小需要和x1 shape的尾轴大小相同。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape除倒数两维，其他维度需要与x1 shape除倒数两维的其他维度满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li><li>shape的尾轴大小需要和x1 shape的尾轴大小相同。</li></ul></td>
       <td>数据类型与x1保持一致。</td>
       <td>ND</td>
       <td>2-8</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnCdist(
       <td>out（aclTensorList*）</td>
       <td>输出</td>
       <td>表示Cdist的输出，对应公式中的y。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与x1和x2相同。</li><li>若x1的shape为[D, P, M]，x2的shape为[D, R, M]，则out的shape为[D, P, R]，其中D为输入输出除倒数两维其他维度broadcast并合轴后的维度。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与x1和x2相同。</li><li>若x1的shape为[D, P, M]，x2的shape为[D, R, M]，则out的shape为[D, P, R]，其中D为输入输出除倒数两维其他维度Broadcast并合轴后的维度。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>2-8</td>
@@ -141,7 +141,7 @@ aclnnStatus aclnnCdist(
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回OP执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -205,7 +205,7 @@ aclnnStatus aclnnCdist(
           <tr><td>workspace</td><td>输入</td><td>在Device侧申请的workspace内存地址。</td></tr>
           <tr><td>workspaceSize</td><td>输入</td><td>在Device侧申请的workspace大小，由第一段接口aclnnCdistGetWorkspaceSize获取。</td></tr>
           <tr><td>executor</td><td>输入</td><td>OP执行器，包含了算子计算流程。</td></tr>
-          <tr><td>stream</td><td>输入</td><td> 指定执行任务的Stream。 </td></tr>
+          <tr><td>stream</td><td>输入</td><td> 指定执行任务的Stream。</td></tr>
       </tbody>
   </table>
 

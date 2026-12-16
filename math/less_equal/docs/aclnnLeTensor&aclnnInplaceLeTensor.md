@@ -38,7 +38,7 @@ $$
 
 - aclnnLeTensor和aclnnInplaceLeTensor实现相同的功能，使用区别如下，请根据自身实际场景选择合适的算子。
 
-  - aclnnLeTensor：需新建一个输出Tensor对象存储计算结果。
+  - aclnnLeTensor：需新建一个输出张量对象存储计算结果。
   - aclnnInplaceLeTensor：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用aclnnLeTensorGetWorkspaceSize或者aclnnInplaceLeTensorGetWorkspaceSize接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用aclnnLeTensor或者aclnnInplaceLeTensor接口执行计算。
@@ -106,7 +106,7 @@ aclnnStatus aclnnInplaceLeTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入self。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），需与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），需与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>INT8、UINT8、INT16、INT32、INT64、FLOAT16、UINT16、BFLOAT16、FLOAT、DOUBLE、BOOL、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnInplaceLeTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入other。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），需与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），需与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>INT8、UINT8、INT16、INT32、INT64、FLOAT16、UINT16、BFLOAT16、FLOAT、DOUBLE、BOOL、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -126,7 +126,7 @@ aclnnStatus aclnnInplaceLeTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要是BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>），shape与self、other广播之后的shape一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要是BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>），shape与self、other Broadcast之后的shape一致。</li></ul></td>
       <td>FLOAT、INT32、INT64、FLOAT16、INT16、INT8、UINT8、DOUBLE、UINT32、UINT64、BOOL、UINT16、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -196,10 +196,10 @@ aclnnStatus aclnnInplaceLeTensor(
       <td>self和other的数据类型无法进行推导。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法进行broadcast。</td>
+      <td>self和other的shape无法进行Broadcast。</td>
     </tr>
     <tr>
-      <td>out的shape与broadcast后的shape不一致。</td>
+      <td>out的shape与Broadcast后的shape不一致。</td>
     </tr>
   </tbody>
   </table>
@@ -277,7 +277,7 @@ aclnnStatus aclnnInplaceLeTensor(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入输出Tensor，即公式中的self与out。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），需与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，且broadcast后的shape需要与selfRef的shape一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），需与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，且Broadcast后的shape需要与selfRef的shape一致。</li></ul></td>
       <td>INT8、UINT8、INT16、INT32、INT64、FLOAT16、UINT16、BFLOAT16、FLOAT、DOUBLE、BOOL、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -287,7 +287,7 @@ aclnnStatus aclnnInplaceLeTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的other。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与selfRef满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），需与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，且broadcast后的shape需要与selfRef的shape一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与selfRef满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），需与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，且Broadcast后的shape需要与selfRef的shape一致。</li></ul></td>
       <td>INT8、UINT8、INT16、INT32、INT64、FLOAT16、UINT16、BFLOAT16、FLOAT、DOUBLE、BOOL、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -354,10 +354,10 @@ aclnnStatus aclnnInplaceLeTensor(
       <td>selfRef和other的数据类型无法进行推导。</td>
     </tr>
     <tr>
-      <td>selfRef和other的shape无法做broadcast。</td>
+      <td>selfRef和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>selfRef和other做broadcast后的shape不等于selfRef的shape。</td>
+      <td>selfRef和other做Broadcast后的shape不等于selfRef的shape。</td>
     </tr>
     <tr>
       <td>selfRef、other的维度大于8。</td>

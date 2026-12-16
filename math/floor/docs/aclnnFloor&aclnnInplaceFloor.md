@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能： 返回输入Tensor中每个元素向下取整的结果，并将结果回填到输入Tensor中。
+- 接口功能：返回输入Tensor中每个元素向下取整的结果，并将结果回填到输入Tensor中。
 - 计算公式：
 
   $$
@@ -40,7 +40,7 @@ aclnnFloor和aclnnInplaceFloor实现相同的功能，使用区别如下，请�
 - aclnnFloor：需新建一个输出张量对象存储计算结果。
 - aclnnInplaceFloor：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 
-每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnFloorGetWorkspaceSize"或者"aclnnInplaceFloorGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnFloor"或者"aclnnInplaceFloor"接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnFloorGetWorkspaceSize”或者“aclnnInplaceFloorGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnFloor”或者“aclnnInplaceFloor”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnFloorGetWorkspaceSize(
@@ -374,7 +374,6 @@ aclnnStatus aclnnInplaceFloor(
 ## 调用示例
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
-
 
 ```cpp
 #include <cstdio>

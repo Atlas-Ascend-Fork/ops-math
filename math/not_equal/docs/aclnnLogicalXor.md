@@ -88,7 +88,7 @@ aclnnStatus aclnnLogicalXor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8；self和other均非空时，COMPLEX64、COMPLEX128为0-7。</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnLogicalXor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>要计算异或运算的张量。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8；self和other均非空时，COMPLEX64、COMPLEX128为0-7。</td>
@@ -108,7 +108,7 @@ aclnnStatus aclnnLogicalXor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要是self与other broadcast之后的shape。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要是self与other Broadcast之后的shape。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -169,7 +169,7 @@ aclnnStatus aclnnLogicalXor(
       <td>self和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法做broadcast，或out的shape不等于broadcast之后的shape。</td>
+      <td>self和other的shape无法做Broadcast，或out的shape不等于Broadcast之后的shape。</td>
     </tr>
     <tr>
       <td>self或other的shape大于8维；或self和other均非空，且其中COMPLEX64、COMPLEX128输入的shape大于7维。</td>

@@ -84,7 +84,7 @@ aclnnStatus aclnnLeftShift(
       <td>self</td>
       <td>输入</td>
       <td>需要进行按位左移的张量，公式中的self。</td>
-      <td>支持空Tensor。<br>数据类型与shiftBits的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" class="md-link">互推导关系</a>）。<br>shape需要与shiftBits满足<a href="../../../docs/zh/context/broadcast_relationship.md" class="md-link">broadcast关系</a>。</td>
+      <td>支持空Tensor。<br>数据类型与shiftBits的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" class="md-link">互推导关系</a>）。<br>shape需要与shiftBits满足<a href="../../../docs/zh/context/broadcast_relationship.md" class="md-link">Broadcast关系</a>。</td>
       <td>INT8、INT16、INT32、INT64、<br>UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -94,7 +94,7 @@ aclnnStatus aclnnLeftShift(
       <td>shiftBits</td>
       <td>输入</td>
       <td>左移操作数的张量，公式中的shiftBits。</td>
-      <td>支持空Tensor。<br>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" class="md-link">互推导关系</a>）。<br>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" class="md-link">broadcast关系</a>。</td>
+      <td>支持空Tensor。<br>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" class="md-link">互推导关系</a>）。<br>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" class="md-link">Broadcast关系</a>。</td>
       <td>INT8、INT16、INT32、INT64、<br>UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -104,7 +104,7 @@ aclnnStatus aclnnLeftShift(
       <td>out</td>
       <td>输出</td>
       <td>输出张量，公式中的out。</td>
-      <td>shape需要与self和shiftBits进行broadcast之后的shape保持一致。</td>
+      <td>shape需要与self和shiftBits进行Broadcast之后的shape保持一致。</td>
       <td>INT8、INT16、INT32、INT64、<br>UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -168,10 +168,10 @@ aclnnStatus aclnnLeftShift(
       <td>self、shiftBits的数据维度大于8。</td>
     </tr>
     <tr>
-      <td>self、shiftBits的shape不满足broadcast规则。</td>
+      <td>self、shiftBits的shape不满足Broadcast规则。</td>
     </tr>
     <tr>
-      <td>self、shiftBits的shape在broadcast之后与out的shape不一致。</td>
+      <td>self、shiftBits的shape在Broadcast之后与out的shape不一致。</td>
     </tr>
   </tbody>
   </table>
@@ -228,7 +228,7 @@ aclnnStatus aclnnLeftShift(
 
 - 当shiftBits为负数或不小于self与shiftBits互推导后的数据类型的位宽时，输出为0。
 
-- 广播（broadcast）说明：
+- 广播（Broadcast）说明：
 
   <!-- npu="950,960" id7 -->
   - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：LeftShift kernel原生支持广播，接口内部不额外插入BroadcastTo算子。
@@ -237,7 +237,7 @@ aclnnStatus aclnnLeftShift(
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：接口内部会显式调用BroadcastTo，将输入广播至out的shape后再计算。
   <!-- end id8 -->
   <!-- npu="910b" id9 -->
-  - 受接口内部BroadcastTo算子实现限制，<term>Atlas A2系列产品</term>上self或shiftBits为int16、uint16时，广播过程中不可合并的维度数不能超过5；例如self为[2,1,2,1,2,1]、out为[2,2,2,2,2,2]时合并相邻维度后仍有6维，该广播场景不支持，调用失败（同步时返回507018）。
+  - 受接口内部BroadcastTo算子实现限制，<term>Atlas A2系列产品</term>上self或shiftBits为INT16、UINT16时，广播过程中不可合并的维度数不能超过5；例如self为[2,1,2,1,2,1]、out为[2,2,2,2,2,2]时合并相邻维度后仍有6维，该广播场景不支持，调用失败（同步时返回507018）。
   <!-- end id9 -->
 
 ## 调用示例

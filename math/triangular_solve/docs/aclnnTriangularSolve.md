@@ -30,7 +30,7 @@
   AX = b
   $$
 
-  其中$A$是一个上三角方阵（当upper为false时为下三角方阵），其主对角线不含0元素。$b$、$A$为二维矩阵或者二维矩阵的batch，当输入为batch时，返回的X也为对应的batch。当$A$的主对角线含有0，或元素非常接近0，且unitriangular为false时，输出结果可能包含$NaN$。
+  其中$A$是一个上三角方阵（当upper为false时为下三角方阵），其主对角线不含0元素。$b$、$A$为二维矩阵或者二维矩阵的Batch，当输入为Batch时，返回的X也为对应的Batch。当$A$的主对角线含有0，或元素非常接近0，且unitriangular为false时，输出结果可能包含$NaN$。
 
 ## 函数原型
 
@@ -88,7 +88,7 @@ aclnnStatus aclnnTriangularSolve(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的b，方程右端项。</td>
-      <td><ul><li>数据类型与A一致。</li><li>self[-2]=A[-2]。</li><li>除最后两个维度之外，A和self的其余维度满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>关系。</li></ul></td>
+      <td><ul><li>数据类型与A一致。</li><li>self[-2]=A[-2]。</li><li>除最后两个维度之外，A和self的其余维度满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>关系。</li></ul></td>
       <td>FLOAT、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>2-8</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnTriangularSolve(
       <td>A（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的A，系数矩阵。</td>
-      <td><ul><li>数据类型与self一致。</li><li>最后两个轴相等。</li><li>除最后两个维度之外，A和self的其余维度满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>关系。</li></ul></td>
+      <td><ul><li>数据类型与self一致。</li><li>最后两个轴相等。</li><li>除最后两个维度之外，A和self的其余维度满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>关系。</li></ul></td>
       <td>FLOAT、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>2-8</td>
@@ -138,7 +138,7 @@ aclnnStatus aclnnTriangularSolve(
       <td>xOut（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的X，方程求解结果。</td>
-      <td><ul><li>数据类型与self一致。</li><li>shape需要与<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>后的A、b满足AX=b约束。</li><li>A和self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>关系之后的维度，最后一根轴dim=self[-1]。</li></ul></td>
+      <td><ul><li>数据类型与self一致。</li><li>shape需要与<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>后的A、b满足AX=b约束。</li><li>A和self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>关系之后的维度，最后一根轴dim=self[-1]。</li></ul></td>
       <td>FLOAT、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>-</td>
@@ -147,8 +147,8 @@ aclnnStatus aclnnTriangularSolve(
     <tr>
       <td>mOut（aclTensor*）</td>
       <td>输出</td>
-      <td>broadcast后A的完整拷贝。</td>
-      <td><ul><li>数据类型与self一致。</li><li>A和self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>关系之后的维度，最后一根轴dim=A[-1]。</li><li>非三角区域保留A中的原始值。</li><li>当unitriangular为true时，主对角线保留A中的原始值，不会置为1。</li></ul></td>
+      <td>Broadcast后A的完整拷贝。</td>
+      <td><ul><li>数据类型与self一致。</li><li>A和self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>关系之后的维度，最后一根轴dim=A[-1]。</li><li>非三角区域保留A中的原始值。</li><li>当unitriangular为true时，主对角线保留A中的原始值，不会置为1。</li></ul></td>
       <td>FLOAT、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>-</td>

@@ -78,7 +78,7 @@ aclrtStream    stream)
       <tr>
         <td>self</td>
         <td>输入</td>
-        <td>输入tensor。</td>
+        <td>输入Tensor。</td>
         <td>不支持空Tensor：self为空Tensor时，接口返回ACLNN_ERR_PARAM_INVALID，minOut、maxOut不会被写入。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
@@ -88,7 +88,7 @@ aclrtStream    stream)
       <tr>
         <td>minOut</td>
         <td>输出</td>
-        <td>输出的最小值tensor。</td>
+        <td>输出的最小值Tensor。</td>
         <td>数据类型与self一致。self为空Tensor时，接口返回ACLNN_ERR_PARAM_INVALID，minOut不会被写入。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
@@ -98,7 +98,7 @@ aclrtStream    stream)
       <tr>
         <td>maxOut</td>
         <td>输出</td>
-        <td>输出的最大值tensor。</td>
+        <td>输出的最大值Tensor。</td>
         <td>数据类型与self一致。self为空Tensor时，接口返回ACLNN_ERR_PARAM_INVALID，maxOut不会被写入。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
@@ -170,7 +170,7 @@ aclrtStream    stream)
         <td>minOut或maxOut的元素数与归约结果不一致。</td>
       </tr>
       <tr>
-        <td>self为空tensor（不支持空归约）时。</td>
+        <td>self为空Tensor（不支持空归约）时。</td>
       </tr>
     </tbody>
     </table>
@@ -222,7 +222,7 @@ aclrtStream    stream)
 
 - 确定性计算：
   - aclnnAminmaxAll默认确定性实现。
-- 空归约：aclnnAminmaxAll不支持对空tensor做归约。self为空tensor时，第一段接口返回ACLNN_ERR_PARAM_INVALID（161002），minOut、maxOut不会被写入。0维标量的self包含一个元素，不属于空tensor，此时minOut、maxOut直接写入self的值。
+- 空归约：aclnnAminmaxAll不支持对空Tensor做归约。self为空Tensor时，第一段接口返回ACLNN_ERR_PARAM_INVALID（161002），minOut、maxOut不会被写入。0维标量的self包含一个元素，不属于空Tensor，此时minOut、maxOut直接写入self的值。
 - 版本差异：早期版本未拦截空输入，返回成功但minOut、maxOut不写入；使用这些版本时，需在调用前检查self的元素数。
 
 ## 调用示例

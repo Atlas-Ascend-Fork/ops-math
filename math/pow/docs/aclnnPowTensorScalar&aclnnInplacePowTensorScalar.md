@@ -127,7 +127,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>out（const aclTensor*）</td>
       <td>输出</td>
       <td>公式中的输出out</td>
-      <td>shape需要与self一致，数据类型需要是self的数据类型与exponent的数据类型推导之后可转换的数据类型</td>
+      <td>shape需要与self一致，数据类型需要是self的数据类型与exponent的数据类型推导之后可转换的数据类型。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -146,7 +146,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回OP执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

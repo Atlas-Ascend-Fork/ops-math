@@ -76,7 +76,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
 
 ## aclnnXLogYScalarOtherGetWorkspaceSize
 
-- **参数说明**
+- **参数说明：**
 
   <table style="table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 220px">
@@ -199,7 +199,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
 
 ## aclnnXLogYScalarOther
 
-- **参数说明**
+- **参数说明：**
 
   <table style="table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 167px">
@@ -242,7 +242,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
 
 ## aclnnInplaceXLogYScalarOtherGetWorkspaceSize
 
-- **参数说明**
+- **参数说明：**
 
   <table style="table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 220px">

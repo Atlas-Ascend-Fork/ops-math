@@ -64,7 +64,7 @@ aclnnStatus aclnnSort(
 
 ## aclnnSortGetWorkspaceSize
 
-- **参数说明**:
+- **参数说明**：
 
   <table style="table-layout: fixed; width: 1548px"><colgroup>
   <col style="width: 167px">
@@ -209,7 +209,7 @@ aclnnStatus aclnnSort(
       <td>self、valuesOut或indicesOut的数据类型不在支持的范围之内，或shape不相互匹配。</td>
     </tr>
     <tr>
-      <td>dim的取值不在输入tensor self的维度范围中。</td>
+      <td>dim的取值不在输入Tensor self的维度范围中。</td>
     </tr>
   </tbody>
   </table>
@@ -248,7 +248,7 @@ aclnnStatus aclnnSort(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

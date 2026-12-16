@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-- 接口功能：输入两个Shape满足broadcast关系、数据类型一致的Tensor。
+- 接口功能：输入两个shape满足Broadcast关系、数据类型一致的Tensor。
 - 计算公式：
 
   $$
@@ -81,7 +81,7 @@ aclnnStatus aclnnComplex(
         <td>real (aclTensor*)</td>
         <td>输入</td>
         <td>公式中的输入real，代表复数的实部。</td>
-        <td>shape需要与imag满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+        <td>shape需要与imag满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
         <td>FLOAT、FLOAT16、DOUBLE</td>
         <td>ND</td>
         <td>-</td>
@@ -91,7 +91,7 @@ aclnnStatus aclnnComplex(
         <td>imag (aclTensor*)</td>
         <td>输入</td>
         <td>公式中的输入imag，代表复数的虚部。</td>
-        <td>shape需要与real满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+        <td>shape需要与real满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
         <td>FLOAT、FLOAT16、DOUBLE</td>
         <td>ND</td>
         <td>-</td>
@@ -101,7 +101,7 @@ aclnnStatus aclnnComplex(
         <td>out (aclTensor*)</td>
         <td>输出</td>
         <td>公式中的out，复数类型的Tensor。</td>
-        <td>shape需要是real与imag broadcast之后的shape。</td>
+        <td>shape需要是real与imag Broadcast之后的shape。</td>
         <td>COMPLEX64、COMPLEX32、COMPLEX128</td>
         <td>ND</td>
         <td>-</td>
@@ -162,7 +162,7 @@ aclnnStatus aclnnComplex(
       <td>real和imag的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>real和imag的shape无法做broadcast。</td>
+      <td>real和imag的shape无法做Broadcast。</td>
     </tr>
     <tr>
       <td>real和imag的维度大于8。</td>

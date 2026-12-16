@@ -34,9 +34,9 @@
 - 示例：
 
   ```text
-  输入self：
+  输入self:
   tensor([[1, 2], [3, 4]])
-  输出out：
+  输出out:
   tensor([[ 1.1752,  3.6269], [10.0179, 27.2899]])
   ```
 
@@ -329,7 +329,7 @@ aclnnStatus aclnnInplaceSinh(
       <td>selfRef的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>selfRef的维数大于8。</td>
+      <td>selfRef的维度大于8。</td>
     </tr>
   </tbody>
   </table>

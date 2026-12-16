@@ -113,7 +113,7 @@
         <ul>
           <li>支持空Tensor。</li>
           <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
@@ -129,7 +129,7 @@
         <ul>
           <li>支持空Tensor。</li>
           <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
@@ -145,7 +145,7 @@
         <ul>
           <li>支持空Tensor。</li>
           <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
@@ -171,7 +171,7 @@
         <ul>
           <li>支持空Tensor。</li>
           <li>数据类型是self与tensor1、tensor2推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
-          <li>out与self、tensor1、tensor2 broadcast之后的tensor的shape一致。</li>
+          <li>out与self、tensor1、tensor2 Broadcast之后的Tensor的shape一致。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
@@ -244,10 +244,10 @@
       <td>self、tensor1、tensor2或out的shape超过8维。</td>
     </tr>
     <tr>
-      <td>self和tensor1、tensor2的shape不满足broadcast关系。</td>
+      <td>self和tensor1、tensor2的shape不满足Broadcast关系。</td>
     </tr>
     <tr>
-      <td>out的shape与self和tensor1、tensor2做broadcast后的shape不一致。</td>
+      <td>out的shape与self和tensor1、tensor2做Broadcast后的shape不一致。</td>
     </tr>
   </tbody>
   </table>
@@ -329,7 +329,7 @@
         <ul>
           <li>支持空Tensor。</li>
           <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的数据类型可以转换为selfRef的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>selfRef与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，且selfRef的shape需要与selfRef、tensor1、tensor2 broadcast之后的shape一致。</li>
+          <li>selfRef与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，且selfRef的shape需要与selfRef、tensor1、tensor2 Broadcast之后的shape一致。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64
@@ -346,7 +346,7 @@
         <ul>
           <li>支持空Tensor。</li>
           <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>tensor1与tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>tensor1与tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
@@ -362,7 +362,7 @@
         <ul>
           <li>支持空Tensor。</li>
           <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>tensor1与tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>tensor1与tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
@@ -446,10 +446,10 @@
       <td>selfRef、tensor1、tensor2的shape超过8维。</td>
     </tr>
     <tr>
-      <td>selfRef和tensor1、tensor2的shape不满足broadcast关系。</td>
+      <td>selfRef和tensor1、tensor2的shape不满足Broadcast关系。</td>
     </tr>
     <tr>
-      <td>selfRef的shape与selfRef和tensor1、tensor2做broadcast后的shape不一致。</td>
+      <td>selfRef的shape与selfRef和tensor1、tensor2做Broadcast后的shape不一致。</td>
     </tr>
   </tbody>
   </table>

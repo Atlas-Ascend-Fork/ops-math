@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：输入为BOOL型tensor时，进行逻辑与运算；输入为INT型时，进行位与运算。
+- 接口功能：输入为BOOL型Tensor时，进行逻辑与运算；输入为INT型时，进行位与运算。
 
 - 计算公式：
 
@@ -103,8 +103,8 @@ aclnnStatus aclnnInplaceBitwiseAndTensorOut(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor，公式中的self。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。<br>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td>输入Tensor，公式中的self。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。<br>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>INT16、UINT16、INT32、INT64、INT8、UINT8、UINT32、UINT64、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -113,8 +113,8 @@ aclnnStatus aclnnInplaceBitwiseAndTensorOut(
     <tr>
       <td>other（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor，公式中的other。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与self的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。<br>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td>输入Tensor，公式中的other。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与self的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。<br>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>INT16、UINT16、INT32、INT64、INT8、UINT8、UINT32、UINT64、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -123,8 +123,8 @@ aclnnStatus aclnnInplaceBitwiseAndTensorOut(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor，公式中的out。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要是self与other推导之后可转换的数据类型。<br>shape需要是self与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>之后的shape。</li></ul></td>
+      <td>输出Tensor，公式中的out。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要是self与other推导之后可转换的数据类型。<br>shape需要是self与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>之后的shape。</li></ul></td>
       <td>BOOL、INT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、UINT8、FLOAT、FLOAT16、DOUBLE、BFLOAT16、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>0-8</td>
@@ -190,7 +190,7 @@ aclnnStatus aclnnInplaceBitwiseAndTensorOut(
       <td>self、other、out的数据格式需保持一致。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法做broadcast。</td>
+      <td>self和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
       <td>self、other、out的维度超过8维。</td>
@@ -269,8 +269,8 @@ aclnnStatus aclnnInplaceBitwiseAndTensorOut(
     <tr>
       <td>self（const aclTensor*）</td>
       <td>输入/输出</td>
-      <td>输入和输出tensor，公式中的self。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。<br>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，并且broadcast后的shape需与原shape保持一致。</li></ul></td>
+      <td>输入和输出Tensor，公式中的self。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。<br>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，并且Broadcast后的shape需与原shape保持一致。</li></ul></td>
       <td>INT16、UINT16、INT32、INT64、INT8、UINT8、UINT32、UINT64、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -279,8 +279,8 @@ aclnnStatus aclnnInplaceBitwiseAndTensorOut(
     <tr>
       <td>other（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor，公式中的other。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与self的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。<br>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td>输入Tensor，公式中的other。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与self的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。<br>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>INT16、UINT16、INT32、INT64、INT8、UINT8、UINT32、UINT64、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -346,7 +346,7 @@ aclnnStatus aclnnInplaceBitwiseAndTensorOut(
       <td>self、other的数据格式需保持一致。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法做broadcast。</td>
+      <td>self和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
       <td>self、other的维度超过8维。</td>

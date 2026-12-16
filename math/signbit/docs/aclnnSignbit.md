@@ -31,7 +31,7 @@
 - 计算公式：
 
 $$
-out_i = (self_i < 0)  ?  [True] : [False]  (当self_i为-0时，返回True)
+out_i = (self_i < 0) ? [True] : [False]  (当self_i为-0时,返回True)
 $$
 
 ## 函数原型
@@ -210,7 +210,6 @@ aclnnStatus aclnnSignbit(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
-
 
 - 确定性计算：
   - aclnnSignbit默认确定性实现。

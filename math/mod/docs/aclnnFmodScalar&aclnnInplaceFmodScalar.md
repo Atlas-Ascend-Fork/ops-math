@@ -188,7 +188,7 @@ aclnnStatus aclnnInplaceFmodScalar(
       <td>self和other不满足数据类型推导规则。</td>
     </tr>
     <tr>
-      <td>推导出的数据类型和维度无法转换为指定输出out的类型和维度</td>
+      <td>推导出的数据类型和维度无法转换为指定输出out的类型和维度。</td>
     </tr>
     <tr>
       <td>self和out的shape不一致。</td>

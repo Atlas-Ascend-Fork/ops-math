@@ -42,7 +42,7 @@ aclnnBitwiseOrScalar和aclnnInplaceBitwiseOrScalar实现相同的功能，使用
 - aclnnBitwiseOrScalar：需新建一个输出张量对象存储计算结果。
 - aclnnInplaceBitwiseOrScalar：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 
-每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnBitwiseOrScalarGetWorkspaceSize"或者"aclnnInplaceBitwiseOrScalarGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnBitwiseOrScalar"或者"aclnnInplaceBitwiseOrScalar"接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnBitwiseOrScalarGetWorkspaceSize”或者“aclnnInplaceBitwiseOrScalarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnBitwiseOrScalar”或者“aclnnInplaceBitwiseOrScalar”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnBitwiseOrScalarGetWorkspaceSize(
@@ -106,7 +106,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor，与other进行按位或运算。</td>
+      <td>输入Tensor，与other进行按位或运算。</td>
       <td>shape需要与out一致。</td>
       <td>BOOL、INT8、INT16、UINT16、INT32、INT64、UINT8、UINT32、UINT64</td>
       <td>ND</td>
@@ -117,7 +117,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
       <td>other（aclScalar*）</td>
       <td>输入</td>
       <td>输入标量，与self进行按位或运算。</td>
-      <td>数据类型需与self满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">tensor间互推导关系</a>。</td>
+      <td>数据类型需与self满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">TensorScalar互推导关系</a>。</td>
       <td>BOOL、INT8、INT16、UINT16、INT32、INT64、UINT8、UINT32、UINT64</td>
       <td>-</td>
       <td>-</td>
@@ -126,7 +126,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor，存储计算结果。</td>
+      <td>输出Tensor，存储计算结果。</td>
       <td>shape需要与self一致；当out为BOOL时，self与other需均为BOOL。</td>
       <td>BOOL、INT8、INT16、UINT16、INT32、INT64、UINT8、FLOAT、FLOAT16、DOUBLE、BFLOAT16、UINT32、UINT64、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
@@ -284,7 +284,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>输入输出tensor，与other进行按位或运算，计算结果存储在selfRef中。</td>
+      <td>输入输出Tensor，与other进行按位或运算，计算结果存储在selfRef中。</td>
       <td>当selfRef为BOOL时，other需为BOOL。</td>
       <td>BOOL、INT8、INT16、UINT16、INT32、INT64、UINT8、UINT32、UINT64</td>
       <td>ND</td>
@@ -295,7 +295,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
       <td>other（aclScalar*）</td>
       <td>输入</td>
       <td>输入标量，与selfRef进行按位或运算。</td>
-      <td>数据类型需与selfRef满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">tensor间互推导关系</a>。</td>
+      <td>数据类型需与selfRef满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">TensorScalar互推导关系</a>。</td>
       <td>BOOL、INT8、INT16、UINT16、INT32、INT64、UINT8、UINT32、UINT64</td>
       <td>-</td>
       <td>-</td>

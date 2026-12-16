@@ -264,7 +264,7 @@ aclnnStatus aclnnAddLora(
       <td>多个输入Tensor之间的shape信息不匹配（详见参数说明）。</td>
     </tr>
     <tr>
-      <td>输入tensor的shape信息暂不支持（详见参数说明）。</td>
+      <td>输入Tensor的shape信息暂不支持（详见参数说明）。</td>
     </tr>
   </tbody>
   </table>

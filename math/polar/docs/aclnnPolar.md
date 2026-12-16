@@ -44,7 +44,7 @@
 
   - input(aclTensor*，计算输入)：输入的Tensor，公式中的`abs`，数据类型支持FLOAT，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，维度最大不超过8维。
 
-  - angle(aclTensor*，计算输入)：输入的Tensor，公式中的`angle`，数据类型必须与input相同，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，支持broadcast，维度需能与input广播。
+  - angle(aclTensor*，计算输入)：输入的Tensor，公式中的`angle`，数据类型必须与input相同，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，支持Broadcast，维度需能与input广播。
 
   - out(aclTensor*，计算输出)：输出的Tensor，公式中的`out`，数据类型支持COMPLEX64，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，维度为input和angle广播后的形状。
   - workspaceSize(uint64_t*，出参)：返回需要在Device侧申请的workspace大小。

@@ -89,7 +89,7 @@ aclnnStatus aclnnLogAddExp2(
       <td>
         <ul>
           <li>数据类型需要可转换成out的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
-          <li>self与other的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>self与other的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、UINT16、INT16、UINT32、INT32、UINT64、INT64、BOOL、BFLOAT16</td>
@@ -104,7 +104,7 @@ aclnnStatus aclnnLogAddExp2(
       <td>
         <ul>
           <li>数据类型需要可转换成out的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
-          <li>other与self的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>other与self的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、UINT16、INT16、UINT32、INT32、UINT64、INT64、BOOL、BFLOAT16</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnLogAddExp2(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>shape需要是self与other broadcast之后的shape。</td>
+      <td>shape需要是self与other Broadcast之后的shape。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -183,10 +183,10 @@ aclnnStatus aclnnLogAddExp2(
       <td>self、other或out的维度大于8。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法做broadcast。</td>
+      <td>self和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>out的shape和self与other broadcast之后的shape不一致。</td>
+      <td>out的shape和self与other Broadcast之后的shape不一致。</td>
     </tr>
   </tbody>
   </table>

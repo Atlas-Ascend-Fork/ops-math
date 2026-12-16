@@ -182,7 +182,7 @@ aclnnStatus aclRfft1D(
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>输入或输出tensor为空。</td>
+        <td>输入或输出Tensor为空。</td>
       </tr>
       <tr>
         <td>ACLNN_ERR_PARAM_INVALID</td>

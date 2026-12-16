@@ -111,7 +111,7 @@ aclnnStatus aclnnReduceLogSum(
       <td>noopWithEmptyAxes（bool）</td>
       <td>输入</td>
       <td>指定axes为空时的行为。</td>
-      <td><ul><li>false：对所有轴进行计算；</li><li>true：不进行计算，输出张量等于输入张量。</li></ul></td>
+      <td><ul><li>false：对所有轴进行计算。</li><li>true：不进行计算，输出张量等于输入张量。</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -185,7 +185,7 @@ aclnnStatus aclnnReduceLogSum(
       <td>reduce shape与实际不匹配。</td>
     </tr>
     <tr>
-      <td>axes数组中的维度超出输入Tensor的维度范围。</td>
+      <td>axes数组中的维度超出输入张量的维度范围。</td>
     </tr>
     <tr>
       <td>axes数组中的轴重复。</td>

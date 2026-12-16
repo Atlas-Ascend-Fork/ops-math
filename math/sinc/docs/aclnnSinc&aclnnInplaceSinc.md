@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 算子功能：对输入tensor完成sinc运算。
+- 算子功能：对输入Tensor完成sinc运算。
 
 - 计算公式：
 
@@ -42,8 +42,8 @@
 
 - aclnnSinc和aclnnInplaceSinc实现相同的功能，使用区别如下，请根据自身实际场景选择合适的算子。
 
-  - aclnnSinc：需新建一个输出张量对象存储计算结果。
-  - aclnnInplaceSinc：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
+  - aclnnSinc：需新建一个输出Tensor对象存储计算结果。
+  - aclnnInplaceSinc：无需新建输出Tensor对象，直接在输入Tensor的内存中存储计算结果。
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnSincGetWorkspaceSize”或者“aclnnInplaceSincGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnSinc”或者“aclnnInplaceSinc”接口执行计算。
 

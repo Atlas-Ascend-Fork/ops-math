@@ -145,7 +145,7 @@ aclnnStatus aclnnArgMin(
   - <term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
   <!-- end id7 -->
   <!-- npu="310p" id8 -->
-  - <term>Atlas推理系列产品</term>：不支持BFLOAT16数据类型。当self输入数据类型是INT8、INT16、INT32、INT64、UINT8时，输入张量shape的维度最大支持7维。
+  - <term>Atlas推理系列产品</term>：不支持BFLOAT16数据类型。当self输入数据类型是INT8、INT16、INT32、INT64、UINT8时，输入Tensor shape的维度最大支持7维。
   <!-- end id8 -->
 
 - **返回值**：

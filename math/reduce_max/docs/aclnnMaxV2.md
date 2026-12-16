@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：按指定维度对输入tensor求元素最大值。
+- 接口功能：按指定维度对输入Tensor求元素最大值。
 - 计算公式：
 
 $$
@@ -78,14 +78,14 @@ aclnnStatus aclnnMaxV2(
       <th>使用说明</th>
       <th>数据类型</th>
       <th>数据格式</th>
-      <th>维度(shape)</th>
+      <th>维度（shape）</th>
       <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>参与计算的输入tensor。</td>
+      <td>参与计算的输入Tensor。</td>
       <td>支持空Tensor，但被归约轴的长度需要非0。self为空Tensor且被归约轴长度非0时，接口返回成功，不写入out。</td>
       <td>FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL、BFLOAT16</td>
       <td>ND</td>
@@ -118,8 +118,8 @@ aclnnStatus aclnnMaxV2(
       <td>定义dims为空时的行为。</td>
       <td>
         <ul>
-          <li>为true时，dims为空时，输入tensor不会reduce，即输出tensor和输入tensor一致。</li>
-          <li>为false时，dims为空时，输入tensor会reduce所有轴。</li>
+          <li>为true时，dims为空时，输入Tensor不会reduce，即输出Tensor和输入Tensor一致。</li>
+          <li>为false时，dims为空时，输入Tensor会reduce所有轴。</li>
         </ul>
       </td>
       <td>BOOL</td>
@@ -130,7 +130,7 @@ aclnnStatus aclnnMaxV2(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor。</td>
+      <td>输出Tensor。</td>
       <td>out数据类型与self保持一致。支持空Tensor：self为空Tensor且被归约轴长度非0时，out为空Tensor，此时接口返回成功，不写入out。</td>
       <td>FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL、BFLOAT16</td>
       <td>ND</td>
@@ -193,7 +193,7 @@ aclnnStatus aclnnMaxV2(
       <td>self或out的数据类型不在支持的范围内，或out与self的数据类型不一致。</td>
     </tr>
     <tr>
-      <td>dims数组中元素超出输入tensor的维度范围。</td>
+      <td>dims数组中元素超出输入Tensor的维度范围。</td>
     </tr>
     <tr>
       <td>dims数组中元素重复。</td>

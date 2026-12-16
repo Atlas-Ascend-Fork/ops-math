@@ -40,7 +40,7 @@ aclnnExpm1和aclnnInplaceExpm1实现相同的功能，使用区别如下，请�
 - aclnnExpm1：需新建一个输出张量对象存储计算结果。
 - aclnnInplaceExpm1：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 
-每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnExpm1GetWorkspaceSize"或者"aclnnInplaceExpm1GetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnExpm1"或者"aclnnInplaceExpm1"接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnExpm1GetWorkspaceSize”或者“aclnnInplaceExpm1GetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnExpm1”或者“aclnnInplaceExpm1”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnExpm1GetWorkspaceSize(

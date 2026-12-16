@@ -111,7 +111,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的self，pow运算的底数。</td>
-      <td>self和exponent数据类型不支持同时为BOOL，shape需要与exponent满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>self和exponent数据类型不支持同时为BOOL，shape需要与exponent满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、BOOL、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -121,7 +121,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>exponent（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的exponent，pow运算的指数。</td>
-      <td>self和exponent数据类型不支持同时为BOOL，shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>self和exponent数据类型不支持同时为BOOL，shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、BOOL、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -131,7 +131,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out，存储计算结果。</td>
-      <td>数据类型需要是self与exponent推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要是self与exponent <a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>之后的shape。</td>
+      <td>数据类型需要是self与exponent推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要是self与exponent <a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>之后的shape。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -177,7 +177,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
   </colgroup>
   <thead>
     <tr>
-      <th>返回值</th>
+      <th>返回码</th>
       <th>错误码</th>
       <th>描述</th>
     </tr></thead>
@@ -202,10 +202,10 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>推导出的数据类型无法转换为指定输出out的类型。</td>
     </tr>
     <tr>
-      <td>self和exponent的shape无法做broadcast。</td>
+      <td>self和exponent的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>self和exponent进行broadcast后的shape不等于out的shape。</td>
+      <td>self和exponent进行Broadcast后的shape不等于out的shape。</td>
     </tr>
     <tr>
       <td>self和exponent同时为bool数据类型。</td>
@@ -286,7 +286,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>self（aclTensor*）</td>
       <td>输入/输出</td>
       <td>公式中的self和out，pow运算的底数，计算结果写回此Tensor。</td>
-      <td>数据类型是self与exponent推导之后可转换的数据类型，shape需要与exponent满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>数据类型是self与exponent推导之后可转换的数据类型，shape需要与exponent满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、INT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -296,7 +296,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>exponent（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的exponent，pow运算的指数。</td>
-      <td>数据类型是self与exponent推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>数据类型是self与exponent推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、INT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -367,13 +367,13 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>推导出的数据类型无法转换为指定输出self的类型。</td>
     </tr>
     <tr>
-      <td>self和exponent的shape无法做broadcast。</td>
+      <td>self和exponent的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>self和exponent进行broadcast后的shape不等于self的shape。</td>
+      <td>self和exponent进行Broadcast后的shape不等于self的shape。</td>
     </tr>
     <tr>
-      <td>self和exponent同时为bool数据类型。</td>
+      <td>self和exponent同时为BOOL数据类型。</td>
     </tr>
   </tbody>
   </table>

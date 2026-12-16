@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：对输入tensor列表中每个输入tensor对应元素求min。
+- 接口功能：对输入Tensor列表中每个输入Tensor对应元素求min。
 
 - 计算公式：
 
@@ -34,7 +34,7 @@
   out_i = min(input0_i, input1_i,...)
   $$
 
-  其中，input0_i、input1_i分别对应tensors列表中第0个、第1个tensor的第i个元素，后续输入依次类推。
+  其中，input0_i、input1_i分别对应tensors列表中第0个、第1个tensor的第i个元素，后续输入依此类推。
 
 ## 函数原型
 
@@ -86,7 +86,7 @@ aclnnStatus aclnnMinN(
       <td>tensors（aclTensorList*）</td>
       <td>输入</td>
       <td>需要计算的输入tensors列表。tensors列表中第0个、第1个tensor分别对应公式中的input0、input1，其余依次类推。</td>
-      <td>需要与out数据类型相同。tensors中各tensor的shape需要与out满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>需要与out数据类型相同。tensors中各tensor的shape需要与out满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>FLOAT16、FLOAT、INT8、UINT8、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -95,7 +95,7 @@ aclnnStatus aclnnMinN(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor。</td>
+      <td>输出Tensor。</td>
       <td>需要与tensors数据类型相同。shape需要与tensors中各tensor的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
       <td>FLOAT16、FLOAT、INT8、UINT8、INT32、INT64、BFLOAT16</td>
       <td>ND</td>

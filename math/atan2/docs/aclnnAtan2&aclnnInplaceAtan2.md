@@ -103,7 +103,7 @@ aclnnStatus aclnnInplaceAtan2(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>表示y坐标，与other进行逐元素的反正切运算。</td>
-      <td>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>INT8、INT16、INT32、INT64、UINT8、BOOL、FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -113,7 +113,7 @@ aclnnStatus aclnnInplaceAtan2(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>表示x坐标，与self进行逐元素的反正切运算。</td>
-      <td>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>INT8、INT16、INT32、INT64、UINT8、BOOL、FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnInplaceAtan2(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor，存储计算结果。</td>
-      <td>shape是self与other broadcast之后的shape。</td>
+      <td>shape是self与other Broadcast之后的shape。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -180,13 +180,13 @@ aclnnStatus aclnnInplaceAtan2(
       <td>self、other或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>self和other的shape不能做broadcast。</td>
+      <td>self和other的shape不能做Broadcast。</td>
     </tr>
     <tr>
       <td>self、other或out的维数大于8。</td>
     </tr>
     <tr>
-      <td>self、other broadcast之后得到的shape和out不一致。</td>
+      <td>self、other Broadcast之后得到的shape和out不一致。</td>
     </tr>
   </tbody>
   </table>
@@ -264,7 +264,7 @@ aclnnStatus aclnnInplaceAtan2(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>表示y坐标，与other进行逐元素的反正切运算，计算结果存储在selfRef中。</td>
-      <td>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>INT8、INT16、INT32、INT64、UINT8、BOOL（整型输入时浮点结果会被截断为对应整型）、FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -274,7 +274,7 @@ aclnnStatus aclnnInplaceAtan2(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>表示x坐标，与selfRef进行逐元素的反正切运算。</td>
-      <td>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>INT8、INT16、INT32、INT64、UINT8、BOOL、FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -331,7 +331,7 @@ aclnnStatus aclnnInplaceAtan2(
       <td>selfRef、other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>selfRef和other的shape不能做broadcast。</td>
+      <td>selfRef和other的shape不能做Broadcast。</td>
     </tr>
     <tr>
       <td>selfRef、other的维数大于8。</td>

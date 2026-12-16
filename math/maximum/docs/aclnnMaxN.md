@@ -86,7 +86,7 @@ aclnnStatus aclnnMaxN(
       <td>公式中的input。</td>
       <td>
         <ul>
-          <li>tensors里面的tensor的shape需要互相满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>tensors里面的tensor的shape需要互相满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
           <li>tensors里面的tensor的dtype需要保持一致。</li>
         </ul>
       </td>
@@ -101,8 +101,8 @@ aclnnStatus aclnnMaxN(
       <td>公式中的out。</td>
       <td>
         <ul>
-          <li>dtype需要和tensors中的tensor的dtype一致。</li>
-          <li>shape需要是输入tensors列表中所有tensor broadcast之后的shape。</li>
+          <li>dtype需要和tensors中的Tensor的dtype一致。</li>
+          <li>shape需要是输入tensors列表中所有Tensor Broadcast之后的shape。</li>
         </ul>
       </td>
       <td>FLOAT16、FLOAT、INT8、UINT8、INT32、INT64、BFLOAT16</td>

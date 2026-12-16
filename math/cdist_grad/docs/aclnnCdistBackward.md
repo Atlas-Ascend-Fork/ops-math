@@ -89,7 +89,7 @@ aclnnStatus aclnnCdistBackward(
         <th>使用说明</th>
         <th>数据类型</th>
         <th>数据格式</th>
-        <th>维度(shape)</th>
+        <th>维度（shape）</th>
         <th>非连续Tensor</th>
       </tr></thead>
     <tbody>
@@ -120,7 +120,7 @@ aclnnStatus aclnnCdistBackward(
         <td>数据类型与grad一致。</td>
         <td>FLOAT、FLOAT16、BFLOAT16</td>
         <td>ND</td>
-        <td>维度与grad相等，倒数第二维与grad的倒数第一维相等，倒数第一维与x1的倒数第一维相等，其余维度与grad应满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+        <td>维度与grad相等，倒数第二维与grad的倒数第一维相等，倒数第一维与x1的倒数第一维相等，其余维度与grad应满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
         <td>√</td>
       </tr>
       <tr>
@@ -213,7 +213,7 @@ aclnnStatus aclnnCdistBackward(
         <td>grad、x1、x2、cdist或out的维度数不一致。</td>
       </tr>
       <tr>
-        <td>x1、x2的shape不满足broadcast关系。</td>
+        <td>x1、x2的shape不满足Broadcast关系。</td>
       </tr>
       <tr>
         <td>cdist的shape与x1、x2广播后的shape不一致。</td>

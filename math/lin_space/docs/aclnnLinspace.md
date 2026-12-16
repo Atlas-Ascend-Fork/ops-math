@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：生成一个等间隔数值序列。创建一个大小为steps的一维向量，其值从start起始到end结束（包含）线性均匀分布。
+- 接口功能：生成一个等间隔数值序列，创建一个大小为steps的一维向量，其值从start起始到end结束（包含）线性均匀分布。
 
 - 计算公式：
 
@@ -221,7 +221,7 @@ aclnnStatus aclnnLinspace(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

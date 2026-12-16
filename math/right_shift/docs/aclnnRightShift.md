@@ -84,7 +84,7 @@ aclnnStatus aclnnRightShift(
       <td>input</td>
       <td>输入</td>
       <td>需要进行按位右移的张量，公式中的input。</td>
-      <td>支持空Tensor。<br>数据类型与shiftBits的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" class="md-link">互推导关系</a>）。<br>shape需要与shiftBits满足<a href="../../../docs/zh/context/broadcast_relationship.md" class="md-link">broadcast关系</a>。</td>
+      <td>支持空Tensor。<br>数据类型与shiftBits的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" class="md-link">互推导关系</a>）。<br>shape需要与shiftBits满足<a href="../../../docs/zh/context/broadcast_relationship.md" class="md-link">Broadcast关系</a>。</td>
       <td>INT8、INT16、INT32、INT64、<br>UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -94,7 +94,7 @@ aclnnStatus aclnnRightShift(
       <td>shiftBits</td>
       <td>输入</td>
       <td>右移操作数的张量，公式中的shiftBits。</td>
-      <td>支持空Tensor。<br>数据类型与input的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" class="md-link">互推导关系</a>）。<br>shape需要与input满足<a href="../../../docs/zh/context/broadcast_relationship.md" class="md-link">broadcast关系</a>。<br>如果shiftBits为负值，则按0处理。</td>
+      <td>支持空Tensor。<br>数据类型与input的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" class="md-link">互推导关系</a>）。<br>shape需要与input满足<a href="../../../docs/zh/context/broadcast_relationship.md" class="md-link">Broadcast关系</a>。<br>如果shiftBits为负值，则按0处理。</td>
       <td>INT8、INT16、INT32、INT64、<br>UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -104,7 +104,7 @@ aclnnStatus aclnnRightShift(
       <td>out</td>
       <td>输出</td>
       <td>输出张量，公式中的output。</td>
-      <td>shape需要与input、shiftBits broadcast后的shape一致。</td>
+      <td>shape需要与input、shiftBits Broadcast后的shape一致。</td>
       <td>INT8、INT16、INT32、INT64、<br>UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -168,10 +168,10 @@ aclnnStatus aclnnRightShift(
       <td>input、shiftBits的数据维度大于8。</td>
     </tr>
     <tr>
-      <td>input、shiftBits的shape不满足broadcast规则。</td>
+      <td>input、shiftBits的shape不满足Broadcast规则。</td>
     </tr>
     <tr>
-      <td>input、shiftBits的shape在broadcast之后与out的shape不一致。</td>
+      <td>input、shiftBits的shape在Broadcast之后与out的shape不一致。</td>
     </tr>
   </tbody>
   </table>
@@ -210,7 +210,7 @@ aclnnStatus aclnnRightShift(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

@@ -108,7 +108,7 @@ aclnnStatus aclnnInplaceDivMod(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>表示被除数，公式中的输入self。</td>
-      <td><ul><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnInplaceDivMod(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>表示除数，公式中的输入other。</td>
-      <td><ul><li>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -138,7 +138,7 @@ aclnnStatus aclnnInplaceDivMod(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>表示商，公式中的out。</td>
-      <td><ul><li>数据类型需要是self与other推导之后可转换的数据类型。</li><li>shape需要是self与other broadcast之后的shape。</li></ul></td>
+      <td><ul><li>数据类型需要是self与other推导之后可转换的数据类型。</li><li>shape需要是self与other Broadcast之后的shape。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -212,7 +212,7 @@ aclnnStatus aclnnInplaceDivMod(
       <td>推导出的数据类型无法转换为指定输出out的类型。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法做broadcast。</td>
+      <td>self和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
       <td>self和other的维度大于8。</td>
@@ -299,7 +299,7 @@ aclnnStatus aclnnInplaceDivMod(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>表示被除数和商，公式中的输入self和out。</td>
-      <td><ul><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>数据类型需要是selfRef与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>数据类型需要是selfRef与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -309,7 +309,7 @@ aclnnStatus aclnnInplaceDivMod(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>表示除数，公式中的输入other。</td>
-      <td><ul><li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -389,7 +389,7 @@ aclnnStatus aclnnInplaceDivMod(
       <td>selfRef和other不满足数据类型推导规则。</td>
     </tr>
     <tr>
-      <td>selfRef和other的shape无法做broadcast。</td>
+      <td>selfRef和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
       <td>selfRef和other的维度大于8。</td>
@@ -452,7 +452,7 @@ aclnnStatus aclnnInplaceDivMod(
   - aclnnDivMod&aclnnInplaceDivMod默认确定性实现。
 
 <!-- npu="A3,910b" id11 -->
-- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当mode为1（trunc模式）或2（floor模式），因FLOAT16/BFLOAT16数据类型精度有限，无法表示所有小数，在舍入取整/向下取整时存在一定误差，可以选择更高精度的数据类型如FLOAT32。
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当mode为1（trunc模式）或2（floor模式）时，因FLOAT16/BFLOAT16数据类型精度有限，无法表示所有小数，在舍入取整/向下取整时存在一定误差，可以选择更高精度的数据类型如FLOAT32。
 <!-- end id11 -->
 <!-- npu="A3,910b" id12 -->
 - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当mode为0（none模式）或1（trunc模式）且self、other的数据类型推导结果为DOUBLE时，接口内部会将数据类型降为FLOAT32进行计算，计算结果精度与FLOAT32一致，而非DOUBLE精度；mode为2（floor模式）时DOUBLE保持DOUBLE精度计算。

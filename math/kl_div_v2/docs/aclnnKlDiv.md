@@ -33,7 +33,7 @@
     $$
     loss\_pointwise_i=\begin{cases}
     NaN & \text{ if }&logTarget=false \text{ and } target_i <= 0,  \\
-    target_i * \left ( \log{(target_i)}- self_i  \right )  & \text{ if }& logTarget=false， \\
+    target_i * \left ( \log{(target_i)}- self_i  \right )  & \text{ if }& logTarget=false, \\
     \exp^ {target_i} * \left ( target_i- self_i \right )  & \text{ else. }
     \end{cases}
     $$
@@ -102,7 +102,7 @@ aclnnStatus aclnnKlDiv(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的self。</td>
-      <td>数据类型与target满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。shape需要与target满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>数据类型与target满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。shape需要与target满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnKlDiv(
       <td>target（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的target。</td>
-      <td>数据类型与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>数据类型与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -142,7 +142,7 @@ aclnnStatus aclnnKlDiv(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>数据类型与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。当`reduction`为0时，shape需要与self和target满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。当`reduction`不为0时，shape固定为(1,)。</td>
+      <td>数据类型与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。当`reduction`为0时，shape需要与self和target满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。当`reduction`不为0时，shape固定为(1,)。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -203,7 +203,7 @@ aclnnStatus aclnnKlDiv(
       <td>self或target或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>self的shape不能与target broadcast。</td>
+      <td>self的shape不能与target Broadcast。</td>
     </tr>
     <tr>
       <td>self或target不能转换成out的数据类型。</td>

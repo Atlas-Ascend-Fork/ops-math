@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：返回输入tensor中所有元素的乘积。
+- 接口功能：返回输入Tensor中所有元素的乘积。
 
 - 计算公式：
 
@@ -86,7 +86,7 @@ aclnnStatus aclnnProd(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>输入的tensor。</td>
+      <td>输入的Tensor。</td>
       <td>输入为空Tensor时，输出类型不能是复数类型COMPLEX64和COMPLEX128。</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnProd(
     <tr>
       <td>dtype（const aclDataType）</td>
       <td>输入</td>
-      <td>输出tensor的数据类型。</td>
+      <td>输出Tensor的数据类型。</td>
       <td>需要与out的数据类型一致。<br>若dtype未传入则数据类型与self一致。</td>
       <td>-</td>
       <td>-</td>
@@ -106,7 +106,7 @@ aclnnStatus aclnnProd(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出的tensor。</td>
+      <td>输出的Tensor。</td>
       <td>数据类型与dtype一致。输出shape为(1)。self为空Tensor时，out被填充为1。</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>

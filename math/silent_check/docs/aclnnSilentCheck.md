@@ -99,7 +99,7 @@ aclnnStatus aclnnSilentCheck(
     <tr>
       <td>inputGradRef</td>
       <td>输入</td>
-      <td>模型输入的梯度tensor。</td>
+      <td>模型输入的梯度Tensor。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>

@@ -106,7 +106,7 @@ aclnnStatus aclnnInplaceLerps(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入start。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与end一致。shape需要与end满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与end一致。shape需要与end满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8（非连续路径）</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnInplaceLerps(
       <td>end（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入end。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与self一致。shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与self一致。shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8（非连续路径）</td>
@@ -136,7 +136,7 @@ aclnnStatus aclnnInplaceLerps(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要与self和end broadcast后的shape一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与self和end Broadcast后的shape一致。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16、DOUBLE</td>
       <td>ND</td>
       <td>0-8（非连续路径）</td>
@@ -170,7 +170,7 @@ aclnnStatus aclnnInplaceLerps(
 
 - **维度约束：**
 
-  self、end、out中任一为非连续Tensor时，self和end的维度均必须不大于8。上述Tensor全部连续时，第一段接口不执行此8维上限检查（self超过8维时仅输出告警），仍需满足数据类型、broadcast和输出shape约束。weight为标量，不参与Tensor维度检查。
+  self、end、out中任一为非连续Tensor时，self和end的维度均必须不大于8。上述Tensor全部连续时，第一段接口不执行此8维上限检查（self超过8维时仅输出告警），仍需满足数据类型、Broadcast和输出shape约束。weight为标量，不参与Tensor维度检查。
 
 - **返回值：**
 
@@ -204,10 +204,10 @@ aclnnStatus aclnnInplaceLerps(
       <td>self和end的数据类型不一致。</td>
     </tr>
     <tr>
-      <td>self和end无法做broadcast。</td>
+      <td>self和end无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>self和end做broadcast后的shape与out的shape不一致。</td>
+      <td>self和end做Broadcast后的shape与out的shape不一致。</td>
     </tr>
     <tr>
       <td>self、end、out中存在非连续Tensor，且self或end的维度大于8。</td>
@@ -288,7 +288,7 @@ aclnnStatus aclnnInplaceLerps(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>公式中的输入start和输出out。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与end一致。shape需要与end满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，且broadcast后的shape与selfRef一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与end一致。shape需要与end满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，且Broadcast后的shape与selfRef一致。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8（非连续路径）</td>
@@ -298,7 +298,7 @@ aclnnStatus aclnnInplaceLerps(
       <td>end（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入end。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与selfRef一致。shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与selfRef一致。shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8（非连续路径）</td>
@@ -342,7 +342,7 @@ aclnnStatus aclnnInplaceLerps(
 
 - **维度约束：**
 
-  selfRef、end中任一为非连续Tensor时，selfRef和end的维度均必须不大于8。上述Tensor全部连续时，第一段接口不执行此8维上限检查（selfRef超过8维时仅输出告警），仍需满足数据类型、broadcast和输出shape约束。weight为标量，不参与Tensor维度检查。
+  selfRef、end中任一为非连续Tensor时，selfRef和end的维度均必须不大于8。上述Tensor全部连续时，第一段接口不执行此8维上限检查（selfRef超过8维时仅输出告警），仍需满足数据类型、Broadcast和输出shape约束。weight为标量，不参与Tensor维度检查。
 
 - **返回值：**
 
@@ -376,10 +376,10 @@ aclnnStatus aclnnInplaceLerps(
       <td>selfRef和end的数据类型不一致。</td>
     </tr>
     <tr>
-      <td>selfRef和end无法做broadcast。</td>
+      <td>selfRef和end无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>selfRef和end做broadcast后的shape与selfRef的shape不一致。</td>
+      <td>selfRef和end做Broadcast后的shape与selfRef的shape不一致。</td>
     </tr>
     <tr>
       <td>selfRef、end中存在非连续Tensor，且selfRef或end的维度大于8。</td>

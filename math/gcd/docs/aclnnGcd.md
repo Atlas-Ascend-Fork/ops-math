@@ -79,7 +79,7 @@ aclnnStatus aclnnGcd(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>表示参与最大公约数计算的输入张量。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。self和other数据类型不支持同时为BOOL。shape与other的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。self和other数据类型不支持同时为BOOL。shape与other的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>UINT8、INT8、INT16、INT32、INT64、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -89,7 +89,7 @@ aclnnStatus aclnnGcd(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>表示参与最大公约数计算的另一个输入张量。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与self的数据类型需满足数据类型推导规则。self和other数据类型不支持同时为BOOL。shape需要与self满足broadcast关系。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与self的数据类型需满足数据类型推导规则。self和other数据类型不支持同时为BOOL。shape需要与self满足Broadcast关系。</li></ul></td>
       <td>UINT8、INT8、INT16、INT32、INT64、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnGcd(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>self和other求最大公约数的结果。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型是self与other推导之后可转换的数据类型。shape需要与self和other做<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>后的shape一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型是self与other推导之后可转换的数据类型。shape需要与self和other做<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>后的shape一致。</li></ul></td>
       <td>UINT8、INT8、UINT16、INT16、INT32、UINT32、INT64、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -166,10 +166,10 @@ aclnnStatus aclnnGcd(
       <td>self和other进行数据类型转换后的数据类型无法转换为指定输出out的类型。</td>
     </tr>
     <tr>
-      <td>self和other的shape不满足broadcast规则。</td>
+      <td>self和other的shape不满足Broadcast规则。</td>
     </tr>
     <tr>
-      <td>self和other进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>后的shape与out不一样。</td>
+      <td>self和other进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>后的shape与out不一样。</td>
     </tr>
     <tr>
       <td>self和other同时为bool数据类型。</td>
@@ -211,7 +211,7 @@ aclnnStatus aclnnGcd(
       <tr>
         <td>stream</td>
         <td>输入</td>
-        <td>指定执行任务的Stream。</td>
+        <td>指定执行任务的stream。</td>
       </tr>
     </tbody>
     </table>

@@ -27,11 +27,11 @@
   新增aclnnSilentCheckV2接口，该版本与[aclnnSilentCheck](../../silent_check/docs/aclnnSilentCheck.md)接口的计算逻辑做了改变，根据stepRef参数将val与新增马尔可夫不等式阈值进行对比校验。
 - 计算公式：
 
-  - 如果stepRef==0:
-    - 如果当前输入`val`为inf/-inf/nan，或val超过`avgRef` * `cThreshL1`，则识别为L1级故障，打印ERROR日志，若环境变量`npuAsdDetect`为1，则更新`avgRef`与`stepRef`后正常返回，否则将inputGradRef置零、触发断点续训。
+  - 如果stepRef == 0:
+    - 如果当前输入`val`为inf/-inf/nan，或`val`超过`avgRef` * `cThreshL1`，则识别为L1级故障，打印ERROR日志，若环境变量`npuAsdDetect`为1，则更新`avgRef`与`stepRef`后正常返回，否则将`inputGradRef`置零、触发断点续训。
     - 如果当前输入`val`超过`avgRef` * `cThreshL2`，则识别为L2级告警；打印WARNING日志，并更新`avgRef`与`stepRef`后正常返回。
   - 如果stepRef>0:
-    - 如果当前输入`val`为inf/-inf/nan，或val超过马尔可夫不等式阈值(avgRef/(1-beta1)^stepRef) * cThreshL1，则识别为L1级故障，打印ERROR日志。若环境变量`npuAsdDetect`为2，触发断点续训；若环境变量`npuAsdDetect`为1，则更新`avgRef`与`stepRef`后正常返回。
+    - 如果当前输入`val`为inf/-inf/nan，或`val`超过马尔可夫不等式阈值(avgRef/(1-beta1)^stepRef) * cThreshL1，则识别为L1级故障，打印ERROR日志。若环境变量`npuAsdDetect`为2，触发断点续训；若环境变量`npuAsdDetect`为1，则更新`avgRef`与`stepRef`后正常返回。
     - 如果当前输入`val`超过马尔可夫不等式阈值(avgRef/(1-beta1)^stepRef) * cThreshL2，则识别为L2级告警；打印WARNING日志，并更新`avgRef`与`stepRef`后正常返回。
     - 如果没有触发L1级故障、L2级告警，正常情况下：若`npuAsdDetect`为3，则打印`val`特征值；否则更新`avgRef`与`stepRef`后正常返回。
   - 其中`stepRef`为检测次数。
@@ -90,7 +90,7 @@ aclnnStatus aclnnSilentCheckV2(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度(shape)</th>
-      <th>非连续tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
@@ -126,7 +126,7 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>inputGradRef</td>
       <td>输入</td>
-      <td>模型输入的梯度tensor。</td>
+      <td>模型输入的梯度Tensor。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
@@ -176,7 +176,7 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>cThreshL1</td>
       <td>输入</td>
-      <td>绝对数值触发L1故障阈值。</td>
+      <td>绝对数值触发L1级故障阈值。</td>
       <td>当前建议取值1000000</td>
       <td>FLOAT</td>
       <td>-</td>

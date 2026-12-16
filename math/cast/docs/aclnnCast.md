@@ -88,7 +88,7 @@ aclnnStatus aclnnCast(
     <tr>
       <td>dtype</td>
       <td>属性</td>
-      <td>输入tensor要转换的目标dtype。</td>
+      <td>输入Tensor要转换的目标dtype。</td>
       <td>-</td>
       <td>const aclDataType</td>
       <td>-</td>
@@ -156,7 +156,7 @@ aclnnStatus aclnnCast(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的tensor或out是空指针。</td>
+      <td>传入的Tensor或out是空指针。</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -238,16 +238,16 @@ aclnnStatus aclnnCast(
 <!-- npu="A3,910b,910,310p" id9 -->
 - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
   - 针对数据类型从INT32转换为INT8的场景：只能保证输入数据在(-2048, 1920)范围内精度无误差。
-  - 针对数据类型从float64/complex64/complex128转换为uint8的场景：只能保证输入数据为非负数精度无误差。
+  - 针对数据类型从FLOAT64/COMPLEX64/COMPLEX128转换为UINT8的场景：只能保证输入数据为非负数精度无误差。
 <!-- end id9 -->
 <!-- npu="310p" id10 -->
 - <term>Atlas推理系列产品</term>：
-  - 针对数据类型从float32转换为int64和float32转换为uint8的场景：只能保证输入数据在(-2147483648, 2147483583)范围内精度无误差。
-  - 针对数据类型从int64转换为float32的场景：只能保证输入数据在(-2147483648, 2147483647)范围内精度无误差。
+  - 针对数据类型从FLOAT32转换为INT64和FLOAT32转换为UINT8的场景：只能保证输入数据在(-2147483648, 2147483583)范围内精度无误差。
+  - 针对数据类型从INT64转换为FLOAT32的场景：只能保证输入数据在(-2147483648, 2147483647)范围内精度无误差。
 <!-- end id10 -->
 <!-- npu="950,960" id11 -->
 - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
-  - 针对输出类型为INT4的场景：不支持输入Shape的尾轴为奇数、不支持输入为非连续。
+  - 针对输出类型为INT4的场景：不支持输入shape的尾轴为奇数、不支持输入为非连续。
   - 针对输入、输出类型，涉及COMPLEX32、COMPLEX64、FLOAT4_E2M1、FLOAT4_E1M2、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0、INT4的，只支持如下表格中的转换路径：
 
     | `self`数据类型 | `out`数据类型 |

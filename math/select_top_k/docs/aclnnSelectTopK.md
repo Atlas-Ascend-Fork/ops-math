@@ -36,6 +36,7 @@
   其中，$b_r$、$e_r$为beginOptional、endOptional指定的起止位置，分别默认为0、N，并截断到[0, N]。每行从左闭右开区间$[b_r, e_r)$中选取元素，结果写入前$valid_r$项，其余位置使用valueFill、indexFill填充。
 
   有效索引为原排序轴坐标加indicesOffset；填充索引直接使用indexFill，不叠加偏移。输出shape为self的shape将d维替换为k。
+
 - 示例：
 
   输入`self = [9, 2, 7, 1, 5]`，`begin=1`，`end=4`，`k=4`，`largest=true`，`order=ACLNN_SELECT_TOP_K_ORDER_VALUE`，`indicesOffset=10`，`valueFill=-99`，`indexFill=-1`：
@@ -253,20 +254,20 @@ flowchart LR
     P --> T[l0op::Topk:sorted 对应 order]
     T --> R[配套 math 门控选择 RadixTopK]
     R --> D{order=1?}
-    D -->|是| S[SortWithIndex：同时排序值和原轴索引]
+    D -->|是| S[SortWithIndex:同时排序值和原轴索引]
     S --> U[非末轴反向 Transpose / 索引按需 Cast / ViewCopy]
-    D -->|否：直接使用值和索引| U
+    D -->|否:直接使用值和索引| U
 ```
 
 该分流保持输入原维数，不额外Reshape，也不从原输入回读值。按值排序时调用
-`SortWithIndex(values, indices, lastDim, largest, true)`，同时重排值和原轴索引；
+`SortWithIndex(values, indices, lastDim, largest, true)`，同时重排值和原轴索引。
 只有order=1执行此排序，
 order=0直接使用Radix的值和原轴索引，不保证输出顺序，相同值的索引选择不保证稳定。
 INT64中间索引直接透传；当前接口轴长上限内实际使用INT32中间索引。
 
 该路径要求配套的Topk/RadixTopK实现支持上述K≥8门控；有序分流还要求
 SortWithIndex在A2/A3上支持FLOAT16/BFLOAT16值和原轴索引的同步排序。
-NaN输出沿用aclnnTopk的规范化行为（FLOAT16/BFLOAT16为0x7fff），不保留其原始载荷和符号；
+NaN输出沿用aclnnTopk的规范化行为（FLOAT16/BFLOAT16为0x7fff），不保留其原始载荷和符号。
 非NaN值和未命中此分流的SelectTopK路径保持原值位模式。
 所有准备、选择、SortWithIndex、Cast和输出恢复均计入完整L2成本。
 

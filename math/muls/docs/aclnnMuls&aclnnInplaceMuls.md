@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：完成tensor与scalar间的乘法计算。
+- 接口功能：完成Tensor与Scalar间的乘法计算。
 - 计算公式：
 
   $$
@@ -37,8 +37,8 @@
 
 - aclnnMuls和aclnnInplaceMuls实现相同的功能，使用区别如下，请根据自身实际场景选择合适的算子。
 
-  - aclnnMuls：需新建一个输出张量对象存储计算结果。
-  - aclnnInplaceMuls：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
+  - aclnnMuls：需新建一个输出Tensor对象存储计算结果。
+  - aclnnInplaceMuls：无需新建输出Tensor对象，直接在输入Tensor的内存中存储计算结果。
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnMulsGetWorkspaceSize”或者“aclnnInplaceMulsGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnMuls”或者“aclnnInplaceMuls”接口执行计算。
 
@@ -284,7 +284,7 @@ aclnnStatus aclnnInplaceMuls(
       <td>other（aclScalar*）</td>
       <td>输入</td>
       <td>公式中的输入`other`。</td>
-      <td>与selfRef满足数据类型推导关系。</td>
+      <td>与selfRef满足数据类型推导规则。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>-</td>
       <td>-</td>

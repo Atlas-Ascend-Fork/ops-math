@@ -82,8 +82,8 @@ aclnnStatus aclnnInplaceBitwiseAndTensor(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>输入和输出tensor，公式中的selfRef。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，且broadcast后的shape需与selfRef的shape一致。</li></ul></td>
+      <td>输入和输出Tensor，公式中的selfRef。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，且Broadcast后的shape需与selfRef的shape一致。</li></ul></td>
       <td>INT16、UINT16、INT32、INT64、INT8、UINT8、UINT32、UINT64、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -92,8 +92,8 @@ aclnnStatus aclnnInplaceBitwiseAndTensor(
     <tr>
       <td>other（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor，公式中的other。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与selfRef满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td>输入Tensor，公式中的other。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与selfRef满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>INT16、UINT16、INT32、INT64、INT8、UINT8、UINT32、UINT64、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -156,7 +156,7 @@ aclnnStatus aclnnInplaceBitwiseAndTensor(
       <td>selfRef和other推导出的数据类型无法转换为指定输出selfRef的类型。</td>
     </tr>
     <tr>
-      <td>selfRef和other的shape无法做broadcast。</td>
+      <td>selfRef和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
       <td>selfRef、other的维度超过8维。</td>

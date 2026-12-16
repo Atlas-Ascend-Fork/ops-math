@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：判断输入Tensor中的每个元素是否大于等于other Scalar的值，返回一个Bool类型的Tensor，对应输入Tensor中每个位置的大于等于判断是否成立。
+- 接口功能：判断输入张量中的每个元素是否大于等于other Scalar的值，返回一个Bool类型的Tensor，对应输入张量中每个位置的大于等于判断是否成立。
 
 - 计算公式：
   对于入参$self$，和比较标量$other$，ge可以用如下数学公式表示：
@@ -120,7 +120,7 @@ aclnnStatus aclnnInplaceGeScalar(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>tensor与scalar值比较大小后的输出，公式中的输出out。</td>
+      <td>Tensor与Scalar值比较大小后的输出，公式中的输出out。</td>
       <td>数据类型需要是BOOL可转换的数据类型。shape与self相同。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128</td>
       <td>ND</td>

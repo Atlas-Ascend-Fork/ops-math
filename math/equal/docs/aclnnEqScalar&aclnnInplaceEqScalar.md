@@ -30,7 +30,7 @@
 - 计算公式：
 
   $$
-  out_i = (self_i == \mathit{other} )  ?  [True] : [False]
+  out_i = (self_i == \mathit{other} ) ? [True] : [False]
   $$
 
 ## 函数原型

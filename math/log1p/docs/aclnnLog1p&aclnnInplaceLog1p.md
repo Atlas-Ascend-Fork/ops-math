@@ -37,8 +37,8 @@ $$
 ## 函数原型
 
 - aclnnLog1p和aclnnInplaceLog1p实现相同的功能，使用区别如下，请根据自身实际场景选择合适的算子。
-  - aclnnLog1p：需新建一个输出张量对象存储计算结果。
-  - aclnnInplaceLog1p：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
+  - aclnnLog1p：需新建一个输出Tensor对象存储计算结果。
+  - aclnnInplaceLog1p：无需新建输出Tensor对象，直接在输入Tensor的内存中存储计算结果。
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnLog1pGetWorkspaceSize”或者“aclnnInplaceLog1pGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnLog1p”或者“aclnnInplaceLog1p”接口执行计算。
 
@@ -219,7 +219,7 @@ aclnnStatus aclnnInplaceLog1p(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>
@@ -358,7 +358,7 @@ aclnnStatus aclnnInplaceLog1p(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

@@ -42,7 +42,7 @@ aclnnBitwiseXorTensor和aclnnInplaceBitwiseXorTensor实现相同的功能，使�
 - aclnnBitwiseXorTensor：需新建一个输出张量对象存储计算结果。
 - aclnnInplaceBitwiseXorTensor：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 
-每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnBitwiseXorTensorGetWorkspaceSize"或者"aclnnInplaceBitwiseXorTensorGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnBitwiseXorTensor"或者"aclnnInplaceBitwiseXorTensor"接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnBitwiseXorTensorGetWorkspaceSize”或者“aclnnInplaceBitwiseXorTensorGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnBitwiseXorTensor”或者“aclnnInplaceBitwiseXorTensor”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnBitwiseXorTensorGetWorkspaceSize(
@@ -106,8 +106,8 @@ aclnnStatus aclnnInplaceBitwiseXorTensor(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor，与other进行按位异或运算。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td>输入张量，与other进行按位异或运算。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -116,8 +116,8 @@ aclnnStatus aclnnInplaceBitwiseXorTensor(
     <tr>
       <td>other（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor，与self进行按位异或运算。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td>输入张量，与self进行按位异或运算。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -126,8 +126,8 @@ aclnnStatus aclnnInplaceBitwiseXorTensor(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor，存储计算结果。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape是self与other broadcast之后的shape。</li></ul></td>
+      <td>输出张量，存储计算结果。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape是self与other Broadcast之后的shape。</li></ul></td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -202,10 +202,10 @@ aclnnStatus aclnnInplaceBitwiseXorTensor(
       <td>self和other推导出的数据类型不能转换为out的数据类型。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法做broadcast。</td>
+      <td>self和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>out的shape不是self和other经过broadcast之后的shape。</td>
+      <td>out的shape不是self和other经过Broadcast之后的shape。</td>
     </tr>
     <tr>
       <td>self、other或out的维数大于8。</td>
@@ -285,8 +285,8 @@ aclnnStatus aclnnInplaceBitwiseXorTensor(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>输入输出tensor，与other进行按位异或运算，计算结果存储在selfRef中。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td>输入输出Tensor，与other进行按位异或运算，计算结果存储在selfRef中。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -295,8 +295,8 @@ aclnnStatus aclnnInplaceBitwiseXorTensor(
     <tr>
       <td>other（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor，与selfRef进行按位异或运算。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li></ul></td>
+      <td>输入Tensor，与selfRef进行按位异或运算。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>BOOL、INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -363,10 +363,10 @@ aclnnStatus aclnnInplaceBitwiseXorTensor(
       <td>selfRef和other推导出的数据类型不能转换为selfRef的数据类型。</td>
     </tr>
     <tr>
-      <td>selfRef和other的shape无法做broadcast。</td>
+      <td>selfRef和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>selfRef的shape不是selfRef和other经过broadcast之后的shape。</td>
+      <td>selfRef的shape不是selfRef和other经过Broadcast之后的shape。</td>
     </tr>
     <tr>
       <td>selfRef或other的维数大于8。</td>

@@ -108,7 +108,7 @@ aclnnStatus aclnnProdDim(
     <tr>
       <td>keepDim（bool）</td>
       <td>输入</td>
-      <td>输出tensor是否保留维度。</td>
+      <td>输出Tensor是否保留维度。</td>
       <td>-</td>
       <td>BOOL</td>
       <td>-</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnProdDim(
     <tr>
       <td>dtype（aclDataType）</td>
       <td>输入</td>
-      <td>输出tensor的数据类型。</td>
+      <td>输出Tensor的数据类型。</td>
       <td>需要与out的数据类型一致。</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>-</td>
@@ -128,7 +128,7 @@ aclnnStatus aclnnProdDim(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor，存储计算结果。</td>
+      <td>输出Tensor，存储计算结果。</td>
       <td>数据类型与dtype一致。self为空Tensor时，out被填充为1。</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>

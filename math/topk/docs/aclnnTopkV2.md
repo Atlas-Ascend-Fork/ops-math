@@ -28,13 +28,13 @@
 
 - 接口功能：返回输入Tensor在指定维度上的k个极值及索引。
 - 与aclnnTopk的差异：aclnnTopkV2与aclnnTopk功能整体相同，核心差异是新增sortPolicy输入参数（位于sorted之后、valuesOut之前），用于指定TopK候选结果的排序策略。
-  - sortPolicy=0：使用原有排序行为，与aclnnTopk一致；
+  - sortPolicy=0：使用原有排序行为，与aclnnTopk一致。
   - sortPolicy=1：在sorted=True且小k值（2≤k≤32）场景下启用Bitonic双调算法输出结果；k≥33时结果与aclnnTopk一致。
 - 其余参数、支持的数据类型与约束均与aclnnTopk一致。
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnTopkV2GetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnTopkV2"接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnTopkV2GetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnTopkV2”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnTopkV2GetWorkspaceSize(

@@ -109,7 +109,7 @@ aclnnStatus aclnnInplaceLtTensor(
         <ul>
           <li>支持空Tensor。</li>
           <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
-          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、DOUBLE、BOOL</td>
@@ -125,7 +125,7 @@ aclnnStatus aclnnInplaceLtTensor(
         <ul>
           <li>支持空Tensor。</li>
           <li>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
-          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
+          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、DOUBLE、BOOL</td>
@@ -140,7 +140,7 @@ aclnnStatus aclnnInplaceLtTensor(
       <td>
         <ul>
           <li>支持空Tensor。</li>
-          <li>shape与self、other broadcast之后的shape一致。</li>
+          <li>shape与self、other Broadcast之后的shape一致。</li>
           <li>数据类型要求为BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
         </ul>
       </td>
@@ -210,10 +210,10 @@ aclnnStatus aclnnInplaceLtTensor(
       <td>self和other的数据类型无法进行推导。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法进行broadcast。</td>
+      <td>self和other的shape无法进行Broadcast。</td>
     </tr>
     <tr>
-      <td>out的shape与broadcast后的shape不一致。</td>
+      <td>out的shape与Broadcast后的shape不一致。</td>
     </tr>
   </tbody>
   </table>
@@ -295,8 +295,8 @@ aclnnStatus aclnnInplaceLtTensor(
         <ul>
           <li>支持空Tensor。</li>
           <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
-          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
-          <li>broadcast后的shape需要与selfRef的shape一致。</li>
+          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
+          <li>Broadcast后的shape需要与selfRef的shape一致。</li>
         </ul>
       </td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、DOUBLE、BOOL</td>
@@ -312,8 +312,8 @@ aclnnStatus aclnnInplaceLtTensor(
         <ul>
           <li>支持空Tensor。</li>
           <li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
-          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
-          <li>broadcast后的shape需要与selfRef的shape一致。</li>
+          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
+          <li>Broadcast后的shape需要与selfRef的shape一致。</li>
         </ul>
       </td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、DOUBLE、BOOL</td>
@@ -379,10 +379,10 @@ aclnnStatus aclnnInplaceLtTensor(
       <td>selfRef和other的数据类型无法进行推导。</td>
     </tr>
     <tr>
-      <td>selfRef和other的shape无法做broadcast。</td>
+      <td>selfRef和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>selfRef和other做broadcast后的shape不等于selfRef的shape。</td>
+      <td>selfRef和other做Broadcast后的shape不等于selfRef的shape。</td>
     </tr>
     <tr>
       <td>selfRef、other的维度大于8。</td>
@@ -434,7 +434,6 @@ aclnnStatus aclnnInplaceLtTensor(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
-
 
 - 确定性计算：
   - aclnnLtTensor&aclnnInplaceLtTensor默认确定性实现。

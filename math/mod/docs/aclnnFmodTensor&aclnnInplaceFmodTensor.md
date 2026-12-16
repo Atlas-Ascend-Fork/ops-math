@@ -123,7 +123,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>待进行Fmod计算的出参，公式中的out。</td>
-      <td>数据类型需要是self与other推导之后<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">可转换的数据类型</a>。shape需要是self与other broadcast之后的shape。<br>空Tensor输入时，out的shape仍需为对应的空广播结果。</td>
+      <td>数据类型需要是self与other推导之后<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">可转换的数据类型</a>。shape需要是self与other Broadcast之后的shape。<br>空Tensor输入时，out的shape仍需为对应的空广播结果。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
@@ -187,10 +187,10 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>推导出的数据类型无法转换为指定输出out的类型。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法做broadcast。</td>
+      <td>self和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>out的shape不是self和other <a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>之后的shape。</td>
+      <td>out的shape不是self和other <a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>之后的shape。</td>
     </tr>
   </tbody>
   </table>
@@ -346,10 +346,10 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>推导出的数据类型无法转换为selfRef的数据类型。</td>
     </tr>
     <tr>
-      <td>selfRef和other的shape无法做broadcast。</td>
+      <td>selfRef和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td><a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast</a>后的shape需要与selfRef的shape一致。</td>
+      <td><a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>后的shape需要与selfRef的shape一致。</td>
     </tr>
   </tbody>
   </table>

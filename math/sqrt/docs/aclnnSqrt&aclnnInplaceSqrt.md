@@ -221,7 +221,7 @@ aclnnStatus aclnnInplaceSqrt(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>
@@ -257,7 +257,7 @@ aclnnStatus aclnnInplaceSqrt(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self（aclTensor*）</td>
+      <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入/输出张量，公式中的self/out。</td>
       <td>-</td>
@@ -357,7 +357,7 @@ aclnnStatus aclnnInplaceSqrt(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

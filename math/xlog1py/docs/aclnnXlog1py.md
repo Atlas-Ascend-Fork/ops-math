@@ -36,12 +36,12 @@ x_i \cdot \log(1 + y_i),          & x_i \neq 0 \text{ and } \neg\operatorname{is
 \end{cases}
 $$
 
-- x与y支持broadcast，输出shape为broadcast后的shape。
+- x与y支持Broadcast，输出shape为Broadcast后的shape。
 - y为NaN时输出y原值，该规则优先于x == 0时输出0的规则（即x为0且y为NaN时，输出NaN）。
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用"aclnnXlog1pyGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnXlog1py"接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnXlog1pyGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnXlog1py”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnXlog1pyGetWorkspaceSize(
@@ -90,7 +90,7 @@ aclnnStatus aclnnXlog1py(
       <td>x</td>
       <td>输入</td>
       <td>表示乘数因子，对应公式中x。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需与y、z保持一致。</li><li>shape需与y满足broadcast关系。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需与y、z保持一致。</li><li>shape需与y满足Broadcast关系。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -100,7 +100,7 @@ aclnnStatus aclnnXlog1py(
       <td>y</td>
       <td>输入</td>
       <td>表示log1p的自变量，对应公式中y。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需与x保持一致。</li><li>shape需与x满足broadcast关系。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需与x保持一致。</li><li>shape需与x满足Broadcast关系。</li></ul></td>
       <td>数据类型与x保持一致。</td>
       <td>ND</td>
       <td>0-8</td>
@@ -110,7 +110,7 @@ aclnnStatus aclnnXlog1py(
       <td>z</td>
       <td>输出</td>
       <td>表示计算结果，对应公式中z。</td>
-      <td>shape需为x与y broadcast后的shape。const修饰aclTensor描述符，不限制写入其指向的Device数据内存。</td>
+      <td>shape需为x与y Broadcast后的shape。const修饰aclTensor描述符，不限制写入其指向的Device数据内存。</td>
       <td>数据类型与x保持一致。</td>
       <td>ND</td>
       <td>0-8</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnXlog1py(
     <tr>
       <td>executor</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回OP执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -207,7 +207,7 @@ aclnnStatus aclnnXlog1py(
     <tr>
       <td>executor</td>
       <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
+      <td>OP执行器，包含了算子计算流程。</td>
     </tr>
     <tr>
       <td>stream</td>

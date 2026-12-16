@@ -104,8 +104,8 @@ aclnnStatus aclnnInplaceFloorDivide(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>被除数的输入tensor，即公式中的self<sub>i</sub>。</td>
-      <td>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。<br>支持空Tensor。参数校验通过后，空Tensor输入使workspaceSize为0，不下发设备计算。</td>
+      <td>被除数的输入Tensor，即公式中的self<sub>i</sub>。</td>
+      <td>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。<br>支持空Tensor。参数校验通过后，空Tensor输入使workspaceSize为0，不下发设备计算。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -115,7 +115,7 @@ aclnnStatus aclnnInplaceFloorDivide(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入other。</td>
-      <td>数据类型需要与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。<br>支持空Tensor。参数校验通过后，空Tensor输入使workspaceSize为0，不下发设备计算。</td>
+      <td>数据类型需要与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。<br>支持空Tensor。参数校验通过后，空Tensor输入使workspaceSize为0，不下发设备计算。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -125,7 +125,7 @@ aclnnStatus aclnnInplaceFloorDivide(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的输出out。</td>
-      <td>数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other <a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>之后的shape。<br>空Tensor输入时，out的shape应为相应的空结果shape。</td>
+      <td>数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other <a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>之后的shape。<br>空Tensor输入时，out的shape应为相应的空结果shape。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -192,7 +192,7 @@ aclnnStatus aclnnInplaceFloorDivide(
       <td>推导出的数据类型无法转换为指定输出out的类型。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法做broadcast。</td>
+      <td>self和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
       <td>self和other的维度大于8。</td>
@@ -273,7 +273,7 @@ aclnnStatus aclnnInplaceFloorDivide(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>被除数Tensor，向下取整除法的结果原地写回selfRef。</td>
-      <td>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，且selfRef的shape必须等于selfRef与other广播后的shape。<br>支持空Tensor。参数校验通过后，空Tensor输入使workspaceSize为0，不下发设备计算。</td>
+      <td>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，且selfRef的shape必须等于selfRef与other广播后的shape。<br>支持空Tensor。参数校验通过后，空Tensor输入使workspaceSize为0，不下发设备计算。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -283,7 +283,7 @@ aclnnStatus aclnnInplaceFloorDivide(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入other。</td>
-      <td>数据类型需要与selfRef满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。<br>支持空Tensor。参数校验通过后，空Tensor输入使workspaceSize为0，不下发设备计算。</td>
+      <td>数据类型需要与selfRef满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。<br>支持空Tensor。参数校验通过后，空Tensor输入使workspaceSize为0，不下发设备计算。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -347,7 +347,7 @@ aclnnStatus aclnnInplaceFloorDivide(
       <td>selfRef和other不满足数据类型推导规则。</td>
     </tr>
     <tr>
-      <td>selfRef和other的shape无法做broadcast，或broadcast后的shape与selfRef的shape不一致。</td>
+      <td>selfRef和other的shape无法做Broadcast，或Broadcast后的shape与selfRef的shape不一致。</td>
     </tr>
     <tr>
       <td>selfRef和other的维度大于8。</td>

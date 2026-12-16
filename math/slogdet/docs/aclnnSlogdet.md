@@ -27,7 +27,7 @@
 - 计算公式：
 
   $$
-  signOut = sign(det(self))     \\
+  signOut = sign(det(self)) \\
   logOut = log(abs(det(self)))
   $$
 
@@ -85,7 +85,7 @@ aclnnStatus aclnnSlogdet(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的<code>self</code>，输入矩阵。</td>
-      <td>shape满足(*, n, n)形式，其中<code>*</code>表示0或更多维度的batch，n表示任意正整数。</td>
+      <td>shape满足(*, n, n)形式，其中<code>*</code>表示0或更多维度的Batch，n表示任意正整数。</td>
       <td>FLOAT、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>2及以上</td>
@@ -95,20 +95,20 @@ aclnnStatus aclnnSlogdet(
       <td>signOut（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的<code>signOut</code>，行列式符号结果。</td>
-      <td><ul><li>需要和<code>self</code>满足推导关系。</li><li><code>self</code>为COMPLEX类型时，不支持<code>signOut</code>为非COMPLEX类型。</li><li>shape与<code>self</code>的batch一致。</li></ul></td>
+      <td><ul><li>需要和<code>self</code>满足推导关系。</li><li><code>self</code>为COMPLEX类型时，不支持<code>signOut</code>为非COMPLEX类型。</li><li>shape与<code>self</code>的Batch一致。</li></ul></td>
       <td>FLOAT、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
-      <td>与self的batch一致</td>
+      <td>与self的Batch一致</td>
       <td>√</td>
     </tr>
     <tr>
       <td>logOut（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的<code>logOut</code>，行列式自然对数结果。</td>
-      <td><ul><li>需要和<code>self</code>满足推导关系。</li><li><code>self</code>为COMPLEX类型时，不支持<code>logOut</code>为非COMPLEX类型。</li><li>shape与<code>self</code>的batch一致。</li></ul></td>
+      <td><ul><li>需要和<code>self</code>满足推导关系。</li><li><code>self</code>为COMPLEX类型时，不支持<code>logOut</code>为非COMPLEX类型。</li><li>shape与<code>self</code>的Batch一致。</li></ul></td>
       <td>FLOAT、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
-      <td>与self的batch一致</td>
+      <td>与self的Batch一致</td>
       <td>√</td>
     </tr>
     <tr>
@@ -124,7 +124,7 @@ aclnnStatus aclnnSlogdet(
     <tr>
       <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
-      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>返回OP执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -205,7 +205,7 @@ aclnnStatus aclnnSlogdet(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

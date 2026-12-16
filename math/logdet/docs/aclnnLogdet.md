@@ -84,7 +84,7 @@ aclnnStatus aclnnLogdet(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的<code>self</code>，输入矩阵。</td>
-      <td>shape满足(*, n, n)形式，其中<code>*</code>表示0或更多维度的batch。</td>
+      <td>shape满足(*, n, n)形式，其中<code>*</code>表示0或更多维度的Batch。</td>
       <td>FLOAT、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>2-8</td>
@@ -94,10 +94,10 @@ aclnnStatus aclnnLogdet(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的<code>out</code>，行列式自然对数结果。</td>
-      <td>需要和self满足推导关系，shape与self的batch一致。</td>
+      <td>需要和self满足推导关系，shape与self的Batch一致。</td>
       <td>FLOAT、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
-      <td>与self的batch一致</td>
+      <td>与self的Batch一致</td>
       <td>√</td>
     </tr>
     <tr>
@@ -155,7 +155,7 @@ aclnnStatus aclnnLogdet(
       <td>self的shape小于2维或者大于8维或者最后两维的大小不一致。</td>
     </tr>
     <tr>
-      <td>out的shape和self的batch大小不一致。</td>
+      <td>out的shape和self的Batch大小不一致。</td>
     </tr>
   </tbody></table>
 

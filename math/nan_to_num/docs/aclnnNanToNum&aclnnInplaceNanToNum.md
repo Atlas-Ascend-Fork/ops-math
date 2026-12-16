@@ -135,7 +135,7 @@ aclnnStatus aclnnInplaceNanToNum(
     <tr>
       <td>posinf（float）</td>
       <td>输入</td>
-      <td>替换tensor元素中正无穷大的值。</td>
+      <td>替换Tensor元素中正无穷大的值。</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>-</td>
@@ -145,7 +145,7 @@ aclnnStatus aclnnInplaceNanToNum(
     <tr>
       <td>neginf（float）</td>
       <td>输入</td>
-      <td>替换tensor元素中负无穷大的值。</td>
+      <td>替换Tensor元素中负无穷大的值。</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>-</td>
@@ -155,7 +155,7 @@ aclnnStatus aclnnInplaceNanToNum(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor。</td>
+      <td>输出Tensor。</td>
       <td>shape与self相同，数据格式需要与self一致。</td>
       <td>FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
@@ -296,7 +296,7 @@ aclnnStatus aclnnInplaceNanToNum(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>输入输出tensor。</td>
+      <td>输入输出Tensor。</td>
       <td>-</td>
       <td>FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
@@ -316,7 +316,7 @@ aclnnStatus aclnnInplaceNanToNum(
     <tr>
       <td>posinf（float）</td>
       <td>输入</td>
-      <td>替换tensor元素中正无穷大的值。</td>
+      <td>替换Tensor元素中正无穷大的值。</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>-</td>
@@ -326,7 +326,7 @@ aclnnStatus aclnnInplaceNanToNum(
     <tr>
       <td>neginf（float）</td>
       <td>输入</td>
-      <td>替换tensor元素中负无穷大的值。</td>
+      <td>替换Tensor元素中负无穷大的值。</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>-</td>

@@ -87,7 +87,7 @@ aclnnStatus aclnnGlobalMaxPool(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor。</td>
+      <td>输出Tensor。</td>
       <td>需要与self数据类型相同。out前两维与self相同，其他维度均为1。支持空Tensor：self为空Tensor时接口返回成功，不写入out。</td>
       <td>FLOAT、FLOAT16、DOUBLE</td>
       <td>ND、NCHW、NCDHW</td>

@@ -100,7 +100,7 @@ aclnnStatus aclnnInplaceLogicalOr(
       <th>使用说明</th>
       <th>数据类型</th>
       <th>数据格式</th>
-      <th>维度(shape)</th>
+      <th>维度（shape）</th>
       <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
@@ -108,7 +108,12 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量。</td>
-      <td>        <ul>          <li>支持空Tensor。</li>          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>        </ul>      </td>
+      <td>
+        <ul>
+          <li>支持空Tensor。</li>
+          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
+        </ul>
+      </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -118,7 +123,12 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>要计算或运算的张量。</td>
-      <td>        <ul>          <li>支持空Tensor。</li>          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>        </ul>      </td>
+      <td>
+        <ul>
+          <li>支持空Tensor。</li>
+          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
+        </ul>
+      </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -131,7 +141,7 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>
         <ul>
           <li>支持空Tensor。</li>
-          <li>shape与self、other broadcast之后的shape一致。</li>
+          <li>shape与self、other Broadcast之后的shape一致。</li>
           <li>数据类型要求为BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
         </ul>
       </td>
@@ -198,7 +208,7 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>self、other、out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>self和other的shape无法做broadcast。</td>
+      <td>self和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
       <td>self、other、out的维度大于8。</td>
@@ -240,7 +250,7 @@ aclnnStatus aclnnInplaceLogicalOr(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>
@@ -271,7 +281,7 @@ aclnnStatus aclnnInplaceLogicalOr(
       <th>使用说明</th>
       <th>数据类型</th>
       <th>数据格式</th>
-      <th>维度(shape)</th>
+      <th>维度（shape）</th>
       <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
@@ -282,8 +292,8 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>
         <ul>
           <li>支持空Tensor。</li>
-          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>
-          <li>broadcast后的shape与selfRef的shape一致。</li>
+          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
+          <li>Broadcast后的shape与selfRef的shape一致。</li>
         </ul>
       </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
@@ -295,7 +305,12 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>要计算或运算的张量。</td>
-      <td>        <ul>          <li>支持空Tensor。</li>          <li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</li>        </ul>      </td>
+      <td>
+        <ul>
+          <li>支持空Tensor。</li>
+          <li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
+        </ul>
+      </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -356,10 +371,10 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>selfRef、other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>selfRef和other的shape无法做broadcast。</td>
+      <td>selfRef和other的shape无法做Broadcast。</td>
     </tr>
     <tr>
-      <td>selfRef的shape不是selfRef和other经过broadcast之后的shape。</td>
+      <td>selfRef的shape不是selfRef和other经过Broadcast之后的shape。</td>
     </tr>
     <tr>
       <td>selfRef、other的维度大于8。</td>
@@ -401,7 +416,7 @@ aclnnStatus aclnnInplaceLogicalOr(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>
@@ -411,7 +426,6 @@ aclnnStatus aclnnInplaceLogicalOr(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
-
 
 - 确定性计算：
   - aclnnLogicalOr&aclnnInplaceLogicalOr默认确定性实现。

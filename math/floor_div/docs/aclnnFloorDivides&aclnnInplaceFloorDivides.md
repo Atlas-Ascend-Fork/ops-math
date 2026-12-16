@@ -125,7 +125,7 @@ aclnnStatus aclnnInplaceFloorDivides(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other broadcast之后的shape。<br>空Tensor输入时，out的shape应为相应的空结果shape。</td>
+      <td>数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other Broadcast之后的shape。<br>空Tensor输入时，out的shape应为相应的空结果shape。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、UINT16、UINT32、UINT64、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -234,7 +234,7 @@ aclnnStatus aclnnInplaceFloorDivides(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>
@@ -389,7 +389,7 @@ aclnnStatus aclnnInplaceFloorDivides(
     <tr>
       <td>stream</td>
       <td>输入</td>
-      <td>指定执行任务的Stream。</td>
+      <td>指定执行任务的stream。</td>
     </tr>
   </tbody>
   </table>

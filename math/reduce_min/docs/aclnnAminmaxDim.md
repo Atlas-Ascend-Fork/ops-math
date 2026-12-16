@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-返回输入张量在指定维度上的最小值和最大值。
+返回输入Tensor在指定维度上的最小值和最大值。
 
 ## 函数原型
 
@@ -110,7 +110,7 @@ aclnnStatus aclnnAminmaxDim(
       <tr>
         <td>minOut</td>
         <td>输出</td>
-        <td>输出的最小值tensor。</td>
+        <td>输出的最小值Tensor。</td>
         <td>数据类型与self一致。self为空Tensor时，接口直接返回成功，不写入minOut。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
@@ -120,7 +120,7 @@ aclnnStatus aclnnAminmaxDim(
       <tr>
         <td>maxOut</td>
         <td>输出</td>
-        <td>输出的最大值tensor。</td>
+        <td>输出的最大值Tensor。</td>
         <td>数据类型与self一致。self为空Tensor时，接口直接返回成功，不写入maxOut。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>

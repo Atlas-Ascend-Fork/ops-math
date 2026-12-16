@@ -31,7 +31,7 @@
 (1)有可选输入groupIdxOptional，且groupIdxType为0时：
 
 $$
-out(G,H) = \begin{cases} \sum_{i=groupIdxOptional(j-1)}^{groupIdxOptional(j)-1}  gradY(i, H), & 1 \leq j \leq G-1 \\  \sum_{i=0}^{groupIdxOptional(j)-1}  gradY(i, H), & j = 0 \end{cases}
+out(G,H) = \begin{cases} \sum_{i=groupIdxOptional(j-1)}^{groupIdxOptional(j)-1} gradY(i, H), & 1 \leq j \leq G-1 \\  \sum_{i=0}^{groupIdxOptional(j)-1}  gradY(i, H), & j = 0 \end{cases}
 $$
 
 &emsp;&emsp;(2)有可选输入groupIdxOptional，且groupIdxType为1时：

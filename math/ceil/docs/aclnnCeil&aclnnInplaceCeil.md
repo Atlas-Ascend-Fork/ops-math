@@ -113,7 +113,7 @@ aclnnStatus aclnnInplaceCeil(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor，存储向上取整的结果。</td>
+      <td>输出Tensor，存储向上取整的结果。</td>
       <td>shape和数据类型需要与self一致。</td>
       <td>FLOAT16、FLOAT、DOUBLE、BFLOAT16</td>
       <td>ND</td>
@@ -258,7 +258,7 @@ aclnnStatus aclnnInplaceCeil(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>输入输出tensor，需要向上取整的张量，计算结果存储在selfRef中。</td>
+      <td>输入输出Tensor，需要向上取整的张量，计算结果存储在selfRef中。</td>
       <td>shape和数据类型需要与selfRef一致。</td>
       <td>FLOAT16、FLOAT、DOUBLE、BFLOAT16</td>
       <td>ND</td>
