@@ -42,11 +42,12 @@ static ge::graphStatus ErfInvTilingFunc(gert::TilingContext* context)
     // Dynamic core count: query hardware, never hard-code
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     uint32_t coreNum = ascendcPlatform.GetCoreNumAiv();
-    if (coreNum == 0) {
-        coreNum = 1;
-    }
     uint32_t elems32 = static_cast<uint32_t>(totalElems);
     uint32_t usedCoreNum = (elems32 < coreNum) ? elems32 : coreNum;
+    // Empty tensors launch one idle block. Also handle unavailable hardware core counts.
+    if (usedCoreNum == 0) {
+        usedCoreNum = 1;
+    }
     context->SetBlockDim(usedCoreNum);
 
     // Pivot distribution: first 'pivot' cores get (baseElems + 1) elements
