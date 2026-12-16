@@ -12,7 +12,6 @@
  * \file diag_v2_infershape.cpp
  * \brief
  */
-#include <cmath>
 #include <limits>
 #include <string>
 #include "register/op_impl_registry.h"
@@ -90,22 +89,48 @@ static ge::graphStatus Infershape4DiagV2(gert::InferShapeContext* context)
         return ge::GRAPH_FAILED;
     } else if (x_dim_num < DIM_TWO) { // 1D->2D
         output_y_shape->SetDimNum(0);
-        // 获取元素element的个数
-        auto total_element_num = input_x_shape->GetShapeSize();
+        // 获取元素element的个数；GetShapeSize 溢出/异常时可能返回负值，显式拒绝
+        const int64_t total_element_num = input_x_shape->GetShapeSize();
+        // 输出边长上界与 aclnn 入口（CheckOverflow）及 arch35 tiling 委托的 diag_flat 一致：
+        // floor(sqrt(INT64_MAX))，保证 outWidth * outWidth 不溢出 int64，并拒绝无法分配的巨维。
+        // 上界量级仅 ~3e9，与 |diagonal| 的和值比较改为差值比较在 int64 域完成，无需宽整数：
+        // numel + |diagonal| > MAX 等价于 numel > MAX - |diagonal|，且差值无溢出。
+        constexpr int64_t MAX_OUT_WIDTH = 3037000499;
+        const int64_t widthBound = diagonal >= 0 ? MAX_OUT_WIDTH - diagonal : MAX_OUT_WIDTH + diagonal;
+        OP_CHECK_IF(total_element_num < 0 || total_element_num > widthBound,
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        context->GetNodeName(), "diagonal", std::to_string(diagonal).c_str(),
+                        ("output width " + std::to_string(total_element_num) +
+                         " + |diagonal| exceeds the supported bound " + std::to_string(MAX_OUT_WIDTH))
+                            .c_str()),
+                    return ge::GRAPH_FAILED);
+        // INT64_MIN 已在前置拒绝，-diagonal 安全；检查通过后 side <= MAX_OUT_WIDTH，无溢出
+        const int64_t side = total_element_num + (diagonal >= 0 ? diagonal : -diagonal);
         for (int64_t k = 0; k < INT_DATA_2; k++) {
-            output_y_shape->AppendDim(total_element_num + std::abs(diagonal));
+            output_y_shape->AppendDim(side);
         }
     } else { // 2D->1D
         output_y_shape->SetDimNum(1);
+        // 取值域校验（与 arch22/arch35 tiling 一致，公开契约 -(m-1) <= diagonal <= (n-1)，
+        // 边界值 diagonal == n / -m 保留产空输出语义）：原实现越界时仅静默产出空输出不报错。
+        const int64_t xHeight = input_x_shape->GetDim(0);
+        const int64_t xWidth = input_x_shape->GetDim(1);
+        OP_CHECK_IF((diagonal >= 0 && diagonal > xWidth) || (diagonal < 0 && -diagonal > xHeight),
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                        context->GetNodeName(), "diagonal", std::to_string(diagonal).c_str(),
+                        ("diagonal must be within [-x_height, x_width], x_width=" + std::to_string(xWidth) +
+                         ", x_height=" + std::to_string(xHeight))
+                            .c_str()),
+                    return ge::GRAPH_FAILED);
         if (diagonal > 0) {
-            output_y_shape->SetDim(0, std::min(input_x_shape->GetDim(0), input_x_shape->GetDim(1) - diagonal));
+            output_y_shape->SetDim(0, std::min(xHeight, xWidth - diagonal));
             // 判断偏移量是否超出上限
-            if (diagonal >= input_x_shape->GetDim(1)) {
+            if (diagonal >= xWidth) {
                 output_y_shape->SetDim(0, 0);
             }
         } else {
-            output_y_shape->SetDim(0, std::min(input_x_shape->GetDim(0) + diagonal, input_x_shape->GetDim(1)));
-            if (-diagonal >= input_x_shape->GetDim(0)) {
+            output_y_shape->SetDim(0, std::min(xHeight + diagonal, xWidth));
+            if (-diagonal >= xHeight) {
                 output_y_shape->SetDim(0, 0);
             }
         }
