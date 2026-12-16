@@ -24,8 +24,6 @@ English | [简体中文](./README.md)
   out = \begin{cases} 0 & \text{if } x = 0 \\ \frac{x}{y} & \text{otherwise} \end{cases}
   $$
 
-- Supports broadcast: the shapes of x and y must satisfy the broadcast relationship, and the output shape is the maximum shape after broadcasting.
-
 ## Parameter Description
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
@@ -47,21 +45,21 @@ English | [简体中文](./README.md)
     <tr>
       <td>x1</td>
       <td>Input</td>
-      <td>x in the formula, which is the dividend. The shape of x1 must satisfy the broadcast relationship with x2.</td>
+      <td>x in the formula, which is the dividend.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>x2</td>
       <td>Input</td>
-      <td>y in the formula, which is the divisor. The shape of x2 must satisfy the broadcast relationship with x1.</td>
+      <td>y in the formula, which is the divisor.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>Output</td>
-      <td>out in the formula, which is the computation result. The shape is the maximum shape of x1 and x2 after broadcasting.</td>
+      <td>out in the formula, which is the computation result.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
     </tr>
@@ -71,6 +69,7 @@ English | [简体中文](./README.md)
 
 - The input shape has a maximum of 8 dimensions.
 - The data types of the inputs x1 and x2 and the output y must be the same.
+- The shapes of the inputs x1 and x2 must satisfy the broadcast relationship, and the shape of the output y is the maximum shape of x1 and x2 after broadcasting.
 
 ## Invocation Description
 

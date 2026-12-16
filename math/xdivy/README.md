@@ -22,8 +22,6 @@
   out = \begin{cases} 0 & \text{if } x = 0 \\ \frac{x}{y} & \text{otherwise} \end{cases}
   $$
 
-- 支持broadcast：x和y的shape需满足broadcast关系，输出shape为广播后的最大值shape。
-
 ## 参数说明
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
@@ -45,21 +43,21 @@
     <tr>
       <td>x1</td>
       <td>输入</td>
-      <td>公式中的x，被除数。shape需与x2满足broadcast关系。</td>
+      <td>公式中的x，被除数。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>x2</td>
       <td>输入</td>
-      <td>公式中的y，除数。shape需与x1满足broadcast关系。</td>
+      <td>公式中的y，除数。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
-      <td>公式中的out，计算结果。shape为x1与x2 broadcast后的最大值shape。</td>
+      <td>公式中的out，计算结果。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
     </tr>
@@ -69,6 +67,7 @@
 
 - 输入shape维度最大为8。
 - 输入x1、x2、输出y的数据类型必须一致。
+- 输入x1、x2的shape需满足broadcast关系，输出y的shape为x1与x2广播后的最大值shape。
 
 ## 调用说明
 
