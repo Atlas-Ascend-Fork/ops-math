@@ -142,34 +142,27 @@ static aclnnStatus CheckSocValid()
     }
 }
 
-static uint64_t CalculateMatmulWeightSize(const aclIntArray* tensorShape, aclDataType dataType)
+static aclnnStatus CalculateMatmulWeightSize(const aclIntArray* tensorShape, aclDataType dataType,
+                                             uint64_t* weightTensorSize)
 {
     uint64_t dimSize = tensorShape->Size();
     int64_t shapeSize = 1;
     bool privateFlag = NeedToCovertToPravateFormat();
     for (size_t idx = 0; idx < dimSize; idx++) {
-        if (!privateFlag) {
-            shapeSize *= (*tensorShape)[idx];
-            continue;
-        }
+        int64_t dim = (*tensorShape)[idx];
         // 多维场景只有最后两根轴需要做对齐处理
-        if (idx < dimSize - 2) {
-            shapeSize *= (*tensorShape)[idx];
-        } else {
-            if (dataType == aclDataType::ACL_FLOAT16 || dataType == aclDataType::ACL_BF16) {
-                // Minimum block size in FP16/BF16 is 16.
-                shapeSize *= Ops::Base::CeilAlign(static_cast<int64_t>((*tensorShape)[idx]),
-                                                  MIN_SIZE_PER_BLOCK_FLOAT16);
-            } else {
-                // Minimum block size in INT8 is 32.
-                shapeSize *= (idx == dimSize - 2) ? Ops::Base::CeilAlign(static_cast<int64_t>((*tensorShape)[idx]),
-                                                                         MIN_SIZE_PER_BLOCK_FLOAT16) :
-                                                    Ops::Base::CeilAlign(static_cast<int64_t>((*tensorShape)[idx]),
-                                                                         MIN_SIZE_PER_BLOCK_INT8);
-            }
+        if (privateFlag && idx >= dimSize - 2) {
+            bool useInt8Block = idx == dimSize - 1 && dataType != aclDataType::ACL_FLOAT16 &&
+                                dataType != aclDataType::ACL_BF16;
+            dim = Ops::Base::CeilAlign(dim, useInt8Block ? MIN_SIZE_PER_BLOCK_INT8 : MIN_SIZE_PER_BLOCK_FLOAT16);
+        }
+        if (__builtin_mul_overflow(shapeSize, dim, &shapeSize)) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Weight tensor size exceeds the int64 range at dimension %zu.", idx);
+            return ACLNN_ERR_PARAM_INVALID;
         }
     }
-    return static_cast<uint64_t>(shapeSize);
+    *weightTensorSize = static_cast<uint64_t>(shapeSize);
+    return ACLNN_SUCCESS;
 }
 
 aclnnStatus aclnnCalculateMatmulWeightSize(const aclIntArray* tensorShape, uint64_t* weightTensorSize)
@@ -182,8 +175,7 @@ aclnnStatus aclnnCalculateMatmulWeightSize(const aclIntArray* tensorShape, uint6
         return ACLNN_ERR_PARAM_NULLPTR;
     }
     CHECK_RET(CheckShapeDim(tensorShape), ACLNN_ERR_PARAM_INVALID);
-    *weightTensorSize = CalculateMatmulWeightSize(tensorShape, aclDataType::ACL_FLOAT16);
-    return ACLNN_SUCCESS;
+    return CalculateMatmulWeightSize(tensorShape, aclDataType::ACL_FLOAT16, weightTensorSize);
 }
 
 aclnnStatus aclnnCalculateMatmulWeightSizeV2(const aclIntArray* tensorShape, aclDataType dataType,
@@ -201,8 +193,7 @@ aclnnStatus aclnnCalculateMatmulWeightSizeV2(const aclIntArray* tensorShape, acl
     CHECK_RET(CheckDataTypeValidV2(dataType), ACLNN_ERR_PARAM_INVALID);
     CHECK_RET(CheckShapeDimV2(tensorShape), ACLNN_ERR_PARAM_INVALID);
     CHECK_RET(CheckNonZeroShape(tensorShape), ACLNN_ERR_PARAM_INVALID);
-    *weightTensorSize = CalculateMatmulWeightSize(tensorShape, dataType);
-    return ACLNN_SUCCESS;
+    return CalculateMatmulWeightSize(tensorShape, dataType, weightTensorSize);
 }
 
 static bool CheckNotNull(const aclTensor* input)
@@ -287,7 +278,9 @@ aclnnStatus aclnnTransMatmulWeightGetWorkspaceSize(aclTensor* mmWeightRef, uint6
     } else {
         CHECK_RET(CheckShapeDim(tensorShapeArray), ACLNN_ERR_PARAM_INVALID);
     }
-    uint64_t weightSize = CalculateMatmulWeightSize(tensorShapeArray, weightDtype);
+    uint64_t weightSize = 0;
+    CHECK_RET(CalculateMatmulWeightSize(tensorShapeArray, weightDtype, &weightSize) == ACLNN_SUCCESS,
+              ACLNN_ERR_PARAM_INVALID);
     OP_LOGI("Calculated weight tensor size: %lu.", weightSize);
     // 如果input张量是非连续的，那么需要转换，否则需要复制
     auto weightContiguous = l0op::Contiguous(mmWeightRef, uniqueExecutor.get());

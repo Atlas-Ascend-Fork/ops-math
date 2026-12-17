@@ -228,3 +228,18 @@ TEST_F(l2_trans_matmul_weight_test, ascend910B2_test_v2_invalid_dtype)
 
     aclDestroyIntArray(tensorShape);
 }
+
+TEST_F(l2_trans_matmul_weight_test, ascend910B2_test_calculate_weight_size_overflow)
+{
+    SetPlatformNpuArch(NpuArch::DAV_2201);
+    const vector<int64_t> shape = {2147483648LL, 4294967296LL};
+    aclIntArray* tensorShape = aclCreateIntArray(shape.data(), shape.size());
+    ASSERT_NE(tensorShape, nullptr);
+    uint64_t weightSize = 1;
+    EXPECT_EQ(aclnnCalculateMatmulWeightSize(tensorShape, &weightSize), ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(weightSize, 1U);
+    EXPECT_EQ(aclnnCalculateMatmulWeightSizeV2(tensorShape, aclDataType::ACL_FLOAT16, &weightSize),
+              ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(weightSize, 1U);
+    aclDestroyIntArray(tensorShape);
+}
