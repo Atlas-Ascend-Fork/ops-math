@@ -8,8 +8,12 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include <cstdlib>
+#include <limits>
+#include "math_onnx_json_util.h"
 #include "stub_ops.h"
+#include "base/err_msg.h"
 #include "op_math_proto_extend.h"
 #include "math/add/op_graph/add_proto.h"
 #include "math/mod/op_graph/mod_proto.h"
@@ -18,14 +22,12 @@
 #include "conversion/identity/op_graph/identity_proto.h"
 #include "conversion/split/op_graph/split_proto.h"
 #include "platform/soc_spec.h"
-#include <cstdlib>
 
 using namespace std;
 using namespace ge;
 using ge::Operator;
 
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
 using OpDesc = std::shared_ptr<ge::OpDesc>;
 
 extern "C" {
@@ -46,29 +48,37 @@ static bool IsIndexModeSupported()
     return curArch == NpuArch::DAV_2201 || curArch == NpuArch::DAV_1001 || curArch == NpuArch::DAV_2002;
 }
 
-static Status ParseParamsOnehotCall(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsOnehotCall(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = reinterpret_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        int axis = -1;
+        for (auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "axis") {
+                const int64_t axis_val = attr.value("i", int64_t{0});
+                if (axis_val < std::numeric_limits<int32_t>::min() || axis_val > std::numeric_limits<int32_t>::max()) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "OneHot axis[%lld] exceeds INT32 range.",
+                            static_cast<long long>(axis_val));
+                    return FAILED;
+                }
+                axis = static_cast<int>(axis_val);
+                break;
+            }
+        }
+        const int input = 3;
+        const int output = 1;
+        op_dest.SetAttr("axis", axis);
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.DynamicInputRegister("x", input);
+        op_dest.DynamicOutputRegister("y", output);
+        op_dest.SetAttr("original_type", "ai.onnx::11::OneHot");
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    int axis = -1;
-    for (auto& attr : node->attribute()) {
-        if (attr.name() == "axis") {
-            axis = attr.i();
-            break;
-        }
-    }
-    const int input = 3;
-    const int output = 1;
-    op_dest.SetAttr("axis", axis);
-    op_dest.SetAttr("name", node->name());
-    op_dest.DynamicInputRegister("x", input);
-    op_dest.DynamicOutputRegister("y", output);
-    op_dest.SetAttr("original_type", "ai.onnx::11::OneHot");
-    return SUCCESS;
 }
 
 // OneHot算子不支持bool类型的on_value/off_value，values为bool时前后插Cast转为int8处理
@@ -209,7 +219,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::13::OneHot"), ge::AscendString("ai.onnx::14::OneHot"),
                    ge::AscendString("ai.onnx::15::OneHot"), ge::AscendString("ai.onnx::16::OneHot"),
                    ge::AscendString("ai.onnx::17::OneHot"), ge::AscendString("ai.onnx::18::OneHot")})
-    .ParseParamsFn(ParseParamsOnehotCall)
+    .ParseParamsByOperatorFn(ParseParamsOnehotCall)
     .ParseOpToGraphFn(ParseOpToGraphOnehot)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

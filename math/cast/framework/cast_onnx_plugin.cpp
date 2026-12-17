@@ -8,40 +8,51 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "math/cast/op_graph/cast_proto.h"
 
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
 
-static Status ParseParamsCast(const Message* op_src, ge::Operator& op_dst)
+static Status ParseParamsCast(const ge::Operator& op_src, ge::Operator& op_dst)
 {
-    const NodeProto* node = reinterpret_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dst).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-
-    bool bfind_to = false;
-    for (auto attr : node->attribute()) {
-        if (attr.name() == "to") {
-            bfind_to = true;
-            int onnx = attr.i();
-            int32_t om = GetOmDtypeFromOnnxDtype(onnx);
-            if (om == -1) {
-                OP_LOGE(GetOpName(op_dst).c_str(), "TransDataTypeFromOnnxToOm failed, onnx = %d", onnx);
-                return FAILED;
+    try {
+        bool bfind_to = false;
+        for (auto attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "to") {
+                bfind_to = true;
+                const int64_t onnx_val = attr.value("i", int64_t{0});
+                if (onnx_val < std::numeric_limits<int32_t>::min() || onnx_val > std::numeric_limits<int32_t>::max()) {
+                    OP_LOGE(GetOpName(op_dst).c_str(), "TransDataTypeFromOnnxToOm failed, onnx = %lld",
+                            static_cast<long long>(onnx_val));
+                    return FAILED;
+                }
+                const int onnx = static_cast<int>(onnx_val);
+                int32_t om = GetOmDtypeFromOnnxDtype(onnx);
+                if (om == static_cast<int32_t>(ge::DT_UNDEFINED)) {
+                    OP_LOGE(GetOpName(op_dst).c_str(), "TransDataTypeFromOnnxToOm failed, onnx = %d", onnx);
+                    return FAILED;
+                }
+                op_dst.SetAttr("dst_type", om);
+                break;
             }
-            op_dst.SetAttr("dst_type", om);
-            break;
         }
-    }
 
-    if (!bfind_to) {
-        OP_LOGE(GetOpName(op_dst).c_str(), "The op_src does not have attribute \"to\".");
+        if (!bfind_to) {
+            OP_LOGE(GetOpName(op_dst).c_str(), "The op_src does not have attribute \"to\".");
+            return FAILED;
+        }
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dst).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dst).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-    return SUCCESS;
 }
 
 REGISTER_CUSTOM_OP("Cast")
@@ -52,6 +63,6 @@ REGISTER_CUSTOM_OP("Cast")
                    ge::AscendString("ai.onnx::14::Cast"), ge::AscendString("ai.onnx::15::Cast"),
                    ge::AscendString("ai.onnx::16::Cast"), ge::AscendString("ai.onnx::17::Cast"),
                    ge::AscendString("ai.onnx::18::Cast")})
-    .ParseParamsFn(ParseParamsCast)
+    .ParseParamsByOperatorFn(ParseParamsCast)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

@@ -8,28 +8,34 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "math/cast/op_graph/cast_proto.h"
 #include "math/bitwise_xor/op_graph/bitwise_xor_proto.h"
 
 using namespace ge;
 namespace domi {
 
-static Status parseParamsXor(const Message* op_src, ge::Operator& op_dest)
+static Status parseParamsXor(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (nullptr == node) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        // Validate a supplied document before changing the destination, as
+        // required by the Xor migration contract (there are no consumed attrs).
+        (void)GetMathOnnxAttributes(op_src);
+        const int input = 2;
+        const int output = 1;
+        const auto source_name = GetOpName(op_src);
+        op_dest.SetAttr("name", source_name.empty() ? GetOpName(op_dest) : source_name);
+        op_dest.SetAttr("original_type", "ai.onnx::11::Xor");
+        op_dest.DynamicInputRegister("x", input);
+        op_dest.DynamicOutputRegister("y", output);
+
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
         return FAILED;
     }
-    const int input = 2;
-    const int output = 1;
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("original_type", "ai.onnx::11::Xor");
-    op_dest.DynamicInputRegister("x", input);
-    op_dest.DynamicOutputRegister("y", output);
-
-    return SUCCESS;
 }
 
 static Status ParseOpToGraphXor(const ge::Operator& op, Graph& graph)
@@ -63,7 +69,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::14::Xor"), ge::AscendString("ai.onnx::15::Xor"),
                    ge::AscendString("ai.onnx::16::Xor"), ge::AscendString("ai.onnx::17::Xor"),
                    ge::AscendString("ai.onnx::18::Xor")})
-    .ParseParamsFn(parseParamsXor)
+    .ParseParamsByOperatorFn(parseParamsXor)
     .ParseOpToGraphFn(ParseOpToGraphXor)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

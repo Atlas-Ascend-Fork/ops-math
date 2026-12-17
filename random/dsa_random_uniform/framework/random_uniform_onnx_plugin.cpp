@@ -8,61 +8,117 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "op_math_proto_extend.h"
+#include "math/cast/op_graph/cast_proto.h"
 #include "math/muls/op_graph/muls_proto.h"
 #include "math/adds/op_graph/adds_proto.h"
 #include "math/shape/op_graph/shape_proto.h"
 
 using namespace ge;
 namespace domi {
-static Status ParseParamsRandomuniform(const Message* op_src, ge::Operator& op_dest)
+namespace {
+bool ConvertInt64ToInt32(int64_t value, int& out)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(),
-                "Dynamic cast op_src to NodeProto failed, please check the source operator type.");
-        return FAILED;
+    if (value < std::numeric_limits<int32_t>::min() || value > std::numeric_limits<int32_t>::max()) {
+        return false;
     }
+    out = static_cast<int>(value);
+    return true;
+}
 
-    const int input = 3;
-    const int output = 1;
-    op_dest.DynamicInputRegister("x", input);
-    op_dest.DynamicOutputRegister("y", output);
-    op_dest.SetAttr("original_type", "ai.onnx::11::RandomUniform");
+bool ConvertFloatToInt32(float value, int32_t& out)
+{
+    if (!std::isfinite(value)) {
+        return false;
+    }
+    const double d = static_cast<double>(value);
+    if (d < static_cast<double>(std::numeric_limits<int32_t>::min()) ||
+        d > static_cast<double>(std::numeric_limits<int32_t>::max())) {
+        return false;
+    }
+    out = static_cast<int32_t>(d);
+    return true;
+}
+} // namespace
 
-    float high = 1.0;
-    float low = 0.0;
-    std::vector<int> op_shape;
-    int seed = 0;
-    int dtype = 1;
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "dtype" && attr.type() == ge::onnx::AttributeProto::INT) {
-            dtype = attr.i();
-        } else if (attr.name() == "high" && attr.type() == ge::onnx::AttributeProto::FLOAT) {
-            high = attr.f();
-        } else if (attr.name() == "low" && attr.type() == ge::onnx::AttributeProto::FLOAT) {
-            low = attr.f();
-        } else if (attr.name() == "seed" && attr.type() == ge::onnx::AttributeProto::FLOAT) {
-            seed = (int)attr.f();
-        } else if (attr.name() == "shape" && attr.type() == ge::onnx::AttributeProto::INTS) {
-            for (int i = 0; i < attr.ints_size(); i++) {
-                op_shape.push_back(attr.ints(i));
+static Status ParseParamsRandomuniform(const ge::Operator& op_src, ge::Operator& op_dest)
+{
+    try {
+        const int input = 3;
+        const int output = 1;
+        op_dest.DynamicInputRegister("x", input);
+        op_dest.DynamicOutputRegister("y", output);
+        op_dest.SetAttr("original_type", "ai.onnx::11::RandomUniform");
+
+        float high = 1.0;
+        float low = 0.0;
+        std::vector<int> op_shape;
+        bool has_shape = false;
+        int seed = 0;
+        int dtype = 1;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "dtype" && attr.value("type", 0) == OnnxAttrType::INT) {
+                const int64_t dtype_val = attr.value("i", int64_t{0});
+                if (!ConvertInt64ToInt32(dtype_val, dtype)) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "RandomUniform dtype[%lld] exceeds INT32 range.",
+                            static_cast<long long>(dtype_val));
+                    return FAILED;
+                }
+            } else if (attr.value("name", std::string{}) == "high" && attr.value("type", 0) == OnnxAttrType::FLOAT) {
+                high = GetMathOnnxFloat(attr);
+            } else if (attr.value("name", std::string{}) == "low" && attr.value("type", 0) == OnnxAttrType::FLOAT) {
+                low = GetMathOnnxFloat(attr);
+            } else if (attr.value("name", std::string{}) == "seed" && attr.value("type", 0) == OnnxAttrType::FLOAT) {
+                const float seed_val = GetMathOnnxFloat(attr);
+                int32_t seed_i32 = 0;
+                if (!ConvertFloatToInt32(seed_val, seed_i32)) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "RandomUniform seed exceeds INT32 range or is not finite.");
+                    return FAILED;
+                }
+                seed = static_cast<int>(seed_i32);
+            } else if (attr.value("name", std::string{}) == "shape" && attr.value("type", 0) == OnnxAttrType::INTS) {
+                has_shape = true;
+                for (const int64_t dim_val : attr.value("ints", std::vector<int64_t>{})) {
+                    int dim = 0;
+                    if (!ConvertInt64ToInt32(dim_val, dim)) {
+                        OP_LOGE(GetOpName(op_dest).c_str(), "RandomUniform shape dim[%lld] exceeds INT32 range.",
+                                static_cast<long long>(dim_val));
+                        return FAILED;
+                    }
+                    op_shape.push_back(dim);
+                }
             }
         }
+        if (!has_shape) {
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(GetOpName(op_dest).c_str(), "shape", "missing",
+                                                  "Attr of shape is required.");
+            return FAILED;
+        }
+
+        int num = static_cast<int>(op_shape.size());
+        std::vector<int64_t> dims = {num};
+        ge::Tensor tensor = Vec2Tensor(op_shape, dims, ge::DT_INT32);
+
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.SetAttr("shape", tensor);
+        op_dest.SetAttr("max", high);
+        op_dest.SetAttr("min", low);
+        op_dest.SetAttr("seed", seed);
+        op_dest.SetAttr("dtype", dtype);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
+        return FAILED;
     }
-
-    int num = op_shape.size();
-    std::vector<int64_t> dims = {num};
-    ge::Tensor tensor = Vec2Tensor(op_shape, dims, ge::DT_INT32);
-
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("shape", tensor);
-    op_dest.SetAttr("max", high);
-    op_dest.SetAttr("min", low);
-    op_dest.SetAttr("seed", seed);
-    op_dest.SetAttr("dtype", dtype);
-    return SUCCESS;
 }
 
 namespace {
@@ -131,12 +187,34 @@ static Status ParseOpToGraphRandomuniform(const ge::Operator& op, ge::Graph& gra
     std::vector<std::pair<ge::Operator, std::vector<size_t>>> outputs;
     if (static_cast<DataTypeOnnx>(prop.dtype) == DataTypeOnnx::DTO_INT32 ||
         static_cast<DataTypeOnnx>(prop.dtype) == DataTypeOnnx::DTO_UINT8) {
-        int32_t max = prop.max_f;
-        ge::Tensor scalar_max = CreateScalar(max, temp_type);
+        int32_t max = 0;
+        int32_t min = 0;
+        if (!ConvertFloatToInt32(prop.max_f, max) || !ConvertFloatToInt32(prop.min_f, min)) {
+            OP_LOGE(GetOpName(op).c_str(), "RandomUniform max/min exceeds INT32 range or is not finite.");
+            return FAILED;
+        }
+        if (min >= max) {
+            OP_LOGE(GetOpName(op).c_str(), "RandomUniform integer range requires min[%d] < max[%d].",
+                    static_cast<int>(min), static_cast<int>(max));
+            return FAILED;
+        }
+        const bool is_uint8 = (static_cast<DataTypeOnnx>(prop.dtype) == DataTypeOnnx::DTO_UINT8);
+        // RandomUniformInt generates integers in the half-open interval [min, max).
+        // For UINT8 output, require 0 <= min < max <= 256 so every generated value lies in [0, 255] without wraparound.
+        constexpr int32_t UINT8_MIN_BOUND = 0;
+        constexpr int32_t UINT8_MAX_EXCLUSIVE = 256;
+        if (is_uint8 && (min < UINT8_MIN_BOUND || max > UINT8_MAX_EXCLUSIVE)) {
+            OP_LOGE(GetOpName(op).c_str(), "RandomUniform UINT8 requires 0 <= min[%d] < max[%d] <= 256.",
+                    static_cast<int>(min), static_cast<int>(max));
+            return FAILED;
+        }
+
+        // RandomUniformInt prototype only accepts INT32/INT64 bounds and output; use DT_INT32 4-byte scalars
+        // matching int32_t storage, then Cast to DT_UINT8 when UINT8 output is requested.
+        ge::Tensor scalar_max = CreateScalar(max, ge::DT_INT32);
         auto data1 = op::Const((prop.ori_name + "_data1").c_str()).set_attr_value(scalar_max);
 
-        int32_t min = prop.min_f;
-        ge::Tensor scalar_min = CreateScalar(min, temp_type);
+        ge::Tensor scalar_min = CreateScalar(min, ge::DT_INT32);
         auto data2 = op::Const((prop.ori_name + "_data2").c_str()).set_attr_value(scalar_min);
 
         auto random_int = op::RandomUniformInt((prop.ori_name + "_RandomUniformInt").c_str())
@@ -146,7 +224,14 @@ static Status ParseOpToGraphRandomuniform(const ge::Operator& op, ge::Graph& gra
                               .set_attr_seed(prop.seed)
                               .set_attr_seed2(prop.seed);
         std::vector<ge::Operator> inputs{data0, data1, data2};
-        outputs.emplace_back(random_int, std::vector<std::size_t>{0});
+        if (is_uint8) {
+            auto cast_op = op::Cast((prop.ori_name + "_Cast").c_str())
+                               .set_input_x(random_int)
+                               .set_attr_dst_type(ge::DT_UINT8);
+            outputs.emplace_back(cast_op, std::vector<std::size_t>{0});
+        } else {
+            outputs.emplace_back(random_int, std::vector<std::size_t>{0});
+        }
         graph.SetInputs(inputs).SetOutputs(outputs);
     } else {
         auto random = op::RandomUniform((prop.ori_name + "_RandomUniform").c_str())
@@ -176,7 +261,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::14::RandomUniform"), ge::AscendString("ai.onnx::15::RandomUniform"),
                    ge::AscendString("ai.onnx::16::RandomUniform"), ge::AscendString("ai.onnx::17::RandomUniform"),
                    ge::AscendString("ai.onnx::18::RandomUniform")})
-    .ParseParamsFn(ParseParamsRandomuniform)
+    .ParseParamsByOperatorFn(ParseParamsRandomuniform)
     .ParseOpToGraphFn(ParseOpToGraphRandomuniform)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

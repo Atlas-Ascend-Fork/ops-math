@@ -8,34 +8,38 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include "math_onnx_json_util.h"
 #include "stub_ops.h"
+#include "base/err_msg.h"
 
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
-static Status ParseParamsIsinf(const Message* op_src, ge::Operator& op_dst)
+static Status ParseParamsIsinf(const ge::Operator& op_src, ge::Operator& op_dst)
 {
-    const NodeProto* node = dynamic_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dst).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-
-    int detect_negative = 1;
-    int detect_positive = 1;
-    for (auto attr : node->attribute()) {
-        if (attr.name() == "detect_negative" && attr.type() == ge::onnx::AttributeProto::INT) {
-            detect_negative = attr.i();
-        } else if (attr.name() == "detect_positive" && attr.type() == ge::onnx::AttributeProto::INT) {
-            detect_positive = attr.i();
+    try {
+        int64_t detect_negative = 1;
+        int64_t detect_positive = 1;
+        for (auto attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "detect_negative" && attr.value("type", 0) == OnnxAttrType::INT) {
+                detect_negative = attr.value("i", int64_t{0});
+            } else if (attr.value("name", std::string{}) == "detect_positive" &&
+                       attr.value("type", 0) == OnnxAttrType::INT) {
+                detect_positive = attr.value("i", int64_t{0});
+            }
         }
-    }
-    if (detect_negative != 1 || detect_positive != 1) {
-        OP_LOGE(GetOpName(op_dst).c_str(), "The operator will compute both positive and negative cases!");
+        if (detect_negative != 1 || detect_positive != 1) {
+            OP_LOGE(GetOpName(op_dst).c_str(), "The operator will compute both positive and negative cases!");
+            return FAILED;
+        }
+
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dst).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dst).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    return SUCCESS;
 }
 
 REGISTER_CUSTOM_OP("IsInf")
@@ -45,6 +49,6 @@ REGISTER_CUSTOM_OP("IsInf")
                    ge::AscendString("ai.onnx::14::IsInf"), ge::AscendString("ai.onnx::15::IsInf"),
                    ge::AscendString("ai.onnx::16::IsInf"), ge::AscendString("ai.onnx::17::IsInf"),
                    ge::AscendString("ai.onnx::18::IsInf")})
-    .ParseParamsFn(ParseParamsIsinf)
+    .ParseParamsByOperatorFn(ParseParamsIsinf)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

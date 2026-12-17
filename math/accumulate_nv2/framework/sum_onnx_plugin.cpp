@@ -8,19 +8,15 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
 #include <string>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
-static Status ParseParamsSum(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsSum(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = dynamic_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-    uint32_t input_num = node->input_size();
+    uint32_t input_num = GetMathOnnxInputCount(op_src);
     if (input_num < 1) {
         OP_LOGE_FOR_INVALID_TENSORNUMS_WITH_REASON(GetOpName(op_dest).c_str(), "x", std::to_string(input_num).c_str(),
                                                    "the input tensor list must contain at least one tensor");
@@ -39,6 +35,6 @@ REGISTER_CUSTOM_OP("AccumulateNV2")
                    ge::AscendString("ai.onnx::14::Sum"), ge::AscendString("ai.onnx::15::Sum"),
                    ge::AscendString("ai.onnx::16::Sum"), ge::AscendString("ai.onnx::17::Sum"),
                    ge::AscendString("ai.onnx::18::Sum")})
-    .ParseParamsFn(ParseParamsSum)
+    .ParseParamsByOperatorFn(ParseParamsSum)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

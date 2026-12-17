@@ -8,8 +8,10 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
 #include <string>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "math/accumulate_nv2/op_graph/accumulate_nv2_proto.h"
 #include "math/muls/op_graph/muls_proto.h"
 
@@ -17,18 +19,12 @@ using ge::Operator;
 using namespace ge;
 
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
-static Status ParseParamsMean(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsMean(const ge::Operator& op_src, ge::Operator& op_dest)
 {
     op_dest.SetAttr("original_type", "ai.onnx::9::Mean");
-    const NodeProto* node = reinterpret_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed");
-        return FAILED;
-    }
-    int n_num = node->input_size();
+    int n_num = GetMathOnnxInputCount(op_src);
 
-    op_dest.SetAttr("name", node->name());
+    op_dest.SetAttr("name", GetOpName(op_src));
     op_dest.SetAttr("N", n_num);
     op_dest.DynamicInputRegister("x", n_num);
     op_dest.DynamicOutputRegister("y", 1);
@@ -83,7 +79,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::14::Mean"), ge::AscendString("ai.onnx::15::Mean"),
                    ge::AscendString("ai.onnx::16::Mean"), ge::AscendString("ai.onnx::17::Mean"),
                    ge::AscendString("ai.onnx::18::Mean")})
-    .ParseParamsFn(ParseParamsMean)
+    .ParseParamsByOperatorFn(ParseParamsMean)
     .ParseOpToGraphFn(ParseOpToGraphMean)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

@@ -8,7 +8,12 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "op_math_proto_extend.h"
 #include "math/muls/op_graph/muls_proto.h"
 #include "math/adds/op_graph/adds_proto.h"
@@ -16,51 +21,93 @@
 
 using namespace ge;
 namespace domi {
-static Status ParseParamsRandomNormal(const Message* op_src, ge::Operator& op_dest)
+namespace {
+bool ConvertInt64ToInt32(int64_t value, int& out)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
+    if (value < std::numeric_limits<int32_t>::min() || value > std::numeric_limits<int32_t>::max()) {
+        return false;
     }
+    out = static_cast<int>(value);
+    return true;
+}
 
-    op_dest.DynamicInputRegister("x", 1);
-    op_dest.DynamicOutputRegister("y", 1);
-    op_dest.SetAttr("original_type", "ai.onnx::11::RandomNormal");
+bool ConvertFloatSeedToInt32(float value, int& out)
+{
+    if (!std::isfinite(value)) {
+        return false;
+    }
+    const double d = static_cast<double>(value);
+    if (d < static_cast<double>(std::numeric_limits<int32_t>::min()) ||
+        d > static_cast<double>(std::numeric_limits<int32_t>::max())) {
+        return false;
+    }
+    out = static_cast<int>(d);
+    return true;
+}
+} // namespace
 
-    int dtype = 1;
-    float mean = 0.0f;
-    float scale = 1.0f;
-    int seed = 0;
-    std::vector<int> shape_list;
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "dtype" && attr.type() == ge::onnx::AttributeProto::INT) {
-            dtype = attr.i();
-        } else if (attr.name() == "mean" && attr.type() == ge::onnx::AttributeProto::FLOAT) {
-            mean = attr.f();
-        } else if (attr.name() == "scale" && attr.type() == ge::onnx::AttributeProto::FLOAT) {
-            scale = attr.f();
-        } else if (attr.name() == "seed" && attr.type() == ge::onnx::AttributeProto::FLOAT) {
-            seed = (int)attr.f();
-        } else if (attr.name() == "shape" && attr.type() == ge::onnx::AttributeProto::INTS) {
-            for (int dim : attr.ints()) {
-                shape_list.push_back(dim);
+static Status ParseParamsRandomNormal(const ge::Operator& op_src, ge::Operator& op_dest)
+{
+    try {
+        op_dest.DynamicInputRegister("x", 1);
+        op_dest.DynamicOutputRegister("y", 1);
+        op_dest.SetAttr("original_type", "ai.onnx::11::RandomNormal");
+
+        int dtype = 1;
+        float mean = 0.0f;
+        float scale = 1.0f;
+        int seed = 0;
+        std::vector<int> shape_list;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "dtype" && attr.value("type", 0) == OnnxAttrType::INT) {
+                const int64_t dtype_val = attr.value("i", int64_t{0});
+                if (!ConvertInt64ToInt32(dtype_val, dtype)) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "RandomNormal dtype[%lld] exceeds INT32 range.",
+                            static_cast<long long>(dtype_val));
+                    return FAILED;
+                }
+            } else if (attr.value("name", std::string{}) == "mean" && attr.value("type", 0) == OnnxAttrType::FLOAT) {
+                mean = GetMathOnnxFloat(attr);
+            } else if (attr.value("name", std::string{}) == "scale" && attr.value("type", 0) == OnnxAttrType::FLOAT) {
+                scale = GetMathOnnxFloat(attr);
+            } else if (attr.value("name", std::string{}) == "seed" && attr.value("type", 0) == OnnxAttrType::FLOAT) {
+                const float seed_val = GetMathOnnxFloat(attr);
+                if (!ConvertFloatSeedToInt32(seed_val, seed)) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "RandomNormal seed exceeds INT32 range or is not finite.");
+                    return FAILED;
+                }
+            } else if (attr.value("name", std::string{}) == "shape" && attr.value("type", 0) == OnnxAttrType::INTS) {
+                for (const int64_t dim_val : attr.value("ints", std::vector<int64_t>{})) {
+                    int dim = 0;
+                    if (!ConvertInt64ToInt32(dim_val, dim)) {
+                        OP_LOGE(GetOpName(op_dest).c_str(), "RandomNormal shape dim[%lld] exceeds INT32 range.",
+                                static_cast<long long>(dim_val));
+                        return FAILED;
+                    }
+                    shape_list.push_back(dim);
+                }
             }
-        };
-    }
-    if (shape_list.empty()) {
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(GetOpName(op_dest).c_str(), "shape", "empty",
-                                              "Attr of shape must not be empty.");
+        }
+        if (shape_list.empty()) {
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(GetOpName(op_dest).c_str(), "shape", "empty",
+                                                  "Attr of shape must not be empty.");
+            return FAILED;
+        }
+
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.SetAttr("mean", mean);
+        op_dest.SetAttr("scale", scale);
+        op_dest.SetAttr("seed", seed);
+        op_dest.SetAttr("dtype", dtype);
+        op_dest.SetAttr("shape", shape_list);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("mean", mean);
-    op_dest.SetAttr("scale", scale);
-    op_dest.SetAttr("seed", seed);
-    op_dest.SetAttr("dtype", dtype);
-    op_dest.SetAttr("shape", shape_list);
-    return SUCCESS;
 }
 
 static Status ParseOpToGraphRandomNormal(const ge::Operator& op, ge::Graph& graph)
@@ -134,7 +181,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::14::RandomNormal"), ge::AscendString("ai.onnx::15::RandomNormal"),
                    ge::AscendString("ai.onnx::16::RandomNormal"), ge::AscendString("ai.onnx::17::RandomNormal"),
                    ge::AscendString("ai.onnx::18::RandomNormal")})
-    .ParseParamsFn(ParseParamsRandomNormal)
+    .ParseParamsByOperatorFn(ParseParamsRandomNormal)
     .ParseOpToGraphFn(ParseOpToGraphRandomNormal)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

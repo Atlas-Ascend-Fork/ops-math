@@ -8,8 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
 #include "stub_ops.h"
+#include "base/err_msg.h"
 #include "op_math_proto_extend.h"
 #include "conversion/identity/op_graph/identity_proto.h"
 #include "math/minimum/op_graph/minimum_proto.h"
@@ -17,25 +18,25 @@
 using namespace ge;
 using ge::Operator;
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
 
-static Status OpMinUpdateInfo(const Message* op_src, ge::Operator& op_dest)
+static Status OpMinUpdateInfo(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = dynamic_cast<const NodeProto*>(op_src);
-    if (nullptr == node) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        (void)GetMathOnnxAttributes(op_src);
+        int n = GetMathOnnxInputCount(op_src);
+        op_dest.SetAttr("N", n);
+        const auto source_name = GetOpName(op_src);
+        op_dest.SetAttr("name", source_name.empty() ? GetOpName(op_dest) : source_name);
+        op_dest.DynamicInputRegister("x", n);
+        op_dest.DynamicOutputRegister("y", 1);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
         return FAILED;
     }
-
-    int n = node->input_size();
-    op_dest.SetAttr("N", n);
-    op_dest.SetAttr("name", node->name());
-    op_dest.DynamicInputRegister("x", n);
-    op_dest.DynamicOutputRegister("y", 1);
-    return SUCCESS;
 }
 
-static Status ParseParamsMinCall(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsMinCall(const ge::Operator& op_src, ge::Operator& op_dest)
 {
     if (OpMinUpdateInfo(op_src, op_dest) != SUCCESS) {
         return FAILED;
@@ -44,7 +45,7 @@ static Status ParseParamsMinCall(const Message* op_src, ge::Operator& op_dest)
     return SUCCESS;
 }
 
-static Status ParseParamsMinCallV9(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsMinCallV9(const ge::Operator& op_src, ge::Operator& op_dest)
 {
     if (OpMinUpdateInfo(op_src, op_dest) != SUCCESS) {
         return FAILED;
@@ -53,7 +54,7 @@ static Status ParseParamsMinCallV9(const Message* op_src, ge::Operator& op_dest)
     return SUCCESS;
 }
 
-static Status ParseParamsMinCallV12(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsMinCallV12(const ge::Operator& op_src, ge::Operator& op_dest)
 {
     if (OpMinUpdateInfo(op_src, op_dest) != SUCCESS) {
         return FAILED;
@@ -62,7 +63,7 @@ static Status ParseParamsMinCallV12(const Message* op_src, ge::Operator& op_dest
     return SUCCESS;
 }
 
-static Status ParseParamsMinCallV13(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsMinCallV13(const ge::Operator& op_src, ge::Operator& op_dest)
 {
     if (OpMinUpdateInfo(op_src, op_dest) != SUCCESS) {
         return FAILED;
@@ -112,7 +113,7 @@ static Status ParseOpToGraphMin(const ge::Operator& op, Graph& graph)
 REGISTER_CUSTOM_OP("PartitionedCall")
     .FrameworkType(ONNX)
     .OriginOpType(std::vector<ge::AscendString>{ge::AscendString("ai.onnx::11::Min")})
-    .ParseParamsFn(ParseParamsMinCall)
+    .ParseParamsByOperatorFn(ParseParamsMinCall)
     .ParseOpToGraphFn(ParseOpToGraphMin)
     .ImplyType(ImplyType::TVM);
 
@@ -120,14 +121,14 @@ REGISTER_CUSTOM_OP("PartitionedCall")
     .FrameworkType(ONNX)
     .OriginOpType({ge::AscendString("ai.onnx::8::Min"), ge::AscendString("ai.onnx::9::Min"),
                    ge::AscendString("ai.onnx::10::Min")})
-    .ParseParamsFn(ParseParamsMinCallV9)
+    .ParseParamsByOperatorFn(ParseParamsMinCallV9)
     .ParseOpToGraphFn(ParseOpToGraphMin)
     .ImplyType(ImplyType::TVM);
 
 REGISTER_CUSTOM_OP("PartitionedCall")
     .FrameworkType(ONNX)
     .OriginOpType(std::vector<ge::AscendString>{ge::AscendString("ai.onnx::12::Min")})
-    .ParseParamsFn(ParseParamsMinCallV12)
+    .ParseParamsByOperatorFn(ParseParamsMinCallV12)
     .ParseOpToGraphFn(ParseOpToGraphMin)
     .ImplyType(ImplyType::TVM);
 
@@ -136,7 +137,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
     .OriginOpType({ge::AscendString("ai.onnx::13::Min"), ge::AscendString("ai.onnx::14::Min"),
                    ge::AscendString("ai.onnx::15::Min"), ge::AscendString("ai.onnx::16::Min"),
                    ge::AscendString("ai.onnx::17::Min"), ge::AscendString("ai.onnx::18::Min")})
-    .ParseParamsFn(ParseParamsMinCallV13)
+    .ParseParamsByOperatorFn(ParseParamsMinCallV13)
     .ParseOpToGraphFn(ParseOpToGraphMin)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

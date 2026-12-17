@@ -8,26 +8,29 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
 #include "stub_ops.h"
+#include "base/err_msg.h"
 #include "log/log.h"
 
 namespace domi {
 
-static Status ParseParamsMod(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsMod(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (nullptr == node) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "fmod") {
+                OP_LOGW(GetOpName(op_dest).c_str(), "Current optype not support fmod, please ignore");
+            }
+        }
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "fmod") {
-            OP_LOGW(GetOpName(op_dest).c_str(), "Current optype not support fmod, please ignore");
-        }
-    }
-    return SUCCESS;
 }
 
 REGISTER_CUSTOM_OP("Mod")
@@ -37,6 +40,6 @@ REGISTER_CUSTOM_OP("Mod")
                    ge::AscendString("ai.onnx::14::Mod"), ge::AscendString("ai.onnx::15::Mod"),
                    ge::AscendString("ai.onnx::16::Mod"), ge::AscendString("ai.onnx::17::Mod"),
                    ge::AscendString("ai.onnx::18::Mod")})
-    .ParseParamsFn(ParseParamsMod)
+    .ParseParamsByOperatorFn(ParseParamsMod)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

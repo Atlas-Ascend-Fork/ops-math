@@ -8,8 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
 #include "stub_ops.h"
+#include "base/err_msg.h"
 #include "op_math_proto_extend.h"
 #include "conversion/identity/op_graph/identity_proto.h"
 #include "math/maximum/op_graph/maximum_proto.h"
@@ -18,23 +19,23 @@ using namespace std;
 using namespace ge;
 using ge::Operator;
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
 
-static Status ParseParamsMaxCall(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsMaxCall(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = dynamic_cast<const NodeProto*>(op_src);
-    if (nullptr == node) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        (void)GetMathOnnxAttributes(op_src);
+        int n = GetMathOnnxInputCount(op_src);
+        op_dest.SetAttr("N", n);
+        const auto source_name = GetOpName(op_src);
+        op_dest.SetAttr("name", source_name.empty() ? GetOpName(op_dest) : source_name);
+        op_dest.DynamicInputRegister("x", n);
+        op_dest.DynamicOutputRegister("y", 1);
+        op_dest.SetAttr("original_type", "ai.onnx::11::Max");
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
         return FAILED;
     }
-
-    int n = node->input_size();
-    op_dest.SetAttr("N", n);
-    op_dest.SetAttr("name", node->name());
-    op_dest.DynamicInputRegister("x", n);
-    op_dest.DynamicOutputRegister("y", 1);
-    op_dest.SetAttr("original_type", "ai.onnx::11::Max");
-    return SUCCESS;
 }
 
 static Status ParseOpToGraphMax(const ge::Operator& op, Graph& graph)
@@ -83,7 +84,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::14::Max"), ge::AscendString("ai.onnx::15::Max"),
                    ge::AscendString("ai.onnx::16::Max"), ge::AscendString("ai.onnx::17::Max"),
                    ge::AscendString("ai.onnx::18::Max")})
-    .ParseParamsFn(ParseParamsMaxCall)
+    .ParseParamsByOperatorFn(ParseParamsMaxCall)
     .ParseOpToGraphFn(ParseOpToGraphMax)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

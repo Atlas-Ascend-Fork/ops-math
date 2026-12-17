@@ -8,8 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
 #include "stub_ops.h"
+#include "base/err_msg.h"
 #include "math/left_shift/op_graph/left_shift_proto.h"
 #include "math/right_shift/op_graph/right_shift_proto.h"
 
@@ -18,34 +19,46 @@ using namespace ge;
 using ge::Operator;
 
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
-static Status ParseParamsBitShift(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsBitShift(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = reinterpret_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
-        return FAILED;
-    }
-    const int input = 2;
-    const int output = 1;
-    op_dest.DynamicInputRegister("x", input);
-    op_dest.DynamicOutputRegister("y", output);
-    // 2.set original_type
-    op_dest.SetAttr("original_type", "ai.onnx::11::BitShift");
+    try {
+        const int input = 2;
+        const int output = 1;
+        op_dest.DynamicInputRegister("x", input);
+        op_dest.DynamicOutputRegister("y", output);
+        // 2.set original_type
+        op_dest.SetAttr("original_type", "ai.onnx::11::BitShift");
 
-    std::string direction = "";
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "direction" && attr.type() == ge::onnx::AttributeProto::STRING) {
-            direction = attr.s();
-        } else {
+        std::string direction = "";
+        bool has_direction = false;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "direction" && attr.value("type", 0) == OnnxAttrType::STRING) {
+                if (has_direction) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "duplicate direction attr");
+                    return FAILED;
+                }
+                direction = attr.value("s", std::string{});
+                has_direction = true;
+            } else {
+                OP_LOGE(GetOpName(op_dest).c_str(), "direction attr is empty");
+                return FAILED;
+            }
+        }
+        if (!has_direction || direction.empty()) {
             OP_LOGE(GetOpName(op_dest).c_str(), "direction attr is empty");
             return FAILED;
         }
-    }
 
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("direction", direction);
-    return SUCCESS;
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.SetAttr("direction", direction);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
+        return FAILED;
+    }
 }
 
 static Status ParseOpToGraphBitShift(const Operator& op, Graph& graph)
@@ -88,7 +101,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::13::BitShift"), ge::AscendString("ai.onnx::14::BitShift"),
                    ge::AscendString("ai.onnx::15::BitShift"), ge::AscendString("ai.onnx::16::BitShift"),
                    ge::AscendString("ai.onnx::17::BitShift"), ge::AscendString("ai.onnx::18::BitShift")})
-    .ParseParamsFn(ParseParamsBitShift)
+    .ParseParamsByOperatorFn(ParseParamsBitShift)
     .ParseOpToGraphFn(ParseOpToGraphBitShift)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

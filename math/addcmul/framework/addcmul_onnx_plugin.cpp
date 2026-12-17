@@ -8,37 +8,43 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "math/add/op_graph/add_proto.h"
 #include "math/mul/op_graph/mul_proto.h"
 #include "math/muls/op_graph/muls_proto.h"
 
 namespace domi {
 
-static Status ParseParamsAddcmul(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsAddcmul(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        float value = 0.0;
+        auto attrs = GetMathOnnxAttributes(op_src);
+        auto it = std::find_if(attrs.begin(), attrs.end(), [](const nlohmann::json& attr) -> bool {
+            return attr.value("name", std::string{}) == "value";
+        });
+        if (it != attrs.end()) {
+            value = GetMathOnnxFloat(*it);
+        } else {
+            OP_LOGE(GetOpName(op_dest).c_str(), "get attr value failed.");
+            return FAILED;
+        }
+        const int input = 3;
+        const int output = 1;
+        op_dest.DynamicInputRegister("args", input);
+        op_dest.DynamicOutputRegister("output", output);
+        op_dest.SetAttr("original_type", "torch.onnx.symbolic_opset11.addcmul");
+        op_dest.SetAttr("value", value);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-    float value = 0.0;
-    auto attrs = node->attribute();
-    auto it = std::find_if(attrs.begin(), attrs.end(),
-                           [](const ge::onnx::AttributeProto& attr) -> bool { return attr.name() == "value"; });
-    if (it != attrs.end()) {
-        value = it->f();
-    } else {
-        OP_LOGE(GetOpName(op_dest).c_str(), "get attr value failed.");
-        return FAILED;
-    }
-    const int input = 3;
-    const int output = 1;
-    op_dest.DynamicInputRegister("args", input);
-    op_dest.DynamicOutputRegister("output", output);
-    op_dest.SetAttr("original_type", "torch.onnx.symbolic_opset11.addcmul");
-    op_dest.SetAttr("value", value);
-    return SUCCESS;
 }
 
 static Status ParseOpToGraph(const ge::Operator& op, ge::Graph& graph)
@@ -72,7 +78,7 @@ static Status ParseOpToGraph(const ge::Operator& op, ge::Graph& graph)
 REGISTER_CUSTOM_OP("PartitionedCall")
     .FrameworkType(ONNX)
     .OriginOpType(std::vector<ge::AscendString>{ge::AscendString("torch.onnx.symbolic_opset11.addcmul")})
-    .ParseParamsFn(ParseParamsAddcmul)
+    .ParseParamsByOperatorFn(ParseParamsAddcmul)
     .ParseOpToGraphFn(ParseOpToGraph)
     .ImplyType(ImplyType::GELOCAL);
 } // namespace domi
