@@ -377,7 +377,6 @@ aclnnStatus aclnnInplaceFloor(
 
 ```cpp
 #include <cstdio>
->>>>>>> master
 #include <vector>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_floor.h"
@@ -511,7 +510,6 @@ int main() {
 
 ```cpp
 #include <cstdio>
->>>>>>> master
 #include <vector>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_floor.h"
