@@ -12,7 +12,7 @@
  * \file transpose_tiling_strategy_transto5hd_021.h
  * \brief TRANSTO5HD_021(10008) 策略类
  *
- * 适用场景：DAV_5102 平台、3D perm=[0,2,1] 的 TransDataTo5HD 转置路径。
+ * 适用场景：DAV_5102 / DAV_5162 平台、3D perm=[0,2,1] 的 TransDataTo5HD 转置路径。
  */
 
 #ifndef AIR_CXX_RUNTIME_V2_OP_IMPL_TRANSPOSE_TILING_STRATEGY_TRANSTO5HD_021_H
@@ -43,10 +43,11 @@ private:
     static constexpr int64_t DIM_TWO = 2;
     static constexpr int64_t DIM_FIVE = 5;
     static constexpr int64_t DIM_EIGHT = 8;
-    static constexpr int64_t DIM_INDEX_W = 2;                                   ///< reducedInShape 中 W 维下标
-    static constexpr int64_t HW_ALIGN = 16;                                     ///< HW 对齐单位
-    static constexpr int64_t HW_MIN_PRODUCT = 448;                              ///< HW 最小乘积阈值
-    static constexpr int64_t SMALL_SHAPE_BYTES_THRES_HOLD_DAV_5102_021 = 70000; ///< DAV_5102 021 阈值：70KB
+    static constexpr int64_t DIM_INDEX_W = 2;      ///< reducedInShape 中 W 维下标
+    static constexpr int64_t HW_ALIGN = 16;        ///< HW 对齐单位
+    static constexpr int64_t HW_MIN_PRODUCT = 448; ///< HW 最小乘积阈值
+    static constexpr int64_t
+        SMALL_SHAPE_BYTES_THRES_HOLD_DAV_5102_021 = 70000; ///< 10008 数据量门槛：70KB（DAV_5102 / DAV_5162 共用）
 
     struct TransTo5HD021BasicInfo {
         int64_t AvailableUbSize = 0;

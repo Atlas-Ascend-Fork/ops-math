@@ -65,7 +65,7 @@ using TransposeStrategyList = Ops::Math::OpTiling::StrategyTypeList<
     TransposeNLastStrategy, // 尾轴不转置且尾轴元素数不少于 32（自身逻辑保持 refactor-tp 原样）
     TransposeTransTo5HD10PerfStrategy, // 2D perm=[1,0] 全 tile 转置（DAV_3510/DAV_5102）
     TransposeTransTo5HD10Strategy,     // DAV_5102/DAV_5162、2D perm=[1,0] 且 16bit
-    TransposeTransTo5HD021Strategy,    // DAV_5102、3D perm=[0,2,1]
+    TransposeTransTo5HD021Strategy,    // DAV_5102/DAV_5162、3D perm=[0,2,1]
     TransposeB4Strategy,               // 4bit 类型且尾轴转置
     TransposeSmallShape2DStrategy,     // 2D perm=[1,0] UB 4x4 SIMT（64KB~小 shape 阈值）
     TransposeGatherStrategy,           // 非融合内联的尾轴转置（非 4bit）

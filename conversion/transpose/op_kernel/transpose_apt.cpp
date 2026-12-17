@@ -269,7 +269,7 @@ extern "C" __aicore__ inline void TransposeTransTo5HD10Process(GM_ADDR x, GM_ADD
 
 /**
  * @brief TRANSTO5HD_021(10008) 策略的 Process 函数
- * DAV_5102(Ascend950) 特定路径：3D perm=[0,2,1]（H↔W转置，N维不变）。
+ * DAV_5102(Ascend950) / DAV_5162 路径：3D perm=[0,2,1]（H↔W转置，N维不变）。
  * 使用 TransDataTo5HD 硬件指令，支持 8/16/32bit 数据类型。
  * 8bit 需要高低半分别处理（evenParams/oddParams），32bit dstStride 需加倍。
  *

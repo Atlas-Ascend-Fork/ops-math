@@ -12,13 +12,18 @@
  * \file transpose_transto5hd_021.h
  * \brief TilingKey=10008 TRANSTO5HD_021 策略实现
  *
- * 适用场景：DAV_5102(Ascend950) + 3D perm=[0,2,1]（H↔W转置，N维不变）+ 8/16/32bit + H>8,W>8,HW≥448
+ * 适用场景：DAV_5102(Ascend950) / DAV_5162 + 3D perm=[0,2,1]（H↔W转置，N维不变）+ 8/16/32bit
+ *           + H>8,W>8,HW≥448 + 总数据量≥70KB
  *
  * 核心机制：使用 TransDataTo5HD 硬件指令实现3D [N,H,W]→[N,W,H] 转置。
  * 与 TRANSTO5HD_10(10007) 的区别：
  *   - 支持3种位宽：8bit(int8/uint8) / 16bit(fp16/bf16) / 32bit(fp32/int32)
  *   - 多了一个 N 维循环（按 batch 处理）
  *   - 支持 HSplit 模式（按 H 维切分到不同核）
+ *
+ * 预取流水（仅 DAV_5162，见 ProcessOneBatch / ProcessOneBatchHSplit）：
+ *   - 输入队列深度为 2，每一段先下发下一段的搬入，再转置、搬出当前段
+ *   - 按 N 分核和 HSplit 两种模式都启用
  *
  * 切分模式：
  *   - UseHSplit：按 H 维切分（每个核负责部分H行），适用于 H 较大的场景
@@ -70,6 +75,8 @@ public:
 private:
     __aicore__ inline void ProcessOneBatch(int64_t nIdx);
     __aicore__ inline void ProcessOneBatchHSplit(int64_t nIdx);
+    __aicore__ inline void CalcUbTileParams(uint32_t ubLoop, uint32_t& r, uint32_t& c, uint32_t& rAlign,
+                                            uint32_t& cAlign);
     __aicore__ inline void CopyIn(int64_t nIdx, uint32_t ubLoop, uint32_t r, uint32_t c);
     __aicore__ inline void CopyInWAligned(uint32_t actualValidRows, uint32_t r, uint32_t c);
     __aicore__ inline void CopyInWUnaligned(uint32_t actualValidRows, uint32_t r, uint32_t c, uint32_t ubLoop);
@@ -94,7 +101,12 @@ private:
                                                                   DST_STRIDE_FACTOR_16BIT; ///< 其他: 标准步长
 
     const TransposeTransTo5HD021TilingData* tiling_ = nullptr;
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 5162)
+    // 预取时会有两个任务的输入同时在队列里，队列深度需要 2
+    TQue<TPosition::VECIN, 2> inQueueSrc;
+#else
     TQue<TPosition::VECIN, 1> inQueueSrc;
+#endif
     TQue<TPosition::VECOUT, 1> outQueueDst;
     GlobalTensor<T> srcGlobal, dstGlobal;
 
@@ -465,25 +477,57 @@ __aicore__ inline void TransposeTransTo5HD021<T>::CopyOutUnaligned(uint32_t r, u
     }
 }
 
+/**
+ * @brief 处理一个 batch（按 N 分核）：按 UB 段循环，每段依次搬入、转置、搬出
+ */
 template <typename T>
 __aicore__ inline void TransposeTransTo5HD021<T>::ProcessOneBatch(int64_t nIdx)
 {
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 5162)
+    // 预取流水（仅 DAV_5162）：每一段先下发下一段的搬入，再转置、搬出当前段，使下一段的搬入与当前段的转置并行
+    if (tiling_->UbLoopCount > 1) {
+        uint32_t r, c, rAlign, cAlign;
+        CalcUbTileParams(0, r, c, rAlign, cAlign);
+        CopyIn(nIdx, 0, r, c);
+        for (uint32_t i = 0; i < tiling_->UbLoopCount; i++) {
+            if (i + 1 < tiling_->UbLoopCount) {
+                CalcUbTileParams(i + 1, r, c, rAlign, cAlign);
+                CopyIn(nIdx, i + 1, r, c);
+            }
+            CalcUbTileParams(i, r, c, rAlign, cAlign);
+            Compute(r, c, rAlign, cAlign);
+            CopyOut(nIdx, i, r, c);
+        }
+        return;
+    }
+#endif
     for (uint32_t i = 0; i < tiling_->UbLoopCount; i++) {
         uint32_t r, c, rAlign, cAlign;
-        if (i < tiling_->UbLoopCount - 1) {
-            rAlign = tiling_->rUbSplitPara.UbAlignFactor;
-            r = tiling_->rUbSplitPara.UbFactor;
-            cAlign = tiling_->cUbSplitPara.UbAlignFactor;
-            c = tiling_->cUbSplitPara.UbFactor;
-        } else {
-            rAlign = tiling_->rUbSplitPara.UbTailAlignFactor;
-            r = tiling_->rUbSplitPara.UbTailFactor;
-            cAlign = tiling_->cUbSplitPara.UbTailAlignFactor;
-            c = tiling_->cUbSplitPara.UbTailFactor;
-        }
+        CalcUbTileParams(i, r, c, rAlign, cAlign);
         CopyIn(nIdx, i, r, c);
         Compute(r, c, rAlign, cAlign);
         CopyOut(nIdx, i, r, c);
+    }
+}
+
+/**
+ * @brief 取第 ubLoop 段在 UB 里的尺寸：前面的段用常规值，最后一段用末段值
+ *
+ */
+template <typename T>
+__aicore__ inline void TransposeTransTo5HD021<T>::CalcUbTileParams(uint32_t ubLoop, uint32_t& r, uint32_t& c,
+                                                                   uint32_t& rAlign, uint32_t& cAlign)
+{
+    if (ubLoop < tiling_->UbLoopCount - 1) {
+        rAlign = tiling_->rUbSplitPara.UbAlignFactor;
+        r = tiling_->rUbSplitPara.UbFactor;
+        cAlign = tiling_->cUbSplitPara.UbAlignFactor;
+        c = tiling_->cUbSplitPara.UbFactor;
+    } else {
+        rAlign = tiling_->rUbSplitPara.UbTailAlignFactor;
+        r = tiling_->rUbSplitPara.UbTailFactor;
+        cAlign = tiling_->cUbSplitPara.UbTailAlignFactor;
+        c = tiling_->cUbSplitPara.UbTailFactor;
     }
 }
 
@@ -550,21 +594,36 @@ __aicore__ inline void TransposeTransTo5HD021<T>::CopyOutHSplit(int64_t nIdx, ui
     outQueueDst.FreeTensor(dstLocal);
 }
 
+/**
+ * @brief 处理一个 batch（HSplit 模式）：行数是这个核分到的 H 行数，按 UB 段沿列方向循环
+ */
 template <typename T>
 __aicore__ inline void TransposeTransTo5HD021<T>::ProcessOneBatchHSplit(int64_t nIdx)
 {
     int64_t hAlignUnit = (sizeof(T) == 1) ? blockElem : TRANSELEM_021;
     uint32_t rAlign = (hCount_ + hAlignUnit - 1) / hAlignUnit;
     uint32_t r = hCount_;
-    for (uint32_t i = 0; i < tiling_->UbLoopCount; i++) {
-        uint32_t c, cAlign;
-        if (i < tiling_->UbLoopCount - 1) {
-            cAlign = tiling_->cUbSplitPara.UbAlignFactor;
-            c = tiling_->cUbSplitPara.UbFactor;
-        } else {
-            cAlign = tiling_->cUbSplitPara.UbTailAlignFactor;
-            c = tiling_->cUbSplitPara.UbTailFactor;
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 5162)
+    if (tiling_->UbLoopCount > 1) {
+        uint32_t rUb, c, rAlignUb, cAlign;
+        CalcUbTileParams(0, rUb, c, rAlignUb, cAlign);
+        CopyInHSplit(nIdx, 0, r, c);
+        for (uint32_t i = 0; i < tiling_->UbLoopCount; i++) {
+            if (i + 1 < tiling_->UbLoopCount) {
+                CalcUbTileParams(i + 1, rUb, c, rAlignUb, cAlign);
+                CopyInHSplit(nIdx, i + 1, r, c);
+            }
+            CalcUbTileParams(i, rUb, c, rAlignUb, cAlign);
+            Compute(r, c, rAlign, cAlign);
+            CopyOutHSplit(nIdx, i, r, c);
         }
+        return;
+    }
+#endif
+    for (uint32_t i = 0; i < tiling_->UbLoopCount; i++) {
+        // HSplit 模式下只有列数随段变化，行数固定为这个核分到的 H 行数（r、rAlign）
+        uint32_t rUb, c, rAlignUb, cAlign;
+        CalcUbTileParams(i, rUb, c, rAlignUb, cAlign);
         CopyInHSplit(nIdx, i, r, c);
         Compute(r, c, rAlign, cAlign);
         CopyOutHSplit(nIdx, i, r, c);

@@ -27,7 +27,7 @@ using namespace Transpose;
 /**
  * @brief TRANSTO5HD_021(10008) 准入检查（纯判定、无副作用）
  *
- *   !isRelatedTranspose_ && arch==DAV_5102 && IsPermValue({0, 2, 1})
+ *   !isRelatedTranspose_ && arch ∈ {DAV_5102, DAV_5162} && IsPermValue({0, 2, 1})
  *   && dtype B8/B16/B32 && HW 形状/对齐效率/总数据量满足门限。
  */
 bool TransposeTransTo5HD021Strategy::IsSupport() const
@@ -35,8 +35,8 @@ bool TransposeTransTo5HD021Strategy::IsSupport() const
     if (isRelatedTranspose_) {
         return false; // 融合（related）场景不尝试 TRANSTO5HD_021
     }
-    if (npuArch_ != Ops::Base::DAV_5102) {
-        return false; // DAV_5102 专用硬件指令路径
+    if (npuArch_ != Ops::Base::DAV_5102 && npuArch_ != Ops::Base::DAV_5162) {
+        return false; // DAV_5102 / DAV_5162 专用硬件指令路径
     }
     if (!IsPermValue({0, 2, 1})) {
         return false; // dim==3 且 perm=[0,2,1]（基类统一 perm 判定）
@@ -60,7 +60,7 @@ bool TransposeTransTo5HD021Strategy::IsSupport() const
     if (H * W <= hAlign * wAlign / DIM_TWO) {
         return false;
     }
-    // 总数据量门槛：低于 70KB 不命中
+    // 总数据量门槛：低于 70KB 不命中（DAV_5102 与 DAV_5162 共用同一个门槛）
     return shapeInfo_.totalVolumeActual * shapeInfo_.eleLenInBytes >= SMALL_SHAPE_BYTES_THRES_HOLD_DAV_5102_021;
 }
 
