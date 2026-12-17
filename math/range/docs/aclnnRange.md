@@ -173,8 +173,8 @@ aclnnStatus aclnnRange(
       <td>传入的start、end、step或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>start、end、step或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -182,6 +182,15 @@ aclnnStatus aclnnRange(
     </tr>
     <tr>
       <td>step等于0。</td>
+    </tr>
+    <tr>
+      <td>start、end、step任一为NaN。</td>
+    </tr>
+    <tr>
+      <td>out的维度数为0（0维Tensor）。</td>
+    </tr>
+    <tr>
+      <td>out为DOUBLE或INT64（当前平台AI Core不支持该数据类型时）且out的元素个数小于按start、end、step推导的长度。</td>
     </tr>
   </tbody>
   </table>
@@ -234,7 +243,13 @@ aclnnStatus aclnnRange(
 - 确定性计算：
   - aclnnRange默认确定性实现。
 
-- 整型输出语义：out为INT32/INT64时，start、end、step会先按out的数据类型转换（向零取整）后再参与长度推导和取值计算，因此start/step的小数部分会被丢弃。例如start=0、end=9、step=1.5、out=INT32时，step转换为1，推导长度为10，输出为0、1、…、9。若out的元素个数小于推导长度（如7），则仅前out元素个数个值会被写入，其余out元素不会被写入（取值未定义）；建议out元素个数与推导长度一致。
+- 整型输出语义：out为INT32/INT64时，start、end、step会先按out的数据类型转换（向零取整）后再参与长度推导和取值计算，因此start/step的小数部分会被丢弃。例如start=0、end=9、step=1.5、out=INT32时，step转换为1，推导长度为10，输出为0、1、…、9。若out的元素个数小于推导长度（如7），则仅前out元素个数个值会被写入，其余out元素不会被写入（取值未定义）；若out的元素个数大于推导长度（如16），则仅前推导长度个值会被写入，其余out元素保持调用方初值。建议out元素个数与推导长度一致。
+
+- out的维度：out允许大于1维，接口按元素总数（numel）以展平顺序写入，即out上所有元素按一维序列顺序填充。
+
+- NaN校验：start、end、step任一为NaN时，第一段接口返回161002。
+
+- 非AI Core路径：out为DOUBLE或INT64且当前平台AI Core不支持该数据类型时，接口由AICPU实现，此时要求out的元素个数不小于按start、end、step推导的长度，否则第一段接口返回161002。
 
 - **注意**：输入数据类型为float时，受限于数据类型本身的精度误差，对out的输出大小计算请采用float。如果用户采用double计算输出，double结果可能小于float结果，此时Tiling侧会进行校验告警。
 

@@ -175,12 +175,21 @@ aclnnStatus aclnnRange(
       <td>The input start, end, step, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>The data type of start, end, step, or out is out of the supported range.</td>
     </tr>
     <tr>
       <td>start, end, and step do not satisfy the computation logic of range. That is, start is greater than end when step is greater than 0, or start is less than end when step is less than 0.</td>
+    </tr>
+    <tr>
+      <td>step is equal to 0.</td>
+    </tr>
+    <tr>
+      <td>Any of start, end, and step is NaN.</td>
+    </tr>
+    <tr>
+      <td>out is a 0-dimension tensor, or out is DOUBLE or INT64 (when the current platform does not support the data type on AI Core) and out contains fewer elements than the length derived from start, end, and step.</td>
     </tr>
   </tbody>
   </table>
@@ -233,7 +242,13 @@ aclnnStatus aclnnRange(
 - Deterministic computation:
   - aclnnRange defaults to a deterministic implementation.
 
-- Integer output semantics: When out is INT32 or INT64, start, end, and step are first converted to the data type of out (truncated toward zero) before length derivation and value generation, so the fractional parts of start and step are discarded. For example, with start=0, end=9, step=1.5, and out=INT32, step is converted to 1, the derived length is 10, and the output is 0, 1, ..., 9. If out contains fewer elements than the derived length (for example, 7), only the first out-size values are written and the remaining elements of out are not written (their values are undefined); set the number of out elements to the derived length.
+- Integer output semantics: When out is INT32 or INT64, start, end, and step are first converted to the data type of out (truncated toward zero) before length derivation and value generation, so the fractional parts of start and step are discarded. For example, with start=0, end=9, step=1.5, and out=INT32, step is converted to 1, the derived length is 10, and the output is 0, 1, ..., 9. If out contains fewer elements than the derived length (for example, 7), only the first out-size values are written and the remaining elements of out are not written (their values are undefined); if out contains more elements than the derived length (for example, 16), only the first derived-length values are written and the remaining elements of out retain their caller-provided values. Set the number of out elements to the derived length.
+
+- out dimension: out can have more than one dimension. The interface writes values in flattened order by the total number of elements (numel), that is, all elements of out are filled in one-dimensional sequence order.
+
+- NaN check: If any of start, end, and step is NaN, the first-phase interface returns 161002.
+
+- Non-AI Core path: When out is DOUBLE or INT64 and the current platform does not support the data type on AI Core, the interface is implemented by AI CPU, and out must contain at least as many elements as the length derived from start, end, and step; otherwise, the first-phase interface returns 161002.
 
 Warning: When the input data type is float, use float to calculate the output size of out due to precision errors inherent to the data type. If you use double to calculate the output, the double result may be smaller than the float result, in which case the Tiling side will perform verification and issue an alarm.
 
