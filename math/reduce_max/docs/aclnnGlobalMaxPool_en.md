@@ -203,6 +203,14 @@ aclnnStatus aclnnGlobalMaxPool(
 - Deterministic computation:
   - aclnnGlobalMaxPool defaults to a deterministic implementation.
 
+- NaN semantics: If self contains NaN, the corresponding output position is NaN (NaN propagation).
+
+- Signed zero semantics: If a pooled channel of self contains both positive zero (+0.0) and negative zero (-0.0), the output is +0.0; if a pooled channel contains only negative zero (-0.0) and no positive zero, the output is -0.0.
+
+- Empty pooling dimension semantics: If any pooling dimension (the last K dimensions) of self has a length of 0, the corresponding output element is -inf; if the N or C dimension of self is 0, the output is empty and is not written.
+
+- Performance note: FLOAT64 (DOUBLE) inputs/outputs are implemented through AI CPU forwarding, and the performance is lower than that of the AI Core path.
+
 ## Example
 
 The following is sample code for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).

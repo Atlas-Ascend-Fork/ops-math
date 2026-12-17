@@ -201,6 +201,14 @@ aclnnStatus aclnnGlobalMaxPool(
 - 确定性计算：
   - aclnnGlobalMaxPool默认确定性实现。
 
+- NaN语义：self包含NaN时，对应输出位置为NaN（NaN传播）。
+
+- 正负零语义：self的池化通道内同时包含正零（+0.0）与负零（-0.0）时，输出为+0.0；通道内仅含负零（-0.0）、不含正零时，输出为-0.0。
+
+- 空池化维度语义：当self的池化维度（最后K维）中存在长度为0的维度时，输出对应元素为-inf；当N或C维度为0时，出参为空、不被写入。
+
+- 性能说明：FLOAT64（DOUBLE）输入/输出由AICPU转发实现，执行性能低于AI Core路径。
+
 ## 调用示例
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
