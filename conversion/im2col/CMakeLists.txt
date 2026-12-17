@@ -15,3 +15,9 @@ add_all_modules_sources(
         TILING_DIR arch35 arch35 arch35
         DISABLE_IN_OPP TRUE
 )
+add_kernel_sources(
+    KERNEL_SRC im2col_apt.cpp
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+    AUTO_SYNC false
+    OPTIONS "-mllvm -cce-aicore-dcci-before-kernel-end=false"
+)

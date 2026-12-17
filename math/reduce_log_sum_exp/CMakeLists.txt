@@ -19,5 +19,5 @@ add_kernel_sources(
     COMPUTE_UNITS dav_9201 dav_9202 dav_3510
     IMPL_MODE high_performance,high_precision
     AUTO_SYNC false
-    OPTIONS "-mllvm -cce-aicore-dcci-before-kernel-end=false"
+    OPTIONS "--cce-simd-vf-fusion=true" "-mllvm -cce-aicore-dcci-before-kernel-end=false"
 )

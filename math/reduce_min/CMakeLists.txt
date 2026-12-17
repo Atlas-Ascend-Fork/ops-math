@@ -18,5 +18,5 @@ add_kernel_sources(
     KERNEL_SRC reduce_min_apt.cpp
     COMPUTE_UNITS dav_9201 dav_9202 dav_3510
     AUTO_SYNC false
-    OPTIONS "-mllvm -cce-aicore-dcci-before-kernel-end=false"
+    OPTIONS "-mllvm -cce-aicore-dcci-before-kernel-end=false" "-DENABLE_CV_COMM_VIA_SSBUF=true"
 )
