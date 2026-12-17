@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id8 -->
+- <term>Ascend 960PR&960DT系列产品</term>：支持
+<!-- end id8 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -129,8 +132,8 @@ aclnnStatus aclnnComplex(
       </tr>
     </tbody></table>
 
-  <!-- npu="950,A3" id7 -->
-  - <term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>：out数据类型支持COMPLEX64（输入只能是FLOAT）、COMPLEX32（输入只能是FLOAT16）、COMPLEX128（输入只能是DOUBLE）。
+  <!-- npu="950,A3,960" id7 -->
+  - <term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960PR&960DT系列产品</term>：out数据类型支持COMPLEX64（输入只能是FLOAT）、COMPLEX32（输入只能是FLOAT16）、COMPLEX128（输入只能是DOUBLE）。
   <!-- end id7 -->
 
 - **返回值：**

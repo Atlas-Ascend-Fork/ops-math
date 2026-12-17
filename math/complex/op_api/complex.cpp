@@ -29,16 +29,6 @@ static const std::initializer_list<op::DataType> ASCEND910B_AICORE_DTYPE_SUPPORT
 static const std::initializer_list<op::DataType> ASCEND950_AICORE_DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT,
                                                                                         op::DataType::DT_FLOAT16};
 
-// Complex 当前仅在 ascend950 与 ascend960pr（DAV_9202）注册，分派范围须与注册范围一致：
-// ascend350（同属 DAV_3510）与 ascend960dt（DAV_9201）未使能，保持原 AICPU 路径。
-static bool IsComplexAiCoreSoc()
-{
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
-        return true;
-    }
-    return GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_9202;
-}
-
 // 根据芯片类型、dtype判断算子是否支持走aicore
 static bool IsAiCoreSupport(const aclTensor* self)
 {
