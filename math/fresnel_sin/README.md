@@ -73,7 +73,6 @@ $$S(x) = \int_{0}^{x} \sin\left(\frac{\pi}{2} t^{2}\right) \mathrm{d}t$$
 | 缺少必选输入或输出 | 图构建/编译参数校验 | `E80001` |
 | x 的 rank 大于 8 | 图编译参数校验（先于 Host Tiling）；Host Tiling 保留完整范围校验 | rank 大于 8 时当前集成通路呈现 `E80012`；若进入 Host Tiling 则返回 `GRAPH_FAILED` 并记录 rank 越界日志 |
 | 输入 dtype 不在支持集（FLOAT、FLOAT16、BFLOAT16）内 | Host Tiling | 返回 `GRAPH_FAILED`，当前集成通路呈现 `EZ0019` 并记录 dtype 校验日志 |
-| 非ND存储格式（如NCHW、FRACTAL_NZ） | Host Tiling | 返回 `GRAPH_FAILED`，当前集成通路呈现 `EZ0017` 并记录 format 校验日志 |
 
 > 说明：错误码由图编译或运行框架对校验失败进行封装，不同集成通路可能只返回`GRAPH_FAILED`并保留具体日志。
 
