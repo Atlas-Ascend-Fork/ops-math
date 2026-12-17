@@ -71,6 +71,12 @@ if(NOT PACKAGE_TYPE IN_LIST SUPPORTED_PACKAGE_TYPES)
   message(FATAL_ERROR "PACKAGE_TYPE only supports run/rpm/deb/all, got: ${PACKAGE_TYPE}")
 endif()
 set(ASCEND_COMPUTE_UNIT "ascend910b" CACHE STRING "soc that need to be compiled")
+# DSL 编译芯片，须包含于 ASCEND_COMPUTE_UNIT
+set(CANNBOTDSL_COMPUTE_UNIT "ascend950" CACHE STRING "DSL compute unit")
+# DSL 编译 target
+set(CANNBOTDSL_TARGET "dav-3510" CACHE STRING "DSL compiler target")
+# DSL 编译并行数，空表示经 jobserver 继承父构建
+set(CANNBOTDSL_JOBS "" CACHE STRING "DSL compile jobs, empty inherits the parent jobserver")
 if(NOT CANN_3RD_LIB_PATH)
   set(CANN_3RD_LIB_PATH ${PROJECT_SOURCE_DIR}/third_party CACHE STRING "cann third party lib path")
 endif()
@@ -184,6 +190,9 @@ if(ENABLE_PACKAGE)
   else()
     pack_built_in()
   endif()
+
+  # npu_op_package_add 创建 cust_opmaster 包装 so 后，补做 DSL 元数据/registry 收尾
+  cannbotdsl_resolve_deferred_finalize()
 
   if(ENABLE_STATIC)
       include(cmake/static.cmake)

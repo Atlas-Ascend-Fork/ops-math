@@ -5,7 +5,7 @@
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT products</term>: Not supported
+- <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - <term>Atlas A3 products</term>: Not supported
@@ -31,7 +31,7 @@
 
 - Formula:
 
-  Given an input tensor x whose last dimension has a length of 2d, the AddLora function performs the following computation:
+  Given an input tensor x, the AddLora function performs the following computation:
 
   1. Rearrange x according to the indices in indices, so that x corresponding to the same group of weights are placed together.
 
@@ -129,9 +129,9 @@ aclnnStatus aclnnAddLora(
       <td>weightB (aclTensor*)</td>
       <td>Input</td>
       <td>Indicates the second weight matrix for matrix multiplication, which is weightB in the formula.</td>
-      <td><ul><li>shape dimension is 4D: [W, L, H2, R]. The third dimension must be less than or equal to the second dimension of y (H2 ≤ H3), and H2 is an integer multiple of 16. The range of H2 must support 1-131072. The range of R must support 1-128, and R is an integer multiple of 16.</li><li>Empty tensor is not supported.</li></ul></td>
+      <td><ul><li>shape dimension is 4D: [W, L, H2, R]. The third dimension must be less than or equal to the second dimension of y (H2 ≤ H3), and H2 is an integer multiple of 16. The range of H2 must support 1-131072. The range of R must support 1-256, and R is an integer multiple of 16.</li><li>Empty tensor is not supported.</li></ul></td>
       <td>FLOAT16</td>
-      <td>ND, NZ</td>
+      <td>ND</td>
       <td>4</td>
       <td>√</td>
     </tr>
@@ -151,7 +151,7 @@ aclnnStatus aclnnAddLora(
       <td>Indicates the first weight matrix for matrix multiplication. When it is null, the first matrix multiplication is skipped. It is weightA in the formula.</td>
       <td><ul><li>shape dimension is 4D: [W, L, R, H1]. The first two dimensions must be consistent with the first two dimensions of `weightB`, denoted by `W` and `L`, where the range of W supports 1-32 and the range of L supports 1-32. The third dimension must be consistent with the fourth dimension of `weightB`, both denoted by `R`. The fourth dimension must be consistent with the second dimension of `x`, both denoted by `H1`, and must be an integer multiple of 16.</li><li>Empty tensor is not supported.</li></ul></td>
       <td>FLOAT16</td>
-      <td>ND, NZ</td>
+      <td>ND</td>
       <td></td>
       <td>√</td>
     </tr>
@@ -231,6 +231,14 @@ aclnnStatus aclnnAddLora(
   <!-- npu="910b" id7 -->
   - <term>Atlas A2 products</term>: The data formats of weightB and weightAOptional support ND.
   <!-- end id7 -->
+
+  <!-- npu="310p" id8 -->
+  - <term>Atlas inference products</term>: The data formats of weightB and weightAOptional support ND.
+  <!-- end id8 -->
+
+  <!-- npu="950" id9 -->
+  - <term>Ascend 950PR&950DT products</term>: The data formats of weightB and weightAOptional support ND.
+  <!-- end id9 -->
 
 - **Return value**
 
@@ -318,6 +326,13 @@ aclnnStatus aclnnAddLora(
 
 - Deterministic computation:
   - aclnnAddLora defaults to a deterministic implementation.
+- Range of R:
+  <!-- npu="950,910b" id10 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Atlas A2 products</term>: When weightA is not passed, R supports 1-256 and H1 must be greater than or equal to R; when weightA is passed, R supports 1-128.
+  <!-- end id10 -->
+  <!-- npu="310p" id11 -->
+  - <term>Atlas inference products</term>: When weightA is passed, R supports 1-128; when weightA is not passed, the fourth dimension of weightB must be equal to the second dimension of x (H1) and is not limited by the range of R.
+  <!-- end id11 -->
 
 ## Examples
 

@@ -123,7 +123,7 @@ All operator categories and operators provided by the project are as follows:
     <td><a href="../../math/add_lora/README_en.md">add_lora</a></td>
     <td>√</td>
     <td>√</td>
-    <td>×</td>
+    <td>√</td>
     <td>√</td>
     <td>AI Core</td>
     <td>Multiplies input x by the corresponding weightA and weightB according to input indices, then accumulates the results onto input y and outputs the result.</td>

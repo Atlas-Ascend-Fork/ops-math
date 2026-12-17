@@ -6,7 +6,7 @@ English | [简体中文](./README.md)
 
 |Product             |  Supported  |
 |:-------------------------|:----------:|
-|  <term>Ascend 950PR&950DT products</term>   |     ×    |
+|  <term>Ascend 950PR&950DT products</term>   |     √    |
 |  <term>Atlas A3 products</term>   |     ×    |
 |  <term>Atlas A2 products</term>     |     √    |
 |  <term>Atlas 200I/500 A2 inference products</term>    |     ×    |
@@ -21,11 +21,11 @@ English | [简体中文](./README.md)
 
 - Computation formula:
 
-  Given the input tensor x whose last dimension has a length of 2d, the AddLora function performs the following computation:
+  Given the input tensor x, the AddLora function performs the following computation:
 
   1. Rearranges x based on the indices in indices, so that the x values corresponding to the same group of weights are placed together.
 
-  2. Iterates over each LoRa group, and performs matrix multiplication between the corresponding x and weightA:
+  2. Iterates over each LoRA group, and performs matrix multiplication between the corresponding x and weightA:
 
      $$
      Z1 = x_{i} \cdot weightA[i, layerIdx, :, :]
@@ -78,7 +78,7 @@ English | [简体中文](./README.md)
       <td>Input</td>
       <td>The input weightB in the formula.</td>
       <td>FLOAT16</td>
-      <td>ND, NZ</td>
+      <td>ND</td>
     </tr>
      <tr>
       <td>indices</td>
@@ -92,7 +92,7 @@ English | [简体中文](./README.md)
       <td>Input</td>
       <td>The input weightA in the formula.</td>
       <td>FLOAT16</td>
-      <td>ND, NZ</td>
+      <td>ND</td>
     </tr>
     <tr>
       <td>layerIdx</td>
@@ -132,6 +132,8 @@ English | [简体中文](./README.md)
   </tbody></table>
 
 - <term>Atlas A2 products</term>: The data formats of weightB and weightAOptional support ND.
+- <term>Atlas inference products</term>: The data formats of weightB and weightAOptional support ND.
+- <term>Ascend 950PR&950DT products</term>: The data formats of weightB and weightAOptional support ND.
 
 ## Constraint Description
 

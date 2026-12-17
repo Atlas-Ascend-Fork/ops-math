@@ -13,7 +13,7 @@
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
-#include "../../../op_host/add_lora_tiling.h"
+#include "../../../../op_host/arch22/add_lora_tiling.h"
 
 class AddLoraTiling : public testing::Test {
 protected:

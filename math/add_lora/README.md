@@ -4,7 +4,7 @@
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
-|  <term>Ascend 950PR&950DT系列产品</term>   |     ×    |
+|  <term>Ascend 950PR&950DT系列产品</term>   |     √    |
 |  <term>Atlas A3系列产品</term>   |     ×    |
 |  <term>Atlas A2系列产品</term>     |     √    |
 |  <term>Atlas 200I/500 A2推理产品</term>    |     ×    |
@@ -15,25 +15,25 @@
 
 - 算子功能：
 
-  将输入x根据输入索引indices，分别和对应的weightA，weightB相乘，然后将结果累加到输入y上并输出。
+  将输入x根据输入索引indices，分别和对应的weightA、weightB相乘，然后将结果累加到输入y上并输出。
 
 - 计算公式：
 
-  给定输入张量x，最后一维的长度为2d，函数AddLora进行以下计算：
+  给定输入张量x，函数AddLora进行以下计算：
 
   1. 将x根据indices中的索引进行重排，对应同一组权重的x排列在一起。
 
-  2. 循环每个LoRa分组，分别拿相应的x和weightA做矩阵乘：
+  2. 遍历每个LoRA分组，将对应的x与weightA进行矩阵乘法运算：
 
      $$
      Z1 = x_{i} \cdot weightA[i, layerIdx, :, :]
      $$
-  3. 得到的Z1继续和weightB做矩阵乘：
+  3. 将所得Z1与weightB进行矩阵乘法运算：
 
      $$
      Z2 = Z1 \cdot weightB[i, layerIdx, :, :] \times scale
      $$
-  4. 最终把Z2输出累加到y上：
+  4. 最终将Z2累加到y上并输出：
 
      $$
      \text{out} = y[:, yOffset: yOffset+ySliceSize] + Z2
@@ -76,7 +76,7 @@
       <td>输入</td>
       <td>公式中的输入weightB。</td>
       <td>FLOAT16</td>
-      <td>ND、NZ</td>
+      <td>ND</td>
     </tr>
      <tr>
       <td>indices</td>
@@ -90,7 +90,7 @@
       <td>输入</td>
       <td>公式中的输入weightA。</td>
       <td>FLOAT16</td>
-      <td>ND、NZ</td>
+      <td>ND</td>
     </tr>
     <tr>
       <td>layerIdx</td>
@@ -130,6 +130,8 @@
   </tbody></table>
 
 - <term>Atlas A2系列产品</term>：weightB和weightAOptional的数据格式支持ND。
+- <term>Atlas推理系列产品</term>：weightB和weightAOptional的数据格式支持ND。
+- <term>Ascend 950PR&950DT系列产品</term>：weightB和weightAOptional的数据格式支持ND。
 
 ## 约束说明
 

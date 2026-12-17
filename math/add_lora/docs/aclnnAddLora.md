@@ -3,7 +3,7 @@
 ## 产品支持情况
 
 <!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT系列产品</term>：不支持
+- <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - <term>Atlas A3系列产品</term>：不支持
@@ -29,21 +29,21 @@
 
 - 计算公式：
 
-  给定输入张量x，最后一维的长度为2d，函数AddLora进行以下计算：
+  给定输入张量x，函数AddLora进行以下计算：
 
   1. 将x根据indices中的索引进行重排，对应同一组权重的x排列在一起。
 
-  2. 循环每个LoRA分组，分别拿相应的x和weightA做矩阵乘：
+  2. 遍历每个LoRA分组，将对应的x与weightA进行矩阵乘法运算：
 
      $$
      Z1 = x_{i} \cdot weightA[i, layerIdx, :, :]
      $$
-  3. 得到的`Z1`继续和weightB做矩阵乘：
+  3. 将所得`Z1`与weightB进行矩阵乘法运算：
 
      $$
      Z2 = Z1 \cdot weightB[i, layerIdx, :, :] \times scale
      $$
-  4. 最终把`Z2`累加到y上：
+  4. 最终将`Z2`累加至y：
 
      $$
      \text{out} = y[:, yOffset: yOffset+ySliceSize] + Z2
@@ -127,9 +127,9 @@ aclnnStatus aclnnAddLora(
       <td>weightB（aclTensor*）</td>
       <td>输入</td>
       <td>表示进行矩阵乘的第二个权重矩阵，公式中的weightB。</td>
-      <td><ul><li>shape维度4维：[W, L, H2, R]，第三维需要小于等于y的第二维（H2 ≤ H3），且H2是16的整数倍，同时H2的范围必须支持1~131072；R的范围必须支持1~128，同时为16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
+      <td><ul><li>shape维度4维：[W, L, H2, R]，第三维需要小于等于y的第二维（H2 ≤ H3），且H2是16的整数倍，同时H2的范围必须支持1~131072；R的范围必须支持1~256，同时为16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
       <td>FLOAT16</td>
-      <td>ND、NZ</td>
+      <td>ND</td>
       <td>4</td>
       <td>√</td>
     </tr>
@@ -149,7 +149,7 @@ aclnnStatus aclnnAddLora(
       <td>表示进行矩阵乘的第一个权重矩阵，为空时会跳过第一个矩阵乘，公式中的weightA。</td>
       <td><ul><li>shape维度4维：[W, L, R, H1]，前两维需要和`weightB`的前两维一致，用`W`和`L`表示，其中W的范围支持1~32；L的范围支持1~32；第三维需要和`weightB`的第四维保持一致，都用`R`表示；第四维需要和`x`的第二维保持一致，都用`H1`表示，需要是16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
       <td>FLOAT16</td>
-      <td>ND、NZ</td>
+      <td>ND</td>
       <td></td>
       <td>√</td>
     </tr>
@@ -229,6 +229,14 @@ aclnnStatus aclnnAddLora(
   <!-- npu="910b" id7 -->
   - <term>Atlas A2系列产品</term>：weightB和weightAOptional的数据格式支持ND。
   <!-- end id7 -->
+
+  <!-- npu="310p" id8 -->
+  - <term>Atlas推理系列产品</term>：weightB和weightAOptional的数据格式支持ND。
+  <!-- end id8 -->
+
+  <!-- npu="950" id9 -->
+  - <term>Ascend 950PR&950DT系列产品</term>：weightB和weightAOptional的数据格式支持ND。
+  <!-- end id9 -->
 
 - **返回值：**
 
@@ -316,6 +324,13 @@ aclnnStatus aclnnAddLora(
 
 - 确定性计算：
   - aclnnAddLora默认确定性实现。
+- R的取值范围：
+  <!-- npu="950,910b" id10 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Atlas A2系列产品</term>：不传入weightA时R支持1~256，且需要满足H1 ≥ R；传入weightA时R支持1~128。
+  <!-- end id10 -->
+  <!-- npu="310p" id11 -->
+  - <term>Atlas推理系列产品</term>：传入weightA时R支持1~128；不传入weightA时，weightB的第四维必须与x的第二维H1相等，不受R取值范围的限制。
+  <!-- end id11 -->
 
 ## 调用示例
 

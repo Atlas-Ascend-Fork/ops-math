@@ -950,6 +950,11 @@ macro(add_all_modules_sources)
     endif()
   endif()
 
+  # 有 op_dsl/<op>.py 的算子接入 DSL 编译
+  if(EXISTS "${SOURCE_DIR}/op_dsl/${OP_NAME}.py")
+    enable_cannbotdsl_kernel(${OP_NAME} "${SOURCE_DIR}/op_dsl" "${MODULE_ACLNNTYPE}")
+  endif()
+
   file(GLOB_RECURSE OP_GRAPH_SRCS ${SOURCE_DIR}/op_graph/*.cpp)
   if(OP_GRAPH_SRCS)
     add_op_graph_modules()
@@ -1470,3 +1475,248 @@ macro(add_ext_def_sources)
     message(STATUS "OPDEF_SRCS: '${OPDEF_SRCS}'")
   endif()
 endmacro()
+
+# DSL Host 构建：configure 期跑 --mode layout，build 期跑 --mode host
+function(cannbotdsl_schedule_host _job _output _source _inputs _layout _aclnn_type)
+  set(_options)
+  if(_aclnn_type)
+    list(APPEND _options --aclnn-type "${_aclnn_type}")
+  else()
+    list(APPEND _options --timing-dir "${_timing_dir}")
+  endif()
+  execute_process(COMMAND "${CMAKE_COMMAND}" -E env ${_env}
+    "${ASCEND_PYTHON_EXECUTABLE}" "${_builder}" --mode layout --source "${_source}" --output "${_layout}" ${_options}
+    RESULT_VARIABLE _result)
+  if(NOT _result EQUAL 0)
+    message(FATAL_ERROR "DSL Host layout discovery failed: ${_job}")
+  endif()
+  file(READ "${_layout}" _plan)
+  string(JSON _last LENGTH "${_plan}" files)
+  math(EXPR _last "${_last} - 1")
+  set(_outputs)
+  foreach(_index RANGE ${_last})
+    string(JSON _file GET "${_plan}" files ${_index})
+    list(APPEND _outputs "${_output}/${_file}")
+  endforeach()
+  set(_stamp "${_output}.built")
+  # jobserver 继承父构建并行度
+  add_custom_command(OUTPUT "${_stamp}" ${_outputs}
+    COMMAND ${_jobserver_command} "${CMAKE_COMMAND}" -E env ${_env}
+      "${ASCEND_PYTHON_EXECUTABLE}" "${_builder}" ${_target_args} ${_jobs_args} --mode host --source "${_source}"
+      --output "${_output}" --inputs "${_inputs}" --layout "${_layout}" ${_options}
+    COMMAND "${CMAKE_COMMAND}" -E touch "${_stamp}"
+    DEPENDS ${_dependencies} "${_builder}" "${_inputs}" "${_layout}" VERBATIM)
+  # 带 ALL，默认构建即可产出（stamp 幂等）
+  add_custom_target(${_job} ALL DEPENDS "${_stamp}" ${_outputs})
+endfunction()
+
+# DSL 编译入口：Native Host / ACLNN Host / 设备 kernel 三条编译线，
+# 产物在 ${CMAKE_BINARY_DIR}/cannbot_dsl/<op>/
+# Build PIC Host archives and publish devices into the existing ASC kernel tree.
+function(enable_cannbotdsl_kernel op_name source_dir aclnn_type)
+  # Unit-test targets do not publish DSL Host archives or device resources.
+  if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT OR OP_KERNEL_UT OR OP_KERNEL_AICPU_UT OR OP_GRAPH_UT)
+    return()
+  endif()
+  # DSL 产物在 gen_ops_info/symbol 阶段收尾，仅 installed CANN 包构建时执行
+  if(NOT BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    return()
+  endif()
+  get_filename_component(_source_dir "${source_dir}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+  if(NOT CANNBOTDSL_COMPUTE_UNIT IN_LIST ASCEND_COMPUTE_UNIT)
+    return()
+  endif()
+  get_property(_checked GLOBAL PROPERTY CANNBOTDSL_CHECKED)
+  if(NOT _checked)
+    execute_process(COMMAND "${ASCEND_PYTHON_EXECUTABLE}" -c
+      "import cannbotdsl, opkit"
+      RESULT_VARIABLE _result OUTPUT_QUIET ERROR_QUIET)
+    if(_result EQUAL 0)
+      set_property(GLOBAL PROPERTY CANNBOTDSL_AVAILABLE TRUE)
+    else()
+      set_property(GLOBAL PROPERTY CANNBOTDSL_AVAILABLE FALSE)
+    endif()
+    set_property(GLOBAL PROPERTY CANNBOTDSL_CHECKED TRUE)
+  endif()
+  get_property(_available GLOBAL PROPERTY CANNBOTDSL_AVAILABLE)
+  if(NOT _available)
+    message(WARNING "DSL compilation skipped (not compiled): ${op_name}: cannbotdsl or opkit is unavailable in ${ASCEND_PYTHON_EXECUTABLE}")
+    return()
+  endif()
+  set(_source "${_source_dir}/${op_name}.py")
+  set(_builder "${OPS_MATH_DIR}/cmake/scripts/build_cannbotdsl.py")
+  set(_target_args --soc "${CANNBOTDSL_COMPUTE_UNIT}" --target "${CANNBOTDSL_TARGET}")
+  set(_env "ASCEND_HOME_PATH=${ASCEND_CANN_PACKAGE_PATH}"
+    TORCH_DEVICE_BACKEND_AUTOLOAD=0 PYTHONDONTWRITEBYTECODE=1
+    "PYTHONPATH=${_source_dir}:$ENV{PYTHONPATH}")
+  set(_jobserver_command)
+  if(CMAKE_GENERATOR STREQUAL "Unix Makefiles")
+    # Use $(MAKE) as sh's $0 to inherit the jobserver without launching a submake.
+    # Make runs recursive recipes even in dry-run/query/touch mode.
+    set(_jobserver_command sh -c
+      [=[case "${MAKEFLAGS%% *}" in -*) \;\; *[nqt]*) exit 0\;\; esac\; exec "$@"]=] "OpKit $(MAKE)")
+  endif()
+  set(_jobs_args)
+  # 未指定则走 jobserver
+  if(NOT "${CANNBOTDSL_JOBS}" STREQUAL "")
+    set(_jobs_args --jobs "${CANNBOTDSL_JOBS}")
+  endif()
+  file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${_source_dir}/*.py")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${sources} "${_builder}")
+  set(_root "${CMAKE_BINARY_DIR}/cannbot_dsl/${op_name}")
+  set(_inputs "${_root}/inputs.json")
+  # inputs.list 登记为重配依赖，inputs.cmake 带 _dsl_native/_dsl_aclnn 导出声明
+  execute_process(COMMAND "${CMAKE_COMMAND}" -E env ${_env}
+    "${ASCEND_PYTHON_EXECUTABLE}" "${_builder}" ${_target_args} --mode inputs --source "${_source}" --output "${_inputs}"
+    RESULT_VARIABLE _result)
+  if(NOT _result EQUAL 0)
+    message(FATAL_ERROR "DSL input discovery failed: ${op_name}")
+  endif()
+  file(STRINGS "${_root}/inputs.list" _dependencies ENCODING UTF-8)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_dependencies}")
+  include("${_root}/inputs.cmake")
+  if(NOT _dsl_native AND NOT _dsl_aclnn)
+    message(FATAL_ERROR "No Native or ACLNN export found in ${_source}")
+  endif()
+  # aclnn 类型取注册宏的 ACLNNTYPE：DSL 算子的 L0/L2 在 op_api 手写，只支持 aclnn_exclude
+  if(_dsl_aclnn AND NOT aclnn_type STREQUAL "aclnn_exclude")
+    message(FATAL_ERROR
+      "Register ${op_name} with add_all_modules_sources(OPTYPE ${op_name} ACLNNTYPE aclnn_exclude) "
+      "before enabling DSL")
+  endif()
+  set(_aclnn_type "${aclnn_type}")
+  set(_timing_dir "${CMAKE_BINARY_DIR}/binary/${CANNBOTDSL_COMPUTE_UNIT}")
+
+  # Native Host archives are linked into ophost/cust_opmaster via cannbotdsl_link_host
+  if(NOT ENABLE_OP_KERNEL AND _dsl_native)
+    set(_job "${op_name}_cannbotdsl_native_host")
+    set(_OPKIT_NATIVE_OUTPUT "${_root}/host")
+    set(_layout_dir "${_root}/host-layout")
+    cannbotdsl_schedule_host("${_job}" "${_OPKIT_NATIVE_OUTPUT}" "${_source}" "${_inputs}"
+      "${_layout_dir}/layout.json" "")
+    set(CANN_ROOT "${ASCEND_CANN_PACKAGE_PATH}" CACHE PATH "CANN SDK for OpKit runtime" FORCE)
+    # 归档 target 登记到全局，cannbotdsl_link_host 使用
+    add_subdirectory("${_layout_dir}" "${_root}/host-build")
+    get_property(_archives DIRECTORY "${_layout_dir}" PROPERTY _OPKIT_NATIVE_ARCHIVE_TARGETS)
+    set_property(GLOBAL APPEND PROPERTY CANNBOTDSL_NATIVE_ARCHIVES ${_archives})
+    set_property(GLOBAL APPEND PROPERTY CANNBOTDSL_NATIVE_BUILD_TARGETS "${_job}")
+    set_property(GLOBAL APPEND PROPERTY CANNBOTDSL_NATIVE_BUILD_STAMPS "${_OPKIT_NATIVE_OUTPUT}.built")
+  endif()
+  # ACLNN Host source package is consumed by cannbotdsl_add_modules in opbuild.cmake
+  if(NOT ENABLE_OP_KERNEL AND _dsl_aclnn)
+    # ACLNN and Native Host packages have different ABIs and independent caches.
+    set(_aclnn_host "${_root}/aclnn/host")
+    set(_aclnn_inputs "${_root}/aclnn/inputs.json")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env ${_env}
+      "${ASCEND_PYTHON_EXECUTABLE}" "${_builder}" ${_target_args} --mode inputs --source "${_source}"
+      --output "${_aclnn_inputs}" --aclnn-type "${_aclnn_type}"
+      RESULT_VARIABLE _result)
+    if(NOT _result EQUAL 0)
+      message(FATAL_ERROR "DSL ACLNN input discovery failed: ${op_name}")
+    endif()
+    set(_job "${op_name}_cannbotdsl_aclnn_host")
+    set(_layout "${_root}/aclnn/layout.json")
+    cannbotdsl_schedule_host("${_job}" "${_aclnn_host}" "${_source}" "${_aclnn_inputs}"
+      "${_layout}" "${_aclnn_type}")
+    set_property(GLOBAL PROPERTY "CANNBOTDSL_LAYOUT_${_aclnn_host}" "${_layout}")
+    set_property(GLOBAL PROPERTY "CANNBOTDSL_BUILD_${_aclnn_host}" "${_job}")
+    set_property(GLOBAL APPEND PROPERTY CANNBOTDSL_ACLNN_PACKAGES "${_aclnn_host}")
+  endif()
+
+  # 设备产物发布到 binary/<soc>/bin，由 gen_binary_info_config 索引
+  set(_kernel_stamps)
+  if(ENABLE_CUSTOM)
+    set(_install "${BIN_KERNEL_INSTALL_DIR}/${CANNBOTDSL_COMPUTE_UNIT}")
+  else()
+    set(_install "${BIN_KERNEL_INSTALL_DIR}/${CANNBOTDSL_COMPUTE_UNIT}/ops_math")
+  endif()
+  set(_kernel_root "${_root}")
+  set(_stamp "${_kernel_root}/kernel.built")
+  add_custom_command(OUTPUT "${_stamp}"
+    COMMAND ${_jobserver_command} "${CMAKE_COMMAND}" -E env ${_env}
+      "${ASCEND_PYTHON_EXECUTABLE}" "${_builder}" ${_target_args} ${_jobs_args}
+      --mode kernel --source "${_source}"
+      --output "${_kernel_root}/device" --kernel-output "${CMAKE_BINARY_DIR}/binary/${CANNBOTDSL_COMPUTE_UNIT}/bin/${CANNBOTDSL_COMPUTE_UNIT}"
+      --timing-dir "${_timing_dir}"
+      --inputs "${_inputs}"
+    # 按 exe_task 的日志格式补 DSL 编译记录，scripts/ci 的耗时统计用
+    COMMAND ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/util/gen_cannbotdsl_exe_log.py
+      --soc-dir "${_timing_dir}" --soc "${CANNBOTDSL_COMPUTE_UNIT}" --op "${op_name}"
+    COMMAND "${CMAKE_COMMAND}" -E touch "${_stamp}"
+    DEPENDS ${_dependencies} "${_builder}" "${_inputs}" VERBATIM)
+  list(APPEND _kernel_stamps "${_stamp}")
+  set_property(GLOBAL APPEND PROPERTY CANNBOTDSL_KERNEL_STAMPS "${_stamp}")
+  set_property(GLOBAL APPEND PROPERTY CANNBOTDSL_KERNEL_PACKAGES "${_kernel_root}/device")
+  # The ASC indexer rewrites filePath in its scan copy; install the original OpKit JSON.
+  # 部分构建时该目录可能尚未生成
+  install(DIRECTORY "${_kernel_root}/device/kernel/${CANNBOTDSL_COMPUTE_UNIT}/" DESTINATION "${_install}" OPTIONAL)
+  # 带 ALL，默认构建即产出设备 kernel
+  add_custom_target(${op_name}_cannbotdsl ALL DEPENDS ${_kernel_stamps})
+  set_property(GLOBAL APPEND PROPERTY CANNBOTDSL_KERNEL_TARGETS ${op_name}_cannbotdsl)
+endfunction()
+
+# whole-archive 链入 Native 归档
+function(_cannbotdsl_link_archives _target)
+  get_property(_archives GLOBAL PROPERTY CANNBOTDSL_NATIVE_ARCHIVES)
+  get_property(_jobs GLOBAL PROPERTY CANNBOTDSL_NATIVE_BUILD_TARGETS)
+  get_property(_stamps GLOBAL PROPERTY CANNBOTDSL_NATIVE_BUILD_STAMPS)
+  add_dependencies(${_target} ${_jobs})
+  target_link_libraries(${_target} PRIVATE "-Wl,--whole-archive" ${_archives} "-Wl,--no-whole-archive")
+  set_property(TARGET ${_target} PROPERTY _OPKIT_HOST_DEPENDS ${_jobs} ${_stamps})
+endfunction()
+
+# 挂设备资源并生成 OpKit registry/元数据段（仅 SHARED/MODULE 目标）
+function(_cannbotdsl_finalize _target)
+  get_property(_kernel_packages GLOBAL PROPERTY CANNBOTDSL_KERNEL_PACKAGES)
+  set(_resources)
+  set(_device_depends)
+  # 索引 target 只在 binary/custom 模式存在；不存在时 finalize 跳过校验
+  if(_kernel_packages AND TARGET gen_bin_info_config_${CANNBOTDSL_COMPUTE_UNIT})
+    foreach(_package IN LISTS _kernel_packages)
+      list(APPEND _resources "${_package}/kernel")
+    endforeach()
+    # The generated integration discovers the standard index in this directory.
+    set(_link_soc "${CANNBOTDSL_COMPUTE_UNIT}")
+    list(APPEND _resources "${CMAKE_BINARY_DIR}/binary/${_link_soc}/bin")
+    get_property(_device_depends GLOBAL PROPERTY CANNBOTDSL_KERNEL_TARGETS)
+    list(APPEND _device_depends gen_bin_info_config_${_link_soc})
+  endif()
+  # Generated OpKit targets attach metadata and validation after all links exist.
+  set_property(TARGET ${_target} PROPERTY _OPKIT_DEVICE_RESOURCES "${_resources}")
+  set_property(TARGET ${_target} PROPERTY _OPKIT_DEVICE_DEPENDS "${_device_depends}")
+  _opkit_native_finalize(${_target})
+endfunction()
+
+# 链入 Native 归档；cust_opmaster 是 OBJECT 库，延迟到包装 so 处理
+# cust_opmaster 是 OBJECT 库，包装 so 到 npu_op_package_add 才创建，
+# 这里只登记延迟项（CANNBOTDSL_DEFERRED_FINALIZE），
+# 由 resolve 在包装 so 上处理
+function(cannbotdsl_link_host _target)
+  get_property(_archives GLOBAL PROPERTY CANNBOTDSL_NATIVE_ARCHIVES)
+  if(NOT _archives)
+    return()
+  endif()
+  get_target_property(_type ${_target} TYPE)
+  if(_type STREQUAL "OBJECT_LIBRARY")
+    set_property(GLOBAL APPEND PROPERTY CANNBOTDSL_DEFERRED_FINALIZE
+                 "cann-ops-math-${VENDOR_NAME}_linux-${CMAKE_SYSTEM_PROCESSOR}_ascendc_${_target}")
+    return()
+  endif()
+  _cannbotdsl_link_archives(${_target})
+  _cannbotdsl_finalize(${_target})
+endfunction()
+
+# 打包阶段调用：完成延迟的归档链入和 finalize
+function(cannbotdsl_resolve_deferred_finalize)
+  get_property(_pending GLOBAL PROPERTY CANNBOTDSL_DEFERRED_FINALIZE)
+  if(NOT _pending)
+    return()
+  endif()
+  foreach(_wrap IN LISTS _pending)
+    if(TARGET ${_wrap})
+      _cannbotdsl_link_archives(${_wrap})
+      _cannbotdsl_finalize(${_wrap})
+    endif()
+  endforeach()
+  set_property(GLOBAL PROPERTY CANNBOTDSL_DEFERRED_FINALIZE "")
+endfunction()

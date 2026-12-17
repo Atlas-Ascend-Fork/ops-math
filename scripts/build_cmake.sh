@@ -158,6 +158,10 @@ assemble_cmake_args() {
   fi
   CMAKE_ARGS="$CMAKE_ARGS -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}"
   CMAKE_ARGS="$CMAKE_ARGS -DMODULE_EXT=${MODULE_EXT}"
+  # DSL 编译并行数，不传则空值（jobserver 继承父构建）
+  if [[ "x$CANNBOTDSL_JOBS" != "x" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DCANNBOTDSL_JOBS=${CANNBOTDSL_JOBS}"
+  fi
 }
 
 cmake_init() {

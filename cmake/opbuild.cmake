@@ -49,7 +49,6 @@ function(gen_opbuild_target)
           env LD_PRELOAD=${LIBASAN_PATH}
           env LD_LIBRARY_PATH=${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64:$ENV{LD_LIBRARY_PATH} ${OP_BUILD_TOOL}
           $<TARGET_FILE:gen_op_host_${OPBUILD_PREFIX}> ${OPBUILD_OUT_DIR}/${OPBUILD_OUT_SUB_DIR})
-
   add_custom_target(${OPBUILD_TARGET} DEPENDS ${OPBUILD_OUT_SRCS} ${OPBUILD_OUT_HEADERS})
   add_dependencies(${OPBUILD_TARGET} gen_op_host_${OPBUILD_PREFIX})
   if(TARGET op_build)
@@ -108,8 +107,119 @@ function(gen_aclnn_classify host_obj prefix ori_out_srcs ori_out_headers opbuild
   endif()
 endfunction()
 
+# 引入 opkit runtime 构建目录，其 CMakeLists 读缓存默认值，这里临时改写并还原
+# The generated runtime uses cache defaults. Scope those defaults and restore the caller's cache.
+function(_cannbotdsl_add_runtime source)
+  set(_temporary_cache)
+  set(CANN_ROOT "${ASCEND_CANN_PACKAGE_PATH}")
+  # DirectInvoke 依赖的 opbase 头，在 FindOPBASE 结果的 nnopbase 子目录
+  set(OPBASE_INCLUDE_DIR "${OPBASE_INC_DIR}/nnopbase")
+  set(OPBASE_LIBRARY nnopbase)
+  foreach(_variable CANN_ROOT OPBASE_INCLUDE_DIR OPBASE_LIBRARY)
+    if(DEFINED CACHE{${_variable}})
+      get_property(${_variable}_type CACHE "${_variable}" PROPERTY TYPE)
+      set_property(CACHE "${_variable}" PROPERTY TYPE STRING)
+    else()
+      set(${_variable} "${${_variable}}" CACHE STRING "Scoped OpKit dependency")
+      list(APPEND _temporary_cache "${_variable}")
+    endif()
+  endforeach()
+  add_subdirectory("${source}" "${CMAKE_BINARY_DIR}/cannbot_dsl/runtime")
+  foreach(_variable CANN_ROOT OPBASE_INCLUDE_DIR OPBASE_LIBRARY)
+    if(_variable IN_LIST _temporary_cache)
+      unset(${_variable} CACHE)
+    else()
+      set_property(CACHE "${_variable}" PROPERTY TYPE "${${_variable}_type}")
+    endif()
+  endforeach()
+endfunction()
+
+# ACLNN Host 源码包编进 *_cannbotdsl_opapi_obj（PIC）；
+# aclnn 公共头并入 master header，internal.map 限制对外符号
+# Attach ACLNN sources declared by the Host build rules.
+function(cannbotdsl_add_modules out_headers)
+  get_filename_component(_dsl_root "${CMAKE_BINARY_DIR}/cannbot_dsl" ABSOLUTE)
+  set(_headers)
+  set(_map "{ local:\n")
+  set(_obj ${OPHOST_NAME}_cannbotdsl_opapi_obj)
+  add_library(${_obj} OBJECT)
+  set_target_properties(${_obj} PROPERTIES POSITION_INDEPENDENT_CODE ON
+    CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)
+  # 生成代码不按手写标准卡告警
+  target_compile_options(${_obj} PRIVATE -fno-fast-math -ffp-contract=off -Wno-error)
+  get_property(_packages GLOBAL PROPERTY CANNBOTDSL_ACLNN_PACKAGES)
+  foreach(_stage IN LISTS _packages)
+    get_property(_layout GLOBAL PROPERTY "CANNBOTDSL_LAYOUT_${_stage}")
+    file(READ "${_layout}" _package)
+    string(JSON _aclnn_type GET "${_package}" aclnn_type)
+    string(JSON _runtime GET "${_package}" runtime)
+    get_property(_job GLOBAL PROPERTY "CANNBOTDSL_BUILD_${_stage}")
+    add_dependencies(${_obj} ${_job})
+    if(TARGET ${OPHOST_NAME}_opapi_obj)
+      add_dependencies(${OPHOST_NAME}_opapi_obj ${_job})
+    endif()
+    # runtime 只建一次
+    if(NOT TARGET opkit_runtime)
+      _cannbotdsl_add_runtime("${_runtime}")
+    endif()
+    target_link_libraries(${_obj} PUBLIC opkit::runtime register)
+    if(TARGET ${OPHOST_NAME}_opapi_obj)
+      target_link_libraries(${OPHOST_NAME}_opapi_obj PRIVATE opkit::runtime)
+    endif()
+    string(JSON _last LENGTH "${_package}" operators)
+    math(EXPR _last "${_last} - 1")
+    foreach(_index RANGE ${_last})
+      string(JSON _operator GET "${_package}" operators ${_index})
+      string(JSON _module GET "${_package}" modules "${_operator}")
+      get_filename_component(_stem "${_module}" NAME)
+      # 通知手写 L0：DSL host 包已链入（统一宏，各算子写法一致）
+      target_compile_definitions(${OPHOST_NAME}_opapi_obj PRIVATE CANNBOTDSL_ACLNN)
+      set(_header "aclnn_${_stem}.h")
+      set(_module_dir "${_stage}/${_module}")
+      set(_sources)
+      string(JSON _source_count LENGTH "${_package}" sources "${_operator}")
+      math(EXPR _last_source "${_source_count} - 1")
+      foreach(_source_index RANGE ${_last_source})
+        string(JSON _source GET "${_package}" sources "${_operator}" ${_source_index})
+        list(APPEND _sources "${_stage}/${_source}")
+      endforeach()
+      set_source_files_properties(${_sources} PROPERTIES GENERATED TRUE)
+      # aclnn 类型断言 L2 入口符号存在
+      if(_aclnn_type STREQUAL "aclnn")
+        target_link_options(${_obj} INTERFACE
+          "LINKER:--require-defined=aclnn${_operator}"
+          "LINKER:--require-defined=aclnn${_operator}GetWorkspaceSize")
+      endif()
+      target_sources(${_obj} PRIVATE ${_sources})
+      target_include_directories(${_obj} PRIVATE "${_module_dir}" "${_module_dir}/op_host" "${_module_dir}/op_api")
+      if(TARGET ${OPHOST_NAME}_opapi_obj)
+        target_include_directories(${OPHOST_NAME}_opapi_obj PRIVATE "${_module_dir}/op_api")
+      endif()
+      string(APPEND _map "  Prepare${_operator};\n  ${_operator}L0Contract;\n  OpKitPrepareDirectInvoke${_operator};\n")
+      if(_aclnn_type STREQUAL "aclnn")
+        # 公共头恢复 default 可见性，仅经此头导出 API
+        set(_public_contract "${_dsl_root}/${_operator}/public_api.h")
+        file(CONFIGURE OUTPUT "${_public_contract}" CONTENT "#pragma GCC visibility push(default)\n#include \"${_module_dir}/op_api/${_header}\"\n#pragma GCC visibility pop\n")
+        set_property(SOURCE ${_sources} APPEND PROPERTY COMPILE_OPTIONS "-include" "${_public_contract}")
+        if(_header IN_LIST _headers)
+          message(FATAL_ERROR "Duplicate DSL public header: ${_header}")
+        endif()
+        list(APPEND _headers "${_header}")
+        list(APPEND ${out_headers} "${_module_dir}/op_api/${_header}")
+      endif()
+    endforeach()
+  endforeach()
+  string(APPEND _map "};\n")
+  set(_map_file "${CMAKE_CURRENT_BINARY_DIR}/cannbot_dsl/internal.map")
+  file(CONFIGURE OUTPUT "${_map_file}" CONTENT "${_map}" @ONLY)
+  # aclrt*/acl* 留待运行期由 libascendcl 解析，不加 -z,defs
+  target_link_options(${_obj} INTERFACE
+    "LINKER:--exclude-libs,libopkit_runtime.a" "LINKER:--version-script=${_map_file}")
+  set_property(TARGET ${_obj} PROPERTY INTERFACE_LINK_DEPENDS "${_map_file}")
+  set(${out_headers} "${${out_headers}}" PARENT_SCOPE)
+endfunction()
+
 function(gen_aclnn_master_header aclnn_master_header_name aclnn_master_header opbuild_out_headers)
-  # 规范化，防止生成的代码编译失败
   string(REGEX REPLACE "[^a-zA-Z0-9_]" "_" aclnn_master_header_name "${aclnn_master_header_name}")
   string(TOUPPER ${aclnn_master_header_name} aclnn_master_header_name)
 
@@ -132,6 +242,11 @@ endfunction()
 function(gen_aclnn_with_opdef)
   set(opbuild_out_srcs)
   set(opbuild_out_headers)
+  # DSL ACLNN 包先于常规归类收集，与手写算子同出口
+  get_property(_dsl_packages GLOBAL PROPERTY CANNBOTDSL_ACLNN_PACKAGES)
+  if(_dsl_packages)
+    cannbotdsl_add_modules(opbuild_out_headers)
+  endif()
   gen_aclnn_classify(${OPHOST_NAME}_opdef_aclnn_obj aclnn "${opbuild_out_srcs}" "${opbuild_out_headers}"
           opbuild_out_srcs opbuild_out_headers)
   gen_aclnn_classify(${OPHOST_NAME}_opdef_aclnn_inner_obj aclnnInner "${opbuild_out_srcs}" "${opbuild_out_headers}"

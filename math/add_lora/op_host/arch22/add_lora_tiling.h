@@ -48,16 +48,9 @@ constexpr uint32_t BATCH_MODE = 1;
 constexpr int64_t Y_SLICE_SIZE_DEFAULT = -1;
 
 namespace optiling {
-enum class TilingKeyInfo : int {
-    KEY_DEFAULT_SCENE = 0,
-    KEY_SPARSE_SCENE = 1,
-    KEY_BGMV_SCENE = 10
-};
+enum class TilingKeyInfo : int { KEY_DEFAULT_SCENE = 0, KEY_SPARSE_SCENE = 1, KEY_BGMV_SCENE = 10 };
 
-enum class SocVersionKey : int {
-    KEY_SOC_VERSION_910 = 1,
-    KEY_SOC_VERSION_310 = 2
-};
+enum class SocVersionKey : int { KEY_SOC_VERSION_910 = 1, KEY_SOC_VERSION_310 = 2 };
 
 BEGIN_TILING_DATA_DEF(AddLoraTilingData)
 TILING_DATA_FIELD_DEF(uint32_t, usedCoreNum);
@@ -81,25 +74,20 @@ END_TILING_DATA_DEF;
 REGISTER_TILING_DATA_CLASS(AddLora, AddLoraTilingData)
 
 struct RequiredParaInfo {
-    const gert::CompileTimeTensorDesc *desc;
-    const gert::StorageShape *shape;
+    const gert::CompileTimeTensorDesc* desc;
+    const gert::StorageShape* shape;
 };
 
 struct OptionalParaInfo {
-    const gert::CompileTimeTensorDesc *desc;
-    const gert::Tensor *tensor;
+    const gert::CompileTimeTensorDesc* desc;
+    const gert::Tensor* tensor;
 };
 
-struct Tiling4AddLoraCompileInfo {
-};
+struct Tiling4AddLoraCompileInfo {};
 
-class AddLoraTiling : public Ops::Base::TilingBaseClass
-{
+class AddLoraTiling : public Ops::Base::TilingBaseClass {
 public:
-    explicit AddLoraTiling(gert::TilingContext* context) : Ops::Base::TilingBaseClass(context)
-    {
-        Reset();
-    }
+    explicit AddLoraTiling(gert::TilingContext* context) : Ops::Base::TilingBaseClass(context) { Reset(); }
     ~AddLoraTiling() override = default;
 
     void Reset(gert::TilingContext* context) override
@@ -140,7 +128,7 @@ protected:
     RequiredParaInfo indicesParaInfo_ = {nullptr, nullptr};
     OptionalParaInfo weightAParaInfo_ = {nullptr, nullptr};
     RequiredParaInfo yOutParaInfo_ = {nullptr, nullptr};
-    const gert::RuntimeAttrs *attrs_ = nullptr;
+    const gert::RuntimeAttrs* attrs_ = nullptr;
     AddLoraTilingData tilingData_;
     bool isAscend310P_ = 0;
     std::uint32_t coreNum_ = 64;

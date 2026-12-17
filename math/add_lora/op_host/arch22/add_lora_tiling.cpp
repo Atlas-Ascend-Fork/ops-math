@@ -24,7 +24,7 @@
 #include "register/op_impl_registry.h"
 #include "register/op_def_registry.h"
 #include "op_host/math_tiling_templates_registry.h"
-// E9 remediation: replace generic internal error codes with registered codes
+// 使用已注册的错误码
 
 namespace optiling {
 void AddLoraTiling::Reset() { tilingData_.SetDataPtr(context_->GetRawTilingData()->GetData()); }

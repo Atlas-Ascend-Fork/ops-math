@@ -52,6 +52,9 @@ function(gen_ophost_symbol)
 
   target_link_directories(${OPHOST_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
 
+  # DSL Native 归档链入 ophost
+  cannbotdsl_link_host(${OPHOST_NAME})
+
   if(NOT ENABLE_CUSTOM)
     install(
       TARGETS ${OPHOST_NAME}
@@ -254,6 +257,7 @@ function(gen_opapi_symbol)
   # opapi shared
   add_library(
     ${OPAPI_NAME} SHARED
+    $<$<TARGET_EXISTS:${OPHOST_NAME}_cannbotdsl_opapi_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_cannbotdsl_opapi_obj>>
     $<$<TARGET_EXISTS:${OPHOST_NAME}_opapi_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_opapi_obj>>
     $<$<TARGET_EXISTS:opbuild_gen_aclnn_all>:$<TARGET_OBJECTS:opbuild_gen_aclnn_all>>
     $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>>
@@ -263,6 +267,7 @@ function(gen_opapi_symbol)
     ${OPAPI_NAME}
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
     PRIVATE c_sec
+            $<TARGET_NAME_IF_EXISTS:${OPHOST_NAME}_cannbotdsl_opapi_obj>
             nnopbase
             -Wl,-Bsymbolic
     )
@@ -278,19 +283,23 @@ function(gen_cust_opapi_symbol)
   npu_op_library(cust_opapi ACLNN)
   target_sources(
     cust_opapi
-    PUBLIC $<$<TARGET_EXISTS:${OPHOST_NAME}_opapi_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_opapi_obj>>
+    PUBLIC $<$<TARGET_EXISTS:${OPHOST_NAME}_cannbotdsl_opapi_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_cannbotdsl_opapi_obj>>
+           $<$<TARGET_EXISTS:${OPHOST_NAME}_opapi_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_opapi_obj>>
            $<$<TARGET_EXISTS:opbuild_gen_aclnn_all>:$<TARGET_OBJECTS:opbuild_gen_aclnn_all>>
            $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>>
     )
   target_link_libraries(
     cust_opapi
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
+    PRIVATE $<TARGET_NAME_IF_EXISTS:${OPHOST_NAME}_cannbotdsl_opapi_obj>
     )
 endfunction()
 
 function(gen_cust_optiling_symbol)
   # op_tiling
-  if(NOT TARGET ${OPHOST_NAME}_tiling_obj)
+  # tiling 对象或 DSL Native 归档任一存在才产出 cust_opmaster
+  get_property(dsl_archives GLOBAL PROPERTY CANNBOTDSL_NATIVE_ARCHIVES)
+  if(NOT TARGET ${OPHOST_NAME}_tiling_obj AND NOT dsl_archives)
     return()
   endif()
   npu_op_library(cust_opmaster TILING)
@@ -306,6 +315,8 @@ function(gen_cust_optiling_symbol)
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
     unified_dlog
     )
+  # DSL Native 归档链入 cust_opmaster
+  cannbotdsl_link_host(cust_opmaster)
 endfunction()
 
 function(gen_cust_proto_symbol)

@@ -55,6 +55,45 @@ public:
             .UnknownShapeFormat({ge::FORMAT_ND});
         this->AICore().AddConfig("ascend910b");
 
+        // ascend950 由 cannbotdsl 实现，不出 ASC kernel/tiling；配置同 910b，
+        // 不注册整个 arch 以免带上 ascend350
+        OpAICoreConfig aicoreConfig;
+        aicoreConfig.Input("y")
+            .ParamType(REQUIRED)
+            .DataType({ge::DT_FLOAT16})
+            .Format({ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND});
+        aicoreConfig.Input("x")
+            .ParamType(REQUIRED)
+            .DataType({ge::DT_FLOAT16})
+            .Format({ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND});
+        aicoreConfig.Input("weightB")
+            .ParamType(REQUIRED)
+            .DataType({ge::DT_FLOAT16})
+            .Format({ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND});
+        aicoreConfig.Input("indices")
+            .ParamType(REQUIRED)
+            .DataType({ge::DT_INT32})
+            .Format({ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND});
+        aicoreConfig.Input("weightA")
+            .ParamType(OPTIONAL)
+            .DataType({ge::DT_FLOAT16})
+            .Format({ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND});
+        aicoreConfig.Output("y_out")
+            .ParamType(REQUIRED)
+            .DataType({ge::DT_FLOAT16})
+            .Format({ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND});
+        aicoreConfig.DynamicCompileStaticFlag(true)
+            .DynamicRankSupportFlag(true)
+            .DynamicShapeSupportFlag(true)
+            .NeedCheckSupportFlag(false);
+        this->AICore().AddConfig("ascend950", aicoreConfig);
+
         OpAICoreConfig config_310p;
         config_310p.Input("y")
             .ParamType(REQUIRED)

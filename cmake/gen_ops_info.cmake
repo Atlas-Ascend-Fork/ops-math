@@ -526,6 +526,8 @@ function(gen_binary_info_config_json)
   set(oneValueArgs TARGET BIN_DIR COMPUTE_UNIT)
   cmake_parse_arguments(GENBIN_INFOCFG "" "${oneValueArgs}" "" ${ARGN})
 
+  # 该目录由 ASC 的 exe 编译创建，DSL-only 芯片要先建好
+  file(MAKE_DIRECTORY ${GENBIN_INFOCFG_BIN_DIR}/bin/config/${GENBIN_INFOCFG_COMPUTE_UNIT})
   add_custom_command(
     OUTPUT ${GENBIN_INFOCFG_BIN_DIR}/bin/config/${GENBIN_INFOCFG_COMPUTE_UNIT}/binary_info_config.json
     COMMAND
@@ -542,6 +544,17 @@ function(gen_binary_info_config_json)
     add_custom_target(gen_bin_info_config)
   endif()
   add_dependencies(gen_bin_info_config ${GENBIN_INFOCFG_TARGET})
+
+  # DSL 设备产物发布在同一 bin 目录，索引需晚于 DSL kernel 完成
+  if("${GENBIN_INFOCFG_COMPUTE_UNIT}" STREQUAL CANNBOTDSL_COMPUTE_UNIT)
+    get_property(dsl_targets GLOBAL PROPERTY CANNBOTDSL_KERNEL_TARGETS)
+    if(dsl_targets)
+      add_dependencies(${GENBIN_INFOCFG_TARGET} ${dsl_targets})
+      if(TARGET binary)
+        add_dependencies(binary ${dsl_targets})
+      endif()
+    endif()
+  endif()
 
   if(ENABLE_PACKAGE)
     if(ENABLE_CUSTOM)
@@ -648,6 +661,13 @@ function(gen_ops_info_and_python)
           continue()
         endif()
 
+        # DSL 芯片上带 op_dsl 的算子跳过 ASC 编译
+        # （def 仍注册该芯片）
+        if(EXISTS "${OP_DIR}/op_dsl" AND "${compute_unit}" STREQUAL CANNBOTDSL_COMPUTE_UNIT)
+          message(STATUS "[INFO] On [${compute_unit}], [${op_name}] compiles via cannbotdsl, skip ascendc binary.")
+          continue()
+        endif()
+
         list(FIND ASCEND_OP_NAME ${op_name} INDEX)
         if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1 AND NO_FORCE)
           # 非指定算子，只编译kernel
@@ -704,7 +724,15 @@ function(gen_ops_info_and_python)
         COMPUTE_UNIT ${compute_unit}
       )
 
-      if(HAS_OP_COMPILE_OF_COMPUTE_UNIT)
+      # DSL 芯片没有 ASC 编译，但 kernel 与 ASC 发布在同一 bin 目录，也要索引
+      set(HAS_DSL_KERNEL_OF_COMPUTE_UNIT FALSE)
+      if("${compute_unit}" STREQUAL CANNBOTDSL_COMPUTE_UNIT)
+        get_property(dsl_targets GLOBAL PROPERTY CANNBOTDSL_KERNEL_TARGETS)
+        if(dsl_targets)
+          set(HAS_DSL_KERNEL_OF_COMPUTE_UNIT TRUE)
+        endif()
+      endif()
+      if(HAS_OP_COMPILE_OF_COMPUTE_UNIT OR HAS_DSL_KERNEL_OF_COMPUTE_UNIT)
         # generate binary_info_config.json
         gen_binary_info_config_json(
           TARGET gen_bin_info_config_${compute_unit} BIN_DIR ${CMAKE_BINARY_DIR}/binary/${compute_unit} COMPUTE_UNIT
@@ -712,5 +740,6 @@ function(gen_ops_info_and_python)
           )
       endif()
     endforeach()
+
   endif()
 endfunction()
