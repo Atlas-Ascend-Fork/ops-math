@@ -403,7 +403,7 @@ ge::graphStatus SetMergeMoreCoreTiling(gert::TilingContext* context, SortKthTile
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus SetRadixOneCoreTiling(gert::TilingContext* context, SortKthTileInfo& sortTileInfo)
+ge::graphStatus BuildRadixOneCorePlan(gert::TilingContext* context, SortKthTileInfo& sortTileInfo)
 {
     sortTileInfo.lastDimNeedCore = static_cast<uint32_t>(1);
     sortTileInfo.numTileDataSize = static_cast<uint32_t>(sortTileInfo.lastAxis);
@@ -424,28 +424,7 @@ ge::graphStatus SetRadixOneCoreTiling(gert::TilingContext* context, SortKthTileI
         sortTileInfo.coreNumNeed = core == uint32_t(0) ? sortTileInfo.maxCoreNum : core;
     }
     sortTileInfo.unsortedDimParallel = sortTileInfo.coreNumNeed;
-    size_t* userWorkSpaceSize = GetSortWorkspaceSizes(*context);
-    if (userWorkSpaceSize == nullptr) {
-        return ge::GRAPH_FAILED;
-    }
-    userWorkSpaceSize[0] = 0;
-    return ge::GRAPH_SUCCESS;
-}
-
-ge::graphStatus SetRadixMoreCoreTiling(gert::TilingContext* context, SortKthTileInfo& info)
-{
-    OP_CHECK_IF(!FillRadixMoreCoreInfo(info),
-                OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(
-                    Ops::Base::GetOpInfo(context->GetNodeName()), "tiling",
-                    "Unable to compute the multi-core radix tiles and workspace for this input"),
-                return ge::GRAPH_FAILED);
-    info.ubSize = info.ubSize - SIMT_UB;
-    size_t* userWorkSpaceSize = GetSortWorkspaceSizes(*context);
-    if (userWorkSpaceSize == nullptr) {
-        return ge::GRAPH_FAILED;
-    }
-    userWorkSpaceSize[0] = info.workspaceSize;
-    context->SetScheduleMode(1);
+    sortTileInfo.workspaceSize = 0;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -965,17 +944,6 @@ bool TryMerge(gert::TilingContext* context, SortKthTileInfo& sortTileInfo, uint6
     return false;
 }
 
-bool TryRadixOneCore(gert::TilingContext* context, SortKthTileInfo& sortTileInfo, uint64_t& schId)
-{
-    SortKthTileInfo candidate = sortTileInfo;
-    if (!IsRadixSortOneCore(candidate) || SetRadixOneCoreTiling(context, candidate) != ge::GRAPH_SUCCESS) {
-        return false;
-    }
-    sortTileInfo = candidate;
-    schId = static_cast<uint64_t>(1);
-    return true;
-}
-
 bool TryMergeIntraCore(gert::TilingContext* context, SortKthTileInfo& sortTileInfo, uint64_t& schId)
 {
     if (!IsMergeIntraCoreSupported(sortTileInfo.dataType, sortTileInfo.lastAxis, sortTileInfo.unsortedDim,
@@ -989,6 +957,94 @@ bool TryMergeIntraCore(gert::TilingContext* context, SortKthTileInfo& sortTileIn
     sortTileInfo = candidate;
     schId = SORT_SCHID_4;
     return true;
+}
+
+// Equivalent bytes per radix pass, fitted to 1- and 2-row int32/int64 Sort timings.
+// Both routes run one pass per key byte. Amortize one-time costs over those passes.
+static uint64_t RadixParallelOverhead(uint32_t coresPerRow, uint32_t parallelRows)
+{
+    // Keep the fitted per-core slope. Round the upper envelope of measured
+    // one-row overheads after the bulk prefix optimization up to a whole KiB.
+    constexpr uint64_t fixedBytes = 36 * 1024;
+    // Concurrent rows share GM bandwidth. Charge each additional row the same
+    // incremental cost as another cooperating core instead of treating it as free.
+    constexpr uint64_t incrementBytes = 1536;
+    return fixedBytes + incrementBytes * (static_cast<uint64_t>(coresPerRow) + parallelRows - 1);
+}
+
+static bool TryBuildFasterParallelRadix(const SortKthTileInfo& oneCorePlan, SortKthTileInfo& multiCorePlan)
+{
+    // Both kernels use uint32 internal indices whenever the one-core plan is feasible.
+    const uint64_t recordBytes = oneCorePlan.dtypeSize + sizeof(uint32_t);
+    const uint64_t rowBytes = recordBytes * oneCorePlan.numTileDataSize;
+    // Preserve row parallelism at saturation. Otherwise the one-core plan takes one round.
+    // Skip the extra UB queries if even a two-core split of one row cannot pay off.
+    constexpr uint32_t minCoresPerRow = 2;
+    if (oneCorePlan.coreNumNeed == oneCorePlan.maxCoreNum || rowBytes <= RadixParallelOverhead(minCoresPerRow, 1U)) {
+        return false;
+    }
+    if (!FillRadixMoreCoreInfo(multiCorePlan)) {
+        return false;
+    }
+    // Charge the busiest core for complete tiles, including alignment and tail imbalance.
+    const uint64_t tilesPerCore = Ops::Base::CeilDiv(multiCorePlan.lastDimTileNum, multiCorePlan.lastDimNeedCore);
+    const uint64_t tileBytes = tilesPerCore * multiCorePlan.numTileDataSize * recordBytes;
+    const uint64_t overhead = RadixParallelOverhead(multiCorePlan.lastDimNeedCore, multiCorePlan.unsortedDimParallel);
+    const uint64_t parallelBytes = (tileBytes + overhead) * multiCorePlan.sortLoopTimes;
+
+    // Repeated passes redistribute the previous pass's output. Require the batch
+    // to save at least 5% of one row's repeated-pass work before switching.
+    constexpr uint64_t minSavingPercent = 5;
+    constexpr uint64_t percentScale = 100;
+    const uint64_t passes = oneCorePlan.dtypeSize;
+    const uint64_t batchPasses = passes * multiCorePlan.unsortedDimParallel;
+    uint64_t margin = rowBytes * (passes - 1) * minSavingPercent / (percentScale * batchPasses);
+
+    // For passes between the first and last scatter, reserve one index stream per batch
+    // as a crossover margin. Widening the output offsets this allowance: the one-core
+    // kernel casts a full row separately, while the parallel kernel widens on final scatter.
+    constexpr uint64_t firstAndLastPasses = 2;
+    if (passes > firstAndLastPasses && oneCorePlan.y2DtypeSize == sizeof(uint32_t)) {
+        const uint64_t indexBytes = static_cast<uint64_t>(oneCorePlan.numTileDataSize) * sizeof(uint32_t);
+        margin = std::max(margin, indexBytes / batchPasses);
+    }
+    return parallelBytes < rowBytes - margin;
+}
+
+static ge::graphStatus SetRadixSchedule(gert::TilingContext* context, SortKthTileInfo& info, uint64_t& schId)
+{
+    size_t* userWorkSpaceSize = GetSortWorkspaceSizes(*context);
+    if (userWorkSpaceSize == nullptr) {
+        return ge::GRAPH_FAILED;
+    }
+    SortKthTileInfo oneCorePlan = info;
+    SortKthTileInfo multiCorePlan = info;
+    if (IsRadixSortOneCore(oneCorePlan) && BuildRadixOneCorePlan(context, oneCorePlan) == ge::GRAPH_SUCCESS) {
+        if (!TryBuildFasterParallelRadix(oneCorePlan, multiCorePlan)) {
+            info = oneCorePlan;
+            schId = SORT_SCHID_1;
+            userWorkSpaceSize[0] = info.workspaceSize;
+            return ge::GRAPH_SUCCESS;
+        }
+    } else if (!FillRadixMoreCoreInfo(multiCorePlan)) {
+        OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(
+            Ops::Base::GetOpInfo(context->GetNodeName()), "tiling",
+            "Unable to compute multi-core radix tiles and workspace for this input.");
+        return ge::GRAPH_FAILED;
+    }
+
+    const auto status = context->SetScheduleMode(1);
+    if (status != ge::GRAPH_SUCCESS) {
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "SetScheduleMode status",
+                                              std::to_string(status).c_str(),
+                                              "Multi-core radix sort requires schedule mode 1 for SyncAll.");
+        return status;
+    }
+    info = multiCorePlan;
+    info.ubSize -= SIMT_UB;
+    schId = SORT_SCHID_2;
+    userWorkSpaceSize[0] = info.workspaceSize;
+    return ge::GRAPH_SUCCESS;
 }
 
 // =============================================================================
@@ -1010,13 +1066,11 @@ ge::graphStatus SelectSortSchedule(gert::TilingContext* context, SortKthTileInfo
             "The value of sortAxis must be the last axis or meet no-transpose schedule constraints.");
         return ge::GRAPH_FAILED;
     }
-    if (TryMerge(context, sortTileInfo, schId) || TryMergeIntraCore(context, sortTileInfo, schId) ||
-        TryRadixOneCore(context, sortTileInfo, schId)) {
+    if (TryMerge(context, sortTileInfo, schId) || TryMergeIntraCore(context, sortTileInfo, schId)) {
         return ge::GRAPH_SUCCESS;
     }
 
-    schId = SORT_SCHID_2;
-    return SetRadixMoreCoreTiling(context, sortTileInfo);
+    return SetRadixSchedule(context, sortTileInfo, schId);
 }
 
 // =============================================================================

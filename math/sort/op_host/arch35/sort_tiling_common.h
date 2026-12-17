@@ -28,8 +28,9 @@ namespace optiling {
 // =============================================================================
 // General constants
 // =============================================================================
-constexpr uint32_t BIN_NUM = 256;                      // 直方图一次处理256B
-constexpr uint32_t SMALL_TILE_DATA_NUM = 1024;         // 测试数据得出一次至少处理1024，sort性能比较好
+constexpr uint32_t BIN_NUM = 256; // 直方图一次处理256B
+constexpr uint32_t RADIX_MIN_TILE_ELEMENTS = 1024;
+constexpr uint32_t RADIX_INT64_MIN_TILE_ELEMENTS = 512;
 constexpr uint32_t SIMT_UB = 32768;                    // 预留了32k给simt使用
 constexpr int64_t RADIX_UINT32_VALUE_MAX = 0x3fffffff; // uint32 radix counters reserve the top two bits for state
 constexpr uint32_t SMALL_AXIS_THRESHOLD = 512;
@@ -248,15 +249,6 @@ uint32_t ComputeRadixRemainUb(uint32_t usableUb, uint32_t tileData, uint32_t ubE
 
 void AdjustRadixTmpUb(uint32_t usableUb, uint32_t tileData, uint32_t ubExtra, uint32_t tileFactor, uint32_t blockUbSize,
                       uint32_t& tmpUbSize);
-bool ComputeRadixTileDataForAllCore(int64_t axisLen, uint32_t maxCoreNum, uint32_t usableUb, uint32_t ubExtra,
-                                    uint32_t tileFactor, uint32_t blockUbSize, uint32_t lastDimTileNum,
-                                    uint32_t& tileData, uint32_t& tmpUbSize);
-bool NeedAdjustRadixTileData(int64_t axisLen, int64_t unsortedDim, uint32_t maxCoreNum, uint32_t usableUb,
-                             uint32_t ubExtra, uint32_t tileFactor, uint32_t blockUbSize, uint32_t& tileData,
-                             uint32_t lastDimTileNum, uint32_t& tmpUbSize, bool& adjusted);
-bool ComputeRadixTileData(int64_t axisLen, int64_t unsortedDim, uint32_t dtypeSize, uint32_t indexSize,
-                          uint32_t maxCoreNum, uint32_t usableUb, uint32_t blockUbSize, uint32_t& tileData,
-                          uint32_t& tmpUbSize);
 bool FillRadixKernelParams(uint32_t dtypeSize, uint32_t indexSize, uint32_t coreNumNeed, uint32_t lastDimTileNum,
                            uint32_t unsortedDimParallel, uint32_t blockUbSize, uint32_t tmpUbSize,
                            RadixClearParams& out);

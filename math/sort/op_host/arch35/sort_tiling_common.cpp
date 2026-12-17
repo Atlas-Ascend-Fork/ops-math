@@ -362,9 +362,8 @@ void AdjustRadixTmpUb(uint32_t usableUb, uint32_t tileData, uint32_t ubExtra, ui
     tmpUbSize += (remainUb / blockUbSize) * blockUbSize;
 }
 
-bool ComputeRadixTileDataForAllCore(int64_t axisLen, uint32_t maxCoreNum, uint32_t usableUb, uint32_t ubExtra,
-                                    uint32_t tileFactor, uint32_t blockUbSize, uint32_t lastDimTileNum,
-                                    uint32_t& tileData, uint32_t& tmpUbSize)
+static bool ComputeRadixTileDataForAllCore(int64_t axisLen, uint32_t maxCoreNum, uint32_t lastDimTileNum,
+                                           uint32_t& tileData)
 {
     if (axisLen <= 0 || maxCoreNum == 0U || lastDimTileNum == 0U) {
         return false;
@@ -379,11 +378,6 @@ bool ComputeRadixTileDataForAllCore(int64_t axisLen, uint32_t maxCoreNum, uint32
         !CeilAlignUint32(newTileData, BIN_NUM, tileData)) {
         return false;
     }
-    tileData = std::max(tileData, SMALL_TILE_DATA_NUM);
-    if (!QuerySortTmpSizeRadix(ge::DT_UINT8, tileData, tmpUbSize)) {
-        return false;
-    }
-    AdjustRadixTmpUb(usableUb, tileData, ubExtra, tileFactor, blockUbSize, tmpUbSize);
     return true;
 }
 
@@ -403,49 +397,25 @@ bool QuerySortTmpSizeRadix(ge::DataType dataType, uint32_t sortAxisNum, uint32_t
     return maxValue > 0;
 }
 
-static bool AdjustSingleRowSingleTile(int64_t axisLen, uint32_t maxCoreNum, uint32_t usableUb, uint32_t ubExtra,
-                                      uint32_t tileFactor, uint32_t blockUbSize, uint32_t& tileData,
-                                      uint32_t& tmpUbSize, bool& adjusted)
+static bool AdjustRadixTileForRows(int64_t axisLen, int64_t unsortedDim, uint32_t maxCoreNum, uint32_t& tileData)
 {
-    uint32_t newTileData = 0;
-    if (!CeilDivUint32(static_cast<uint64_t>(axisLen), static_cast<uint64_t>(maxCoreNum), newTileData) ||
-        !CeilAlignUint32(newTileData, BIN_NUM, newTileData)) {
+    uint32_t coresPerRow = maxCoreNum / static_cast<uint32_t>(unsortedDim);
+    if (coresPerRow == 0U) {
         return false;
     }
-    tileData = std::max(newTileData, SMALL_TILE_DATA_NUM);
-    if (!QuerySortTmpSizeRadix(ge::DT_UINT8, tileData, tmpUbSize)) {
+    // Cover the full axis with coresPerRow tiles. Floor division may introduce an extra tail tile after alignment.
+    uint64_t elementsPerCore = Ops::Base::CeilDiv(static_cast<uint64_t>(axisLen), static_cast<uint64_t>(coresPerRow));
+    if (elementsPerCore > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
         return false;
     }
-    AdjustRadixTmpUb(usableUb, tileData, ubExtra, tileFactor, blockUbSize, tmpUbSize);
-    adjusted = true;
+    if (!CeilAlignUint32(elementsPerCore, BIN_NUM, tileData)) {
+        return false;
+    }
     return true;
 }
 
-static bool AdjustBSharedSingleHTile(int64_t axisLen, int64_t unsortedDim, uint32_t maxCoreNum, uint32_t usableUb,
-                                     uint32_t ubExtra, uint32_t tileFactor, uint32_t blockUbSize, uint32_t& tileData,
-                                     uint32_t& tmpUbSize, bool& adjusted)
-{
-    uint32_t hCore = maxCoreNum / static_cast<uint32_t>(unsortedDim);
-    if (hCore == 0U) {
-        return false;
-    }
-    // Cover the full axis with hCore tiles. Floor division may introduce an extra tail tile after alignment.
-    uint64_t hTileData64 = Ops::Base::CeilDiv(static_cast<uint64_t>(axisLen), static_cast<uint64_t>(hCore));
-    if (hTileData64 > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
-        return false;
-    }
-    if (!CeilAlignUint32(hTileData64, BIN_NUM, tileData) || !QuerySortTmpSizeRadix(ge::DT_UINT8, tileData, tmpUbSize)) {
-        return false;
-    }
-    AdjustRadixTmpUb(usableUb, tileData, ubExtra, tileFactor, blockUbSize, tmpUbSize);
-    adjusted = true;
-    return true;
-}
-
-static bool AdjustMultiTileHWithBSharing(int64_t axisLen, int64_t unsortedDim, uint32_t maxCoreNum, uint32_t usableUb,
-                                         uint32_t ubExtra, uint32_t tileFactor, uint32_t blockUbSize,
-                                         uint32_t& tileData, uint32_t lastDimTileNum, uint32_t& tmpUbSize,
-                                         bool& adjusted)
+static bool AdjustMultiTileHWithBSharing(int64_t axisLen, int64_t unsortedDim, uint32_t maxCoreNum, uint32_t& tileData,
+                                         uint32_t lastDimTileNum)
 {
     // Keep the adjusted split within lastDimTileNum; floor division can recreate a one-element tail tile.
     uint64_t newTileData64 = Ops::Base::CeilDiv(static_cast<uint64_t>(axisLen), static_cast<uint64_t>(lastDimTileNum));
@@ -468,63 +438,34 @@ static bool AdjustMultiTileHWithBSharing(int64_t axisLen, int64_t unsortedDim, u
         }
     }
     if (bCore == 1U && adjustedLastDimTileNum < maxCoreNum) {
-        if (!ComputeRadixTileDataForAllCore(axisLen, maxCoreNum, usableUb, ubExtra, tileFactor, blockUbSize,
-                                            adjustedLastDimTileNum, tileData, tmpUbSize)) {
-            return false;
-        }
-        adjusted = true;
-        return true;
-    }
-    if (!QuerySortTmpSizeRadix(ge::DT_UINT8, tileData, tmpUbSize)) {
-        return false;
-    }
-    AdjustRadixTmpUb(usableUb, tileData, ubExtra, tileFactor, blockUbSize, tmpUbSize);
-    adjusted = true;
-    return true;
-}
-
-bool NeedAdjustRadixTileData(int64_t axisLen, int64_t unsortedDim, uint32_t maxCoreNum, uint32_t usableUb,
-                             uint32_t ubExtra, uint32_t tileFactor, uint32_t blockUbSize, uint32_t& tileData,
-                             uint32_t lastDimTileNum, uint32_t& tmpUbSize, bool& adjusted)
-{
-    adjusted = false;
-    if (axisLen <= 0 || maxCoreNum == 0U) {
-        return false;
-    }
-    if (unsortedDim == static_cast<int64_t>(1) && lastDimTileNum == 1U) {
-        return AdjustSingleRowSingleTile(axisLen, maxCoreNum, usableUb, ubExtra, tileFactor, blockUbSize, tileData,
-                                         tmpUbSize, adjusted);
-    }
-    if (unsortedDim == static_cast<int64_t>(1) || lastDimTileNum >= maxCoreNum) {
-        if (!ComputeRadixTileDataForAllCore(axisLen, maxCoreNum, usableUb, ubExtra, tileFactor, blockUbSize,
-                                            lastDimTileNum, tileData, tmpUbSize)) {
-            return false;
-        }
-        adjusted = true;
-        return true;
-    }
-    if (unsortedDim > static_cast<int64_t>(1) && unsortedDim < static_cast<int64_t>(maxCoreNum) &&
-        lastDimTileNum == 1U) {
-        return AdjustBSharedSingleHTile(axisLen, unsortedDim, maxCoreNum, usableUb, ubExtra, tileFactor, blockUbSize,
-                                        tileData, tmpUbSize, adjusted);
-    }
-    if (unsortedDim > static_cast<int64_t>(1) && lastDimTileNum > 1U) {
-        return AdjustMultiTileHWithBSharing(axisLen, unsortedDim, maxCoreNum, usableUb, ubExtra, tileFactor,
-                                            blockUbSize, tileData, lastDimTileNum, tmpUbSize, adjusted);
+        return ComputeRadixTileDataForAllCore(axisLen, maxCoreNum, adjustedLastDimTileNum, tileData);
     }
     return true;
 }
 
-bool ComputeRadixTileData(int64_t axisLen, int64_t unsortedDim, uint32_t dtypeSize, uint32_t indexSize,
-                          uint32_t maxCoreNum, uint32_t usableUb, uint32_t blockUbSize, uint32_t& tileData,
-                          uint32_t& tmpUbSize)
+static bool AdjustRadixTileData(int64_t axisLen, int64_t unsortedDim, uint32_t maxCoreNum, uint32_t lastDimTileNum,
+                                uint32_t& tileData)
 {
-    if (maxCoreNum == 0U) {
+    if (lastDimTileNum == 1U) {
+        return AdjustRadixTileForRows(axisLen, unsortedDim, maxCoreNum, tileData);
+    }
+    if (lastDimTileNum >= maxCoreNum) {
+        return ComputeRadixTileDataForAllCore(axisLen, maxCoreNum, lastDimTileNum, tileData);
+    }
+    return AdjustMultiTileHWithBSharing(axisLen, unsortedDim, maxCoreNum, tileData, lastDimTileNum);
+}
+
+static bool ComputeRadixTileData(const SortKthTileInfo& info, uint32_t indexSize, uint32_t usableUb, uint32_t& tileData,
+                                 uint32_t& tmpUbSize)
+{
+    const auto axisLen = info.lastAxis;
+    const auto maxCoreNum = info.maxCoreNum;
+    if (axisLen <= 0 || info.unsortedDim <= 0 || maxCoreNum == 0U) {
         return false;
     }
     uint32_t ubExtra = BIN_NUM * (indexSize + static_cast<uint32_t>(sizeof(uint16_t)) +
                                   static_cast<uint32_t>(sizeof(uint16_t)) + indexSize + indexSize);
-    uint32_t tileFactor = dtypeSize + indexSize + static_cast<uint32_t>(sizeof(uint32_t)) +
+    uint32_t tileFactor = info.dtypeSize + indexSize + static_cast<uint32_t>(sizeof(uint32_t)) +
                           static_cast<uint32_t>(sizeof(uint8_t)) + static_cast<uint32_t>(sizeof(uint8_t));
     if (usableUb <= ubExtra || tileFactor == 0U) {
         return false;
@@ -551,16 +492,21 @@ bool ComputeRadixTileData(int64_t axisLen, int64_t unsortedDim, uint32_t dtypeSi
     if (!CeilDivUint32(static_cast<uint64_t>(axisLen), static_cast<uint64_t>(tileData), lastDimTileNum)) {
         return false;
     }
-    bool smallTile = axisLen <= static_cast<int64_t>(SMALL_TILE_DATA_NUM) && lastDimTileNum == 1U;
-    bool adjusted = false;
-    if ((lastDimTileNum % maxCoreNum == 0U) || smallTile) {
-        AdjustRadixTmpUb(usableUb, tileData, ubExtra, tileFactor, blockUbSize, tmpUbSize);
-    } else if (!NeedAdjustRadixTileData(axisLen, unsortedDim, maxCoreNum, usableUb, ubExtra, tileFactor, blockUbSize,
-                                        tileData, lastDimTileNum, tmpUbSize, adjusted)) {
-        return false;
-    } else if (!adjusted) {
-        AdjustRadixTmpUb(usableUb, tileData, ubExtra, tileFactor, blockUbSize, tmpUbSize);
+    const uint32_t minTile = (info.dataType == ge::DT_INT64 || info.dataType == ge::DT_UINT64) ?
+                                 RADIX_INT64_MIN_TILE_ELEMENTS :
+                                 RADIX_MIN_TILE_ELEMENTS;
+    const bool wholeRows = lastDimTileNum == 1U && (axisLen <= minTile || info.unsortedDim >= maxCoreNum);
+    if (lastDimTileNum % maxCoreNum != 0U && !wholeRows) {
+        const uint32_t ubCapacity = tileData;
+        if (!AdjustRadixTileData(axisLen, info.unsortedDim, maxCoreNum, lastDimTileNum, tileData)) {
+            return false;
+        }
+        tileData = std::min(ubCapacity, std::max(tileData, minTile));
+        if (!QuerySortTmpSizeRadix(ge::DT_UINT8, tileData, tmpUbSize)) {
+            return false;
+        }
     }
+    AdjustRadixTmpUb(usableUb, tileData, ubExtra, tileFactor, info.blockUbSize, tmpUbSize);
     return true;
 }
 
@@ -655,8 +601,7 @@ bool FillRadixMoreCoreInfo(SortKthTileInfo& info)
                                              static_cast<uint32_t>(sizeof(int64_t));
     uint32_t tileData = 0;
     uint32_t tmpUbSize = 0;
-    if (!ComputeRadixTileData(info.lastAxis, info.unsortedDim, info.dtypeSize, indexSize, info.maxCoreNum, usableUb,
-                              info.blockUbSize, tileData, tmpUbSize)) {
+    if (!ComputeRadixTileData(info, indexSize, usableUb, tileData, tmpUbSize)) {
         return false;
     }
     info.tmpUbSize = tmpUbSize;

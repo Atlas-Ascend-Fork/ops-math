@@ -11,6 +11,7 @@
 #include <limits>
 #include <vector>
 #include <gtest/gtest.h>
+#include "platform/platform_info.h"
 #include "math/sort/op_host/arch35/sort_tiling.h"
 #include "math/sort/op_host/arch35/sort_tiling_common.h"
 #include "tiling_context_faker.h"
@@ -22,8 +23,11 @@ using namespace ge;
 
 class SortTilingTest : public testing::Test {
 protected:
-    static void SetUpTestCase() {}
-    static void TearDownTestCase() {}
+    static void SetUpTestSuite()
+    {
+        // GetSortMaxMinTmpSize queries the runtime platform separately from the fake tiling context.
+        ASSERT_EQ(fe::PlatformInfoManager::Instance().InitRuntimePlatformInfos("Ascend950PR_9579"), 0U);
+    }
 };
 
 namespace {
@@ -50,6 +54,170 @@ gert::TilingContextPara MakeSortTilingContext(const gert::StorageShape& storageS
         &g_compileInfo);
 }
 } // namespace
+
+TEST_F(SortTilingTest, test_sort_single_row_int64_parallel_radix_across_ub_sizes)
+{
+    for (auto ubSize : {192U * 1024U, 384U * 1024U}) {
+        SCOPED_TRACE(ubSize);
+        auto ctx = MakeSortTilingContext({{8192}, {8192}}, ge::DT_INT64, ge::DT_INT32);
+        ctx.coreNum_ = 64;
+        ctx.ubSize_ = ubSize;
+        TilingInfo info;
+        ASSERT_TRUE(ExecuteTiling(ctx, info));
+        EXPECT_EQ(info.tilingKey, 258U);
+        EXPECT_EQ(info.blockNum, 16U);
+        ASSERT_GE(info.tilingDataSize, sizeof(SortRegBaseTilingData));
+        const auto* data = reinterpret_cast<const SortRegBaseTilingData*>(info.tilingData.get());
+        EXPECT_EQ(data->numTileDataSize, 512U);
+        EXPECT_EQ(data->lastDimTileNum, 16U);
+        ASSERT_EQ(info.workspaceSizes.size(), 1U);
+        EXPECT_GT(info.workspaceSizes[0], 0U);
+    }
+}
+
+TEST_F(SortTilingTest, test_sort_radix_splits_aligned_and_tail_rows)
+{
+    for (int64_t length : {6058, 6059, 6144}) {
+        SCOPED_TRACE(length);
+        auto ctx = MakeSortTilingContext({{length}, {length}}, DT_INT64, DT_INT32);
+        ctx.coreNum_ = 56;
+        ctx.ubSize_ = 248U * 1024U;
+        TilingInfo info;
+        ASSERT_TRUE(ExecuteTiling(ctx, info));
+        EXPECT_EQ(info.tilingKey, 258U);
+        EXPECT_EQ(info.blockNum, 12U);
+        ASSERT_EQ(info.workspaceSizes.size(), 1U);
+        EXPECT_GT(info.workspaceSizes[0], 0U);
+    }
+}
+
+TEST_F(SortTilingTest, test_sort_radix_accounts_for_concurrent_rows)
+{
+    for (auto dtype : {DT_INT8, DT_UINT8}) {
+        for (int64_t rows : {1, 16}) {
+            auto ctx = MakeSortTilingContext({{rows, 19712}, {rows, 19712}}, dtype, DT_INT32);
+            ctx.coreNum_ = 56;
+            ctx.ubSize_ = 248U * 1024U;
+            TilingInfo info;
+            ASSERT_TRUE(ExecuteTiling(ctx, info));
+            EXPECT_EQ(info.tilingKey, 258U);
+            EXPECT_EQ(info.blockNum, rows == 1 ? 20U : 48U);
+        }
+    }
+}
+
+TEST_F(SortTilingTest, test_sort_radix_cost_accounts_for_key_width_and_tile_load)
+{
+    struct Case {
+        ge::DataType key;
+        ge::DataType index;
+        int64_t length;
+        uint32_t cores;
+        uint32_t blocks;
+    };
+    const Case cases[] = {
+        {DT_INT32, DT_INT64, 8192, 64, 8},  {DT_UINT32, DT_INT32, 8192, 64, 1},  {DT_UINT64, DT_INT64, 8192, 64, 16},
+        {DT_INT64, DT_INT32, 5120, 64, 10}, {DT_INT64, DT_INT32, 8191, 64, 16},  {DT_INT64, DT_INT32, 8192, 4, 4},
+        {DT_INT64, DT_INT32, 8192, 2, 2},   {DT_INT32, DT_INT32, 12288, 64, 12},
+    };
+    for (const auto& item : cases) {
+        SCOPED_TRACE(testing::Message() << item.key << " length=" << item.length << " cores=" << item.cores);
+        auto ctx = MakeSortTilingContext({{item.length}, {item.length}}, item.key, item.index);
+        ctx.coreNum_ = item.cores;
+        ctx.ubSize_ = 384U * 1024U;
+        TilingInfo info;
+        ASSERT_TRUE(ExecuteTiling(ctx, info));
+        EXPECT_EQ(info.tilingKey, item.blocks == 1 ? 257U : 258U);
+        EXPECT_EQ(info.blockNum, item.blocks);
+        ASSERT_EQ(info.workspaceSizes.size(), 1U);
+        EXPECT_EQ(info.workspaceSizes[0] == 0, item.blocks == 1);
+    }
+}
+
+TEST_F(SortTilingTest, test_sort_radix_int32_key_keeps_1024_with_int64_index)
+{
+    auto ctx = MakeSortTilingContext({{8192}, {8192}}, DT_INT32, DT_INT64, -1, false, true);
+    ctx.coreNum_ = 56;
+    ctx.ubSize_ = 248U * 1024U;
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(ctx, info));
+    EXPECT_EQ(info.tilingKey, 258U);
+    EXPECT_EQ(info.blockNum, 8U);
+    ASSERT_GE(info.tilingDataSize, sizeof(SortRegBaseTilingData));
+    const auto* data = reinterpret_cast<const SortRegBaseTilingData*>(info.tilingData.get());
+    EXPECT_EQ(data->numTileDataSize, 1024U);
+    EXPECT_EQ(data->lastDimTileNum, 8U);
+    ASSERT_EQ(info.workspaceSizes.size(), 1U);
+    EXPECT_EQ(info.workspaceSizes[0], 118784U);
+}
+
+TEST_F(SortTilingTest, test_radix_minimum_tile_depends_on_input_type)
+{
+    for (auto dtype :
+         {DT_INT8, DT_UINT8, DT_INT16, DT_UINT16, DT_INT32, DT_UINT32, DT_INT64, DT_UINT64, DT_FLOAT16, DT_BF16}) {
+        const uint32_t grain = (dtype == DT_INT64 || dtype == DT_UINT64) ? 512U : 1024U;
+        for (int64_t rows : {1, 2}) {
+            SCOPED_TRACE(testing::Message() << dtype << " rows=" << rows);
+            auto ctx = MakeSortTilingContext({{rows, 16384}, {rows, 16384}}, dtype, DT_INT32, -1, false, true);
+            ctx.coreNum_ = 64;
+            ctx.ubSize_ = 384U * 1024U;
+            TilingInfo info;
+            ASSERT_TRUE(ExecuteTiling(ctx, info));
+            ASSERT_EQ(info.tilingKey, 258U);
+            ASSERT_GE(info.tilingDataSize, sizeof(SortRegBaseTilingData));
+            const auto* data = reinterpret_cast<const SortRegBaseTilingData*>(info.tilingData.get());
+            EXPECT_EQ(data->numTileDataSize, grain);
+            EXPECT_EQ(info.blockNum, rows * (16384U / grain));
+        }
+    }
+}
+
+TEST_F(SortTilingTest, test_sort_radix_covers_rows_within_core_budget)
+{
+    constexpr uint32_t axisLength = 8192U;
+    constexpr uint32_t coreBudget = 64U;
+    constexpr uint32_t ubBytes = 384U * 1024U;
+    constexpr uint64_t oneCoreRadixKey = 257U;
+    constexpr uint64_t multiCoreRadixKey = 258U;
+    constexpr uint64_t descendingKeyOffset = 65536U;
+    for (uint32_t rows : {1U, 2U, 3U, 4U, 8U, 12U, 16U, 24U}) {
+        for (bool desc : {false, true}) {
+            SCOPED_TRACE(testing::Message() << "rows=" << rows << " desc=" << desc);
+            const gert::StorageShape shape{{rows, axisLength}, {rows, axisLength}};
+            auto ctx = MakeSortTilingContext(shape, DT_INT64, DT_INT32, -1, desc, true);
+            ctx.coreNum_ = coreBudget;
+            ctx.ubSize_ = ubBytes;
+            TilingInfo info;
+            ASSERT_TRUE(ExecuteTiling(ctx, info));
+            const uint64_t keyOffset = desc ? descendingKeyOffset : 0U;
+            ASSERT_TRUE(info.tilingKey == oneCoreRadixKey + keyOffset ||
+                        info.tilingKey == multiCoreRadixKey + keyOffset)
+                << info.tilingKey;
+            ASSERT_GE(info.tilingDataSize, sizeof(SortRegBaseTilingData));
+            const auto* data = reinterpret_cast<const SortRegBaseTilingData*>(info.tilingData.get());
+            ASSERT_GT(data->numTileDataSize, 0U);
+            EXPECT_EQ(data->lastDimTileNum, 1U + (axisLength - 1U) / data->numTileDataSize);
+            ASSERT_GT(data->unsortedDimParallel, 0U);
+            EXPECT_LE(data->unsortedDimParallel, rows);
+            EXPECT_EQ(data->sortLoopTimes, 1U + (rows - 1U) / data->unsortedDimParallel);
+            EXPECT_GT(data->lastDimNeedCore, 0U);
+            EXPECT_LE(data->lastDimNeedCore, data->lastDimTileNum);
+            EXPECT_LE(info.blockNum, coreBudget);
+            EXPECT_EQ(info.blockNum, static_cast<uint64_t>(data->lastDimNeedCore) * rows);
+        }
+    }
+}
+
+TEST_F(SortTilingTest, test_sort_radix_preserves_row_parallelism_at_saturation)
+{
+    auto ctx = MakeSortTilingContext({{64, 8192}, {64, 8192}}, DT_INT64, DT_INT32);
+    ctx.coreNum_ = 64;
+    ctx.ubSize_ = 384U * 1024U;
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(ctx, info));
+    EXPECT_EQ(info.tilingKey, 257U);
+    EXPECT_EQ(info.blockNum, 64U);
+}
 
 TEST_F(SortTilingTest, test_sort_merge_sort_fp32_basic_2x1024)
 {
@@ -195,10 +363,33 @@ TEST_F(SortTilingTest, test_sort_fp32_8x30x11325_large_ub_uses_bounded_merge_blo
     EXPECT_EQ(tilingData->keyParams4, 8160U);
 }
 
+TEST_F(SortTilingTest, test_sort_processes_nine_fp32_rows_in_one_round)
+{
+    constexpr uint32_t rows = 9U;
+    constexpr int64_t axisLength = 32768;
+    constexpr uint32_t coreBudget = 64U;
+    constexpr uint64_t radixTilingKey = 258U;
+    constexpr uint64_t syncMergeTilingKey = 259U;
+    const gert::StorageShape shape{{rows, axisLength}, {rows, axisLength}};
+    auto ctx = MakeSortTilingContext(shape, DT_FLOAT, DT_INT64);
+    ctx.coreNum_ = coreBudget;
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(ctx, info));
+    // The SDK scratch size can affect whether the radix split fits in one round.
+    ASSERT_TRUE(info.tilingKey == radixTilingKey || info.tilingKey == syncMergeTilingKey) << info.tilingKey;
+    EXPECT_LE(info.blockNum, coreBudget);
+    ASSERT_GE(info.tilingDataSize, sizeof(SortRegBaseTilingData));
+    const auto* data = reinterpret_cast<const SortRegBaseTilingData*>(info.tilingData.get());
+    EXPECT_GT(data->lastDimNeedCore, 1U);
+    EXPECT_EQ(data->unsortedDimParallel, rows);
+    EXPECT_EQ(data->sortLoopTimes, 1U);
+    EXPECT_EQ(info.blockNum, static_cast<uint64_t>(data->lastDimNeedCore) * rows);
+}
+
 TEST_F(SortTilingTest, test_sort_uses_sync_merge_with_limited_core_budget)
 {
     auto tilingContextPara = MakeSortTilingContext({{9, 32768}, {9, 32768}}, ge::DT_FLOAT, ge::DT_INT64);
-    // Nine rows can use up to six cores each in one round.
+    // Six available cores per row match the sync-merge split.
     tilingContextPara.coreNum_ = 56;
 
     TilingInfo tilingInfo;

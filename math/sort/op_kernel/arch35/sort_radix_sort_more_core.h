@@ -44,6 +44,7 @@ class SortRadixMoreCore : public RadixSortCommon::RadixMoreCoreBase<SortRadixMor
     friend Base;
 
 public:
+    static constexpr bool FUSE_INTEGER_RADIX_BYTE = true;
     __aicore__ inline SortRadixMoreCore(){};
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR value, GM_ADDR sortIndex, GM_ADDR workspace,
                                 const SortRegBaseTilingData* __restrict tilingData, TPipe* pipe);
@@ -90,9 +91,15 @@ __aicore__ inline void SortRadixMoreCore<T1, T2, UT, T3, isDescend>::Init(
     TPipe* pipe)
 {
     this->blockIdx_ = GetBlockIdx();
+    this->enableSortLookback_ = true;
     this->pipe_ = pipe;
     tilingData_ = tilingData;
     ParserTilingData();
+    // 每行的前缀数据在临时 UB 中最多分两批处理，超过两批则按桶回溯。
+    constexpr uint32_t maxPrefixChunkCount = 2;
+    const uint32_t tilesPerChunk = this->tmpUbSize_ / Base::PREFIX_BYTES_PER_TILE;
+    this->enableBulkPrefix_ = IsSameType<T3, uint32_t>::value && tilesPerChunk > 0 &&
+                              this->lastDimTileNum_ <= maxPrefixChunkCount * tilesPerChunk;
     this->realCoreNum_ = GetBlockNum();
     if constexpr (sizeof(T3) == sizeof(int64_t)) {
         this->factor_ = 2;
@@ -163,10 +170,10 @@ __aicore__ inline void SortRadixMoreCore<T1, T2, UT, T3, isDescend>::ParserTilin
     this->totalDataNum_ = tilingData_->lastAxisNum;                // h轴大小
     this->numTileData_ = tilingData_->numTileDataSize;             // ub循环块大小
     this->unsortedDimNum_ = tilingData_->unsortedDimNum;           // b轴大小
-    this->unsortedDimParallel_ = tilingData_->unsortedDimParallel; // b轴使用的核数
-    this->lastDimTileNum_ = tilingData_->lastDimTileNum;           // h轴循环次数
-    this->sortLoopTimes_ = tilingData_->sortLoopTimes;             // b轴循环次数
-    this->lastDimRealCore_ = tilingData_->lastDimNeedCore;         // h轴需要的核数
+    this->unsortedDimParallel_ = tilingData_->unsortedDimParallel; // 每轮并行处理的行数
+    this->lastDimTileNum_ = tilingData_->lastDimTileNum;           // 每行的 tile 数
+    this->sortLoopTimes_ = tilingData_->sortLoopTimes;             // 处理所有行需要的轮数
+    this->lastDimRealCore_ = tilingData_->lastDimNeedCore;         // 每行使用的核数
     this->tmpUbSize_ = tilingData_->tmpUbSize;                     // 高级api需要用的ub大小
 
     this->clearCore1_ = tilingData_->keyParams0;     // 用于清零的globalHistGmWk_的核
@@ -192,19 +199,19 @@ __aicore__ inline void SortRadixMoreCore<T1, T2, UT, T3, isDescend>::ScatterOutI
             dim3(THREAD_DIM_NUM), tileDataStart, cureTileSize, outputXUnsortedAxisOffset, unSortIdOffset,
             (__ubuf__ uint16_t*)(blockExcusiveSum.GetPhyAddr()), (__gm__ T3*)(this->excusiveBinsGmWk_.GetPhyAddr()),
             (__ubuf__ T3*)(blockDataInGlobalPos.GetPhyAddr()), (__ubuf__ uint32_t*)(sortedIndexLocal.GetPhyAddr()),
-            (__ubuf__ T3*)(xInputIndexLocal.GetPhyAddr()), (__ubuf__ uint8_t*)(sortedValueLocal.GetPhyAddr()),
+            (__ubuf__ uint32_t*)(xInputIndexLocal.GetPhyAddr()), (__ubuf__ uint8_t*)(sortedValueLocal.GetPhyAddr()),
             (__ubuf__ T1*)(xInputValueLocal.GetPhyAddr()), (__ubuf__ T3*)(blockHistFlag.GetPhyAddr()),
             (__ubuf__ uint16_t*)(blockHist.GetPhyAddr()), (__gm__ uint32_t*)(this->idxDbGm_.Alternate().GetPhyAddr()),
-            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()));
+            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()), this->enableBulkPrefix_);
     } else {
         asc_vf_call<CopyOutGm<T1, uint32_t, T3, uint32_t, 1>>(
             dim3(THREAD_DIM_NUM), tileDataStart, cureTileSize, outputXUnsortedAxisOffset, unSortIdOffset,
             (__ubuf__ uint16_t*)(blockExcusiveSum.GetPhyAddr()), (__gm__ T3*)(this->excusiveBinsGmWk_.GetPhyAddr()),
             (__ubuf__ T3*)(blockDataInGlobalPos.GetPhyAddr()), (__ubuf__ uint32_t*)(sortedIndexLocal.GetPhyAddr()),
-            (__ubuf__ T3*)(xInputIndexLocal.GetPhyAddr()), (__ubuf__ uint8_t*)(sortedValueLocal.GetPhyAddr()),
+            (__ubuf__ uint32_t*)(xInputIndexLocal.GetPhyAddr()), (__ubuf__ uint8_t*)(sortedValueLocal.GetPhyAddr()),
             (__ubuf__ T1*)(xInputValueLocal.GetPhyAddr()), (__ubuf__ T3*)(blockHistFlag.GetPhyAddr()),
             (__ubuf__ uint16_t*)(blockHist.GetPhyAddr()), (__gm__ uint32_t*)(this->idxDbGm_.Alternate().GetPhyAddr()),
-            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()));
+            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()), this->enableBulkPrefix_);
     }
 }
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
@@ -225,7 +232,7 @@ __aicore__ inline void SortRadixMoreCore<T1, T2, UT, T3, isDescend>::ScatterOutI
             (__ubuf__ uint32_t*)(xInputIndexLocal.GetPhyAddr()), (__ubuf__ uint8_t*)(sortedValueLocal.GetPhyAddr()),
             (__ubuf__ T1*)(xInputValueLocal.GetPhyAddr()), (__ubuf__ uint32_t*)(blockHistFlag.GetPhyAddr()),
             (__ubuf__ uint16_t*)(blockHist.GetPhyAddr()), (__gm__ uint32_t*)(this->idxDbGm_.Alternate().GetPhyAddr()),
-            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()));
+            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()), this->enableBulkPrefix_);
     } else if (round < static_cast<uint32_t>(sizeof(T1) - 1)) {
         asc_vf_call<CopyOutGm<T1, uint32_t, T3, uint32_t, 1>>(
             dim3(THREAD_DIM_NUM), tileDataStart, cureTileSize, outputXUnsortedAxisOffset, unSortIdOffset,
@@ -234,17 +241,17 @@ __aicore__ inline void SortRadixMoreCore<T1, T2, UT, T3, isDescend>::ScatterOutI
             (__ubuf__ uint32_t*)(xInputIndexLocal.GetPhyAddr()), (__ubuf__ uint8_t*)(sortedValueLocal.GetPhyAddr()),
             (__ubuf__ T1*)(xInputValueLocal.GetPhyAddr()), (__ubuf__ uint32_t*)(blockHistFlag.GetPhyAddr()),
             (__ubuf__ uint16_t*)(blockHist.GetPhyAddr()), (__gm__ uint32_t*)(this->idxDbGm_.Alternate().GetPhyAddr()),
-            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()));
+            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()), this->enableBulkPrefix_);
     } else {
         GlobalTensor<T2> outIdxT2 = (this->idxDbGm_.Alternate()).template ReinterpretCast<T2>();
-        asc_vf_call<CopyOutGm<T1, T2, T3, T2, 1>>(
+        asc_vf_call<CopyOutGm<T1, uint32_t, T3, T2, 1>>(
             dim3(THREAD_DIM_NUM), tileDataStart, cureTileSize, outputXUnsortedAxisOffset, unSortIdOffset,
             (__ubuf__ uint16_t*)(blockExcusiveSum.GetPhyAddr()), (__gm__ T3*)(this->excusiveBinsGmWk_.GetPhyAddr()),
             (__ubuf__ T3*)(blockDataInGlobalPos.GetPhyAddr()), (__ubuf__ uint32_t*)(sortedIndexLocal.GetPhyAddr()),
             (__ubuf__ uint32_t*)(xInputIndexLocal.GetPhyAddr()), (__ubuf__ uint8_t*)(sortedValueLocal.GetPhyAddr()),
             (__ubuf__ T1*)(xInputValueLocal.GetPhyAddr()), (__ubuf__ uint32_t*)(blockHistFlag.GetPhyAddr()),
             (__ubuf__ uint16_t*)(blockHist.GetPhyAddr()), (__gm__ T2*)(outIdxT2.GetPhyAddr()),
-            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()));
+            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()), this->enableBulkPrefix_);
     }
 }
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
@@ -259,23 +266,23 @@ __aicore__ inline void SortRadixMoreCore<T1, T2, UT, T3, isDescend>::ScatterOutI
     uint64_t unSortIdOffset = static_cast<uint64_t>(unSortId) * RADIX_SORT_NUM * sizeof(T1) + round * RADIX_SORT_NUM;
 
     if (round == 0) {
-        asc_vf_call<CopyOutGm<T1, T2, T3, T2, 0>>(
+        asc_vf_call<CopyOutGm<T1, T3, T3, T2, 0>>(
             dim3(THREAD_DIM_NUM), tileDataStart, cureTileSize, outputXUnsortedAxisOffset, unSortIdOffset,
             (__ubuf__ uint16_t*)(blockExcusiveSum.GetPhyAddr()), (__gm__ T3*)(this->excusiveBinsGmWk_.GetPhyAddr()),
             (__ubuf__ T3*)(blockDataInGlobalPos.GetPhyAddr()), (__ubuf__ uint32_t*)(sortedIndexLocal.GetPhyAddr()),
             (__ubuf__ T3*)(xInputIndexLocal.GetPhyAddr()), (__ubuf__ uint8_t*)(sortedValueLocal.GetPhyAddr()),
             (__ubuf__ T1*)(xInputValueLocal.GetPhyAddr()), (__ubuf__ T3*)(blockHistFlag.GetPhyAddr()),
             (__ubuf__ uint16_t*)(blockHist.GetPhyAddr()), (__gm__ T2*)(this->idxDbGm_.Alternate().GetPhyAddr()),
-            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()));
+            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()), this->enableBulkPrefix_);
     } else {
-        asc_vf_call<CopyOutGm<T1, T2, T3, T2, 1>>(
+        asc_vf_call<CopyOutGm<T1, T3, T3, T2, 1>>(
             dim3(THREAD_DIM_NUM), tileDataStart, cureTileSize, outputXUnsortedAxisOffset, unSortIdOffset,
             (__ubuf__ uint16_t*)(blockExcusiveSum.GetPhyAddr()), (__gm__ T3*)(this->excusiveBinsGmWk_.GetPhyAddr()),
             (__ubuf__ T3*)(blockDataInGlobalPos.GetPhyAddr()), (__ubuf__ uint32_t*)(sortedIndexLocal.GetPhyAddr()),
             (__ubuf__ T3*)(xInputIndexLocal.GetPhyAddr()), (__ubuf__ uint8_t*)(sortedValueLocal.GetPhyAddr()),
             (__ubuf__ T1*)(xInputValueLocal.GetPhyAddr()), (__ubuf__ T3*)(blockHistFlag.GetPhyAddr()),
             (__ubuf__ uint16_t*)(blockHist.GetPhyAddr()), (__gm__ T2*)(this->idxDbGm_.Alternate().GetPhyAddr()),
-            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()));
+            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()), this->enableBulkPrefix_);
     }
 }
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
@@ -293,16 +300,16 @@ __aicore__ inline void SortRadixMoreCore<T1, T2, UT, T3, isDescend>::ScatterKeys
         uint64_t unSortIdOffset = static_cast<uint64_t>(unSortId) * RADIX_SORT_NUM * sizeof(T1) +
                                   round * RADIX_SORT_NUM;
         GlobalTensor<T2> outIdxT2 = (this->idxDbGm_.Alternate()).template ReinterpretCast<T2>();
-        asc_vf_call<CopyOutGm<T1, T2, T3, T2, 0>>(
+        asc_vf_call<CopyOutGm<T1, T3, T3, T2, 0>>(
             dim3(THREAD_DIM_NUM), tileDataStart, cureTileSize, outputXUnsortedAxisOffset, unSortIdOffset,
             (__ubuf__ uint16_t*)(blockExcusiveSum.GetPhyAddr()), (__gm__ T3*)(this->excusiveBinsGmWk_.GetPhyAddr()),
             (__ubuf__ T3*)(blockDataInGlobalPos.GetPhyAddr()), (__ubuf__ uint32_t*)(sortedIndexLocal.GetPhyAddr()),
             (__ubuf__ T3*)(xInputIndexLocal.GetPhyAddr()), (__ubuf__ uint8_t*)(sortedValueLocal.GetPhyAddr()),
             (__ubuf__ T1*)(xInputValueLocal.GetPhyAddr()), (__ubuf__ T3*)(blockHistFlag.GetPhyAddr()),
             (__ubuf__ uint16_t*)(blockHist.GetPhyAddr()), (__gm__ T2*)(outIdxT2.GetPhyAddr()),
-            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()));
+            (__gm__ T1*)(this->inputXDbGm_.Alternate().GetPhyAddr()), this->enableBulkPrefix_);
     } else if constexpr (sizeof(T2) == sizeof(int32_t)) {
-        // 输出idx本省就是int32，无需cast
+        // 输出索引为 int32，所有轮次均使用 32 位索引
         ScatterOutInt32(xInputValueLocal, sortedIndexLocal, xInputIndexLocal, sortedValueLocal, blockExcusiveSum,
                         blockDataInGlobalPos, blockHistFlag, blockHist, round, tileDataStart, cureTileSize);
     } else if constexpr (IsSameType<T3, uint32_t>::value) {

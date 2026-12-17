@@ -18,6 +18,7 @@
 #ifndef RADIX_MORE_CORE_BASE_H
 #define RADIX_MORE_CORE_BASE_H
 
+#include <type_traits>
 #include "kernel_operator.h"
 #include "op_kernel/math_util.h"
 #include "op_kernel/platform_util.h"
@@ -139,8 +140,93 @@ __aicore__ inline void ComputeSumChist(RegTensor<uint16_t>& chist0, RegTensor<ui
     }
 }
 
-template <typename UT, typename T3>
-__aicore__ inline void GetGlobalExcusiveSumB32(LocalTensor<UT>& inputX, LocalTensor<T3>& blockExcusiveUb,
+template <typename UT, uint64_t isDescend>
+__aicore__ inline uint8_t RadixByteXorMask(uint32_t round)
+{
+    // Flip the sign bit only in the most significant byte. Descending order complements every byte.
+    uint8_t mask = round == sizeof(UT) - 1 ? XOR_OP_VALUE_B8 : 0;
+    if constexpr (isDescend != 0) {
+        mask ^= static_cast<uint8_t>(RADIX_SORT_NUM - 1);
+    }
+    return mask;
+}
+
+__aicore__ inline void ExtractRadixByteB32(__ubuf__ uint32_t*& inXPtr, uint32_t bitOffset, MaskReg& maskB32,
+                                           RegTensor<uint8_t>& deInter0B8)
+{
+    Reg::RegTensor<uint32_t> in0, in1, in2, in3;
+    // Load four B32 vectors, shift out the current radix byte, then compact it to B8 for histogram/scatter.
+    Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(in0, inXPtr, VF_LEN_B32);
+    Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(in1, inXPtr, VF_LEN_B32);
+    Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(in2, inXPtr, VF_LEN_B32);
+    Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(in3, inXPtr, VF_LEN_B32);
+    Reg::RegTensor<uint32_t> shift0, shift1, shift2, shift3;
+    Reg::ShiftRights<uint32_t, int16_t>(shift0, in0, bitOffset, maskB32);
+    Reg::ShiftRights<uint32_t, int16_t>(shift1, in1, bitOffset, maskB32);
+    Reg::ShiftRights<uint32_t, int16_t>(shift2, in2, bitOffset, maskB32);
+    Reg::ShiftRights<uint32_t, int16_t>(shift3, in3, bitOffset, maskB32);
+    Reg::RegTensor<uint16_t> deInter0, deInter1, deInter2, deInter3;
+    Reg::DeInterleave(deInter0, deInter1, (Reg::RegTensor<uint16_t>&)shift0, (Reg::RegTensor<uint16_t>&)shift1);
+    Reg::DeInterleave(deInter2, deInter3, (Reg::RegTensor<uint16_t>&)shift2, (Reg::RegTensor<uint16_t>&)shift3);
+
+    Reg::RegTensor<uint8_t> deInter1B8;
+    Reg::DeInterleave(deInter0B8, deInter1B8, (Reg::RegTensor<uint8_t>&)deInter0, (Reg::RegTensor<uint8_t>&)deInter2);
+}
+
+__aicore__ inline void ExtractRadixByteB64(__ubuf__ uint64_t*& inXPtr, uint32_t bitOffset, MaskReg& maskB64,
+                                           RegTensor<uint8_t>& deInter0B8)
+{
+    Reg::RegTensor<uint64_t> in0, in1, in2, in3, in4, in5, in6, in7;
+    // Load eight B64 vectors, shift out the current radix byte, then compact it to B8 for histogram/scatter.
+    Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in0, inXPtr, VF_LEN_B64);
+    Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in1, inXPtr, VF_LEN_B64);
+    Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in2, inXPtr, VF_LEN_B64);
+    Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in3, inXPtr, VF_LEN_B64);
+    Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in4, inXPtr, VF_LEN_B64);
+    Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in5, inXPtr, VF_LEN_B64);
+    Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in6, inXPtr, VF_LEN_B64);
+    Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in7, inXPtr, VF_LEN_B64);
+    Reg::RegTensor<uint64_t> shift0, shift1, shift2, shift3, shift4, shift5, shift6, shift7;
+    Reg::ShiftRights<uint64_t, int16_t>(shift0, in0, bitOffset, maskB64);
+    Reg::ShiftRights<uint64_t, int16_t>(shift1, in1, bitOffset, maskB64);
+    Reg::ShiftRights<uint64_t, int16_t>(shift2, in2, bitOffset, maskB64);
+    Reg::ShiftRights<uint64_t, int16_t>(shift3, in3, bitOffset, maskB64);
+    Reg::ShiftRights<uint64_t, int16_t>(shift4, in4, bitOffset, maskB64);
+    Reg::ShiftRights<uint64_t, int16_t>(shift5, in5, bitOffset, maskB64);
+    Reg::ShiftRights<uint64_t, int16_t>(shift6, in6, bitOffset, maskB64);
+    Reg::ShiftRights<uint64_t, int16_t>(shift7, in7, bitOffset, maskB64);
+    Reg::RegTensor<uint32_t> deInter0, deInter1, deInter2, deInter3, deInter4, deInter5, deInter6, deInter7;
+    Reg::DeInterleave(deInter0, deInter1, (Reg::RegTensor<uint32_t>&)shift0, (Reg::RegTensor<uint32_t>&)shift1);
+    Reg::DeInterleave(deInter2, deInter3, (Reg::RegTensor<uint32_t>&)shift2, (Reg::RegTensor<uint32_t>&)shift3);
+    Reg::DeInterleave(deInter4, deInter5, (Reg::RegTensor<uint32_t>&)shift4, (Reg::RegTensor<uint32_t>&)shift5);
+    Reg::DeInterleave(deInter6, deInter7, (Reg::RegTensor<uint32_t>&)shift6, (Reg::RegTensor<uint32_t>&)shift7);
+    Reg::RegTensor<uint16_t> deInter0B16, deInter1B16, deInter2B16, deInter3B16;
+    Reg::DeInterleave(deInter0B16, deInter1B16, (Reg::RegTensor<uint16_t>&)deInter0,
+                      (Reg::RegTensor<uint16_t>&)deInter2);
+    Reg::DeInterleave(deInter2B16, deInter3B16, (Reg::RegTensor<uint16_t>&)deInter4,
+                      (Reg::RegTensor<uint16_t>&)deInter6);
+    Reg::RegTensor<uint8_t> deInter1B8;
+    Reg::DeInterleave(deInter0B8, deInter1B8, (Reg::RegTensor<uint8_t>&)deInter0B16,
+                      (Reg::RegTensor<uint8_t>&)deInter2B16);
+}
+
+__aicore__ inline void UpdateRadixHistograms(RegTensor<uint8_t>& radixByte, MaskReg& histMask,
+                                             RegTensor<uint16_t>& hist0, RegTensor<uint16_t>& hist1,
+                                             RegTensor<uint16_t>& chist0, RegTensor<uint16_t>& chist1)
+{
+    // Build both the frequency histogram and the inclusive cumulative histogram for this tile.
+    Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN0, Reg::HistogramsType::FREQUENCY>(hist0, radixByte,
+                                                                                                     histMask);
+    Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN1, Reg::HistogramsType::FREQUENCY>(hist1, radixByte,
+                                                                                                     histMask);
+    Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN0, Reg::HistogramsType::ACCUMULATE>(chist0, radixByte,
+                                                                                                      histMask);
+    Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN1, Reg::HistogramsType::ACCUMULATE>(chist1, radixByte,
+                                                                                                      histMask);
+}
+
+template <typename UT, typename T3, bool FuseIntegerByte = false, uint64_t isDescend = 0>
+__aicore__ inline void GetGlobalExcusiveSumB32(const LocalTensor<UT>& inputX, LocalTensor<T3>& blockExcusiveUb,
                                                LocalTensor<uint16_t>& histUb, LocalTensor<uint16_t>& histCumsumUb,
                                                LocalTensor<uint8_t>& inputB8Ub, uint32_t currTileSize, uint32_t round)
 {
@@ -153,11 +239,16 @@ __aicore__ inline void GetGlobalExcusiveSumB32(LocalTensor<UT>& inputX, LocalTen
     __ubuf__ uint16_t* histCumsumUbPtr = (__ubuf__ uint16_t*)histCumsumUb.GetPhyAddr();
     __ubuf__ uint8_t* inputB8UbPtr = (__ubuf__ uint8_t*)inputB8Ub.GetPhyAddr();
     uint32_t inputElementNum = currTileSize;
+    const uint8_t radixByteXorMask = RadixByteXorMask<UT, isDescend>(round);
     __VEC_SCOPE__
     {
-        Reg::RegTensor<uint32_t> in0, in1, in2, in3;
         Reg::RegTensor<uint16_t> hist0, hist1, chist0, chist1;
         Reg::MaskReg histMask;
+        Reg::RegTensor<uint8_t> radixByteXorMaskReg;
+        if constexpr (FuseIntegerByte) {
+            Reg::MaskReg byteLaneMask = Reg::CreateMask<uint8_t>();
+            Reg::Duplicate(radixByteXorMaskReg, radixByteXorMask, byteLaneMask);
+        }
         Reg::MaskReg maskB32 = Reg::CreateMask<uint32_t>();
         Reg::MaskReg maskB16 = Reg::CreateMask<uint16_t>();
         Reg::Duplicate(hist0, 0, maskB16);
@@ -166,41 +257,21 @@ __aicore__ inline void GetGlobalExcusiveSumB32(LocalTensor<UT>& inputX, LocalTen
         Reg::Duplicate(chist1, 0, maskB16);
         for (uint16_t i = 0; i < repeatTime; i++) {
             histMask = Reg::UpdateMask<uint8_t>(inputElementNum);
-            // Load four B32 vectors, shift out the current radix byte, then compact it to B8 for histogram/scatter.
-            Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(in0, inXPtr, VF_LEN_B32);
-            Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(in1, inXPtr, VF_LEN_B32);
-            Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(in2, inXPtr, VF_LEN_B32);
-            Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(in3, inXPtr, VF_LEN_B32);
-            Reg::RegTensor<uint32_t> shift0, shift1, shift2, shift3;
-            Reg::ShiftRights<uint32_t, int16_t>(shift0, in0, bitOffset, maskB32);
-            Reg::ShiftRights<uint32_t, int16_t>(shift1, in1, bitOffset, maskB32);
-            Reg::ShiftRights<uint32_t, int16_t>(shift2, in2, bitOffset, maskB32);
-            Reg::ShiftRights<uint32_t, int16_t>(shift3, in3, bitOffset, maskB32);
-            Reg::RegTensor<uint16_t> deInter0, deInter1, deInter2, deInter3;
-            Reg::DeInterleave(deInter0, deInter1, (Reg::RegTensor<uint16_t>&)shift0, (Reg::RegTensor<uint16_t>&)shift1);
-            Reg::DeInterleave(deInter2, deInter3, (Reg::RegTensor<uint16_t>&)shift2, (Reg::RegTensor<uint16_t>&)shift3);
-
-            Reg::RegTensor<uint8_t> deInter0B8, deInter1B8;
-            Reg::DeInterleave(deInter0B8, deInter1B8, (Reg::RegTensor<uint8_t>&)deInter0,
-                              (Reg::RegTensor<uint8_t>&)deInter2);
+            RegTensor<uint8_t> deInter0B8;
+            ExtractRadixByteB32(inXPtr, bitOffset, maskB32, deInter0B8);
+            if constexpr (FuseIntegerByte) {
+                Reg::Xor(deInter0B8, deInter0B8, radixByteXorMaskReg, histMask);
+            }
             Reg::StoreAlign<uint8_t, Reg::PostLiteral::POST_MODE_UPDATE>(inputB8UbPtr, deInter0B8, VF_LEN_B8, histMask);
-            // Build both the frequency histogram and the inclusive cumulative histogram for this tile.
-            Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN0, Reg::HistogramsType::FREQUENCY>(
-                hist0, deInter0B8, histMask);
-            Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN1, Reg::HistogramsType::FREQUENCY>(
-                hist1, deInter0B8, histMask);
-            Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN0, Reg::HistogramsType::ACCUMULATE>(
-                chist0, deInter0B8, histMask);
-            Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN1, Reg::HistogramsType::ACCUMULATE>(
-                chist1, deInter0B8, histMask);
+            UpdateRadixHistograms(deInter0B8, histMask, hist0, hist1, chist0, chist1);
         }
         ComputeSumChist<T3>(chist0, chist1, hist0, hist1, maskB16, maskB32, blockExcusiveUbRPtr, blockExcusiveUbWPtr,
                             histUbPtr, histCumsumUbPtr);
     }
 }
 
-template <typename UT, typename T3>
-__aicore__ inline void GetGlobalExcusiveSumB64(LocalTensor<UT>& inputX, LocalTensor<T3>& blockExcusiveUb,
+template <typename UT, typename T3, bool FuseIntegerByte = false, uint64_t isDescend = 0>
+__aicore__ inline void GetGlobalExcusiveSumB64(const LocalTensor<UT>& inputX, LocalTensor<T3>& blockExcusiveUb,
                                                LocalTensor<uint16_t>& histUb, LocalTensor<uint16_t>& histCumsumUb,
                                                LocalTensor<uint8_t>& inputB8Ub, uint32_t currTileSize, uint32_t round)
 {
@@ -213,11 +284,16 @@ __aicore__ inline void GetGlobalExcusiveSumB64(LocalTensor<UT>& inputX, LocalTen
     __ubuf__ uint8_t* inputB8UbPtr = (__ubuf__ uint8_t*)inputB8Ub.GetPhyAddr();
     __ubuf__ uint16_t* histCumsumUbPtr = (__ubuf__ uint16_t*)histCumsumUb.GetPhyAddr();
     uint32_t inputElementNum = currTileSize;
+    const uint8_t radixByteXorMask = RadixByteXorMask<UT, isDescend>(round);
     __VEC_SCOPE__
     {
-        Reg::RegTensor<uint64_t> in0, in1, in2, in3, in4, in5, in6, in7;
         Reg::RegTensor<uint16_t> hist0, hist1, chist0, chist1;
         Reg::MaskReg histMask;
+        Reg::RegTensor<uint8_t> radixByteXorMaskReg;
+        if constexpr (FuseIntegerByte) {
+            Reg::MaskReg byteLaneMask = Reg::CreateMask<uint8_t>();
+            Reg::Duplicate(radixByteXorMaskReg, radixByteXorMask, byteLaneMask);
+        }
         Reg::MaskReg maskB64 = Reg::CreateMask<uint64_t>();
         Reg::MaskReg maskB32 = Reg::CreateMask<uint32_t>();
         Reg::MaskReg maskB16 = Reg::CreateMask<uint16_t>();
@@ -227,47 +303,13 @@ __aicore__ inline void GetGlobalExcusiveSumB64(LocalTensor<UT>& inputX, LocalTen
         Reg::Duplicate(chist1, 0, maskB16);
         for (uint16_t i = 0; i < repeatTime; i++) {
             histMask = Reg::UpdateMask<uint8_t>(inputElementNum);
-            // Load eight B64 vectors, shift out the current radix byte, then compact it to B8 for histogram/scatter.
-            Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in0, inXPtr, VF_LEN_B64);
-            Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in1, inXPtr, VF_LEN_B64);
-            Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in2, inXPtr, VF_LEN_B64);
-            Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in3, inXPtr, VF_LEN_B64);
-            Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in4, inXPtr, VF_LEN_B64);
-            Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in5, inXPtr, VF_LEN_B64);
-            Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in6, inXPtr, VF_LEN_B64);
-            Reg::LoadAlign<uint64_t, Reg::PostLiteral::POST_MODE_UPDATE>(in7, inXPtr, VF_LEN_B64);
-            Reg::RegTensor<uint64_t> shift0, shift1, shift2, shift3, shift4, shift5, shift6, shift7;
-            Reg::ShiftRights<uint64_t, int16_t>(shift0, in0, bitOffset, maskB64);
-            Reg::ShiftRights<uint64_t, int16_t>(shift1, in1, bitOffset, maskB64);
-            Reg::ShiftRights<uint64_t, int16_t>(shift2, in2, bitOffset, maskB64);
-            Reg::ShiftRights<uint64_t, int16_t>(shift3, in3, bitOffset, maskB64);
-            Reg::ShiftRights<uint64_t, int16_t>(shift4, in4, bitOffset, maskB64);
-            Reg::ShiftRights<uint64_t, int16_t>(shift5, in5, bitOffset, maskB64);
-            Reg::ShiftRights<uint64_t, int16_t>(shift6, in6, bitOffset, maskB64);
-            Reg::ShiftRights<uint64_t, int16_t>(shift7, in7, bitOffset, maskB64);
-            Reg::RegTensor<uint32_t> deInter0, deInter1, deInter2, deInter3, deInter4, deInter5, deInter6, deInter7;
-            Reg::DeInterleave(deInter0, deInter1, (Reg::RegTensor<uint32_t>&)shift0, (Reg::RegTensor<uint32_t>&)shift1);
-            Reg::DeInterleave(deInter2, deInter3, (Reg::RegTensor<uint32_t>&)shift2, (Reg::RegTensor<uint32_t>&)shift3);
-            Reg::DeInterleave(deInter4, deInter5, (Reg::RegTensor<uint32_t>&)shift4, (Reg::RegTensor<uint32_t>&)shift5);
-            Reg::DeInterleave(deInter6, deInter7, (Reg::RegTensor<uint32_t>&)shift6, (Reg::RegTensor<uint32_t>&)shift7);
-            Reg::RegTensor<uint16_t> deInter0B16, deInter1B16, deInter2B16, deInter3B16;
-            Reg::DeInterleave(deInter0B16, deInter1B16, (Reg::RegTensor<uint16_t>&)deInter0,
-                              (Reg::RegTensor<uint16_t>&)deInter2);
-            Reg::DeInterleave(deInter2B16, deInter3B16, (Reg::RegTensor<uint16_t>&)deInter4,
-                              (Reg::RegTensor<uint16_t>&)deInter6);
-            Reg::RegTensor<uint8_t> deInter0B8, deInter1B8;
-            Reg::DeInterleave(deInter0B8, deInter1B8, (Reg::RegTensor<uint8_t>&)deInter0B16,
-                              (Reg::RegTensor<uint8_t>&)deInter2B16);
+            RegTensor<uint8_t> deInter0B8;
+            ExtractRadixByteB64(inXPtr, bitOffset, maskB64, deInter0B8);
+            if constexpr (FuseIntegerByte) {
+                Reg::Xor(deInter0B8, deInter0B8, radixByteXorMaskReg, histMask);
+            }
             Reg::StoreAlign<uint8_t, Reg::PostLiteral::POST_MODE_UPDATE>(inputB8UbPtr, deInter0B8, VF_LEN_B8, histMask);
-            // Build both the frequency histogram and the inclusive cumulative histogram for this tile.
-            Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN0, Reg::HistogramsType::FREQUENCY>(
-                hist0, deInter0B8, histMask);
-            Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN1, Reg::HistogramsType::FREQUENCY>(
-                hist1, deInter0B8, histMask);
-            Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN0, Reg::HistogramsType::ACCUMULATE>(
-                chist0, deInter0B8, histMask);
-            Reg::Histograms<uint8_t, uint16_t, Reg::HistogramsBinType::BIN1, Reg::HistogramsType::ACCUMULATE>(
-                chist1, deInter0B8, histMask);
+            UpdateRadixHistograms(deInter0B8, histMask, hist0, hist1, chist0, chist1);
         }
         ComputeSumChist<T3>(chist0, chist1, hist0, hist1, maskB16, maskB32, blockExcusiveUbRPtr, blockExcusiveUbWPtr,
                             histUbPtr, histCumsumUbPtr);
@@ -275,7 +317,7 @@ __aicore__ inline void GetGlobalExcusiveSumB64(LocalTensor<UT>& inputX, LocalTen
 }
 
 template <typename UT, typename T3>
-__aicore__ inline void GetGlobalExcusiveSumB16(LocalTensor<UT>& inputX, LocalTensor<T3>& blockExcusiveUb,
+__aicore__ inline void GetGlobalExcusiveSumB16(const LocalTensor<UT>& inputX, LocalTensor<T3>& blockExcusiveUb,
                                                LocalTensor<uint16_t>& histUb, LocalTensor<uint16_t>& histCumsumUb,
                                                LocalTensor<uint8_t>& inputB8Ub, uint32_t currTileSize, uint32_t round)
 {
@@ -327,7 +369,7 @@ __aicore__ inline void GetGlobalExcusiveSumB16(LocalTensor<UT>& inputX, LocalTen
 }
 
 template <typename UT, typename T3>
-__aicore__ inline void GetGlobalExcusiveSumB8(LocalTensor<UT>& inputX, LocalTensor<T3>& blockExcusiveUb,
+__aicore__ inline void GetGlobalExcusiveSumB8(const LocalTensor<UT>& inputX, LocalTensor<T3>& blockExcusiveUb,
                                               LocalTensor<uint16_t>& histUb, LocalTensor<uint16_t>& histCumsumUb,
                                               LocalTensor<uint8_t>& inputB8Ub, uint32_t currTileSize, uint32_t round)
 {
@@ -410,36 +452,39 @@ __aicore__ inline void CopyIndexDataIn(GlobalTensor<uint32_t> inputIndex, LocalT
     DataCopyPad(xLocal, inputIndex[tileOffset], dataCopyParam, padParams);
 }
 
-template <typename T1, typename T2, typename T3, typename IdxT, int32_t round>
+template <typename T1, typename InputIndexT, typename T3, typename IdxT, int32_t round>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM) __aicore__
     void CopyOutGm(T3 tileDataStart, uint32_t cureTileSize, uint64_t outputXUnsortedAxisOffset, uint64_t unSortIdOffset,
-                   __ubuf__ uint16_t* blockExcusiveSumAddr, __gm__ volatile T3* excusiveBinsGmAddr,
-                   __ubuf__ T3* blockDataInGlobalPosAddr, __ubuf__ uint32_t* sortedIndexLocalAddr,
-                   __ubuf__ T3* xInputIndexLocalAddr, __ubuf__ uint8_t* sortedValueLocalAddr,
-                   __ubuf__ T1* xInputValueLocalAddr, __ubuf__ T3* blockHistFlagAddr, __ubuf__ uint16_t* blockHistAddr,
-                   __gm__ volatile IdxT* indexDoubleBufferGmAddr, __gm__ volatile T1* inputXDoubleBufferAddr)
+                   __ubuf__ const uint16_t* blockExcusiveSumAddr, __gm__ const volatile T3* excusiveBinsGmAddr,
+                   __ubuf__ T3* blockDataInGlobalPosAddr, __ubuf__ const uint32_t* sortedIndexLocalAddr,
+                   __ubuf__ const InputIndexT* xInputIndexLocalAddr, __ubuf__ const uint8_t* sortedValueLocalAddr,
+                   __ubuf__ const T1* xInputValueLocalAddr, __ubuf__ const T3* blockHistFlagAddr,
+                   __ubuf__ const uint16_t* blockHistAddr, __gm__ volatile IdxT* indexDoubleBufferGmAddr,
+                   __gm__ volatile T1* inputXDoubleBufferAddr, bool scatterBasesPrepared = false)
 {
-    for (int i = threadIdx.x; i < RADIX_SORT_NUM; i += THREAD_DIM_NUM) {
-        // Per-key scatter base:
-        //   globalKeyOffsetVal   = number of all previous radix keys in this pass
-        //   blockHistCumsumVal   = number of this key in previous tiles, after lookback
-        //   blockHistVal         = number of this key in the current tile
-        //   blockExcusiveSumVal  = number of smaller positions inside the current tile for this key
-        // The result is the starting GM position for key i in this tile; the per-element loop below adds its
-        // in-key sorted rank.
-        T3 blockHistCumsumVal = blockHistFlagAddr[i];
-        if constexpr (IsSameType<T3, uint32_t>::value) {
-            blockHistCumsumVal = blockHistCumsumVal & VALUE_MASK;
-        } else {
-            blockHistCumsumVal = blockHistCumsumVal & VALUE_MASK_B64;
+    if (!scatterBasesPrepared) {
+        for (int i = threadIdx.x; i < RADIX_SORT_NUM; i += THREAD_DIM_NUM) {
+            // Per-key scatter base:
+            //   globalKeyOffsetVal   = number of all previous radix keys in this pass
+            //   blockHistCumsumVal   = number of this key through the current tile, after lookback
+            //   blockHistVal         = number of this key in the current tile
+            //   blockExcusiveSumVal  = number of smaller keys inside the current tile
+            // Subtract the local exclusive prefix because the loop below adds the tile-wide sorted index,
+            // which already includes those smaller keys. The result is a scatter bias, not a bucket start.
+            T3 blockHistCumsumVal = blockHistFlagAddr[i];
+            if constexpr (IsSameType<T3, uint32_t>::value) {
+                blockHistCumsumVal = blockHistCumsumVal & VALUE_MASK;
+            } else {
+                blockHistCumsumVal = blockHistCumsumVal & VALUE_MASK_B64;
+            }
+            uint32_t blockExcusiveSumVal = blockExcusiveSumAddr[i];
+            uint32_t blockHistVal = blockHistAddr[i];
+            T3 globalKeyOffsetVal = excusiveBinsGmAddr[unSortIdOffset + i];
+            T3 finalpos = globalKeyOffsetVal + blockHistCumsumVal - blockHistVal - blockExcusiveSumVal;
+            blockDataInGlobalPosAddr[i] = finalpos;
         }
-        uint32_t blockExcusiveSumVal = blockExcusiveSumAddr[i];
-        uint32_t blockHistVal = blockHistAddr[i];
-        T3 globalKeyOffsetVal = excusiveBinsGmAddr[unSortIdOffset + i];
-        T3 finalpos = globalKeyOffsetVal + blockHistCumsumVal - blockHistVal - blockExcusiveSumVal;
-        blockDataInGlobalPosAddr[i] = finalpos;
+        asc_syncthreads();
     }
-    asc_syncthreads();
     for (int i = threadIdx.x; i < cureTileSize; i += THREAD_DIM_NUM) {
         T3 localDataIndex = static_cast<T3>(sortedIndexLocalAddr[i]);
         T3 dataInitIndex = 0;
@@ -454,6 +499,28 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM) __aicore__
         inputXDoubleBufferAddr[dataFinalGlobalPos + outputXUnsortedAxisOffset] = xInputValueLocalAddr[localDataIndex];
         indexDoubleBufferGmAddr[dataFinalGlobalPos + outputXUnsortedAxisOffset] = static_cast<IdxT>(dataInitIndex);
     }
+}
+
+template <typename Counter>
+__simt_vf__ LAUNCH_BOUND(RADIX_SORT_NUM) __aicore__
+    void LookbackBins(__gm__ const volatile Counter* tilePrefixes, __ubuf__ Counter* tileInclusiveCounts,
+                      uint32_t tileId)
+{
+    // One lane per bin: low bits hold counts; high bits mark a tile histogram or a completed prefix.
+    uint32_t bin = threadIdx.x;
+    uint32_t inclusiveBinCount = tileInclusiveCounts[bin] & VALUE_MASK;
+    for (int64_t previousTile = static_cast<int64_t>(tileId) - 1; previousTile >= 0; --previousTile) {
+        uint32_t encodedBinCount;
+        do {
+            encodedBinCount = tilePrefixes[static_cast<uint64_t>(previousTile) * RADIX_SORT_NUM + bin];
+        } while ((encodedBinCount & ~VALUE_MASK) == 0U);
+        inclusiveBinCount += encodedBinCount & VALUE_MASK;
+        // A completed prefix already includes all earlier tiles; stop to avoid counting them twice.
+        if ((encodedBinCount & PREFIX_READY_MASK) != 0U) {
+            break;
+        }
+    }
+    tileInclusiveCounts[bin] = inclusiveBinCount;
 }
 
 // ======================== CRTP Base Class ========================
@@ -473,6 +540,14 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM) __aicore__
 template <typename Derived, typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
 class RadixMoreCoreBase {
 public:
+    // Derived Sort opts in; shared consumers preserve their preprocessing/callback contract.
+    static constexpr bool FUSE_INTEGER_RADIX_BYTE = false;
+    // Each bin stores two uint16 values per tile: the exclusive offset (E) and the count (H).
+    static constexpr uint32_t PREFIX_BYTES_PER_TILE = RADIX_SORT_NUM * sizeof(uint16_t) * RADIX_HIST_BUFFER_NUM;
+
+    // Prefix counters may need 64 bits for their state flags even when row indices fit in 32 bits.
+    using BufferedIndexT = std::conditional_t<sizeof(T2) == sizeof(uint32_t), uint32_t, T3>;
+
     GlobalTensor<T1> inputXGm_;
     GlobalTensor<T1> outValueGm_;
     GlobalTensor<uint32_t> outIdxGm_;
@@ -517,6 +592,9 @@ public:
     uint32_t clearCoreSize0_ = 0;
     uint32_t clearCoreSize1_ = 0;
     uint32_t factor_ = 1;
+    // Only Sort Init opts in; shared TopK/SortWithIndex initialization retains the original path.
+    bool enableSortLookback_ = false;
+    bool enableBulkPrefix_ = false;
     DataCopyExtParams copyParams{1, 1, 0, 0, 0};
     uint64_t oneBlock_ = Ops::Base::GetUbBlockSize();
 
@@ -560,6 +638,11 @@ public:
     {
         (void)tileId;
         LocalTensor<UT> inputXCopy = inputX.template ReinterpretCast<UT>();
+        if constexpr (Derived::FUSE_INTEGER_RADIX_BYTE &&
+                      (IsSameType<int32_t, T1>::value || IsSameType<int64_t, T1>::value)) {
+            // Normalize only the extracted radix byte in the histogram helper; preserve the input values.
+            return inputXCopy;
+        }
         if constexpr (IsSameType<int32_t, T1>::value) {
             TwiddleInB32<T1, UT, isDescend>(inputX, inputXCopy, numTileData);
         } else if constexpr (IsSameType<half, T1>::value || IsSameType<bfloat16_t, T1>::value) {
@@ -588,15 +671,16 @@ public:
         return inputXCopy;
     }
 
-    __aicore__ inline void PreGlobalExcusiveSum(LocalTensor<UT>& inputXCopy, LocalTensor<T3>& blockExcusiveUb,
+    __aicore__ inline void PreGlobalExcusiveSum(const LocalTensor<UT>& inputXCopy, LocalTensor<T3>& blockExcusiveUb,
                                                 LocalTensor<uint16_t>& histUb, LocalTensor<uint16_t>& histCumsumUb,
                                                 LocalTensor<uint8_t>& inputB8Ub, uint32_t currTileSize, uint32_t round,
                                                 uint32_t tileId)
     {
         // Extract the current radix byte, build the tile histogram, and update this core's per-bin exclusive totals.
         if constexpr (sizeof(T1) == sizeof(int32_t)) {
-            GetGlobalExcusiveSumB32<UT, T3>(inputXCopy, blockExcusiveUb, histUb, histCumsumUb, inputB8Ub, currTileSize,
-                                            round);
+            GetGlobalExcusiveSumB32<UT, T3, Derived::FUSE_INTEGER_RADIX_BYTE && IsSameType<int32_t, T1>::value,
+                                    isDescend>(inputXCopy, blockExcusiveUb, histUb, histCumsumUb, inputB8Ub,
+                                               currTileSize, round);
         } else if constexpr (sizeof(T1) == sizeof(int16_t)) {
             GetGlobalExcusiveSumB16<UT, T3>(inputXCopy, blockExcusiveUb, histUb, histCumsumUb, inputB8Ub, currTileSize,
                                             round);
@@ -604,8 +688,9 @@ public:
             GetGlobalExcusiveSumB8<UT, T3>(inputXCopy, blockExcusiveUb, histUb, histCumsumUb, inputB8Ub, currTileSize,
                                            round);
         } else if constexpr (sizeof(T1) == sizeof(int64_t)) {
-            GetGlobalExcusiveSumB64<UT, T3>(inputXCopy, blockExcusiveUb, histUb, histCumsumUb, inputB8Ub, currTileSize,
-                                            round);
+            GetGlobalExcusiveSumB64<UT, T3, Derived::FUSE_INTEGER_RADIX_BYTE && IsSameType<int64_t, T1>::value,
+                                    isDescend>(inputXCopy, blockExcusiveUb, histUb, histCumsumUb, inputB8Ub,
+                                               currTileSize, round);
         }
     }
 
@@ -628,10 +713,10 @@ public:
             for (uint32_t tileId = startTileId; tileId < this->lastDimTileNum_; tileId += this->lastDimRealCore_) {
                 // tileOffset may exceed int32 range for large rows, so keep the address arithmetic in uint64.
                 uint64_t tileOffset = static_cast<uint64_t>(tileId) * this->numTileData_;
-                uint64_t remainTileDataNum = this->totalDataNum_ - tileOffset;
                 if (this->totalDataNum_ < tileOffset) {
                     break;
                 }
+                uint64_t remainTileDataNum = this->totalDataNum_ - tileOffset;
                 uint32_t currTileSize = static_cast<uint32_t>(
                     remainTileDataNum < static_cast<uint64_t>(this->numTileData_) ? remainTileDataNum :
                                                                                     this->numTileData_);
@@ -645,7 +730,7 @@ public:
                 }
                 this->inQueueX_.EnQue(xLocal);
                 xLocal = this->inQueueX_.template DeQue<T1>();
-                // Convert signed/floating values to unsigned radix keys before byte extraction.
+                // Integer Sort fuses key normalization into byte extraction; other paths preprocess full keys.
                 LocalTensor<UT> xUbCopy = PreProcess(xLocal, currTileSize, round, tileId);
                 LocalTensor<uint8_t> inputB8Ub = this->inputB8Que_.template AllocTensor<uint8_t>();
                 LocalTensor<uint16_t> histUb = this->outIdxQueue_.template AllocTensor<uint16_t>();
@@ -689,7 +774,9 @@ public:
             }
             this->blockUbFlagQue_.EnQue(blockExcusiveUb);
             blockExcusiveUb = this->blockUbFlagQue_.template DeQue<uint32_t>();
-            if constexpr (sizeof(T3) == sizeof(uint32_t)) {
+            if (this->enableBulkPrefix_) {
+                // Bulk prefixes consume immutable tile metadata, not atomic global offsets.
+            } else if constexpr (sizeof(T3) == sizeof(uint32_t)) {
                 this->copyParams.blockCount = 1;
                 this->copyParams.blockLen = RADIX_SORT_NUM * sizeof(uint32_t);
                 this->copyParams.srcStride = 0;
@@ -827,6 +914,14 @@ public:
         int64_t unSortIdOffset = static_cast<int64_t>(unSortId) * this->lastDimTileNum_ * RADIX_SORT_NUM * sizeof(T1) +
                                  static_cast<int64_t>(round) * RADIX_SORT_NUM * this->lastDimTileNum_;
         __ubuf__ T3* nowTileHistBufferPtr = (__ubuf__ T3*)nowTileHistBuffer.GetPhyAddr();
+        if constexpr (IsSameType<T3, uint32_t>::value) {
+            if (this->enableSortLookback_) {
+                asc_vf_call<LookbackBins<T3>>(dim3(RADIX_SORT_NUM),
+                                              (__gm__ uint32_t*)allTileHistBuffer[unSortIdOffset].GetPhyAddr(),
+                                              (__ubuf__ uint32_t*)nowTileHistBufferPtr, tileId);
+                return;
+            }
+        }
 
         uint16_t repeatTime;
         if constexpr (IsSameType<T3, uint32_t>::value) {
@@ -1063,6 +1158,169 @@ public:
                     dataCopyParam1, padParamsB8);
     }
 
+    // Scratch holds exclusive offsets for all tiles and counts for preceding tiles only.
+    __aicore__ inline void LoadPrefixMetadata(LocalTensor<uint16_t> tileMetadata, uint64_t rowMetadataOffset,
+                                              uint32_t matrixElements, uint32_t precedingTiles)
+    {
+        // Wait for the previous vector operation before overwriting the Sort scratch.
+        event_t beforeCopy = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
+        SetFlag<HardEvent::V_MTE2>(beforeCopy);
+        WaitFlag<HardEvent::V_MTE2>(beforeCopy);
+        DataCopyExtParams metadataCopy{1, static_cast<uint32_t>(matrixElements * sizeof(uint16_t)), 0, 0, 0};
+        DataCopyPadExtParams<uint16_t> metadataPad{false, 0, 0, 0};
+        DataCopyPad(tileMetadata, this->histCumsumTileGmWk_[rowMetadataOffset], metadataCopy, metadataPad);
+        // Equal-key offsets only consume preceding tiles; leave the unused count suffix uncopied.
+        if (precedingTiles > 0) {
+            metadataCopy.blockLen = precedingTiles * RADIX_SORT_NUM * sizeof(uint16_t);
+            DataCopyPad(tileMetadata[matrixElements], this->histTileGmWk_[rowMetadataOffset], metadataCopy,
+                        metadataPad);
+        }
+        event_t afterCopy = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+        SetFlag<HardEvent::MTE2_V>(afterCopy);
+        WaitFlag<HardEvent::MTE2_V>(afterCopy);
+    }
+
+    // For bin b in tile t, H[t,b] counts equal keys and E[t,b] counts smaller keys.
+    // Scatter bias = sum(E[j,b], j != t) + sum(H[j,b], j < t). The local sorted index supplies E[t,b].
+    __aicore__ inline void AccumulateTilePrefixes(__ubuf__ uint16_t* tileExclusiveOffsets,
+                                                  __ubuf__ uint16_t* tileBinCounts, uint16_t precedingTiles,
+                                                  uint16_t followingBegin, uint16_t tileCount,
+                                                  RegTensor<uint32_t>& sum0, RegTensor<uint32_t>& sum1,
+                                                  RegTensor<uint32_t>& sum2, RegTensor<uint32_t>& sum3)
+    {
+        RegTensor<uint16_t> zero, lo, hi;
+        RegTensor<uint32_t> value0, value1, value2, value3;
+        MaskReg mask16 = CreateMask<uint16_t>();
+        MaskReg mask32 = CreateMask<uint32_t>();
+        Reg::Duplicate(zero, 0, mask16);
+        // For preceding tiles, E + H is the inclusive tile prefix. Add before widening:
+        // its maximum is numTileData_ (a uint16 histogram already requires this bound).
+        for (uint16_t t = 0; t < precedingTiles; ++t) {
+            RegTensor<uint16_t> histLo, histHi;
+            Reg::LoadAlign(lo, tileExclusiveOffsets + t * RADIX_SORT_NUM);
+            Reg::LoadAlign(hi, tileExclusiveOffsets + t * RADIX_SORT_NUM + VF_LEN_B16);
+            Reg::LoadAlign(histLo, tileBinCounts + t * RADIX_SORT_NUM);
+            Reg::LoadAlign(histHi, tileBinCounts + t * RADIX_SORT_NUM + VF_LEN_B16);
+            Reg::Add(lo, lo, histLo, mask16);
+            Reg::Add(hi, hi, histHi, mask16);
+            Reg::Interleave((RegTensor<uint16_t>&)value0, (RegTensor<uint16_t>&)value1, lo, zero);
+            Reg::Interleave((RegTensor<uint16_t>&)value2, (RegTensor<uint16_t>&)value3, hi, zero);
+            Reg::Add(sum0, sum0, value0, mask32);
+            Reg::Add(sum1, sum1, value1, mask32);
+            Reg::Add(sum2, sum2, value2, mask32);
+            Reg::Add(sum3, sum3, value3, mask32);
+        }
+        // Following tiles contribute only E. Exclude the current tile's local prefix.
+        for (uint16_t t = followingBegin; t < tileCount; ++t) {
+            Reg::LoadAlign(lo, tileExclusiveOffsets + t * RADIX_SORT_NUM);
+            Reg::LoadAlign(hi, tileExclusiveOffsets + t * RADIX_SORT_NUM + VF_LEN_B16);
+            Reg::Interleave((RegTensor<uint16_t>&)value0, (RegTensor<uint16_t>&)value1, lo, zero);
+            Reg::Interleave((RegTensor<uint16_t>&)value2, (RegTensor<uint16_t>&)value3, hi, zero);
+            Reg::Add(sum0, sum0, value0, mask32);
+            Reg::Add(sum1, sum1, value1, mask32);
+            Reg::Add(sum2, sum2, value2, mask32);
+            Reg::Add(sum3, sum3, value3, mask32);
+        }
+    }
+
+    __aicore__ inline void AccumulatePrefixChunk(LocalTensor<T3> scatterBases, LocalTensor<uint16_t> tileMetadata,
+                                                 uint16_t tileCount, uint16_t precedingTiles,
+                                                 uint16_t followingTileBegin)
+    {
+        __ubuf__ uint16_t* tileExclusiveOffsets = (__ubuf__ uint16_t*)tileMetadata.GetPhyAddr();
+        __ubuf__ uint16_t* tileBinCounts = tileExclusiveOffsets + tileCount * RADIX_SORT_NUM;
+        __ubuf__ uint32_t* scatterBaseWritePtr = (__ubuf__ uint32_t*)scatterBases.GetPhyAddr();
+        __ubuf__ uint32_t* scatterBaseReadPtr = scatterBaseWritePtr;
+        __VEC_SCOPE__
+        {
+            RegTensor<uint32_t> sum0, sum1, sum2, sum3;
+            MaskReg mask32 = CreateMask<uint32_t>();
+            Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(sum0, scatterBaseReadPtr, VF_LEN_B32);
+            Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(sum1, scatterBaseReadPtr, VF_LEN_B32);
+            Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(sum2, scatterBaseReadPtr, VF_LEN_B32);
+            Reg::LoadAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(sum3, scatterBaseReadPtr, VF_LEN_B32);
+            AccumulateTilePrefixes(tileExclusiveOffsets, tileBinCounts, precedingTiles, followingTileBegin, tileCount,
+                                   sum0, sum1, sum2, sum3);
+            Reg::StoreAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(scatterBaseWritePtr, sum0, VF_LEN_B32,
+                                                                          mask32);
+            Reg::StoreAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(scatterBaseWritePtr, sum1, VF_LEN_B32,
+                                                                          mask32);
+            Reg::StoreAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(scatterBaseWritePtr, sum2, VF_LEN_B32,
+                                                                          mask32);
+            Reg::StoreAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(scatterBaseWritePtr, sum3, VF_LEN_B32,
+                                                                          mask32);
+        }
+    }
+
+    __aicore__ inline void PrepareStreamingPositions(LocalTensor<T3> scatterBases, uint32_t tileId, uint32_t unSortId)
+    {
+        if constexpr (IsSameType<T3, uint32_t>::value) {
+            const uint32_t tilesPerChunk = this->tmpUbSize_ / PREFIX_BYTES_PER_TILE;
+            // Sort Init only enables bulk prefixes when one complete H/E pair fits.
+            if (tilesPerChunk == 0) {
+                return;
+            }
+            LocalTensor<uint16_t> tileMetadata = this->tmpUb_.template Get<uint16_t>();
+            Duplicate(scatterBases, static_cast<T3>(0), RADIX_SORT_NUM);
+            uint64_t rowMetadataOffset = static_cast<uint64_t>(unSortId) * this->lastDimTileNum_ * RADIX_SORT_NUM;
+            for (uint32_t chunkStartTile = 0; chunkStartTile < this->lastDimTileNum_;) {
+                uint32_t remainingTiles = this->lastDimTileNum_ - chunkStartTile;
+                uint32_t chunkTiles = remainingTiles < tilesPerChunk ? remainingTiles : tilesPerChunk;
+                uint32_t precedingTileCount = tileId > chunkStartTile ? tileId - chunkStartTile : 0;
+                precedingTileCount = precedingTileCount < chunkTiles ? precedingTileCount : chunkTiles;
+                // Chunk-local boundary: skip the current tile when it belongs to this chunk.
+                uint16_t followingTileBegin = static_cast<uint16_t>(precedingTileCount);
+                if (tileId >= chunkStartTile && tileId - chunkStartTile < chunkTiles) {
+                    ++followingTileBegin;
+                }
+                const uint64_t chunkOffset = rowMetadataOffset + static_cast<uint64_t>(chunkStartTile) * RADIX_SORT_NUM;
+                LoadPrefixMetadata(tileMetadata, chunkOffset, chunkTiles * RADIX_SORT_NUM, precedingTileCount);
+                AccumulatePrefixChunk(scatterBases, tileMetadata, chunkTiles, precedingTileCount, followingTileBegin);
+                chunkStartTile += chunkTiles;
+            }
+        }
+    }
+
+    __aicore__ inline void PrepareBulkPositions(LocalTensor<T3> scatterBases, uint32_t tileId, uint32_t unSortId)
+    {
+        if constexpr (IsSameType<T3, uint32_t>::value) {
+            if (static_cast<uint64_t>(this->lastDimTileNum_) * PREFIX_BYTES_PER_TILE > this->tmpUbSize_) {
+                PrepareStreamingPositions(scatterBases, tileId, unSortId);
+                return;
+            }
+            // Sort scratch is dead after Sort has finished; both uint16 metadata matrices must fit.
+            LocalTensor<uint16_t> tileMetadata = this->tmpUb_.template Get<uint16_t>();
+            uint32_t matrixElements = this->lastDimTileNum_ * RADIX_SORT_NUM;
+            uint64_t rowMetadataOffset = static_cast<uint64_t>(unSortId) * matrixElements;
+            LoadPrefixMetadata(tileMetadata, rowMetadataOffset, matrixElements, tileId);
+            __ubuf__ uint16_t* tileExclusiveOffsets = (__ubuf__ uint16_t*)tileMetadata.GetPhyAddr();
+            __ubuf__ uint16_t* tileBinCounts = tileExclusiveOffsets + matrixElements;
+            __ubuf__ uint32_t* scatterBaseWritePtr = (__ubuf__ uint32_t*)scatterBases.GetPhyAddr();
+            // Two 512-byte-per-tile matrices fit in UB, so the vector loop bound fits uint16_t.
+            uint16_t tileCount = static_cast<uint16_t>(this->lastDimTileNum_);
+            uint16_t precedingTiles = static_cast<uint16_t>(tileId);
+            __VEC_SCOPE__
+            {
+                RegTensor<uint32_t> sum0, sum1, sum2, sum3;
+                MaskReg mask32 = CreateMask<uint32_t>();
+                Reg::Duplicate(sum0, 0, mask32);
+                Reg::Duplicate(sum1, 0, mask32);
+                Reg::Duplicate(sum2, 0, mask32);
+                Reg::Duplicate(sum3, 0, mask32);
+                AccumulateTilePrefixes(tileExclusiveOffsets, tileBinCounts, precedingTiles, precedingTiles + 1U,
+                                       tileCount, sum0, sum1, sum2, sum3);
+                Reg::StoreAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(scatterBaseWritePtr, sum0, VF_LEN_B32,
+                                                                              mask32);
+                Reg::StoreAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(scatterBaseWritePtr, sum1, VF_LEN_B32,
+                                                                              mask32);
+                Reg::StoreAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(scatterBaseWritePtr, sum2, VF_LEN_B32,
+                                                                              mask32);
+                Reg::StoreAlign<uint32_t, Reg::PostLiteral::POST_MODE_UPDATE>(scatterBaseWritePtr, sum3, VF_LEN_B32,
+                                                                              mask32);
+            }
+        }
+    }
+
     __aicore__ inline void ComputeOnePass(uint32_t round, uint32_t sortLoopRound, GlobalTensor<T1> inputXGm)
     {
         uint32_t startId = this->blockIdx_ % this->lastDimRealCore_;
@@ -1072,11 +1330,10 @@ public:
         if (unsortedDimIndex < static_cast<uint64_t>(this->unsortedDimNum_)) {
             for (uint32_t tileId = startId; tileId < this->lastDimTileNum_; tileId += this->lastDimRealCore_) {
                 uint64_t tileOffset = static_cast<uint64_t>(tileId) * this->numTileData_;
-                uint64_t tileDataStart = static_cast<uint64_t>(tileId) * this->numTileData_;
-                uint64_t remainTileDataNum = this->totalDataNum_ - tileDataStart;
-                if (this->totalDataNum_ < tileDataStart) {
+                if (this->totalDataNum_ < tileOffset) {
                     break;
                 }
+                uint64_t remainTileDataNum = this->totalDataNum_ - tileOffset;
                 uint32_t currTileSize = static_cast<uint32_t>(
                     remainTileDataNum < static_cast<uint64_t>(this->numTileData_) ? remainTileDataNum :
                                                                                     this->numTileData_);
@@ -1099,7 +1356,11 @@ public:
                 blockHistUb = this->blockHistInQue_.template DeQue<uint16_t>();
 
                 LocalTensor<T3> blockHistFlagUb = this->blockHistFlagUbQue_.template AllocTensor<T3>();
-                ScatterBlockHist2Global(blockHistUb, blockHistFlagUb, this->globalHistGmWkTmp_, tileId, round);
+                if (!this->enableBulkPrefix_) {
+                    ScatterBlockHist2Global(blockHistUb, blockHistFlagUb, this->globalHistGmWkTmp_, tileId, round);
+                } else {
+                    this->blockHistFlagUbQue_.FreeTensor(blockHistFlagUb);
+                }
 
                 LocalTensor<uint8_t> shareTmpBuffer = this->tmpUb_.template Get<uint8_t>();
                 AscendC::LocalTensor<uint32_t> sortedValueIndexLocal = this->outIdxQueue_
@@ -1113,19 +1374,20 @@ public:
                 AscendC::LocalTensor<uint32_t> ubFlagTensor = this->blockUbFlagQue_.template AllocTensor<uint32_t>();
                 LocalTensor<T3> blockHistFlagUb1 = this->blockHistFlagUbQue_.template AllocTensor<T3>();
                 LocalTensor<uint32_t> blockHistFlagUb1Tmp = blockHistFlagUb1.template ReinterpretCast<uint32_t>();
-                if (tileId > 0) {
+                if (!this->enableBulkPrefix_ && tileId > 0) {
                     LookbackGlobal(blockHistFlagUb1, this->globalHistGmWkTmp_, ubFlagTensor, tileId, round);
                 }
                 this->blockUbFlagQue_.FreeTensor(ubFlagTensor);
-                if (tileId < (this->lastDimTileNum_ - 1)) {
+                if (!this->enableBulkPrefix_ && tileId < (this->lastDimTileNum_ - 1)) {
                     AddPrevfixMask(blockHistFlagUb1, this->globalHistGmWkTmp_, tileId, round);
                 }
                 this->blockHistFlagUbQue_.FreeTensor(blockHistFlagUb1);
                 LocalTensor<uint32_t> xIndexLocal;
                 if (round != 0) {
+                    constexpr uint32_t indexWords = sizeof(BufferedIndexT) / sizeof(uint32_t);
                     xIndexLocal = this->inQueueIndex_.template AllocTensor<uint32_t>();
-                    CopyIndexDataIn<T3>(this->idxDbGm_.Current()[xUnsortOffset * this->factor_], xIndexLocal,
-                                        tileOffset * this->factor_, currTileSize);
+                    CopyIndexDataIn<BufferedIndexT>(this->idxDbGm_.Current()[xUnsortOffset * indexWords], xIndexLocal,
+                                                    tileOffset * indexWords, currTileSize);
                     this->inQueueIndex_.EnQue(xIndexLocal);
                     xIndexLocal = this->inQueueIndex_.template DeQue<uint32_t>();
                 }
@@ -1134,9 +1396,12 @@ public:
                 AscendC::LocalTensor<T3> blockDataInGlobalPos = this->blockUbFlagQue_.template AllocTensor<T3>();
                 blockExcusiveUb = this->blockExcusiveInQue_.template DeQue<uint16_t>();
                 LocalTensor<uint32_t> blockHistFlagUb2 = this->blockHistFlagUbQue_.template AllocTensor<uint32_t>();
+                if (this->enableBulkPrefix_) {
+                    PrepareBulkPositions(blockDataInGlobalPos, tileId, unSortId);
+                }
                 static_cast<Derived*>(this)->ScatterKeysGlobal(
                     xLocal, sortedValueIndexLocal, xIndexLocal, sortedValueLocal, blockExcusiveUb, blockDataInGlobalPos,
-                    blockHistFlagUb2, blockHistUb, round, tileDataStart, currTileSize, sortLoopRound);
+                    blockHistFlagUb2, blockHistUb, round, tileOffset, currTileSize, sortLoopRound);
                 if (round != 0) {
                     this->inQueueIndex_.FreeTensor(xIndexLocal);
                 }
@@ -1155,8 +1420,10 @@ public:
 
     __aicore__ inline void ProcessRadix(GlobalTensor<T1> inputXGm, int64_t gmOffset, uint32_t sortLoopRound)
     {
-        this->ClearWorkSapce();
-        SyncAll();
+        if (!this->enableBulkPrefix_) {
+            this->ClearWorkSapce();
+            SyncAll();
+        }
 
         if constexpr (sizeof(T2) == sizeof(uint32_t)) {
             if constexpr (sizeof(T1) == sizeof(int8_t)) {
@@ -1179,7 +1446,11 @@ public:
             this->GetGlobalExcusiveSum(round, sortLoopRound, inputXGm);
             SyncAll();
             this->ComputeOnePass(round, sortLoopRound, inputXGm);
-            SyncAll();
+            // Only a later pass/batch consumes the scattered data or reuses its metadata.
+            // Sort kernel completion already waits for the final stores; shared clients retain their barrier.
+            if (!this->enableSortLookback_ || round + 1U < sizeof(T1) || sortLoopRound + 1U < this->sortLoopTimes_) {
+                SyncAll();
+            }
         }
     }
 
