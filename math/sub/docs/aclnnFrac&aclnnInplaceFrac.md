@@ -36,6 +36,8 @@
 
   其中，$sgn(\cdot)$是符号函数，功能为提取$input_{i}$的符号。
 
+  对于整型（UINT8、INT8、INT16、INT32、INT64）输入，小数部分恒为0，输出恒为0，不参与小数计算。
+
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnFracGetWorkspaceSize”或者“aclnnInplaceFracGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnFrac”或者“aclnnInplaceFrac”接口执行计算。
@@ -101,7 +103,7 @@ aclnnStatus aclnnInplaceFrac(
       <td>input（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的input。</td>
-      <td><ul><li>支持空Tensor。</li><li>shape需要与out一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>shape需要与out一致。</li><li>整型（UINT8、INT8、INT16、INT32、INT64）输入输出恒为0，不参与小数计算。</li></ul></td>
       <td>FLOAT16、FLOAT、UINT8、INT8、INT16、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>

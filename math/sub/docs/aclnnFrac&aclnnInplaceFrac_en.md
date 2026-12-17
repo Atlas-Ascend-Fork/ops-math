@@ -35,6 +35,8 @@
 
   Where $sgn(\cdot)$ is the sign function, which extracts the sign of $input_{i}$.
 
+  For integer inputs (UINT8, INT8, INT16, INT32, INT64), the fractional part is always 0, so the output is always 0 and the fractional computation is skipped.
+
 ## Function Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnFracGetWorkspaceSize" or "aclnnInplaceFracGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor that contains the computation flow of the operator, and then call "aclnnFrac" or "aclnnInplaceFrac" to execute the computation.
@@ -100,7 +102,7 @@ aclnnStatus aclnnInplaceFrac(
       <td>input (aclTensor*)</td>
       <td>Input</td>
       <td>The input in the formula.</td>
-      <td>The shape must be the same as that of out.</td>
+      <td>The shape must be the same as that of out. For integer inputs (UINT8, INT8, INT16, INT32, INT64), the output is always 0 and the fractional computation is skipped.</td>
       <td>FLOAT16, FLOAT, UINT8, INT8, INT16, INT32, INT64, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>

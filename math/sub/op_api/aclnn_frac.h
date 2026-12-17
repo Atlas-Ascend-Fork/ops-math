@@ -49,7 +49,9 @@ graph LR
 
     B -->F1([l0op::Trunc])
     F1 --> C
+    B -->F2([l0op::ZerosLike])
     C -->D([l0op::ViewCopy])
+    F2 --> D
     D -->E[(Out)]
 ```
  * @param [in] workspace: 在npu device侧申请的workspace内存起址。
