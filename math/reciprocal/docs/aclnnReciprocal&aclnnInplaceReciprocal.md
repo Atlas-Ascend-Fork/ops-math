@@ -107,7 +107,7 @@ aclnnStatus aclnnInplaceReciprocal(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的input。</td>
-      <td>支持空Tensor传入。</td>
+      <td>支持空Tensor传入；self为空Tensor时接口直接返回成功（workspaceSize为0），out不写入任何数据、保持调用方初值，复用out缓冲区时请自行清空。当self的数据类型不在out支持范围内（UINT8、INT8、INT16、INT32、INT64、BOOL）时，内部先转换为FLOAT32计算，再转换为out的数据类型，此时结果数值受FLOAT32精度限制。</td>
       <td>DOUBLE、COMPLEX64、COMPLEX128、FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -373,6 +373,8 @@ aclnnStatus aclnnInplaceReciprocal(
 
 - 确定性计算：
   - aclnnReciprocal&aclnnInplaceReciprocal默认确定性实现。
+
+- 复数语义：复数转实数时取实部；实数转复数时虚部为0；输入实部与虚部同时为0时结果未定义（不同数值实现可能给出NaN或±inf），调用方应自行规避。
 
 ## 调用示例
 

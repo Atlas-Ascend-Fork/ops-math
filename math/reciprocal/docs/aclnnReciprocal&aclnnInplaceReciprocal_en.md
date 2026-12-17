@@ -109,7 +109,7 @@ aclnnStatus aclnnInplaceReciprocal(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>The input in the formula.</td>
-      <td>Supports empty tensors.</td>
+      <td>Supports empty tensors. If self is an empty tensor, the interface returns success directly (workspaceSize is 0), no data is written to out, and out retains the caller-provided values; clear the out buffer when reusing it. When the data type of self is not in the supported range of out (UINT8, INT8, INT16, INT32, INT64, BOOL), self is first converted to FLOAT32 for computation and then converted to the data type of out; in this case, the result values are subject to FLOAT32 precision limits.</td>
       <td>DOUBLE, COMPLEX64, COMPLEX128, FLOAT32, FLOAT16, BFLOAT16, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
       <td>ND</td>
       <td>No greater than 8</td>
@@ -375,6 +375,8 @@ aclnnStatus aclnnInplaceReciprocal(
 
 - Deterministic computation:
   - aclnnReciprocal & aclnnInplaceReciprocal default to a deterministic implementation.
+
+- Complex semantics: When converting a complex number to a real number, the real part is used; when converting a real number to a complex number, the imaginary part is set to 0. If both the real and imaginary parts of the input are 0, the result is undefined (different implementations may produce NaN or ±inf); callers should avoid this case.
 
 ## Example
 
