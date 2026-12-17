@@ -25,6 +25,11 @@ constexpr uint32_t BUFFER_NUM = 1;
 // [general] 32B 对齐为 Ascend 通用约束
 constexpr uint32_t BASIC_BLOCK = 32;
 constexpr uint32_t DIAGONAL_SCAN_THREADS = 512;
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
+constexpr uint32_t CUBE_AIV_PER_AIC = 1U;
+#else
+constexpr uint32_t CUBE_AIV_PER_AIC = 2U;
+#endif
 
 #if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
 __simt_vf__ __aicore__ __launch_bounds__(DIAGONAL_SCAN_THREADS) inline void CholeskyDiagonalVf(uint64_t elementCount,
@@ -800,17 +805,17 @@ __aicore__ inline void Cholesky<T>::InitTril(GM_ADDR self, GM_ADDR out, GM_ADDR 
     blockIdx_ = GetBlockIdx();
     blockDim_ = GetBlockNum();
 #if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
-    // MIX(AIC:AIV = 1:2) 下 GetBlockNum() 返回 AIC 数，AIV 的 BlockIdx 空间是 aicNum*2；
-    // cube 键 2/3 要求 MIX(AIC:AIV = 1:2)；AIV_ONLY 不属于其支持的启动配置。
+    // MIX 下发时 GetBlockNum() 返回 AIC 数，AIV 的 BlockIdx 空间是 aicNum * CUBE_AIV_PER_AIC；
+    // cube 键 2/3 要求 MIX(AIC:AIV = 1:2)，9201/9202 上为 MIX(AIC:AIV = 1:1)；AIV_ONLY 不属于其支持的启动配置。
     // 此处按实际 task ratio 设置资源，不提供 AIV_ONLY 的 Cube 计算降级路径。
     bool mixLaunch = true;
     if ASCEND_IS_AIV {
-        mixLaunch = GetTaskRatio() >= 2; // MIX_AIC_1_2 下 AIV 的 GetTaskRatio()==2
+        mixLaunch = GetTaskRatio() == CUBE_AIV_PER_AIC; // AIV 的 GetTaskRatio() 即每个 AIC 配备的 AIV 数
     }
     cubeActive_ = cube && mixLaunch;
     if (cubeActive_) {
-        // MIX(1:2)：GetBlockNum() 是 AIC 数，AIV 数为 2 倍（GetBlockIdx 在 AIV 上即 0..2*aicNum-1）
-        blockDim_ = static_cast<uint32_t>(GetBlockNum()) * 2U;
+        // GetBlockNum() 是 AIC 数，AIV 数为 CUBE_AIV_PER_AIC 倍（GetBlockIdx 在 AIV 上即 0..AIV 数-1）
+        blockDim_ = static_cast<uint32_t>(GetBlockNum()) * CUBE_AIV_PER_AIC;
         cubeNum_ = static_cast<uint32_t>(GetBlockNum());
         cubeIdx_ = static_cast<uint32_t>(GetBlockIdx());
     }
@@ -1377,12 +1382,12 @@ __aicore__ inline void Cholesky<T>::InitTriu(GM_ADDR self, GM_ADDR out, GM_ADDR 
 #if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
     bool mixLaunch = true;
     if ASCEND_IS_AIV {
-        mixLaunch = GetTaskRatio() >= 2; // MIX_AIC_1_2 下 AIV 的 GetTaskRatio()==2
+        mixLaunch = GetTaskRatio() == CUBE_AIV_PER_AIC; // AIV 的 GetTaskRatio() 即每个 AIC 配备的 AIV 数
     }
     cubeActive_ = cube && mixLaunch;
     if (cubeActive_) {
-        // MIX(1:2)：GetBlockNum() 是 AIC 数，AIV 数为 2 倍（GetBlockIdx 在 AIV 上即 0..2*aicNum-1）
-        blockDim_ = static_cast<uint32_t>(GetBlockNum()) * 2U;
+        // GetBlockNum() 是 AIC 数，AIV 数为 CUBE_AIV_PER_AIC 倍（GetBlockIdx 在 AIV 上即 0..AIV 数-1）
+        blockDim_ = static_cast<uint32_t>(GetBlockNum()) * CUBE_AIV_PER_AIC;
         cubeNum_ = static_cast<uint32_t>(GetBlockNum());
         cubeIdx_ = static_cast<uint32_t>(GetBlockIdx());
     }

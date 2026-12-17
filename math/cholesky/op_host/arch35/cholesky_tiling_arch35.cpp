@@ -16,6 +16,7 @@
 #include "log/log.h"
 #include <cstdio>
 #include "op_common/op_host/util/math_util.h"
+#include "op_common/op_host/util/op_const_def.h"
 #include "../../op_kernel/arch35/cholesky_arch35_tiling_key.h"
 #include "../../op_kernel/cholesky_shared_const.h"
 
@@ -44,6 +45,16 @@ constexpr int64_t CUBE_MIN_MATRIX_SIZE = 2048;
 // 保证单核时面板路径仍为单面板完整分解。
 // arch35 的 kernel 恒走协同面板路径（含单核）；CHOLESKY_BATCH_COOP_MIN_M 为未使用的历史阈值，
 // M=96/97 不构成当前 host 调度或 kernel cooperative_ 的切换边界。
+
+static bool IsAivAicOneToOne(const gert::TilingContext* context)
+{
+    auto platformInfo = context->GetPlatformInfo();
+    if (platformInfo == nullptr) {
+        return false;
+    }
+    auto arch = platform_ascendc::PlatformAscendC(platformInfo).GetCurNpuArch();
+    return arch == Ops::Base::DAV_9201 || arch == Ops::Base::DAV_9202;
+}
 
 class CholeskyTilingArch35 {
 public:
@@ -175,7 +186,7 @@ ge::graphStatus CholeskyTilingArch35::Init()
                          (matSizeN >= static_cast<uint32_t>(CUBE_MIN_MATRIX_SIZE)) &&
                          (matSizeN % CHOLESKY_PANEL_WIDTH == 0U);
     needCoreNum = matrixNumCount == 1 && matSizeN <= CHOLESKY_SINGLE_MATRIX_SINGLE_CORE_MAX ? 1 : coreNumPlatForm;
-    // cube 键以 MIX(AIC:AIV=1:2) 下发：blockDim = AIC 数，AIV 实际为 2 倍
+    // cube 键以 MIX 下发（3510 为 AIC:AIV=1:2，9201/9202 为 1:1）：blockDim = AIC 数
     useCube_ = useCube;
     if (useCube) {
         needCoreNum = compileInfo->aicNum;
@@ -204,9 +215,12 @@ ge::graphStatus CholeskyTilingArch35::Init()
     }
     // 申报 = 系统保留区(16MB) + 用户区。用户区偏移由 kernel 侧显式调用
     // GetUserWorkspace(workspace) 完成，不是由入口 stub 代劳。
-    // 用户区按 AIV 核数申报（cube 路径下 AIV 数 = 2 * blockDim，kernel 侧的保留区/缩放因子区
-    // 都按 AIV 的 blockDim_ 寻址），needCoreNum 为 uint32 核数，uint64 乘加不会溢出
-    uint64_t wsCores = useCube ? 2ULL * static_cast<uint64_t>(needCoreNum) : static_cast<uint64_t>(needCoreNum);
+    // 用户区按 AIV 核数申报（cube 路径下 AIV 数 = 2 * blockDim，9201/9202 为 MIX_AIC_1_1，等于 blockDim；
+    // kernel 侧的保留区/缩放因子区都按 AIV 的 blockDim_ 寻址），needCoreNum 为 uint32 核数，uint64 乘加不会溢出
+    uint64_t wsCores = static_cast<uint64_t>(needCoreNum);
+    if (useCube && !IsAivAicOneToOne(tilingContext)) {
+        wsCores *= 2ULL;
+    }
     uint64_t voteBytes = wsCores * sizeof(float);
     // 与 kernel 侧一致：保留区先按 32B 对齐，缩放因子区紧随其后（kernel 用 AlignToSlot(blockDim) 定位）
     uint64_t voteAligned = (voteBytes + WS_USER_ALIGN - 1) / WS_USER_ALIGN * WS_USER_ALIGN;

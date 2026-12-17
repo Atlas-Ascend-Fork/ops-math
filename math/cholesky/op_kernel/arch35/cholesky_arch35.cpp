@@ -18,13 +18,19 @@ __global__ __aicore__ void cholesky(GM_ADDR self, GM_ADDR out, GM_ADDR workspace
     if (workspace == nullptr) {
         return;
     }
-    // TilingKey = upper | (cube << 1) | (resident << 2)（template_argument.h: FastEncodeTilingKeyDirect
-    // 按声明顺序低位优先累加）。cube==true 的两把键（2/3）以 MIX(AIC:AIV=1:2) 下发，
-    // 其余键（0/1/4/5）保持 AIV_ONLY ⇒ 非 cube case 的 launch 形态不变。
-    // 编译器要求必须声明 default kernel type（kernel_info_infer.py:557），default 为 AIV_ONLY。
+// TilingKey = upper | (cube << 1) | (resident << 2)（template_argument.h: FastEncodeTilingKeyDirect
+// 按声明顺序低位优先累加）。cube==true 的两把键（2/3）以 MIX(AIC:AIV=1:2) 下发，
+// 其余键（0/1/4/5）保持 AIV_ONLY ⇒ 非 cube case 的 launch 形态不变。
+// 编译器要求必须声明 default kernel type（kernel_info_infer.py:557），default 为 AIV_ONLY。
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+    KERNEL_TASK_TYPE(2, KERNEL_TYPE_MIX_AIC_1_1);
+    KERNEL_TASK_TYPE(3, KERNEL_TYPE_MIX_AIC_1_1);
+#else
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     KERNEL_TASK_TYPE(2, KERNEL_TYPE_MIX_AIC_1_2);
     KERNEL_TASK_TYPE(3, KERNEL_TYPE_MIX_AIC_1_2);
+#endif
     GET_TILING_DATA(tilingData, tiling);
     TPipe pipe;
     if constexpr (upper) {
