@@ -753,7 +753,7 @@ TEST_F(PadV3InfershapeTest, pad_v3_infershape_const_scalar_input)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-// Test scenario: paddings near INT64_MAX overflow the output dim computation, expect GRAPH_FAILED (issue #5884 dup7)
+// Test scenario: paddings near INT64_MAX overflow the output dim computation, expect GRAPH_FAILED
 TEST_F(PadV3InfershapeTest, pad_v3_infershape_case_9_overflow_paddings)
 {
     gert::StorageShape xShape = {{1}, {1}};
@@ -769,5 +769,32 @@ TEST_F(PadV3InfershapeTest, pad_v3_infershape_case_9_overflow_paddings)
     std::vector<std::vector<int64_t>> expectOutputShape = {
         {-1},
     };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
+}
+
+// Test scenario: paddings_values overflow, expect GRAPH_FAILED
+TEST_F(PadV3InfershapeTest, pad_v3_infershape_with_paddings_values_overflow)
+{
+    gert::StorageShape xShape = {{2, 3, 4}, {2, 3, 4}};
+    gert::StorageShape padShape = {{6}, {6}};
+    gert::StorageShape constantShape = {{1}, {1}};
+    int32_t constantValue = 0;
+    std::vector<int64_t> paddingsValues = {std::numeric_limits<int64_t>::max(), std::numeric_limits<int64_t>::max(),
+                                           std::numeric_limits<int64_t>::max(), std::numeric_limits<int64_t>::max(),
+                                           std::numeric_limits<int64_t>::max(), std::numeric_limits<int64_t>::max()};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "PadV3",
+        {{xShape, ge::DT_INT32, ge::FORMAT_ND},
+         {padShape, ge::DT_INT32, ge::FORMAT_ND},
+         {constantShape, ge::DT_INT32, ge::FORMAT_ND, true, &constantValue}},
+        {{{{-2}, {-2}}, ge::DT_INT32, ge::FORMAT_ND}},
+        {gert::InfershapeContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("constant")),
+         gert::InfershapeContextPara::OpAttr("paddings_contiguous", Ops::Math::AnyValue::CreateFrom<bool>(true)),
+         gert::InfershapeContextPara::OpAttr("_paddings_values",
+                                             Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>(paddingsValues))},
+        {}, {}, {1});
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
 }

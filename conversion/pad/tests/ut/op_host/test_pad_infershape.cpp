@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 #include <iostream>
+#include <limits>
 #include "base/registry/op_impl_space_registry_v2.h"
 #include "exe_graph/runtime/kernel_run_context.h"
 #include "infershape_context_faker.h"
@@ -219,4 +220,36 @@ TEST_F(Pad, Pad_infer_null_y_shape)
     ySlot->data.pointer = nullptr;
     EXPECT_EQ(inferShapeFunc(holder.GetContext()), ge::GRAPH_FAILED);
     ySlot->data.pointer = yShapeBackup;
+}
+
+// Test scenario: pad with INT64 const paddings near INT64_MAX overflowing x + padFront + padEnd, expect infershape
+// to fail
+TEST_F(Pad, Pad_const_infer_overflow_int64)
+{
+    std::vector<int64_t> values = {std::numeric_limits<int64_t>::max(), std::numeric_limits<int64_t>::max(), 0, 0};
+    gert::InfershapeContextPara infershapeContextPara(
+        "Pad",
+        {{{{3, 5}, {3, 5}}, ge::DT_FLOAT, ge::FORMAT_ND},
+         {{{2, 2}, {2, 2}}, ge::DT_INT64, ge::FORMAT_ND, true, values.data()}},
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
+}
+
+// Test scenario: pad with INT64 const paddings whose first add succeeds but the second underflows
+// (padFront near INT64_MIN), expect infershape to fail
+TEST_F(Pad, Pad_const_infer_overflow_negative_int64)
+{
+    std::vector<int64_t> values = {std::numeric_limits<int64_t>::min() + 1, -5, 0, 0};
+    gert::InfershapeContextPara infershapeContextPara(
+        "Pad",
+        {{{{3, 5}, {3, 5}}, ge::DT_FLOAT, ge::FORMAT_ND},
+         {{{2, 2}, {2, 2}}, ge::DT_INT64, ge::FORMAT_ND, true, values.data()}},
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
 }

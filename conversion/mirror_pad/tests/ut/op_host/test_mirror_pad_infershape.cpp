@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 #include <iostream>
+#include <limits>
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 #include "base/registry/op_impl_space_registry_v2.h"
@@ -163,6 +164,22 @@ TEST_F(MirrorPadInfershapeTest, mirror_pad_infershape_case_8_unsupported_padding
 
     gert::InfershapeContextPara infershapeContextPara(
         "MirrorPad", {{xShape, ge::DT_FLOAT, ge::FORMAT_ND}, {padShape, ge::DT_FLOAT, ge::FORMAT_ND, true, pad_value}},
+        {{{{-2}, {-2}}, ge::DT_FLOAT, ge::FORMAT_ND}});
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
+}
+
+// Test scenario: mirror_pad with INT64 const paddings near INT64_MAX overflowing x + padFront + padEnd,
+// expect infershape to fail (shared PadInfershape checked add)
+TEST_F(MirrorPadInfershapeTest, mirror_pad_infershape_case_9_overflow_int64)
+{
+    gert::StorageShape xShape = {{2, 3}, {2, 3}};
+    gert::StorageShape padShape = {{2, 2}, {2, 2}};
+    int64_t pad_value[2][2] = {{std::numeric_limits<int64_t>::max(), std::numeric_limits<int64_t>::max()}, {0, 0}};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "MirrorPad", {{xShape, ge::DT_FLOAT, ge::FORMAT_ND}, {padShape, ge::DT_INT64, ge::FORMAT_ND, true, pad_value}},
         {{{{-2}, {-2}}, ge::DT_FLOAT, ge::FORMAT_ND}});
 
     std::vector<std::vector<int64_t>> expectOutputShape = {};
