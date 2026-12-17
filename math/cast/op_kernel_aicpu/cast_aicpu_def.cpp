@@ -16,19 +16,18 @@ class Cast : public OpDef {
 public:
     explicit Cast(const char* name) : OpDef(name)
     {
-        this->Input("x").DataType({ge::DT_BOOL, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE,
-                                     ge::DT_INT8, ge::DT_INT16, ge::DT_INT32, ge::DT_INT64,
-                                     ge::DT_UINT8, ge::DT_UINT16, ge::DT_UINT32, ge::DT_UINT64,
-                                     ge::DT_COMPLEX64, ge::DT_COMPLEX128, ge::DT_BF16});
-        this->Output("y").DataType({ge::DT_BOOL, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE,
-                                     ge::DT_INT8, ge::DT_INT16, ge::DT_INT32, ge::DT_INT64,
-                                     ge::DT_UINT8, ge::DT_UINT16, ge::DT_UINT32, ge::DT_UINT64,
-                                     ge::DT_COMPLEX64, ge::DT_COMPLEX128, ge::DT_BF16, ge::DT_HIFLOAT8});
+        this->Input("x").DataType({ge::DT_BOOL, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_INT8, ge::DT_INT16,
+                                   ge::DT_INT32, ge::DT_INT64, ge::DT_UINT8, ge::DT_UINT16, ge::DT_UINT32,
+                                   ge::DT_UINT64, ge::DT_BF16});
+        this->Output("y").DataType({ge::DT_BOOL, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_INT8, ge::DT_INT16,
+                                    ge::DT_INT32, ge::DT_INT64, ge::DT_UINT8, ge::DT_UINT16, ge::DT_UINT32,
+                                    ge::DT_UINT64, ge::DT_COMPLEX64, ge::DT_COMPLEX128, ge::DT_BF16});
 
         ApplyMathAicpuDefaultCfg(*this);
+        this->AICPU().ExtendCfgInfo(OP_INFO_SLICE_PATTERN.c_str(), SLICE_PATTERN_ELEMWISE.c_str());
         this->AICPU().ExtendCfgInfo(OP_INFO_OPS_FLAG.c_str(), OPEN_OPS_FLAG.c_str());
     }
 };
 
 OP_ADD(Cast);
-}  // namespace ops
+} // namespace ops

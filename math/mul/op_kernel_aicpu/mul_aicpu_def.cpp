@@ -25,6 +25,7 @@ public:
         this->Output("y").ParamType(REQUIRED).DataType(data_types);
 
         ApplyMathAicpuDefaultCfg(*this);
+        this->AICPU().ExtendCfgInfo(OP_INFO_SLICE_PATTERN.c_str(), SLICE_PATTERN_ELEMWISE_BROADCAST.c_str());
         this->AICPU().ExtendCfgInfo(OP_INFO_OPS_FLAG.c_str(), OPEN_OPS_FLAG.c_str());
     }
 };

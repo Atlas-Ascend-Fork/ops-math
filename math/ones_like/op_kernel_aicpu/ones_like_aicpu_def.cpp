@@ -16,16 +16,13 @@ class OnesLike : public OpDef {
 public:
     explicit OnesLike(const char* name) : OpDef(name)
     {
-        this->Input("x").DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_INT8,
-                                    ge::DT_UINT8, ge::DT_INT16, ge::DT_UINT16, ge::DT_INT32,
-                                    ge::DT_INT64, ge::DT_BOOL});
-        this->Output("y").DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_INT8,
-                                     ge::DT_UINT8, ge::DT_INT16, ge::DT_UINT16, ge::DT_INT32,
-                                     ge::DT_INT64, ge::DT_BOOL});
+        this->Input("x").DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_INT8, ge::DT_UINT8, ge::DT_INT16,
+                                   ge::DT_UINT16, ge::DT_INT32, ge::DT_INT64, ge::DT_BOOL});
+        this->Output("y").DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_INT8, ge::DT_UINT8,
+                                    ge::DT_INT16, ge::DT_UINT16, ge::DT_INT32, ge::DT_INT64, ge::DT_BOOL});
         ApplyMathAicpuDefaultCfg(*this);
-        this->AICPU().ExtendCfgInfo(OP_INFO_FORMAT_AGNOSTIC.c_str(), TRUE_FORMAT_AGNOSTIC.c_str());
     }
 };
 
 OP_ADD(OnesLike);
-}
+} // namespace ops

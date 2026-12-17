@@ -17,7 +17,7 @@ public:
     explicit UnfoldGrad(const char* name) : OpDef(name)
     {
         this->Input("grad_out").DataType({ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT});
-        this->Input("input_sizes").DataType({ge::DT_INT64, ge::DT_INT64, ge::DT_INT64});
+        this->Input("input_sizes").DataType({ge::DT_INT64});
         this->Output("grad_in").DataType({ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT});
 
         ApplyMathAicpuDefaultCfg(*this);

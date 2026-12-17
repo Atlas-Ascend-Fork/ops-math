@@ -27,6 +27,7 @@ public:
                                     ge::DT_COMPLEX128});
 
         ApplyMathAicpuDefaultCfg(*this);
+        this->AICPU().ExtendCfgInfo(OP_INFO_SLICE_PATTERN.c_str(), SLICE_PATTERN_ELEMWISE_BROADCAST.c_str());
     }
 };
 

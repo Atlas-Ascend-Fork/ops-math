@@ -16,14 +16,15 @@ class Square : public OpDef {
 public:
     explicit Square(const char* name) : OpDef(name)
     {
-        this->Input("x").DataType(
-            {ge::DT_INT32, ge::DT_INT64, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_COMPLEX64, ge::DT_COMPLEX128});
-        this->Output("y").DataType(
-            {ge::DT_INT32, ge::DT_INT64, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_COMPLEX64, ge::DT_COMPLEX128});
+        this->Input("x").DataType({ge::DT_INT32, ge::DT_INT64, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE,
+                                   ge::DT_COMPLEX64, ge::DT_COMPLEX128});
+        this->Output("y").DataType({ge::DT_INT32, ge::DT_INT64, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE,
+                                    ge::DT_COMPLEX64, ge::DT_COMPLEX128});
         ApplyMathAicpuDefaultCfg(*this);
+        this->AICPU().ExtendCfgInfo(OP_INFO_SLICE_PATTERN.c_str(), SLICE_PATTERN_ELEMWISE.c_str());
         this->AICPU().ExtendCfgInfo(OP_INFO_OPS_FLAG.c_str(), OPEN_OPS_FLAG.c_str());
     }
 };
 
 OP_ADD(Square);
-}  // namespace ops
+} // namespace ops

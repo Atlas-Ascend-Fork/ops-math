@@ -13,17 +13,18 @@
 
 namespace ops {
 class Asin : public OpDef {
- public:
-  explicit Asin(const char *name) : OpDef(name)
-  {
-    this->Input("x").DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE});
-    this->Output("y").DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE});
+public:
+    explicit Asin(const char* name) : OpDef(name)
+    {
+        this->Input("x").DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE});
+        this->Output("y").DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE});
 
-    ApplyMathAicpuDefaultCfg(*this);
-    this->AICPU().ExtendCfgInfo(OP_INFO_FORMAT_AGNOSTIC.c_str(), TRUE_FORMAT_AGNOSTIC.c_str());
-    this->AICPU().ExtendCfgInfo(OP_INFO_OPS_FLAG.c_str(), OPEN_OPS_FLAG.c_str());
-  }
+        ApplyMathAicpuDefaultCfg(*this);
+        this->AICPU().ExtendCfgInfo(OP_INFO_FORMAT_AGNOSTIC.c_str(), TRUE_FORMAT_AGNOSTIC.c_str());
+        this->AICPU().ExtendCfgInfo(OP_INFO_SLICE_PATTERN.c_str(), SLICE_PATTERN_ELEMWISE.c_str());
+        this->AICPU().ExtendCfgInfo(OP_INFO_OPS_FLAG.c_str(), OPEN_OPS_FLAG.c_str());
+    }
 };
 
 OP_ADD(Asin);
-}  // namespace ops
+} // namespace ops

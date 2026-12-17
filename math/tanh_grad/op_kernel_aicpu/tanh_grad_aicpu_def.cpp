@@ -22,6 +22,7 @@ public:
         this->Attr("complex_conj").AttrType(OPTIONAL).Bool(false);
 
         ApplyMathAicpuDefaultCfg(*this);
+        this->AICPU().ExtendCfgInfo(OP_INFO_SLICE_PATTERN.c_str(), SLICE_PATTERN_ELEMWISE.c_str());
     }
 };
 

@@ -14,20 +14,19 @@
 namespace ops {
 class SplitD : public OpDef {
 public:
-    explicit SplitD(const char *name) : OpDef(name)
+    explicit SplitD(const char* name) : OpDef(name)
     {
-        this->Input("x").DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_BOOL,
-                                    ge::DT_INT8, ge::DT_INT16, ge::DT_INT32, ge::DT_INT64,
-                                    ge::DT_UINT8, ge::DT_UINT16, ge::DT_UINT32, ge::DT_UINT64});
-        this->Output("y")
-            .ParamType(DYNAMIC)
-            .DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_BOOL,
-                       ge::DT_INT8, ge::DT_INT16, ge::DT_INT32, ge::DT_INT64,
-                       ge::DT_UINT8, ge::DT_UINT16, ge::DT_UINT32, ge::DT_UINT64});
+        this->Input("x").DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_BOOL, ge::DT_INT8, ge::DT_INT16,
+                                   ge::DT_INT32, ge::DT_INT64, ge::DT_UINT8, ge::DT_UINT16, ge::DT_UINT32,
+                                   ge::DT_UINT64});
+        this->Output("y").ParamType(DYNAMIC).DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE, ge::DT_BOOL,
+                                                       ge::DT_INT8, ge::DT_INT16, ge::DT_INT32, ge::DT_INT64,
+                                                       ge::DT_UINT8, ge::DT_UINT16, ge::DT_UINT32, ge::DT_UINT64});
 
         ApplyMathAicpuDefaultCfg(*this);
+        this->AICPU().ExtendCfgInfo(OP_INFO_OPS_FLAG.c_str(), OPEN_OPS_FLAG.c_str());
     }
 };
 
 OP_ADD(SplitD);
-}
+} // namespace ops

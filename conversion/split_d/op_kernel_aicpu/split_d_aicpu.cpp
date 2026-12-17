@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "split_d_aicpu.h"
+#include "../../../common/inc/aicpu/math_aicpu_register.h"
 #include "utils/kernel_util.h"
 
 namespace {
@@ -202,5 +203,5 @@ uint32_t SplitDCpuKernel::Compute(CpuKernelContext& ctx)
     return ret;
 }
 
-REGISTER_CPU_KERNEL(kSplitD, SplitDCpuKernel);
+OPS_MATH_REGISTER_CPU_KERNELV2(kSplitD, SplitDCpuKernel);
 } // namespace aicpu
