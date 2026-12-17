@@ -37,6 +37,7 @@ constexpr int32_t MIN_SMID_SLICE_VALUE = 256;
 constexpr size_t RESERVED_WORKSPACE_SIZE = static_cast<size_t>(16 * 1024 * 1024);
 constexpr int64_t SIMT_DCACHE_SIZE = static_cast<int64_t>(64 * 1024);
 constexpr int64_t MIN_INDICES_BUFFER_SIZE = 32 * sizeof(int32_t);
+constexpr int64_t MAX_TOTAL_INDICES_ELEMENTS = static_cast<int64_t>(INT32_MAX) - 2048 + 1;
 
 static const std::vector<ge::DataType> X_SUPPORT_DTYPE = {
     ge::DT_INT8,   ge::DT_UINT8, ge::DT_INT16,   ge::DT_UINT16, ge::DT_INT32, ge::DT_UINT32, ge::DT_INT64,
@@ -126,6 +127,13 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetIndiceInputList()
         }
         auto currShapeSize = currShape->GetStorageShape().GetShapeSize();
         OP_LOGD(context_->GetNodeName(), "Indices[%d]'s shape size is %ld", i, currShapeSize);
+        if (currShapeSize < 0 || currShapeSize > MAX_TOTAL_INDICES_ELEMENTS - totalTensorSum_) {
+            OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                context_->GetNodeName(), indicesParamMsg.c_str(),
+                Ops::Base::ToString(currShape->GetStorageShape()).c_str(),
+                "The total number of elements across all indices tensors exceeds the supported limit 2147481600");
+            return ge::GRAPH_FAILED;
+        }
         tensorCumsumList_[i] = totalTensorSum_;
         tensorCntList_[i] = currShapeSize;
         totalTensorSum_ += currShapeSize;

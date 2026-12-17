@@ -28,16 +28,10 @@
 using namespace std;
 
 class DynamicStitchTilingTest : public testing::Test {
-   protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "DynamicStitchTilingTest SetUp" << std::endl;
-    }
+protected:
+    static void SetUpTestCase() { std::cout << "DynamicStitchTilingTest SetUp" << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout << "DynamicStitchTilingTest TearDown" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "DynamicStitchTilingTest TearDown" << std::endl; }
 };
 
 TEST_F(DynamicStitchTilingTest, DynamicStitchTiling_tiling_test_1)
@@ -45,16 +39,13 @@ TEST_F(DynamicStitchTilingTest, DynamicStitchTiling_tiling_test_1)
     optiling::DynamicStitchCompileInfo compileInfo = {64, 245760};
     gert::TilingContextPara tilingContextPara("DynamicStitch",
                                               {
-                                                {{{24, 4, 128}, {24, 4, 128}}, ge::DT_INT32, ge::FORMAT_ND},
-                                                {{{24, 4, 128, 62}, {24, 4, 128, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{24, 4, 128}, {24, 4, 128}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                  {{{24, 4, 128, 62}, {24, 4, 128, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               {
-                                                {{{100, 62}, {100, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{100, 62}, {100, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
-                                              {
-                                                {"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}
-                                              },
-                                              &compileInfo);
+                                              {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, &compileInfo);
     uint64_t expectTilingKey = 100008;
     std::vector<size_t> expectWorkspaces = {16826768};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, EMPTY_EXPECT_TILING_DATA, expectWorkspaces);
@@ -63,18 +54,16 @@ TEST_F(DynamicStitchTilingTest, DynamicStitchTiling_tiling_test_1)
 TEST_F(DynamicStitchTilingTest, DynamicStitchTiling_tiling_test_multi_dim_slice)
 {
     optiling::DynamicStitchCompileInfo compileInfo = {64, 245760};
-    gert::TilingContextPara tilingContextPara("DynamicStitch",
-                                              {
-                                                {{{24, 4, 128}, {24, 4, 128}}, ge::DT_INT32, ge::FORMAT_ND},
-                                                {{{24, 4, 128, 62, 31}, {24, 4, 128, 62, 31}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                              },
-                                              {
-                                                {{{100, 62, 31}, {100, 62, 31}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                              },
-                                              {
-                                                {"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}
-                                              },
-                                              &compileInfo);
+    gert::TilingContextPara tilingContextPara(
+        "DynamicStitch",
+        {
+            {{{24, 4, 128}, {24, 4, 128}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{24, 4, 128, 62, 31}, {24, 4, 128, 62, 31}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{100, 62, 31}, {100, 62, 31}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, &compileInfo);
     uint64_t expectTilingKey = 200008;
     std::vector<size_t> expectWorkspaces = {16826768};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, EMPTY_EXPECT_TILING_DATA, expectWorkspaces);
@@ -85,16 +74,13 @@ TEST_F(DynamicStitchTilingTest, DynamicStitchTiling_tiling_test_for_zero_slice)
     optiling::DynamicStitchCompileInfo compileInfo = {64, 245760};
     gert::TilingContextPara tilingContextPara("DynamicStitch",
                                               {
-                                                {{{24, 4, 128}, {24, 4, 128}}, ge::DT_INT32, ge::FORMAT_ND},
-                                                {{{24, 4, 128}, {24, 4, 128}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{24, 4, 128}, {24, 4, 128}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                  {{{24, 4, 128}, {24, 4, 128}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               {
-                                                {{{100}, {100}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{100}, {100}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
-                                              {
-                                                {"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}
-                                              },
-                                              &compileInfo);
+                                              {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, &compileInfo);
     uint64_t expectTilingKey = 100004;
     std::vector<size_t> expectWorkspaces = {16826768};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, EMPTY_EXPECT_TILING_DATA, expectWorkspaces);
@@ -103,19 +89,91 @@ TEST_F(DynamicStitchTilingTest, DynamicStitchTiling_tiling_test_for_zero_slice)
 TEST_F(DynamicStitchTilingTest, DynamicStitchTiling_tiling_test_for_large_slice)
 {
     optiling::DynamicStitchCompileInfo compileInfo = {64, 245760};
-    gert::TilingContextPara tilingContextPara("DynamicStitch",
-                                              {
-                                                {{{24, 4, 128}, {24, 4, 128}}, ge::DT_INT32, ge::FORMAT_ND},
-                                                {{{24, 4, 128, 131072}, {24, 4, 128, 131072}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                              },
-                                              {
-                                                {{{100, 131072}, {100, 131072}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                              },
-                                              {
-                                                {"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}
-                                              },
-                                              &compileInfo);
+    gert::TilingContextPara tilingContextPara(
+        "DynamicStitch",
+        {
+            {{{24, 4, 128}, {24, 4, 128}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{24, 4, 128, 131072}, {24, 4, 128, 131072}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{100, 131072}, {100, 131072}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, &compileInfo);
     uint64_t expectTilingKey = 200008;
     std::vector<size_t> expectWorkspaces = {16826768};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, EMPTY_EXPECT_TILING_DATA, expectWorkspaces);
+}
+
+TEST_F(DynamicStitchTilingTest, DynamicStitchTiling_indices_total_at_limit)
+{
+    optiling::DynamicStitchCompileInfo compileInfo = {64, 245760};
+    // Exact Arch35 safe upper bound: INT32_MAX - 2048 + 1 = 2147481600
+    gert::TilingContextPara tilingContextPara("DynamicStitch",
+                                              {
+                                                  {{{2147481600}, {2147481600}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                  {{{2147481600, 62}, {2147481600, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{100, 62}, {100, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, &compileInfo);
+    uint64_t expectTilingKey = 100008;
+    std::vector<size_t> expectWorkspaces = {8606704016ULL};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, EMPTY_EXPECT_TILING_DATA, expectWorkspaces);
+}
+
+TEST_F(DynamicStitchTilingTest, DynamicStitchTiling_indices_single_over_limit)
+{
+    optiling::DynamicStitchCompileInfo compileInfo = {64, 245760};
+    // Single indices tensor exceeding INT32_MAX - 2048 + 1 (2147481601)
+    gert::TilingContextPara tilingContextPara("DynamicStitch",
+                                              {
+                                                  {{{2147481601}, {2147481601}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                  {{{2147481601, 62}, {2147481601, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{100, 62}, {100, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(DynamicStitchTilingTest, DynamicStitchTiling_indices_multi_group_at_limit)
+{
+    optiling::DynamicStitchCompileInfo compileInfo = {64, 245760};
+    // Two indices tensors whose cumulative numel equals 2147481600
+    gert::TilingContextPara tilingContextPara("DynamicStitch",
+                                              {
+                                                  {{{1073740800}, {1073740800}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                  {{{1073740800}, {1073740800}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                  {{{1073740800, 62}, {1073740800, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1073740800, 62}, {1073740800, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{100, 62}, {100, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(2)}}, {2, 2}, {1},
+                                              &compileInfo);
+    uint64_t expectTilingKey = 100008;
+    std::vector<size_t> expectWorkspaces = {8606704016ULL};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, EMPTY_EXPECT_TILING_DATA, expectWorkspaces);
+}
+
+TEST_F(DynamicStitchTilingTest, DynamicStitchTiling_indices_multi_group_over_limit)
+{
+    optiling::DynamicStitchCompileInfo compileInfo = {64, 245760};
+    // Each tensor is below INT32_MAX, but cumulative numel is 2147481601 (> 2147481600)
+    gert::TilingContextPara tilingContextPara("DynamicStitch",
+                                              {
+                                                  {{{1073740800}, {1073740800}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                  {{{1073740801}, {1073740801}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                  {{{1073740800, 62}, {1073740800, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1073740801, 62}, {1073740801, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{100, 62}, {100, 62}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(2)}}, {2, 2}, {1},
+                                              &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }
