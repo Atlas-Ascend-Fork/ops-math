@@ -17,6 +17,55 @@ English | [简体中文](./README.md)
 
 Returns the indices of the maximum values of a tensor along the specified dimension (dim) and saves them to the out tensor.
 
+## Parameter Description
+
+<table style="table-layout: fixed; width: 980px"><colgroup>
+  <col style="width: 100px">
+  <col style="width: 150px">
+  <col style="width: 280px">
+  <col style="width: 330px">
+  <col style="width: 120px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>Parameter Name</th>
+      <th>Input/Output/Attribute</th>
+      <th>Description</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>Input</td>
+      <td>Input tensor.</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, UINT16</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>dim</td>
+      <td>Input</td>
+      <td>Specifies the dimension on which the maximum value is computed. The value range is [-self.dim(), self.dim()).</td>
+      <td>INT64</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>keepdim</td>
+      <td>Input</td>
+      <td>Specifies whether to retain the dimensions of the input tensor in the output tensor.</td>
+      <td>BOOL</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>Output</td>
+      <td>Output tensor that stores the indices of the maximum values.</td>
+      <td>INT32, INT64</td>
+      <td>ND</td>
+    </tr>
+  </tbody></table>
+
 ## Function Prototype
 
 Each operator is divided into [a two-phase API](../../docs/en/context/two_phase_api.md). You must first call the "aclnnArgMaxGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnArgMax" API to perform the computation.
@@ -213,8 +262,7 @@ aclnnStatus aclnnArgMax(
 
 ## Constraint Description
 
-- Deterministic computation:
-  - aclnnArgMax uses a deterministic implementation by default.
+None
 
 ## Invocation Description
 

@@ -75,7 +75,7 @@ aclnnStatus aclnnGlobalAveragePool(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量，公式中的self。</td>
-      <td>-</td>
+      <td>支持空Tensor：self为空Tensor时，若被归约维度的长度为0，out中对应位置的值填充为NaN。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND、NCHW、NCDHW</td>
       <td>4-8</td>
@@ -85,7 +85,7 @@ aclnnStatus aclnnGlobalAveragePool(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量，公式中的out。</td>
-      <td>数据类型和数据格式需要跟self相同。<br>shape维度与self相同，前两维和self的一致，后面的维度为1。</td>
+      <td>数据类型和数据格式需要跟self相同。<br>shape维度与self相同，前两维和self的一致，后面的维度为1。self为空Tensor且被归约维度长度为0时，out填充为NaN。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND、NCHW、NCDHW</td>
       <td>4-8</td>

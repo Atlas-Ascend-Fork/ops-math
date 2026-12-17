@@ -76,17 +76,17 @@ aclrtStream    stream)
         <td>self</td>
         <td>输入</td>
         <td>输入tensor。</td>
-        <td>-</td>
+        <td>不支持空Tensor：self为空Tensor时，接口返回ACLNN_ERR_PARAM_INVALID，minOut、maxOut不会被写入。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
         <td>minOut</td>
         <td>输出</td>
         <td>输出的最小值tensor。</td>
-        <td>数据类型与self一致。</td>
+        <td>数据类型与self一致。self为空Tensor时，接口返回ACLNN_ERR_PARAM_INVALID，minOut不会被写入。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
         <td>与归约结果同形（0维）或元素数为1</td>
@@ -96,7 +96,7 @@ aclrtStream    stream)
         <td>maxOut</td>
         <td>输出</td>
         <td>输出的最大值tensor。</td>
-        <td>数据类型与self一致。</td>
+        <td>数据类型与self一致。self为空Tensor时，接口返回ACLNN_ERR_PARAM_INVALID，maxOut不会被写入。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
         <td>与归约结果同形（0维）或元素数为1</td>

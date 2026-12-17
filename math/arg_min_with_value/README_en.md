@@ -17,6 +17,66 @@ English | [简体中文](./README.md)
 
 Operator function: returns the minimum values in self along the specified dimension and their index positions. The minimum values are saved to out, and the indices of the minimum values are saved to indices. If keepdim is false, the corresponding axis is not retained; if keepdim is true, the dimension value of the specified axis is retained as 1.
 
+## Parameter Description
+
+<table style="table-layout: fixed; width: 980px"><colgroup>
+  <col style="width: 100px">
+  <col style="width: 150px">
+  <col style="width: 280px">
+  <col style="width: 330px">
+  <col style="width: 120px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>Parameter Name</th>
+      <th>Input/Output/Attribute</th>
+      <th>Description</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>Input</td>
+      <td>Input tensor whose minimum values are to be computed. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported.</td>
+      <td>FLOAT, FLOAT16, INT64, BOOL, BFLOAT16, INT32</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>dim</td>
+      <td>Input</td>
+      <td>Specifies the dimension. The value range is [-self.dim(), self.dim()).</td>
+      <td>INT64</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>keepdim</td>
+      <td>Input</td>
+      <td>Whether to retain the reduced dimension.</td>
+      <td>BOOL</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>Output</td>
+      <td>Output tensor of the minimum values. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported.</td>
+      <td>FLOAT, FLOAT16, INT64, BOOL, BFLOAT16, INT32</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>indices</td>
+      <td>Output</td>
+      <td>Output tensor of the indices of the minimum values. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported.</td>
+      <td>INT32</td>
+      <td>ND</td>
+    </tr>
+  </tbody></table>
+
+- <term>Atlas inference products</term>、<term>Atlas training products</term>: the data types the data types of self and out are FLOAT, FLOAT16, INT64, and BOOL.
+- <term>Atlas A2 products</term>、<term>Atlas A3 products</term>: the data types the data types of self and out are FLOAT, FLOAT16, INT64, BOOL, and BFLOAT16.
+- <term>Ascend 950PR&950DT products</term>: the data types the data types of self and out are FLOAT, FLOAT16, INT64, BOOL, BFLOAT16, and INT32.
+
 ## Function Prototype
 
 - Each operator is divided into [a two-phase API](../../docs/en/context/two_phase_api.md). You must first call the "aclnnMinDimGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnMinDim" API to perform the computation.
@@ -77,8 +137,7 @@ Operator function: returns the minimum values in self along the specified dimens
 
 ## Constraint Description
 
-- Deterministic computation:
-  - aclnnMinDim uses a deterministic implementation by default.
+None
 
 ## Invocation Description
 

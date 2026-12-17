@@ -128,7 +128,7 @@ aclnnStatus aclnnProdDim(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor that stores the computation result.</td>
-      <td>The data type is the same as dtype.</td>
+      <td>The data type is the same as dtype. When self is an empty tensor, out is filled with 1.</td>
       <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>No greater than 8</td>

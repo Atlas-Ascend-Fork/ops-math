@@ -77,7 +77,7 @@ aclnnStatus aclnnInplaceFillScalar(
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
       <td>Input and output tensor.</td>
-      <td>-</td>
+      <td>Empty tensors are supported. When selfRef is an empty tensor, the API returns success directly without launching the computation.</td>
       <td>FLOAT, FLOAT16, UINT8, INT8, INT16, INT32, INT64, DOUBLE, COMPLEX64, COMPLEX128, BOOL, BFLOAT16, UINT16, UINT32, UINT64, FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, HIFLOAT8</td>
       <td>ND</td>
       <td>More than 8 dimensions are not supported.</td>

@@ -75,7 +75,7 @@ aclnnStatus aclnnInplaceFillTensor(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入输出tensor。</td>
-      <td>-</td>
+      <td>支持空Tensor：selfRef为空Tensor时，接口直接返回成功，不下发计算。</td>
       <td>FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64、DOUBLE、COMPLEX64、COMPLEX128、BOOL、BFLOAT16、UINT16、UINT32、UINT64、FLOAT8_E4M3FN、FLOAT8_E5M2、FLOAT8_E8M0、HIFLOAT8</td>
       <td>ND</td>
       <td>不支持8维以上</td>
@@ -85,9 +85,9 @@ aclnnStatus aclnnInplaceFillTensor(
       <td>value（aclTensor*）</td>
       <td>输入</td>
       <td>指定填充selfRef的张量值。</td>
-      <td>数据类型需要可以转换为selfRef的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
+      <td>数据类型需要可以转换为selfRef的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。不支持空Tensor：value的数据维度只能是0D或size=1的1D。</td>
       <td>可转换为selfRef的数据类型</td>
-      <td>-</td>
+      <td>ND</td>
       <td>0D/ size=1的1D</td>
       <td>-</td>
     </tr>

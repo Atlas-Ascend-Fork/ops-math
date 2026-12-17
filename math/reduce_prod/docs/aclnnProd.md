@@ -84,7 +84,7 @@ aclnnStatus aclnnProd(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入的tensor。</td>
-      <td>输入为空tensor时，输出类型不能是复数类型COMPLEX64和COMPLEX128。</td>
+      <td>输入为空Tensor时，输出类型不能是复数类型COMPLEX64和COMPLEX128。</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -104,10 +104,10 @@ aclnnStatus aclnnProd(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出的tensor。</td>
-      <td>数据类型与dtype一致。<br>输出shape为(1)。</td>
+      <td>数据类型与dtype一致。输出shape为(1)。self为空Tensor时，out被填充为1。</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>(1)</td>
       <td>√</td>
     </tr>
     <tr>

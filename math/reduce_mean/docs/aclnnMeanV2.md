@@ -128,7 +128,7 @@ aclnnStatus aclnnMeanV2(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的Y。</td>
-      <td>数据类型需要和self一致。</td>
+      <td>数据类型需要和self一致。self为空Tensor时，out被填充为NaN。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>0-8</td>
@@ -162,7 +162,7 @@ aclnnStatus aclnnMeanV2(
 
 - **返回值：**
 
-  aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
 
@@ -240,7 +240,7 @@ aclnnStatus aclnnMeanV2(
 
 - **返回值：**
 
-  aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
 

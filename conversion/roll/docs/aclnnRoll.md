@@ -92,7 +92,7 @@ aclnnStatus aclnnRoll(
       <td>x（aclTensor*）</td>
       <td>输入</td>
       <td>输入的原始数据。</td>
-      <td>-</td>
+      <td>支持空Tensor：x为空Tensor时，接口直接返回成功，不下发计算。</td>
       <td>BFLOAT16、FLOAT16、FLOAT32、INT8、UINT8、INT32、INT64、UINT32、BOOL、INT16、COMPLEX64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnRoll(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>滚动处理后的输出数据。</td>
-      <td>-</td>
+      <td>shape与x一致。x为空Tensor时，out也为空Tensor，接口直接返回成功，不写入数据。</td>
       <td>BFLOAT16、FLOAT16、FLOAT32、INT8、UINT8、INT32、INT64、UINT32、BOOL、INT16、COMPLEX64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -162,6 +162,9 @@ aclnnStatus aclnnRoll(
   <!-- npu="910" id10 -->
   - <term>Atlas训练系列产品</term>：数据类型不支持COMPLEX64。
   <!-- end id10 -->
+  <!-- npu="950" id11 -->
+  - <term>Ascend 950PR&950DT系列产品</term>：数据类型不支持INT16。
+  <!-- end id11 -->
 
 - **返回值**
 

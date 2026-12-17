@@ -80,10 +80,10 @@ aclnnStatus aclnnAminmaxDim(
         <td>self</td>
         <td>Input</td>
         <td>Input tensor.</td>
-        <td>-</td>
+        <td>When the dimension specified by dim has a length of 0, the API returns ACLNN_ERR_PARAM_INVALID; when self is an empty tensor because other dimensions have a length of 0, the API returns success directly without writing minOut or maxOut.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -110,20 +110,20 @@ aclnnStatus aclnnAminmaxDim(
         <td>minOut</td>
         <td>Output</td>
         <td>Output tensor of the minimum values.</td>
-        <td>The data type is the same as that of self.</td>
+        <td>The data type is the same as that of self. When self is an empty tensor, the API returns success directly without writing minOut.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>Determined by self, dim, and keepDim</td>
         <td>√</td>
       </tr>
       <tr>
         <td>maxOut</td>
         <td>Output</td>
         <td>Maximum value tensor of the output.</td>
-        <td>Same data type as self.</td>
+        <td>Same data type as self. When self is an empty tensor, the API returns success directly without writing maxOut.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>Determined by self, dim, and keepDim</td>
         <td>√</td>
       </tr>
       <tr>
@@ -166,7 +166,7 @@ aclnnStatus aclnnAminmaxDim(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error code</th>
       <th>Description</th>
     </tr></thead>

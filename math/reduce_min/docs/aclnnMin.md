@@ -75,17 +75,17 @@ aclrtStream    stream)
         <td>self</td>
         <td>输入</td>
         <td>输入Tensor。</td>
-        <td>-</td>
+        <td>不支持空Tensor：self为空Tensor时，接口返回ACLNN_ERR_PARAM_INVALID。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
         <td>out</td>
         <td>输出</td>
         <td>输出的最小值Tensor。</td>
-        <td>数据类型与self一致。</td>
+        <td>数据类型与self一致。out为空Tensor时，接口不校验out的shape，直接返回成功，不写入out；out非空时，shape须符合「维度(shape)」一栏的规定。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
         <td>keep_dims = true : (1,)

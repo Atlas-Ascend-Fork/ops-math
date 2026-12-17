@@ -94,7 +94,7 @@ aclnnStatus aclnnRoll(
       <td>x (aclTensor*)</td>
       <td>Input</td>
       <td>Raw input data.</td>
-      <td>-</td>
+      <td>Empty tensors are supported. When x is an empty tensor, the API returns success directly without launching the computation.</td>
       <td>BFLOAT16, FLOAT16, FLOAT32, INT8, UINT8, INT32, INT64, UINT32, BOOL, INT16, COMPLEX64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -124,7 +124,7 @@ aclnnStatus aclnnRoll(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output data after rolling.</td>
-      <td>-</td>
+      <td>The shape must be the same as that of x. When x is an empty tensor, out is also an empty tensor; the API returns success directly and no data is written.</td>
       <td>BFLOAT16, FLOAT16, FLOAT32, INT8, UINT8, INT32, INT64, UINT32, BOOL, INT16, COMPLEX64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -164,6 +164,9 @@ aclnnStatus aclnnRoll(
   <!-- npu="910" id10 -->
   - <term>Atlas training products</term>: The COMPLEX64 data type is not supported.
   <!-- end id10 -->
+  <!-- npu="950" id11 -->
+  - <term>Ascend 950PR&950DT products</term>: The INT16 data type is not supported.
+  <!-- end id11 -->
 
 - **Return Value**
 

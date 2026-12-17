@@ -79,10 +79,10 @@ aclnnStatus aclnnAmin(
       <td>self</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>-</td>
+      <td>When self is an empty tensor: if any dimension specified in dim has a length of 0, the API returns ACLNN_ERR_PARAM_INVALID. When dim is empty (reducing all axes), this check is not performed, and the API returns success directly and produces an empty output.</td>
       <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -109,10 +109,10 @@ aclnnStatus aclnnAmin(
       <td>out</td>
       <td>Input</td>
       <td>Output tensor.</td>
-      <td>Requires the same data type as self.</td>
+      <td>Requires the same data type as self. When self is an empty tensor, the return value is the same as described for self, and an empty output is produced when the API returns success.</td>
       <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
       <td>ND</td>
-      <td>-</td>
+      <td>Determined by self and dim</td>
       <td>√</td>
     </tr>
     <tr>

@@ -77,17 +77,17 @@ aclrtStream    stream)
         <td>self</td>
         <td>Input</td>
         <td>Input tensor.</td>
-        <td>-</td>
+        <td>Empty tensors are not supported. When self is an empty tensor, the API returns ACLNN_ERR_PARAM_INVALID.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
         <td>out</td>
         <td>Output</td>
         <td>Output tensor of the minimum values.</td>
-        <td>The data type is the same as that of self.</td>
+        <td>The data type is the same as that of self. When out is an empty tensor, the API does not check the shape of out and returns success directly without writing out. When out is not empty, its shape must follow the description in the "Dimensions (shape)" column.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
         <td>keep_dims = true : (1,)
@@ -134,7 +134,7 @@ aclrtStream    stream)
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>

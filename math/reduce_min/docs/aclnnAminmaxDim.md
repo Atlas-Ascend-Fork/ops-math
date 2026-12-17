@@ -78,10 +78,10 @@ aclnnStatus aclnnAminmaxDim(
         <td>self</td>
         <td>输入</td>
         <td>输入Tensor。</td>
-        <td>-</td>
+        <td>dim指定的维度长度为0时，接口返回ACLNN_ERR_PARAM_INVALID；self因其他维度长度为0而为空Tensor时，接口直接返回成功，不写入minOut和maxOut。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -108,20 +108,20 @@ aclnnStatus aclnnAminmaxDim(
         <td>minOut</td>
         <td>输出</td>
         <td>输出的最小值tensor。</td>
-        <td>数据类型与self一致。</td>
+        <td>数据类型与self一致。self为空Tensor时，接口直接返回成功，不写入minOut。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>由self、dim和keepDim决定</td>
         <td>√</td>
       </tr>
       <tr>
         <td>maxOut</td>
         <td>输出</td>
         <td>输出的最大值tensor。</td>
-        <td>数据类型与self一致。</td>
+        <td>数据类型与self一致。self为空Tensor时，接口直接返回成功，不写入maxOut。</td>
         <td>FLOAT、BFLOAT16、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>由self、dim和keepDim决定</td>
         <td>√</td>
       </tr>
       <tr>
