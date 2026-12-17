@@ -8,43 +8,49 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "math/square_sum_v1/op_graph/square_sum_v1_proto.h"
 
 using namespace ge;
 using ge::Operator;
 
 namespace domi {
-static Status ParseParamsReduceSumSquare(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsReduceSumSquare(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        int input_size = GetMathOnnxInputCount(op_src);
+        int output_size = GetMathOnnxOutputCount(op_src);
+        op_dest.DynamicInputRegister("x", input_size);
+        op_dest.DynamicOutputRegister("output", output_size);
+        op_dest.SetAttr("original_type", "ai.onnx::11::ReduceSumSquare");
+
+        std::vector<int64_t> axis_attr = {};
+        bool keep_dims_attr = true;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "axes" && attr.value("type", 0) == OnnxAttrType::INTS) {
+                for (int i = 0; i < static_cast<int>(attr.value("ints", std::vector<int64_t>{}).size()); i++) {
+                    axis_attr.push_back(attr.value("ints", std::vector<int64_t>{}).at(i));
+                }
+            } else if (attr.value("name", std::string{}) == "keepdims" && attr.value("type", 0) == OnnxAttrType::INT) {
+                keep_dims_attr = (attr.value("i", int64_t{0}) == 1);
+            }
+        }
+        op_dest.SetAttr("axis", axis_attr);
+        op_dest.SetAttr("keep_dims", keep_dims_attr);
+        op_dest.SetAttr("name", GetOpName(op_src));
+
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    int input_size = node->input_size();
-    int output_size = node->output_size();
-    op_dest.DynamicInputRegister("x", input_size);
-    op_dest.DynamicOutputRegister("output", output_size);
-    op_dest.SetAttr("original_type", "ai.onnx::11::ReduceSumSquare");
-
-    std::vector<int64_t> axis_attr = {};
-    bool keep_dims_attr = true;
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "axes" && attr.type() == ge::onnx::AttributeProto::INTS) {
-            for (int i = 0; i < attr.ints_size(); i++) {
-                axis_attr.push_back(attr.ints(i));
-            }
-        } else if (attr.name() == "keepdims" && attr.type() == ge::onnx::AttributeProto::INT) {
-            keep_dims_attr = (attr.i() == 1);
-        }
-    }
-    op_dest.SetAttr("axis", axis_attr);
-    op_dest.SetAttr("keep_dims", keep_dims_attr);
-    op_dest.SetAttr("name", node->name());
-
-    return SUCCESS;
 }
 
 static Status ParseOpToGraphReduceSumSquare(const Operator& op, Graph& graph)
@@ -80,37 +86,48 @@ static Status ParseOpToGraphReduceSumSquare(const Operator& op, Graph& graph)
     return SUCCESS;
 }
 
-static Status ParseParamsReduceSumSquare13(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsReduceSumSquare13(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE("ReduceSumSquare13", "Dynamic cast op_src to NodeProto failed.");
+    try {
+        op_dest.SetAttr("original_type", "ai.onnx::13::ReduceSumSquare");
+
+        int input_size = GetMathOnnxInputCount(op_src);
+        std::vector<int64_t> axis = {};
+        bool keep_dims = true;
+        int noop_with_empty_axes = 0;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            // 兼容版本13后，任然会有将axes作为属性传入的情况
+            if (attr.value("name", std::string{}) == "axes" && attr.value("type", 0) == OnnxAttrType::INTS) {
+                for (int i = 0; i < static_cast<int>(attr.value("ints", std::vector<int64_t>{}).size()); i++) {
+                    axis.push_back(attr.value("ints", std::vector<int64_t>{}).at(i));
+                }
+            } else if (attr.value("name", std::string{}) == "keepdims" && attr.value("type", 0) == OnnxAttrType::INT) {
+                keep_dims = (attr.value("i", int64_t{0}) == 1);
+            } else if (attr.value("name", std::string{}) == "noop_with_empty_axes" &&
+                       attr.value("type", 0) == OnnxAttrType::INT) {
+                const int64_t noop_val = attr.value("i", int64_t{0});
+                if (noop_val < std::numeric_limits<int32_t>::min() || noop_val > std::numeric_limits<int32_t>::max()) {
+                    OP_LOGE(GetOpName(op_dest).c_str(),
+                            "ReduceSumSquare noop_with_empty_axes[%lld] exceeds INT32 range.",
+                            static_cast<long long>(noop_val));
+                    return FAILED;
+                }
+                noop_with_empty_axes = static_cast<int>(noop_val);
+            }
+        }
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.SetAttr("input_size", input_size);
+        op_dest.SetAttr("axis", axis);
+        op_dest.SetAttr("keep_dims", keep_dims);
+        op_dest.SetAttr("noop_with_empty_axes", noop_with_empty_axes);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-    op_dest.SetAttr("original_type", "ai.onnx::13::ReduceSumSquare");
-
-    int input_size = node->input_size();
-    std::vector<int64_t> axis = {};
-    bool keep_dims = true;
-    int noop_with_empty_axes = 0;
-    for (const auto& attr : node->attribute()) {
-        // 兼容版本13后，任然会有将axes作为属性传入的情况
-        if (attr.name() == "axes" && attr.type() == ge::onnx::AttributeProto::INTS) {
-            for (int i = 0; i < attr.ints_size(); i++) {
-                axis.push_back(attr.ints(i));
-            }
-        } else if (attr.name() == "keepdims" && attr.type() == ge::onnx::AttributeProto::INT) {
-            keep_dims = (attr.i() == 1);
-        } else if (attr.name() == "noop_with_empty_axes" && attr.type() == ge::onnx::AttributeProto::INT) {
-            noop_with_empty_axes = attr.i();
-        }
-    }
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("input_size", input_size);
-    op_dest.SetAttr("axis", axis);
-    op_dest.SetAttr("keep_dims", keep_dims);
-    op_dest.SetAttr("noop_with_empty_axes", noop_with_empty_axes);
-    return SUCCESS;
 }
 
 namespace {
@@ -179,7 +196,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
     .OriginOpType({ge::AscendString("ai.onnx::1::ReduceSumSquare"), ge::AscendString("ai.onnx::8::ReduceSumSquare"),
                    ge::AscendString("ai.onnx::9::ReduceSumSquare"), ge::AscendString("ai.onnx::10::ReduceSumSquare"),
                    ge::AscendString("ai.onnx::11::ReduceSumSquare"), ge::AscendString("ai.onnx::12::ReduceSumSquare")})
-    .ParseParamsFn(ParseParamsReduceSumSquare)
+    .ParseParamsByOperatorFn(ParseParamsReduceSumSquare)
     .ParseOpToGraphFn(ParseOpToGraphReduceSumSquare)
     .ImplyType(ImplyType::TVM);
 
@@ -188,7 +205,7 @@ REGISTER_CUSTOM_OP("SquareSumV1")
     .OriginOpType({ge::AscendString("ai.onnx::13::ReduceSumSquare"), ge::AscendString("ai.onnx::14::ReduceSumSquare"),
                    ge::AscendString("ai.onnx::15::ReduceSumSquare"), ge::AscendString("ai.onnx::16::ReduceSumSquare"),
                    ge::AscendString("ai.onnx::17::ReduceSumSquare"), ge::AscendString("ai.onnx::18::ReduceSumSquare")})
-    .ParseParamsFn(ParseParamsReduceSumSquare13)
+    .ParseParamsByOperatorFn(ParseParamsReduceSumSquare13)
     .ParseOpToGraphFn(ParseOpToGraphReduceSumSquare13)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

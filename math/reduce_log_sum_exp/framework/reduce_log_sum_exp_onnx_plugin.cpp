@@ -8,54 +8,65 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "math/reduce_log_sum_exp/op_graph/reduce_log_sum_exp_proto.h"
 
 using namespace ge;
 using ge::Operator;
 
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
 
-static Status ParseParamsReduceLogSumExp(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsReduceLogSumExp(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = dynamic_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
+    try {
+        std::vector<int> v_axes = {};
+        bool keep_dims = true;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "axes" && attr.value("type", 0) == OnnxAttrType::INTS) {
+                for (const int64_t axis_val : attr.value("ints", std::vector<int64_t>{})) {
+                    if (axis_val < std::numeric_limits<int32_t>::min() ||
+                        axis_val > std::numeric_limits<int32_t>::max()) {
+                        OP_LOGE(GetOpName(op_dest).c_str(), "ReduceLogSumExp axis[%lld] exceeds INT32 range.",
+                                static_cast<long long>(axis_val));
+                        return FAILED;
+                    }
+                    v_axes.push_back(static_cast<int>(axis_val));
+                }
+            } else if (attr.value("name", std::string{}) == "keepdims" && attr.value("type", 0) == OnnxAttrType::INT) {
+                keep_dims = (attr.value("i", int64_t{0}) == 1);
+            }
+        }
+
+        int num = v_axes.size();
+        std::vector<int64_t> dims = {};
+        if (num != 0) {
+            dims.push_back(num);
+        } else {
+            dims.push_back(0);
+        }
+        ge::Tensor tensor = Vec2Tensor(v_axes, dims, ge::DT_INT32, ge::FORMAT_NCHW);
+
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.SetAttr("axes", tensor);
+        op_dest.SetAttr("keep_dims", keep_dims);
+        const int input = 2;
+        const int output = 1;
+        op_dest.DynamicInputRegister("x", input);
+        op_dest.DynamicOutputRegister("y", output);
+        op_dest.SetAttr("original_type", "ai.onnx::11::ReduceLogSumExp");
+
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    std::vector<int> v_axes = {};
-    bool keep_dims = true;
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "axes" && attr.type() == ge::onnx::AttributeProto::INTS) {
-            for (int i = 0; i < attr.ints_size(); i++) {
-                v_axes.push_back(attr.ints(i));
-            }
-        } else if (attr.name() == "keepdims" && attr.type() == ge::onnx::AttributeProto::INT) {
-            keep_dims = (attr.i() == 1);
-        }
-    }
-
-    int num = v_axes.size();
-    std::vector<int64_t> dims = {};
-    if (num != 0) {
-        dims.push_back(num);
-    } else {
-        dims.push_back(0);
-    }
-    ge::Tensor tensor = Vec2Tensor(v_axes, dims, ge::DT_INT32, ge::FORMAT_NCHW);
-
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("axes", tensor);
-    op_dest.SetAttr("keep_dims", keep_dims);
-    const int input = 2;
-    const int output = 1;
-    op_dest.DynamicInputRegister("x", input);
-    op_dest.DynamicOutputRegister("y", output);
-    op_dest.SetAttr("original_type", "ai.onnx::11::ReduceLogSumExp");
-
-    return SUCCESS;
 }
 
 static Status ParseOpToGraphReduceLogSumExp(const ge::Operator& op, Graph& graph)
@@ -95,49 +106,66 @@ static Status ParseOpToGraphReduceLogSumExp(const ge::Operator& op, Graph& graph
     return SUCCESS;
 }
 
-static Status ParseParamsReduceLogSumExp13(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsReduceLogSumExp13(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const NodeProto* node = dynamic_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE("ReduceLogSumExp13", "Dynamic cast op_src to NodeProto failed.");
+    try {
+        op_dest.SetAttr("original_type", "ai.onnx::13::ReduceLogSumExp");
+
+        int input_size = GetMathOnnxInputCount(op_src);
+        std::vector<int> axes = {};
+        bool keep_dims = true;
+        int noop_with_empty_axes = 0;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            // 兼容版本13后，任然会有将axes作为属性传入的情况
+            if (attr.value("name", std::string{}) == "axes" && attr.value("type", 0) == OnnxAttrType::INTS) {
+                for (const int64_t axis_val : attr.value("ints", std::vector<int64_t>{})) {
+                    if (axis_val < std::numeric_limits<int32_t>::min() ||
+                        axis_val > std::numeric_limits<int32_t>::max()) {
+                        OP_LOGE(GetOpName(op_dest).c_str(), "ReduceLogSumExp axis[%lld] exceeds INT32 range.",
+                                static_cast<long long>(axis_val));
+                        return FAILED;
+                    }
+                    axes.push_back(static_cast<int>(axis_val));
+                }
+            } else if (attr.value("name", std::string{}) == "keepdims" && attr.value("type", 0) == OnnxAttrType::INT) {
+                keep_dims = (attr.value("i", int64_t{0}) == 1);
+            } else if (attr.value("name", std::string{}) == "noop_with_empty_axes" &&
+                       attr.value("type", 0) == OnnxAttrType::INT) {
+                const int64_t noop_val = attr.value("i", int64_t{0});
+                if (noop_val < std::numeric_limits<int32_t>::min() || noop_val > std::numeric_limits<int32_t>::max()) {
+                    OP_LOGE(GetOpName(op_dest).c_str(),
+                            "ReduceLogSumExp noop_with_empty_axes[%lld] exceeds INT32 range.",
+                            static_cast<long long>(noop_val));
+                    return FAILED;
+                }
+                noop_with_empty_axes = static_cast<int>(noop_val);
+            }
+        }
+
+        // opset 13+: axes changed from attribute to input.
+        // When input_size == 1, there is no axes input; store an empty axes tensor
+        // so ParseOpToGraph can retrieve it via GetAttr and pass to Const.
+        int num = axes.size();
+        std::vector<int64_t> dims = {};
+        if (num != 0) {
+            dims.push_back(num);
+        } else {
+            dims.push_back(0);
+        }
+        ge::Tensor axes_tensor = Vec2Tensor(axes, dims, ge::DT_INT32, ge::FORMAT_NCHW);
+        op_dest.SetAttr("axes", axes_tensor);
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.SetAttr("input_size", input_size);
+        op_dest.SetAttr("keep_dims", keep_dims);
+        op_dest.SetAttr("noop_with_empty_axes", noop_with_empty_axes);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-    op_dest.SetAttr("original_type", "ai.onnx::13::ReduceLogSumExp");
-
-    int input_size = node->input_size();
-    std::vector<int> axes = {};
-    bool keep_dims = true;
-    int noop_with_empty_axes = 0;
-    for (const auto& attr : node->attribute()) {
-        // 兼容版本13后，任然会有将axes作为属性传入的情况
-        if (attr.name() == "axes" && attr.type() == ge::onnx::AttributeProto::INTS) {
-            for (int i = 0; i < attr.ints_size(); i++) {
-                axes.push_back(attr.ints(i));
-            }
-        } else if (attr.name() == "keepdims" && attr.type() == ge::onnx::AttributeProto::INT) {
-            keep_dims = (attr.i() == 1);
-        } else if (attr.name() == "noop_with_empty_axes" && attr.type() == ge::onnx::AttributeProto::INT) {
-            noop_with_empty_axes = attr.i();
-        }
-    }
-
-    // opset 13+: axes changed from attribute to input.
-    // When input_size == 1, there is no axes input; store an empty axes tensor
-    // so ParseOpToGraph can retrieve it via GetAttr and pass to Const.
-    int num = axes.size();
-    std::vector<int64_t> dims = {};
-    if (num != 0) {
-        dims.push_back(num);
-    } else {
-        dims.push_back(0);
-    }
-    ge::Tensor axes_tensor = Vec2Tensor(axes, dims, ge::DT_INT32, ge::FORMAT_NCHW);
-    op_dest.SetAttr("axes", axes_tensor);
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("input_size", input_size);
-    op_dest.SetAttr("keep_dims", keep_dims);
-    op_dest.SetAttr("noop_with_empty_axes", noop_with_empty_axes);
-    return SUCCESS;
 }
 
 namespace {
@@ -222,7 +250,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
     .OriginOpType({ge::AscendString("ai.onnx::8::ReduceLogSumExp"), ge::AscendString("ai.onnx::9::ReduceLogSumExp"),
                    ge::AscendString("ai.onnx::10::ReduceLogSumExp"), ge::AscendString("ai.onnx::11::ReduceLogSumExp"),
                    ge::AscendString("ai.onnx::12::ReduceLogSumExp")})
-    .ParseParamsFn(ParseParamsReduceLogSumExp)
+    .ParseParamsByOperatorFn(ParseParamsReduceLogSumExp)
     .ParseOpToGraphFn(ParseOpToGraphReduceLogSumExp)
     .ImplyType(ImplyType::TVM);
 
@@ -231,7 +259,7 @@ REGISTER_CUSTOM_OP("ReduceLogSumExp")
     .OriginOpType({ge::AscendString("ai.onnx::13::ReduceLogSumExp"), ge::AscendString("ai.onnx::14::ReduceLogSumExp"),
                    ge::AscendString("ai.onnx::15::ReduceLogSumExp"), ge::AscendString("ai.onnx::16::ReduceLogSumExp"),
                    ge::AscendString("ai.onnx::17::ReduceLogSumExp"), ge::AscendString("ai.onnx::18::ReduceLogSumExp")})
-    .ParseParamsFn(ParseParamsReduceLogSumExp13)
+    .ParseParamsByOperatorFn(ParseParamsReduceLogSumExp13)
     .ParseOpToGraphFn(ParseOpToGraphReduceLogSumExp13)
     .ImplyType(ImplyType::TVM);
 } // namespace domi

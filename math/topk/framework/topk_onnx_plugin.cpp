@@ -8,7 +8,11 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
+#include "stub_ops.h"
+#include "base/err_msg.h"
 #include "math/topk/op_graph/topk_proto.h"
 
 using namespace std;
@@ -16,74 +20,83 @@ using namespace ge;
 using ge::Operator;
 
 namespace domi {
-static Status ParseParamsTopK(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsTopK(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = reinterpret_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE("TopK", "Dynamic cast op_src to NodeProto failed.");
+    try {
+        int64_t axis = -1;
+        bool sorted = true;
+        bool largest = true;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "sorted" && attr.value("type", 0) == OnnxAttrType::INT) {
+                sorted = static_cast<bool>(attr.value("i", int64_t{0}));
+            } else if (attr.value("name", std::string{}) == "largest" && attr.value("type", 0) == OnnxAttrType::INT) {
+                largest = static_cast<bool>(attr.value("i", int64_t{0}));
+            } else if (attr.value("name", std::string{}) == "axis" && attr.value("type", 0) == OnnxAttrType::INT) {
+                axis = attr.value("i", int64_t{0});
+            }
+        }
+
+        op_dest.SetAttr("name", GetOpName(op_src));
+        op_dest.SetAttr("sorted", sorted);
+        op_dest.SetAttr("dim", axis);
+        op_dest.SetAttr("largest", largest);
+
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    int axis = -1;
-    bool sorted = true;
-    bool largest = true;
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "sorted" && attr.type() == ge::onnx::AttributeProto::INT) {
-            sorted = static_cast<bool>(attr.i());
-        } else if (attr.name() == "largest" && attr.type() == ge::onnx::AttributeProto::INT) {
-            largest = static_cast<bool>(attr.i());
-        } else if (attr.name() == "axis" && attr.type() == ge::onnx::AttributeProto::INT) {
-            axis = attr.i();
-        }
-    }
-
-    op_dest.SetAttr("name", node->name());
-    op_dest.SetAttr("sorted", sorted);
-    op_dest.SetAttr("dim", axis);
-    op_dest.SetAttr("largest", largest);
-
-    return SUCCESS;
 }
 
-static Status ParseParamsTopKV9(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsTopKV9(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    const ge::onnx::NodeProto* node = reinterpret_cast<const ge::onnx::NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE("TopK", "Dynamic cast op_src to NodeProto failed.");
+    try {
+        // 1.add dynamic input and out
+        int op_input_size = GetMathOnnxInputCount(op_src);
+        int op_output_size = GetMathOnnxOutputCount(op_src);
+        op_dest.DynamicInputRegister("x", op_input_size);
+        op_dest.DynamicOutputRegister("y", op_output_size);
+
+        // 2.set original_type
+        op_dest.SetAttr("original_type", "ai.onnx::9::TopK");
+
+        int64_t axis = -1;
+        int64_t data = -1;
+
+        // 3.set attr if needed
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "k" && attr.value("type", 0) == OnnxAttrType::INT) {
+                data = attr.value("i", int64_t{0});
+            }
+            if (attr.value("name", std::string{}) == "axis" && attr.value("type", 0) == OnnxAttrType::INT) {
+                axis = attr.value("i", int64_t{0});
+            }
+        }
+        if (data == -1) {
+            OP_LOGE("TopK", "onnx TopK has no K attr.");
+            return PARAM_INVALID;
+        }
+        if (data < std::numeric_limits<int32_t>::min() || data > std::numeric_limits<int32_t>::max()) {
+            OP_LOGE("TopK", "onnx TopK k[%lld] exceeds INT32 range.", static_cast<long long>(data));
+            return FAILED;
+        }
+
+        const int32_t k_i32 = static_cast<int32_t>(data);
+        const ge::Tensor scalar_k = CreateScalar(k_i32, ge::DT_INT32);
+        op_dest.SetAttr("k", scalar_k);
+        op_dest.SetAttr("dim", axis);
+        op_dest.SetAttr("name", GetOpName(op_src));
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    // 1.add dynamic input and out
-    int op_input_size = node->input_size();
-    int op_output_size = node->output_size();
-    op_dest.DynamicInputRegister("x", op_input_size);
-    op_dest.DynamicOutputRegister("y", op_output_size);
-
-    // 2.set original_type
-    op_dest.SetAttr("original_type", "ai.onnx::9::TopK");
-
-    int axis = -1;
-    int64_t data = -1;
-
-    // 3.set attr if needed
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "k" && attr.type() == ge::onnx::AttributeProto::INT) {
-            data = attr.i();
-        }
-        if (attr.name() == "axis" && attr.type() == ge::onnx::AttributeProto::INT) {
-            axis = attr.i();
-        }
-    }
-    if (data == -1) {
-        OP_LOGE("TopK", "onnx TopK has no K attr.");
-        return PARAM_INVALID;
-    }
-
-    const ge::Tensor scalar_k = CreateScalar(data, ge::DT_INT32);
-    op_dest.SetAttr("k", scalar_k);
-    op_dest.SetAttr("dim", axis);
-    op_dest.SetAttr("name", node->name());
-    return SUCCESS;
 }
 
 static Status ParseOpToGraphTopKV9(const ge::Operator& op, ge::Graph& graph)
@@ -101,7 +114,7 @@ static Status ParseOpToGraphTopKV9(const ge::Operator& op, ge::Graph& graph)
         return FAILED;
     }
 
-    int dim = -1;
+    int64_t dim = -1;
     if (op.GetAttr("dim", dim) != SUCCESS) {
         OP_LOGE("TopK", "get dim from op failed");
         return FAILED;
@@ -121,7 +134,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
     .FrameworkType(ONNX)
     .OriginOpType(std::vector<ge::AscendString>{ge::AscendString("ai.onnx::8::TopK"),
                                                 ge::AscendString("ai.onnx::9::TopK")})
-    .ParseParamsFn(ParseParamsTopKV9)
+    .ParseParamsByOperatorFn(ParseParamsTopKV9)
     .ParseOpToGraphFn(ParseOpToGraphTopKV9)
     .ImplyType(ImplyType::TVM);
 
@@ -132,7 +145,7 @@ REGISTER_CUSTOM_OP("TopK")
                    ge::AscendString("ai.onnx::14::TopK"), ge::AscendString("ai.onnx::15::TopK"),
                    ge::AscendString("ai.onnx::16::TopK"), ge::AscendString("ai.onnx::17::TopK"),
                    ge::AscendString("ai.onnx::18::TopK")})
-    .ParseParamsFn(ParseParamsTopK)
+    .ParseParamsByOperatorFn(ParseParamsTopK)
     .ImplyType(ImplyType::TVM);
 
 } // namespace domi

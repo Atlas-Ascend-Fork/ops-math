@@ -8,48 +8,66 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "onnx_common.h"
+#include <cstdint>
+#include <limits>
+#include "math_onnx_json_util.h"
 #include "stub_ops.h"
+#include "base/err_msg.h"
 #include "conversion/expand_dims/op_graph/expand_dims_proto.h"
 #include "math/arg_max_v2/op_graph/arg_max_v2_proto.h"
 
 using namespace ge;
 namespace domi {
-using NodeProto = ge::onnx::NodeProto;
-static Status ParseParamsArgMax(const Message* op_src, ge::Operator& op_dest)
+static Status ParseParamsArgMax(const ge::Operator& op_src, ge::Operator& op_dest)
 {
-    // 1.add dynamic input and out
-    op_dest.DynamicInputRegister("x", 1);
-    op_dest.DynamicOutputRegister("y", 1);
-    // 2.set original_type
-    op_dest.SetAttr("original_type", "ai.onnx::11::ArgMax");
-    // 3.set attr if needed
-    const NodeProto* node = reinterpret_cast<const NodeProto*>(op_src);
-    if (node == nullptr) {
-        OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed");
+    try {
+        // 1.add dynamic input and out
+        op_dest.DynamicInputRegister("x", 1);
+        op_dest.DynamicOutputRegister("y", 1);
+        // 2.set original_type
+        op_dest.SetAttr("original_type", "ai.onnx::11::ArgMax");
+        // 3.set attr if needed
+
+        int axis = 0;
+        int keep_dims = 1;
+        for (const auto& attr : GetMathOnnxAttributes(op_src)) {
+            if (attr.value("name", std::string{}) == "axis" && attr.value("type", 0) == OnnxAttrType::INT) {
+                const int64_t axis_val = attr.value("i", int64_t{0});
+                if (axis_val < std::numeric_limits<int32_t>::min() || axis_val > std::numeric_limits<int32_t>::max()) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "ArgMax axis[%lld] exceeds INT32 range.",
+                            static_cast<long long>(axis_val));
+                    return FAILED;
+                }
+                axis = static_cast<int>(axis_val);
+            }
+            if (attr.value("name", std::string{}) == "keepdims" && attr.value("type", 0) == OnnxAttrType::INT) {
+                const int64_t kd_val = attr.value("i", int64_t{0});
+                if (kd_val < std::numeric_limits<int32_t>::min() || kd_val > std::numeric_limits<int32_t>::max()) {
+                    OP_LOGE(GetOpName(op_dest).c_str(), "ArgMax keepdims[%lld] exceeds INT32 range.",
+                            static_cast<long long>(kd_val));
+                    return FAILED;
+                }
+                keep_dims = static_cast<int>(kd_val);
+            }
+            if (attr.value("name", std::string{}) == "select_last_index" &&
+                attr.value("type", 0) == OnnxAttrType::INT && attr.value("i", int64_t{0}) == 1) {
+                OP_LOGE(GetOpName(op_dest).c_str(), "Only support select_last_index=0, but 1 is obtained now");
+                return FAILED;
+            }
+        }
+
+        op_dest.SetAttr("name", GetOpName(op_src));
+        ge::Tensor scalar_axis = CreateScalar(axis, ge::DT_INT32);
+        op_dest.SetAttr("dimension", scalar_axis);
+        op_dest.SetAttr("keep_dims", keep_dims);
+        return SUCCESS;
+    } catch (const std::exception& e) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "ONNX attribute parse failed: %s", e.what());
+        return FAILED;
+    } catch (...) {
+        OP_LOGE(GetOpName(op_dest).c_str(), "Unknown ONNX attribute parse exception.");
         return FAILED;
     }
-
-    int axis = 0;
-    int keep_dims = 1;
-    for (const auto& attr : node->attribute()) {
-        if (attr.name() == "axis" && attr.type() == ge::onnx::AttributeProto::INT) {
-            axis = attr.i();
-        }
-        if (attr.name() == "keepdims" && attr.type() == ge::onnx::AttributeProto::INT) {
-            keep_dims = attr.i();
-        }
-        if (attr.name() == "select_last_index" && attr.type() == ge::onnx::AttributeProto::INT && attr.i() == 1) {
-            OP_LOGE(GetOpName(op_dest).c_str(), "Only support select_last_index=0, but 1 is obtained now");
-            return FAILED;
-        }
-    }
-
-    op_dest.SetAttr("name", node->name());
-    ge::Tensor scalar_axis = CreateScalar(axis, ge::DT_INT32);
-    op_dest.SetAttr("dimension", scalar_axis);
-    op_dest.SetAttr("keep_dims", keep_dims);
-    return SUCCESS;
 }
 
 static Status ParseOpToGraphArgMax(const Operator& op, Graph& graph)
@@ -103,7 +121,7 @@ REGISTER_CUSTOM_OP("PartitionedCall")
                    ge::AscendString("ai.onnx::14::ArgMax"), ge::AscendString("ai.onnx::15::ArgMax"),
                    ge::AscendString("ai.onnx::16::ArgMax"), ge::AscendString("ai.onnx::17::ArgMax"),
                    ge::AscendString("ai.onnx::18::ArgMax")})
-    .ParseParamsFn(ParseParamsArgMax)
+    .ParseParamsByOperatorFn(ParseParamsArgMax)
     .ParseOpToGraphFn(ParseOpToGraphArgMax)
     .ImplyType(ImplyType::TVM);
 } // namespace domi
