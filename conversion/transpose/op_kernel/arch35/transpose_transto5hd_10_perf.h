@@ -30,18 +30,18 @@ template <typename T>
 class TransposeTransTo5HD10Perf {
 public:
     __aicore__ inline TransposeTransTo5HD10Perf(){};
-    __aicore__ inline ~TransposeTransTo5HD10Perf()
-    {
-        ReleaseMutexID(mutexIn0_);
-        ReleaseMutexID(mutexIn1_);
-        ReleaseMutexID(mutexOut0_);
-        ReleaseMutexID(mutexOut1_);
-    }
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y,
                                 __tiling_data_ptr__ TransposeTransTo5HD10PerfTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
+    // Mutex 按 buffer 生命周期拆分: mIn[b] 门控 inbuf[b] 复用 (MTE2写/V读交替),
+    // mOut[b] 门控 outbuf[b] 复用 (V写/MTE3读交替), 各自独立归还, 消除跨段过度同步
+    static constexpr MutexID MUTEX_IN0 = 0;
+    static constexpr MutexID MUTEX_IN1 = 1;
+    static constexpr MutexID MUTEX_OUT0 = 2;
+    static constexpr MutexID MUTEX_OUT1 = 3;
+
     __aicore__ inline void CopyInTile(uint32_t inRow, uint32_t inCol, uint32_t rows, uint32_t cols, LocalTensor<T>& tin,
                                       MutexID mIn);
     __aicore__ inline void ComputeStoreTile(uint32_t inRow, uint32_t inCol, uint32_t rows, uint32_t cols,
@@ -68,13 +68,6 @@ private:
     LocalTensor<T> inPong;
     LocalTensor<T> outPing;
     LocalTensor<T> outPong;
-
-    // Mutex 按 buffer 生命周期拆分: mIn[b] 门控 inbuf[b] 复用 (MTE2写/V读交替),
-    // mOut[b] 门控 outbuf[b] 复用 (V写/MTE3读交替), 各自独立归还, 消除跨段过度同步
-    MutexID mutexIn0_{0};
-    MutexID mutexIn1_{0};
-    MutexID mutexOut0_{0};
-    MutexID mutexOut1_{0};
 
     // UB bank 冲突规避 (DAV_3510: 16bank x 512行, 8group x 2bank, 每组 2 读口+2 写口):
     // 行步长额外 +32B (PAD_EL=32/S 个元素) 拉开 16 个并发 sL/dL 地址的 bank 分布。
@@ -109,11 +102,6 @@ __aicore__ inline void TransposeTransTo5HD10Perf<T>::Init(
     tmrPad_ = static_cast<uint32_t>(tileM_) + PAD_EL;
     inputGM_.SetGlobalBuffer((__gm__ T*)x);
     outputGM_.SetGlobalBuffer((__gm__ T*)y);
-
-    mutexIn0_ = AllocMutexID();
-    mutexIn1_ = AllocMutexID();
-    mutexOut0_ = AllocMutexID();
-    mutexOut1_ = AllocMutexID();
 
     // 静态Tensor: 用LocalMemAllocator分配UB, 行步长含 padding (bank 冲突规避)
     // 池深 in 2+out 2。tile 尺寸由 tiling 自适应给出, 预算约 248KB。
@@ -346,7 +334,7 @@ __aicore__ inline void TransposeTransTo5HD10Perf<T>::Process()
         uint32_t inCol = curCol * tileN;
         uint32_t rows = (inRow + tileM <= m) ? tileM : (m - inRow);
         uint32_t cols = (inCol + tileN <= n) ? tileN : (n - inCol);
-        CopyInTile(inRow, inCol, rows, cols, inPing, mutexIn0_);
+        CopyInTile(inRow, inCol, rows, cols, inPing, MUTEX_IN0);
     }
     uint32_t nxtRow = curRow;
     uint32_t nxtCol = curCol;
@@ -370,7 +358,7 @@ __aicore__ inline void TransposeTransTo5HD10Perf<T>::Process()
             uint32_t nRows = (nInRow + tileM <= m) ? tileM : (m - nInRow);
             uint32_t nCols = (nInCol + tileN <= n) ? tileN : (n - nInCol);
             uint32_t nb = (i + 1) & 1;
-            CopyInTile(nInRow, nInCol, nRows, nCols, nb ? inPong : inPing, nb ? mutexIn1_ : mutexIn0_);
+            CopyInTile(nInRow, nInCol, nRows, nCols, nb ? inPong : inPing, nb ? MUTEX_IN1 : MUTEX_IN0);
             nxtCol += stepR;
             nxtRow += stepQ;
             if (nxtCol >= colTiles) {
@@ -381,7 +369,7 @@ __aicore__ inline void TransposeTransTo5HD10Perf<T>::Process()
 
         uint32_t b = i & 1;
         ComputeStoreTile(inRow, inCol, rows, cols, b ? inPong : inPing, b ? outPong : outPing,
-                         b ? mutexIn1_ : mutexIn0_, b ? mutexOut1_ : mutexOut0_);
+                         b ? MUTEX_IN1 : MUTEX_IN0, b ? MUTEX_OUT1 : MUTEX_OUT0);
 
         curCol += stepR;
         curRow += stepQ;

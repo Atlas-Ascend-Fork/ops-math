@@ -114,15 +114,6 @@ template <typename T>
 class TransposeSmallShape2D : public TransposeBase<T> {
 public:
     __aicore__ inline TransposeSmallShape2D(){};
-    __aicore__ inline ~TransposeSmallShape2D()
-    {
-        if (mutexReady_) {
-            ReleaseMutexID(mutexX0_);
-            ReleaseMutexID(mutexX1_);
-            ReleaseMutexID(mutexY0_);
-            ReleaseMutexID(mutexY1_);
-        }
-    }
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, __tiling_data_ptr__ TransposeSmallShape2DTilingData* tilingData);
     __aicore__ inline void Process();
 
@@ -132,6 +123,10 @@ private:
     static constexpr uint32_t PAD = 32 / DSIZE;
     static constexpr uint32_t OUT_PITCH = TILE + PAD;
     static constexpr uint32_t SUB_AXIS = TILE / 4;
+    static constexpr MutexID MUTEX_X0 = 0;
+    static constexpr MutexID MUTEX_X1 = 1;
+    static constexpr MutexID MUTEX_Y0 = 2;
+    static constexpr MutexID MUTEX_Y1 = 3;
 
     struct WorkItem {
         uint32_t stripe;
@@ -158,15 +153,10 @@ private:
     uint32_t inPitch_{0};
     uint32_t bufBytes_{0};
     int32_t blockIdx_{0};
-    bool mutexReady_{false};
     GlobalTensor<T> inputGM_;
     GlobalTensor<T> outputGM_;
     LocalTensor<T> xLocal_[SmallShape2D::BUFFER_NUM];
     LocalTensor<T> yLocal_[SmallShape2D::BUFFER_NUM];
-    MutexID mutexX0_{0};
-    MutexID mutexX1_{0};
-    MutexID mutexY0_{0};
-    MutexID mutexY1_{0};
 };
 
 template <typename T>
@@ -195,12 +185,6 @@ __aicore__ inline void TransposeSmallShape2D<T>::Init(GM_ADDR x, GM_ADDR y,
 
     inputGM_.SetGlobalBuffer((__gm__ T*)x);
     outputGM_.SetGlobalBuffer((__gm__ T*)y);
-
-    mutexX0_ = AllocMutexID();
-    mutexX1_ = AllocMutexID();
-    mutexY0_ = AllocMutexID();
-    mutexY1_ = AllocMutexID();
-    mutexReady_ = true;
 
     // 静态 Tensor：x0 | x1 | y0 | y1，每块 bufBytes 字节（Host 已按 UB 预算均分）
     LocalMemAllocator<Hardware::UB> ubAlloc;
@@ -252,7 +236,7 @@ __aicore__ inline void TransposeSmallShape2D<T>::CopyIn(const WorkItem& wi, uint
     const uint32_t alignedLen = (blockLen + 31u) & ~31u;
     // 保持 UB 行间距固定为 inPitch；尾 chunk 用 dstStride 补齐差额
     const uint32_t dstStride = (inPitch_ * DSIZE - alignedLen) / 32u;
-    const MutexID mutexId = (stage == 0u) ? mutexX0_ : mutexX1_;
+    const MutexID mutexId = (stage == 0u) ? MUTEX_X0 : MUTEX_X1;
 
     Mutex::Lock<PIPE_MTE2>(mutexId);
     DataCopyExtParams params;
@@ -283,8 +267,8 @@ __aicore__ inline void TransposeSmallShape2D<T>::Compute(const WorkItem& wi, uin
         zDim = 1u;
     }
 
-    const MutexID inMutexId = (stage == 0u) ? mutexX0_ : mutexX1_;
-    const MutexID outMutexId = (stage == 0u) ? mutexY0_ : mutexY1_;
+    const MutexID inMutexId = (stage == 0u) ? MUTEX_X0 : MUTEX_X1;
+    const MutexID outMutexId = (stage == 0u) ? MUTEX_Y0 : MUTEX_Y1;
 
     Mutex::Lock<PIPE_V>(inMutexId);
     Mutex::Lock<PIPE_V>(outMutexId);
@@ -304,7 +288,7 @@ __aicore__ inline void TransposeSmallShape2D<T>::CopyOut(const WorkItem& wi, uin
     const uint32_t alignedLen = (blockLen + 31u) & ~31u;
     const uint32_t srcStride = (OUT_PITCH * DSIZE - alignedLen) / 32u;
     const uint32_t elemOff = wi.colStart * rows_ + wi.rowStart;
-    const MutexID mutexId = (stage == 0u) ? mutexY0_ : mutexY1_;
+    const MutexID mutexId = (stage == 0u) ? MUTEX_Y0 : MUTEX_Y1;
 
     Mutex::Lock<PIPE_MTE3>(mutexId);
     DataCopyExtParams params;
