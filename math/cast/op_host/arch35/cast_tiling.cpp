@@ -115,6 +115,8 @@ ge::DataType CastTiling::TransAclToGeDataType(int32_t aclType) const
             return ge::DT_FLOAT4_E2M1;
         case 41: // 41 DT_FLOAT4_E1M2
             return ge::DT_FLOAT4_E1M2;
+        case 42: // 42 DT_HIFLOAT4
+            return ge::DT_HIFLOAT4;
         default:
             return ge::DT_MAX;
     }
@@ -280,7 +282,8 @@ int64_t CastTiling::GetDtypeBitSize(uint8_t dtype) const
         return B32_BITS;
     } else if (dtype == CAST_TPL_COMPLEX64 || dtype == CAST_TPL_INT64 || dtype == CAST_TPL_DOUBLE) {
         return B64_BITS;
-    } else if (dtype == CAST_TPL_FLOAT4_E2M1 || dtype == CAST_TPL_FLOAT4_E1M2 || dtype == CAST_TPL_INT4) {
+    } else if (dtype == CAST_TPL_FLOAT4_E2M1 || dtype == CAST_TPL_FLOAT4_E1M2 || dtype == CAST_TPL_INT4 ||
+               dtype == CAST_TPL_HIFLOAT4) {
         return B4_BITS;
     }
     return 0;
@@ -299,7 +302,7 @@ int64_t CastTiling::GetGeDtypeBitSize(ge::DataType dtype) const
         return B32_BITS;
     } else if (dtype == DT_COMPLEX64 || dtype == DT_INT64 || dtype == DT_DOUBLE) {
         return B64_BITS;
-    } else if (dtype == DT_FLOAT4_E2M1 || dtype == DT_FLOAT4_E1M2 || dtype == DT_INT4) {
+    } else if (dtype == DT_FLOAT4_E2M1 || dtype == DT_FLOAT4_E1M2 || dtype == DT_INT4 || dtype == DT_HIFLOAT4) {
         return B4_BITS;
     }
     return 0;

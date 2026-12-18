@@ -268,7 +268,20 @@ static const std::initializer_list<std::pair<op::DataType, op::DataType>> REGBAS
     {op::DataType::DT_DOUBLE, op::DataType::DT_INT32},
     {op::DataType::DT_DOUBLE, op::DataType::DT_INT64},
     {op::DataType::DT_BF16, op::DataType::DT_FLOAT8_E8M0},
-    {op::DataType::DT_FLOAT8_E8M0, op::DataType::DT_BF16}};
+    {op::DataType::DT_FLOAT8_E8M0, op::DataType::DT_BF16},
+    // HIFLOAT4 相关转换，仅在 ascend960dt(DAV_9201) 上支持，见 IsAiCoreSupport 中的 arch 门控
+    {op::DataType::DT_BF16, op::DataType::DT_HIFLOAT4},
+    {op::DataType::DT_FLOAT16, op::DataType::DT_HIFLOAT4},
+    {op::DataType::DT_FLOAT, op::DataType::DT_HIFLOAT4},
+    {op::DataType::DT_FLOAT8_E4M3FN, op::DataType::DT_HIFLOAT4},
+    {op::DataType::DT_FLOAT8_E5M2, op::DataType::DT_HIFLOAT4},
+    {op::DataType::DT_HIFLOAT8, op::DataType::DT_HIFLOAT4},
+    {op::DataType::DT_HIFLOAT4, op::DataType::DT_HIFLOAT8},
+    {op::DataType::DT_HIFLOAT4, op::DataType::DT_FLOAT8_E5M2},
+    {op::DataType::DT_HIFLOAT4, op::DataType::DT_FLOAT8_E4M3FN},
+    {op::DataType::DT_HIFLOAT4, op::DataType::DT_FLOAT16},
+    {op::DataType::DT_HIFLOAT4, op::DataType::DT_FLOAT},
+    {op::DataType::DT_HIFLOAT4, op::DataType::DT_BF16}};
 
 static const std::initializer_list<std::pair<op::DataType, op::DataType>> ASCEND310P_SUPPORT_910_NOT_SUPPORT_LIST = {
     {op::DataType::DT_FLOAT, op::DataType::DT_INT16},
@@ -350,9 +363,15 @@ static bool IsAiCoreSupport(const aclTensor* self, op::DataType dstDtype)
     }
 
     if (IsRegBase(curArch)) {
+        auto dtypePair = std::pair<op::DataType, op::DataType>(self->GetDataType(), dstDtype);
+        // HIFLOAT4 相关转换仅在 ascend960dt(DAV_9201) 支持，其他 regbase 芯片不路由到 aicore
+        if (dtypePair.first == op::DataType::DT_HIFLOAT4 || dtypePair.second == op::DataType::DT_HIFLOAT4) {
+            return curArch == NpuArch::DAV_9201 &&
+                   std::find(REGBASE_AICORE_DTYPE_SUPPORT_LIST.begin(), REGBASE_AICORE_DTYPE_SUPPORT_LIST.end(),
+                             dtypePair) != REGBASE_AICORE_DTYPE_SUPPORT_LIST.end();
+        }
         return std::find(REGBASE_AICORE_DTYPE_SUPPORT_LIST.begin(), REGBASE_AICORE_DTYPE_SUPPORT_LIST.end(),
-                         std::pair<op::DataType, op::DataType>(self->GetDataType(), dstDtype)) !=
-               REGBASE_AICORE_DTYPE_SUPPORT_LIST.end();
+                         dtypePair) != REGBASE_AICORE_DTYPE_SUPPORT_LIST.end();
     }
 
     return std::find(ASCEND910_AICORE_DTYPE_SUPPORT_LIST.begin(), ASCEND910_AICORE_DTYPE_SUPPORT_LIST.end(),

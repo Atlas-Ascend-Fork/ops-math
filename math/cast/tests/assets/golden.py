@@ -64,6 +64,7 @@ _DATA_TYPE_INT_TO_STR = {
     37: "float8_e8m0",
     40: "float4_e2m1",
     41: "float4_e1m2",
+    42: "hifloat4",
 }
 
 _SPECIAL_DTYPES = (
@@ -74,6 +75,7 @@ _SPECIAL_DTYPES = (
     "float4_e2m1",
     "float4_e1m2",
     "hifloat8",
+    "hifloat4",
 )
 
 # 判据声明: 覆盖 cast_def.cpp 注册的全部 dtype。
@@ -127,6 +129,10 @@ def _resolve_custom_numpy_dtype(dtype_str):
         from en_dtypes import hifloat8
 
         return hifloat8
+    elif dtype_str == "hifloat4":
+        from en_dtypes import hifloat4
+
+        return hifloat4
     elif dtype_str == "float4_e2m1":
         from ml_dtypes import float4_e2m1
 

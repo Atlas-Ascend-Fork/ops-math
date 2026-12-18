@@ -4,9 +4,9 @@
 
 ## Applicable Products
 
-<!-- npu="960" id12 -->
+<!-- npu="960" id13 -->
 - <term>Ascend 960DT products</term>: Supported
-<!-- end id12 -->
+<!-- end id13 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -82,7 +82,7 @@ aclnnStatus aclnnCast(
       <td>Input</td>
       <td>Input parameter for the cast computation, which is an aclTensor on the Device side.</td>
       <td>-</td>
-      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BOOL, COMPLEX32, COMPLEX64, COMPLEX128, BFLOAT16, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, FLOAT4_E1M2</td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BOOL, COMPLEX32, COMPLEX64, COMPLEX128, BFLOAT16, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, FLOAT4_E1M2, HIFLOAT4</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -102,7 +102,7 @@ aclnnStatus aclnnCast(
       <td>Output</td>
       <td>Output parameter of the cast computation, an aclTensor on the Device side.</td>
       <td>Same shape as self.</td>
-      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BOOL, COMPLEX32, COMPLEX64, COMPLEX128, BFLOAT16, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, FLOAT4_E1M2, INT4 (non-contiguous tensors not supported yet)</td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BOOL, COMPLEX32, COMPLEX64, COMPLEX128, BFLOAT16, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, FLOAT4_E1M2, HIFLOAT4, INT4 (non-contiguous tensors not supported yet)</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -130,11 +130,14 @@ aclnnStatus aclnnCast(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: BFLOAT16 and INT4 are not supported.
+  - <term>Atlas training products</term> and <term>Atlas inference products</term>: BFLOAT16, COMPLEX32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, FLOAT4_E1M2, HIFLOAT4, and INT4 are not supported.
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: COMPLEX32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, FLOAT4_E1M2, and INT4 are not supported.
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: COMPLEX32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, FLOAT4_E1M2, HIFLOAT4, and INT4 are not supported.
   <!-- end id8 -->
+  <!-- npu="950" id14 -->
+  - <term>Ascend 950PR&950DT products</term>: HIFLOAT4 is not supported.
+  <!-- end id14 -->
 
 - **Return value**
 
@@ -236,6 +239,11 @@ aclnnStatus aclnnCast(
 
 - For scenarios where the input data type is BOOL, COMPLEX32, COMPLEX64, COMPLEX128, FLOAT4_E2M1, or FLOAT4_E1M2:
   Non-contiguous input is not supported.
+
+<!-- npu="960" id12 -->
+- <term>Ascend 960DT products</term>:
+  - For scenarios where the input or output data type is HIFLOAT4: Only conversions between HIFLOAT4 and FLOAT32, FLOAT16, BFLOAT16, HIFLOAT8, FLOAT8_E5M2, or FLOAT8_E4M3FN are supported. Direct conversions between HIFLOAT4 and other 4-bit types (INT4, FLOAT4_E2M1, FLOAT4_E1M2) are not supported.
+<!-- end id12 -->
 
 <!-- npu="A3,910b,910,310p" id9 -->
 - <term>Atlas inference products</term>, <term>Atlas training products</term>, <term>Atlas A2 products</term>, <term>Atlas A3 products</term>:

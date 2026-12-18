@@ -20,26 +20,23 @@ namespace ops {
 
 // kirinx90 supported data types (simplified)
 static const std::vector<ge::DataType> kirinXDataType = {
-    ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_FLOAT, ge::DT_FLOAT, ge::DT_INT32,
-    ge::DT_INT32, ge::DT_INT32, ge::DT_INT8, ge::DT_INT8, ge::DT_INT8, ge::DT_UINT8, ge::DT_UINT8, ge::DT_UINT8,
-    ge::DT_INT32, ge::DT_INT16,
-    // 后补充 dtype（基于 vcvt 支持，如不支持可删除）
-    ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_UINT8, ge::DT_UINT16, ge::DT_UINT16, ge::DT_INT16,
-    ge::DT_INT16, ge::DT_INT16, ge::DT_UINT32, ge::DT_UINT32, ge::DT_UINT32, ge::DT_INT32, ge::DT_INT32};
+    ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_FLOAT,   ge::DT_FLOAT,   ge::DT_INT32,
+    ge::DT_INT32,   ge::DT_INT32,   ge::DT_INT8,    ge::DT_INT8,  ge::DT_INT8,    ge::DT_UINT8,   ge::DT_UINT8,
+    ge::DT_UINT8,   ge::DT_INT32,   ge::DT_INT16,   ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_UINT8,
+    ge::DT_UINT16,  ge::DT_UINT16,  ge::DT_INT16,   ge::DT_INT16, ge::DT_INT16,   ge::DT_UINT32,  ge::DT_UINT32,
+    ge::DT_UINT32,  ge::DT_INT32,   ge::DT_INT32};
 static const std::vector<ge::DataType> kirinYDataType = {
-    ge::DT_FLOAT, ge::DT_INT32, ge::DT_INT8, ge::DT_FLOAT16, ge::DT_INT32, ge::DT_INT8, ge::DT_FLOAT16, ge::DT_FLOAT,
-    ge::DT_INT8, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_INT32, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_INT32, ge::DT_INT16,
-    ge::DT_INT8,
-    // 后补充 dtype
-    ge::DT_INT16, ge::DT_UINT8, ge::DT_INT16, ge::DT_UINT16, ge::DT_UINT8, ge::DT_UINT32, ge::DT_UINT8, ge::DT_UINT32,
-    ge::DT_INT32, ge::DT_UINT8, ge::DT_UINT16, ge::DT_INT16, ge::DT_UINT8, ge::DT_UINT16};
+    ge::DT_FLOAT, ge::DT_INT32,  ge::DT_INT8,    ge::DT_FLOAT16, ge::DT_INT32, ge::DT_INT8,    ge::DT_FLOAT16,
+    ge::DT_FLOAT, ge::DT_INT8,   ge::DT_FLOAT16, ge::DT_FLOAT,   ge::DT_INT32, ge::DT_FLOAT16, ge::DT_FLOAT,
+    ge::DT_INT32, ge::DT_INT16,  ge::DT_INT8,    ge::DT_INT16,   ge::DT_UINT8, ge::DT_INT16,   ge::DT_UINT16,
+    ge::DT_UINT8, ge::DT_UINT32, ge::DT_UINT8,   ge::DT_UINT32,  ge::DT_INT32, ge::DT_UINT8,   ge::DT_UINT16,
+    ge::DT_INT16, ge::DT_UINT8,  ge::DT_UINT16};
 static const std::vector<ge::Format> castFormatKirin = {
     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
-    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
-    // 后补充 dtype
     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
-    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
 
 static const std::vector<ge::DataType> xDataType = {
     ge::DT_BF16,          ge::DT_BF16,          ge::DT_BF16,          ge::DT_BF16,          ge::DT_BF16,
@@ -134,6 +131,105 @@ static const std::vector<ge::Format> castFormat = {
     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
 
+static const std::vector<ge::DataType> xDataType960dt = {
+    ge::DT_BF16,          ge::DT_BF16,          ge::DT_BF16,          ge::DT_BF16,          ge::DT_BF16,
+    ge::DT_BF16,          ge::DT_BF16,          ge::DT_BF16,          ge::DT_BF16,          ge::DT_BF16,
+    ge::DT_BF16,          ge::DT_BF16,          ge::DT_BF16,          ge::DT_BF16,          ge::DT_FLOAT16,
+    ge::DT_FLOAT16,       ge::DT_FLOAT16,       ge::DT_FLOAT16,       ge::DT_FLOAT16,       ge::DT_FLOAT16,
+    ge::DT_FLOAT16,       ge::DT_FLOAT16,       ge::DT_FLOAT16,       ge::DT_FLOAT16,       ge::DT_FLOAT16,
+    ge::DT_FLOAT16,       ge::DT_FLOAT16,       ge::DT_FLOAT16,       ge::DT_FLOAT,         ge::DT_FLOAT,
+    ge::DT_FLOAT,         ge::DT_FLOAT,         ge::DT_FLOAT,         ge::DT_FLOAT,         ge::DT_FLOAT,
+    ge::DT_FLOAT,         ge::DT_FLOAT,         ge::DT_FLOAT,         ge::DT_FLOAT,         ge::DT_FLOAT,
+    ge::DT_FLOAT,         ge::DT_FLOAT,         ge::DT_HIFLOAT8,      ge::DT_HIFLOAT8,      ge::DT_HIFLOAT8,
+    ge::DT_HIFLOAT8,      ge::DT_HIFLOAT8,      ge::DT_FLOAT8_E5M2,   ge::DT_FLOAT8_E5M2,   ge::DT_FLOAT8_E5M2,
+    ge::DT_FLOAT8_E5M2,   ge::DT_FLOAT8_E5M2,   ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E4M3FN,
+    ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E4M3FN, ge::DT_INT8,          ge::DT_INT8,          ge::DT_INT8,
+    ge::DT_INT8,          ge::DT_INT8,          ge::DT_INT8,          ge::DT_INT8,          ge::DT_INT8,
+    ge::DT_INT8,          ge::DT_INT8,          ge::DT_INT16,         ge::DT_INT16,         ge::DT_INT16,
+    ge::DT_INT16,         ge::DT_INT16,         ge::DT_INT16,         ge::DT_INT16,         ge::DT_INT16,
+    ge::DT_INT16,         ge::DT_INT16,         ge::DT_INT32,         ge::DT_INT32,         ge::DT_INT32,
+    ge::DT_INT32,         ge::DT_INT32,         ge::DT_INT32,         ge::DT_INT32,         ge::DT_INT32,
+    ge::DT_INT32,         ge::DT_INT32,         ge::DT_INT32,         ge::DT_INT64,         ge::DT_INT64,
+    ge::DT_INT64,         ge::DT_INT64,         ge::DT_INT64,         ge::DT_INT64,         ge::DT_INT64,
+    ge::DT_INT64,         ge::DT_INT64,         ge::DT_INT64,         ge::DT_UINT1,         ge::DT_UINT8,
+    ge::DT_UINT8,         ge::DT_UINT8,         ge::DT_UINT8,         ge::DT_UINT8,         ge::DT_UINT8,
+    ge::DT_UINT8,         ge::DT_UINT8,         ge::DT_UINT8,         ge::DT_UINT8,         ge::DT_UINT16,
+    ge::DT_UINT16,        ge::DT_UINT16,        ge::DT_UINT16,        ge::DT_UINT16,        ge::DT_UINT16,
+    ge::DT_UINT16,        ge::DT_UINT16,        ge::DT_UINT16,        ge::DT_UINT16,        ge::DT_UINT32,
+    ge::DT_UINT32,        ge::DT_UINT32,        ge::DT_UINT32,        ge::DT_UINT32,        ge::DT_UINT32,
+    ge::DT_UINT32,        ge::DT_UINT32,        ge::DT_UINT32,        ge::DT_UINT32,        ge::DT_BOOL,
+    ge::DT_BOOL,          ge::DT_BOOL,          ge::DT_BOOL,          ge::DT_BOOL,          ge::DT_BOOL,
+    ge::DT_BOOL,          ge::DT_BOOL,          ge::DT_COMPLEX64,     ge::DT_COMPLEX64,     ge::DT_COMPLEX32,
+    ge::DT_FLOAT4_E1M2,   ge::DT_FLOAT4_E1M2,   ge::DT_FLOAT4_E1M2,   ge::DT_FLOAT4_E1M2,   ge::DT_FLOAT4_E1M2,
+    ge::DT_FLOAT4_E1M2,   ge::DT_FLOAT4_E2M1,   ge::DT_FLOAT4_E2M1,   ge::DT_FLOAT4_E2M1,   ge::DT_FLOAT4_E2M1,
+    ge::DT_FLOAT4_E2M1,   ge::DT_FLOAT4_E2M1,   ge::DT_DOUBLE,        ge::DT_DOUBLE,        ge::DT_DOUBLE,
+    ge::DT_DOUBLE,        ge::DT_INT64,         ge::DT_COMPLEX64,     ge::DT_COMPLEX32,     ge::DT_BF16,
+    ge::DT_FLOAT8_E8M0,   ge::DT_HIFLOAT4,      ge::DT_HIFLOAT4,      ge::DT_HIFLOAT4,      ge::DT_HIFLOAT4,
+    ge::DT_HIFLOAT4,      ge::DT_HIFLOAT4,      ge::DT_BF16,          ge::DT_FLOAT16,       ge::DT_FLOAT,
+    ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E5M2,   ge::DT_HIFLOAT8};
+static const std::vector<ge::DataType> yDataType960dt = {
+    ge::DT_FLOAT,       ge::DT_INT32,       ge::DT_FLOAT16,       ge::DT_BOOL,          ge::DT_INT8,
+    ge::DT_UINT8,       ge::DT_HIFLOAT8,    ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E5M2,   ge::DT_COMPLEX64,
+    ge::DT_FLOAT4_E1M2, ge::DT_FLOAT4_E2M1, ge::DT_INT64,         ge::DT_INT16,         ge::DT_FLOAT,
+    ge::DT_INT32,       ge::DT_UINT8,       ge::DT_BF16,          ge::DT_INT8,          ge::DT_BOOL,
+    ge::DT_INT16,       ge::DT_HIFLOAT8,    ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E5M2,   ge::DT_COMPLEX32,
+    ge::DT_FLOAT4_E1M2, ge::DT_FLOAT4_E2M1, ge::DT_INT64,         ge::DT_FLOAT16,       ge::DT_INT32,
+    ge::DT_INT64,       ge::DT_BF16,        ge::DT_BOOL,          ge::DT_UINT8,         ge::DT_INT16,
+    ge::DT_INT8,        ge::DT_COMPLEX64,   ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E5M2,   ge::DT_HIFLOAT8,
+    ge::DT_FLOAT4_E1M2, ge::DT_FLOAT4_E2M1, ge::DT_FLOAT,         ge::DT_FLOAT16,       ge::DT_BF16,
+    ge::DT_FLOAT4_E1M2, ge::DT_FLOAT4_E2M1, ge::DT_FLOAT,         ge::DT_FLOAT16,       ge::DT_BF16,
+    ge::DT_FLOAT4_E1M2, ge::DT_FLOAT4_E2M1, ge::DT_FLOAT,         ge::DT_FLOAT16,       ge::DT_BF16,
+    ge::DT_FLOAT4_E1M2, ge::DT_FLOAT4_E2M1, ge::DT_FLOAT16,       ge::DT_FLOAT,         ge::DT_INT32,
+    ge::DT_BF16,        ge::DT_BOOL,        ge::DT_INT64,         ge::DT_UINT32,        ge::DT_INT16,
+    ge::DT_UINT16,      ge::DT_UINT8,       ge::DT_FLOAT16,       ge::DT_FLOAT,         ge::DT_INT64,
+    ge::DT_INT32,       ge::DT_UINT32,      ge::DT_UINT16,        ge::DT_INT8,          ge::DT_UINT8,
+    ge::DT_BOOL,        ge::DT_BF16,        ge::DT_FLOAT16,       ge::DT_FLOAT,         ge::DT_INT8,
+    ge::DT_UINT8,       ge::DT_BOOL,        ge::DT_INT64,         ge::DT_BF16,          ge::DT_UINT32,
+    ge::DT_INT16,       ge::DT_UINT16,      ge::DT_INT4,          ge::DT_FLOAT,         ge::DT_INT32,
+    ge::DT_FLOAT16,     ge::DT_UINT8,       ge::DT_BOOL,          ge::DT_BF16,          ge::DT_UINT32,
+    ge::DT_INT16,       ge::DT_UINT16,      ge::DT_INT8,          ge::DT_FLOAT16,       ge::DT_FLOAT16,
+    ge::DT_FLOAT,       ge::DT_INT32,       ge::DT_INT64,         ge::DT_BF16,          ge::DT_UINT32,
+    ge::DT_INT16,       ge::DT_UINT16,      ge::DT_INT8,          ge::DT_BOOL,          ge::DT_INT64,
+    ge::DT_INT32,       ge::DT_UINT32,      ge::DT_INT16,         ge::DT_INT8,          ge::DT_UINT8,
+    ge::DT_BF16,        ge::DT_FLOAT,       ge::DT_FLOAT16,       ge::DT_BOOL,          ge::DT_INT64,
+    ge::DT_INT32,       ge::DT_INT16,       ge::DT_UINT16,        ge::DT_INT8,          ge::DT_UINT8,
+    ge::DT_BF16,        ge::DT_FLOAT,       ge::DT_FLOAT16,       ge::DT_BOOL,          ge::DT_FLOAT16,
+    ge::DT_FLOAT,       ge::DT_INT32,       ge::DT_UINT8,         ge::DT_INT64,         ge::DT_BF16,
+    ge::DT_INT8,        ge::DT_INT16,       ge::DT_BF16,          ge::DT_FLOAT,         ge::DT_FLOAT16,
+    ge::DT_HIFLOAT8,    ge::DT_FLOAT8_E5M2, ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT16,       ge::DT_FLOAT,
+    ge::DT_BF16,        ge::DT_HIFLOAT8,    ge::DT_FLOAT8_E5M2,   ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT16,
+    ge::DT_FLOAT,       ge::DT_BF16,        ge::DT_FLOAT,         ge::DT_BF16,          ge::DT_INT32,
+    ge::DT_INT64,       ge::DT_DOUBLE,      ge::DT_COMPLEX32,     ge::DT_COMPLEX64,     ge::DT_FLOAT8_E8M0,
+    ge::DT_BF16,        ge::DT_HIFLOAT8,    ge::DT_FLOAT8_E5M2,   ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT16,
+    ge::DT_FLOAT,       ge::DT_BF16,        ge::DT_HIFLOAT4,      ge::DT_HIFLOAT4,      ge::DT_HIFLOAT4,
+    ge::DT_HIFLOAT4,    ge::DT_HIFLOAT4,    ge::DT_HIFLOAT4};
+static const std::vector<ge::Format> castFormat960dt = {
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
+
 class Cast : public OpDef {
 public:
     explicit Cast(const char* name) : OpDef(name)
@@ -151,9 +247,28 @@ public:
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "cast_apt");
         opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_3510, aicoreConfig);
-        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9201, aicoreConfig);
         opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9202, aicoreConfig);
         this->AICore().AddConfig("ascend5162", aicoreConfig);
+
+        OpAICoreConfig aicoreConfig960dt;
+        aicoreConfig960dt.DynamicCompileStaticFlag(true)
+            .DynamicFormatFlag(false)
+            .DynamicRankSupportFlag(true)
+            .DynamicShapeSupportFlag(true)
+            .NeedCheckSupportFlag(false)
+            .PrecisionReduceFlag(true)
+            .ExtendCfgInfo("opFile.value", "cast_apt");
+        aicoreConfig960dt.Input("x")
+            .ParamType(REQUIRED)
+            .DataType(xDataType960dt)
+            .Format(castFormat960dt)
+            .UnknownShapeFormat(castFormat960dt);
+        aicoreConfig960dt.Output("y")
+            .ParamType(REQUIRED)
+            .DataType(yDataType960dt)
+            .Format(castFormat960dt)
+            .UnknownShapeFormat(castFormat960dt);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9201, aicoreConfig960dt);
 
         OpAICoreConfig config_kirin;
         config_kirin.DynamicCompileStaticFlag(true)

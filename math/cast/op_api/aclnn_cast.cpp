@@ -22,6 +22,7 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
+#include "log/log.h"
 #include "op_api/aclnn_check.h"
 #include "op_common/op_host/util/op_const_def.h"
 
@@ -63,16 +64,20 @@ static const std::initializer_list<op::DataType> REGBASE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128,  op::DataType::DT_BF16,
     op::DataType::DT_HIFLOAT8,  op::DataType::DT_FLOAT8_E5M2, op::DataType::DT_FLOAT8_E4M3FN,
     op::DataType::DT_COMPLEX32, op::DataType::DT_FLOAT4_E1M2, op::DataType::DT_FLOAT4_E2M1,
-    op::DataType::DT_INT4,      op::DataType::DT_FLOAT8_E8M0};
+    op::DataType::DT_INT4,      op::DataType::DT_FLOAT8_E8M0, op::DataType::DT_HIFLOAT4};
 static const std::initializer_list<op::DataType> REGBASE_SELF_DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT16,    op::DataType::DT_FLOAT,       op::DataType::DT_DOUBLE,
-    op::DataType::DT_INT8,       op::DataType::DT_UINT8,       op::DataType::DT_INT16,
-    op::DataType::DT_INT32,      op::DataType::DT_INT64,       op::DataType::DT_UINT16,
-    op::DataType::DT_UINT32,     op::DataType::DT_UINT64,      op::DataType::DT_BOOL,
-    op::DataType::DT_COMPLEX64,  op::DataType::DT_COMPLEX128,  op::DataType::DT_BF16,
-    op::DataType::DT_HIFLOAT8,   op::DataType::DT_FLOAT8_E5M2, op::DataType::DT_FLOAT8_E4M3FN,
-    op::DataType::DT_COMPLEX32,  op::DataType::DT_FLOAT4_E1M2, op::DataType::DT_FLOAT4_E2M1,
-    op::DataType::DT_FLOAT8_E8M0};
+    op::DataType::DT_FLOAT16,     op::DataType::DT_FLOAT,       op::DataType::DT_DOUBLE,
+    op::DataType::DT_INT8,        op::DataType::DT_UINT8,       op::DataType::DT_INT16,
+    op::DataType::DT_INT32,       op::DataType::DT_INT64,       op::DataType::DT_UINT16,
+    op::DataType::DT_UINT32,      op::DataType::DT_UINT64,      op::DataType::DT_BOOL,
+    op::DataType::DT_COMPLEX64,   op::DataType::DT_COMPLEX128,  op::DataType::DT_BF16,
+    op::DataType::DT_HIFLOAT8,    op::DataType::DT_FLOAT8_E5M2, op::DataType::DT_FLOAT8_E4M3FN,
+    op::DataType::DT_COMPLEX32,   op::DataType::DT_FLOAT4_E1M2, op::DataType::DT_FLOAT4_E2M1,
+    op::DataType::DT_FLOAT8_E8M0, op::DataType::DT_HIFLOAT4};
+// HIFLOAT4 仅支持与以下类型互转（该约束仅在 ascend960dt 生效，其他平台 HIFLOAT4 整体不支持）
+static const std::initializer_list<op::DataType> HIFLOAT4_PAIR_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT,    op::DataType::DT_FLOAT16,     op::DataType::DT_BF16,
+    op::DataType::DT_HIFLOAT8, op::DataType::DT_FLOAT8_E5M2, op::DataType::DT_FLOAT8_E4M3FN};
 
 static bool CheckNotNull(const aclTensor* self, const aclTensor* out)
 {
@@ -96,6 +101,21 @@ static bool CheckDtypeValid(const aclTensor* self, const DataType dtype)
     }
     OP_CHECK_DTYPE_NOT_SUPPORT(self, selfSupportList, return false);
     bool isSupport = CheckType(dtype, supportList);
+    // HIFLOAT4 相关转换仅在 ascend960dt(DAV_9201) 上支持，且仅支持与指定浮点类型互转
+    if (isSupport && (dtype == op::DataType::DT_HIFLOAT4 || self->GetDataType() == op::DataType::DT_HIFLOAT4)) {
+        if (curArch != NpuArch::DAV_9201) {
+            OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON("aclnnCast", "self", op::ToString(self->GetDataType()).GetString(),
+                                                  "HIFLOAT4 is only supported on Ascend960DT");
+            return false;
+        }
+        op::DataType otherDtype = (dtype == op::DataType::DT_HIFLOAT4) ? self->GetDataType() : dtype;
+        if (otherDtype != op::DataType::DT_HIFLOAT4 && !CheckType(otherDtype, HIFLOAT4_PAIR_SUPPORT_LIST)) {
+            OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON("aclnnCast", "self", op::ToString(self->GetDataType()).GetString(),
+                                                  "HIFLOAT4 supports conversion only with FLOAT32, FLOAT16, BFLOAT16, "
+                                                  "HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN");
+            return false;
+        }
+    }
     // 检查参数dtype是否在Cast算子的输出数据类型支持列表内
     if (!isSupport) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
@@ -145,9 +165,11 @@ aclnnStatus aclnnCastGetWorkspaceSize(const aclTensor* self, const aclDataType d
     auto ret = CheckParams(self, op::ToOpDataType(dtype), out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
-    // 输入为int4时，self必须是连续的tensor
-    if (out->GetDataType() == DataType::DT_INT4 && !IsContiguous(self)) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input tensor must be contiguous if dst_type is INT4");
+    // 输入为int4或hifloat4时，self必须是连续的tensor
+    if ((out->GetDataType() == DataType::DT_INT4 || self->GetDataType() == DataType::DT_HIFLOAT4) &&
+        !IsContiguous(self)) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Input tensor must be contiguous if dst_type is INT4 or self dtype is HIFLOAT4");
         return ACLNN_ERR_PARAM_INVALID;
     }
 

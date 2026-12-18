@@ -1,0 +1,41 @@
+testcase_name,api_name,tensor_dtypes,tensor_formats,tensor_view_shapes,input_data_ranges,output_tensor_indexes,attributes,absolute_precision
+cast_hif4_fuzz_001,aclnnCast,"('hifloat4','float32')","('ND',)","((24, 16),(24, 16))","((-3, 3),)","(-1,)",{'dtype': 0},0.0001
+cast_hif4_fuzz_002,aclnnCast,"('hifloat4','float32')","('ND',)","((2, 3, 32),(2, 3, 32))","((0, 3),)","(-1,)",{'dtype': 0},0.0001
+cast_hif4_fuzz_003,aclnnCast,"('hifloat4','float16')","('ND',)","((16,),(16,))","((-3, 3),)","(-1,)",{'dtype': 1},0.0001
+cast_hif4_fuzz_004,aclnnCast,"('hifloat4','float16')","('ND',)","((7, 8, 9, 2),(7, 8, 9, 2))","((0, 3),)","(-1,)",{'dtype': 1},0.0001
+cast_hif4_fuzz_005,aclnnCast,"('hifloat4','bfloat16')","('ND',)","((1024,),(1024,))","((-3, 3),)","(-1,)",{'dtype': 27},0.0001
+cast_hif4_fuzz_006,aclnnCast,"('hifloat4','bfloat16')","('ND',)","((1,), (1,))","((0, 3),)","(-1,)",{'dtype': 27},0.0001
+cast_hif4_fuzz_007,aclnnCast,"('hifloat4','hifloat8')","('ND',)","((33, 2),(33, 2))","((-3, 3),)","(-1,)",{'dtype': 34},0.0001
+cast_hif4_fuzz_008,aclnnCast,"('hifloat4','hifloat8')","('ND',)","((24, 16),(24, 16))","((0, 3),)","(-1,)",{'dtype': 34},0.0001
+cast_hif4_fuzz_009,aclnnCast,"('hifloat4','float8_e5m2')","('ND',)","((16,),(16,))","((-3, 3),)","(-1,)",{'dtype': 35},0.0001
+cast_hif4_fuzz_010,aclnnCast,"('hifloat4','float8_e5m2')","('ND',)","((3, 46),(3, 46))","((0, 3),)","(-1,)",{'dtype': 35},0.0001
+cast_hif4_fuzz_011,aclnnCast,"('hifloat4','float8_e4m3fn')","('ND',)","((2, 3, 32),(2, 3, 32))","((-3, 3),)","(-1,)",{'dtype': 36},0.0001
+cast_hif4_fuzz_012,aclnnCast,"('hifloat4','float8_e4m3fn')","('ND',)","((1024,),(1024,))","((0, 3),)","(-1,)",{'dtype': 36},0.0001
+cast_hif4_fuzz_013,aclnnCast,"('float32','hifloat4')","('ND',)","((24, 16),(24, 16))","((-3, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_014,aclnnCast,"('float32','hifloat4')","('ND',)","((7, 8, 9, 2),(7, 8, 9, 2))","((0, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_015,aclnnCast,"('float32','hifloat4')","('ND',)","((16,),(16,))","((-0.05, 0.05),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_016,aclnnCast,"('float32','hifloat4')","('ND',)","((1024,),(1024,))","((-16, 16),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_017,aclnnCast,"('float16','hifloat4')","('ND',)","((3, 46),(3, 46))","((-3, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_018,aclnnCast,"('float16','hifloat4')","('ND',)","((33, 2),(33, 2))","((0, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_019,aclnnCast,"('float16','hifloat4')","('ND',)","((2, 3, 32),(2, 3, 32))","((-0.05, 0.05),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_020,aclnnCast,"('float16','hifloat4')","('ND',)","((1024,),(1024,))","((-16, 16),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_021,aclnnCast,"('bfloat16','hifloat4')","('ND',)","((16,),(16,))","((-3, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_022,aclnnCast,"('bfloat16','hifloat4')","('ND',)","((24, 16),(24, 16))","((0, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_023,aclnnCast,"('bfloat16','hifloat4')","('ND',)","((7, 8, 9, 2),(7, 8, 9, 2))","((-0.05, 0.05),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_024,aclnnCast,"('hifloat8','hifloat4')","('ND',)","((3, 46),(3, 46))","((-3, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_025,aclnnCast,"('hifloat8','hifloat4')","('ND',)","((2, 3, 32),(2, 3, 32))","((0, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_026,aclnnCast,"('hifloat8','hifloat4')","('ND',)","((16,),(16,))","((-0.05, 0.05),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_027,aclnnCast,"('hifloat8','hifloat4')","('ND',)","((1024,),(1024,))","((-16, 16),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_028,aclnnCast,"('float8_e5m2','hifloat4')","('ND',)","((33, 2),(33, 2))","((-3, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_029,aclnnCast,"('float8_e5m2','hifloat4')","('ND',)","((24, 16),(24, 16))","((0, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_030,aclnnCast,"('float8_e5m2','hifloat4')","('ND',)","((7, 8, 9, 2),(7, 8, 9, 2))","((-0.05, 0.05),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_031,aclnnCast,"('float8_e4m3fn','hifloat4')","('ND',)","((3, 46),(3, 46))","((-3, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_032,aclnnCast,"('float8_e4m3fn','hifloat4')","('ND',)","((16,),(16,))","((0, 3),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_033,aclnnCast,"('float8_e4m3fn','hifloat4')","('ND',)","((1024,),(1024,))","((-0.05, 0.05),)","(-1,)",{'dtype': 42},0.0001
+cast_hif4_fuzz_034,aclnnCast,"('hifloat4','float32')","('ND',)","((3, 46),(3, 46))","((-3, 3),)","(-1,)",{'dtype': 0},0.0001
+cast_hif4_fuzz_035,aclnnCast,"('hifloat4','float16')","('ND',)","((24, 16),(24, 16))","((-0.05, 0.05),)","(-1,)",{'dtype': 1},0.0001
+cast_hif4_fuzz_036,aclnnCast,"('hifloat4','bfloat16')","('ND',)","((33, 2),(33, 2))","((-0.05, 0.05),)","(-1,)",{'dtype': 27},0.0001
+cast_hif4_fuzz_037,aclnnCast,"('hifloat4','hifloat8')","('ND',)","((16,),(16,))","((-0.05, 0.05),)","(-1,)",{'dtype': 34},0.0001
+cast_hif4_fuzz_038,aclnnCast,"('hifloat4','float8_e5m2')","('ND',)","((2, 3, 32),(2, 3, 32))","((-0.05, 0.05),)","(-1,)",{'dtype': 35},0.0001
+cast_hif4_fuzz_039,aclnnCast,"('hifloat4','float8_e4m3fn')","('ND',)","((7, 8, 9, 2),(7, 8, 9, 2))","((-0.05, 0.05),)","(-1,)",{'dtype': 36},0.0001
+cast_hif4_fuzz_040,aclnnCast,"('hifloat4','float32')","('ND',)","((1,), (1,))","((0, 3),)","(-1,)",{'dtype': 0},0.0001

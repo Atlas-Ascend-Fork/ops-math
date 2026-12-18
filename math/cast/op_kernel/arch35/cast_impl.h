@@ -117,6 +117,10 @@ template <>
 struct TypeGetTool<CAST_TPL_INT4> {
     using type = int4x2_t;
 };
+template <>
+struct TypeGetTool<CAST_TPL_HIFLOAT4> {
+    using type = fp4x2_e1m2_t;
+};
 
 constexpr int64_t B2_BITS = 2;
 constexpr int64_t B7_BITS = 7;
@@ -152,7 +156,8 @@ __aicore__ constexpr inline int64_t GetTplBitSize(int dtype)
         return B32_BITS;
     } else if (dtype == CAST_TPL_COMPLEX64 || dtype == CAST_TPL_INT64 || dtype == CAST_TPL_DOUBLE) {
         return B64_BITS;
-    } else if (dtype == CAST_TPL_FLOAT4_E2M1 || dtype == CAST_TPL_FLOAT4_E1M2 || dtype == CAST_TPL_INT4) {
+    } else if (dtype == CAST_TPL_FLOAT4_E2M1 || dtype == CAST_TPL_FLOAT4_E1M2 || dtype == CAST_TPL_INT4 ||
+               dtype == CAST_TPL_HIFLOAT4) {
         return B4_BITS;
     }
     return 0;
@@ -171,7 +176,7 @@ __aicore__ constexpr inline int64_t GetGeBitSize(int dtype)
         return B32_BITS;
     } else if (dtype == DT_COMPLEX64 || dtype == DT_INT64 || dtype == DT_DOUBLE) {
         return B64_BITS;
-    } else if (dtype == DT_FLOAT4_E2M1 || dtype == DT_FLOAT4_E1M2 || dtype == DT_INT4) {
+    } else if (dtype == DT_FLOAT4_E2M1 || dtype == DT_FLOAT4_E1M2 || dtype == DT_INT4 || dtype == DT_HIFLOAT4) {
         return B4_BITS;
     }
     return 0;
@@ -929,7 +934,7 @@ CastMicro<id, ST, DT, MST, MMT, MDT, ldDist, stDist, castMode1, castMode2, RegCo
         }
     }
 
-#if ORIG_DTYPE_X == DT_FLOAT4_E2M1 || ORIG_DTYPE_X == DT_FLOAT4_E1M2
+#if ORIG_DTYPE_X == DT_FLOAT4_E2M1 || ORIG_DTYPE_X == DT_FLOAT4_E1M2 || ORIG_DTYPE_X == DT_HIFLOAT4
     xGm_.SetGlobalBuffer((__gm__ ST*)x + blockIdx_ * derived_.blockFormer / B2_BITS);
     pipe_->InitBuffer(inQueueX_, bufferNum_, tilingData_->ubFormer * sizeof(ST) / B2_BITS);
 #else
@@ -937,7 +942,8 @@ CastMicro<id, ST, DT, MST, MMT, MDT, ldDist, stDist, castMode1, castMode2, RegCo
     pipe_->InitBuffer(inQueueX_, bufferNum_, tilingData_->ubFormer * sizeof(ST));
 #endif
 
-#if ORIG_DTYPE_Y == DT_FLOAT4_E2M1 || ORIG_DTYPE_Y == DT_FLOAT4_E1M2 || ORIG_DTYPE_Y == DT_INT4
+#if ORIG_DTYPE_Y == DT_FLOAT4_E2M1 || ORIG_DTYPE_Y == DT_FLOAT4_E1M2 || ORIG_DTYPE_Y == DT_INT4 || \
+    ORIG_DTYPE_Y == DT_HIFLOAT4
     yGm_.SetGlobalBuffer((__gm__ DT*)y + blockIdx_ * derived_.blockFormer / B2_BITS);
     pipe_->InitBuffer(outQueue_, bufferNum_, tilingData_->ubFormer * sizeof(DT) / B2_BITS);
 #else
@@ -1133,6 +1139,8 @@ CastMicro<id, ST, DT, MST, MMT, MDT, ldDist, stDist, castMode1, castMode2, RegCo
 #if ORIG_DTYPE_X == DT_FLOAT4_E2M1
             Reg::Cast<MMT, fp4x2_e2m1_t, trait>(vregOut, (Reg::RegTensor<fp4x2_e2m1_t>&)vregIn, maskAll);
 #elif ORIG_DTYPE_X == DT_FLOAT4_E1M2
+            Reg::Cast<MMT, fp4x2_e1m2_t, trait>(vregOut, (Reg::RegTensor<fp4x2_e1m2_t>&)vregIn, maskAll);
+#elif ORIG_DTYPE_X == DT_HIFLOAT4
             Reg::Cast<MMT, fp4x2_e1m2_t, trait>(vregOut, (Reg::RegTensor<fp4x2_e1m2_t>&)vregIn, maskAll);
 #elif ORIG_DTYPE_X == DT_UINT32
             Reg::Cast<MMT, int64_t, trait>(vregOut, (Reg::RegTensor<int64_t>&)vregIn, maskAll);
@@ -1373,6 +1381,8 @@ CastMicro<id, ST, DT, MST, MMT, MDT, ldDist, stDist, castMode1, castMode2, RegCo
             Reg::Cast<MMT, fp4x2_e2m1_t, trait1>(vregMid, (Reg::RegTensor<fp4x2_e2m1_t>&)vregIn, maskAll);
 #elif ORIG_DTYPE_X == DT_FLOAT4_E1M2
             Reg::Cast<MMT, fp4x2_e1m2_t, trait1>(vregMid, (Reg::RegTensor<fp4x2_e1m2_t>&)vregIn, maskAll);
+#elif ORIG_DTYPE_X == DT_HIFLOAT4
+            Reg::Cast<MMT, fp4x2_e1m2_t, trait1>(vregMid, (Reg::RegTensor<fp4x2_e1m2_t>&)vregIn, maskAll);
 #elif ORIG_DTYPE_X == DT_UINT16
             Reg::Cast<MMT, int32_t, trait1>(vregMid, (Reg::RegTensor<int32_t>&)vregIn, maskAll);
 #else
@@ -1382,6 +1392,8 @@ CastMicro<id, ST, DT, MST, MMT, MDT, ldDist, stDist, castMode1, castMode2, RegCo
 #if ORIG_DTYPE_Y == DT_FLOAT4_E2M1
             Reg::Cast<fp4x2_e2m1_t, MMT, trait2>((Reg::RegTensor<fp4x2_e2m1_t>&)vregOut, vregMid, maskAll);
 #elif ORIG_DTYPE_Y == DT_FLOAT4_E1M2
+            Reg::Cast<fp4x2_e1m2_t, MMT, trait2>((Reg::RegTensor<fp4x2_e1m2_t>&)vregOut, vregMid, maskAll);
+#elif ORIG_DTYPE_Y == DT_HIFLOAT4
             Reg::Cast<fp4x2_e1m2_t, MMT, trait2>((Reg::RegTensor<fp4x2_e1m2_t>&)vregOut, vregMid, maskAll);
 #else
             Reg::Cast<MDT, MMT, trait2>(vregOut, vregMid, maskAll);
@@ -1442,6 +1454,8 @@ CastMicro<id, ST, DT, MST, MMT, MDT, ldDist, stDist, castMode1, castMode2, RegCo
 #if ORIG_DTYPE_X == DT_FLOAT4_E2M1
             Reg::Cast<MMT, fp4x2_e2m1_t, trait1>(vregMid, (Reg::RegTensor<fp4x2_e2m1_t>&)vregIn, maskAll);
 #elif ORIG_DTYPE_X == DT_FLOAT4_E1M2
+            Reg::Cast<MMT, fp4x2_e1m2_t, trait1>(vregMid, (Reg::RegTensor<fp4x2_e1m2_t>&)vregIn, maskAll);
+#elif ORIG_DTYPE_X == DT_HIFLOAT4
             Reg::Cast<MMT, fp4x2_e1m2_t, trait1>(vregMid, (Reg::RegTensor<fp4x2_e1m2_t>&)vregIn, maskAll);
 #else
             Reg::Cast<MMT, MST, trait1>(vregMid, vregIn, maskAll);
@@ -1530,6 +1544,8 @@ CastMicro<id, ST, DT, MST, MMT, MDT, ldDist, stDist, castMode1, castMode2, RegCo
             Reg::Cast<fp4x2_e2m1_t, MMT, trait2>((Reg::RegTensor<fp4x2_e2m1_t>&)vregOut, vregDeinter, maskAll);
 #elif ORIG_DTYPE_Y == DT_FLOAT4_E1M2
             Reg::Cast<fp4x2_e1m2_t, MMT, trait2>((Reg::RegTensor<fp4x2_e1m2_t>&)vregOut, vregDeinter, maskAll);
+#elif ORIG_DTYPE_Y == DT_HIFLOAT4
+            Reg::Cast<fp4x2_e1m2_t, MMT, trait2>((Reg::RegTensor<fp4x2_e1m2_t>&)vregOut, vregDeinter, maskAll);
 #else
             Reg::Cast<MDT, MMT, trait2>(vregOut, vregDeinter, maskAll);
 #endif
@@ -1590,6 +1606,8 @@ CastMicro<id, ST, DT, MST, MMT, MDT, ldDist, stDist, castMode1, castMode2, RegCo
 #if ORIG_DTYPE_Y == DT_FLOAT4_E2M1
             Reg::Cast<fp4x2_e2m1_t, bfloat16_t, trait3>((Reg::RegTensor<fp4x2_e2m1_t>&)vregOut, vregDeinter, maskAll);
 #elif ORIG_DTYPE_Y == DT_FLOAT4_E1M2
+            Reg::Cast<fp4x2_e1m2_t, bfloat16_t, trait3>((Reg::RegTensor<fp4x2_e1m2_t>&)vregOut, vregDeinter, maskAll);
+#elif ORIG_DTYPE_Y == DT_HIFLOAT4
             Reg::Cast<fp4x2_e1m2_t, bfloat16_t, trait3>((Reg::RegTensor<fp4x2_e1m2_t>&)vregOut, vregDeinter, maskAll);
 #else
             Reg::Cast<MDT, bfloat16_t, trait3>(vregOut, vregDeinter, maskAll);
@@ -1654,6 +1672,8 @@ CastMicro<id, ST, DT, MST, MMT, MDT, ldDist, stDist, castMode1, castMode2, RegCo
 #if ORIG_DTYPE_X == DT_FLOAT4_E2M1
             Reg::Cast<bfloat16_t, fp4x2_e2m1_t, trait1>(vregMidBf, (Reg::RegTensor<fp4x2_e2m1_t>&)vregIn, maskAll);
 #elif ORIG_DTYPE_X == DT_FLOAT4_E1M2
+            Reg::Cast<bfloat16_t, fp4x2_e1m2_t, trait1>(vregMidBf, (Reg::RegTensor<fp4x2_e1m2_t>&)vregIn, maskAll);
+#elif ORIG_DTYPE_X == DT_HIFLOAT4
             Reg::Cast<bfloat16_t, fp4x2_e1m2_t, trait1>(vregMidBf, (Reg::RegTensor<fp4x2_e1m2_t>&)vregIn, maskAll);
 #else
             Reg::Cast<bfloat16_t, MST, trait1>(vregMidBf, vregIn, maskAll);
@@ -1754,13 +1774,14 @@ __aicore__ inline void CastMicro<id, ST, DT, MST, MMT, MDT, ldDist, stDist, cast
     int64_t tailNum = isLastBlockFlag ? derived_.ubTailOfTailBlock : derived_.ubTailOfFormerBlock;
     int64_t tailRegLoop = isLastBlockFlag ? ubTailOfTailRegLoop_ : ubTailOfFormerRegLoop_;
 
-#if ORIG_DTYPE_X == DT_FLOAT4_E2M1 || ORIG_DTYPE_X == DT_FLOAT4_E1M2
+#if ORIG_DTYPE_X == DT_FLOAT4_E2M1 || ORIG_DTYPE_X == DT_FLOAT4_E1M2 || ORIG_DTYPE_X == DT_HIFLOAT4
     int64_t xRealFormer = tilingData_->ubFormer / B2_BITS;
 #else
     int64_t xRealFormer = tilingData_->ubFormer;
 #endif
 
-#if ORIG_DTYPE_Y == DT_FLOAT4_E2M1 || ORIG_DTYPE_Y == DT_FLOAT4_E1M2 || ORIG_DTYPE_Y == DT_INT4
+#if ORIG_DTYPE_Y == DT_FLOAT4_E2M1 || ORIG_DTYPE_Y == DT_FLOAT4_E1M2 || ORIG_DTYPE_Y == DT_INT4 || \
+    ORIG_DTYPE_Y == DT_HIFLOAT4
     int64_t yRealFormer = tilingData_->ubFormer / B2_BITS;
 #else
     int64_t yRealFormer = tilingData_->ubFormer;
@@ -1778,13 +1799,14 @@ __aicore__ inline void CastMicro<id, ST, DT, MST, MMT, MDT, ldDist, stDist, cast
         yGmOffset += yRealFormer;
     }
 
-#if ORIG_DTYPE_X == DT_FLOAT4_E2M1 || ORIG_DTYPE_X == DT_FLOAT4_E1M2
+#if ORIG_DTYPE_X == DT_FLOAT4_E2M1 || ORIG_DTYPE_X == DT_FLOAT4_E1M2 || ORIG_DTYPE_X == DT_HIFLOAT4
     dataCopyInParams_.blockLen = (tailNum + 1) / B2_BITS * sizeof(ST);
 #else
     dataCopyInParams_.blockLen = tailNum * sizeof(ST);
 #endif
 
-#if ORIG_DTYPE_Y == DT_FLOAT4_E2M1 || ORIG_DTYPE_Y == DT_FLOAT4_E1M2 || ORIG_DTYPE_Y == DT_INT4
+#if ORIG_DTYPE_Y == DT_FLOAT4_E2M1 || ORIG_DTYPE_Y == DT_FLOAT4_E1M2 || ORIG_DTYPE_Y == DT_INT4 || \
+    ORIG_DTYPE_Y == DT_HIFLOAT4
     dataCopyOutParams_.blockLen = (tailNum + 1) / B2_BITS * sizeof(DT);
 #else
     dataCopyOutParams_.blockLen = tailNum * sizeof(DT);

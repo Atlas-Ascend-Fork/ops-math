@@ -1168,3 +1168,21 @@ TEST_F(cast_test, case_73)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
+
+/**
+ * @brief case_74: HIFLOAT4 -> Int8 不支持的转换路径测试
+ * @details HIFLOAT4 仅在Ascend960DT上支持，且仅支持与FLOAT32/FLOAT16/BFLOAT16/HIFLOAT8/
+ *          FLOAT8_E5M2/FLOAT8_E4M3FN互转；非960DT平台命中架构门控，960DT平台命中配对白名单校验，
+ *          两条路径均在参数校验层正式首报并返回ACLNN_ERR_PARAM_INVALID
+ */
+TEST_F(cast_test, case_74)
+{
+    auto self = TensorDesc({2, 3}, ACL_HIFLOAT4, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnCast, INPUT(self, ACL_INT8), OUTPUT(out));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
