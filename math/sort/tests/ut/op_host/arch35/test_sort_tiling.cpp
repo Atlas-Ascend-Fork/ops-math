@@ -11,7 +11,6 @@
 #include <limits>
 #include <vector>
 #include <gtest/gtest.h>
-#include "platform/platform_info.h"
 #include "math/sort/op_host/arch35/sort_tiling.h"
 #include "math/sort/op_host/arch35/sort_tiling_common.h"
 #include "tiling_context_faker.h"
@@ -21,14 +20,7 @@
 using namespace std;
 using namespace ge;
 
-class SortTilingTest : public testing::Test {
-protected:
-    static void SetUpTestSuite()
-    {
-        // GetSortMaxMinTmpSize queries the runtime platform separately from the fake tiling context.
-        ASSERT_EQ(fe::PlatformInfoManager::Instance().InitRuntimePlatformInfos("Ascend950PR_9579"), 0U);
-    }
-};
+class SortTilingTest : public testing::Test {};
 
 namespace {
 optiling::SortCompileInfo g_compileInfo = {64, 1, 0, 4};

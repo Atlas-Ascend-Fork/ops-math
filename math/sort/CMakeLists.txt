@@ -18,4 +18,9 @@ add_all_modules_sources(OPTYPE sort ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPO
 if(OP_HOST_UT AND TARGET ${OP_TILING_MODULE_NAME}_cases_obj)
     target_link_libraries(${OP_TILING_MODULE_NAME}_cases_obj INTERFACE
         "-Wl,--no-as-needed,$<TARGET_FILE:graph_base>,--as-needed")
+
+    # Limit the mock to Sort's two query sites in the Host UT library.
+    set_property(SOURCE op_host/arch35/sort_tiling_arch35.cpp op_host/arch35/sort_tiling_common.cpp
+        TARGET_DIRECTORY ${OPHOST_NAME}_tiling_obj APPEND PROPERTY COMPILE_OPTIONS
+        "-include${CMAKE_CURRENT_SOURCE_DIR}/tests/ut/op_host/arch35/mock_sort_tmp_size.h")
 endif()

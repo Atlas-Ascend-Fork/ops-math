@@ -845,6 +845,9 @@ static bool PreferSortMergeMoreCore(const SortKthTileInfo& info)
     }
     // Native blocks have no local serial merge; keep this path when all rows fit.
     uint64_t coresPerRow = Ops::Base::CeilDiv(static_cast<uint64_t>(info.lastAxis), static_cast<uint64_t>(dataSize));
+    if (coresPerRow == 0U) {
+        return false;
+    }
     if (static_cast<uint64_t>(info.unsortedDim) <= info.maxCoreNum / coresPerRow) {
         return true;
     }
