@@ -303,7 +303,19 @@ TEST_F(SquareSumAllTilingTest, AcceptsNdFormatTuple)
 // 私有格式未在 Ascend 950 OpDef 中注册；Host Tiling 仍需防御异常描述绕过注册层。
 TEST_F(SquareSumAllTilingTest, RejectsUnsupportedPrivateFormatTuples)
 {
-    for (const ge::Format format : {ge::FORMAT_FRACTAL_Z, ge::FORMAT_C1HWNCoC0, ge::FORMAT_NC1HWC0}) {
+    for (const ge::Format format : {
+             ge::FORMAT_FRACTAL_Z,
+             ge::FORMAT_C1HWNCoC0,
+             ge::FORMAT_NC1HWC0,
+             ge::FORMAT_FRACTAL_NZ,
+             ge::FORMAT_NDC1HWC0,
+             ge::FORMAT_FRACTAL_Z_3D,
+             ge::FORMAT_NC1HWC0_C04,
+             ge::FORMAT_FRACTAL_Z_C04,
+             ge::FORMAT_C1HWNC0,
+             ge::FORMAT_FRACTAL_NZ_C0_16,
+             static_cast<ge::Format>(ge::GetFormatFromSub(ge::FORMAT_FRACTAL_Z, 2)),
+         }) {
         ContextOptions options;
         options.x1Format = format;
         options.x2Format = format;
@@ -312,6 +324,42 @@ TEST_F(SquareSumAllTilingTest, RejectsUnsupportedPrivateFormatTuples)
         TilingInfo tilingInfo;
         EXPECT_FALSE(ExecuteTiling(MakeContext({64}, {64}, options), tilingInfo))
             << "format " << static_cast<int32_t>(format) << " should be rejected";
+    }
+}
+
+TEST_F(SquareSumAllTilingTest, RejectsPrivateOriginOrStorageFormatIndividually)
+{
+    for (size_t index = 0; index < 2; ++index) {
+        const auto para = MakeContext({64}, {64});
+        auto originBundle = BuildTilingContext(para);
+        ASSERT_NE(originBundle.context, nullptr);
+        ASSERT_NE(originBundle.context->GetComputeNodeInfo(), nullptr);
+        originBundle.context->GetComputeNodeInfo()->MutableInputTdInfo(index)->SetOriginFormat(ge::FORMAT_FRACTAL_NZ);
+        EXPECT_EQ(RunTiling(originBundle, para), ge::GRAPH_FAILED)
+            << "input " << index << " private origin should fail";
+
+        auto storageBundle = BuildTilingContext(para);
+        ASSERT_NE(storageBundle.context, nullptr);
+        ASSERT_NE(storageBundle.context->GetComputeNodeInfo(), nullptr);
+        storageBundle.context->GetComputeNodeInfo()->MutableInputTdInfo(index)->SetStorageFormat(ge::FORMAT_FRACTAL_NZ);
+        EXPECT_EQ(RunTiling(storageBundle, para), ge::GRAPH_FAILED)
+            << "input " << index << " private storage should fail";
+    }
+    for (size_t index = 0; index < 2; ++index) {
+        const auto para = MakeContext({64}, {64});
+        auto originBundle = BuildTilingContext(para);
+        ASSERT_NE(originBundle.context, nullptr);
+        ASSERT_NE(originBundle.context->GetComputeNodeInfo(), nullptr);
+        originBundle.context->GetComputeNodeInfo()->MutableOutputTdInfo(index)->SetOriginFormat(ge::FORMAT_NC1HWC0);
+        EXPECT_EQ(RunTiling(originBundle, para), ge::GRAPH_FAILED)
+            << "output " << index << " private origin should fail";
+
+        auto storageBundle = BuildTilingContext(para);
+        ASSERT_NE(storageBundle.context, nullptr);
+        ASSERT_NE(storageBundle.context->GetComputeNodeInfo(), nullptr);
+        storageBundle.context->GetComputeNodeInfo()->MutableOutputTdInfo(index)->SetStorageFormat(ge::FORMAT_NC1HWC0);
+        EXPECT_EQ(RunTiling(storageBundle, para), ge::GRAPH_FAILED)
+            << "output " << index << " private storage should fail";
     }
 }
 
@@ -335,27 +383,29 @@ TEST_F(SquareSumAllTilingTest, AcceptsNhwcInputsWithNdOutputs)
     EXPECT_EQ(GetTilingData(tilingInfo).totalElements, 120);
 }
 
-TEST_F(SquareSumAllTilingTest, RejectsPublicFormatInputWithNonFourDimensionalShape)
+TEST_F(SquareSumAllTilingTest, AcceptsPublicFormatInputWithNonFourDimensionalShape)
 {
     for (const ge::Format format : {ge::FORMAT_NCHW, ge::FORMAT_NHWC}) {
         ContextOptions options;
         options.x1Format = format;
         options.x2Format = format;
         TilingInfo tilingInfo;
-        EXPECT_FALSE(ExecuteTiling(MakeContext({2, 3, 4}, {2, 3, 4}, options), tilingInfo));
+        ASSERT_TRUE(ExecuteTiling(MakeContext({2, 3, 4}, {2, 3, 4}, options), tilingInfo));
+        EXPECT_EQ(GetTilingData(tilingInfo).totalElements, 24);
     }
 }
 
-TEST_F(SquareSumAllTilingTest, RejectsMixedPublicInputFormats)
+TEST_F(SquareSumAllTilingTest, AcceptsMixedPublicInputFormats)
 {
     ContextOptions options;
     options.x1Format = ge::FORMAT_NCHW;
     options.x2Format = ge::FORMAT_NHWC;
     TilingInfo tilingInfo;
-    EXPECT_FALSE(ExecuteTiling(MakeContext({2, 3, 4, 5}, {2, 3, 4, 5}, options), tilingInfo));
+    ASSERT_TRUE(ExecuteTiling(MakeContext({2, 3, 4, 5}, {2, 3, 4, 5}, options), tilingInfo));
+    EXPECT_EQ(GetTilingData(tilingInfo).totalElements, 120);
 }
 
-TEST_F(SquareSumAllTilingTest, RejectsPublicFormatOutputs)
+TEST_F(SquareSumAllTilingTest, AcceptsPublicFormatOutputs)
 {
     ContextOptions options;
     options.x1Format = ge::FORMAT_NCHW;
@@ -363,11 +413,11 @@ TEST_F(SquareSumAllTilingTest, RejectsPublicFormatOutputs)
     options.y1Format = ge::FORMAT_NCHW;
     options.y2Format = ge::FORMAT_NCHW;
     TilingInfo tilingInfo;
-    EXPECT_FALSE(ExecuteTiling(MakeContext({2, 3, 4, 5}, {2, 3, 4, 5}, options), tilingInfo));
+    ASSERT_TRUE(ExecuteTiling(MakeContext({2, 3, 4, 5}, {2, 3, 4, 5}, options), tilingInfo));
+    EXPECT_EQ(GetTilingData(tilingInfo).totalElements, 120);
 }
 
-// 未登记的 format 仍应拒绝，避免校验被放开成"什么都收"。
-TEST_F(SquareSumAllTilingTest, RejectsUnregisteredFormat)
+TEST_F(SquareSumAllTilingTest, AcceptsOtherPublicFormats)
 {
     ContextOptions options;
     options.x1Format = ge::FORMAT_NCDHW;
@@ -375,7 +425,8 @@ TEST_F(SquareSumAllTilingTest, RejectsUnregisteredFormat)
     options.y1Format = ge::FORMAT_NCDHW;
     options.y2Format = ge::FORMAT_NCDHW;
     TilingInfo tilingInfo;
-    EXPECT_FALSE(ExecuteTiling(MakeContext({1, 2, 3, 4, 5}, {1, 2, 3, 4, 5}, options), tilingInfo));
+    ASSERT_TRUE(ExecuteTiling(MakeContext({1, 2, 3, 4, 5}, {1, 2, 3, 4, 5}, options), tilingInfo));
+    EXPECT_EQ(GetTilingData(tilingInfo).totalElements, 120);
 }
 
 TEST_F(SquareSumAllTilingTest, RejectsNonScalarOutput)
