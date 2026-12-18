@@ -71,11 +71,11 @@ const aclTensor* Roll(const aclTensor* x, const aclIntArray* shifts, const aclIn
         return nullptr;
     }
     auto rollOut = executor->AllocTensor(x->GetViewShape(), x->GetDataType(), x->GetViewFormat());
-    if (IsAiCoreSupport())
-        RollAiCore(x, shifts, dims, rollOut, executor);
-    else
-        return RollAiCpu(x, shifts, dims, rollOut, executor);
-    return rollOut;
+    CHECK_RET(rollOut != nullptr, nullptr);
+    if (IsAiCoreSupport()) {
+        return RollAiCore(x, shifts, dims, rollOut, executor);
+    }
+    return RollAiCpu(x, shifts, dims, rollOut, executor);
 }
 
 } // namespace l0op
