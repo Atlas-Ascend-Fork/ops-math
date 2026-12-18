@@ -48,19 +48,15 @@ static constexpr int64_t TRANSDATA_TILES_MARGIN = 1;        ///< 负载均衡: �
  * @brief 准入检查：本特化模板的全部切分前条件（纯判定、无副作用）
  *
  * 1. 非融合内联（related）场景；
- * 2. 架构为 DAV_3510 / DAV_5102（kernel 仅在这两代实例化）；
- * 3. perm 取值 [1,0]（基类 IsPermValue：同时要求 dim==2。RemoveAxis/MergeAxis 后
+ * 2. perm 取值 [1,0]（基类 IsPermValue：同时要求 dim==2。RemoveAxis/MergeAxis 后
  *    identity 已归并为 1 维，因此 dim==2 且 perm=[1,0] 即为真正的二维转置）；
- * 4. dtype 位宽 16bit/32bit（kernel 仅实例化 int16_t/int32_t）；
- * 5. m、n 均 16 对齐且不超过 int32（TransDataTo5HD 按 16x16 块转置，TilingData 为 int32）；
- * 6. 总数据量达到门槛：DAV_3510 为 512KB（实测对 SIMT/gather 交叉点），其它代际 4MB。
+ * 3. dtype 位宽 16bit/32bit（kernel 仅实例化 int16_t/int32_t）；
+ * 4. m、n 均 16 对齐且不超过 int32（TransDataTo5HD 按 16x16 块转置，TilingData 为 int32）；
+ * 5. 总数据量达到门槛：DAV_3510 为 512KB（实测对 SIMT/gather 交叉点），其它代际 4MB。
  */
 bool TransposeTransTo5HD10PerfStrategy::IsSupport() const
 {
     if (isRelatedTranspose_) {
-        return false;
-    }
-    if (npuArch_ != Ops::Base::DAV_3510 && npuArch_ != Ops::Base::DAV_5102) {
         return false;
     }
     if (!IsPermValue({1, 0})) {

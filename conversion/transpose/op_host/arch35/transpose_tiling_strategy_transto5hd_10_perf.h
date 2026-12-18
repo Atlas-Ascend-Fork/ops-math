@@ -12,7 +12,7 @@
  * \file transpose_tiling_strategy_transto5hd_10_perf.h
  * \brief TRANSTO5HD_10_PERF(10017) 策略类
  *
- * 适用场景：2D perm=[1,0] 的 TransDataTo5HD 全 tile 转置（DAV_3510/DAV_5102）。
+ * 适用场景：2D perm=[1,0] 的 TransDataTo5HD 全 tile 转置。
  */
 
 #ifndef AIR_CXX_RUNTIME_V2_OP_IMPL_TRANSPOSE_TILING_STRATEGY_TRANSTO5HD_10_PERF_H

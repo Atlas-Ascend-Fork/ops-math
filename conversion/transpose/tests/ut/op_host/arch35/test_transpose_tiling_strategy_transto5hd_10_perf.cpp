@@ -45,16 +45,45 @@ TEST(TransposeTransTo5HD10PerfStrategy, direct_related_not_support)
     EXPECT_FALSE(strategy.IsSupport());
 }
 
-// 非特化架构（DAV_9201）→ IsSupport 拒绝（准入判断只在 IsSupport）
-TEST(TransposeTransTo5HD10PerfStrategy, direct_arch_not_support)
+// 架构不限制准入：非 DAV_3510 走 4MB 数据量门槛（512×512 fp16 不足 → 拒绝，2048×2048 达标 → 接受）
+TEST(TransposeTransTo5HD10PerfStrategy, direct_legacy_arch_volume_threshold)
 {
     auto compileInfo = MakeCompilerInfo();
     auto para = Make2DPara(compileInfo);
-    ShapeInfo si = MakeShape({512, 512}, {1, 0}, 2);
     auto bundle = BuildTilingContext(para);
-    optiling::TransposeTransTo5HD10PerfStrategy strategy(
-        bundle.context, MakePlatformInfo(static_cast<int64_t>(Ops::Base::DAV_9201)), MakeOpParam(si));
-    EXPECT_FALSE(strategy.IsSupport());
+    auto platform = MakePlatformInfo(static_cast<int64_t>(Ops::Base::DAV_9201));
+
+    ShapeInfo small = MakeShape({512, 512}, {1, 0}, 2);
+    optiling::TransposeTransTo5HD10PerfStrategy smallStrategy(bundle.context, platform, MakeOpParam(small));
+    EXPECT_FALSE(smallStrategy.IsSupport());
+
+    ShapeInfo large = MakeShape({2048, 2048}, {1, 0}, 2);
+    optiling::TransposeTransTo5HD10PerfStrategy largeStrategy(bundle.context, platform, MakeOpParam(large));
+    EXPECT_TRUE(largeStrategy.IsSupport());
+}
+
+// DAV_9201 大 shape（满足 4MB 门槛）端到端路由到 10017
+TEST(TransposeTransTo5HD10PerfStrategy, dav9201_large_shape_route)
+{
+    optiling::TransposeCompilerInfo compileInfo;
+    compileInfo.coreNum = 40;
+    compileInfo.ubSize = 253952;
+
+    int64_t perm_value[2] = {1, 0};
+    gert::TilingContextPara::TensorDescription x({{2048, 2048}, {2048, 2048}}, ge::DT_FLOAT16, ge::FORMAT_ND);
+    gert::TilingContextPara::TensorDescription perm({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, &perm_value);
+    gert::TilingContextPara::TensorDescription out({{2048, 2048}, {2048, 2048}}, ge::DT_FLOAT16, ge::FORMAT_ND);
+    gert::TilingContextPara tilingContextPara("Transpose", {x, perm}, {out}, &compileInfo);
+
+    auto bundle = BuildTilingContext(tilingContextPara);
+    std::map<std::string, std::string> socVersions = {{"NpuArch", "9201"}, {"Short_SoC_version", "Ascend960DT"}};
+    bundle.platformInfo->SetPlatformRes("version", socVersions);
+    ASSERT_EQ(RunTiling(bundle, tilingContextPara), ge::GRAPH_SUCCESS);
+    EXPECT_EQ(bundle.context->GetTilingKey(), static_cast<uint64_t>(TK_TRANSTO5HD_10_PERF));
+    auto* tilingData = bundle.context->GetTilingData<TransposeTransTo5HD10PerfTilingData>();
+    ASSERT_NE(tilingData, nullptr);
+    EXPECT_EQ(tilingData->m, 2048);
+    EXPECT_EQ(tilingData->n, 2048);
 }
 
 // 准入（IsSupport）：dim != 2
