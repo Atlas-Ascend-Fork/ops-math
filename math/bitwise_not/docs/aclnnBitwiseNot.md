@@ -83,7 +83,7 @@ aclnnStatus aclnnBitwiseNot(
         <td>-</td>
         <td>INT16、INT32、INT64、INT8、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>
@@ -93,7 +93,7 @@ aclnnStatus aclnnBitwiseNot(
         <td>shape与self相同，数据类型需要与self一致。</td>
         <td>INT16、INT32、INT64、INT8、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>-</td>
       </tr>
       <tr>
@@ -146,12 +146,15 @@ aclnnStatus aclnnBitwiseNot(
       <td>传入的self或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>self的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>self与out的数据类型不同。</td>
+    </tr>
+    <tr>
+      <td>self或out的维度大于8。</td>
     </tr>
     <tr>
       <td>self和out的shape不同。</td>
