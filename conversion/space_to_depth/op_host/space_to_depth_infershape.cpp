@@ -28,6 +28,7 @@ constexpr size_t DIM_IDX_3 = 3; ///< 输出第 3 维下标（NCHW 为 W，NHWC �
 constexpr int64_t MIN_BLOCK_SIZE = 2;
 constexpr size_t ATTR_INDEX_BLOCK_SIZE = 0;
 constexpr size_t ATTR_INDEX_DATA_FORMAT = 1;
+inline bool SafeMulI64(int64_t a, int64_t b, int64_t& r) { return !__builtin_mul_overflow(a, b, &r); }
 } // namespace
 
 static ge::graphStatus InferShape4SpaceToDepth(gert::InferShapeContext* context)
@@ -70,7 +71,12 @@ static ge::graphStatus InferShape4SpaceToDepth(gert::InferShapeContext* context)
                 return ge::GRAPH_FAILED);
 
     const bool is_nchw = (std::string(data_format) == "NCHW");
-    const int64_t block_area = block_size * block_size;
+    int64_t block_area = 0;
+    OP_CHECK_IF(
+        !SafeMulI64(block_size, block_size, block_area),
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "block_size", std::to_string(block_size).c_str(),
+                                              "block_size^2 overflows int64"),
+        return ge::GRAPH_FAILED);
 
     // verify 并入：H/W 维可被 block_size 整除（仅 NCHW/NHWC 校验，-1 维跳过）
     if (std::string(data_format) != "NC1HWC0") {
@@ -93,14 +99,30 @@ static ge::graphStatus InferShape4SpaceToDepth(gert::InferShapeContext* context)
     y_shape->SetDim(DIM_IDX_0, x_shape->GetDim(DIM_IDX_0));
     if (is_nchw) {
         // NCHW: out = (N, C * b^2, H / b, W / b)
-        y_shape->SetDim(DIM_IDX_1, x_shape->GetDim(DIM_IDX_1) == -1 ? -1 : x_shape->GetDim(DIM_IDX_1) * block_area);
+        int64_t outC = -1;
+        if (x_shape->GetDim(DIM_IDX_1) != -1) {
+            OP_CHECK_IF(!SafeMulI64(x_shape->GetDim(DIM_IDX_1), block_area, outC),
+                        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "x",
+                                                              std::to_string(x_shape->GetDim(DIM_IDX_1)).c_str(),
+                                                              "C * block_size^2 overflows int64"),
+                        return ge::GRAPH_FAILED);
+        }
+        y_shape->SetDim(DIM_IDX_1, outC);
         y_shape->SetDim(DIM_IDX_2, x_shape->GetDim(DIM_IDX_2) == -1 ? -1 : x_shape->GetDim(DIM_IDX_2) / block_size);
         y_shape->SetDim(DIM_IDX_3, x_shape->GetDim(DIM_IDX_3) == -1 ? -1 : x_shape->GetDim(DIM_IDX_3) / block_size);
     } else {
         // NHWC 及其他: out = (N, H / b, W / b, C * b^2)
+        int64_t outC = -1;
+        if (x_shape->GetDim(DIM_IDX_3) != -1) {
+            OP_CHECK_IF(!SafeMulI64(x_shape->GetDim(DIM_IDX_3), block_area, outC),
+                        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "x",
+                                                              std::to_string(x_shape->GetDim(DIM_IDX_3)).c_str(),
+                                                              "C * block_size^2 overflows int64"),
+                        return ge::GRAPH_FAILED);
+        }
         y_shape->SetDim(DIM_IDX_1, x_shape->GetDim(DIM_IDX_1) == -1 ? -1 : x_shape->GetDim(DIM_IDX_1) / block_size);
         y_shape->SetDim(DIM_IDX_2, x_shape->GetDim(DIM_IDX_2) == -1 ? -1 : x_shape->GetDim(DIM_IDX_2) / block_size);
-        y_shape->SetDim(DIM_IDX_3, x_shape->GetDim(DIM_IDX_3) == -1 ? -1 : x_shape->GetDim(DIM_IDX_3) * block_area);
+        y_shape->SetDim(DIM_IDX_3, outC);
     }
     return ge::GRAPH_SUCCESS;
 }

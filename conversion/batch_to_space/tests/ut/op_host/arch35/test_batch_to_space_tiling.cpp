@@ -9,6 +9,7 @@
  */
 
 #include <cstddef>
+#include <limits>
 #include "conversion/batch_to_space/op_kernel/arch35/batch_to_space_tiling_data.h"
 #include <iostream>
 #include <gtest/gtest.h>
@@ -276,4 +277,50 @@ TEST_F(BatchToSpaceTilingTest, ZeroC_EmptyTiling)
     EXPECT_EQ(td->outShape[3], 0);
     // 同用例10：空输出 totalCount=1（防全 0 退化 tiling），kernel 零维短路。
     EXPECT_EQ(td->totalCount, 1ull);
+}
+
+TEST_F(BatchToSpaceTilingTest, Overflow_BlockSizeSquare_Fail)
+{
+    int64_t cropsData[4] = {0, 0, 0, 0};
+    const int64_t blockSize = static_cast<int64_t>(1) << 32;
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpace",
+        {{{{4, 4, 4, 4}, {4, 4, 4, 4}}, ge::DT_FLOAT16, ge::FORMAT_NHWC},
+         {{{2, 2}, {2, 2}}, ge::DT_INT64, ge::FORMAT_NHWC, true, cropsData}},
+        {{{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_NHWC}},
+        {gert::TilingContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(blockSize))},
+        &compileInfo, 64);
+    TilingInfo ti;
+    EXPECT_FALSE(ExecuteTiling(tilingContextPara, ti));
+}
+
+TEST_F(BatchToSpaceTilingTest, Overflow_HMulBlockSize_Fail)
+{
+    int64_t cropsData[4] = {0, 0, 0, 0};
+    const int64_t blockSize = static_cast<int64_t>(1) << 20;
+    const int64_t batch = static_cast<int64_t>(1) << 40;
+    const int64_t height = std::numeric_limits<int64_t>::max() / blockSize + 1;
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpace",
+        {{{{batch, height, 1, 1}, {batch, height, 1, 1}}, ge::DT_FLOAT16, ge::FORMAT_NHWC},
+         {{{2, 2}, {2, 2}}, ge::DT_INT64, ge::FORMAT_NHWC, true, cropsData}},
+        {{{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_NHWC}},
+        {gert::TilingContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(blockSize))},
+        &compileInfo, 64);
+    TilingInfo ti;
+    EXPECT_FALSE(ExecuteTiling(tilingContextPara, ti));
+}
+
+TEST_F(BatchToSpaceTilingTest, Overflow_CropsSub_Fail)
+{
+    const int64_t maxValue = std::numeric_limits<int64_t>::max();
+    int64_t cropsData[4] = {maxValue, maxValue, 0, 0};
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpace",
+        {{{{4, 1, 1, 1}, {4, 1, 1, 1}}, ge::DT_FLOAT16, ge::FORMAT_NHWC},
+         {{{2, 2}, {2, 2}}, ge::DT_INT64, ge::FORMAT_NHWC, true, cropsData}},
+        {{{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_NHWC}},
+        {gert::TilingContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(2))}, &compileInfo, 64);
+    TilingInfo ti;
+    EXPECT_FALSE(ExecuteTiling(tilingContextPara, ti));
 }

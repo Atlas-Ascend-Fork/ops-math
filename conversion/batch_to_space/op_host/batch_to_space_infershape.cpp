@@ -27,6 +27,9 @@ static constexpr int64_t UNKNOWN_DIM = -1;
 static constexpr size_t CROPS_SIZE = 4;
 static constexpr size_t X_RANK = 4;
 
+inline bool SafeMulI64(int64_t a, int64_t b, int64_t& r) { return !__builtin_mul_overflow(a, b, &r); }
+inline bool SafeSubI64(int64_t a, int64_t b, int64_t& r) { return !__builtin_sub_overflow(a, b, &r); }
+
 class BatchToSpaceInferShapeHelper {
 public:
     explicit BatchToSpaceInferShapeHelper(gert::InferShapeContext* context) : context_(context) {}
@@ -123,7 +126,12 @@ ge::graphStatus BatchToSpaceInferShapeHelper::Inference()
     int64_t cOut = UNKNOWN_DIM;
 
     // N = N_in / (block_size * block_size)
-    int64_t bs2 = blockSize_ * blockSize_;
+    int64_t bs2 = 0;
+    OP_CHECK_IF(
+        !SafeMulI64(blockSize_, blockSize_, bs2),
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "block_size", std::to_string(blockSize_).c_str(),
+                                              "block_size^2 overflows int64"),
+        return ge::GRAPH_FAILED);
     if (xShape_->GetDim(DIM_N) != UNKNOWN_DIM) {
         OP_CHECK_IF(xShape_->GetDim(DIM_N) % bs2 != 0,
                     OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "x",
@@ -136,7 +144,16 @@ ge::graphStatus BatchToSpaceInferShapeHelper::Inference()
     // H_out = H_in * block_size - crop_top - crop_bottom
     if (xShape_->GetDim(hDim) != UNKNOWN_DIM && hasCropsConst_) {
         // 对齐 arch35 tiling「允许为 0：crops 恰好裁剪至空是合法语义（仅负值非法）」
-        hOut = xShape_->GetDim(hDim) * blockSize_ - crops_[0] - crops_[1];
+        int64_t hExpanded = 0;
+        OP_CHECK_IF(
+            !SafeMulI64(xShape_->GetDim(hDim), blockSize_, hExpanded),
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "block_size",
+                                                  std::to_string(blockSize_).c_str(), "The H of y overflows int64"),
+            return ge::GRAPH_FAILED);
+        OP_CHECK_IF(!SafeSubI64(hExpanded, crops_[0], hExpanded) || !SafeSubI64(hExpanded, crops_[1], hOut),
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "crops", "overflow",
+                                                          "The H of y overflows int64"),
+                    return ge::GRAPH_FAILED);
         OP_CHECK_IF(hOut < 0,
                     OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "y", std::to_string(hOut).c_str(),
                                                           "The H of y must be non-negative"),
@@ -145,7 +162,16 @@ ge::graphStatus BatchToSpaceInferShapeHelper::Inference()
 
     // W_out = W_in * block_size - crop_left - crop_right
     if (xShape_->GetDim(wDim) != UNKNOWN_DIM && hasCropsConst_) {
-        wOut = xShape_->GetDim(wDim) * blockSize_ - crops_[2] - crops_[3];
+        int64_t wExpanded = 0;
+        OP_CHECK_IF(
+            !SafeMulI64(xShape_->GetDim(wDim), blockSize_, wExpanded),
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "block_size",
+                                                  std::to_string(blockSize_).c_str(), "The W of y overflows int64"),
+            return ge::GRAPH_FAILED);
+        OP_CHECK_IF(!SafeSubI64(wExpanded, crops_[2], wExpanded) || !SafeSubI64(wExpanded, crops_[3], wOut),
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "crops", "overflow",
+                                                          "The W of y overflows int64"),
+                    return ge::GRAPH_FAILED);
         OP_CHECK_IF(wOut < 0,
                     OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "y", std::to_string(wOut).c_str(),
                                                           "The W of y must be non-negative"),

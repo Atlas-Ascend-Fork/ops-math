@@ -16,6 +16,11 @@
 
 using namespace ge;
 namespace ops {
+namespace {
+inline bool SafeAddI64(int64_t a, int64_t b, int64_t& r) { return !__builtin_add_overflow(a, b, &r); }
+inline bool SafeSubI64(int64_t a, int64_t b, int64_t& r) { return !__builtin_sub_overflow(a, b, &r); }
+inline bool SafeMulI64(int64_t a, int64_t b, int64_t& r) { return !__builtin_mul_overflow(a, b, &r); }
+} // namespace
 // 输入索引
 static constexpr size_t INPUT_IDX_X = 0;
 static constexpr size_t INPUT_IDX_BLOCK_SHAPE = 1;
@@ -36,7 +41,7 @@ public:
 private:
     ge::graphStatus Init();
     void AppendBatchDim();
-    void AppendSpatialDims();
+    ge::graphStatus AppendSpatialDims();
     void AppendRemainDims();
 
 private:
@@ -92,18 +97,34 @@ void BatchToSpaceNDInferShapeHelper::AppendBatchDim()
     yShape_->AppendDim(batch);
 }
 
-void BatchToSpaceNDInferShapeHelper::AppendSpatialDims()
+ge::graphStatus BatchToSpaceNDInferShapeHelper::AppendSpatialDims()
 {
     // spatial shape
     for (size_t i = 1; i <= blockNum_; ++i) {
         size_t j = i - 1;
         if (xShape_->GetDim(i) != UNKNOWN_DIM && isConstCrops_) {
-            int64_t totalCrop = cropsVec_.GetDim(CROPS_LENGTH * j) + cropsVec_.GetDim(CROPS_LENGTH * j + 1);
-            yShape_->AppendDim(xShape_->GetDim(i) * blockVec_.GetDim(j) - totalCrop);
+            int64_t totalCrop = 0;
+            OP_CHECK_IF(
+                !SafeAddI64(cropsVec_.GetDim(CROPS_LENGTH * j), cropsVec_.GetDim(CROPS_LENGTH * j + 1), totalCrop),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "crops", "overflow",
+                                                      "The sum of crops overflows int64"),
+                return ge::GRAPH_FAILED);
+            int64_t expanded = 0;
+            OP_CHECK_IF(!SafeMulI64(xShape_->GetDim(i), blockVec_.GetDim(j), expanded),
+                        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "x", "overflow",
+                                                              "The product of x dim and block_shape overflows int64"),
+                        return ge::GRAPH_FAILED);
+            int64_t outDim = 0;
+            OP_CHECK_IF(!SafeSubI64(expanded, totalCrop, outDim),
+                        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "y", "overflow",
+                                                              "The output dimension overflows int64"),
+                        return ge::GRAPH_FAILED);
+            yShape_->AppendDim(outDim);
         } else {
             yShape_->AppendDim(UNKNOWN_DIM);
         }
     }
+    return ge::GRAPH_SUCCESS;
 }
 
 void BatchToSpaceNDInferShapeHelper::AppendRemainDims()
@@ -140,7 +161,9 @@ ge::graphStatus BatchToSpaceNDInferShapeHelper::Inference()
 
     yShape_->SetDimNum(0);
     AppendBatchDim();
-    AppendSpatialDims();
+    if (AppendSpatialDims() != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
     AppendRemainDims();
 
     return ge::GRAPH_SUCCESS;

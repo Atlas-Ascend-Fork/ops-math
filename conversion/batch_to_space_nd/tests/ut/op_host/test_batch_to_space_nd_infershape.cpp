@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <limits>
 #include <gtest/gtest.h>
 #include <iostream>
 #include "infershape_context_faker.h"
@@ -607,6 +608,46 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_init_fail_block_shape_dty
             {{{4, 1, 2, 2}, {4, 1, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
             {{{2}, {2}}, ge::DT_FLOAT, ge::FORMAT_ND, true, blockShapeValues.data()},
             {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_rejects_crops_add_overflow)
+{
+    const int64_t maxValue = std::numeric_limits<int64_t>::max();
+    std::vector<int64_t> blockShapeValues = {1, 1};
+    std::vector<int64_t> cropsValues = {maxValue, 1, 0, 0};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpaceND",
+        {
+            {{{1, 1, 1, 1}, {1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT64, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_rejects_x_mul_block_overflow)
+{
+    std::vector<int64_t> blockShapeValues = {static_cast<int64_t>(1) << 40, 1};
+    std::vector<int64_t> cropsValues = {0, 0, 0, 0};
+    const int64_t spatial = static_cast<int64_t>(1) << 24;
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpaceND",
+        {
+            {{{1, spatial, 1, 1}, {1, spatial, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT64, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},

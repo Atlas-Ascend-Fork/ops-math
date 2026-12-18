@@ -30,6 +30,9 @@ static constexpr uint32_t MAX_BUFFER_SIZE = 64 * 1024;
 static constexpr uint32_t BUFFER_NUM = 2;
 static constexpr double MIN_CORE_UTIL_RATIO = 0.8;
 
+inline bool SafeMulI64(int64_t a, int64_t b, int64_t& r) { return !__builtin_mul_overflow(a, b, &r); }
+inline bool SafeSubI64(int64_t a, int64_t b, int64_t& r) { return !__builtin_sub_overflow(a, b, &r); }
+
 class BatchToSpaceTiling {
 public:
     explicit BatchToSpaceTiling(gert::TilingContext* context) : context_(context) {}
@@ -158,15 +161,38 @@ ge::graphStatus BatchToSpaceTiling::GetParams()
     }
 
     // derive outShape
-    int64_t bs2 = blockSize_ * blockSize_;
+    int64_t bs2 = 0;
+    OP_CHECK_IF(
+        !SafeMulI64(blockSize_, blockSize_, bs2),
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "block_size", std::to_string(blockSize_).c_str(),
+                                              "block_size^2 overflows int64"),
+        return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         inShape_[AXIS_N] % bs2 != 0,
         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "x", std::to_string(inShape_[AXIS_N]).c_str(),
                                               "The N of x must be divisible by block_size^2"),
         return ge::GRAPH_FAILED);
     outShape_[AXIS_N] = inShape_[AXIS_N] / bs2;
-    outShape_[AXIS_H] = inShape_[AXIS_H] * blockSize_ - crops_[0] - crops_[1];
-    outShape_[AXIS_W] = inShape_[AXIS_W] * blockSize_ - crops_[2] - crops_[3];
+    int64_t hExpanded = 0;
+    int64_t wExpanded = 0;
+    OP_CHECK_IF(
+        !SafeMulI64(inShape_[AXIS_H], blockSize_, hExpanded),
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "block_size", std::to_string(blockSize_).c_str(),
+                                              "H*block_size overflows int64"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        !SafeMulI64(inShape_[AXIS_W], blockSize_, wExpanded),
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "block_size", std::to_string(blockSize_).c_str(),
+                                              "W*block_size overflows int64"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(!SafeSubI64(hExpanded, crops_[0], hExpanded) || !SafeSubI64(hExpanded, crops_[1], outShape_[AXIS_H]),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "crops", "overflow",
+                                                      "The H of y overflows int64"),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(!SafeSubI64(wExpanded, crops_[2], wExpanded) || !SafeSubI64(wExpanded, crops_[3], outShape_[AXIS_W]),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "crops", "overflow",
+                                                      "The W of y overflows int64"),
+                return ge::GRAPH_FAILED);
     outShape_[AXIS_C] = inShape_[AXIS_C];
 
     OP_CHECK_IF(outShape_[AXIS_N] < 0, OP_LOGE(context_, "N_out must not be negative"), return ge::GRAPH_FAILED);

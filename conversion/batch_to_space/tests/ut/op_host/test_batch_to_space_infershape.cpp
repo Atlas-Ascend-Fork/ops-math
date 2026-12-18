@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <limits>
 #include <gtest/gtest.h>
 #include <iostream>
 #include "infershape_context_faker.h"
@@ -250,4 +251,61 @@ TEST_F(BatchToSpaceInfershapeTest, batch_to_space_hout_zero_by_crops)
 
     std::vector<std::vector<int64_t>> expectOutputShape = {{2, 0, 56, 128}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST_F(BatchToSpaceInfershapeTest, batch_to_space_rejects_block_size_square_overflow)
+{
+    int64_t cropsValues[4] = {0, 0, 0, 0};
+    const int64_t blockSize = static_cast<int64_t>(1) << 32;
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpace",
+        {
+            {{{4, 2, 2, 2}, {4, 2, 2, 2}}, ge::DT_FLOAT16, ge::FORMAT_NHWC},
+            {{{2, 2}, {2, 2}}, ge::DT_INT64, ge::FORMAT_ND, true, cropsValues},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_NHWC},
+        },
+        {
+            gert::InfershapeContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(blockSize)),
+        });
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(BatchToSpaceInfershapeTest, batch_to_space_rejects_h_mul_block_size_overflow)
+{
+    int64_t cropsValues[4] = {0, 0, 0, 0};
+    const int64_t height = std::numeric_limits<int64_t>::max() / 2 + 1;
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpace",
+        {
+            {{{4, height, 1, 1}, {4, height, 1, 1}}, ge::DT_FLOAT16, ge::FORMAT_NHWC},
+            {{{2, 2}, {2, 2}}, ge::DT_INT64, ge::FORMAT_ND, true, cropsValues},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_NHWC},
+        },
+        {
+            gert::InfershapeContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(2)),
+        });
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(BatchToSpaceInfershapeTest, batch_to_space_rejects_crops_sub_underflow)
+{
+    const int64_t maxValue = std::numeric_limits<int64_t>::max();
+    int64_t cropsValues[4] = {maxValue, maxValue, 0, 0};
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpace",
+        {
+            {{{4, 1, 1, 1}, {4, 1, 1, 1}}, ge::DT_FLOAT16, ge::FORMAT_NHWC},
+            {{{2, 2}, {2, 2}}, ge::DT_INT64, ge::FORMAT_ND, true, cropsValues},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_NHWC},
+        },
+        {
+            gert::InfershapeContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(2)),
+        });
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
 }

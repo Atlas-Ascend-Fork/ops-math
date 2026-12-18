@@ -16,7 +16,7 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- API function: performs the truncation division computation, and the result is rounded toward zero
+- API function: performs the truncation division computation, and the result is rounded toward zero.
 
 - Computation formula:
 

@@ -117,3 +117,38 @@ TEST_F(SpaceToDepthTest, space_to_depth_infer_shape_failed_rank)
          gert::InfershapeContextPara::OpAttr("data_format", Ops::Math::AnyValue::CreateFrom<std::string>("NHWC"))});
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
 }
+
+TEST_F(SpaceToDepthTest, space_to_depth_infer_shape_failed_block_area_overflow)
+{
+    gert::StorageShape xShape = {{1, 2, 2, 4}, {1, 2, 2, 4}};
+    gert::InfershapeContextPara infershapeContextPara(
+        "SpaceToDepth", {{{xShape}, ge::DT_FLOAT, ge::FORMAT_NHWC}}, {{{}, ge::DT_FLOAT, ge::FORMAT_NHWC}},
+        {gert::InfershapeContextPara::OpAttr("block_size",
+                                             Ops::Math::AnyValue::CreateFrom<int64_t>(static_cast<int64_t>(1) << 32)),
+         gert::InfershapeContextPara::OpAttr("data_format", Ops::Math::AnyValue::CreateFrom<std::string>("NHWC"))});
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
+}
+
+TEST_F(SpaceToDepthTest, space_to_depth_infer_shape_failed_nchw_c_overflow)
+{
+    const int64_t blockSize = static_cast<int64_t>(1) << 20;
+    const int64_t largeDim = static_cast<int64_t>(1) << 24;
+    gert::StorageShape xShape = {{1, largeDim, blockSize, blockSize}, {1, largeDim, blockSize, blockSize}};
+    gert::InfershapeContextPara infershapeContextPara(
+        "SpaceToDepth", {{{xShape}, ge::DT_FLOAT, ge::FORMAT_NCHW}}, {{{}, ge::DT_FLOAT, ge::FORMAT_NCHW}},
+        {gert::InfershapeContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(blockSize)),
+         gert::InfershapeContextPara::OpAttr("data_format", Ops::Math::AnyValue::CreateFrom<std::string>("NCHW"))});
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
+}
+
+TEST_F(SpaceToDepthTest, space_to_depth_infer_shape_failed_nhwc_c_overflow)
+{
+    const int64_t blockSize = static_cast<int64_t>(1) << 20;
+    const int64_t largeDim = static_cast<int64_t>(1) << 24;
+    gert::StorageShape xShape = {{1, blockSize, blockSize, largeDim}, {1, blockSize, blockSize, largeDim}};
+    gert::InfershapeContextPara infershapeContextPara(
+        "SpaceToDepth", {{{xShape}, ge::DT_FLOAT, ge::FORMAT_NHWC}}, {{{}, ge::DT_FLOAT, ge::FORMAT_NHWC}},
+        {gert::InfershapeContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(blockSize)),
+         gert::InfershapeContextPara::OpAttr("data_format", Ops::Math::AnyValue::CreateFrom<std::string>("NHWC"))});
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
+}
