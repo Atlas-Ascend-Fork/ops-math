@@ -18,6 +18,7 @@
 #ifndef RADIX_MORE_CORE_BASE_H
 #define RADIX_MORE_CORE_BASE_H
 
+#include <type_traits>
 #include "kernel_operator.h"
 #include "op_kernel/math_util.h"
 #include "op_kernel/platform_util.h"
@@ -410,12 +411,12 @@ __aicore__ inline void CopyIndexDataIn(GlobalTensor<uint32_t> inputIndex, LocalT
     DataCopyPad(xLocal, inputIndex[tileOffset], dataCopyParam, padParams);
 }
 
-template <typename T1, typename T2, typename T3, typename IdxT, int32_t round>
+template <typename T1, typename InputIndexT, typename T3, typename IdxT, int32_t round>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM) __aicore__
     void CopyOutGm(T3 tileDataStart, uint32_t cureTileSize, uint64_t outputXUnsortedAxisOffset, uint64_t unSortIdOffset,
                    __ubuf__ uint16_t* blockExcusiveSumAddr, __gm__ volatile T3* excusiveBinsGmAddr,
                    __ubuf__ T3* blockDataInGlobalPosAddr, __ubuf__ uint32_t* sortedIndexLocalAddr,
-                   __ubuf__ T3* xInputIndexLocalAddr, __ubuf__ uint8_t* sortedValueLocalAddr,
+                   const __ubuf__ InputIndexT* xInputIndexLocalAddr, __ubuf__ uint8_t* sortedValueLocalAddr,
                    __ubuf__ T1* xInputValueLocalAddr, __ubuf__ T3* blockHistFlagAddr, __ubuf__ uint16_t* blockHistAddr,
                    __gm__ volatile IdxT* indexDoubleBufferGmAddr, __gm__ volatile T1* inputXDoubleBufferAddr)
 {
@@ -473,6 +474,9 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM) __aicore__
 template <typename Derived, typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
 class RadixMoreCoreBase {
 public:
+    // Prefix counters may need 64 bits for their state flags even when row indices fit in 32 bits.
+    using BufferedIndexT = std::conditional_t<sizeof(T2) == sizeof(uint32_t), uint32_t, T3>;
+
     GlobalTensor<T1> inputXGm_;
     GlobalTensor<T1> outValueGm_;
     GlobalTensor<uint32_t> outIdxGm_;
@@ -1123,9 +1127,10 @@ public:
                 this->blockHistFlagUbQue_.FreeTensor(blockHistFlagUb1);
                 LocalTensor<uint32_t> xIndexLocal;
                 if (round != 0) {
+                    constexpr uint32_t indexWords = sizeof(BufferedIndexT) / sizeof(uint32_t);
                     xIndexLocal = this->inQueueIndex_.template AllocTensor<uint32_t>();
-                    CopyIndexDataIn<T3>(this->idxDbGm_.Current()[xUnsortOffset * this->factor_], xIndexLocal,
-                                        tileOffset * this->factor_, currTileSize);
+                    CopyIndexDataIn<BufferedIndexT>(this->idxDbGm_.Current()[xUnsortOffset * indexWords], xIndexLocal,
+                                                    tileOffset * indexWords, currTileSize);
                     this->inQueueIndex_.EnQue(xIndexLocal);
                     xIndexLocal = this->inQueueIndex_.template DeQue<uint32_t>();
                 }
