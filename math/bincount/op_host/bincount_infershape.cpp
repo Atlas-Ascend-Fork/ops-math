@@ -9,7 +9,6 @@
  */
 
 #include <string>
-#include "util/const_util.h"
 #include "log/log.h"
 #include "register/op_impl_registry.h"
 #include "util/shape_util.h"
@@ -70,14 +69,28 @@ static ge::graphStatus InferShapeForBincount(gert::InferShapeContext* context)
     }
     gert::Shape* bins_shape = context->GetOutputShape(kOutputIndex0);
     OP_CHECK_NULL_WITH_CONTEXT(context, bins_shape);
-    int64_t bins = 0;
-    gert::Shape const_shape;
-    if (!Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context, kInputIndex1, const_shape)) {
-        bins = UNKNOWN_DIM;
-    }
-    if (bins != UNKNOWN_DIM) {
+    int64_t bins = UNKNOWN_DIM;
+    const ge::DataType size_dtype = size_tensor->GetDataType();
+    if (size_dtype == ge::DT_INT32) {
         const int32_t* size_data = size_tensor->GetData<int32_t>();
-        bins = size_data[kInputIndex0];
+        if (size_data != nullptr) {
+            bins = static_cast<int64_t>(size_data[kInputIndex0]);
+        }
+    } else if (size_dtype == ge::DT_INT64) {
+        const int64_t* size_data = size_tensor->GetData<int64_t>();
+        if (size_data != nullptr) {
+            bins = size_data[kInputIndex0];
+        }
+    } else if (size_dtype == ge::DT_UINT32) {
+        const uint32_t* size_data = size_tensor->GetData<uint32_t>();
+        if (size_data != nullptr) {
+            bins = static_cast<int64_t>(size_data[kInputIndex0]);
+        }
+    } else if (size_dtype == ge::DT_UINT64) {
+        const uint64_t* size_data = size_tensor->GetData<uint64_t>();
+        if (size_data != nullptr) {
+            bins = static_cast<int64_t>(size_data[kInputIndex0]);
+        }
     }
     bins_shape->SetDimNum(kRank1);
     bins_shape->SetDim(kOutputIndex0, bins);
