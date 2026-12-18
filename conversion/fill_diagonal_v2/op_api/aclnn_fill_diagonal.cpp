@@ -28,6 +28,7 @@
 #include "opdev/tensor_view_utils.h"
 #include "opdev/make_op_executor.h"
 #include "op_api/op_api_def_math.h"
+#include "op_common/op_host/util/op_const_def.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -57,8 +58,8 @@ static bool CheckNotNull(const aclTensor* selfRef, const aclScalar* fillValue)
 static bool CheckDtypeValid(const aclTensor* selfRef)
 {
     auto npuArch = GetCurrentPlatformInfo().GetCurNpuArch();
-    bool use910BList = npuArch == NpuArch::DAV_2201 || npuArch == NpuArch::DAV_3510 || npuArch == NpuArch::DAV_9201 ||
-                       npuArch == NpuArch::DAV_9202;
+    bool use910BList = npuArch == Ops::Base::DAV_2201 || npuArch == Ops::Base::DAV_3510 ||
+                       npuArch == Ops::Base::DAV_9201 || npuArch == Ops::Base::DAV_9202;
     const std::initializer_list<op::DataType> dtypeSupportList = use910BList ? ASCEND910B_DTYPE_SUPPORT_LIST :
                                                                                ASCEND910_DTYPE_SUPPORT_LIST;
 
