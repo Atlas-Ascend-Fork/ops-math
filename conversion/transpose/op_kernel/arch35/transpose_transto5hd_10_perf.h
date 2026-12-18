@@ -30,17 +30,17 @@ template <typename T>
 class TransposeTransTo5HD10Perf {
 public:
     __aicore__ inline TransposeTransTo5HD10Perf(){};
-    __aicore__ inline ~TransposeTransTo5HD10Perf()
-    {
-        ReleaseMutexID(mutexIn0_);
-        ReleaseMutexID(mutexOut0_);
-        ReleaseMutexID(mutexOut1_);
-    }
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y,
                                 __tiling_data_ptr__ TransposeTransTo5HD10PerfTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
+    // Mutex 按 buffer 生命周期拆分: mIn 门控 inbuf 复用 (MTE2写/V读交替),
+    // mOut[b] 门控 outbuf[b] 复用 (V写/MTE3读交替), 各自独立归还, 消除跨段过度同步
+    static constexpr MutexID MUTEX_IN0 = 0;
+    static constexpr MutexID MUTEX_OUT0 = 1;
+    static constexpr MutexID MUTEX_OUT1 = 2;
+
     __aicore__ inline void ProcessTile(uint32_t inRow, uint32_t inCol, uint32_t rows, uint32_t cols,
                                        LocalTensor<T>& tin, LocalTensor<T>& tout, MutexID mIn, MutexID mOut);
     __aicore__ inline void ComputeTranspose(LocalTensor<T>& src, LocalTensor<T>& dst, uint32_t rows, uint32_t cols);
@@ -64,12 +64,6 @@ private:
     LocalTensor<T> inPing;
     LocalTensor<T> outPing;
     LocalTensor<T> outPong;
-
-    // Mutex 按 buffer 生命周期拆分: mIn 门控 inbuf 复用 (MTE2写/V读交替),
-    // mOut[b] 门控 outbuf[b] 复用 (V写/MTE3读交替), 各自独立归还, 消除跨段过度同步
-    MutexID mutexIn0_{0};
-    MutexID mutexOut0_{0};
-    MutexID mutexOut1_{0};
 
     // UB bank 冲突规避 (DAV_3510: 16bank x 512行, 8group x 2bank, 每组 2 读口+2 写口):
     // 行步长额外 +32B (PAD_EL=32/S 个元素) 拉开 16 个并发 sL/dL 地址的 bank 分布。
@@ -104,10 +98,6 @@ __aicore__ inline void TransposeTransTo5HD10Perf<T>::Init(
     tmrPad_ = static_cast<uint32_t>(tileM_) + PAD_EL;
     inputGM_.SetGlobalBuffer((__gm__ T*)x);
     outputGM_.SetGlobalBuffer((__gm__ T*)y);
-
-    mutexIn0_ = AllocMutexID();
-    mutexOut0_ = AllocMutexID();
-    mutexOut1_ = AllocMutexID();
 
     // 静态Tensor: 用LocalMemAllocator分配UB, 行步长含 padding (bank 冲突规避)
     // 池深 in 1+out 2。tile 尺寸由 tiling 自适应给出, 预算约 248KB。
@@ -325,8 +315,8 @@ __aicore__ inline void TransposeTransTo5HD10Perf<T>::Process()
         // Ping/Pong 交替 (out 池): in 单缓冲下 MTE2(t+1) 与 MTE3(t) 并行,
         // 仅被 V(t) 读完门控
         uint32_t b = i & 1;
-        MutexID curIn = mutexIn0_;
-        MutexID curOut = b ? mutexOut1_ : mutexOut0_;
+        MutexID curIn = MUTEX_IN0;
+        MutexID curOut = b ? MUTEX_OUT1 : MUTEX_OUT0;
         LocalTensor<T>& tin = inPing;
         LocalTensor<T>& tout = b ? outPong : outPing;
         ProcessTile(inRow, inCol, rows, cols, tin, tout, curIn, curOut);
