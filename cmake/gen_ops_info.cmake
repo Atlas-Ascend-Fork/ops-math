@@ -8,6 +8,15 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
+function(is_cannbotdsl_op OP_DIR RESULT_VAR)
+  get_filename_component(_op_name "${OP_DIR}" NAME)
+  if(EXISTS "${OP_DIR}/op_dsl/${_op_name}.py")
+    set(${RESULT_VAR} TRUE PARENT_SCOPE)
+  else()
+    set(${RESULT_VAR} FALSE PARENT_SCOPE)
+  endif()
+endfunction()
+
 # ######################################################################################################################
 # copy kernel src to tbe/ascendc path
 # ######################################################################################################################
@@ -16,11 +25,17 @@ function(kernel_src_copy)
   set(multiValueArgs IMPL_DIR)
   cmake_parse_arguments(KNCPY "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
   add_custom_target(${KNCPY_TARGET})
+  set(ASCENDC_COMPUTE_UNITS ${ASCEND_COMPUTE_UNIT})
+  list(REMOVE_ITEM ASCENDC_COMPUTE_UNITS "${CANNBOTDSL_COMPUTE_UNIT}")
   foreach(OP_DIR ${KNCPY_IMPL_DIR})
     get_filename_component(OP_NAME ${OP_DIR} NAME)
     if(NOT TARGET ${OP_NAME}_src_copy)
       set(SRC_DIR ${OP_DIR}/op_kernel)
       if(NOT EXISTS ${SRC_DIR})
+        continue()
+      endif()
+      is_cannbotdsl_op("${OP_DIR}" dsl_op)
+      if(dsl_op AND NOT ASCENDC_COMPUTE_UNITS)
         continue()
       endif()
       add_custom_target(
@@ -196,6 +211,10 @@ function(add_ops_impl_target)
         get_op_type_and_validate("${OP_DIR}" "${compute_unit}" op_name op_type is_valid)
         # 使用modext时会出现校验不支持，但实际上应该解析编译选项的情况，不能用is_valid校验
  	      if(NOT op_type)
+          continue()
+        endif()
+        is_cannbotdsl_op("${OP_DIR}" dsl_op)
+        if(dsl_op AND "${compute_unit}" STREQUAL CANNBOTDSL_COMPUTE_UNIT)
           continue()
         endif()
         list(APPEND all_op_pairs "${op_type}:${compute_unit}")
@@ -664,7 +683,8 @@ function(gen_ops_info_and_python)
 
         # DSL 芯片上带 op_dsl 的算子跳过 ASC 编译
         # （def 仍注册该芯片）
-        if(EXISTS "${OP_DIR}/op_dsl" AND "${compute_unit}" STREQUAL CANNBOTDSL_COMPUTE_UNIT)
+        is_cannbotdsl_op("${OP_DIR}" dsl_op)
+        if(dsl_op AND "${compute_unit}" STREQUAL CANNBOTDSL_COMPUTE_UNIT)
           message(STATUS "[INFO] On [${compute_unit}], [${op_name}] compiles via cannbotdsl, skip ascendc binary.")
           continue()
         endif()

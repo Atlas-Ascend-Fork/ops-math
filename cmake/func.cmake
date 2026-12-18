@@ -1662,6 +1662,8 @@ function(_cannbotdsl_link_archives _target)
   get_property(_stamps GLOBAL PROPERTY CANNBOTDSL_NATIVE_BUILD_STAMPS)
   add_dependencies(${_target} ${_jobs})
   target_link_libraries(${_target} PRIVATE "-Wl,--whole-archive" ${_archives} "-Wl,--no-whole-archive")
+  target_link_directories(${_target} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
+  target_link_libraries(${_target} PRIVATE -Wl,--no-as-needed runtime acl_rt -Wl,--as-needed)
   set_property(TARGET ${_target} PROPERTY _OPKIT_HOST_DEPENDS ${_jobs} ${_stamps})
 endfunction()
 

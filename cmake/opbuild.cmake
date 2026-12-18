@@ -212,7 +212,6 @@ function(cannbotdsl_add_modules out_headers)
   string(APPEND _map "};\n")
   set(_map_file "${CMAKE_CURRENT_BINARY_DIR}/cannbot_dsl/internal.map")
   file(CONFIGURE OUTPUT "${_map_file}" CONTENT "${_map}" @ONLY)
-  # aclrt*/acl* 留待运行期由 libascendcl 解析，不加 -z,defs
   target_link_options(${_obj} INTERFACE
     "LINKER:--exclude-libs,libopkit_runtime.a" "LINKER:--version-script=${_map_file}")
   set_property(TARGET ${_obj} PROPERTY INTERFACE_LINK_DEPENDS "${_map_file}")

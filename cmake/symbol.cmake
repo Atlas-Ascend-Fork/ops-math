@@ -46,6 +46,7 @@ function(gen_ophost_symbol)
             tiling_api
             -Wl,-Bsymbolic
             runtime
+            acl_rt
             unified_dlog
             mmpa
     )
@@ -314,6 +315,7 @@ function(gen_cust_optiling_symbol)
     cust_opmaster
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
     unified_dlog
+    acl_rt
     )
   # DSL Native 归档链入 cust_opmaster
   cannbotdsl_link_host(cust_opmaster)
