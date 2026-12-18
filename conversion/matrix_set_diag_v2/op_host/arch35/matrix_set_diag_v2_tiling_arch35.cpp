@@ -182,7 +182,13 @@ ge::graphStatus MatrixSetDiagV2Tiling::CheckK()
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "k", Ops::Base::ToString(k),
                                                       "The value of -k[0] must be less than -2nd axis of input"),
                 return ge::GRAPH_FAILED);
-    inputInfo_.diagNum = inputInfo_.k1 - inputInfo_.k0 + 1;
+    // k1 - k0 最大可达 2^32 - 2，int32 运算会溢出；kernel 侧按 int32 计算 k1 - endK，差值不得超过 INT32_MAX
+    const int64_t kDiff = static_cast<int64_t>(inputInfo_.k1) - static_cast<int64_t>(inputInfo_.k0);
+    OP_CHECK_IF(kDiff > static_cast<int64_t>(INT32_MAX),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "k", Ops::Base::ToString(k),
+                                                      "The value of k[1] - k[0] must not exceed 2147483647"),
+                return ge::GRAPH_FAILED);
+    inputInfo_.diagNum = static_cast<uint64_t>(kDiff) + 1;
 
     if (inputInfo_.k0 == inputInfo_.k1) {
         OP_CHECK_IF(dimNum_ != diagDimNum_ + 1,

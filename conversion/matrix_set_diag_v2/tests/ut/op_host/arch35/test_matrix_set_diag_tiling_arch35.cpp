@@ -632,3 +632,46 @@ TEST_F(MatrixSetDiagV2TilingTest, test_tiling_simt_direct_nocuttail)
     EXPECT_EQ(data->mergeDimNumPerCore, 1);
     EXPECT_EQ(data->ubFactor, 1);
 }
+
+// issue #6256：x{2, 2^31} INT8，diag{2^31+1, 2} INT8，k{-1, INT32_MAX}。
+// k[1]-k[0] = 2^31 超出 int32 可表示范围，应返回 GRAPH_FAILED，不得在 int32 域回绕后再参与校验。
+TEST_F(MatrixSetDiagV2TilingTest, test_tiling_failed_k_diff_exceeds_int32)
+{
+    std::vector<int32_t> kValues = {-1, INT32_MAX};
+    gert::TilingContextPara tilingContextPara("MatrixSetDiagV2",
+                                              {
+                                                  {{{2, 2147483648LL}, {2, 2147483648LL}}, ge::DT_INT8, ge::FORMAT_ND},
+                                                  {{{2147483649LL, 2}, {2147483649LL, 2}}, ge::DT_INT8, ge::FORMAT_ND},
+                                                  {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, kValues.data()},
+                                              },
+                                              {
+                                                  {{{2, 2147483648LL}, {2, 2147483648LL}}, ge::DT_INT8, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+// 边界合法：x{2, 2^31} INT8，diag{2^31, 2} INT8，k{-1, INT32_MAX-1}，k[1]-k[0] 恰为 INT32_MAX。
+// 期望：成功；tilingData 为 MSDV2CutTailTilingData，diagNum = 2^31。
+TEST_F(MatrixSetDiagV2TilingTest, test_tiling_k_diff_equals_int32_max)
+{
+    std::vector<int32_t> kValues = {-1, INT32_MAX - 1};
+    gert::TilingContextPara tilingContextPara("MatrixSetDiagV2",
+                                              {
+                                                  {{{2, 2147483648LL}, {2, 2147483648LL}}, ge::DT_INT8, ge::FORMAT_ND},
+                                                  {{{2147483648LL, 2}, {2147483648LL, 2}}, ge::DT_INT8, ge::FORMAT_ND},
+                                                  {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, kValues.data()},
+                                              },
+                                              {
+                                                  {{{2, 2147483648LL}, {2, 2147483648LL}}, ge::DT_INT8, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(MSDV2CutTailTilingData));
+    MSDV2CutTailTilingData* data = reinterpret_cast<MSDV2CutTailTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->input.diagNum, 2147483648ULL);
+}

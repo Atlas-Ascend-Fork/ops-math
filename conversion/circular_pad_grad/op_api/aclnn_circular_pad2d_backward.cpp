@@ -56,10 +56,16 @@ static bool CheckShape(const aclTensor* gradOutput, const aclTensor* self, const
     }
 
     // check the last 2 dim value of out. 0, 1, 2, 3 are indexes
-    OP_CHECK(gradOutput->GetViewShape().GetDim(selfDimnum - 2) ==
-                     self->GetViewShape().GetDim(selfDimnum - 2) + (*padding)[2] + (*padding)[3] &&
-                 gradOutput->GetViewShape().GetDim(selfDimnum - 1) ==
-                     self->GetViewShape().GetDim(selfDimnum - 1) + (*padding)[0] + (*padding)[1],
+    // 经 SafePadSum 推导 gradOutput 期望维度：溢出或负 padding 裁剪越界时拒绝，不再直接做 self维 + padding + padding
+    int64_t expectDimH = 0;
+    int64_t expectDimW = 0;
+    OP_CHECK(SafePadSum(self->GetViewShape().GetDim(selfDimnum - 2), (*padding)[2], (*padding)[3], expectDimH) &&
+                 SafePadSum(self->GetViewShape().GetDim(selfDimnum - 1), (*padding)[0], (*padding)[1], expectDimW),
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                     "gradOutput dim derived from self dim and padding is negative or not representable."),
+             return false);
+    OP_CHECK(gradOutput->GetViewShape().GetDim(selfDimnum - 2) == expectDimH &&
+                 gradOutput->GetViewShape().GetDim(selfDimnum - 1) == expectDimW,
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "wrong gradOutput shape."), return false);
     return true;
 }

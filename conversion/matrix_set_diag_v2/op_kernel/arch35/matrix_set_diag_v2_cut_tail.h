@@ -223,7 +223,8 @@ __aicore__ inline void MatrixSetDiagCutTail<T, U>::Init(GM_ADDR x, GM_ADDR diago
     ubPerCore_ = tilingData->totalCntPerCore;
     xRowFactor_ = tilingData->xRowFactor;
     xColFactor_ = tilingData->xColFactor;
-    diagRowMin_ = Std::max(0, -k1_);
+    // k1 为 INT32_MIN 时 int32 取负是有符号溢出(UB)，按 int64 计算后再转回
+    diagRowMin_ = Std::max(static_cast<int64_t>(0), -static_cast<int64_t>(k1_));
     diagRowMax_ = Std::min(xRowNum_ - 1, xColNum_ - 1 - k0_);
     diagColMin_ = Std::max(0, k0_);
     diagColMax_ = Std::min(xColNum_ - 1, xRowNum_ - 1 + k1_);
@@ -351,7 +352,7 @@ __aicore__ inline void MatrixSetDiagCutTail<T, U>::CopyInDiagHoriz(LocalTensor<T
     DataCopyExtParams topDiagCopyInParams{static_cast<uint16_t>(info.endK + 1), blockLen, stride, 0, 0};
     DataCopyPad<T, PaddingMode::Compact>(diagTensor, diagGm_[diagStart], topDiagCopyInParams, padParams_);
     // 下对角线
-    diagStart += (info.endK + 1) * maxDiagLen_ - 1;
+    diagStart += static_cast<uint64_t>(info.endK + 1) * maxDiagLen_ - 1;
     DataCopyExtParams bottomDiagCopyInParams{static_cast<uint16_t>(-info.startK), blockLen, stride - D_SIZE, 0, 0};
     OptimizeCopyParams(bottomDiagCopyInParams);
     ubAglinStart = topDiagCopyInParams.blockCount * info.diagLen;
@@ -387,7 +388,7 @@ __aicore__ inline void MatrixSetDiagCutTail<T, U>::CopyInDiagVert(LocalTensor<T>
     DataCopyExtParams topDiagCopyInParams{static_cast<uint16_t>(info.endK), (info.colCnt - 1) * D_SIZE, D_SIZE, 0, 0};
     DataCopyPad<T, PaddingMode::Compact>(diagTensor, diagGm_[diagStart], topDiagCopyInParams, padParams_);
     // 下对角线 + 主对角线，直接一次性搬
-    diagStart += info.endK * maxDiagLen_;
+    diagStart += static_cast<uint64_t>(info.endK) * maxDiagLen_;
     DataCopyExtParams bottomDiagCopyInParams{1, (1 - info.startK) * info.colCnt * D_SIZE, 0, 0, 0};
     ubAglinStart = topDiagCopyInParams.blockCount * (info.colCnt - 1);
     uint32_t upDiagSizeAlign = Ops::Base::CeilAlign(static_cast<uint32_t>(ubAglinStart), BLOCK_ALIGN_ELEMENTS);

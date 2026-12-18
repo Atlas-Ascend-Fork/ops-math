@@ -21,6 +21,27 @@
 using namespace op;
 
 static const string CIRCULAR_MODE = "circular";
+
+// 安全计算dimSize + padFront + padBack并校验有效性（与正向 circular_pad_common.h 的 SafePadSum 保持一致）：
+// 求和会溢出int64、或任一侧负pad裁剪超出对应维度时返回false，避免有符号溢出(UB)导致coredump，
+// 也避免回绕值碰巧等于self维度而绕过gradOutput shape校验
+inline static bool SafePadSum(int64_t dimSize, int64_t padFront, int64_t padBack, int64_t& result)
+{
+    if ((padFront > 0 && padBack > 0 && padFront > INT64_MAX - padBack) ||
+        (padFront < 0 && padBack < 0 && padFront < INT64_MIN - padBack)) {
+        return false;
+    }
+    int64_t padSum = padFront + padBack;
+    if (padSum > 0 && dimSize > INT64_MAX - padSum) {
+        return false;
+    }
+    result = dimSize + padSum;
+    if ((padFront < 0 && dimSize + padFront < 0) || (padBack < 0 && dimSize + padBack < 0) || result < 0) {
+        return false;
+    }
+    return true;
+}
+
 // 根据API定义，需要列出所能支持的所有dtype
 static const std::initializer_list<op::DataType> dtypeSupportList = {op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16,
                                                                      op::DataType::DT_BF16};

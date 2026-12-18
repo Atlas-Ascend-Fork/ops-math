@@ -163,7 +163,7 @@ def _circular_pad_grad(grad_output, self_shape, pads):
     return grad
 
 
-def _circular_pad_grad_reference(grad_output, pads):
+def _circular_pad_grad_reference(grad_output, pads, out_dtype=None):
     """通用入口：grad_output 为 torch.Tensor 或 numpy.ndarray，返回类型和 dtype 与入参一致。"""
     import torch
 
@@ -173,8 +173,9 @@ def _circular_pad_grad_reference(grad_output, pads):
         if is_torch
         else _numpy_to_torch_tensor(np.ascontiguousarray(grad_output))
     )
-    origin_dtype = go.dtype
+    origin_dtype = out_dtype if out_dtype is not None else go.dtype
     # 与算子一致：float16/bfloat16 的梯度用 float32 累加，最后转回原 dtype
+    # (out_dtype 为低精度而输入已提升到 fp32 时，go.float() 恒等，仍为 fp32 累加)
     is_low_precision = origin_dtype in (torch.float16, torch.bfloat16)
     grad = _circular_pad_grad(
         go.float() if is_low_precision else go,
@@ -242,6 +243,24 @@ def _aclnn_zero_fallback(grad_input):
     return np.zeros(grad_input.shape, dtype=grad_input.dtype)
 
 
+def _declared_output_torch_dtype(grad_input):
+    import torch
+
+    if isinstance(grad_input, torch.Tensor):
+        return grad_input.dtype
+    if isinstance(grad_input, np.ndarray):
+        name = grad_input.dtype.name
+        if "bfloat16" in name:
+            return torch.bfloat16
+        if name == "float16":
+            return torch.float16
+        if name == "float32":
+            return torch.float32
+        if name == "float64":
+            return torch.float64
+    return None
+
+
 def _aclnn_circular_pad_grad_golden(grad_output, self_t, padding, pad_num, grad_input):
     """ACLNN 反向 golden：以 self 形状构造 circular 正向的输入，torch autograd 取反向。
 
@@ -261,7 +280,9 @@ def _aclnn_circular_pad_grad_golden(grad_output, self_t, padding, pad_num, grad_
     # aclnn 的 padding 末维在前，转成首个填充维在前
     pad_dim = pad_num // 2
     pads = [padding[2 * j : 2 * j + 2] for j in range(pad_dim - 1, -1, -1)]
-    return _circular_pad_grad_reference(grad_output, pads)
+    return _circular_pad_grad_reference(
+        grad_output, pads, _declared_output_torch_dtype(grad_input)
+    )
 
 
 class CircularPadGradTorchImpl:

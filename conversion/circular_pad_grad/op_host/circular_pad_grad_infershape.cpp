@@ -37,7 +37,18 @@ static ge::graphStatus CheckPaddingsAndSetOutputShape(gert::InferShapeContext* c
         if (xDim != UNKNOWN_DIM) {
             const int64_t padFront = paddings.GetDim(PADDING_PAIR_SIZE * i);
             const int64_t padBack = paddings.GetDim(PADDING_PAIR_SIZE * i + 1);
-            const int64_t yDim = xDim - padFront - padBack;
+            // 逐次减法并检测溢出：xDim - INT64_MIN 自身即有符号溢出(UB)，两次回绕还会抵消成 yDim == xDim 绕过负值校验
+            int64_t yDim = 0;
+            OP_CHECK_IF(
+                __builtin_sub_overflow(xDim, padFront, &yDim) || __builtin_sub_overflow(yDim, padBack, &yDim),
+                OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(
+                    context->GetNodeName(), "paddings", std::to_string(yDim).c_str(),
+                    (std::string("x[") + std::to_string(i) + "] - paddings[" + std::to_string(PADDING_PAIR_SIZE * i) +
+                     "] - paddings[" + std::to_string(PADDING_PAIR_SIZE * i + 1) + "] = " + std::to_string(xDim) +
+                     " - (" + std::to_string(padFront) + ") - (" + std::to_string(padBack) +
+                     ") overflows the 64-bit range, output shape is not representable")
+                        .c_str()),
+                return ge::GRAPH_FAILED);
             OP_CHECK_IF(
                 yDim < 0,
                 OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(

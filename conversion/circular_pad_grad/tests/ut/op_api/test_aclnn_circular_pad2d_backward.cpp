@@ -337,3 +337,32 @@ TEST_F(circular_pad2d_backward_test, case_padding_greater_than_dim)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+// padding 全为 INT64_MIN 且 gradOutput 与 self 同形状：两次回绕后 self维 + padding + padding 恰等于 self维，
+// 校验不得被绕过，应返回 161002
+TEST_F(circular_pad2d_backward_test, case_padding_int64_min)
+{
+    auto grad_output_tensor_desc = TensorDesc({1, 1, 4, 3}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(1, 1);
+    auto input_tensor_desc = TensorDesc({1, 1, 4, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto padding_desc = IntArrayDesc(vector<int64_t>{INT64_MIN, INT64_MIN, INT64_MIN, INT64_MIN});
+    auto grad_input_desc = TensorDesc({1, 1, 4, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnCircularPad2dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
+                        OUTPUT(grad_input_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 负 padding 表示裁剪（与正向一致）：gradOutput 对应维缩小，属合法输入，须继续通过校验
+TEST_F(circular_pad2d_backward_test, case_negative_padding_crop)
+{
+    auto grad_output_tensor_desc = TensorDesc({1, 1, 4, 1}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(1, 1);
+    auto input_tensor_desc = TensorDesc({1, 1, 4, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto padding_desc = IntArrayDesc(vector<int64_t>{-1, -1, 0, 0});
+    auto grad_input_desc = TensorDesc({1, 1, 4, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnCircularPad2dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
+                        OUTPUT(grad_input_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
