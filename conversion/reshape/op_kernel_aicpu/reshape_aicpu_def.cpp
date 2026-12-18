@@ -16,19 +16,16 @@ class Reshape : public OpDef {
 public:
     explicit Reshape(const char* name) : OpDef(name)
     {
-        this->Input("x").DataType(
-            {ge::DT_BOOL, ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_INT8, ge::DT_INT16, ge::DT_UINT16, ge::DT_UINT8,
-             ge::DT_INT32, ge::DT_INT64, ge::DT_UINT32, ge::DT_UINT64, ge::DT_DOUBLE, ge::DT_COMPLEX128,
-             ge::DT_COMPLEX64, ge::DT_BF16});
+        this->Input("x").DataType({ge::DT_BOOL, ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_INT8, ge::DT_INT16, ge::DT_UINT16,
+                                   ge::DT_UINT8, ge::DT_INT32, ge::DT_INT64, ge::DT_UINT32, ge::DT_UINT64,
+                                   ge::DT_DOUBLE, ge::DT_COMPLEX128, ge::DT_COMPLEX64, ge::DT_BF16});
         this->Input("shape").DataType({ge::DT_INT32, ge::DT_INT64});
-        this->Output("y").DataType(
-            {ge::DT_BOOL, ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_INT8, ge::DT_INT16, ge::DT_UINT16, ge::DT_UINT8,
-             ge::DT_INT32, ge::DT_INT64, ge::DT_UINT32, ge::DT_UINT64, ge::DT_DOUBLE, ge::DT_COMPLEX128,
-             ge::DT_COMPLEX64, ge::DT_BF16});
+        this->Output("y").DataType({ge::DT_BOOL, ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_INT8, ge::DT_INT16, ge::DT_UINT16,
+                                    ge::DT_UINT8, ge::DT_INT32, ge::DT_INT64, ge::DT_UINT32, ge::DT_UINT64,
+                                    ge::DT_DOUBLE, ge::DT_COMPLEX128, ge::DT_COMPLEX64, ge::DT_BF16});
 
         ApplyMathAicpuDefaultCfg(*this);
         this->AICPU().ExtendCfgInfo(OP_INFO_OPS_FLAG.c_str(), OPEN_OPS_FLAG.c_str());
-        this->AICPU().ExtendCfgInfo(OP_INFO_FORMAT_AGNOSTIC.c_str(), TRUE_FORMAT_AGNOSTIC.c_str());
     }
 };
 
