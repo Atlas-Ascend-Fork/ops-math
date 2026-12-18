@@ -14,10 +14,12 @@
  */
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <limits>
 #include <string>
 
+#include "graph/types.h"
 #include "log/log.h"
 #include "op_common/op_host/util/shape_util.h"
 #include "platform/platform_ascendc.h"
@@ -74,23 +76,56 @@ struct KernelPlan {
 
 int64_t CeilDivPositive(int64_t value, int64_t divisor) { return value / divisor + (value % divisor != 0); }
 
-// 私有格式未在 Ascend 950 OpDef 中注册；这里保留显式拒绝，防止异常描述绕过注册层。
+// 私有/分块格式未在 Ascend 950 OpDef 中注册；这里保留显式拒绝，防止异常描述绕过注册层导致按填充后的存储形状误算。
+constexpr std::array<ge::Format, 31> PRIVATE_FORMATS = {
+    ge::FORMAT_NC1HWC0,
+    ge::FORMAT_FRACTAL_Z,
+    ge::FORMAT_NC1C0HWPAD,
+    ge::FORMAT_NHWC1C0,
+    ge::FORMAT_FSR_NCHW,
+    ge::FORMAT_FRACTAL_DECONV,
+    ge::FORMAT_C1HWNC0,
+    ge::FORMAT_FRACTAL_DECONV_TRANSPOSE,
+    ge::FORMAT_FRACTAL_DECONV_SP_STRIDE_TRANS,
+    ge::FORMAT_NC1HWC0_C04,
+    ge::FORMAT_FRACTAL_Z_C04,
+    ge::FORMAT_FRACTAL_DECONV_SP_STRIDE8_TRANS,
+    ge::FORMAT_NC1KHKWHWC0,
+    ge::FORMAT_C1HWNCoC0,
+    ge::FORMAT_FRACTAL_ZZ,
+    ge::FORMAT_FRACTAL_NZ,
+    ge::FORMAT_NDC1HWC0,
+    ge::FORMAT_FRACTAL_Z_3D,
+    ge::FORMAT_FRACTAL_Z_3D_TRANSPOSE,
+    ge::FORMAT_FRACTAL_ZN_LSTM,
+    ge::FORMAT_FRACTAL_Z_G,
+    ge::FORMAT_FRACTAL_ZN_RNN,
+    ge::FORMAT_NYUV,
+    ge::FORMAT_NYUV_A,
+    ge::FORMAT_FRACTAL_Z_WINO,
+    ge::FORMAT_C1HWC0,
+    ge::FORMAT_FRACTAL_NZ_C0_16,
+    ge::FORMAT_FRACTAL_NZ_C0_32,
+    ge::FORMAT_FRACTAL_NZ_C0_2,
+    ge::FORMAT_FRACTAL_NZ_C0_4,
+    ge::FORMAT_FRACTAL_NZ_C0_8,
+};
+
 bool IsPrivateFormat(ge::Format format)
 {
-    return format == ge::FORMAT_NC1HWC0 || format == ge::FORMAT_FRACTAL_Z || format == ge::FORMAT_C1HWNCoC0;
+    const auto primaryFormat = static_cast<ge::Format>(ge::GetPrimaryFormat(static_cast<int32_t>(format)));
+    return std::find(PRIVATE_FORMATS.begin(), PRIVATE_FORMATS.end(), primaryFormat) != PRIVATE_FORMATS.end();
 }
 
-bool IsNdFormat(ge::Format format) { return format == ge::FORMAT_ND; }
-
-bool IsFourDimPublicInputFormat(ge::Format format) { return format == ge::FORMAT_NCHW || format == ge::FORMAT_NHWC; }
-
-bool IsSupportedFormatTuple(ge::Format x1Format, ge::Format x2Format, ge::Format y1Format, ge::Format y2Format)
+bool HasPrivateFormat(const gert::CompileTimeTensorDesc& desc)
 {
-    if (x1Format != x2Format || y1Format != y2Format) {
-        return false;
-    }
-    return (IsNdFormat(x1Format) && y1Format == ge::FORMAT_ND) ||
-           (IsFourDimPublicInputFormat(x1Format) && y1Format == ge::FORMAT_ND);
+    return IsPrivateFormat(desc.GetStorageFormat()) || IsPrivateFormat(desc.GetOriginFormat());
+}
+
+std::string FormatPairToString(const gert::CompileTimeTensorDesc& desc)
+{
+    return std::to_string(static_cast<int32_t>(desc.GetOriginFormat())) + "/" +
+           std::to_string(static_cast<int32_t>(desc.GetStorageFormat()));
 }
 
 bool IsScalarStorageShape(const gert::Shape& shape)
@@ -98,7 +133,7 @@ bool IsScalarStorageShape(const gert::Shape& shape)
     return shape.GetDimNum() == 0 || (shape.GetDimNum() == 1 && shape.GetDim(0) == 1);
 }
 
-ge::graphStatus ValidateDtypeAndFormat(gert::TilingContext* context, ge::Format& inputFormat)
+ge::graphStatus ValidateDtypeAndFormat(gert::TilingContext* context)
 {
     const gert::CompileTimeTensorDesc* x1Desc = context->GetInputDesc(X1_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context, x1Desc);
@@ -119,26 +154,14 @@ ge::graphStatus ValidateDtypeAndFormat(gert::TilingContext* context, ge::Format&
                                                        "all inputs and outputs must use float32"),
                 return ge::GRAPH_FAILED);
 
-    const ge::Format x1Format = x1Desc->GetStorageFormat();
-    const ge::Format x2Format = x2Desc->GetStorageFormat();
-    const ge::Format y1Format = y1Desc->GetStorageFormat();
-    const ge::Format y2Format = y2Desc->GetStorageFormat();
-    const std::string actualFormats = std::to_string(static_cast<int32_t>(x1Format)) + ", " +
-                                      std::to_string(static_cast<int32_t>(x2Format)) + ", " +
-                                      std::to_string(static_cast<int32_t>(y1Format)) + ", " +
-                                      std::to_string(static_cast<int32_t>(y2Format));
-    OP_CHECK_IF(
-        IsPrivateFormat(x1Format) || IsPrivateFormat(x2Format) || IsPrivateFormat(y1Format) ||
-            IsPrivateFormat(y2Format),
-        OP_LOGE_FOR_INVALID_FORMATS_WITH_REASON(context->GetNodeName(), "x1, x2, y1, y2", actualFormats,
-                                                "FRACTAL_Z, C1HWNCoC0 and NC1HWC0 are not supported on Ascend 950"),
-        return ge::GRAPH_FAILED);
-    OP_CHECK_IF(!IsSupportedFormatTuple(x1Format, x2Format, y1Format, y2Format),
-                OP_LOGE_FOR_INVALID_FORMATS_WITH_REASON(context->GetNodeName(), "x1, x2, y1, y2", actualFormats,
-                                                        "supported formats are ND, NCHW and NHWC; NCHW/NHWC inputs "
-                                                        "map to ND outputs"),
+    OP_CHECK_IF(HasPrivateFormat(*x1Desc) || HasPrivateFormat(*x2Desc) || HasPrivateFormat(*y1Desc) ||
+                    HasPrivateFormat(*y2Desc),
+                OP_LOGE_FOR_INVALID_FORMATS_WITH_REASON(
+                    context->GetNodeName(), "x1, x2, y1, y2",
+                    FormatPairToString(*x1Desc) + ", " + FormatPairToString(*x2Desc) + ", " +
+                        FormatPairToString(*y1Desc) + ", " + FormatPairToString(*y2Desc),
+                    "private formats are not supported on Ascend 950"),
                 return ge::GRAPH_FAILED);
-    inputFormat = x1Format;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -170,7 +193,7 @@ ge::graphStatus AccumulateAndValidateDims(gert::TilingContext* context, const ge
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus ValidateShapeAndGetSize(gert::TilingContext* context, ge::Format inputFormat, int64_t& totalElements)
+ge::graphStatus ValidateShapeAndGetSize(gert::TilingContext* context, int64_t& totalElements)
 {
     const gert::StorageShape* x1StorageShape = context->GetInputShape(X1_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context, x1StorageShape);
@@ -195,10 +218,6 @@ ge::graphStatus ValidateShapeAndGetSize(gert::TilingContext* context, ge::Format
     OP_CHECK_IF(x1Rank < MIN_RANK || x1Rank > MAX_RANK,
                 OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x1, x2", std::to_string(x1Rank),
                                                          "input rank must be in [0, 8]"),
-                return ge::GRAPH_FAILED);
-    OP_CHECK_IF(IsFourDimPublicInputFormat(inputFormat) && x1Rank != 4,
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x1, x2", std::to_string(x1Rank),
-                                                         "NCHW and NHWC inputs must have rank 4"),
                 return ge::GRAPH_FAILED);
 
     // helper 已在失败处打过 ERROR，这里只透传状态，不重复记日志。
@@ -357,11 +376,10 @@ ge::graphStatus TilingForSquareSumAll(gert::TilingContext* context)
     // The helpers below already report the failure at ERROR level with the offending
     // dtypes/formats/shapes via OP_LOGE_FOR_INVALID_*; a second ERROR line here would
     // only repeat it with less detail, so these stay DEBUG breadcrumbs.
-    ge::Format inputFormat = ge::FORMAT_RESERVED;
-    OP_CHECK_IF(ValidateDtypeAndFormat(context, inputFormat) != ge::GRAPH_SUCCESS,
+    OP_CHECK_IF(ValidateDtypeAndFormat(context) != ge::GRAPH_SUCCESS,
                 OP_LOGD(context->GetNodeName(), "dtype or format validation failed"), return ge::GRAPH_FAILED);
     int64_t totalElements = 0;
-    OP_CHECK_IF(ValidateShapeAndGetSize(context, inputFormat, totalElements) != ge::GRAPH_SUCCESS,
+    OP_CHECK_IF(ValidateShapeAndGetSize(context, totalElements) != ge::GRAPH_SUCCESS,
                 OP_LOGD(context->GetNodeName(), "shape validation failed"), return ge::GRAPH_FAILED);
     int64_t coreNum = 0;
     int64_t ubSize = 0;

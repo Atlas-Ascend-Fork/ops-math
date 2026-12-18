@@ -76,11 +76,11 @@ Here, $N$ is the total number of elements in the input tensor.
 
 ### Product Difference Description
 
-The "input format → output format" combinations in the following table apply to both x1→y1 and x2→y2, and the two input paths must use the same data format.
+The "input format → output format" combinations in the following table apply independently to x1→y1 and x2→y2.
 
 | Product | Static shape format combinations | Dynamic shape format combinations | Rank restrictions |
 | :--- | :--- | :--- | :--- |
-| <term>Ascend 950PR&950DT products</term> | ND→ND, NCHW→ND, NHWC→ND | ND→ND, NCHW→ND, NHWC→ND | The rank of ND inputs ranges from [0, 8]; the rank of NCHW and NHWC inputs must be 4. |
+| <term>Ascend 950PR&950DT products</term> | ND→ND, NCHW→ND, NHWC→ND | ND→ND, NCHW→ND, NHWC→ND | The rank of inputs ranges from [0, 8]. |
 | <term>Atlas A3 products</term><br><term>Atlas A2 products</term><br><term>Atlas 200I/500 A2 inference products</term><br><term>Atlas inference products</term><br><term>Atlas training products</term> | FRACTAL_Z→FRACTAL_Z, C1HWNCoC0→C1HWNCoC0, NC1HWC0→NC1HWC0, ND→ND | ND→ND | The rank of inputs ranges from [0, 8]. |
 
 ## Constraint Description

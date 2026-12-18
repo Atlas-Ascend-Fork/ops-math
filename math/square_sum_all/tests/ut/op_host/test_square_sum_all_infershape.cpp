@@ -141,23 +141,23 @@ TEST_F(SquareSumAllInfershapeTest, RejectsNonFloatInputDtype)
     }
 }
 
-// NCHW/NHWC 输入的 rank 必须为 4（README 产品差异说明）。
-TEST_F(SquareSumAllInfershapeTest, RejectsNchwInputWithNonFourDimensionalShape)
+// NCHW/NHWC 不绑定 4 维约束，与 canndev/A3 的 [0, 8] rank 语义保持一致。
+TEST_F(SquareSumAllInfershapeTest, AcceptsNchwInputWithNonFourDimensionalShape)
 {
     MakeContextOptions options;
     options.x1Format = ge::FORMAT_NCHW;
     options.x2Format = ge::FORMAT_NCHW;
     auto context = MakeContext({2, 3, 4}, {2, 3, 4}, options);
-    ExecuteTestCase(context, ge::GRAPH_FAILED, ShapeList{});
+    ExecuteTestCase(context, ge::GRAPH_SUCCESS, ShapeList{{}, {}});
 }
 
-TEST_F(SquareSumAllInfershapeTest, RejectsNhwcInputWithNonFourDimensionalShape)
+TEST_F(SquareSumAllInfershapeTest, AcceptsNhwcInputWithNonFourDimensionalShape)
 {
     MakeContextOptions options;
     options.x1Format = ge::FORMAT_NHWC;
     options.x2Format = ge::FORMAT_NHWC;
     auto context = MakeContext({2, 3, 4}, {2, 3, 4}, options);
-    ExecuteTestCase(context, ge::GRAPH_FAILED, ShapeList{});
+    ExecuteTestCase(context, ge::GRAPH_SUCCESS, ShapeList{{}, {}});
 }
 
 TEST_F(SquareSumAllInfershapeTest, AcceptsNchwInputWithFourDimensionalShape)

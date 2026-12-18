@@ -74,11 +74,11 @@ $$
 
 ### 产品差异说明
 
-下表中的“输入格式→输出格式”同时适用于x1→y1和x2→y2，两路输入必须使用相同的数据格式。
+下表中的“输入格式→输出格式”分别适用于x1→y1和x2→y2。
 
 | 产品 | 静态shape格式组合 | 动态shape格式组合 | rank限制 |
 | :--- | :--- | :--- | :--- |
-| <term>Ascend 950PR&950DT系列产品</term> | ND→ND、NCHW→ND、NHWC→ND | ND→ND、NCHW→ND、NHWC→ND | ND输入的rank取值范围为[0, 8]；NCHW、NHWC输入的rank必须为4。 |
+| <term>Ascend 950PR&950DT系列产品</term> | ND→ND、NCHW→ND、NHWC→ND | ND→ND、NCHW→ND、NHWC→ND | 输入的rank取值范围为[0, 8]。 |
 | <term>Atlas A3系列产品</term><br><term>Atlas A2系列产品</term><br><term>Atlas 200I/500 A2推理产品</term><br><term>Atlas推理系列产品</term><br><term>Atlas训练系列产品</term> | FRACTAL_Z→FRACTAL_Z、C1HWNCoC0→C1HWNCoC0、NC1HWC0→NC1HWC0、ND→ND | ND→ND | 输入的rank取值范围为[0, 8]。 |
 
 ## 约束说明
