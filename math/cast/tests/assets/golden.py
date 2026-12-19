@@ -25,6 +25,11 @@ kernel 与 geir 共用一个注册键（算子蛇形名），geir 不另写 Spec
 
 import numpy as np
 
+try:
+    import torch
+except ImportError:  # kernel/geir 通路可在无 torch 环境使用
+    torch = None
+
 __spec__ = {
     "cast": "CastKernelSpec",
     "aclnnCast": "CastAclnnSpec",
@@ -393,6 +398,28 @@ class _CastE2eCompose:
         return [tensor.to(dtype=dtype)]
 
 
+if torch is not None:
+
+    class _CastE2eTorchGraph(torch.nn.Module):
+        """E2E 图模式调用 ``torch.Tensor.to``（仅声明 x / dtype）。
+
+        通用参数装配（api_param.ParamPlan.build_args）会把 ``torch.Tensor.to``
+        的每个可选参数按签名默认值补齐，于是 ``memory_format`` 被显式传成
+        ``torch.preserve_format``；而 torchair 的 ``aten._to_copy`` 转换器
+        (`ge_converter/aten/_to_copy.py`) 只接受 ``contiguous_format``，静态图
+        编译直接 raise（ERR03005）。
+
+        这里把 forward 的参数收敛为 ``x, dtype``，框架的 ``_split_params`` 会据此
+        丢弃其余 kwarg（含 ``memory_format``），等价于裸 ``x.to(dtype=...)``，
+        不再触发该限制。
+        """
+
+        def forward(self, x, dtype=None):
+            if dtype is None:
+                return x
+            return x.to(dtype=_torch_dtype(dtype))
+
+
 class CastE2eSpec:
     """E2E spec, keyed by the dotted api name ``torch.Tensor.to`` in __spec__.
 
@@ -401,3 +428,4 @@ class CastE2eSpec:
     """
 
     third_party = {"torch": _CastE2eCompose}
+    torch_graph = _CastE2eTorchGraph if torch is not None else None
