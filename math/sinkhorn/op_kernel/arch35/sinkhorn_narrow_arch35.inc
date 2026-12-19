@@ -58,7 +58,7 @@ __aicore__ inline void KernelSinkhorn<T, IT>::InitNarrow()
     dwOff = scrOff + VF_LANES * static_cast<uint32_t>(totalCol);
     uint32_t totalElems = dwOff + NARROW_DW_WORK_COUNT * VF_LANES;
     if constexpr (!IsSameType<IT, T>::value) {
-        // 低精度输入/输出的整块 Cast 中转区：padRows 行 × 32B
+        // 低精度输入/输出的整块 Cast 中转区：padRows 行 × 32B，与 host 侧 NARROW_CAST_STAGE_ROW_BYTES 同源
         stgOff = totalElems;
         totalElems += padRows * 32 / sizeof(T);
     }

@@ -123,7 +123,7 @@ aclnnStatus aclnnSinkhorn(
       <td>cost (const aclTensor*)</td>
       <td>Input</td>
       <td>The cost tensor, i.e., <code>cost</code> in the formula.</td>
-      <td><ul><li>Empty tensors are supported.</li><li>The recommended value range is [0,1]; values outside this range are still computed and may produce Inf or NaN.</li><li>2D matrix with no fixed row limit, up to 4096 columns, and up to UINT32_MAX total elements.</li></ul></td>
+      <td><ul><li>Empty tensors are supported.</li><li>The recommended value range is [0,1]; values outside this range are still computed and may produce Inf or NaN.</li><li>2D matrix with no fixed row limit (on Ascend 950PR&950DT products the row count is limited by the UB capacity when the number of columns is less than 16; see Constraints), up to 4096 columns, and up to UINT32_MAX total elements.</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -278,6 +278,8 @@ aclnnStatus aclnnSinkhorn(
 - Empty tensor: when R or C is 0, the call succeeds with workspaceSize of 0.
 
 - Numerical range: `[0,1]` is the recommended domain only. Values outside this range are still computed and may produce Inf or NaN.
+
+- Row limit for narrow matrices (Ascend 950PR&950DT products only): when the number of columns of cost is less than 16, each vector core keeps all of its assigned rows in UB, so the UB usage of these rows must not exceed the UB capacity. Otherwise the call fails with an error and the kernel is not launched. The UB usage depends on the data type and the number of columns. For example, with a UB capacity of 253952 bytes and 8 columns, the row limit is about 3648 × the number of vector cores for FLOAT, and about 1856 × the number of vector cores when both cost and p are FLOAT16/BFLOAT16.
 
 ## Example
 
