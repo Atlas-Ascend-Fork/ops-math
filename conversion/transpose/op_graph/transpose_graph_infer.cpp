@@ -69,6 +69,8 @@ static void ResolveNchwNhwc(const std::vector<int64_t>& permList, const ge::Form
     }
 }
 
+constexpr size_t TRANSPOSE_IDX_IN_PERM = 1;
+
 static ge::graphStatus InferFormat4Transpose(gert::InferFormatContext* context)
 {
     OP_CHECK_NULL_WITH_CONTEXT(context, context);
@@ -78,13 +80,18 @@ static ge::graphStatus InferFormat4Transpose(gert::InferFormatContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, inFmt);
     gert::StorageFormat* outFmt = context->GetOutputFormat(kIdxY);
     OP_CHECK_NULL_WITH_CONTEXT(context, outFmt);
+    const auto* outDesc = context->GetOutputDesc(kIdxY);
+    OP_CHECK_NULL_WITH_CONTEXT(context, outDesc);
+    *outFmt = outDesc->GetFormat();
 
-    const gert::Tensor* permTensor = context->GetInputTensor(1);
+    const gert::Tensor* permTensor = context->GetInputTensor(TRANSPOSE_IDX_IN_PERM);
     if (permTensor == nullptr || permTensor->GetAddr() == nullptr) {
         return ge::GRAPH_SUCCESS;
     }
 
-    const ge::DataType permDtype = permTensor->GetDataType();
+    const auto* permDesc = context->GetInputDesc(TRANSPOSE_IDX_IN_PERM);
+    OP_CHECK_NULL_WITH_CONTEXT(context, permDesc);
+    const ge::DataType permDtype = permDesc->GetDataType();
     if (permDtype != DT_INT32 && permDtype != DT_INT64) {
         SetBothFormatToNd(inFmt, outFmt);
         return ge::GRAPH_SUCCESS;
@@ -107,5 +114,8 @@ static ge::graphStatus InferFormat4Transpose(gert::InferFormatContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP(Transpose).InferDataType(InferDataTypeOutputSameAsInput).InferFormat(InferFormat4Transpose);
+IMPL_OP(Transpose)
+    .InferDataType(InferDataTypeOutputSameAsInput)
+    .InferFormat(InferFormat4Transpose)
+    .InputsDataDependency({TRANSPOSE_IDX_IN_PERM});
 } // namespace ops
