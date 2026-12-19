@@ -49,7 +49,7 @@ $$z = \zeta(x, q) = \sum_{n=0}^{\infty} \frac{1}{(q+n)^x}$$
     <tr>
     <td>q</td>
     <td>Input</td>
-    <td>Input tensor, which is the shift parameter of the Hurwitz zeta function. It must have the same data type as x.</td>
+    <td>The shift parameter of the Hurwitz zeta function. The tensors q and x must have the same data type and the same size in bytes. Broadcasting is not supported.</td>
     <td>FLOAT, DOUBLE</td>
     <td>ND</td>
     </tr>
@@ -61,11 +61,6 @@ $$z = \zeta(x, q) = \sum_{n=0}^{\infty} \frac{1}{(q+n)^x}$$
     <td>ND</td>
     </tr>
 </tbody></table>
-
-## Constraint Description
-
-- The inputs x and q must have the same data type.
-- The inputs x and q must have the same data size (broadcast is not supported).
 
 ## Invocation Description
 
