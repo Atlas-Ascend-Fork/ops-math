@@ -59,7 +59,7 @@ English | [简体中文](./README.md)
   <tr>
     <td>tolerance</td>
     <td>Optional attribute</td>
-    <td><ul><li>Threshold for determining approximate equality.</li><li>The default value is 1e-5.</li><li>The value must be a non-negative finite floating-point number.</li></ul></td>
+    <td><ul><li>Threshold for determining approximate equality.</li><li>The default value is 1e-5.</li><li>The value must be a non-negative floating-point number.</li></ul></td>
     <td>FLOAT</td>
     <td>-</td>
   </tr>
@@ -76,7 +76,7 @@ English | [简体中文](./README.md)
 
 - The data types of x1 and x2 must be the same. Implicit type conversion is not supported.
 - The shapes of x1 and x2 must be strictly equal. Broadcasting is not supported.
-- tolerance must be a non-negative finite floating-point number (NaN or Inf is not allowed).
+- tolerance must be a non-negative floating-point number.
 
 ## Invocation Description
 

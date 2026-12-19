@@ -25,11 +25,6 @@ static ge::graphStatus InferShapeTensorRedirect(gert::InferShapeContext* context
 {
     const auto* shape = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, shape);
-    OP_CHECK_IF(
-        shape->GetDimNum() > 8,
-        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
-            context->GetNodeName(), "x", std::to_string(shape->GetDimNum()).c_str(), "rank must be within [0, 8]"),
-        return GRAPH_FAILED);
     return Ops::Base::InferShape4Elewise(context);
 }
 

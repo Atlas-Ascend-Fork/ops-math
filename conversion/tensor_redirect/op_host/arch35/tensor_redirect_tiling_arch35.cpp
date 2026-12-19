@@ -42,7 +42,6 @@ constexpr int64_t UB_FACTOR_MIN_BYTES = 2048; // UB 单块性能下界（字节�
 constexpr int64_t N_BUFFER = 2;               // double buffer
 constexpr int64_t ONE_BLK_BYTE = 32;          // ubblock_size
 constexpr int64_t DATA_COPY_MAX_BLOCK_BYTES = 2097151;
-constexpr size_t MAX_RANK = 8;
 
 static_assert(std::is_trivial<TensorRedirectTilingData>::value,
               "TensorRedirectTilingData must remain trivial for byte initialization and serialization");
@@ -93,19 +92,7 @@ static ge::graphStatus CheckTensorRedirectDtype(const gert::TilingContext* conte
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus CheckRank(const gert::TilingContext* context, const char* tensorName, const char* shapeKind,
-                                 const gert::Shape& shape)
-{
-    const size_t rank = shape.GetDimNum();
-    OP_CHECK_IF(
-        rank > MAX_RANK,
-        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), tensorName, std::to_string(rank).c_str(),
-                                                 (std::string(shapeKind) + " rank must be within [0, 8]").c_str()),
-        return ge::GRAPH_FAILED);
-    return ge::GRAPH_SUCCESS;
-}
-
-// rank + shape 校验
+// shape 校验
 static ge::graphStatus CheckTensorRedirectShape(const gert::TilingContext* context)
 {
     auto xShapePtr = context->GetInputShape(INDEX_INPUT_X);
@@ -115,11 +102,6 @@ static ge::graphStatus CheckTensorRedirectShape(const gert::TilingContext* conte
     auto yShapePtr = context->GetOutputShape(INDEX_OUTPUT_X);
     OP_CHECK_NULL_WITH_CONTEXT(context, yShapePtr);
     const gert::Shape& yShape = Ops::Base::EnsureNotScalar(yShapePtr->GetStorageShape());
-
-    if (CheckRank(context, "x", "storage", xShape) != ge::GRAPH_SUCCESS ||
-        CheckRank(context, "output_x", "storage", yShape) != ge::GRAPH_SUCCESS) {
-        return ge::GRAPH_FAILED;
-    }
 
     // CheckDim: Tiling 是外部输入边界，concrete shape 的每一维必须非负；
     // -1/-2 等动态占位符或非法负值不能进入切分计算

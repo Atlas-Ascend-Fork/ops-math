@@ -290,11 +290,13 @@ TEST_F(TensorRedirectTilingTest, tiling_scalar_and_higher_rank_singleton_mismatc
     }
 }
 
-// rank > 8：9 维 → shape_mismatch
-TEST_F(TensorRedirectTilingTest, tiling_check_rank_above_max_9d_failed)
+// rank 9：纯扁平数据搬运无 rank 上限，9 维 storage shape 须正常切分
+TEST_F(TensorRedirectTilingTest, tiling_check_rank_9d_success)
 {
     gert::StorageShape shape = {{2, 1, 1, 1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 1, 1, 1, 1}};
-    ExecuteTestCase(MakePara(shape, ge::DT_FLOAT16), ge::GRAPH_FAILED, EXPECT_TILING_KEY, std::vector<size_t>{});
+    TilingInfo info;
+    ASSERT_TRUE(SafeExecuteTiling(MakePara(shape, ge::DT_FLOAT16), info));
+    CheckCommonInvariants(info, 2, 2);
 }
 
 // Tiling 只校验实际参与计算的 storage shape，不因输入 origin rank 单独拒绝。
@@ -319,8 +321,8 @@ TEST_F(TensorRedirectTilingTest, tiling_check_output_origin_rank_above_max_stora
     CheckCommonInvariants(info, 2, 2);
 }
 
-// rank == 8 边界内侧：合法，须成功
-TEST_F(TensorRedirectTilingTest, tiling_check_rank_max_8d_success)
+// rank == 8：合法，须成功（8 维仍在放行域内）
+TEST_F(TensorRedirectTilingTest, tiling_check_rank_8d_success)
 {
     gert::StorageShape shape = {{2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2}};
     TilingInfo info;
