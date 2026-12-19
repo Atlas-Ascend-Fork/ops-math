@@ -107,6 +107,16 @@ TEST_F(l2ZeroTest, l2_zero_test_uint64)
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 }
 
+TEST_F(l2ZeroTest, l2_zero_test_unsigned_strided_slice_with_offset)
+{
+    for (auto dtype : {ACL_UINT64, ACL_UINT32}) {
+        auto selfDesc = TensorDesc({3, 4}, dtype, ACL_FORMAT_ND, {8, 2}, 1, {3, 8});
+        auto ut = OP_API_UT(aclnnInplaceZero, INPUT(selfDesc), OUTPUT());
+        uint64_t workspaceSize = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_SUCCESS);
+    }
+}
+
 // 正常路径, aicore, uint8
 TEST_F(l2ZeroTest, l2_zero_test_uint8)
 {

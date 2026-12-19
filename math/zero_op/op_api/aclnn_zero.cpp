@@ -125,6 +125,9 @@ aclnnStatus aclnnInplaceZeroGetWorkspaceSize(aclTensor* selfRef, uint64_t* works
         self = uniqueExecutor->CreateView(selfRef, selfRef->GetViewShape(), selfRef->GetStorageShape(),
                                           selfRef->GetViewStrides(), selfRef->GetViewOffset());
         CHECK_RET(self != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        // 仅重解释数据类型，保留原始布局，避免 CreateView 缩减存储长度后重复计算偏移。
+        self->SetStorageShape(selfRef->GetStorageShape());
+        self->SetOriginalShape(selfRef->GetOriginalShape());
         ViewDataType(self, selfDtype == op::DataType::DT_UINT64 ? op::DataType::DT_INT64 : op::DataType::DT_INT32);
     }
 
