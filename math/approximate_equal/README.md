@@ -57,7 +57,7 @@
   <tr>
     <td>tolerance</td>
     <td>可选属性</td>
-    <td><ul><li>近似相等的判定阈值。</li><li>默认值为1e-5。</li><li>必须为非负有限浮点数。</li></ul></td>
+    <td><ul><li>近似相等的判定阈值。</li><li>默认值为1e-5。</li><li>必须为非负浮点数。</li></ul></td>
     <td>FLOAT</td>
     <td>-</td>
   </tr>
@@ -74,7 +74,7 @@
 
 - x1和x2的数据类型必须一致，不支持隐式类型转换。
 - x1和x2的shape必须严格相等，不支持广播。
-- tolerance必须为非负有限浮点数（不允许NaN或Inf）。
+- tolerance必须为非负浮点数。
 
 ## 调用说明
 

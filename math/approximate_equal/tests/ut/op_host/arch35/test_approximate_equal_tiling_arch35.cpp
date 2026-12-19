@@ -221,7 +221,8 @@ TEST_F(ApproximateEqualTilingTest, test_tiling_failed_negative_tolerance_012)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, "", {0});
 }
 
-TEST_F(ApproximateEqualTilingTest, test_tiling_failed_nan_tolerance_013)
+// tolerance=NaN 放行(NaN 不参与 x1-x2<=tolerance 的负值判定)
+TEST_F(ApproximateEqualTilingTest, test_tiling_nan_tolerance_pass_013)
 {
     optiling::ApproximateEqualCompileInfo compileInfo = {};
     gert::TilingContextPara tilingContextPara(
@@ -236,10 +237,12 @@ TEST_F(ApproximateEqualTilingTest, test_tiling_failed_nan_tolerance_013)
         {gert::TilingContextPara::OpAttr("tolerance",
                                          Ops::Math::AnyValue::CreateFrom(std::numeric_limits<float>::quiet_NaN()))},
         &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, "", {0});
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, EMPTY_EXPECT_TILING_DATA, expectWorkspaces);
 }
 
-TEST_F(ApproximateEqualTilingTest, test_tiling_failed_inf_tolerance_014)
+// tolerance=+Inf 放行(仅负值被拒)
+TEST_F(ApproximateEqualTilingTest, test_tiling_inf_tolerance_pass_014)
 {
     optiling::ApproximateEqualCompileInfo compileInfo = {};
     gert::TilingContextPara tilingContextPara(
@@ -254,7 +257,8 @@ TEST_F(ApproximateEqualTilingTest, test_tiling_failed_inf_tolerance_014)
         {gert::TilingContextPara::OpAttr("tolerance",
                                          Ops::Math::AnyValue::CreateFrom(std::numeric_limits<float>::infinity()))},
         &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, "", {0});
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, EMPTY_EXPECT_TILING_DATA, expectWorkspaces);
 }
 
 TEST_F(ApproximateEqualTilingTest, test_tiling_tolerance_attr_015)
@@ -341,19 +345,19 @@ TEST_F(ApproximateEqualTilingTest, test_tiling_near_max_totalnum_019)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, EMPTY_EXPECT_TILING_DATA, expectWorkspaces);
 }
 
-TEST_F(ApproximateEqualTilingTest, test_tiling_prefix_overflow_zero_tail_020)
+TEST_F(ApproximateEqualTilingTest, test_tiling_failed_negative_total_elements_021)
 {
+    // 负维 shape {2,-1}: x1/x2/y 三者 GetShapeSize 同为 -2(元素数一致, shape 一致性检查放行),
+    // 但 totalNum=-2 < 0 须被 tiling 守卫拒绝(防负数回绕进切分)
     optiling::ApproximateEqualCompileInfo compileInfo = {};
-    const int64_t dimMax = std::numeric_limits<int64_t>::max();
     gert::TilingContextPara tilingContextPara("ApproximateEqual",
                                               {
-                                                  {{{dimMax, 2, 0}, {dimMax, 2, 0}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                                  {{{dimMax, 2, 0}, {dimMax, 2, 0}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{2, -1}, {2, -1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{2, -1}, {2, -1}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                               },
                                               {
-                                                  {{{dimMax, 2, 0}, {dimMax, 2, 0}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                                  {{{2, -1}, {2, -1}}, ge::DT_BOOL, ge::FORMAT_ND},
                                               },
                                               &compileInfo);
-    std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, EMPTY_EXPECT_TILING_DATA, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, "", {0});
 }

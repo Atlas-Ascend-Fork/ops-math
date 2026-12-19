@@ -63,12 +63,12 @@ $$
 - <term>Ascend 950PR&950DT系列产品</term>：
   - 支持参数说明中列出的全部数据类型。
   - 静态shape和动态shape均支持输入ND→输出ND；动态shape支持固定rank和动态rank。
-  - rank取值范围为[0,8]，rank为0时表示标量；支持空Tensor。
+  - rank无固定上限，rank为0时表示标量；支持空Tensor。
   - 图推形中的`-1`表示未知维度，`{-2}`表示未知rank；实际执行时，输入Tensor的各维度必须为具体的非负整数。
 - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：
   - 不支持BFLOAT16，其余数据类型与参数说明一致。
   - 静态shape支持输入ND→输出ND；不支持动态shape。
-  - rank取值范围为[1,8]；不支持空Tensor。
+  - rank≥1且无固定上限；不支持空Tensor。
 
 ## 调用说明
 

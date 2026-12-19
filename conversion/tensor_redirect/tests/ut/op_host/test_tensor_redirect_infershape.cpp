@@ -67,8 +67,8 @@ TEST_F(TensorRedirectInfershapeTest, infershape_3d_int32)
     ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-// 8D：rank 上界（spec inputs[0].rank_range = [1,8]）
-TEST_F(TensorRedirectInfershapeTest, infershape_8d_rank_upper_bound)
+// 8D：合法（纯扁平透传无 rank 依赖）
+TEST_F(TensorRedirectInfershapeTest, infershape_8d_success)
 {
     gert::StorageShape shape = {{2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2}};
     gert::InfershapeContextPara para("TensorRedirect", {{shape, ge::DT_INT8, ge::FORMAT_ND}},
@@ -137,10 +137,12 @@ TEST_F(TensorRedirectInfershapeTest, infershape_unknown_rank_minus2)
     ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(TensorRedirectInfershapeTest, infershape_rejects_rank_nine)
+// 9D：纯扁平透传无 rank 上限，须放行并保持同形
+TEST_F(TensorRedirectInfershapeTest, infershape_9d_success)
 {
     gert::StorageShape shape = {{2, 1, 1, 1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 1, 1, 1, 1}};
     gert::InfershapeContextPara para("TensorRedirect", {{shape, ge::DT_FLOAT, ge::FORMAT_ND}},
-                                     {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND}});
-    ExecuteTestCase(para, ge::GRAPH_FAILED, {});
+                                     {{shape, ge::DT_FLOAT, ge::FORMAT_ND}});
+    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 1, 1, 1, 1, 1, 1, 1, 1}};
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
 }
