@@ -158,7 +158,7 @@ aclnnStatus aclnnMinimum(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self、other或out是空指针时。</td>
+      <td>传入的self、other、out、workspaceSize或executor是空指针时。</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
@@ -232,6 +232,7 @@ aclnnStatus aclnnMinimum(
   - aclnnMinimum默认确定性实现。
 - 广播限制：
   - 当参与广播的数据类型（或推导后的数据类型）为COMPLEX64、COMPLEX128、DOUBLE、INT16、UINT16、UINT64时，除满足Broadcast关系外，还需将连续需要广播的轴与连续不需要广播的轴分别合并，合并后的段数需小于6，否则返回161002（ACLNN_ERR_PARAM_INVALID）。
+  - 空Tensor：当self或other为空Tensor时，无论参与计算的dtype为何，均在通过dtype、shape与广播关系校验后、广播段数校验前早退返回成功（workspaceSize=0），不校验广播段数；前述校验不通过时仍返回161002。
 
 ## 调用示例
 

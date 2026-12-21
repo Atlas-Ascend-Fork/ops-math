@@ -157,7 +157,7 @@ aclnnStatus aclnnMinimum(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>When self, other, or out is a null pointer.</td>
+      <td>When self, other, out, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
@@ -231,6 +231,7 @@ aclnnStatus aclnnMinimum(
   - aclnnMinimum defaults to a deterministic implementation.
 - Broadcast restriction:
   - When the broadcast data type (or the deduced data type) is COMPLEX64, COMPLEX128, DOUBLE, INT16, UINT16, or UINT64, consecutive broadcast axes and consecutive non-broadcast axes must be merged in addition to the broadcast relationship, and the number of merged segments must be less than 6. Otherwise, 161002 (ACLNN_ERR_PARAM_INVALID) is returned.
+  - Empty tensor: when self or other is an empty tensor, regardless of the dtype involved in the computation, after passing the dtype, shape, and broadcast relationship checks, the first-phase API returns success early before the broadcast segment check (workspaceSize=0) without checking the broadcast segment limit; failing the preceding checks still returns 161002.
 
 ## Example
 
