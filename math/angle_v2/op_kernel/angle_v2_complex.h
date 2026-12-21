@@ -219,41 +219,36 @@ private:
 
     __aicore__ inline void CornerProcess(uint64_t mask, uint8_t repeatTimes, uint32_t calCount)
     {
+        static_assert(sizeof(yType) == sizeof(int32_t), "AngleV2Complex signbit cast requires 32-bit float yType");
         LocalTensor<yType> result = outQueue.DeQue<yType>();
+
+        // Extract exact IEEE-754 float32 signbits so -0.0f (0x80000000 = INT32_MIN) is distinguished from +0.0f.
+        Cast(tempTensor3, imagLocal.template ReinterpretCast<int32_t>(), RoundMode::CAST_NONE, calCount);
+        PipeBarrier<PIPE_V>();
+        mask1 = tempTensor3 < zeroTensor;
+        PipeBarrier<PIPE_V>();
+        // tempTensor2(signbit_imag) = when signbit(imag) == 1 then 1 else 0
+        this->DoSelect(tempTensor2, mask1, oneTensor, zeroTensor, mask, repeatTimes);
+        PipeBarrier<PIPE_V>();
 
         mask1 = imagLocal == zeroTensor;
         PipeBarrier<PIPE_V>();
         this->DoSelect(tempTensor1, mask1, oneTensor, zeroTensor, mask, repeatTimes);
         PipeBarrier<PIPE_V>();
-        // tempTensor2(signbit_imag) = when imag < 0 or imag is -0 then 1 else 0
-        // IEEE-754 treats +0 and -0 as equal, so the sign of a zero component is taken from 1 / imag,
-        // which is -inf for -0 and +inf for +0
-        mask1 = imagLocal < zeroTensor;
-        PipeBarrier<PIPE_V>();
-        this->DoSelect(tempTensor2, mask1, oneTensor, zeroTensor, mask, repeatTimes);
-        PipeBarrier<PIPE_V>();
-        Div(tempTensor3, oneTensor, imagLocal, calCount);
-        PipeBarrier<PIPE_V>();
-        mask1 = tempTensor3 < zeroTensor;
-        PipeBarrier<PIPE_V>();
-        this->DoSelect(tempTensor2, mask1, oneTensor, tempTensor2, mask, repeatTimes);
-        PipeBarrier<PIPE_V>();
+        // tempTensor2 = 1 iff imag == -0.0
         Mul(tempTensor2, tempTensor1, tempTensor2, calCount);
         PipeBarrier<PIPE_V>();
-        // tempTensor3 = when (imag = 0 and imag >= 0) then 1; when (imag = 0 and imag < 0) then -1; else 0
+        // tempTensor3 = 1 iff imag == +0.0
         Sub(tempTensor3, tempTensor1, tempTensor2, calCount);
+        PipeBarrier<PIPE_V>();
 
-        // real < 0 and imag = +0 --> pi
-        // tempTensor1(signbit_real) = when real < 0 or real is -0 then 1 else 0
-        mask1 = realLocal < zeroTensor;
+        // signbit(real) == 1 and imag == +0 --> pi
+        Cast(tempTensor5, realLocal.template ReinterpretCast<int32_t>(), RoundMode::CAST_NONE, calCount);
         PipeBarrier<PIPE_V>();
+        mask1 = tempTensor5 < zeroTensor;
+        PipeBarrier<PIPE_V>();
+        // tempTensor1(signbit_real) = when signbit(real) == 1 then 1 else 0
         this->DoSelect(tempTensor1, mask1, oneTensor, zeroTensor, mask, repeatTimes);
-        PipeBarrier<PIPE_V>();
-        Div(tempTensor4, oneTensor, realLocal, calCount);
-        PipeBarrier<PIPE_V>();
-        mask1 = tempTensor4 < zeroTensor;
-        PipeBarrier<PIPE_V>();
-        this->DoSelect(tempTensor1, mask1, oneTensor, tempTensor1, mask, repeatTimes);
         PipeBarrier<PIPE_V>();
         Sub(tempTensor4, oneTensor, tempTensor1, calCount);
         Mul(tempTensor5, tempTensor3, tempTensor1, calCount);
@@ -262,17 +257,19 @@ private:
         PipeBarrier<PIPE_V>();
         Duplicate(tempTensor5, static_cast<yType>(constData.const_pi), calCount);
         PipeBarrier<PIPE_V>();
-        // result = when (imag == +0 and real < 0) then pi else result
+        // result = when (imag == +0 and signbit(real) == 1) then pi else result
         this->DoSelect(result, mask1, tempTensor5, result, mask, repeatTimes);
+        PipeBarrier<PIPE_V>();
 
-        // real >= 0 and imag = +0 -->0
+        // signbit(real) == 0 and imag == +0 --> +0
         Mul(tempTensor3, tempTensor4, tempTensor3, calCount);
         PipeBarrier<PIPE_V>();
         mask1 = tempTensor3 == oneTensor;
         PipeBarrier<PIPE_V>();
         this->DoSelect(result, mask1, zeroTensor, result, mask, repeatTimes);
+        PipeBarrier<PIPE_V>();
 
-        // real < 0 and imag = -0 --> -pi
+        // signbit(real) == 1 and imag == -0 --> -pi
         Mul(tempTensor1, tempTensor2, tempTensor1, calCount);
         PipeBarrier<PIPE_V>();
         mask1 = tempTensor1 == oneTensor;
@@ -280,14 +277,16 @@ private:
         Duplicate(tempTensor1, static_cast<yType>(constData.const_neg_pi), calCount);
         PipeBarrier<PIPE_V>();
         this->DoSelect(result, mask1, tempTensor1, result, mask, repeatTimes);
+        PipeBarrier<PIPE_V>();
 
-        // real >= 0 and imag =-0 --> -0
+        // signbit(real) == 0 and imag == -0 --> -0
         Mul(tempTensor4, tempTensor2, tempTensor4, calCount);
         PipeBarrier<PIPE_V>();
         mask1 = tempTensor4 == oneTensor;
         Duplicate(tempTensor1, static_cast<yType>(float(-0.0)), calCount);
         PipeBarrier<PIPE_V>();
         this->DoSelect(result, mask1, tempTensor1, result, mask, repeatTimes);
+        PipeBarrier<PIPE_V>();
 
         CornerProcessINFNAN(result, oneTensor, mask, repeatTimes, calCount);
         // enque the output tensor to VECOUT queue

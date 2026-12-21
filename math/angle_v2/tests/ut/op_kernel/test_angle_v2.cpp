@@ -9,6 +9,8 @@
  */
 
 #include <array>
+#include <cmath>
+#include <limits>
 #include <vector>
 #include "gtest/gtest.h"
 #include "../../../op_host/angle_v2_tiling.h"
@@ -81,6 +83,81 @@ TEST_F(angle_v2_test, test_case_fp32)
     AscendC::GmFree(workspace);
     AscendC::GmFree(tiling);
     free(path_);
+}
+
+TEST_F(angle_v2_test, test_case_complex64_signed_zero)
+{
+    constexpr uint32_t totalLength = 16;
+    constexpr float kPi = 3.14159265358979323846f;
+    constexpr float kPiByFour = 0.78539816339744830962f;
+    constexpr float kInf = std::numeric_limits<float>::infinity();
+    constexpr float kNan = std::numeric_limits<float>::quiet_NaN();
+
+    // Interleaved complex64 pairs: (real, imag)
+    const std::array<float, totalLength * 2> inputPairs = {
+        -1.0f, -0.0f, // -> -pi
+        1.0f,  -0.0f, // -> -0.0
+        -0.0f, 0.0f,  // -> +pi
+        -0.0f, -0.0f, // -> -pi
+        0.0f,  -0.0f, // -> -0.0
+        -kInf, -0.0f, // -> -pi
+        kInf,  -0.0f, // -> -0.0
+        kNan,  -0.0f, // -> NaN
+        1.0f,  0.0f,  // -> +0.0
+        0.0f,  0.0f,  // -> +0.0
+        -1.0f, 0.0f,  // -> +pi
+        kInf,  0.0f,  // -> +0.0
+        -kInf, 0.0f,  // -> +pi
+        kNan,  0.0f,  // -> NaN
+        1.0f,  1.0f,  // -> +pi/4
+        -1.0f, -1.0f, // -> -3*pi/4
+    };
+    const std::array<float, totalLength> expected = {-kPi, -0.0f, kPi, -kPi, -0.0f, -kPi, -0.0f,     kNan,
+                                                     0.0f, 0.0f,  kPi, 0.0f, kPi,   kNan, kPiByFour, -3.0f * kPiByFour};
+
+    size_t x_size = totalLength * 2 * sizeof(float);
+    size_t y_size = totalLength * sizeof(float);
+    size_t tiling_data_size = sizeof(AngleV2TilingData);
+
+    auto* x = reinterpret_cast<float*>(AscendC::GmAlloc(x_size));
+    auto* y = reinterpret_cast<float*>(AscendC::GmAlloc(y_size));
+    auto* workspace = reinterpret_cast<uint8_t*>(AscendC::GmAlloc(1024 * 16 * 1024));
+    auto* tiling = reinterpret_cast<uint8_t*>(AscendC::GmAlloc(tiling_data_size));
+    memset(tiling, 0, tiling_data_size);
+    memcpy(x, inputPairs.data(), x_size);
+
+    auto* tilingData = reinterpret_cast<AngleV2TilingData*>(tiling);
+    tilingData->totalLength = totalLength;
+    tilingData->formerNum = 1;
+    tilingData->tailNum = 0;
+    tilingData->formerLength = totalLength;
+    tilingData->tailLength = 0;
+    tilingData->alignNum = 8;
+    tilingData->totalLengthAligned = totalLength;
+    tilingData->tileLength = 1024;
+    tilingData->dataPerRepeat = 64;
+
+    auto angle_v2_kernel = [](GM_ADDR xAddr, GM_ADDR yAddr, GM_ADDR wsAddr, GM_ADDR tAddr) {
+        ::angle_v2(xAddr, yAddr, wsAddr, tAddr);
+    };
+
+    ICPU_SET_TILING_KEY(1);
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_RUN_KF(angle_v2_kernel, 1, reinterpret_cast<uint8_t*>(x), reinterpret_cast<uint8_t*>(y), workspace, tiling);
+
+    for (uint32_t i = 0; i < totalLength; ++i) {
+        if (std::isnan(expected[i])) {
+            EXPECT_TRUE(std::isnan(y[i])) << "index " << i;
+        } else {
+            EXPECT_NEAR(y[i], expected[i], 1e-5f) << "index " << i;
+            EXPECT_EQ(std::signbit(y[i]), std::signbit(expected[i])) << "signbit mismatch at index " << i;
+        }
+    }
+
+    AscendC::GmFree(x);
+    AscendC::GmFree(y);
+    AscendC::GmFree(workspace);
+    AscendC::GmFree(tiling);
 }
 
 #if ((__NPU_ARCH__ == 3510) || (__NPU_ARCH__ == 9201))
