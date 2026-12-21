@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id9 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id9 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -105,7 +108,7 @@ aclnnStatus aclnnInplaceMul(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input `self` in the formula.</td>
-      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type derivation rule</a> with that of other, and the shape must conform to the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</td>
+      <td>Supports empty tensors. The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type derivation rule</a> with that of other, and the shape must conform to the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -115,7 +118,7 @@ aclnnStatus aclnnInplaceMul(
       <td>other (aclTensor*)</td>
       <td>Input</td>
       <td>Input `other` in the formula.</td>
-      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type derivation rules</a> with self, and the shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
+      <td>Supports empty tensors. The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type derivation rules</a> with self, and the shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -125,7 +128,7 @@ aclnnStatus aclnnInplaceMul(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>The output `out` in the formula.</td>
-      <td>The data type must be a data type to which the deduction result of self and other can be converted. The shape must be equal to the shape after self and other are broadcast.</td>
+      <td>Supports empty tensors. The data type must be a data type to which the deduction result of self and other can be converted. The shape must be equal to the shape after self and other are broadcast.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -178,7 +181,7 @@ aclnnStatus aclnnInplaceMul(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Returned when self, other, or out is a null pointer.</td>
+      <td>Returned when self, other, out, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
@@ -276,7 +279,7 @@ aclnnStatus aclnnInplaceMul(
       <td>selfRef (aclTensor*)</td>
       <td>Input|Output</td>
       <td>The input `self` and output `out` in the formula.</td>
-      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type derivation rule</a> with the data type of other, and the derived data type must support conversion to the data type of selfRef. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other, and the shape after broadcast must be the same as the shape of selfRef.</td>
+      <td>Supports empty tensors. The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type derivation rule</a> with the data type of other, and the derived data type must support conversion to the data type of selfRef. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other, and the shape after broadcast must be the same as the shape of selfRef.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -286,7 +289,7 @@ aclnnStatus aclnnInplaceMul(
       <td>other (aclTensor*)</td>
       <td>Input</td>
       <td>The input `other` in the formula.</td>
-      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type derivation rule</a> of selfRef. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
+      <td>Supports empty tensors. The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type derivation rule</a> of selfRef. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -339,7 +342,7 @@ aclnnStatus aclnnInplaceMul(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>selfRef or other is a null pointer.</td>
+      <td>selfRef, other, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
