@@ -150,6 +150,10 @@ static aclnnStatus CalculateMatmulWeightSize(const aclIntArray* tensorShape, acl
     bool privateFlag = NeedToCovertToPravateFormat();
     for (size_t idx = 0; idx < dimSize; idx++) {
         int64_t dim = (*tensorShape)[idx];
+        if (dim < 0) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "tensorShape[%zu] must be nonnegative, but got %ld.", idx, dim);
+            return ACLNN_ERR_PARAM_INVALID;
+        }
         // 多维场景只有最后两根轴需要做对齐处理
         if (privateFlag && idx >= dimSize - 2) {
             bool useInt8Block = idx == dimSize - 1 && dataType != aclDataType::ACL_FLOAT16 &&
