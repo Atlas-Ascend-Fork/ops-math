@@ -207,6 +207,9 @@ aclnnStatus aclnnReal(
 
 - Deterministic computation:
   - aclnnReal defaults to a deterministic implementation.
+- Platform data type restrictions:
+  - <term>Atlas training products</term>: Only COMPLEX64 (output FLOAT) and COMPLEX128 (output DOUBLE) are supported; FLOAT, FLOAT16, and COMPLEX32 are not supported.
+  - Other supported products (Ascend 960DT products, Ascend 950PR&950DT products, Atlas A3 products, and Atlas A2 products): All input/output data type combinations in Table 1 are supported.
 
 <p id="table-1-input-output-data-type-correspondence"><strong>Table 1</strong>  Input/output data type correspondence</p>
 

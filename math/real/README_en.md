@@ -12,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas A2 products</term>     |    √     |
 | <term>Atlas 200I/500 A2 inference products</term>                      |    ×     |
 | <term>Atlas inference products</term>                              |    ×     |
-| <term>Atlas training products</term>                              |    ×     |
+| <term>Atlas training products</term>                              |    √     |
 
 ## Function Description
 
@@ -49,7 +49,7 @@ English | [简体中文](./README.md)
     <td>input</td>
     <td>Input</td>
     <td>Input tensor for real part extraction, which is $input_i$ in the formula.</td>
-    <td>FLOAT, FLOAT16, COMPLEX64, COMPLEX32</td>
+    <td>FLOAT, FLOAT16, COMPLEX64, COMPLEX32, COMPLEX128</td>
     <td>ND</td>
   </tr>
   <tr>
@@ -63,7 +63,7 @@ English | [简体中文](./README.md)
     <td>output</td>
     <td>Output</td>
     <td>Output tensor after real part extraction, which is $output_i$ in the formula. The shape is the same as that of input.</td>
-    <td>FLOAT, FLOAT16</td>
+    <td>FLOAT, FLOAT16, DOUBLE</td>
     <td>ND</td>
   </tr>
 </tbody></table>
@@ -76,12 +76,15 @@ Correspondence between input and output dtypes:
 | FLOAT16 | FLOAT16 |
 | COMPLEX64 | FLOAT |
 | COMPLEX32 | FLOAT16 |
+| COMPLEX128 | DOUBLE |
 
-- <term>Ascend 960DT products</term>, <term>Ascend 950PR&950DT products</term>, <term>Atlas A3 products</term>, and <term>Atlas A2 products</term>: When the operator is invoked through the aclnn API, input also supports COMPLEX128, and the data type of output is DOUBLE in this case.
+- <term>Ascend 960DT products</term>, <term>Ascend 950PR&950DT products</term>, <term>Atlas A3 products</term>, and <term>Atlas A2 products</term>: When the operator is invoked through the aclnn API, all input/output data type combinations in the table above are supported, including COMPLEX128 input with DOUBLE output.
+- <term>Atlas training products</term>: When the operator is invoked through the aclnn API, input supports only COMPLEX64 (output FLOAT) and COMPLEX128 (output DOUBLE); FLOAT, FLOAT16, and COMPLEX32 are not supported.
 
 ## Constraint Description
 
-None
+- <term>Atlas training products</term>: Only COMPLEX64 (output FLOAT) and COMPLEX128 (output DOUBLE) are supported; FLOAT, FLOAT16, and COMPLEX32 are not supported.
+- Other supported products (Ascend 960DT products, Ascend 950PR&950DT products, Atlas A3 products, and Atlas A2 products): All input/output data type combinations in the table above are supported.
 
 ## Invocation Description
 

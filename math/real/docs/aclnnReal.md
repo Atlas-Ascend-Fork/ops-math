@@ -205,6 +205,9 @@ aclnnStatus aclnnReal(
 
 - 确定性说明：
   - aclnnReal默认确定性实现。
+- 平台数据类型限制：
+  - <term>Atlas训练系列产品</term>：仅支持COMPLEX64（输出FLOAT）和COMPLEX128（输出DOUBLE），不支持FLOAT、FLOAT16、COMPLEX32。
+  - 其他支持平台（Ascend 960DT系列产品、Ascend 950PR&950DT系列产品、Atlas A3系列产品、Atlas A2系列产品）：支持表1中的全部输入输出数据类型组合。
 
 <p id="表-1-输入输出数据类型对应关系"><strong>表1</strong> 输入/输出数据类型对应关系</p>
 

@@ -10,7 +10,7 @@
 | <term>Atlas A2系列产品</term>     |    √     |
 | <term>Atlas 200I/500 A2推理产品</term>                      |    ×     |
 | <term>Atlas推理系列产品</term>                              |    ×     |
-| <term>Atlas训练系列产品</term>                              |    ×     |
+| <term>Atlas训练系列产品</term>                              |    √     |
 
 ## 功能说明
 
@@ -46,7 +46,7 @@
     <td>input</td>
     <td>输入</td>
     <td>待取实部的输入张量，公式中的$input_i$。</td>
-    <td>FLOAT、FLOAT16、COMPLEX64、COMPLEX32</td>
+    <td>FLOAT、FLOAT16、COMPLEX64、COMPLEX32、COMPLEX128</td>
     <td>ND</td>
   </tr>
   <tr>
@@ -60,7 +60,7 @@
     <td>output</td>
     <td>输出</td>
     <td>取实部后的输出张量，公式中的$output_i$，shape与input一致。</td>
-    <td>FLOAT、FLOAT16</td>
+    <td>FLOAT、FLOAT16、DOUBLE</td>
     <td>ND</td>
   </tr>
 </tbody></table>
@@ -73,12 +73,15 @@ input / output dtype对应关系：
 | FLOAT16 | FLOAT16 |
 | COMPLEX64 | FLOAT |
 | COMPLEX32 | FLOAT16 |
+| COMPLEX128 | DOUBLE |
 
-- <term>Ascend 960DT系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：通过aclnn接口调用时，input还支持COMPLEX128，此时output的数据类型为DOUBLE。
+- <term>Ascend 960DT系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：通过aclnn接口调用时支持上表中的全部输入输出数据类型组合，包括input为COMPLEX128、output为DOUBLE。
+- <term>Atlas训练系列产品</term>：通过aclnn接口调用时，input仅支持COMPLEX64（output为FLOAT）和COMPLEX128（output为DOUBLE），不支持FLOAT、FLOAT16、COMPLEX32。
 
 ## 约束说明
 
-无
+- <term>Atlas训练系列产品</term>：仅支持COMPLEX64（输出FLOAT）和COMPLEX128（输出DOUBLE），不支持FLOAT、FLOAT16、COMPLEX32。
+- 其他支持平台（Ascend 960DT系列产品、Ascend 950PR&950DT系列产品、Atlas A3系列产品、Atlas A2系列产品）：支持上表中的全部输入输出数据类型组合。
 
 ## 调用说明
 
