@@ -89,7 +89,6 @@ const aclTensor* Histogram(const aclTensor* self, const aclTensor* min, const ac
 {
     if (IsAiCoreSupport(self, out)) {
         auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
-        // 当前950支持输出int32和f32(浮点输入: fp32/fp16/bf16 均出 f32)，其他芯片只支持int32
         auto desDtype = ((out->GetDataType() == op::DataType::DT_FLOAT16 ||
                           out->GetDataType() == op::DataType::DT_FLOAT ||
                           out->GetDataType() == op::DataType::DT_BF16) &&

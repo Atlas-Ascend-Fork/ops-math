@@ -91,7 +91,7 @@ English | [简体中文](./README.md)
 - `min` must not be greater than `max`. When `min == max`, the statistical bounds are recomputed from the minimum/maximum element; if they are still equal, they are expanded to the adjacent representable values.
 - `min`/`max` must be finite; only both being +inf or both being -inf is allowed.
 - On Ascend 950PR&950DT products and Ascend 960DT products (arch35), `min`/`max` are interpreted as int64 for integer inputs; when a scalar is outside the value range of the input data type, the input and the scalar are widened together before computation. Other products keep the existing semantics.
-- Output type: on Ascend 950PR&950DT products and Ascend 960DT products it is derived from input x (floating-point → FLOAT32, integer → INT32) and `y_dtype` does not need to be set; on other products it is selected by `y_dtype` (default INT32).
+- Output type: on Ascend 950PR&950DT products and Ascend 960DT products it is derived from input x (floating-point → FLOAT32, integer → INT32); on other products it is selected by `y_dtype` (default INT32).
 - Floating-point output uses atomic accumulation by default (non-deterministic); determinism can be enabled through `aclrtSetSysParamOpt`. Integer/INT32 output is deterministic.
 
 ## Invocation Description
