@@ -167,7 +167,7 @@ public:
         for (int64_t d = td_->split.axis + 1; d < RANK; d++)
             inner_count *= td_->max_bro_shape[d];
 
-        int64_t coord[8] = {};
+        int64_t coord[RANK] = {};
         for (int64_t flat = start; flat < end; flat++) {
             int64_t a_i_seg = GetUBSplitRange(flat % td_->split.a_o, td_->split.a_o, td_->split.a_i,
                                               td_->split.a_i_tail);

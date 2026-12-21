@@ -40,7 +40,6 @@ constexpr size_t kInputMeanIdx = 1;
 constexpr size_t kOutputIdx = 0;
 constexpr size_t kAttrDimIdx = 0;
 constexpr size_t kAttrKeepDimIdx = 3; // def.cpp 属性顺序: dim(0), if_std(1), unbiased(2), keepdim(3), correction(4)
-constexpr size_t kMaxSupportedRank = 8;
 
 // 将 dim 属性（ContinuousVector int64）解析为归一化（非负、去重、排序）的 reduce 轴集合
 static ge::graphStatus ParseAndNormalizeDim(const gert::InferShapeContext* context, int64_t rank,
@@ -92,13 +91,6 @@ static ge::graphStatus InferShape4ReduceStdV2Update(gert::InferShapeContext* con
 
     const bool xUnknownRank = Ops::Base::IsUnknownRank(*xShape);
     const bool meanUnknownRank = Ops::Base::IsUnknownRank(*meanShape);
-    if (!xUnknownRank) {
-        const size_t xRank = xShape->GetDimNum();
-        OP_CHECK_IF(xRank > kMaxSupportedRank,
-                    OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(xRank),
-                                                             "x rank must be in range [0, 8]"),
-                    return ge::GRAPH_FAILED);
-    }
     if (!xUnknownRank && !meanUnknownRank) {
         const size_t xRank = xShape->GetDimNum();
         const size_t meanRank = meanShape->GetDimNum();

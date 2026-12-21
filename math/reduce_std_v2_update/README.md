@@ -62,7 +62,7 @@
     <tr>
       <td>x（self）</td>
       <td>输入</td>
-      <td>原始输入数据，对应公式中 x。0-8 维 ND。</td>
+      <td>原始输入数据，对应公式中 x。ND 格式。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>√</td>

@@ -34,7 +34,6 @@ namespace xlogy {
 // === 算子特定常量 — 新算子必须修改 ===
 constexpr int64_t kPhysNodesFp32 = 3; // 物理存活节点 P (FP32 路径, 无 Cast)
 constexpr int64_t kPhysNodesFp16 = 4; // 物理存活节点 P (FP16/BF16 路径, 有 Cast)
-constexpr int64_t kMaxRank = 8;       // 模板支持的最大 rank（RANK_8D 模板）
 constexpr int64_t kBufDtypeSize = 4;  // per_buf_elems 永远除 sizeof(float32) (cast.md §Tile)
 
 // 5.1 PadAndSqueeze
@@ -227,14 +226,12 @@ ge::graphStatus XlogyTiling::GetShapeInfo()
     auto compileInfo = reinterpret_cast<const XlogyCompileInfo*>(ctx_->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(ctx_, compileInfo);
 
-    int64_t raw_rank = 0;
     // 读输入 shape
     for (size_t i = 0; i < ctx_->GetComputeNodeInfo()->GetInputsNum(); ++i) {
         auto shape = ctx_->GetInputShape(i);
         OP_CHECK_NULL_WITH_CONTEXT(ctx_, shape);
         std::vector<int64_t> dims;
         gert::Shape s = shape->GetStorageShape();
-        raw_rank = std::max(raw_rank, static_cast<int64_t>(s.GetDimNum()));
         for (size_t d = 0; d < s.GetDimNum(); ++d)
             dims.push_back(s.GetDim(d));
         raw_input_shapes_.push_back(dims);
@@ -246,7 +243,6 @@ ge::graphStatus XlogyTiling::GetShapeInfo()
         OP_CHECK_NULL_WITH_CONTEXT(ctx_, shape);
         std::vector<int64_t> dims;
         gert::Shape s = shape->GetStorageShape();
-        raw_rank = std::max(raw_rank, static_cast<int64_t>(s.GetDimNum()));
         for (size_t d = 0; d < s.GetDimNum(); ++d)
             dims.push_back(s.GetDim(d));
         raw_output_shapes_.push_back(dims);
@@ -276,13 +272,6 @@ ge::graphStatus XlogyTiling::GetShapeInfo()
         OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(ctx_->GetNodeName(), "x1", Ops::Base::ToString(dtype),
                                               "x1 only supports DT_FLOAT, DT_FLOAT16 and DT_BF16");
         return GRAPH_FAILED;
-    }
-
-    // Validate the original rank before squeezing or merging dimensions.
-    if (raw_rank > kMaxRank) {
-        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(ctx_->GetNodeName(), "x1/x2", std::to_string(raw_rank).c_str(),
-                                                 "input rank must be within [0, 8]");
-        return ge::GRAPH_FAILED;
     }
 
     PadAndSqueeze(raw_input_shapes_, raw_output_shapes_, max_bro_shape_, normal_input_shapes_, normal_output_shapes_);
@@ -395,13 +384,15 @@ ge::graphStatus XlogyTiling::RunTiling()
     if (ret != GRAPH_SUCCESS)
         return ret;
 
-    int64_t mapped = (rank_ <= 4) ? 4 : 8;
-    if (mapped == 4) {
+    if (rank_ <= XLOGY_RANK_4) {
         ret = DoTilingAndSet<4>();
         ctx_->SetTilingKey(GET_TPL_TILING_KEY(XLOGY_RANK_4));
-    } else {
+    } else if (rank_ <= XLOGY_RANK_8) {
         ret = DoTilingAndSet<8>();
         ctx_->SetTilingKey(GET_TPL_TILING_KEY(XLOGY_RANK_8));
+    } else {
+        ret = DoTilingAndSet<XLOGY_RANK_MAX>();
+        ctx_->SetTilingKey(GET_TPL_TILING_KEY(XLOGY_RANK_MAX));
     }
     return ret;
 }

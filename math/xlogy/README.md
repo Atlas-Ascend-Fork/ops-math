@@ -66,7 +66,6 @@ $$out_i = \begin{cases} 0 & \text{if } x1_i = 0 \\ x1_i \cdot \ln(x2_i) & \text{
 ## 约束说明
 
 - 输入x1和x2必须具有相同的数据类型。
-- 最大维度数为8。
 
 ## 调用说明
 

@@ -13,7 +13,7 @@
  * \brief DataCompare 算子 InferShape
  *
  * All Reduce：输出固定为标量（0 维 float32）。
- * 输入 x1.shape == x2.shape（不支持 broadcast），rank ≤ 8。
+ * 输入 x1.shape == x2.shape（不支持 broadcast）。
  */
 #include "register/op_impl_registry.h"
 #include "op_common/log/log.h"
@@ -27,7 +27,6 @@ namespace {
 constexpr size_t kInputX1Idx = 0;
 constexpr size_t kInputX2Idx = 1;
 constexpr size_t kOutputNumIdx = 0;
-constexpr size_t kMaxRank = 8;
 } // namespace
 
 static ge::graphStatus InferShape4DataCompare(gert::InferShapeContext* context)
@@ -41,19 +40,8 @@ static ge::graphStatus InferShape4DataCompare(gert::InferShapeContext* context)
     gert::Shape* numShape = context->GetOutputShape(kOutputNumIdx);
     OP_CHECK_NULL_WITH_CONTEXT(context, numShape);
 
-    // unknown rank 透传（检查 dimNum == 0 且 shape 未定义）
     const int64_t x1Rank = static_cast<int64_t>(x1Shape->GetDimNum());
     const int64_t x2Rank = static_cast<int64_t>(x2Shape->GetDimNum());
-
-    // rank 校验 ≤ 8
-    OP_CHECK_IF(x1Rank > static_cast<int64_t>(kMaxRank),
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x1", std::to_string(x1Rank),
-                                                         "rank must not exceed " + std::to_string(kMaxRank)),
-                return GRAPH_FAILED);
-    OP_CHECK_IF(x2Rank > static_cast<int64_t>(kMaxRank),
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x2", std::to_string(x2Rank),
-                                                         "rank must not exceed " + std::to_string(kMaxRank)),
-                return GRAPH_FAILED);
 
     // shape 一致性校验
     OP_CHECK_IF(x1Rank != x2Rank,

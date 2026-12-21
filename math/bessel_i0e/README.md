@@ -59,7 +59,7 @@ $$y = e^{-|x|} \cdot I_0(x)$$
 ## 约束说明
 
 - 输入与输出的数据类型和形状必须一致。
-- 支持动态shape与动态rank（shape维度可运行时确定，rank支持0~8维）。
+- 支持动态shape与动态rank（shape维度可运行时确定）。
 - 支持空Tensor（元素数为0时输出为空Tensor）。
 - 输入与输出仅支持 ND 数据格式（非 ND 格式在 Host 侧 Tiling 显式拒绝）。
 - 仅支持 GE 图模式调用，不提供 aclnn 算子接口。

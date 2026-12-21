@@ -69,8 +69,7 @@ static constexpr size_t kAttrCorrectionIdx = 4;
 // pattern 上限
 static constexpr int32_t kMinAxisNum = 2;
 static constexpr int32_t kMaxAxisNum = MAX_PATTERN_RANK;
-static constexpr size_t kMaxSupportedRank = 8; // README 接口约束：x 为 0-8 维 ND
-static constexpr int32_t kAxisTypeCycle = 2;   // pattern 按 A/R 两类轴交替
+static constexpr int32_t kAxisTypeCycle = 2; // pattern 按 A/R 两类轴交替
 static constexpr int32_t kReduceAxisOffset = 1;
 
 // UB 分配预算常量
@@ -195,10 +194,6 @@ static ge::graphStatus GetShapeDtypeAndAttrs(gert::TilingContext* context, Reduc
     OP_CHECK_NULL_WITH_CONTEXT(context, xShapePtr);
     const gert::Shape& xS = xShapePtr->GetStorageShape();
     const size_t rank = xS.GetDimNum();
-    OP_CHECK_IF(rank > kMaxSupportedRank,
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(rank),
-                                                         "x rank must be in range [0, 8]"),
-                return ge::GRAPH_FAILED);
     ctx.xShape.clear();
     if (rank == 0) {
         // Scalar (0-D) 归一化为 1 元素 1-D
