@@ -1,0 +1,262 @@
+[
+  {
+    "id": 0,
+    "name": "aclnnSilentCheck",
+    "aclnn_name": "aclnnSilentCheck",
+    "api_type": "function_aclnnSilentCheck",
+    "aclnn_api_type": "aclnn_silent_check",
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {"name": "val", "type": "tensor", "required": true, "dtype": "fp32", "shape": [], "range_values": 160.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "inputGradRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [4], "range_values": 2.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "sfdaRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [3], "range_values": 160.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "stepRef", "type": "tensor", "required": true, "dtype": "int64", "shape": [1], "range_values": 7, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cMinSteps", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 7, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 1000000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 100000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 10000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 5000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "npuAsdDetect", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 1, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "result", "type": "tensor", "required": true, "dtype": "int32", "shape": [1], "range_values": 0, "backward": false, "align_32B": null, "outlier_values": null}
+    ],
+    "is_boundary": false,
+    "note": "fp32 normal: val=160, sfda=[160,160,160], step 7->8, result=0"
+  },
+  {
+    "id": 1,
+    "name": "aclnnSilentCheck",
+    "aclnn_name": "aclnnSilentCheck",
+    "api_type": "function_aclnnSilentCheck",
+    "aclnn_api_type": "aclnn_silent_check",
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {"name": "val", "type": "tensor", "required": true, "dtype": "fp16", "shape": [], "range_values": 10.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "inputGradRef", "type": "tensor", "required": true, "dtype": "fp16", "shape": [2, 3], "range_values": 0.5, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "sfdaRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [3], "range_values": 10.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "stepRef", "type": "tensor", "required": true, "dtype": "int64", "shape": [1], "range_values": 8, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cMinSteps", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 7, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 1000000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 100000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 10000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 5000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "npuAsdDetect", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 1, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "result", "type": "tensor", "required": true, "dtype": "int32", "shape": [1], "range_values": 0, "backward": false, "align_32B": null, "outlier_values": null}
+    ],
+    "is_boundary": false,
+    "note": "fp16 normal: val=10, inputGradRef shape [2,3], step 8->9, result=0"
+  },
+  {
+    "id": 2,
+    "name": "aclnnSilentCheck",
+    "aclnn_name": "aclnnSilentCheck",
+    "api_type": "function_aclnnSilentCheck",
+    "aclnn_api_type": "aclnn_silent_check",
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {"name": "val", "type": "tensor", "required": true, "dtype": "bf16", "shape": [], "range_values": 3.25, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "inputGradRef", "type": "tensor", "required": true, "dtype": "bf16", "shape": [1], "range_values": 1.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "sfdaRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [3], "range_values": 3.25, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "stepRef", "type": "tensor", "required": true, "dtype": "int64", "shape": [1], "range_values": 10, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cMinSteps", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 7, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 1000000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 100000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 10000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 5000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "npuAsdDetect", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 1, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "result", "type": "tensor", "required": true, "dtype": "int32", "shape": [1], "range_values": 0, "backward": false, "align_32B": null, "outlier_values": null}
+    ],
+    "is_boundary": false,
+    "note": "bf16 normal: val=3.25, inputGradRef shape [1], step 10->11, result=0"
+  },
+  {
+    "id": 3,
+    "name": "aclnnSilentCheck",
+    "aclnn_name": "aclnnSilentCheck",
+    "api_type": "function_aclnnSilentCheck",
+    "aclnn_api_type": "aclnn_silent_check",
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {"name": "val", "type": "tensor", "required": true, "dtype": "fp32", "shape": [], "range_values": 200.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "inputGradRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [2], "range_values": 1.5, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "sfdaRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [3], "range_values": 200.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "stepRef", "type": "tensor", "required": true, "dtype": "int64", "shape": [1], "range_values": 9, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cMinSteps", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 7, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 1000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 500.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 100.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 50.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "npuAsdDetect", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 1, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "result", "type": "tensor", "required": true, "dtype": "int32", "shape": [1], "range_values": 0, "backward": false, "align_32B": null, "outlier_values": null}
+    ],
+    "is_boundary": false,
+    "note": "fp32 L2 absolute threshold: val=200 > cThreshL2=100, step 9->10, result=2"
+  },
+  {
+    "id": 4,
+    "name": "aclnnSilentCheck",
+    "aclnn_name": "aclnnSilentCheck",
+    "api_type": "function_aclnnSilentCheck",
+    "aclnn_api_type": "aclnn_silent_check",
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {"name": "val", "type": "tensor", "required": true, "dtype": "fp16", "shape": [], "range_values": 2000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "inputGradRef", "type": "tensor", "required": true, "dtype": "fp16", "shape": [4], "range_values": -1.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "sfdaRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [3], "range_values": 2000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "stepRef", "type": "tensor", "required": true, "dtype": "int64", "shape": [1], "range_values": 9, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cMinSteps", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 7, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 1000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 500.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 100.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 50.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "npuAsdDetect", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 1, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "result", "type": "tensor", "required": true, "dtype": "int32", "shape": [1], "range_values": 0, "backward": false, "align_32B": null, "outlier_values": null}
+    ],
+    "is_boundary": false,
+    "note": "fp16 L1 absolute threshold: val=2000 > cThreshL1=1000, step 9->10, result=1"
+  },
+  {
+    "id": 5,
+    "name": "aclnnSilentCheck",
+    "aclnn_name": "aclnnSilentCheck",
+    "api_type": "function_aclnnSilentCheck",
+    "aclnn_api_type": "aclnn_silent_check",
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {"name": "val", "type": "tensor", "required": true, "dtype": "bf16", "shape": [], "range_values": 2000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "inputGradRef", "type": "tensor", "required": true, "dtype": "bf16", "shape": [2, 3], "range_values": 0.25, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "sfdaRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [3], "range_values": 2000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "stepRef", "type": "tensor", "required": true, "dtype": "int64", "shape": [1], "range_values": 9, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cMinSteps", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 7, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 1000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 500.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 100.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 50.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "npuAsdDetect", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 1, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "result", "type": "tensor", "required": true, "dtype": "int32", "shape": [1], "range_values": 0, "backward": false, "align_32B": null, "outlier_values": null}
+    ],
+    "is_boundary": false,
+    "note": "bf16 L1 absolute threshold: val=2000 > cThreshL1=1000, step 9->10, result=1"
+  },
+  {
+    "id": 6,
+    "name": "aclnnSilentCheck",
+    "aclnn_name": "aclnnSilentCheck",
+    "api_type": "function_aclnnSilentCheck",
+    "aclnn_api_type": "aclnn_silent_check",
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {"name": "val", "type": "tensor", "required": true, "dtype": "fp32", "shape": [], "range_values": 100.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "inputGradRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [4], "range_values": 0.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "sfdaRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [3], "range_values": 100.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "stepRef", "type": "tensor", "required": true, "dtype": "int64", "shape": [1], "range_values": 5, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cMinSteps", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 5, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 1000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 500.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 100.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 50.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "npuAsdDetect", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 1, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "result", "type": "tensor", "required": true, "dtype": "int32", "shape": [1], "range_values": 0, "backward": false, "align_32B": null, "outlier_values": null}
+    ],
+    "is_boundary": true,
+    "note": "boundary: val == cThreshL2 == 100, strict greater-than means normal, step 5->6, result=0"
+  },
+  {
+    "id": 7,
+    "name": "aclnnSilentCheck",
+    "aclnn_name": "aclnnSilentCheck",
+    "api_type": "function_aclnnSilentCheck",
+    "aclnn_api_type": "aclnn_silent_check",
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {"name": "val", "type": "tensor", "required": true, "dtype": "fp32", "shape": [], "range_values": 1000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "inputGradRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [4], "range_values": 0.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "sfdaRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [3], "range_values": 1000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "stepRef", "type": "tensor", "required": true, "dtype": "int64", "shape": [1], "range_values": 5, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cMinSteps", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 5, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 1000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 500.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 100.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 50.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "npuAsdDetect", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 1, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "result", "type": "tensor", "required": true, "dtype": "int32", "shape": [1], "range_values": 0, "backward": false, "align_32B": null, "outlier_values": null}
+    ],
+    "is_boundary": true,
+    "note": "boundary: val == cThreshL1 == 1000 so strict L1 check does not trigger; val > cThreshL2=100 so L2 triggers, step 5->6, result=2"
+  },
+  {
+    "id": 8,
+    "name": "aclnnSilentCheck",
+    "aclnn_name": "aclnnSilentCheck",
+    "api_type": "function_aclnnSilentCheck",
+    "aclnn_api_type": "aclnn_silent_check",
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {"name": "val", "type": "tensor", "required": true, "dtype": "fp32", "shape": [], "range_values": 160.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "inputGradRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [4], "range_values": 2.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "sfdaRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [3], "range_values": 160.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "stepRef", "type": "tensor", "required": true, "dtype": "int64", "shape": [1], "range_values": 7, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cMinSteps", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 7, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 1000000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 100000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 10000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 5000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "npuAsdDetect", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 3, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "result", "type": "tensor", "required": true, "dtype": "int32", "shape": [1], "range_values": 0, "backward": false, "align_32B": null, "outlier_values": null}
+    ],
+    "is_boundary": false,
+    "note": "npuAsdDetect=3 normal: sfdaRef and stepRef still updated (step 7->8), result=0"
+  },
+  {
+    "id": 9,
+    "name": "aclnnSilentCheck",
+    "aclnn_name": "aclnnSilentCheck",
+    "api_type": "function_aclnnSilentCheck",
+    "aclnn_api_type": "aclnn_silent_check",
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "inputs": [
+      {"name": "val", "type": "tensor", "required": true, "dtype": "fp32", "shape": [], "range_values": 350.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "inputGradRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [4], "range_values": 0.5, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "sfdaRef", "type": "tensor", "required": true, "dtype": "fp32", "shape": [3], "range_values": 150.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "stepRef", "type": "tensor", "required": true, "dtype": "int64", "shape": [1], "range_values": 7, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cMinSteps", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 7, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 1000000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL1", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 100000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cThreshL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 10000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "cCoeffL2", "type": "attr", "required": true, "dtype": "float", "shape": null, "range_values": 5000.0, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "npuAsdDetect", "type": "attr", "required": true, "dtype": "int", "shape": null, "range_values": 1, "backward": false, "align_32B": null, "outlier_values": null},
+      {"name": "result", "type": "tensor", "required": true, "dtype": "int32", "shape": [1], "range_values": 0, "backward": false, "align_32B": null, "outlier_values": null}
+    ],
+    "is_boundary": false,
+    "note": "fp32 normal with sfda update: val=350, sfda=[150,100,300] -> [350,100,350], step 7->8, result=0"
+  }
+]
