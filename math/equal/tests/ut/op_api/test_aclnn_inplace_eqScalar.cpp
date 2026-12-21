@@ -139,9 +139,10 @@ TEST_F(l2_inplace_eq_scalar_test, test_inplace_eq_scalar_empty)
     auto ut = OP_API_UT(aclnnInplaceEqScalar, INPUT(self_tensor_desc, other_scalar_desc), OUTPUT());
 
     // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
+    uint64_t workspace_size = 5;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+    EXPECT_EQ(workspace_size, 0u);
 }
 
 // 异常场景 空指针

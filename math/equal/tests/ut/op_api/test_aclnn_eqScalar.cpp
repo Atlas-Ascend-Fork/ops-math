@@ -382,3 +382,80 @@ TEST_F(l2_eq_scalar_test, test_eq_scalar_abnormal05)
         EXPECT_EQ(aclRet, ACLNN_SUCCESS);
     }
 }
+
+// 入参self为空tensor的场景：返回成功，workspaceSize为0
+TEST_F(l2_eq_scalar_test, test_eq_scalar_input_self_is_empty)
+{
+    auto tensor_self = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    float value = 1.0f;
+    auto scalar_desc = ScalarDesc(value);
+
+    auto out_tensor_desc = TensorDesc({2, 0}, ACL_BOOL, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnEqScalar, INPUT(tensor_self, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspace_size, 0u);
+}
+
+// self为UINT32的场景：仅Atlas训练系列产品支持，950系列与A2返回ACLNN_ERR_PARAM_INVALID
+TEST_F(l2_eq_scalar_test, test_eq_scalar_input_self_uint32)
+{
+    const auto originalSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+
+    auto tensor_self = TensorDesc({2, 3}, ACL_UINT32, ACL_FORMAT_ND);
+
+    uint32_t value = 1;
+    auto scalar_desc = ScalarDesc(value);
+
+    auto out_tensor_desc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnEqScalar, INPUT(tensor_self, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910);
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_SUCCESS);
+
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    op::SetPlatformSocVersion(originalSoc);
+}
+
+// self为UINT64的场景：RegBase产品与Atlas训练系列产品支持，A2/910B返回ACLNN_ERR_PARAM_INVALID
+TEST_F(l2_eq_scalar_test, test_eq_scalar_input_self_uint64)
+{
+    const auto originalSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+
+    auto tensor_self = TensorDesc({2, 3}, ACL_UINT64, ACL_FORMAT_ND);
+
+    uint64_t value = 1;
+    auto scalar_desc = ScalarDesc(value);
+
+    auto out_tensor_desc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnEqScalar, INPUT(tensor_self, scalar_desc), OUTPUT(out_tensor_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_SUCCESS);
+
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910);
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_SUCCESS);
+
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    op::SetPlatformSocVersion(originalSoc);
+}

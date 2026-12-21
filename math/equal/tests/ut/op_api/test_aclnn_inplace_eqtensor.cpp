@@ -589,6 +589,22 @@ TEST_F(l2_inplace_eq_tensor_test, test_inplace_eq_tensor_input_other_is_empty)
     EXPECT_EQ(workspace_size, 5u);
 }
 
+// 入参selfRef为空tensor、other的对应维为1的场景：可广播，返回成功，workspaceSize为0
+TEST_F(l2_inplace_eq_tensor_test, test_inplace_eq_tensor_input_self_is_empty_broadcastable)
+{
+    auto tensor_self = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto tensor_other = TensorDesc({2, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceEqTensor, INPUT(tensor_self, tensor_other), OUTPUT());
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+    EXPECT_EQ(workspace_size, 0u);
+}
+
 // shape异常，入参Tensor为9维
 TEST_F(l2_inplace_eq_tensor_test, test_inplace_eq_tensor_input_rank_9)
 {

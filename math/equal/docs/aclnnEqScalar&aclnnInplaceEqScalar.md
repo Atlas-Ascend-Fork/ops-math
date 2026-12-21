@@ -38,7 +38,7 @@
 - aclnnEqScalar和aclnnInplaceEqScalar实现相同的功能，使用区别如下，请根据自身实际场景选择合适的算子。
 
   - aclnnEqScalar：需新建一个输出张量对象存储计算结果。
-  - aclnnInplaceEqScalar：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
+  - aclnnInplaceEqScalar：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。selfRef的数据类型为非BOOL时，比较结果按0或1写入selfRef。
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnEqScalarGetWorkspaceSize”或者“aclnnInplaceEqScalarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnEqScalar”或者“aclnnInplaceEqScalar”接口执行计算。
 
@@ -105,7 +105,7 @@ aclnnStatus aclnnInplaceEqScalar(
       <td>self（const aclTensor*）</td>
       <td>输入</td>
       <td>公式中的self。</td>
-      <td>-</td>
+      <td>支持空Tensor；self为空Tensor时，算子返回成功，workspaceSize为0，out不会被写入。</td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT32、UINT64</td>
       <td>ND</td>
       <td>不高于8维</td>
@@ -124,7 +124,7 @@ aclnnStatus aclnnInplaceEqScalar(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>公式中的out。</td>
+      <td>公式中的out。out的数据类型为非BOOL时，比较结果按0或1写入out。UINT16仅可作为out的数据类型，不能作为self、other的数据类型。</td>
       <td>数据类型需要是BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT64、UINT32、UINT16</td>
       <td>ND</td>
@@ -154,10 +154,13 @@ aclnnStatus aclnnInplaceEqScalar(
   </tbody>
   </table>
 
+  上表列出的是各产品支持的数据类型的并集，实际支持范围因产品而异，UINT32、UINT64、UINT16等类型并非所有产品都支持，请以下方各产品的说明为准。
+
   <!-- npu="950,960" id7 -->
   - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
     - self与other满足[TensorScalar互推导关系](../../../docs/zh/context/deduction_relationship.md)。
-    - self、other不支持UINT32数据类型。
+    - self、other不支持UINT32数据类型，传入时返回161002。
+    - out支持UINT16数据类型，比较结果按0或1写入。
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
@@ -285,7 +288,7 @@ aclnnStatus aclnnInplaceEqScalar(
       <td>selfRef</td>
       <td>输入/输出</td>
       <td>公式中的selfRef。</td>
-      <td>-</td>
+      <td>支持空Tensor；selfRef为空Tensor时，算子返回成功，workspaceSize为0，selfRef不会被写入。</td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT32、UINT64</td>
       <td>ND</td>
       <td>不高于8维</td>
@@ -327,7 +330,7 @@ aclnnStatus aclnnInplaceEqScalar(
   <!-- npu="950,960" id10 -->
   - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
     - selfRef与other满足[TensorScalar互推导关系](../../../docs/zh/context/deduction_relationship.md)。
-    - selfRef、other不支持UINT32数据类型。
+    - selfRef、other不支持UINT32数据类型，传入时返回161002。
   <!-- end id10 -->
   <!-- npu="A3,910b" id11 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：

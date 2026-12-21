@@ -1130,6 +1130,24 @@ TEST_F(l2_eq_tensor_test, test_eq_tensor_input_self_is_empty)
     EXPECT_EQ(workspace_size, 0u);
 }
 
+// 入参self为空tensor且与other的shape无法Broadcast的场景：shape校验不通过，返回ACLNN_ERR_PARAM_INVALID
+TEST_F(l2_eq_tensor_test, test_eq_tensor_input_self_is_empty_not_broadcastable)
+{
+    auto tensor_self = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND, {}, 0, {});
+
+    auto tensor_other = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND, {}, 0, {});
+
+    auto out_tensor_desc = TensorDesc({2, 0}, ACL_BOOL, ACL_FORMAT_ND).ValueRange(-10, 10);
+
+    auto ut = OP_API_UT(aclnnEqTensor, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(workspace_size, 5u);
+}
+
 // 入参Tensor 9维
 TEST_F(l2_eq_tensor_test, test_eq_tensor_input_rank_9)
 {

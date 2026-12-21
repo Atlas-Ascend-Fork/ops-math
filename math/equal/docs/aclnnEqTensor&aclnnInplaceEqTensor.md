@@ -26,7 +26,8 @@
 
 ## 功能说明
 
-- 接口功能：计算两个Tensor中的元素是否相等，返回一个Tensor，self=other时为True(1.)，否则为False(0.)。
+- 接口功能：计算两个Tensor中的元素是否相等，返回一个Tensor，self=other时为True(1.)，否则为False(0.)。out的数据类型为非BOOL时，比较结果按0或1写入out。
+- 比较语义：浮点输入在Ascend 950PR&950DT系列产品上按IEEE 754相等语义逐元素比较，NaN与任何值（包括NaN自身）均不相等，+0.0与-0.0相等，同号Inf相等、+Inf与-Inf不相等；复数输入要求实部与虚部均相等。
 - 计算表达式：
 
   $$
@@ -106,7 +107,7 @@ aclnnStatus aclnnInplaceEqTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor；self或other为空Tensor且shape校验通过时，算子返回成功，workspaceSize为0，out不会被写入；shape校验不通过时返回161002。</li><li>数据类型需要与other满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT32、UINT64</td>
       <td>ND</td>
       <td>不高于8维</td>
@@ -116,7 +117,7 @@ aclnnStatus aclnnInplaceEqTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与self的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor；self或other为空Tensor且shape校验通过时，算子返回成功，workspaceSize为0，out不会被写入；shape校验不通过时返回161002。</li><li>数据类型需要与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与self的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT32、UINT64</td>
       <td>ND</td>
       <td>不高于8维</td>
@@ -126,7 +127,7 @@ aclnnStatus aclnnInplaceEqTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要是BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li><li>shape与self、other广播之后的shape（参见<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>）一致。</li></ul></td>
+      <td><ul><li>支持空Tensor；self或other为空Tensor且shape校验通过时，算子返回成功，workspaceSize为0，out不会被写入；shape校验不通过时返回161002。</li><li>数据类型需要是BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li><li>shape与self、other广播之后的shape（参见<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>）一致。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT64、UINT32、UINT16</td>
       <td>ND</td>
       <td>不高于8维</td>
@@ -168,6 +169,13 @@ aclnnStatus aclnnInplaceEqTensor(
     - 不支持BFLOAT16数据类型。
     - out不支持BFLOAT16、UINT64、UINT32、UINT16数据类型。
   <!-- end id9 -->
+
+  <!-- npu="950,960" id14 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：self与other推导后的数据类型为INT16、COMPLEX64、COMPLEX128时，在AICPU上执行；其余数据类型在AI Core上执行。
+  <!-- end id14 -->
+  <!-- npu="A3,910b" id15 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：self与other推导后的数据类型为DOUBLE、INT16、COMPLEX64、COMPLEX128时，在AICPU上执行；其余数据类型在AI Core上执行。
+  <!-- end id15 -->
 
 - **返回值：**
 
@@ -288,8 +296,8 @@ aclnnStatus aclnnInplaceEqTensor(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>输入输出Tensor，即公式中的self与out。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
+      <td>输入输出Tensor，即公式中的self与out。selfRef的数据类型为非BOOL时，比较结果按0或1写入selfRef。</td>
+      <td><ul><li>支持空Tensor；selfRef或other为空Tensor且shape校验通过时，算子返回成功，workspaceSize为0，selfRef不会被写入；shape校验不通过时返回161002。</li><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape必须等于selfRef与other广播之后的shape（参见<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>），不满足时返回161002。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT32、UINT64</td>
       <td>ND</td>
       <td>-</td>
@@ -299,7 +307,7 @@ aclnnStatus aclnnInplaceEqTensor(
       <td>other</td>
       <td>输入</td>
       <td>公式中的other。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor；selfRef或other为空Tensor且shape校验通过时，算子返回成功，workspaceSize为0，selfRef不会被写入；shape校验不通过时返回161002。</li><li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT32、UINT64</td>
       <td>ND</td>
       <td>-</td>
@@ -380,7 +388,7 @@ aclnnStatus aclnnInplaceEqTensor(
       <td>selfRef、other的维度大于8。</td>
     </tr>
     <tr>
-      <td>selfRef和other有且仅有一个为空Tensor。</td>
+      <td>selfRef和other中有且仅有一个为空Tensor，且两者的shape无法Broadcast。</td>
     </tr>
   </tbody>
   </table>
