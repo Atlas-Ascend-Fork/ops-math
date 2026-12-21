@@ -47,6 +47,7 @@ END_TILING_DATA_DEF;
 REGISTER_TILING_DATA_CLASS(Sinkhorn, SinkhornTilingData)
 struct SinkhornCompileInfo {
     // 仅用于平台信息不可用时的防御性初始化；正式 tiling 使用 PlatformAscendC 实测值覆盖。
+    // aivNum、ubSize 由 arch22 的 TilingParse 写入；arch35 在 Tiling 方法内直接获取平台参数，不使用这两个字段。
     uint64_t aivNum = 0;
     uint64_t sysWorkspaceSize = 0;
     uint64_t ubSize = 0;

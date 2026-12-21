@@ -119,7 +119,7 @@ aclnnStatus aclnnSinkhorn(
       <td>cost（const aclTensor*）</td>
       <td>输入</td>
       <td>表示成本张量，公式中的<code>cost</code>。</td>
-      <td><ul><li>支持空Tensor。</li><li>取值建议在[0,1]之间；域外仍参与计算，可能产生Inf或NaN。</li><li>二维矩阵，行数无固定上限，列数不超过4096，元素总数不超过UINT32_MAX。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>取值建议在[0,1]之间；域外仍参与计算，可能产生Inf或NaN。</li><li>二维矩阵，行数无固定上限（Ascend 950PR&950DT系列产品在列数小于16时受UB容量约束，见约束说明），列数不超过4096，元素总数不超过UINT32_MAX。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -274,6 +274,8 @@ aclnnStatus aclnnSinkhorn(
 - 空Tensor：R或C为0时返回成功且workspaceSize为0。
 
 - 数值范围：`[0,1]`仅为建议域，域外值仍参与计算，可能产生Inf或NaN。
+
+- 窄列行数限制（仅Ascend 950PR&950DT系列产品）：cost列数小于16时，每个向量核需将分到的全部行驻留UB，这些行占用的UB不能超过UB容量；超出时报错，不下发Kernel。UB占用随数据类型和列数变化，例如UB容量为253952字节、列数为8时，FLOAT的行数上限约为3648×向量核数，cost与p同为FLOAT16/BFLOAT16时约为1856×向量核数。
 
 ## 调用示例
 

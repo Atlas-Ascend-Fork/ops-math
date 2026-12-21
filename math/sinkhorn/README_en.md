@@ -59,7 +59,7 @@ English | [简体中文](./README.md)
 
 | Parameter Name | Input/Output/Attribute | Description | Data Type | Data Format |
 |-----|-----------|----|---------|------|
-|cost|Input|Denotes the cost tensor, which is `cost` in the formula. It is a two-dimensional matrix. The number of rows has no fixed upper limit, the number of columns must not be greater than 4168, and the total number of elements must not exceed UINT32_MAX. It is recommended that the value be in the range [0,1].|FLOAT, FLOAT16, BFLOAT16|ND|
+|cost|Input|Denotes the cost tensor, which is `cost` in the formula. It is a two-dimensional matrix. The number of rows has no fixed upper limit (on Ascend 950PR&950DT products the row count is limited by the UB capacity when the number of columns is less than 16), the number of columns must not be greater than 4168, and the total number of elements must not exceed UINT32_MAX. It is recommended that the value be in the range [0,1].|FLOAT, FLOAT16, BFLOAT16|ND|
 |p|Output|Denotes the optimal transport tensor, which is `p` in the formula. The shape is the same as that of cost.|FLOAT, FLOAT16, BFLOAT16|ND|
 |tol|Optional attribute|Denotes the error for computing Sinkhorn. The default value is 0.0001.|FLOAT|-|
 
@@ -70,6 +70,8 @@ English | [简体中文](./README.md)
 ## Constraint Description
 
 - cost must be a two-dimensional matrix with non-negative dimensions. The number of columns must not be greater than 4168, the number of rows has no fixed upper limit, and the total number of elements must not exceed UINT32_MAX.
+
+- <term>Ascend 950PR&950DT products</term>: when the number of columns of cost is less than 16, each vector core keeps all of its assigned rows in UB, so the UB usage must not exceed the UB capacity; otherwise an error is reported. For example, with a UB capacity of 253952 bytes and 8 columns, the row limit is about 3648 × the number of vector cores for FLOAT, and about 1856 × the number of vector cores when both cost and p are FLOAT16/BFLOAT16.
 - It is recommended that the value of cost be in the range [0,1], but this range is not a rejection boundary. Values outside the range still participate in the computation and may produce Inf or NaN in the exponentiation, row-sum, or output stage.
 - tol supports all FLOAT values. NaN, ±Inf, and negative values participate in the termination judgment according to floating-point comparison semantics.
 - Empty tensors are valid.

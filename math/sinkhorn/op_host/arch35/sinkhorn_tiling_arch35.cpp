@@ -16,6 +16,7 @@
 #include "platform/platform_info.h"
 #include "platform/platform_ascendc.h"
 #include "math/sinkhorn/op_host/sinkhorn_tiling.h"
+#include <cstdint>
 #include <limits>
 #include <string>
 #include <vector>
@@ -39,6 +40,14 @@ constexpr static uint32_t WORKSPACE_BLOCK_NUM = 1;           // GetWorkspaceSize
 constexpr static uint64_t ARCH35_LOAD_PADDING_ELEMENTS = 64; // VF 整 64 lane 读入的尾部 padding
 constexpr static uint64_t WIDE_D1_BUFFER_COUNT = 7;          // 5 个 d1 队列 + lvl1/accCore 两个部分和累加器
 constexpr static uint64_t D1_PARTIAL_SLOT_ELEMS = 16; // 每核部分和槽的 64B 对齐粒度（float 元素数）
+constexpr static uint64_t NARROW_VF_LANES = 64;       // 与 kernel 侧 VF_LANES 一致
+constexpr static uint64_t NARROW_DW_WORK_COUNT = 7;   // 与 kernel 侧 NARROW_DW_WORK_COUNT 一致
+// 低精度输入经 Cast 后每行 16 个 fp32：中转区每行的 32B block（16 个 16 位元素）展开为 fp32
+constexpr static uint64_t NARROW_LOW_PREC_ROW_STRIDE = ROW_BLOCK_SIZE / sizeof(uint16_t);
+// pad 区按 256B 对齐，对应 kernel 侧 (padRows * rowStride * sizeof(T) + 255) / 256 * 256
+constexpr static uint64_t NARROW_PAD_ALIGN_BYTES = 256;
+// 低精度整块 Cast 中转区每行一个 32B block，对应 kernel 侧 padRows * 32 / sizeof(T)
+constexpr static uint64_t NARROW_CAST_STAGE_ROW_BYTES = ROW_BLOCK_SIZE;
 
 uint64_t AlignUp(uint64_t value, uint64_t alignment) { return (value + alignment - 1) / alignment * alignment; }
 
@@ -75,6 +84,21 @@ uint64_t CalculateUbBytes(uint64_t tileRows, uint64_t colAligned)
 uint64_t D1PartialSlotElems(uint64_t col)
 {
     return (col + D1_PARTIAL_SLOT_ELEMS - 1) / D1_PARTIAL_SLOT_ELEMS * D1_PARTIAL_SLOT_ELEMS;
+}
+
+// 窄列路径 UB 预算（与 kernel 侧 InitNarrow 逐字对应，kernel 内部数据恒为 FP32）：
+//   pT col*colStride | d0 colStride | d1 64 | pad AlignUp(colStride*rowStride*4, 256) | scr 64*col | dw 7*64
+//   | stg colStride*32B（仅低精度输入的整块 Cast 中转区）；colStride 为按 64 对齐的每核行数
+uint64_t CalculateNarrowUbBytes(uint64_t rows, uint64_t col, bool isLowPrecision)
+{
+    const uint64_t colStride = AlignUp(rows, NARROW_VF_LANES);
+    const uint64_t rowStride = isLowPrecision ? NARROW_LOW_PREC_ROW_STRIDE :
+                                                AlignUp(col * sizeof(float), ROW_BLOCK_SIZE) / sizeof(float);
+    const uint64_t colStrideBytes = (col + 1) * colStride * sizeof(float);
+    const uint64_t workBytes = NARROW_VF_LANES * (col + 1 + NARROW_DW_WORK_COUNT) * sizeof(float);
+    const uint64_t padBytes = AlignUp(colStride * rowStride * sizeof(float), NARROW_PAD_ALIGN_BYTES);
+    const uint64_t stageBytes = isLowPrecision ? colStride * NARROW_CAST_STAGE_ROW_BYTES : 0;
+    return colStrideBytes + workBytes + padBytes + stageBytes;
 }
 } // namespace
 
@@ -192,16 +216,22 @@ ge::graphStatus SinkhornTilingArch35::Init()
             tol = *tolPtr;
         }
     }
-    auto compileInfo = reinterpret_cast<const SinkhornCompileInfo*>(tilingContext->GetCompileInfo());
-    if (compileInfo == nullptr) {
-        OP_LOGE_WITH_INVALID_INPUT(tilingContext->GetNodeName(), "compileInfo");
-        return ge::GRAPH_FAILED;
+    // 平台参数在 Tiling 方法内直接获取，不经 TilingParse 通过 compileInfo 传递
+    auto platformInfo = tilingContext->GetPlatformInfo();
+    if (platformInfo == nullptr) {
+        return ReportSinkhornTilingFailure(tilingContext, "platformInfo is nullptr.");
     }
-    uint64_t aivNum = compileInfo->aivNum; // Vector核数量
-    uint64_t ubSize = compileInfo->ubSize; // ubSize大小
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    uint64_t aivNum = ascendcPlatform.GetCoreNumAiv(); // Vector核数量
+    uint64_t ubSize = 0;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize); // ubSize大小
     if (aivNum == 0) {
         return ReportSinkhornTilingFailure(
             tilingContext, "AIV core count must be greater than zero, but got " + std::to_string(aivNum));
+    }
+    if (ubSize == 0) {
+        return ReportSinkhornTilingFailure(
+            tilingContext, "UB size must be greater than zero, but got " + std::to_string(ubSize) + " bytes.");
     }
 
     auto inputDesc = tilingContext->GetInputDesc(0);
@@ -286,6 +316,19 @@ ge::graphStatus SinkhornTilingArch35::Init()
     if (totalCol < NARROW_COL_THRESHOLD) {
         uint64_t narrowBlocks = (totalRow + NARROW_COL_ROWS_PER_CORE - 1) / NARROW_COL_ROWS_PER_CORE;
         numBlocks = (narrowBlocks > aivNum) ? aivNum : narrowBlocks;
+        // 窄列路径把本核全部行一次性驻留 UB（kernel 侧 InitNarrow），核数占满后每核行数无法再减小，
+        // 超出 UB 容量时在 host 侧拒绝；该越界可通过缩小 shape 纠正，按 shape size 参数错误上报
+        const uint64_t narrowRows = (totalRow + numBlocks - 1) / numBlocks;
+        const uint64_t narrowUbBytes = CalculateNarrowUbBytes(narrowRows, totalCol, dataType != ge::DT_FLOAT);
+        if (narrowUbBytes > ubSize) {
+            OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+                tilingContext->GetNodeName(), "cost",
+                (std::to_string(totalRow) + "x" + std::to_string(totalCol)).c_str(),
+                ("narrow column path needs " + std::to_string(narrowUbBytes) + " bytes of UB for " +
+                 std::to_string(narrowRows) + " rows per core, exceeding UB size " + std::to_string(ubSize) + " bytes")
+                    .c_str());
+            return ge::GRAPH_FAILED;
+        }
     }
 
     InitTiling();
@@ -488,21 +531,15 @@ ge::graphStatus TilingPrepareForSinkhornArch35(gert::TilingParseContext* context
     }
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
 
-    // 将aivNum、workSpaveSize、ubSize的变量放到compileInfo中
+    // 仅将 sysWorkspaceSize 放到 compileInfo 中；aivNum、ubSize 在 Tiling 方法内直接从平台信息获取
     auto compileInfo = context->GetCompiledInfo<SinkhornCompileInfo>();
     if (compileInfo == nullptr) {
         OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "compileInfo");
         return ge::GRAPH_FAILED;
     }
 
-    compileInfo->aivNum = ascendcPlatform.GetCoreNumAiv();
-    OP_LOGD(context, "compileInfo->aivNum is %lu.", compileInfo->aivNum);
-
     compileInfo->sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     OP_LOGD(context, "compileInfo->sysWorkspaceSize is %lu bytes.", compileInfo->sysWorkspaceSize);
-
-    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfo->ubSize);
-    OP_LOGD(context, "compileInfo->ubSize is %lu bytes.", compileInfo->ubSize);
 
     OP_LOGD(context, "TilingPrepareForSinkhorn end.");
     return ge::GRAPH_SUCCESS;
