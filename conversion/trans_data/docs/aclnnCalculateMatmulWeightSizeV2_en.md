@@ -137,7 +137,7 @@ aclnnStatus aclnnCalculateMatmulWeightSizeV2(
     <tr>
       <td class="tg-0pky" rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td class="tg-0pky" rowspan="3">161002</td>
-      <td class="tg-0pky">Empty tensors are not supported as input.</td>
+      <td class="tg-0pky">At least one dimension of tensorShape is zero.</td>
     </tr>
     <tr>
       <td class="tg-0lax">The dimensions of the input shape do not meet requirements.</td>

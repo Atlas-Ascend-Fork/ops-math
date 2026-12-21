@@ -135,7 +135,7 @@ aclnnStatus aclnnCalculateMatmulWeightSizeV2(
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>不支持输入空Tensor。</td>
+      <td>tensorShape中任一维度的大小为0。</td>
     </tr>
     <tr>
       <td>输入shape的维度不满足要求。</td>

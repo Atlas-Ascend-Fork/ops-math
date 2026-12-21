@@ -128,6 +128,8 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
 
 ## 约束说明
 
+- 当tensorShape中至少一维的大小为0，且其余输入满足要求、计算未溢出时，接口返回ACLNN_SUCCESS，weightTensorSize为0。
+
 - 确定性计算：
   - aclnnCalculateMatmulWeightSize默认确定性实现。
 

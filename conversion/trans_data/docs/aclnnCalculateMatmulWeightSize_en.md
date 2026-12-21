@@ -130,6 +130,8 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
 
 ## Constraints
 
+- If at least one dimension of tensorShape is zero, the input is otherwise valid, and no overflow occurs, the API returns ACLNN_SUCCESS and sets weightTensorSize to 0.
+
 - Deterministic computation:
   - aclnnCalculateMatmulWeightSize defaults to a deterministic implementation.
 
