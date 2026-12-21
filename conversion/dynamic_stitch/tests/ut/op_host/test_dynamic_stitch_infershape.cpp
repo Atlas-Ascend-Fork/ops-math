@@ -19,15 +19,9 @@
 
 class DynamicStitchTest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "DynamicStitchTest SetUp" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "DynamicStitchTest SetUp" << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout << "DynamicStitchTest TearDown" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "DynamicStitchTest TearDown" << std::endl; }
 };
 
 // N=1, indices has known positive values, x has extra dims
@@ -39,15 +33,13 @@ TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_n1_known)
     gert::StorageShape xShape = {{5, 62}, {5, 62}};
     gert::StorageShape yShape = {{}, {}};
 
-    gert::InfershapeContextPara::TensorDescription indices(
-        indicesShape, ge::DT_INT32, ge::FORMAT_ND, true, indicesValues.data());
-    gert::InfershapeContextPara::TensorDescription x(
-        xShape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription y(
-        yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices(indicesShape, ge::DT_INT32, ge::FORMAT_ND, true,
+                                                           indicesValues.data());
+    gert::InfershapeContextPara::TensorDescription x(xShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
 
-    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices, x}, {y},
-        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
+    gert::InfershapeContextPara infershapeContextPara(
+        "DynamicStitch", {indices, x}, {y}, {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
     // max(indices) = 8, so output dim0 = 8 + 1 = 9
     // constant = x.shape - indices.shape = [62], so output = [9, 62]
     std::vector<std::vector<int64_t>> expectOutputShape = {{9, 62}};
@@ -66,20 +58,17 @@ TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_n2_known)
     gert::StorageShape x1Shape = {{3, 32}, {3, 32}};
     gert::StorageShape yShape = {{}, {}};
 
-    gert::InfershapeContextPara::TensorDescription indices0(
-        indices0Shape, ge::DT_INT32, ge::FORMAT_ND, true, indices0Values.data());
-    gert::InfershapeContextPara::TensorDescription x0(
-        x0Shape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription indices1(
-        indices1Shape, ge::DT_INT32, ge::FORMAT_ND, true, indices1Values.data());
-    gert::InfershapeContextPara::TensorDescription x1(
-        x1Shape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription y(
-        yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices0(indices0Shape, ge::DT_INT32, ge::FORMAT_ND, true,
+                                                            indices0Values.data());
+    gert::InfershapeContextPara::TensorDescription x0(x0Shape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices1(indices1Shape, ge::DT_INT32, ge::FORMAT_ND, true,
+                                                            indices1Values.data());
+    gert::InfershapeContextPara::TensorDescription x1(x1Shape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
 
-    gert::InfershapeContextPara infershapeContextPara(
-        "DynamicStitch", {indices0, indices1, x0, x1}, {y},
-        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(2)}}, {2, 2}, {1});
+    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices0, indices1, x0, x1}, {y},
+                                                      {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(2)}}, {2, 2},
+                                                      {1});
     // max(indices) across all = max(5, 20) = 20, so output dim0 = 21
     // constant = [32], output = [21, 32]
     std::vector<std::vector<int64_t>> expectOutputShape = {{21, 32}};
@@ -95,38 +84,95 @@ TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_indices_scalar)
     gert::StorageShape xShape = {{32}, {32}};
     gert::StorageShape yShape = {{}, {}};
 
-    gert::InfershapeContextPara::TensorDescription indices(
-        indicesShape, ge::DT_INT32, ge::FORMAT_ND, true, indicesValues.data());
-    gert::InfershapeContextPara::TensorDescription x(
-        xShape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription y(
-        yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices(indicesShape, ge::DT_INT32, ge::FORMAT_ND, true,
+                                                           indicesValues.data());
+    gert::InfershapeContextPara::TensorDescription x(xShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
 
-    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices, x}, {y},
-        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
+    gert::InfershapeContextPara infershapeContextPara(
+        "DynamicStitch", {indices, x}, {y}, {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
     // max(indices) = 7, output dim0 = 8, constant = [32], output = [8, 32]
     std::vector<std::vector<int64_t>> expectOutputShape = {{8, 32}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-// N=1, indices shape [0] (zero-element indices)
+// N=1, indices shape [0], x shape [0, 5] (zero-element indices with extra dim)
 TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_zero_indices)
 {
     gert::StorageShape indicesShape = {{0}, {0}};
     gert::StorageShape xShape = {{0, 5}, {0, 5}};
     gert::StorageShape yShape = {{}, {}};
 
-    gert::InfershapeContextPara::TensorDescription indices(
-        indicesShape, ge::DT_INT32, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription x(
-        xShape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription y(
-        yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices(indicesShape, ge::DT_INT32, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription x(xShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
 
-    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices, x}, {y},
-        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
-    // All indices have zero shape, so output = [0]
+    gert::InfershapeContextPara infershapeContextPara(
+        "DynamicStitch", {indices, x}, {y}, {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
+    // All indices have zero elements, suffix = [5], so output = [0, 5]
+    std::vector<std::vector<int64_t>> expectOutputShape = {{0, 5}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// DynamicStitch_geir_044: N=1, indices=(0,), x=(0,) -> y=(0,)
+TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_geir_044_zero_1d)
+{
+    gert::StorageShape indicesShape = {{0}, {0}};
+    gert::StorageShape xShape = {{0}, {0}};
+    gert::StorageShape yShape = {{}, {}};
+
+    gert::InfershapeContextPara::TensorDescription indices(indicesShape, ge::DT_INT32, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription x(xShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "DynamicStitch", {indices, x}, {y}, {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
     std::vector<std::vector<int64_t>> expectOutputShape = {{0}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// DynamicStitch_geir_045: N=2, indices=(0,1)x2, x=(0,1,4)x2 -> y=(0,4)
+TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_geir_045_zero_2d)
+{
+    gert::StorageShape indicesShape = {{0, 1}, {0, 1}};
+    gert::StorageShape xShape = {{0, 1, 4}, {0, 1, 4}};
+    gert::StorageShape yShape = {{}, {}};
+
+    gert::InfershapeContextPara::TensorDescription indices0(indicesShape, ge::DT_INT32, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices1(indicesShape, ge::DT_INT32, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription x0(xShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription x1(xShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+
+    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices0, indices1, x0, x1}, {y},
+                                                      {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(2)}}, {2, 2},
+                                                      {1});
+    std::vector<std::vector<int64_t>> expectOutputShape = {{0, 4}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// N=2, mixed empty non-const indices=(0,1) and known const indices=(2,) -> y=(4,4)
+TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_mixed_zero_and_known)
+{
+    std::vector<int32_t> indices1Values = {0, 3};
+    gert::StorageShape indices0Shape = {{0, 1}, {0, 1}};
+    gert::StorageShape x0Shape = {{0, 1, 4}, {0, 1, 4}};
+    gert::StorageShape indices1Shape = {{2}, {2}};
+    gert::StorageShape x1Shape = {{2, 4}, {2, 4}};
+    gert::StorageShape yShape = {{}, {}};
+
+    gert::InfershapeContextPara::TensorDescription indices0(indices0Shape, ge::DT_INT32,
+                                                            ge::FORMAT_ND); // non-const empty tensor
+    gert::InfershapeContextPara::TensorDescription indices1(indices1Shape, ge::DT_INT32, ge::FORMAT_ND, true,
+                                                            indices1Values.data());
+    gert::InfershapeContextPara::TensorDescription x0(x0Shape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription x1(x1Shape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+
+    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices0, indices1, x0, x1}, {y},
+                                                      {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(2)}}, {2, 2},
+                                                      {1});
+    std::vector<std::vector<int64_t>> expectOutputShape = {{4, 4}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
@@ -137,15 +183,12 @@ TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_unknown_dim)
     gert::StorageShape xShape = {{4, 128, -1}, {4, 128, -1}};
     gert::StorageShape yShape = {{}, {}};
 
-    gert::InfershapeContextPara::TensorDescription indices(
-        indicesShape, ge::DT_INT32, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription x(
-        xShape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription y(
-        yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices(indicesShape, ge::DT_INT32, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription x(xShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
 
-    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices, x}, {y},
-        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
+    gert::InfershapeContextPara infershapeContextPara(
+        "DynamicStitch", {indices, x}, {y}, {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
     // -1 found in suffix dims (dims = [-1] after StartWith) → output is [-2]
     std::vector<std::vector<int64_t>> expectOutputShape = {{-2}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
@@ -158,15 +201,12 @@ TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_unknown_rank)
     gert::StorageShape xShape = {{-2}, {-2}};
     gert::StorageShape yShape = {{}, {}};
 
-    gert::InfershapeContextPara::TensorDescription indices(
-        indicesShape, ge::DT_INT32, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription x(
-        xShape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription y(
-        yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices(indicesShape, ge::DT_INT32, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription x(xShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
 
-    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices, x}, {y},
-        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
+    gert::InfershapeContextPara infershapeContextPara(
+        "DynamicStitch", {indices, x}, {y}, {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
     // CheckValidShapeSize returns false for unknown rank → loop continues without processing
     // No valid shapes processed, zeroShapeNum != numIndices, so falls through
     // commonShape stays as [-2], maxIndex stays -1, SetOuputShape gives [0, -2]
@@ -181,15 +221,12 @@ TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_indices_dim_larger_than_x)
     gert::StorageShape xShape = {{2, 3}, {2, 3}};
     gert::StorageShape yShape = {{}, {}};
 
-    gert::InfershapeContextPara::TensorDescription indices(
-        indicesShape, ge::DT_INT32, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription x(
-        xShape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription y(
-        yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices(indicesShape, ge::DT_INT32, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription x(xShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
 
-    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices, x}, {y},
-        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
+    gert::InfershapeContextPara infershapeContextPara(
+        "DynamicStitch", {indices, x}, {y}, {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
     // indicesDimNum (3) > xDimNum (2) → error
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
 }
@@ -206,20 +243,17 @@ TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_different_extra_dims)
     gert::StorageShape x1Shape = {{2, 64}, {2, 64}}; // different extra dim: 64 vs 32
     gert::StorageShape yShape = {{}, {}};
 
-    gert::InfershapeContextPara::TensorDescription indices0(
-        indices0Shape, ge::DT_INT32, ge::FORMAT_ND, true, indices0Values.data());
-    gert::InfershapeContextPara::TensorDescription x0(
-        x0Shape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription indices1(
-        indices1Shape, ge::DT_INT32, ge::FORMAT_ND, true, indices1Values.data());
-    gert::InfershapeContextPara::TensorDescription x1(
-        x1Shape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription y(
-        yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices0(indices0Shape, ge::DT_INT32, ge::FORMAT_ND, true,
+                                                            indices0Values.data());
+    gert::InfershapeContextPara::TensorDescription x0(x0Shape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices1(indices1Shape, ge::DT_INT32, ge::FORMAT_ND, true,
+                                                            indices1Values.data());
+    gert::InfershapeContextPara::TensorDescription x1(x1Shape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
 
-    gert::InfershapeContextPara infershapeContextPara(
-        "DynamicStitch", {indices0, indices1, x0, x1}, {y},
-        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(2)}}, {2, 2}, {1});
+    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices0, indices1, x0, x1}, {y},
+                                                      {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(2)}}, {2, 2},
+                                                      {1});
     // x0 extra dim = [32], x1 extra dim = [64] → SameExtraShape fails
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
 }
@@ -233,15 +267,13 @@ TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_negative_index)
     gert::StorageShape xShape = {{2, 4}, {2, 4}};
     gert::StorageShape yShape = {{}, {}};
 
-    gert::InfershapeContextPara::TensorDescription indices(
-        indicesShape, ge::DT_INT32, ge::FORMAT_ND, true, indicesValues.data());
-    gert::InfershapeContextPara::TensorDescription x(
-        xShape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription y(
-        yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices(indicesShape, ge::DT_INT32, ge::FORMAT_ND, true,
+                                                           indicesValues.data());
+    gert::InfershapeContextPara::TensorDescription x(xShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
 
-    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices, x}, {y},
-        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
+    gert::InfershapeContextPara infershapeContextPara(
+        "DynamicStitch", {indices, x}, {y}, {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
     // indices value -1 is negative → error
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
 }
@@ -253,15 +285,13 @@ TEST_F(DynamicStitchTest, dynamic_stitch_infer_shape_no_const_data)
     gert::StorageShape xShape = {{24, 4, 128, 62}, {24, 4, 128, 62}};
     gert::StorageShape yShape = {{}, {}};
 
-    gert::InfershapeContextPara::TensorDescription indices(
-        indicesShape, ge::DT_INT32, ge::FORMAT_ND); // isConst=false, no const data
-    gert::InfershapeContextPara::TensorDescription x(
-        xShape, ge::DT_FLOAT, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription y(
-        yShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription indices(indicesShape, ge::DT_INT32,
+                                                           ge::FORMAT_ND); // isConst=false, no const data
+    gert::InfershapeContextPara::TensorDescription x(xShape, ge::DT_FLOAT, ge::FORMAT_ND);
+    gert::InfershapeContextPara::TensorDescription y(yShape, ge::DT_FLOAT, ge::FORMAT_ND);
 
-    gert::InfershapeContextPara infershapeContextPara("DynamicStitch", {indices, x}, {y},
-        {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
+    gert::InfershapeContextPara infershapeContextPara(
+        "DynamicStitch", {indices, x}, {y}, {{"N", Ops::Math::AnyValue::CreateFrom<int64_t>(1)}}, {1, 1}, {1});
     // No const indices data → getAllIndicesData=false → output dim0 = -1
     // constant = [62], output = [-1, 62]
     std::vector<std::vector<int64_t>> expectOutputShape = {{-1, 62}};

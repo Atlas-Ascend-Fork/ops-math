@@ -21,6 +21,15 @@
 namespace DynamicStitch {
 
 constexpr uint32_t FIRST_DIM_THREAD_NUM = 2;
+constexpr uint32_t SIMT_B128_BYTES = 16;
+constexpr uint64_t SIMT_B128_ALIGN_MASK = SIMT_B128_BYTES - 1;
+constexpr uint64_t SIMT_B64_ALIGN_MASK = sizeof(uint64_t) - 1;
+constexpr uint64_t SIMT_B32_ALIGN_MASK = sizeof(uint32_t) - 1;
+constexpr uint64_t SIMT_B16_ALIGN_MASK = sizeof(uint16_t) - 1;
+constexpr int64_t SIMT_B128_TO_B64_FACTOR = SIMT_B128_BYTES / sizeof(uint64_t);
+constexpr int64_t SIMT_B128_TO_B32_FACTOR = SIMT_B128_BYTES / sizeof(uint32_t);
+constexpr int64_t SIMT_B128_TO_B16_FACTOR = SIMT_B128_BYTES / sizeof(uint16_t);
+constexpr int64_t SIMT_B128_TO_B8_FACTOR = SIMT_B128_BYTES / sizeof(uint8_t);
 
 template <typename T>
 class DynamicStitchScatterSimt {
@@ -52,6 +61,29 @@ private:
     int64_t curTensorNum_ = 0;
 };
 
+template <typename CopyT>
+__simt_callee__ __aicore__ inline void SimtCopyTensorSlices(__gm__ CopyT* yGmAddr, __gm__ CopyT* inputTensor,
+                                                            __gm__ int32_t* workspaceGmAddr, int64_t tensorCumsumBase,
+                                                            int64_t curStartIndex, int64_t curEndIndex,
+                                                            int64_t sliceSize)
+{
+    for (int32_t index = curStartIndex + static_cast<int32_t>(threadIdx.y); index <= curEndIndex;
+         index += static_cast<int32_t>(blockDim.y)) {
+        int64_t workspaceIndex = tensorCumsumBase + index;
+        int32_t dstIndex = workspaceGmAddr[workspaceIndex];
+        if (dstIndex < 0) {
+            continue;
+        }
+
+        for (int32_t sliceIndex = static_cast<int32_t>(threadIdx.z); sliceIndex < sliceSize;
+             sliceIndex += static_cast<int32_t>(blockDim.z)) {
+            int64_t yGmBaseIndex = dstIndex * sliceSize;
+            int64_t xGmBaseIndex = index * sliceSize;
+            yGmAddr[yGmBaseIndex + sliceIndex] = inputTensor[xGmBaseIndex + sliceIndex];
+        }
+    }
+}
+
 template <typename T>
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtDataCopy(
     GM_ADDR inTensorsPtr, int64_t startTensorIndex, int64_t endTensorIndex, int64_t startOffset, int64_t endOffset,
@@ -60,7 +92,8 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtDataCopy(
     for (int32_t tensorIndex = startTensorIndex + static_cast<int32_t>(threadIdx.x); tensorIndex <= endTensorIndex;
          tensorIndex += static_cast<int32_t>(blockDim.x)) {
         __gm__ T* inputTensor = GetTensorSimtAddr<T>(tensorIndex, inTensorsPtr);
-        int64_t curElemCount = tensorCumsum[tensorIndex + 1] - tensorCumsum[tensorIndex]; // 获取当前tensor的个数
+        int64_t tensorCumsumBase = tensorCumsum[tensorIndex];
+        int64_t curElemCount = tensorCumsum[tensorIndex + 1] - tensorCumsumBase; // 获取当前tensor的个数
         int64_t curStartIndex = 0;
         int64_t curEndIndex = curElemCount - 1;
         if (tensorIndex == startTensorIndex) {
@@ -71,21 +104,35 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtDataCopy(
             curEndIndex = endOffset;
         }
 
-        for (int32_t index = curStartIndex + static_cast<int32_t>(threadIdx.y); index <= curEndIndex;
-             index += static_cast<int32_t>(blockDim.y)) {
-            int64_t workspaceIndex = tensorCumsum[tensorIndex] + index;
-            int32_t dstIndex = workspaceGmAddr[workspaceIndex];
-            if (dstIndex < 0) {
-                continue;
+#if defined(__DAV_920R1__) || defined(__DAV_920R2__)
+        if constexpr (sizeof(T) == SIMT_B128_BYTES) {
+            // 切片步长是 16B 的倍数，按双侧基址对齐度在循环外分流，避免内层 if-conversion。
+            const uint64_t addrOr = reinterpret_cast<uint64_t>(yGmAddr) | reinterpret_cast<uint64_t>(inputTensor);
+            if ((addrOr & SIMT_B128_ALIGN_MASK) == 0U) {
+                SimtCopyTensorSlices<T>(yGmAddr, inputTensor, workspaceGmAddr, tensorCumsumBase, curStartIndex,
+                                        curEndIndex, sliceSize);
+            } else if ((addrOr & SIMT_B64_ALIGN_MASK) == 0U) {
+                SimtCopyTensorSlices<uint64_t>(
+                    reinterpret_cast<__gm__ uint64_t*>(yGmAddr), reinterpret_cast<__gm__ uint64_t*>(inputTensor),
+                    workspaceGmAddr, tensorCumsumBase, curStartIndex, curEndIndex, sliceSize * SIMT_B128_TO_B64_FACTOR);
+            } else if ((addrOr & SIMT_B32_ALIGN_MASK) == 0U) {
+                SimtCopyTensorSlices<uint32_t>(
+                    reinterpret_cast<__gm__ uint32_t*>(yGmAddr), reinterpret_cast<__gm__ uint32_t*>(inputTensor),
+                    workspaceGmAddr, tensorCumsumBase, curStartIndex, curEndIndex, sliceSize * SIMT_B128_TO_B32_FACTOR);
+            } else if ((addrOr & SIMT_B16_ALIGN_MASK) == 0U) {
+                SimtCopyTensorSlices<uint16_t>(
+                    reinterpret_cast<__gm__ uint16_t*>(yGmAddr), reinterpret_cast<__gm__ uint16_t*>(inputTensor),
+                    workspaceGmAddr, tensorCumsumBase, curStartIndex, curEndIndex, sliceSize * SIMT_B128_TO_B16_FACTOR);
+            } else {
+                SimtCopyTensorSlices<uint8_t>(
+                    reinterpret_cast<__gm__ uint8_t*>(yGmAddr), reinterpret_cast<__gm__ uint8_t*>(inputTensor),
+                    workspaceGmAddr, tensorCumsumBase, curStartIndex, curEndIndex, sliceSize * SIMT_B128_TO_B8_FACTOR);
             }
-
-            for (int32_t sliceIndex = static_cast<int32_t>(threadIdx.z); sliceIndex < sliceSize;
-                 sliceIndex += static_cast<int32_t>(blockDim.z)) {
-                int64_t yGmBaseIndex = dstIndex * sliceSize;
-                int64_t xGmBaseIndex = index * sliceSize;
-                yGmAddr[yGmBaseIndex + sliceIndex] = inputTensor[xGmBaseIndex + sliceIndex];
-            }
+            continue;
         }
+#endif
+        SimtCopyTensorSlices<T>(yGmAddr, inputTensor, workspaceGmAddr, tensorCumsumBase, curStartIndex, curEndIndex,
+                                sliceSize);
     }
 }
 

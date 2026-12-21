@@ -32,7 +32,13 @@ struct DynamicStitchCompileInfo {
     uint64_t ubSize;
 };
 
-enum class SliceDivisorType : int64_t { SLICE_ONE = 1, SLICE_TWO = 2, SLICE_FOUR = 4, SLICE_EIGHT = 8 };
+enum class SliceDivisorType : int64_t {
+    SLICE_ONE = 1,
+    SLICE_TWO = 2,
+    SLICE_FOUR = 4,
+    SLICE_EIGHT = 8,
+    SLICE_SIXTEEN = 16
+};
 
 class DynamicStitchTilingClass : public Ops::Base::TilingBaseClass {
 public:
@@ -84,6 +90,7 @@ private:
     int64_t writeBackBlockSize_{0};
     int64_t writeBackTailBlockSize_{0};
     int64_t usedCoreNum_{0};
+    int64_t remCoreNum_{0}; // 商+1 的核数（totalTensorSum_ % usedCoreNum_）
     int64_t blockFactor_{0};
     int64_t tailBlockFactor_{0};
     int64_t maxIndex_{0};

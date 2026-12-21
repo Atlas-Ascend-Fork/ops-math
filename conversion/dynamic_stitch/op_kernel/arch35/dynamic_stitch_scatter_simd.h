@@ -107,9 +107,16 @@ __aicore__ inline void DynamicStitchScatterSimd<T>::Scatter(GlobalTensor<T> inpu
             if (sliceLoop == (tilingData_->ubLoopTimes - 1)) {
                 dataCopyParams.blockLen = tilingData_->ubTailFactor * sizeof(T);
             }
+#if defined(__DAV_920R1__) || defined(__DAV_920R2__)
+            // Pre-allocation
+            DataCopyPad(data,
+                        inputDataGm[(startOffset + i) * tilingData_->sliceSize + sliceLoop * tilingData_->ubFactor],
+                        dataCopyParams, dataCopyPadParams, true);
+#else
             DataCopyPad(data,
                         inputDataGm[(startOffset + i) * tilingData_->sliceSize + sliceLoop * tilingData_->ubFactor],
                         dataCopyParams, dataCopyPadParams);
+#endif
             dataOutQue_.EnQue<T>(data);
             data = dataOutQue_.DeQue<T>();
             DataCopyPad(yGm_[index * tilingData_->sliceSize + sliceLoop * tilingData_->ubFactor], data, dataCopyParams);
@@ -128,8 +135,7 @@ __aicore__ inline void DynamicStitchScatterSimd<T>::Process()
             int64_t indicesIndexStart = 0;
             int64_t startOffset = 0;
             int64_t endOffset = tilingData_->tensorCumsumList[tensorIndex + 1] -
-                                tilingData_->tensorCumsumList[tensorIndex];
-            int64_t count = 0;
+                                tilingData_->tensorCumsumList[tensorIndex] - 1;
             if (i == 0) {
                 startOffset = startOffset_;
             }
@@ -137,8 +143,11 @@ __aicore__ inline void DynamicStitchScatterSimd<T>::Process()
             if (i == curTensorNum_ - 1) {
                 endOffset = endOffset_;
             }
+            if (startOffset > endOffset) {
+                continue;
+            }
             indicesIndexStart = startOffset + tilingData_->tensorCumsumList[tensorIndex];
-            count = endOffset - startOffset + 1;
+            int64_t count = endOffset - startOffset + 1;
 
             GlobalTensor<T> inputDataGm_;
             inputDataGm_.SetGlobalBuffer(GetTensorAddr<T>(tensorIndex, dateTensorsPtr_));

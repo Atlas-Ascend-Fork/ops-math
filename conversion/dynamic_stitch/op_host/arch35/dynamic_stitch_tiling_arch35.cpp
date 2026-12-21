@@ -38,6 +38,7 @@ constexpr size_t RESERVED_WORKSPACE_SIZE = static_cast<size_t>(16 * 1024 * 1024)
 constexpr int64_t SIMT_DCACHE_SIZE = static_cast<int64_t>(64 * 1024);
 constexpr int64_t MIN_INDICES_BUFFER_SIZE = 32 * sizeof(int32_t);
 constexpr int64_t MAX_TOTAL_INDICES_ELEMENTS = static_cast<int64_t>(INT32_MAX) - 2048 + 1;
+constexpr int64_t SIMT_B128_BYTES = 16;
 
 static const std::vector<ge::DataType> X_SUPPORT_DTYPE = {
     ge::DT_INT8,   ge::DT_UINT8, ge::DT_INT16,   ge::DT_UINT16, ge::DT_INT32, ge::DT_UINT32, ge::DT_INT64,
@@ -63,6 +64,17 @@ ge::graphStatus DynamicStitchTilingClass::GetPlatformInfo()
 }
 
 ge::graphStatus DynamicStitchTilingClass::GetShapeAttrsInfo() { return ge::GRAPH_SUCCESS; }
+
+// 支持simt b128分支
+static bool IsEnhanceArch(const gert::TilingContext* context)
+{
+    auto platformInfo = context->GetPlatformInfo();
+    if (platformInfo == nullptr) {
+        return false;
+    }
+    auto arch = platform_ascendc::PlatformAscendC(platformInfo).GetCurNpuArch();
+    return arch == Ops::Base::DAV_9201 || arch == Ops::Base::DAV_9202;
+}
 
 ge::graphStatus DynamicStitchTilingClass::CheckAndGetParam()
 {
@@ -267,6 +279,11 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetOutput()
                                               "The output y has negative or empty axes"),
         return ge::GRAPH_FAILED);
     auto outputDimNum = outputShape.GetDimNum();
+    if (outputDimNum < 1) {
+        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context_->GetNodeName(), "y", Ops::Base::ToString(outputShape).c_str(),
+                                              "The rank of output y must be greater than or equal to 1");
+        return ge::GRAPH_FAILED;
+    }
     std::vector<int64_t> outputSlice;
     for (size_t i = 1; i < outputDimNum; i++) {
         outputSlice.emplace_back(outputShape.GetDim(i));
@@ -314,6 +331,26 @@ ge::graphStatus DynamicStitchTilingClass::DoOpTiling()
     if (ret != ge::GRAPH_SUCCESS) {
         return ret;
     }
+    // Early return on empty output, empty indices, or zero-sized slice to avoid division by zero below.
+    if (maxIndex_ < 0 || totalTensorSum_ == 0 || sliceSize_ <= 0) {
+        sliceType_ = SliceDivisorType::SLICE_ONE;
+        sliceSize_ = 0;
+        clrBlockNum_ = 0;
+        clrBlockWsSize_ = 0;
+        clrTailBlockWsSize_ = 0;
+        writeBackBlockNum_ = 0;
+        writeBackBlockSize_ = 0;
+        writeBackTailBlockSize_ = 0;
+        usedCoreNum_ = 0;
+        remCoreNum_ = 0;
+        blockFactor_ = 0;
+        tailBlockFactor_ = 0;
+        indicesBufferSize_ = MIN_INDICES_BUFFER_SIZE;
+        ubFactor_ = 0;
+        ubTailFactor_ = 0;
+        ubLoopTimes_ = 0;
+        return ge::GRAPH_SUCCESS;
+    }
     int64_t indiceAlignFactor = GetUbBlockSize(context_) / static_cast<int32_t>(sizeof(int32_t));
     // 计算writeBack分核
     auto writeBackBlockSizeUnAlign = CeilDiv(maxIndex_ + 1, static_cast<int64_t>(aicoreParams_.numBlocks));
@@ -328,11 +365,15 @@ ge::graphStatus DynamicStitchTilingClass::DoOpTiling()
     clrBlockNum_ = CeilDiv(workSpaceSize, clrBlockWsSize_);
     clrTailBlockWsSize_ = (workSpaceSize % clrBlockWsSize_) == 0 ? clrBlockWsSize_ : (workSpaceSize % clrBlockWsSize_);
 
-    int64_t blockDim = std::min(static_cast<uint32_t>(aicoreParams_.numBlocks), MAX_CORE_CONT);
-    auto blockFactor = CeilDiv(totalTensorSum_, blockDim);
-    usedCoreNum_ = CeilDiv(totalTensorSum_, blockFactor);
-    blockFactor_ = CeilDiv(totalTensorSum_, usedCoreNum_);
-    tailBlockFactor_ = (totalTensorSum_ % blockFactor_) == 0 ? blockFactor_ : (totalTensorSum_ % blockFactor_);
+    int64_t blockDim = std::min(static_cast<int64_t>(aicoreParams_.numBlocks), static_cast<int64_t>(MAX_CORE_CONT));
+    blockDim = std::max(blockDim, static_cast<int64_t>(1));
+    if (totalTensorSum_ > 0) {
+        blockDim = std::min(blockDim, totalTensorSum_);
+    }
+    usedCoreNum_ = blockDim;
+    remCoreNum_ = totalTensorSum_ % blockDim;
+    blockFactor_ = totalTensorSum_ / blockDim + (remCoreNum_ > 0 ? 1 : 0);
+    tailBlockFactor_ = totalTensorSum_ / blockDim;
     AssignDataToEachCore();
     ClassifySliceType();
     // total usable ub size with double buffer
@@ -362,13 +403,24 @@ void DynamicStitchTilingClass::AssignDataToEachCore()
     int64_t dataCount = 0;
     int64_t currCoreBorder = 0;
     int64_t curDataPos = 0;
-    tensorStartList_[coreIndex] = 0;
-    tensorStartOffsetList_[coreIndex] = 0;
-    for (uint16_t i = 0; i < totalTensorCnt_; i++) {
-        if (coreIndex < usedCoreNum_) {
-            currCoreBorder = blockFactor_;
+    // Defer setting tensorStartList_[coreIndex] until a non-empty tensor is seen,
+    // skipping leading empty tensors or empty tensors at core boundaries.
+    bool needSetStart = true;
+    // Stop once all cores are assigned so trailing empty tensors cannot access past usedCoreNum_.
+    for (uint16_t i = 0; i < totalTensorCnt_ && coreIndex < usedCoreNum_; i++) {
+        if (tensorCntList_[i] == 0) {
+            continue;
+        }
+        if (needSetStart) {
+            tensorStartList_[coreIndex] = i;
+            tensorStartOffsetList_[coreIndex] = 0;
+            curDataPos = 0;
+            needSetStart = false;
+        }
+        if (coreIndex < remCoreNum_) {
+            currCoreBorder = blockFactor_; // 商 + 1
         } else {
-            currCoreBorder = tailBlockFactor_;
+            currCoreBorder = tailBlockFactor_; // 商
         }
         int64_t tempCount = tensorCntList_[i] - curDataPos;
 
@@ -385,21 +437,26 @@ void DynamicStitchTilingClass::AssignDataToEachCore()
         // 重新初始化dataCount,开始计算下一个core的dataCount
         dataCount = 0;
         coreIndex++;
-        if (curDataPos < tensorCntList_[i]) {
+        if (curDataPos < tensorCntList_[i] && coreIndex < usedCoreNum_) {
             tensorStartList_[coreIndex] = i;
             tensorStartOffsetList_[coreIndex] = curDataPos;
             --i; // The next loop continues to allocate the current tensor
-        } else if (coreIndex != usedCoreNum_) {
-            tensorStartList_[coreIndex] = i + 1;
-            tensorStartOffsetList_[coreIndex] = 0;
+        } else {
+            // Current tensor is exhausted; defer next core's start to the next non-empty tensor.
             curDataPos = 0;
+            needSetStart = true;
         }
     }
     /* The temporary count variable is not 0, which means that the last tensor is truncated,
         and you need to manually set the offset of the last core. */
-    if (dataCount > 0) {
-        tensorEndList_[coreIndex] = totalTensorCnt_ - 1;
-        tensorEndOffsetList_[coreIndex] = tensorCntList_[totalTensorCnt_ - 1] - 1;
+    if (dataCount > 0 && coreIndex < usedCoreNum_) {
+        for (int64_t lastIdx = totalTensorCnt_ - 1; lastIdx >= 0; --lastIdx) {
+            if (tensorCntList_[lastIdx] > 0) {
+                tensorEndList_[coreIndex] = static_cast<uint16_t>(lastIdx);
+                tensorEndOffsetList_[coreIndex] = tensorCntList_[lastIdx] - 1;
+                break;
+            }
+        }
     }
 }
 
@@ -419,6 +476,13 @@ void DynamicStitchTilingClass::ClassifySliceType()
         sliceType_ = SliceDivisorType::SLICE_ONE;
         sliceSize_ = sliceLen;
     }
+    // 按原宽度判断 SIMT/SIMD 路由，再提升 SIMT 访存宽度。
+    if (IsEnhanceArch(context_) && !IsBigSliceSize() && sliceLen > 0 && sliceLen % SIMT_B128_BYTES == 0) {
+        sliceType_ = SliceDivisorType::SLICE_SIXTEEN;
+        sliceSize_ = sliceLen / SIMT_B128_BYTES;
+        OP_LOGI(context_->GetNodeName(), "SIMT promote to B128: sliceLen %ld Byte -> sliceSize %ld * 16 Byte", sliceLen,
+                sliceSize_);
+    }
 }
 
 ge::graphStatus DynamicStitchTilingClass::GetWorkspaceSize()
@@ -426,7 +490,8 @@ ge::graphStatus DynamicStitchTilingClass::GetWorkspaceSize()
     auto workSpaces = context_->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, workSpaces);
     workSpaces[0] = RESERVED_WORKSPACE_SIZE;
-    auto usrWorkSpaceSize = (totalTensorSum_ + maxIndex_ + 1) * sizeof(int32_t);
+    int64_t wsElemCnt = std::max<int64_t>(0, totalTensorSum_ + maxIndex_ + 1);
+    auto usrWorkSpaceSize = static_cast<size_t>(wsElemCnt) * sizeof(int32_t);
     workSpaces[0] = workSpaces[0] + usrWorkSpaceSize;
     return ge::GRAPH_SUCCESS;
 }
@@ -461,7 +526,7 @@ ge::graphStatus DynamicStitchTilingClass::PostTiling()
     for (size_t i = 0; i <= MAX_LIST_TENSOR_CNT; i++) {
         tilingData_->tensorCumsumList[i] = tensorCumsumList_[i];
     }
-    if (maxIndex_ <= -1 || sliceSize_ <= 0) {
+    if (maxIndex_ <= -1 || totalTensorSum_ <= 0 || sliceSize_ <= 0) {
         context_->SetBlockDim(1);
         tilingData_->clrBlockNum = 0;
         tilingData_->usedCoreNum = 0;

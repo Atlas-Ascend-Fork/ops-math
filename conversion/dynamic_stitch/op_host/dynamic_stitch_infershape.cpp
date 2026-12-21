@@ -95,23 +95,21 @@ static graphStatus GetNattrValue(gert::InferShapeContext* context, int64_t& numI
     return GRAPH_SUCCESS;
 }
 
-static bool CheckValidShapeSize(const gert::Shape* indicesShape, const gert::Shape* xShape, int32_t& zeroShapeNum)
+static bool IsKnownRankShape(const gert::Shape* indicesShape, const gert::Shape* xShape)
 {
     const int64_t indicesShapeSize = indicesShape->GetShapeSize();
     const int64_t xShapeSize = xShape->GetShapeSize();
     if (indicesShapeSize == DYNAMICSTITCH_UNKOWNSHAPE || xShapeSize == DYNAMICSTITCH_UNKOWNSHAPE) {
         return false;
     }
-    if (*indicesShape == gert::Shape({DYNAMICSTITCH_IDX_ZERO})) {
-        zeroShapeNum++;
-        return false;
-    }
     return true;
 }
 
 static graphStatus StartWith(gert::InferShapeContext* context, const gert::Shape* indicesShape,
-                             const gert::Shape* xShape, std::vector<int64_t>& dims, const int64_t i)
+                             const gert::Shape* xShape, std::vector<int64_t>& dims, bool& isZeroIndices,
+                             const int64_t i)
 {
+    isZeroIndices = (indicesShape->GetShapeSize() == 0);
     const size_t indicesDimNum = indicesShape->GetDimNum();
     const size_t xDimNum = xShape->GetDimNum();
     std::string dimNumMsg = std::to_string(indicesDimNum) + " and " + std::to_string(xDimNum);
@@ -132,6 +130,9 @@ static graphStatus StartWith(gert::InferShapeContext* context, const gert::Shape
                 "The dim[" + std::to_string(j) + "] of the " + std::to_string(i) +
                     "th input indices must be equal to or compatible with the corresponding dim of input x");
             return GRAPH_FAILED;
+        }
+        if (dims[j] == 0) {
+            isZeroIndices = true;
         }
     }
     dims.resize(xDimNum - indicesDimNum);
@@ -166,7 +167,7 @@ static graphStatus SameExtraShape(gert::InferShapeContext* context, gert::Shape&
 }
 
 static graphStatus GetInputConstData(gert::InferShapeContext* context, const gert::Shape* indicesShape,
-                                     int32_t& maxIndex, bool& getAllIndicesData, const int64_t i)
+                                     bool isZeroIndices, int32_t& maxIndex, bool& getAllIndicesData, const int64_t i)
 {
     auto indicesTensor = context->GetDynamicInputTensor(DYNAMICSTITCH_IDX_IN_INDICES, i);
     OP_CHECK_IF(indicesTensor == nullptr,
@@ -179,9 +180,14 @@ static graphStatus GetInputConstData(gert::InferShapeContext* context, const ger
                                                       Ops::Base::ToString(indicesDtype).c_str(),
                                                       "The dtype of input indices must be int32"),
                 return GRAPH_FAILED);
+    // Zero-element indices contribute no index values; no const data is needed and getAllIndicesData stays valid.
+    if (isZeroIndices) {
+        return GRAPH_SUCCESS;
+    }
     const int32_t* indicesTensorData = indicesTensor->GetData<int32_t>();
-    if (indicesTensorData) {
-        for (int64_t j = 0; j < indicesShape->GetShapeSize(); j++) {
+    const int64_t indicesShapeSize = indicesShape->GetShapeSize();
+    if (indicesTensorData != nullptr && indicesShapeSize >= 0) {
+        for (int64_t j = 0; j < indicesShapeSize; j++) {
             int32_t currValue = static_cast<int32_t>(*(indicesTensorData + j));
             OP_CHECK_IF(
                 currValue < 0,
@@ -211,7 +217,6 @@ struct DynamicStitchState {
     gert::Shape commonShape;
     bool getAllIndicesData;
     int32_t maxIndex;
-    int32_t zeroShapeNum;
 };
 
 static graphStatus InferAllStitchIndices(gert::InferShapeContext* context, const int64_t numIndices,
@@ -229,11 +234,12 @@ static graphStatus InferAllStitchIndices(gert::InferShapeContext* context, const
                     OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "x",
                                                              "The shape of input x is unavailable"),
                     return GRAPH_FAILED);
-        if (!CheckValidShapeSize(indicesShape, xShape, state.zeroShapeNum)) {
+        if (!IsKnownRankShape(indicesShape, xShape)) {
             continue;
         }
         std::vector<int64_t> dims;
-        OP_CHECK_IF(StartWith(context, indicesShape, xShape, dims, i) != GRAPH_SUCCESS,
+        bool isZeroIndices = false;
+        OP_CHECK_IF(StartWith(context, indicesShape, xShape, dims, isZeroIndices, i) != GRAPH_SUCCESS,
                     OP_LOGE(context->GetNodeName(), "StartWith failed."), return GRAPH_FAILED);
         if (IsUnknown(dims)) {
             yShape->SetDimNum(1);
@@ -243,9 +249,9 @@ static graphStatus InferAllStitchIndices(gert::InferShapeContext* context, const
         }
         OP_CHECK_IF(SameExtraShape(context, state.commonShape, dims, i) != GRAPH_SUCCESS,
                     OP_LOGE(context->GetNodeName(), "SameExtraShape failed."), return GRAPH_FAILED);
-        OP_CHECK_IF(
-            GetInputConstData(context, indicesShape, state.maxIndex, state.getAllIndicesData, i) != GRAPH_SUCCESS,
-            OP_LOGE(context->GetNodeName(), "GetInputConstData failed."), return GRAPH_FAILED);
+        OP_CHECK_IF(GetInputConstData(context, indicesShape, isZeroIndices, state.maxIndex, state.getAllIndicesData,
+                                      i) != GRAPH_SUCCESS,
+                    OP_LOGE(context->GetNodeName(), "GetInputConstData failed."), return GRAPH_FAILED);
     }
     return GRAPH_SUCCESS;
 }
@@ -256,17 +262,13 @@ static graphStatus InferShape4DynamicStitch(gert::InferShapeContext* context)
     int64_t numIndices = 0;
     OP_CHECK_IF(GetNattrValue(context, numIndices) != GRAPH_SUCCESS,
                 OP_LOGE(context->GetNodeName(), "GetNattrValue failed."), return GRAPH_FAILED);
-    DynamicStitchState state = {gert::Shape({DYNAMICSTITCH_UNKOWNSHAPE}), true, -1, 0};
+    DynamicStitchState state = {gert::Shape({DYNAMICSTITCH_UNKOWNSHAPE}), true, -1};
     auto yShape = context->GetOutputShape(DYNAMICSTITCH_IDX_OUT_Y);
     OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
     bool earlyReturn = false;
     OP_CHECK_IF(InferAllStitchIndices(context, numIndices, state, yShape, earlyReturn) != GRAPH_SUCCESS,
                 OP_LOGE(context->GetNodeName(), "InferAllStitchIndices failed."), return GRAPH_FAILED);
     if (earlyReturn) {
-        return GRAPH_SUCCESS;
-    }
-    if (state.zeroShapeNum == numIndices) {
-        *yShape = gert::Shape({DYNAMICSTITCH_IDX_ZERO});
         return GRAPH_SUCCESS;
     }
     OP_CHECK_IF(state.maxIndex >= std::numeric_limits<int32_t>::max(),
