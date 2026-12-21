@@ -25,6 +25,7 @@ import torch
 
 __spec__ = {
     "real_div": "RealDivTestSpec",
+    "RealDiv": "RealDivTestSpec",
     "tf.raw_ops.RealDiv": "RealDivTensorFlowTestSpec",
     "aclnnDiv": "AclnnDivTestSpec",
     "aclnnInplaceDiv": "AclnnInplaceDivTestSpec",
@@ -146,7 +147,7 @@ def _div_round_support_bool(a, b, rounding):
 def _third_party_inputs(
     args,
     kwargs,
-    first_names=("self", "selfT", "x1", "input"),
+    first_names=("self", "selfRef", "selfT", "x1", "input"),
     second_names=("other", "x2"),
 ):
     """从三方标杆调用参数中提取两个输入张量（位置优先，kwargs 兜底）。
@@ -219,6 +220,26 @@ class RealDivTestSpec:
     third_party = {"torch": ThirdPartyImpl}
 
 
+def _tf_real_div_inputs(x, args, y, kwargs):
+    # GEIR 的关键字 y 是输出，不能在缺少 x2 时用作除数。
+    if len(args) > 1 or (args and y is not None):
+        raise TypeError("RealDiv expects a single divisor")
+    if "x1" in kwargs or "x2" in kwargs:
+        x = kwargs.pop("x1", x)
+        y = kwargs.pop("x2", args[0] if args else None)
+    elif args:
+        y = args[0]
+    if x is None or y is None:
+        raise TypeError("RealDiv requires both x1/x2 or both x/y")
+    return x, y
+
+
+class TfRealDivRef(ThirdPartyImpl):
+    def __call__(self, x=None, *args, y=None, **kwargs):
+        x, y = _tf_real_div_inputs(x, args, y, kwargs)
+        return super().__call__(x, y)
+
+
 class RealDivTensorFlowTestSpec:
     """TF golden_api 路由（golden_api=tf.raw_ops.RealDiv，GEIR 流程 numpy 入/出）。
 
@@ -228,8 +249,12 @@ class RealDivTensorFlowTestSpec:
     整数 dtype，浮点/复数保持 float64/complex128 中间精度语义。
     """
 
-    golden = staticmethod(RealDivTestSpec.golden)
-    third_party = {"torch": ThirdPartyImpl}
+    @staticmethod
+    def golden(x=None, *args, y=None, **kwargs):
+        x, y = _tf_real_div_inputs(x, args, y, kwargs)
+        return RealDivTestSpec.golden(x, y, **kwargs)
+
+    third_party = {"torch": TfRealDivRef}
 
 
 class AclnnDivTestSpec:

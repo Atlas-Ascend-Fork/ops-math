@@ -21,6 +21,7 @@ import torch
 
 __spec__ = {
     "addcdiv": "AddcdivTestSpec",
+    "Addcdiv": "AddcdivTestSpec",
     "aclnnAddcdiv": "AclnnAddcdivTestSpec",
     "aclnnInplaceAddcdiv": "AclnnInplaceAddcdivTestSpec",
     "torch.addcdiv": "TorchAddcdivTestSpec",
@@ -56,7 +57,7 @@ def _addcdiv(self, tensor1, tensor2, value):
     先按接口规则把 self/tensor1/tensor2 提升到共同计算类型：
     - 共同类型为整数（int64）时走截断整数除法（torch 2.x 已移除整型 addcdiv）；
       注：kernel 仅支持 fp16/bf16/fp32（op_host/addcdiv_def.cpp 与 tiling 均无 int64），
-      该整数分支无对应 kernel 实现、语义暂以 torch legacy trunc 为准，与 kernel 对齐前勿生成 int64 tensor 用例；
+      ACLNN 全 INT64 输入走 AICPU，先向零截断相除，再乘 value 并加 self；
     - 否则走浮点除法；fp16/bf16 中间抬 fp32（匹配 PrecisionReduceFlag）后回写。
     """
     promoted = torch.promote_types(tensor1.dtype, tensor2.dtype)
@@ -66,6 +67,9 @@ def _addcdiv(self, tensor1, tensor2, value):
         return self.to(promoted) + value * torch.div(
             tensor1.to(promoted), tensor2.to(promoted), rounding_mode="trunc"
         )
+    if tensor1.dtype == tensor2.dtype == torch.int64:
+        tensor1 = tensor1.to(promoted)
+        tensor2 = tensor2.to(promoted)
     res = torch.addcdiv(
         _to_fp32(self), _to_fp32(tensor1), _to_fp32(tensor2), value=value
     )
@@ -110,6 +114,20 @@ class ThirdPartyImpl:
     def __call__(self, *args, **kwargs):
         a, b, c = _third_party_inputs(args, kwargs)
         v = kwargs.get("value", self.value)
+        if b.dtype == c.dtype == torch.int64 and (
+            a.dtype == torch.int64 or a.is_floating_point()
+        ):
+            # ACLNN 先提升三路输入。两个除法输入均为 INT64 时，torch.addcdiv 无法直接计算。
+            result = _addcdiv(a, b, c, _to_scalar(v))
+            out = kwargs.get("selfRef", kwargs.get("out"))
+            output_dtypes = kwargs.get("output_dtypes")
+            if out is None and output_dtypes:
+                from ttk.utilities import str_to_torch_dtype
+
+                dtype = str_to_torch_dtype(output_dtypes[0])
+                if isinstance(dtype, torch.dtype):
+                    result = result.to(dtype)
+            return [_cast_to_out(result, out)]
         return [torch.addcdiv(a, b, c, value=_to_scalar(v))]
 
 

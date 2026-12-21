@@ -23,7 +23,9 @@ e2e = torch.fmod（torch 入/出）：真值 torch.fmod(input, other)。
 import torch
 
 __spec__ = {
+    "tf.raw_ops.Mod": "TfModTestSpec",
     "mod": "ModTestSpec",
+    "Mod": "ModTestSpec",
     "aclnnFmodTensor": "AclnnFmodTensorTestSpec",
     "aclnnFmodScalar": "AclnnFmodScalarTestSpec",
     "aclnnInplaceFmodTensor": "AclnnInplaceFmodTensorTestSpec",
@@ -72,7 +74,7 @@ def _cast_to_out(result, out):
 def _third_party_inputs(
     args,
     kwargs,
-    first_names=("self", "selfT", "x1", "input"),
+    first_names=("self", "selfRef", "selfT", "x1", "input"),
     second_names=("other", "x2"),
 ):
     """从三方标杆调用参数中提取两个输入张量（位置优先，kwargs 兜底）。"""
@@ -166,3 +168,38 @@ class TorchFmodTestSpec:
         return [_torch_fmod(input, other)]
 
     third_party = {"torch": ThirdPartyImpl}
+
+
+def _tf_mod(x, y):
+    import tensorflow as tf
+
+    x, y = tf.convert_to_tensor(x), tf.convert_to_tensor(y)
+    if x.dtype != y.dtype:
+        raise TypeError("Mod expects matching TensorFlow input dtypes")
+    # TF CPU 的 Mod 缺少半精度和 8 位整数内核。用 Mod 保持余数与被除数同号。
+    dtype = x.dtype
+    if dtype in (tf.float16, tf.bfloat16):
+        x, y = tf.cast(x, tf.float32), tf.cast(y, tf.float32)
+    elif dtype in (tf.int8, tf.uint8):
+        x, y = tf.cast(x, tf.int32), tf.cast(y, tf.int32)
+    if x.dtype.is_integer:
+        zero = tf.equal(y, 0)
+        remainder = tf.raw_ops.Mod(x=x, y=tf.where(zero, tf.ones_like(y), y))
+        fill = dtype.max if dtype == tf.uint8 else -1
+        return tf.cast(tf.where(zero, tf.cast(fill, x.dtype), remainder), dtype)
+    return tf.cast(tf.raw_ops.Mod(x=x, y=y), dtype)
+
+
+class TfModRef:
+    def __call__(self, x, y, **kwargs):
+        return [_tf_mod(x, y)]
+
+
+class TfModTestSpec:
+    """TensorFlow E2E 对应 mod_tf_plugin.cpp 的 Mod。"""
+
+    @staticmethod
+    def golden(x, y, **kwargs):
+        return [_tf_mod(x, y)]
+
+    third_party = {"tf": TfModRef}

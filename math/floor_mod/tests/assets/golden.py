@@ -26,6 +26,7 @@ import numbers
 import torch
 
 __spec__ = {
+    "tf.raw_ops.FloorMod": "TfFloorModTestSpec",
     "floor_mod": "FloorModTestSpec",
     "FloorMod": "FloorModTestSpec",
     "aclnnRemainderTensorTensor": "AclnnRemainderTensorTensorTestSpec",
@@ -86,7 +87,7 @@ def _cast_to_out(result, out):
 def _third_party_inputs(
     args,
     kwargs,
-    first_names=("self", "selfT", "x1", "input"),
+    first_names=("self", "selfRef", "selfT", "x1", "input"),
     second_names=("other", "x2"),
 ):
     """从三方标杆调用参数中提取两个输入张量（位置优先，kwargs 兜底）。"""
@@ -190,3 +191,33 @@ class TorchRemainderTestSpec:
         return [_torch_remainder(input, other)]
 
     third_party = {"torch": ThirdPartyImpl}
+
+
+def _tf_floor_mod(x, y):
+    import tensorflow as tf
+
+    x = tf.convert_to_tensor(x)
+    y = tf.convert_to_tensor(y)
+    if not y.dtype.is_integer:
+        return tf.raw_ops.FloorMod(x=x, y=y)
+
+    # TF 整数取模遇零会抛错，先替换零除数，再按设备语义回填。
+    zero = tf.equal(y, 0)
+    result = tf.raw_ops.FloorMod(x=x, y=tf.where(zero, tf.ones_like(y), y))
+    fill = y.dtype.max if y.dtype.is_unsigned else -1
+    return tf.where(zero, tf.constant(fill, dtype=y.dtype), result)
+
+
+class TfFloorModRef:
+    def __call__(self, x, y, **kwargs):
+        return [_tf_floor_mod(x, y)]
+
+
+class TfFloorModTestSpec:
+    """TensorFlow E2E 对应 floor_mod_tf_plugin.cpp 的 FloorMod。"""
+
+    @staticmethod
+    def golden(x, y, **kwargs):
+        return [_tf_floor_mod(x, y)]
+
+    third_party = {"tf": TfFloorModRef}

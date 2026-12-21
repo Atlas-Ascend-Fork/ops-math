@@ -23,7 +23,9 @@ e2e = torch.pow（torch 入/出）：真值 torch.pow(input, exponent)。
 import torch
 
 __spec__ = {
+    "tf.raw_ops.Pow": "TfPowTestSpec",
     "pow": "PowTestSpec",
+    "Pow": "PowTestSpec",
     "aclnnPowTensorScalar": "AclnnPowTensorScalarTestSpec",
     "aclnnInplacePowTensorScalar": "AclnnInplacePowTensorScalarTestSpec",
     "aclnnPowScalarTensor": "AclnnPowScalarTensorTestSpec",
@@ -86,7 +88,7 @@ def _cpu_exp2(x):
 def _third_party_inputs(
     args,
     kwargs,
-    first_names=("self", "selfT", "x1", "input"),
+    first_names=("self", "selfRef", "selfT", "x1", "input"),
     second_names=("other", "x2"),
 ):
     """从三方标杆调用参数中提取两个输入张量（位置优先，kwargs 兜底）。
@@ -244,3 +246,40 @@ class TorchPowTestSpec:
         return [torch.pow(input, exponent)]
 
     third_party = {"torch": ThirdPartyImpl}
+
+
+def _tf_pow(x, y):
+    import tensorflow as tf
+
+    x, y = tf.convert_to_tensor(x), tf.convert_to_tensor(y)
+    if x.dtype != y.dtype:
+        raise TypeError("Pow expects matching TensorFlow input dtypes")
+    if x.dtype == tf.uint8:
+        # TF CPU 不支持 UINT8 Pow，整数幂的低 8 位在回转时保留。
+        result = tf.raw_ops.Pow(x=tf.cast(x, tf.int32), y=tf.cast(y, tf.int32))
+        return tf.cast(result, tf.uint8)
+    if not x.dtype.is_integer:
+        return tf.raw_ops.Pow(x=x, y=y)
+
+    # PowImpl 的负整数指数规则。先屏蔽负指数，避免 TF 在选择结果前抛错。
+    negative = y < 0
+    result = tf.raw_ops.Pow(x=x, y=tf.where(negative, tf.zeros_like(y), y))
+    odd = tf.not_equal(tf.bitwise.bitwise_and(y, 1), 0)
+    unit_power = tf.where(odd, x, tf.ones_like(x))
+    is_unit = tf.logical_or(x == 1, x == -1)
+    return tf.where(negative, tf.where(is_unit, unit_power, tf.zeros_like(x)), result)
+
+
+class TfPowRef:
+    def __call__(self, x, y, **kwargs):
+        return [_tf_pow(x, y)]
+
+
+class TfPowTestSpec:
+    """TensorFlow E2E 对应 pow_tf_plugin.cpp 的 Pow。"""
+
+    @staticmethod
+    def golden(x, y, **kwargs):
+        return [_tf_pow(x, y)]
+
+    third_party = {"tf": TfPowRef}

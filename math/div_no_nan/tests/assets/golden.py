@@ -28,6 +28,7 @@ import numpy as np
 
 __spec__ = {
     "div_no_nan": "DivNoNanTestSpec",  # Kernel / GEIR
+    "DivNoNan": "DivNoNanTestSpec",
     "tf.raw_ops.DivNoNan": "TfDivNoNanTestSpec",  # E2E
 }
 

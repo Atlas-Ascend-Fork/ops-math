@@ -25,7 +25,9 @@ import numpy
 import torch
 
 __spec__ = {
+    "tf.raw_ops.Div": "TfDivTestSpec",
     "div": "DivTestSpec",
+    "Div": "DivTestSpec",
     "aclnnDiv": "AclnnDivTestSpec",
     "aclnnDivs": "AclnnDivsTestSpec",
     "aclnnDivMod": "AclnnDivModTestSpec",
@@ -101,7 +103,7 @@ def _cast_to_out(result, out):
 def _third_party_inputs(
     args,
     kwargs,
-    first_names=("self", "selfT", "x1", "input"),
+    first_names=("self", "selfRef", "selfT", "x1", "input"),
     second_names=("other", "x2"),
 ):
     """从三方标杆调用参数中提取两个输入张量（位置优先，kwargs 兜底）。"""
@@ -125,16 +127,52 @@ def _third_party_inputs(
 
 
 class ThirdPartyImpl:
-    """torch 三方标杆（各模式共用）：mode 属性绑定（DivMod 系列），输入按位置接收。"""
+    """ACLNN 和 torch.div 按 mode 选择真除、截断或向下取整。"""
 
     def __init__(self, *, mode=None, **kwargs):
         self.mode = mode
 
     def __call__(self, *args, **kwargs):
         a, b = _third_party_inputs(args, kwargs)
-        if self.mode is None:
-            return [_torch_div_op(a, b)]
-        return [_torch_div_rounding(a, b, _mode_to_rounding(self.mode))]
+        # DivMod 的第三个位置参数是 mode，普通 Div 的第三个位置参数是 out。
+        mode = kwargs.get("mode", self.mode)
+        out = kwargs.get("selfRef", kwargs.get("out"))
+        if len(args) >= 3:
+            if torch.is_tensor(args[2]) or args[2] is None:
+                out = args[2]
+            else:
+                mode = args[2]
+                if len(args) >= 4:
+                    out = args[3]
+        rounding = (
+            _mode_to_rounding(mode) if mode is not None else kwargs.get("rounding_mode")
+        )
+        result = _torch_div_rounding(a, b, rounding)
+        output_dtypes = kwargs.get("output_dtypes")
+        if out is None and output_dtypes:
+            from ttk.utilities import str_to_torch_dtype
+
+            dtype = str_to_torch_dtype(output_dtypes[0])
+            if isinstance(dtype, torch.dtype):
+                result = result.to(dtype)
+        return [_cast_to_out(result, out)]
+
+
+class InplaceDivRef(ThirdPartyImpl):
+    """位置调用也按 selfRef 的 dtype 回写。"""
+
+    def __call__(self, *args, **kwargs):
+        if args:
+            kwargs["selfRef"] = args[0]
+        return super().__call__(*args, **kwargs)
+
+
+class KernelDivRef:
+    """Kernel 的整数输入使用向下取整除法。"""
+
+    def __call__(self, *args, **kwargs):
+        a, b = _third_party_inputs(args, kwargs)
+        return [_torch_div_op(a, b)]
 
 
 class DivTestSpec:
@@ -169,7 +207,7 @@ class DivTestSpec:
         x2_torch = numpy_to_torch_tensor(x2)
         return [torch_to_numpy_tensor(_torch_div_op(x1_torch, x2_torch))]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": KernelDivRef}
 
 
 class AclnnDivTestSpec:
@@ -222,7 +260,7 @@ class AclnnInplaceDivTestSpec:
     def golden(selfRef, other, **kwargs):
         return [_cast_to_out(torch.div(selfRef, other), selfRef)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": InplaceDivRef}
 
 
 class AclnnInplaceDivsTestSpec:
@@ -231,7 +269,7 @@ class AclnnInplaceDivsTestSpec:
     def golden(selfRef, other, **kwargs):
         return [_cast_to_out(torch.div(selfRef, other), selfRef)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": InplaceDivRef}
 
 
 class AclnnInplaceDivModTestSpec:
@@ -244,7 +282,7 @@ class AclnnInplaceDivModTestSpec:
             )
         ]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": InplaceDivRef}
 
 
 class AclnnInplaceDivModsTestSpec:
@@ -257,13 +295,47 @@ class AclnnInplaceDivModsTestSpec:
             )
         ]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": InplaceDivRef}
 
 
 class TorchDivTestSpec:
     """e2e 流程（torch.div）：torch 入/出。"""
 
     def golden(input, other, **kwargs):
-        return [torch.div(input, other)]
+        return [torch.div(input, other, rounding_mode=kwargs.get("rounding_mode"))]
 
     third_party = {"torch": ThirdPartyImpl}
+
+
+def _tf_div(x, y):
+    import tensorflow as tf
+
+    x, y = tf.convert_to_tensor(x), tf.convert_to_tensor(y)
+    if x.dtype != y.dtype:
+        raise TypeError("Div expects matching TensorFlow input dtypes")
+    if not x.dtype.is_integer:
+        return tf.raw_ops.Div(x=x, y=y)
+
+    # 参照 _torch_div_op：设备整数除法向下取整，先屏蔽零除数。
+    dtype = x.dtype
+    if dtype in (tf.int8, tf.uint8, tf.int16):
+        x, y = tf.cast(x, tf.int32), tf.cast(y, tf.int32)
+    zero = tf.equal(y, 0)
+    quotient = tf.math.floordiv(x, tf.where(zero, tf.ones_like(y), y))
+    fill = dtype.max if dtype == tf.int32 else 0
+    return tf.cast(tf.where(zero, tf.cast(fill, x.dtype), quotient), dtype)
+
+
+class TfDivRef:
+    def __call__(self, x, y, **kwargs):
+        return [_tf_div(x, y)]
+
+
+class TfDivTestSpec:
+    """TensorFlow E2E 对应 div_tf_plugin.cpp 的 Div。"""
+
+    @staticmethod
+    def golden(x, y, **kwargs):
+        return [_tf_div(x, y)]
+
+    third_party = {"tf": TfDivRef}

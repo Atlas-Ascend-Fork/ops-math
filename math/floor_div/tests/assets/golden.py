@@ -21,7 +21,9 @@ e2e = torch.floor_divide（torch 入/出）。
 import torch
 
 __spec__ = {
+    "tf.raw_ops.FloorDiv": "TfFloorDivTestSpec",
     "floor_div": "FloorDivTestSpec",
+    "FloorDiv": "FloorDivTestSpec",
     "aclnnFloorDivide": "AclnnFloorDivideTestSpec",
     "aclnnFloorDivides": "AclnnFloorDividesTestSpec",
     "aclnnInplaceFloorDivide": "AclnnInplaceFloorDivideTestSpec",
@@ -162,3 +164,31 @@ class TorchFloorDivideTestSpec:
         return [_floor_divide(input, other)]
 
     third_party = {"torch": ThirdPartyImpl}
+
+
+def _tf_floor_div(x, y):
+    import tensorflow as tf
+
+    x = tf.convert_to_tensor(x)
+    y = tf.convert_to_tensor(y)
+    # 先以 FP32 求商并向下取整，避免半精度舍入使商跨过整数边界。
+    if x.dtype == y.dtype and x.dtype in (tf.float16, tf.bfloat16):
+        result = tf.raw_ops.FloorDiv(x=tf.cast(x, tf.float32), y=tf.cast(y, tf.float32))
+        return tf.cast(result, x.dtype)
+    # TF FloorDiv 图原型不支持 BOOL，整数除零沿用 TF 的报错语义。
+    return tf.raw_ops.FloorDiv(x=x, y=y)
+
+
+class TfFloorDivRef:
+    def __call__(self, x, y, **kwargs):
+        return [_tf_floor_div(x, y)]
+
+
+class TfFloorDivTestSpec:
+    """TensorFlow E2E 对应 floor_div_tf_plugin.cpp 的 FloorDiv。"""
+
+    @staticmethod
+    def golden(x, y, **kwargs):
+        return [_tf_floor_div(x, y)]
+
+    third_party = {"tf": TfFloorDivRef}
