@@ -92,7 +92,7 @@ aclnnStatus aclnnVarMean(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>计算公式中的<code>self</code>。</td>
-      <td>shape支持0到8维。</td>
+      <td><ul><li>shape支持0到8维。</li><li>支持空Tensor：任一轴为0时属于合法输入，第一段接口返回ACLNN_SUCCESS、workspaceSize为0，varOut与meanOut所有元素填充NaN，不执行归约计算。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnVarMean(
       <td>correction（int64_t）</td>
       <td>输入</td>
       <td>公式中的输入<code>correction</code>，修正值。</td>
-      <td>-</td>
+      <td><ul><li>可取任意int64_t值；correction &lt; 0时公式分母为N - correction。</li><li>correction &gt;= N时：输入在该维度上全相等则varOut返回NaN，否则返回+Inf。</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -195,7 +195,7 @@ aclnnStatus aclnnVarMean(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self、meanOut、varOut是空指针。</td>
+      <td>传入的self、meanOut、varOut是空指针；第一段接口的workspaceSize或executor为空指针。</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
@@ -258,6 +258,10 @@ aclnnStatus aclnnVarMean(
 
 ## 约束说明
 
+- 空Tensor：self为空Tensor（任一轴为0）时属于合法输入，第一段接口返回ACLNN_SUCCESS、workspaceSize为0，varOut与meanOut所有元素填充NaN，不执行归约计算。
+- correction取值域与边界：
+  - correction可取任意int64_t值；当correction < 0时，公式分母为N - correction（例如correction = -1时按N + 1归一化）。
+  - 当correction >= N时，公式分母max(0, N - correction)为0：若输入在该维度上全相等（平方和为0），varOut返回NaN（包括N = 1且correction >= 1的场景）；若不全相等（平方和大于0），varOut返回+Inf。meanOut仍为输入均值。
 - 确定性计算：
   - aclnnVarMean默认确定性实现。
 

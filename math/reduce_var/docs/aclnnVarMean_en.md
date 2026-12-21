@@ -94,7 +94,7 @@ aclnnStatus aclnnVarMean(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>The <code>self</code> in the formula.</td>
-      <td>The shape supports 0 to 8 dimensions.</td>
+      <td><ul><li>The shape supports 0 to 8 dimensions.</li><li>Empty tensors are supported: if any dimension is 0, the tensor is a valid input. The first-phase API returns ACLNN_SUCCESS, workspaceSize is 0, and all elements of varOut and meanOut are filled with NaN without performing the reduction computation.</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -114,7 +114,7 @@ aclnnStatus aclnnVarMean(
       <td>correction (int64_t)</td>
       <td>Input</td>
       <td>The input <code>correction</code> in the formula, indicating the correction value.</td>
-      <td>-</td>
+      <td><ul><li>Any int64_t value is valid; when correction &lt; 0, the denominator in the formula is N - correction.</li><li>When correction &gt;= N: if the input values along the dimension are all equal, varOut returns NaN; otherwise it returns +Inf.</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -197,7 +197,7 @@ aclnnStatus aclnnVarMean(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, meanOut, or varOut is a null pointer.</td>
+      <td>self, meanOut, or varOut is a null pointer; workspaceSize or executor of the first-phase API is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
@@ -260,6 +260,10 @@ aclnnStatus aclnnVarMean(
 
 ## Constraints
 
+- Empty tensor: when self is an empty tensor (any dimension is 0), it is a valid input. The first-phase API returns ACLNN_SUCCESS, workspaceSize is 0, and all elements of varOut and meanOut are filled with NaN without performing the reduction computation.
+- correction value range and boundary:
+  - correction accepts any int64_t value; when correction < 0, the denominator in the formula is N - correction (for example, correction = -1 normalizes by N + 1).
+  - When correction >= N, the denominator max(0, N - correction) in the formula is 0: if the input values along the dimension are all equal (sum of squares is 0), varOut returns NaN (including the case N = 1 and correction >= 1); if not all equal (sum of squares is greater than 0), varOut returns +Inf. meanOut is still the mean of the input.
 - deterministic computation:
   - aclnnVarMean defaults to a deterministic implementation.
 
