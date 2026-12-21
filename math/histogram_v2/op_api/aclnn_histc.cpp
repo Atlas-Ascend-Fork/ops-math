@@ -14,6 +14,7 @@
 #include "op_common/op_host/util/op_const_def.h"
 #include <cmath>
 #include <functional>
+#include <limits>
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_histc.h"
@@ -84,6 +85,30 @@ static bool SelfDTypeInt(op::DataType selfDType)
     return false;
 }
 
+static bool CheckScalarDtypeValid(const aclScalar* scalar)
+{
+    switch (scalar->GetDataType()) {
+        case op::DataType::DT_FLOAT:
+        case op::DataType::DT_DOUBLE:
+        case op::DataType::DT_FLOAT16:
+        case op::DataType::DT_BF16:
+        case op::DataType::DT_INT8:
+        case op::DataType::DT_INT16:
+        case op::DataType::DT_INT32:
+        case op::DataType::DT_INT64:
+        case op::DataType::DT_UINT8:
+        case op::DataType::DT_UINT16:
+        case op::DataType::DT_UINT32:
+        case op::DataType::DT_UINT64:
+        case op::DataType::DT_BOOL:
+            return true;
+        default:
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Scalar dtype %s is not supported.",
+                    op::ToString(scalar->GetDataType()).GetString());
+            return false;
+    }
+}
+
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 {
     // 检查self的数据类型是否在Histogram算子的支持列表内（bf16 仅 regbase，旧芯片不含 bf16 kernel）
@@ -113,7 +138,7 @@ static bool CheckPromoteType(const aclTensor* self, const aclTensor* out, op::Da
     return true;
 }
 
-static bool CheckMinMaxInfEqual(float minValue, float maxValue)
+static bool CheckMinMaxInfEqual(double minValue, double maxValue)
 {
     if ((std::isinf(minValue) && minValue > 0 && std::isinf(maxValue) && maxValue > 0) ||
         (std::isinf(minValue) && minValue < 0 && std::isinf(maxValue) && maxValue < 0)) {
@@ -122,7 +147,7 @@ static bool CheckMinMaxInfEqual(float minValue, float maxValue)
     return false;
 }
 
-static bool CheckMinMaxIsInfNan(float minValue, float maxValue)
+static bool CheckMinMaxIsInfNan(double minValue, double maxValue)
 {
     // 特殊处理 min == max == inf/-inf 的场景
     if (CheckMinMaxInfEqual(minValue, maxValue)) {
@@ -191,9 +216,10 @@ static op::DataType WidenDtypeForScalars(op::DataType xDtype, const aclScalar* m
     }
 }
 
-// CUDA checked_convert 语义: 浮点 payload 标量转换为 int64 bounds 时, |v| >= 2^63 或 NaN
-// 响亮报错 ("value cannot be converted to type int64_t without overflow"), 不允许静默截断。
-static bool CheckScalarConvertibleToInt64(const aclScalar* scalar)
+// CUDA checked_convert 语义: 标量转换为 int64 bounds 时, 超出 int64 值域(如 uint64 > INT64_MAX、
+// 浮点 |v| >= 2^63 或 NaN)响亮报错 ("value cannot be converted to type int64_t without overflow"),
+// 不允许静默截断或回绕。
+static bool CheckScalarConvertibleToInt64(const aclScalar* scalar, const char* name)
 {
     op::DataType payloadDtype = scalar->GetDataType();
     switch (payloadDtype) {
@@ -204,15 +230,45 @@ static bool CheckScalarConvertibleToInt64(const aclScalar* scalar)
         case op::DataType::DT_UINT8:
         case op::DataType::DT_UINT16:
         case op::DataType::DT_UINT32:
-        case op::DataType::DT_UINT64:
         case op::DataType::DT_BOOL:
-            return true; // int payload 在 int64 内恒精确
+            return true; // 这些整型 payload 在 int64 内恒精确
+        case op::DataType::DT_UINT64: {
+            // uint64 不可走 ToDouble 检查(double 仅 53 位尾数, [2^63-512, 2^63-1] 会舍入到 2^63 误报)
+            uint64_t value = scalar->ToUint64();
+            if (value > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                        "Scalar %s cannot be converted to type int64_t without overflow. Valid range is [%ld, %ld], "
+                        "current value is [%lu], dtype is [%s].",
+                        name, std::numeric_limits<int64_t>::min(), std::numeric_limits<int64_t>::max(), value,
+                        op::ToString(payloadDtype).GetString());
+                return false;
+            }
+            return true;
+        }
         default:
             break; // 其余(含 DT_BFLOAT16)统一走 ToDouble 检查, 避免绕过 checked_convert 语义
     }
     double value = scalar->ToDouble();
     if (std::isnan(value) || value >= kInt64Upper || value < kInt64Lower) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "value cannot be converted to type int64_t without overflow");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Scalar %s cannot be converted to type int64_t without overflow. Valid range is [%ld, %ld], "
+                "current value is [%g], dtype is [%s].",
+                name, std::numeric_limits<int64_t>::min(), std::numeric_limits<int64_t>::max(), value,
+                op::ToString(payloadDtype).GetString());
+        return false;
+    }
+    return true;
+}
+
+static bool CheckScalarConvertibleToFloat(const aclScalar* scalar, const char* name)
+{
+    double value = scalar->ToDouble();
+    const double floatMax = static_cast<double>(std::numeric_limits<float>::max());
+    if (std::isfinite(value) && std::fabs(value) > floatMax) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Scalar %s cannot be converted to type float without overflow. Valid range is [%g, %g], "
+                "current value is [%g], dtype is [%s].",
+                name, -floatMax, floatMax, value, op::ToString(scalar->GetDataType()).GetString());
         return false;
     }
     return true;
@@ -225,12 +281,12 @@ static bool CheckValueRange(int64_t bins, const aclScalar* min, const aclScalar*
         return false;
     }
 
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
     if (SelfDTypeInt(selfDType)) {
         // CUDA 语义: 整数输入的 bounds 以 int64(acc_type) 比较; RegBase 上用 ToInt64,
         // 避免 int64 大值域标量经 ToInt32 截断后比较结果错误。
-        auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
         if (IsRegBase(npuArch)) {
-            if (!CheckScalarConvertibleToInt64(min) || !CheckScalarConvertibleToInt64(max)) {
+            if (!CheckScalarConvertibleToInt64(min, "min") || !CheckScalarConvertibleToInt64(max, "max")) {
                 return false;
             }
             int64_t minValue = min->ToInt64();
@@ -248,6 +304,11 @@ static bool CheckValueRange(int64_t bins, const aclScalar* min, const aclScalar*
             return false;
         }
     } else {
+        if (IsRegBase(npuArch)) {
+            if (!CheckScalarConvertibleToFloat(min, "min") || !CheckScalarConvertibleToFloat(max, "max")) {
+                return false;
+            }
+        }
         float minValue = min->ToFloat();
         float maxValue = max->ToFloat();
         if (minValue > maxValue) {
@@ -332,9 +393,13 @@ static aclnnStatus CheckHistcParams(const aclTensor* self, int64_t bins, const a
     // 检查输入的数据类型是否在API支持的数据类型范围之内
     CHECK_RET(CheckDtypeValid(self, out), ACLNN_ERR_PARAM_INVALID);
 
-    // 检查min, max是否为非法的inf/nan
-    float minValue = min->ToFloat();
-    float maxValue = max->ToFloat();
+    // 检查min, max是否为非法的inf/nan (RegBase 校验标量 dtype 并使用 ToDouble 避免有限超大 double 提前溢成 ±inf)
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    if (IsRegBase(npuArch)) {
+        CHECK_RET(CheckScalarDtypeValid(min) && CheckScalarDtypeValid(max), ACLNN_ERR_PARAM_INVALID);
+    }
+    double minValue = IsRegBase(npuArch) ? min->ToDouble() : static_cast<double>(min->ToFloat());
+    double maxValue = IsRegBase(npuArch) ? max->ToDouble() : static_cast<double>(max->ToFloat());
     CHECK_RET(CheckMinMaxIsInfNan(minValue, maxValue), ACLNN_ERR_PARAM_INVALID);
 
     // 检查bins, min, max的取值范围
