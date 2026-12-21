@@ -29,9 +29,9 @@
 - 算子功能：计算self * log(other)的结果。
 - 计算公式：
 
-$$out_i = \begin{cases} 0 & \text{if } self_i = 0 \\ self_i \cdot \ln(other_i) & \text{otherwise} \end{cases}$$
+$$out_i = \begin{cases} 0 & \text{if } self_i = 0 \\ self_i \cdot \ln(other) & \text{otherwise} \end{cases}$$
 
-当other为NaN时，输出传播NaN。
+当other为NaN时，输出传播NaN。当self_i = 0且other为NaN时，输出返回NaN（NaN传播优先，与torch.xlogy一致）；其余self_i = 0的情形输出0。
 
 ## 函数原型
 
@@ -104,7 +104,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入self。</td>
-      <td><ul><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>支持空Tensor。</li></ul></td>
+      <td><ul><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>支持空Tensor：任一轴为0的空Tensor为合法输入，第一段接口返回ACLNN_SUCCESS且workspaceSize=0，第二段接口返回0且不写out（out内容保持不变），调用方不应依赖空输入改写out。</li></ul></td>
       <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -124,8 +124,8 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td><ul><li>shape与self相同。</li><li>计算结果经数据类型转换后写入out，转换源为self与other推导出的计算数据类型（推导为整型、布尔类型或DOUBLE时以FLOAT参与计算）：除所列类型外的其他数据类型是否可用取决于该转换路径的Cast支持情况，不支持时接口报错，具体支持范围参见<a href="../../cast/docs/aclnnCast.md" target="_blank">aclnnCast</a>。</li></ul></td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
+      <td><ul><li>shape与self相同。</li><li>计算结果经数据类型转换后写入out，转换源为self与other推导出的计算数据类型（推导为整型、布尔类型或DOUBLE时以FLOAT参与计算）：除所列类型外的其他数据类型是否可用取决于该转换路径的Cast支持情况，不支持时接口报错，具体支持范围参见<a href="../../cast/docs/aclnnCast.md" target="_blank">aclnnCast</a>。</li><li>out还支持转换为COMPLEX64、COMPLEX128（实测可返回成功并完成计算），具体以对应Cast路径支持情况为准，不支持时报错。</li></ul></td>
+      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -270,7 +270,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>公式中的输入self/out。</td>
-      <td><ul><li>数据类型为selfRef与other推导之后可转换的数据类型，且数据类型与other需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li></ul></td>
+      <td><ul><li>数据类型为selfRef与other推导之后可转换的数据类型，且数据类型与other需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>原地接口selfRef仅支持FLOAT、FLOAT16、BFLOAT16，不支持DOUBLE（非原地out支持DOUBLE）。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -395,6 +395,9 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
 
 ## 约束说明
 
+- 空Tensor：任一轴为0的空Tensor为合法输入，第一段接口返回ACLNN_SUCCESS且workspaceSize=0，第二段接口返回0且不写out（原地接口selfRef内容保持不变）。
+- self_i = 0与other为NaN：当self_i = 0且other为NaN时输出NaN（NaN传播优先，与torch.xlogy一致）；其余self_i = 0情形输出0。
+- out数据类型：非原地out支持FLOAT、FLOAT16、DOUBLE、BFLOAT16，并可转换为COMPLEX64、COMPLEX128（以Cast支持面为准）；原地接口selfRef仅支持FLOAT、FLOAT16、BFLOAT16，不支持DOUBLE。
 - 确定性计算：
   - aclnnXLogYScalarOther&aclnnInplaceXLogYScalarOther默认确定性实现。
 

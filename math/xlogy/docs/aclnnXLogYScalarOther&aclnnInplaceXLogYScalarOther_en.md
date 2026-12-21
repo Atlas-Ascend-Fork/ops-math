@@ -28,9 +28,9 @@
 - Operator function: Computes the result of self * log(other).
 - Formula:
 
-$$out_i = \begin{cases} 0 & \text{if } self_i = 0 \\ self_i \cdot \ln(other_i) & \text{otherwise} \end{cases}$$
+$$out_i = \begin{cases} 0 & \text{if } self_i = 0 \\ self_i \cdot \ln(other) & \text{otherwise} \end{cases}$$
 
-When other is NaN, the output propagates NaN.
+When other is NaN, the output propagates NaN. When self_i = 0 and other is NaN, the output is NaN (NaN propagation takes precedence, consistent with torch.xlogy); in all other cases where self_i = 0, the output is 0.
 
 ## Function Prototype
 
@@ -103,7 +103,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input self in the formula.</td>
-      <td><ul><li>The data type of self and other must satisfy the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li><li>Empty tensors are supported.</li></ul></td>
+      <td><ul><li>The data type of self and other must satisfy the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li><li>Empty tensors are supported: an empty tensor with any dimension of 0 is a valid input. The first-phase API returns ACLNN_SUCCESS with workspaceSize=0, and the second-phase API returns 0 without writing out (out content remains unchanged). Callers should not rely on an empty input to modify out.</li></ul></td>
       <td>FLOAT, FLOAT16, INT32, INT64, INT16, INT8, UINT8, BOOL, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -123,8 +123,8 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>out in the formula.</td>
-      <td><ul><li>The shape is the same as that of self.</li><li>The computation result is written to out after data type conversion, where the conversion source is the computed data type deduced from self and other (results deduced as integer, Boolean, or DOUBLE types are computed as FLOAT). Whether data types other than those listed are available depends on the Cast support for that conversion path; an error is returned if the type is not supported. For the supported scope, see <a href="../../cast/docs/aclnnCast_en.md" target="_blank">aclnnCast</a>.</li></ul></td>
-      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
+      <td><ul><li>The shape is the same as that of self.</li><li>The computation result is written to out after data type conversion, where the conversion source is the computed data type deduced from self and other (results deduced as integer, Boolean, or DOUBLE types are computed as FLOAT). Whether data types other than those listed are available depends on the Cast support for that conversion path; an error is returned if the type is not supported. For the supported scope, see <a href="../../cast/docs/aclnnCast_en.md" target="_blank">aclnnCast</a>.</li><li>out also supports conversion to COMPLEX64 and COMPLEX128 (which can return success and complete the computation); the actual availability depends on the corresponding Cast path, and an error is returned if it is not supported.</li></ul></td>
+      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -269,7 +269,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
       <td>Input self/out in the formula.</td>
-      <td><ul><li>The data type is a data type to which selfRef and other can be converted after deduction, and must satisfy the data type derivation rule with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li></ul></td>
+      <td><ul><li>The data type is a data type to which selfRef and other can be converted after deduction, and must satisfy the data type derivation rule with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li><li>The in-place API selfRef supports only FLOAT, FLOAT16, and BFLOAT16, and does not support DOUBLE (the non-in-place out supports DOUBLE).</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -394,6 +394,9 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
 
 ## Constraints
 
+- Empty tensor: an empty tensor with any dimension of 0 is a valid input. The first-phase API returns ACLNN_SUCCESS with workspaceSize=0, and the second-phase API returns 0 without writing out (the in-place selfRef content remains unchanged).
+- self_i = 0 and other is NaN: when self_i = 0 and other is NaN, the output is NaN (NaN propagation takes precedence, consistent with torch.xlogy); in all other cases where self_i = 0, the output is 0.
+- out data type: the non-in-place out supports FLOAT, FLOAT16, DOUBLE, and BFLOAT16, and can be converted to COMPLEX64 and COMPLEX128 (subject to Cast support); the in-place selfRef supports only FLOAT, FLOAT16, and BFLOAT16, and does not support DOUBLE.
 - Deterministic computation:
   - aclnnXLogYScalarOther & aclnnInplaceXLogYScalarOther default to a deterministic implementation.
 
