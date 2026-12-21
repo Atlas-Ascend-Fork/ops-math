@@ -26,7 +26,6 @@ using namespace ge;
 namespace optiling {
 
 constexpr static uint64_t FUSED_MUL_ADD_COMMON_TILING_PRIORITY = 0;
-constexpr static size_t FUSED_MUL_ADD_MAX_DIM_NUM = 8;
 constexpr static size_t FUSED_MUL_ADD_INPUT_NUM = 3;
 static const char* FUSED_MUL_ADD_INPUT_NAMES[FUSED_MUL_ADD_INPUT_NUM] = {"x1", "x2", "x3"};
 
@@ -57,14 +56,6 @@ bool FusedMulAddTiling::CheckShape() const
         OP_CHECK_IF(inputShape == nullptr,
                     OP_LOGE(context_->GetNodeName(), "The shape of %s is nullptr.", FUSED_MUL_ADD_INPUT_NAMES[i]),
                     return false);
-        size_t dimNum = inputShape->GetStorageShape().GetDimNum();
-        if (dimNum > FUSED_MUL_ADD_MAX_DIM_NUM) {
-            std::string reasonMsg = "The dim num must be no more than " + std::to_string(FUSED_MUL_ADD_MAX_DIM_NUM) +
-                                    ".";
-            OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context_->GetNodeName(), FUSED_MUL_ADD_INPUT_NAMES[i],
-                                                     std::to_string(dimNum), reasonMsg);
-            return false;
-        }
     }
     return true;
 }

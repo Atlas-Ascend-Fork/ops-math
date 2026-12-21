@@ -95,6 +95,12 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     OP_CHECK_NULL_WITH_CONTEXT(context, outZ);
     auto zShape = EnsureNotScalar(outZ->GetStorageShape());
 
+    constexpr size_t maxRank = 8;
+    OP_CHECK_IF(yShape.GetDimNum() > maxRank,
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                    context->GetNodeName(), "y", std::to_string(yShape.GetDimNum()).c_str(), "rank must be in [0, 8]"),
+                return ge::GRAPH_FAILED);
+
     // Shape validation: y, dy, z must have exactly the same shape (no broadcast)
     OP_CHECK_IF(!ShapesExactlyEqual(yShape, dyShape),
                 OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(

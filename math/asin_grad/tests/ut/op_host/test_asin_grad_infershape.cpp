@@ -67,3 +67,26 @@ TEST_F(AsinGradInfershapeTest, asin_grad_infershape_4d)
     std::vector<std::vector<int64_t>> expectOutputShape = {{2, 3, 4, 5}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
+
+TEST_F(AsinGradInfershapeTest, asin_grad_infershape_8d_boundary)
+{
+    gert::StorageShape shape = {{2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2}};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "AsinGrad", {{shape, ge::DT_FLOAT, ge::FORMAT_ND}, {shape, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {{shape, ge::DT_FLOAT, ge::FORMAT_ND}});
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 2, 2, 2, 2, 2, 2, 2}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST_F(AsinGradInfershapeTest, asin_grad_infershape_rejects_rank9)
+{
+    gert::StorageShape shape = {{2, 2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2, 2}};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "AsinGrad", {{shape, ge::DT_FLOAT, ge::FORMAT_ND}, {shape, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {{shape, ge::DT_FLOAT, ge::FORMAT_ND}});
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}

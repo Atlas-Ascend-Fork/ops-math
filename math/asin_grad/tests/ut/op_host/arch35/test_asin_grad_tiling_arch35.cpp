@@ -202,3 +202,16 @@ TEST_F(AsinGradTilingTest, asin_grad_tiling_rejects_z_dtype_mismatch)
     gert::TilingContextPara context("AsinGrad", inputs, outputs, {}, &g_compileInfo);
     ExpectTilingError(context, "EZ0021");
 }
+
+TEST_F(AsinGradTilingTest, asin_grad_tiling_rank8_boundary)
+{
+    auto context = MakeTilingContext({2, 2, 2, 2, 2, 2, 2, 2}, ge::DT_FLOAT, ge::DT_FLOAT);
+    TilingInfo tilingInfo;
+    EXPECT_TRUE(ExecuteTiling(context, tilingInfo));
+}
+
+TEST_F(AsinGradTilingTest, asin_grad_tiling_rejects_rank9)
+{
+    auto context = MakeTilingContext({2, 2, 2, 2, 2, 2, 2, 2, 2}, ge::DT_FLOAT, ge::DT_FLOAT);
+    ExpectTilingError(context, "EZ0012");
+}

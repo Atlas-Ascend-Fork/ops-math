@@ -249,8 +249,8 @@ TEST_F(FusedMulAddTilingTest, max_dim_num_8d_fp32)
     ExecuteTestCaseForEle(para, ge::GRAPH_SUCCESS, false, 0, false, "", {0});
 }
 
-// Case 14: 9D x1 -> failure (dim num exceeds 8).
-TEST_F(FusedMulAddTilingTest, x1_dim_num_over_8_failed)
+// Case 14: 9D x1 -> success (no rank upper-bound check; contiguous 9D is collapsed by ATVOSS).
+TEST_F(FusedMulAddTilingTest, x1_dim_num_over_8_success)
 {
     optiling::FusedMulAddCompileInfo compileInfo = {64, 245760};
     gert::TilingContextPara para(
@@ -264,11 +264,11 @@ TEST_F(FusedMulAddTilingTest, x1_dim_num_over_8_failed)
             {{{2, 1, 1, 1, 1, 1, 1, 1, 2}, {2, 1, 1, 1, 1, 1, 1, 1, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         &compileInfo);
-    ExecuteTestCaseForEle(para, ge::GRAPH_FAILED, false, 0, false, "", {});
+    ExecuteTestCaseForEle(para, ge::GRAPH_SUCCESS, false, 0, false, "", {0});
 }
 
-// Case 15: 9D x3 only -> failure (every input is checked, not just x1).
-TEST_F(FusedMulAddTilingTest, x3_dim_num_over_8_failed)
+// Case 15: 9D x3 only -> success (no rank upper-bound check).
+TEST_F(FusedMulAddTilingTest, x3_dim_num_over_8_success)
 {
     optiling::FusedMulAddCompileInfo compileInfo = {64, 245760};
     gert::TilingContextPara para(
@@ -282,7 +282,7 @@ TEST_F(FusedMulAddTilingTest, x3_dim_num_over_8_failed)
             {{{2, 1, 1, 1, 1, 1, 1, 1, 2}, {2, 1, 1, 1, 1, 1, 1, 1, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         &compileInfo);
-    ExecuteTestCaseForEle(para, ge::GRAPH_FAILED, false, 0, false, "", {});
+    ExecuteTestCaseForEle(para, ge::GRAPH_SUCCESS, false, 0, false, "", {0});
 }
 
 // Case 16: empty tensor (original repro, 8D) -> custom empty branch (schMode=999, key=14).
