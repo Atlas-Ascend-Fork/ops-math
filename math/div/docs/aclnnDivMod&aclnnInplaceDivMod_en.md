@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id14 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id14 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -457,8 +460,13 @@ aclnnStatus aclnnInplaceDivMod(
 - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: When mode is 0 (none mode) or 1 (trunc mode) and the deduced data type of self and other is DOUBLE, the data type is downgraded to FLOAT32 for internal computation. In this case, the accuracy of the result is the same as that of FLOAT32 rather than DOUBLE. When mode is 2 (floor mode), DOUBLE is retained and computed in DOUBLE precision.
 <!-- end id12 -->
 <!-- npu="A3,910b" id13 -->
-- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: When both self and other are INT16 and mode is 2 (floor mode), 0 elements in other are not supported. In this case, the second-stage API returns success, but aclrtSynchronizeStream returns 507018 (AICPU execution exception) and the output is not written. If the input may contain 0, use mode 0 or 1, or convert the data type to INT32 or a wider type.
+- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: When mode is 0 (none mode) or 1 (trunc mode) and self, other, and out are all of integer types, the API performs real division and converts the result to the data type of out:
+  - When both self and other are INT32, the deduced type remains INT32 and is not promoted to FLOAT32. For mode 0, the output type of RealDiv is FLOAT32, so the real division result is computed as a FLOAT32 intermediate value before being converted to the data type of out; beyond the exactly representable range of 2^24, rounding errors may occur (for example, the result of x / 1 is not equal to x). For mode 1, the output type of RealDiv remains INT32, and truncation is applied directly to the INT32 result without a FLOAT32 intermediate value.
+  - Other integer type combinations (such as INT16, INT8, UINT8, INT64, or mixed combinations where only one of self and other is INT32) promote the inputs to FLOAT32 before computation. FLOAT32 can only guarantee exact representation of integers whose absolute values do not exceed 2^24; beyond this range, some integers cannot be exactly represented and the result may have rounding errors, including cases where the result of x / 1 is not equal to x. For mode 1, truncation is applied to the FLOAT32 real division result before conversion to the data type of out.
 <!-- end id13 -->
+<!-- npu="A3,910b" id15 -->
+- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: When both self and other are INT16 and mode is 2 (floor mode), 0 elements in other are not supported. In this case, the second-stage API returns success, but aclrtSynchronizeStream returns 507018 (ACL_ERROR_RT_AICPU_EXCEPTION, AICPU execution exception) and the output content is undefined and must not be relied upon. If the input may contain 0, use mode 0 or 1, or convert the data type to INT32 or a wider type.
+<!-- end id15 -->
 
 ## Example
 

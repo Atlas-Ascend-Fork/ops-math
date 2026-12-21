@@ -458,8 +458,13 @@ aclnnStatus aclnnInplaceDivMod(
 - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当mode为0（none模式）或1（trunc模式）且self、other的数据类型推导结果为DOUBLE时，接口内部会将数据类型降为FLOAT32进行计算，计算结果精度与FLOAT32一致，而非DOUBLE精度；mode为2（floor模式）时DOUBLE保持DOUBLE精度计算。
 <!-- end id12 -->
 <!-- npu="A3,910b" id13 -->
-- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当self、other的数据类型均为INT16且mode为2（floor模式）时，不支持other中存在0的元素。该场景下第二段接口返回成功，但aclrtSynchronizeStream会返回507018（AI CPU执行异常），输出结果未写入。若输入可能包含0，建议使用mode为0或1，或将数据类型转换为INT32及以上。
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当mode为0（none模式）或1（trunc模式），且self、other和out均为整数类型时，接口按实数除法计算，并将结果转换为out的数据类型：
+  - 当self、other均为INT32时，类型推导结果保持INT32，不提升为FLOAT32。mode为0时，RealDiv的输出类型为FLOAT32，实数除法结果以FLOAT32中间量计算后再转换为out的数据类型，超出2^24精确范围后可能出现舍入误差（如x / 1的结果不等于x）；mode为1时，RealDiv的输出类型保持INT32，截断取整直接作用于INT32结果，不经过FLOAT32中间量。
+  - 其他整数类型组合（如INT16、INT8、UINT8、INT64，或self、other中仅一个为INT32的混合组合）会先将输入提升为FLOAT32再计算：FLOAT32仅能保证精确表示绝对值不超过2^24的整数；超出该范围后，部分整数无法精确表示，结果可能存在舍入误差，包括x / 1的结果不等于x的情况。mode为1时先对FLOAT32实数除法结果截断取整，再转换为out的数据类型。
 <!-- end id13 -->
+<!-- npu="A3,910b" id15 -->
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当self、other的数据类型均为INT16且mode为2（floor模式）时，不支持other中存在0的元素。该场景下第二段接口返回成功，但aclrtSynchronizeStream会返回507018（ACL_ERROR_RT_AICPU_EXCEPTION，AI CPU 执行异常），输出内容未定义、不可依赖。若输入可能包含0，建议使用mode为0或1，或将数据类型转换为INT32及以上。
+<!-- end id15 -->
 
 ## 调用示例
 
