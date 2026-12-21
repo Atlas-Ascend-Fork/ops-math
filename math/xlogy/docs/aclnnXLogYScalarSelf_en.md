@@ -94,7 +94,7 @@ aclnnStatus aclnnXLogYScalarSelf(
       <td>other (aclTensor*)</td>
       <td>Input</td>
       <td>Input other in the formula.</td>
-      <td><ul><li>The data type must satisfy the data type derivation rule with the data type of self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li><li>Empty tensors are supported.</li></ul></td>
+      <td><ul><li>The data type must satisfy the data type derivation rule with the data type of self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li><li>Empty tensors are supported. When other is an empty tensor, it is a valid input: the first-phase API returns ACLNN_SUCCESS, workspaceSize is 0, no kernel is dispatched, and out (same shape as other) is not written.</li></ul></td>
       <td>FLOAT, FLOAT16, INT32, INT64, INT16, INT8, UINT8, BOOL, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -113,8 +113,8 @@ aclnnStatus aclnnXLogYScalarSelf(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the device.</td>
-      <td>-</td>
+      <td>Returns the size of the workspace to be allocated on the device. It is usually 0 for inputs of the same dtype in contiguous format; it is non-zero when the input or output requires a cross-dtype Cast or is a non-contiguous view (such as a transpose).</td>
+      <td><ul><li>Non-zero workspaceSize condition: cross-dtype Cast or non-contiguous views (e.g., transpose); the size varies with the number of elements and the conversion path.</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -222,8 +222,11 @@ aclnnStatus aclnnXLogYScalarSelf(
 
 ## Constraints
 
+- Empty tensor: an empty tensor for other is a valid input. The first-phase API returns ACLNN_SUCCESS, workspaceSize is 0, no kernel is dispatched, and out (same shape as other) is not written.
+- workspaceSize: inputs of the same dtype in contiguous format usually return 0; cross-dtype Cast or non-contiguous views (e.g., transpose) return a non-zero workspace whose size varies with the number of elements and the conversion path.
 - Deterministic computation:
-  - aclnnXLogYScalarSelf defaults to a deterministic implementation.
+  - Determinism level: deterministic implementation by default (element-wise computation without cross-core reduction or atomic accumulation).
+  - Applicable condition: identical inputs produce bit-identical outputs under the same software and hardware environment.
 
 ## Example
 

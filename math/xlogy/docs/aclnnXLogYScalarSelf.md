@@ -95,7 +95,7 @@ aclnnStatus aclnnXLogYScalarSelf(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入other。</td>
-      <td><ul><li>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>支持空Tensor。</li></ul></td>
+      <td><ul><li>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>支持空Tensor：other为空Tensor时属于合法输入，第一段接口返回ACLNN_SUCCESS、workspaceSize为0、不派发kernel，out（shape与other相同）不会被写出。</li></ul></td>
       <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -114,8 +114,8 @@ aclnnStatus aclnnXLogYScalarSelf(
     <tr>
       <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
-      <td>返回需要在Device侧申请的workspace大小。</td>
-      <td>-</td>
+      <td>返回需要在Device侧申请的workspace大小。同dtype且连续的输入通常为0；当输入或输出需要跨dtype Cast、或为非连续视图（如转置）时返回非零workspace。</td>
+      <td><ul><li>workspaceSize非0条件：跨dtype Cast或非连续视图（转置等），大小随元素数量与转换路径变化。</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -223,8 +223,11 @@ aclnnStatus aclnnXLogYScalarSelf(
 
 ## 约束说明
 
+- 空Tensor：other为空Tensor时属于合法输入，第一段接口返回ACLNN_SUCCESS、workspaceSize为0且不派发kernel，out（shape与other相同）不会被写出。
+- workspaceSize：同dtype且连续的输入通常返回0；当输入或输出需要跨dtype Cast、或为非连续视图（如转置）时返回非零workspace，具体大小随元素数量与转换路径变化。
 - 确定性计算：
-  - aclnnXLogYScalarSelf默认确定性实现。
+  - 确定性等级：默认确定性实现（逐元素计算，无跨核归约或原子累加）。
+  - 适用条件：相同输入在相同软硬件环境下输出逐bit一致。
 
 ## 调用示例
 
