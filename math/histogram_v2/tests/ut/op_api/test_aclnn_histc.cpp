@@ -24,6 +24,12 @@
 
 using namespace std;
 
+// Named boundary-probe constants for scalar-value test cases (avoid magic numbers).
+constexpr double kFloatOverflowProbe = 1e100;                  // far beyond FLT_MAX, must overflow float
+constexpr double kFloatOverflowProbeLarge = 1e200;             // even larger float-overflow probe
+constexpr double kInt64UpperExclusive = 9223372036854775808.0; // 2^63: first value >= int64 upper bound (same constant
+                                                               // as kInt64Upper in aclnn_histc.cpp)
+
 class l2_histc_test : public testing::Test {
 protected:
     static void SetUpTestCase() { cout << "histc_test SetUp" << endl; }
@@ -631,8 +637,9 @@ TEST_F(l2_histc_test, case_049_regbase_uint64_scalar_overflow_boundary)
     auto selfTensor = TensorDesc({3, 3}, ACL_INT64, ACL_FORMAT_ND).ValueRange(0, 10);
     auto outTensor = TensorDesc({3}, ACL_INT32, ACL_FORMAT_ND);
     int64_t bins = 3;
-    // 2^63: 首个超出 int64 值域的 uint64 取值。必须先落成 uint64_t 变量再传给 ScalarDesc,
-    // 否则表达式类型是 unsigned long long, 与 ScalarDesc(double)/(float) 等重载同为 Conversion 等级而歧义。
+    // 2^63 is the first uint64 value beyond the int64 range. It must first be stored in a uint64_t
+    // variable before passing to ScalarDesc; otherwise the expression has type unsigned long long,
+    // which is ambiguous among the ScalarDesc(double)/(float) overloads (all are Conversion-grade).
     const uint64_t int64MaxPlusOne = static_cast<uint64_t>(std::numeric_limits<int64_t>::max()) + 1ULL;
     auto minScalar = ScalarDesc(static_cast<uint64_t>(0));
     auto maxScalar = ScalarDesc(int64MaxPlusOne);
@@ -649,8 +656,8 @@ TEST_F(l2_histc_test, case_050_regbase_double_scalar_overflow_float_both_pos)
     auto selfTensor = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
     auto outTensor = TensorDesc({3}, ACL_FLOAT, ACL_FORMAT_ND);
     int64_t bins = 3;
-    auto minScalar = ScalarDesc(1e100);
-    auto maxScalar = ScalarDesc(1e200);
+    auto minScalar = ScalarDesc(kFloatOverflowProbe);
+    auto maxScalar = ScalarDesc(kFloatOverflowProbeLarge);
     auto ut = OP_API_UT(aclnnHistc, INPUT(selfTensor, bins, minScalar, maxScalar), OUTPUT(outTensor));
     uint64_t workspaceSize = 0;
     EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
@@ -663,7 +670,7 @@ TEST_F(l2_histc_test, case_051_regbase_double_scalar_overflow_float_single)
     auto outTensor = TensorDesc({3}, ACL_FLOAT, ACL_FORMAT_ND);
     int64_t bins = 3;
     auto minScalar = ScalarDesc(0.0);
-    auto maxScalar = ScalarDesc(1e100);
+    auto maxScalar = ScalarDesc(kFloatOverflowProbe);
     auto ut = OP_API_UT(aclnnHistc, INPUT(selfTensor, bins, minScalar, maxScalar), OUTPUT(outTensor));
     uint64_t workspaceSize = 0;
     EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
@@ -685,7 +692,8 @@ TEST_F(l2_histc_test, case_052_regbase_double_scalar_both_pos_inf)
 
 TEST_F(l2_histc_test, case_054_regbase_double_scalar_at_float_max)
 {
-    // FLT_MAX 本身必须放行(边界是严格大于), 否则 fp32 极限 range 的合法用法会被误拦。
+    // FLT_MAX itself must pass (the boundary is strictly greater-than); otherwise legitimate fp32
+    // ranges at the limit would be wrongly rejected.
     op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
     auto selfTensor = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
     auto outTensor = TensorDesc({3}, ACL_FLOAT, ACL_FORMAT_ND);
@@ -700,7 +708,8 @@ TEST_F(l2_histc_test, case_054_regbase_double_scalar_at_float_max)
 
 TEST_F(l2_histc_test, case_055_regbase_double_scalar_just_above_float_max)
 {
-    // FLT_MAX 之后的下一个 double 已超出 float 值域, 即使 ToFloat() 会舍回 FLT_MAX 也要拒绝。
+    // The next double after FLT_MAX is already outside the float range and must be rejected, even
+    // though ToFloat() would round it back to FLT_MAX.
     op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
     auto selfTensor = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
     auto outTensor = TensorDesc({3}, ACL_FLOAT, ACL_FORMAT_ND);
@@ -721,7 +730,10 @@ TEST_F(l2_histc_test, case_053_regbase_complex_scalar_rejected)
     auto outTensor = TensorDesc({3}, ACL_FLOAT, ACL_FORMAT_ND);
     int64_t bins = 3;
     std::complex<float> minVal(1.0f, 2.0f);
+    // The scalar is owned and released by the OP_API_UT framework (~OpApiUt -> ReleaseAclTypes -> delete);
+    // do NOT call aclDestroyScalar here, which would double-free.
     aclScalar* minScalar = aclCreateScalar(&minVal, ACL_COMPLEX64);
+    ASSERT_NE(minScalar, nullptr);
     auto maxScalar = ScalarDesc(9.0f);
     auto ut = OP_API_UT(aclnnHistc, INPUT(selfTensor, bins, minScalar, maxScalar), OUTPUT(outTensor));
     uint64_t workspaceSize = 0;
@@ -731,7 +743,7 @@ TEST_F(l2_histc_test, case_053_regbase_complex_scalar_rejected)
 // ---------------------- integer self with int64 / double payload scalars (RegBase) ----------------------
 TEST_F(l2_histc_test, case_056_regbase_int64_scalar_in_range)
 {
-    // 整数 payload 标量在 int64 内恒精确, 原样放行。
+    // Integer-payload scalars are always exact within int64 and pass through unchanged.
     op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
     auto selfTensor = TensorDesc({3, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-10, 10);
     auto outTensor = TensorDesc({3}, ACL_INT32, ACL_FORMAT_ND);
@@ -745,13 +757,14 @@ TEST_F(l2_histc_test, case_056_regbase_int64_scalar_in_range)
 
 TEST_F(l2_histc_test, case_057_regbase_double_scalar_int64_overflow)
 {
-    // 浮点 payload 标量 >= 2^63 无法转成 int64 bounds, 必须报错而不是回绕成 INT64_MIN。
+    // Float-payload scalars >= 2^63 cannot be converted to int64 bounds; they must be rejected
+    // instead of wrapping to INT64_MIN.
     op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
     auto selfTensor = TensorDesc({3, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-10, 10);
     auto outTensor = TensorDesc({3}, ACL_INT32, ACL_FORMAT_ND);
     int64_t bins = 3;
     auto minScalar = ScalarDesc(0.0);
-    auto maxScalar = ScalarDesc(9.3e18);
+    auto maxScalar = ScalarDesc(kInt64UpperExclusive);
     auto ut = OP_API_UT(aclnnHistc, INPUT(selfTensor, bins, minScalar, maxScalar), OUTPUT(outTensor));
     uint64_t workspaceSize = 0;
     EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
@@ -759,7 +772,8 @@ TEST_F(l2_histc_test, case_057_regbase_double_scalar_int64_overflow)
 
 TEST_F(l2_histc_test, case_058_regbase_double_scalar_truncated_to_int64)
 {
-    // CUDA checked_convert 语义: 浮点 payload 标量向零截断后再做 bounds 比较, -10.5/10.5 -> [-10, 10] 合法。
+    // CUDA checked_convert semantics: float-payload scalars are truncated toward zero before the
+    // bounds comparison, so -10.5/10.5 -> [-10, 10] is valid.
     op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
     auto selfTensor = TensorDesc({3, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-10, 10);
     auto outTensor = TensorDesc({3}, ACL_INT32, ACL_FORMAT_ND);

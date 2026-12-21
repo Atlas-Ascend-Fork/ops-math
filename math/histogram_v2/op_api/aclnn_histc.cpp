@@ -13,6 +13,7 @@
  */
 #include "op_common/op_host/util/op_const_def.h"
 #include <cmath>
+#include <cstdio>
 #include <functional>
 #include <limits>
 #include "aclnn_kernels/cast.h"
@@ -30,6 +31,7 @@
 #include "opdev/op_dfx.h"
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
+#include "log/log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
 #include "op_api/aclnn_check.h"
@@ -85,7 +87,7 @@ static bool SelfDTypeInt(op::DataType selfDType)
     return false;
 }
 
-static bool CheckScalarDtypeValid(const aclScalar* scalar)
+static bool CheckScalarDtypeValid(const aclScalar* scalar, const char* name)
 {
     switch (scalar->GetDataType()) {
         case op::DataType::DT_FLOAT:
@@ -103,8 +105,9 @@ static bool CheckScalarDtypeValid(const aclScalar* scalar)
         case op::DataType::DT_BOOL:
             return true;
         default:
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Scalar dtype %s is not supported.",
-                    op::ToString(scalar->GetDataType()).GetString());
+            OP_LOGE_FOR_INVALID_DTYPE(
+                "aclnnHistc", name, op::ToString(scalar->GetDataType()).GetString(),
+                "FLOAT/DOUBLE/FLOAT16/BF16/INT8/INT16/INT32/INT64/UINT8/UINT16/UINT32/UINT64/BOOL");
             return false;
     }
 }
@@ -236,11 +239,8 @@ static bool CheckScalarConvertibleToInt64(const aclScalar* scalar, const char* n
             // uint64 不可走 ToDouble 检查(double 仅 53 位尾数, [2^63-512, 2^63-1] 会舍入到 2^63 误报)
             uint64_t value = scalar->ToUint64();
             if (value > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
-                OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                        "Scalar %s cannot be converted to type int64_t without overflow. Valid range is [%ld, %ld], "
-                        "current value is [%lu], dtype is [%s].",
-                        name, std::numeric_limits<int64_t>::min(), std::numeric_limits<int64_t>::max(), value,
-                        op::ToString(payloadDtype).GetString());
+                OP_LOGE_FOR_INVALID_VALUE("aclnnHistc", name, std::to_string(value).c_str(),
+                                          "[-9223372036854775808, 9223372036854775807]");
                 return false;
             }
             return true;
@@ -250,11 +250,8 @@ static bool CheckScalarConvertibleToInt64(const aclScalar* scalar, const char* n
     }
     double value = scalar->ToDouble();
     if (std::isnan(value) || value >= kInt64Upper || value < kInt64Lower) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "Scalar %s cannot be converted to type int64_t without overflow. Valid range is [%ld, %ld], "
-                "current value is [%g], dtype is [%s].",
-                name, std::numeric_limits<int64_t>::min(), std::numeric_limits<int64_t>::max(), value,
-                op::ToString(payloadDtype).GetString());
+        OP_LOGE_FOR_INVALID_VALUE("aclnnHistc", name, std::to_string(value).c_str(),
+                                  "[-9223372036854775808, 9223372036854775807]");
         return false;
     }
     return true;
@@ -265,10 +262,9 @@ static bool CheckScalarConvertibleToFloat(const aclScalar* scalar, const char* n
     double value = scalar->ToDouble();
     const double floatMax = static_cast<double>(std::numeric_limits<float>::max());
     if (std::isfinite(value) && std::fabs(value) > floatMax) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "Scalar %s cannot be converted to type float without overflow. Valid range is [%g, %g], "
-                "current value is [%g], dtype is [%s].",
-                name, -floatMax, floatMax, value, op::ToString(scalar->GetDataType()).GetString());
+        char rangeStr[64] = {0};
+        snprintf(rangeStr, sizeof(rangeStr), "[-%g, %g]", floatMax, floatMax);
+        OP_LOGE_FOR_INVALID_VALUE("aclnnHistc", name, std::to_string(value).c_str(), rangeStr);
         return false;
     }
     return true;
@@ -396,7 +392,7 @@ static aclnnStatus CheckHistcParams(const aclTensor* self, int64_t bins, const a
     // 检查min, max是否为非法的inf/nan (RegBase 校验标量 dtype 并使用 ToDouble 避免有限超大 double 提前溢成 ±inf)
     auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
     if (IsRegBase(npuArch)) {
-        CHECK_RET(CheckScalarDtypeValid(min) && CheckScalarDtypeValid(max), ACLNN_ERR_PARAM_INVALID);
+        CHECK_RET(CheckScalarDtypeValid(min, "min") && CheckScalarDtypeValid(max, "max"), ACLNN_ERR_PARAM_INVALID);
     }
     double minValue = IsRegBase(npuArch) ? min->ToDouble() : static_cast<double>(min->ToFloat());
     double maxValue = IsRegBase(npuArch) ? max->ToDouble() : static_cast<double>(max->ToFloat());
