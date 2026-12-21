@@ -110,7 +110,7 @@ aclnnStatus aclnnSplitWithSize(
       <td>out（aclTensorList*）</td>
       <td>输出</td>
       <td>表示被split后的输出tensor的列表。</td>
-      <td>-</td>
+      <td>列表长度必须等于splitSize的元素个数。每个输出tensor的shape须等于self沿dim轴按对应splitSize元素切分后的shape。数据类型须在本行支持的数据类型范围内。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16。</td>
       <td>ND</td>
       <td>-</td>

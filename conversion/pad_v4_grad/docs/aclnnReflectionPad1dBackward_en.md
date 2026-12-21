@@ -117,7 +117,7 @@ aclnnStatus aclnnReflectionPad1dBackward(
       <td>gradInput (aclTensor*)</td>
       <td>Output</td>
       <td>Computed gradient of self.</td>
-      <td>The shape supports 2-3 dimensions. The dimensions must be the same as those of gradOutput and gradInput, and the shape must be the same as that of self.</td>
+      <td>The shape supports 2-3 dimensions. The dimensions must be the same as those of gradOutput and self, and the shape must be the same as that of self.</td>
       <td>Same as self</td>
       <td>ND</td>
       <td>Same as self</td>

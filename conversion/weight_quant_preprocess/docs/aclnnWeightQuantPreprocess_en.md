@@ -173,7 +173,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>Output</td>
       <td>Preprocessed weight</td>
       <td>-</td>
-      <td>int8/int4/fp8_e4m3/hifloat8/fp4_e2m1</td>
+      <td>int8/int4/float8_e4m3fn/hifloat8/float4_e2m1</td>
       <td>ND/NZ</td>
       <td>2-5</td>
       <td>Supported only in transpose scenarios</td>

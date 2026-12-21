@@ -127,7 +127,7 @@ aclnnStatus aclnnCat(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas inference products</term>, <term>Atlas training products</term>: BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term>, <term>Atlas training products</term>: UINT16, UINT32, UINT64, BFLOAT16, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E1M2, and FLOAT4_E2M1 are not supported.
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: UINT16, UINT32, UINT64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E1M2, and FLOAT4_E2M1 are not supported.
@@ -156,8 +156,8 @@ aclnnStatus aclnnCat(
       <td>tensors or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="8">161002</td>
       <td>The data type or data format of tensors in the tensors list is not supported.</td>
     </tr>
     <tr>
@@ -171,6 +171,15 @@ aclnnStatus aclnnCat(
     </tr>
     <tr>
       <td>dim exceeds the dimension range of tensor.</td>
+    </tr>
+    <tr>
+      <td>The rank of a tensor in the tensors list is greater than 8.</td>
+    </tr>
+    <tr>
+      <td>The shape of out is inconsistent with the inferred concatenation result, except for the single-element case.</td>
+    </tr>
+    <tr>
+      <td>The input data types are promoted to COMPLEX128, which is not implemented.</td>
     </tr>
   </tbody>
   </table>
@@ -223,7 +232,10 @@ aclnnStatus aclnnCat(
 - Deterministic computation:
   - aclnnCat defaults to a deterministic implementation.
 
+- If tensors is not empty and every input is a 1-dimensional empty tensor with shape [0], out must be an empty tensor with shape [0]. The API returns success, workspaceSize is 0, normal parameter validation is skipped, and out is not written.
+
 - If the input data type is FLOAT4_E1M2 or FLOAT4_E2M1, mixing with other data types is not supported, and the product of the dimension sizes of each tensor from the concat axis onwards must be an even number.
+- If the input data type is FLOAT4_E1M2, FLOAT4_E2M1, or FLOAT8_E8M0, non-contiguous input is not supported.
 
 ## Example
 

@@ -121,8 +121,8 @@ aclnnStatus aclnnInplaceTriu(
     <tr>
       <td>diagonal (int64_t)</td>
       <td>Input</td>
-      <td>Diagonal offset.</td>
-      <td>-</td>
+      <td>Diagonal offset. The value can be positive or negative and defaults to 0. A positive value shifts the main diagonal toward the upper right, and a negative value shifts it toward the lower left.</td>
+      <td>The value can be positive or negative and defaults to 0.</td>
       <td>int64_t</td>
       <td>-</td>
       <td>-</td>
@@ -294,8 +294,8 @@ aclnnStatus aclnnInplaceTriu(
     <tr>
       <td>diagonal (int64_t)</td>
       <td>Input</td>
-      <td>Diagonal offset.</td>
-      <td>-</td>
+      <td>Diagonal offset. The value can be positive or negative and defaults to 0. A positive value shifts the main diagonal toward the upper right, and a negative value shifts it toward the lower left.</td>
+      <td>The value can be positive or negative and defaults to 0.</td>
       <td>int64_t</td>
       <td>-</td>
       <td>-</td>

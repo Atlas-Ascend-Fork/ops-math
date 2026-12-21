@@ -146,8 +146,8 @@ aclnnStatus aclnnStridedSliceAssignV2(
     <tr>
       <td class="tg-0lax">axesOptional(aclIntArray*)</td>
       <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Optional parameter, axes for slicing.</td>
-      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">Optional parameter that specifies the axes involved in slicing.</td>
+      <td class="tg-0lax">If omitted: on Atlas A2 products and Atlas A3 products, begin, end, and strides apply to all axes of varRef, and their lengths must equal rank. If provided, the length must equal that of begin, axes not listed are sliced in full, each axis must be in [-rank, rank-1], and axes must not repeat after normalization. rank is the number of dimensions of varRef.</td>
       <td class="tg-0lax">INT64</td>
       <td class="tg-0lax">ND</td>
       <td class="tg-0lax">-</td>
@@ -288,8 +288,8 @@ aclnnStatus aclnnStridedSliceAssignV2(
     <tr>
       <td class="tg-0lax">axesOptional(aclTensor*)</td>
       <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Optional parameter, axes for slicing.</td>
-      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">Optional parameter that specifies the axes involved in slicing.</td>
+      <td class="tg-0lax">If omitted: on Atlas A2 products and Atlas A3 products, begin, end, and strides apply to all axes of varRef, and their lengths must equal rank. If provided, the length must equal that of begin, axes not listed are sliced in full, each axis must be in [-rank, rank-1], and axes must not repeat after normalization. rank is the number of dimensions of varRef.</td>
       <td class="tg-0lax">INT64</td>
       <td class="tg-0lax">ND</td>
       <td class="tg-0lax">1D</td>

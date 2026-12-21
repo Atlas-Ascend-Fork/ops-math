@@ -58,22 +58,22 @@
     </tr>
     <tr>
       <td>src_subformat</td>
-      <td>属性</td>
-      <td>原子数据格式。</td>
+      <td>可选属性</td>
+      <td>原子数据格式。默认值为0。</td>
       <td>INT</td>
       <td>-</td>
     </tr>
     <tr>
       <td>dst_subformat</td>
-      <td>属性</td>
-      <td>目标子数据格式。</td>
+      <td>可选属性</td>
+      <td>目标子数据格式。默认值为0。</td>
       <td>INT</td>
       <td>-</td>
     </tr>
     <tr>
       <td>groups</td>
-      <td>属性</td>
-      <td>约束说明中的groups列名。</td>
+      <td>可选属性</td>
+      <td>约束说明中的groups列名。默认值为1。</td>
       <td>INT</td>
       <td>-</td>
     </tr>

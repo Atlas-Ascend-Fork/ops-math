@@ -24,7 +24,7 @@
 ## 功能说明
 
 - 接口功能：
-  在Matmul算子ND格式输入下，计算需要申请的权重的大小，该接口仅仅用于判断对weight Tensor进行预处理需要使用多少size才可使Matmul算子执行性能最优。
+  在Matmul算子ND格式输入下，计算需要申请的权重的大小，该接口仅仅用于判断对权重矩阵（weight）进行预处理需要使用多大空间才可使Matmul算子执行性能最优。
   例如输入【510，510】：该函数出于性能角度考虑，会将shape变化为【512，512】，因此函数会将引用输入修改为262144。
 
 - 计算公式：
@@ -36,7 +36,7 @@
 
   $$
   INT8:
-  result = Align(Shapesize[0], 16) * Align(Shapesize[1], 32)
+  result = Align(tensorShape[0], 16) * Align(tensorShape[1], 32)
   $$
 
 ## 函数原型
@@ -76,8 +76,8 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
     <tr>
       <td>tensorShape（aclIntArray*）</td>
       <td>输入</td>
-      <td>用于表达该次Matmul载入权重矩阵的shape，公式中的Shapesize。</td>
-      <td>输入shape支持2-6维，即（batch、n、k），其中batch表示权重矩阵的批次大小，支持0-4维，n表示单个batch权重矩阵第1维的大小，k表示单个batch权重矩阵第2维的大小，不支持空Array。</td>
+      <td>用于表达该次Matmul载入权重矩阵（weight）的shape，公式中的tensorShape。</td>
+      <td>输入shape为（batch、n、k），其中batch表示批次维度，n表示单个batch权重矩阵第1维的大小，k表示单个batch权重矩阵第2维的大小。不支持空Array。</td>
       <td>INT64</td>
       <td>-</td>
       <td>2-6</td>
@@ -94,6 +94,18 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
       <td>-</td>
     </tr>
   </tbody></table>
+
+<!-- npu="950" id7 -->
+- <term>Ascend 950PR&950DT系列产品</term>：tensorShape仅支持2维，即（n、k）。
+<!-- end id7 -->
+
+<!-- npu="910b,A3" id8 -->
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：tensorShape支持2~6维，其中包含0至4个批次维度。
+<!-- end id8 -->
+
+<!-- npu="310p" id9 -->
+- <term>Atlas推理系列产品</term>：tensorShape仅支持2维，即（n、k）。
+<!-- end id9 -->
 
 - **返回值：**
 

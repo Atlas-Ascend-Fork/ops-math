@@ -99,7 +99,7 @@ aclnnStatus aclnnReplicationPad3dBackward(
     <tr>
       <td>padding（aclIntArray*）</td>
       <td>输入</td>
-      <td>-</td>
+      <td>输入中需要填充的大小。</td>
       <td>长度为6，数值依次代表左右上下前后需要填充的值。FLOAT16、FLOAT32、BFLOAT16时各元素须大于等于0；DOUBLE、COMPLEX64、COMPLEX128走AI CPU路径。且需满足：gradOutput最后一维 = self最后一维 + 前两个数值之和，gradOutput倒数第二维 = self倒数第二维 + 中间两个数值之和，gradOutput倒数第三维 = self倒数第三维 + 后两个数值之和。</td>
       <td>INT64</td>
       <td>-</td>

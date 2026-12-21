@@ -112,7 +112,7 @@ aclnnStatus aclnnSplitWithSize(
       <td>out (aclTensorList*)</td>
       <td>Output</td>
       <td>Represents the list of output tensors after splitting.</td>
-      <td>-</td>
+      <td>The list length must equal the number of elements in splitSize. The shape of each output tensor must equal the shape obtained by splitting self along dim according to the corresponding splitSize element. The data type must be within the supported data types in this row.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16.</td>
       <td>ND</td>
       <td>-</td>

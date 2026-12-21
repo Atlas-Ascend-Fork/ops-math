@@ -16,7 +16,7 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: allows you to create a tensor view that shares the same data memory with the original tensor by specifying a new shape (size) and strides (stride).
+- Operator function: reads elements from the input tensor x according to the output shape size, stride, and storage offset storage_offset, and writes the output tensor y.
 
 - Computation formula:
 

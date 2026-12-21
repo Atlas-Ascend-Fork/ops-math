@@ -26,7 +26,7 @@
 ## Function
 
 - Description:
-  For the Matmul operator with ND format input, calculates the space size (in number of elements) required for conversion to NZ format. This API is used only to determine how much size is needed for preprocessing the weight tensor to achieve optimal Matmul operator performance.
+  For the Matmul operator with ND format input, calculates the space size (in number of elements) required for conversion to NZ format. This API is used only to determine how much space is needed for preprocessing the weight matrix (weight) to achieve optimal Matmul operator performance.
   For example:
 
   - Input [510, 510] Float16/Bfloat16: To improve performance, the function changes the shape to [512, 512]. As a result, the referenced input is modified to 262144.
@@ -37,12 +37,12 @@
 
   $$
   Float16/Bfloat16:
-  result = Align(Shapesize[0], 16) * Align(Shapesize[1], 16)
+  result = Align(tensorShape[0], 16) * Align(tensorShape[1], 16)
   $$
 
   $$
   INT8:
-  result = Align(Shapesize[0], 16) * Align(Shapesize[1], 32)
+  result = Align(tensorShape[0], 16) * Align(tensorShape[1], 32)
   $$
 
 ## Function Prototype
@@ -83,7 +83,7 @@ aclnnStatus aclnnCalculateMatmulWeightSizeV2(
     <tr>
       <td class="tg-0pky">tensorShape (aclIntArray *)</td>
       <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Shape of the weight matrix loaded for this Matmul, corresponding to Shapesize in the formula.</td>
+      <td class="tg-0pky">Shape of the weight matrix (weight) loaded for this Matmul, corresponding to tensorShape in the formula.</td>
       <td class="tg-0pky">The input shape supports 2-6 dimensions, that is, (batch, n, k), where batch indicates the batch size of the weight matrix, which supports 0-4 dimensions, n indicates the size of dimension 1 of the weight matrix in a single batch, and k indicates the size of dimension 2 of the weight matrix in a single batch. Empty arrays are not supported.</td>
       <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">-</td>
@@ -93,7 +93,7 @@ aclnnStatus aclnnCalculateMatmulWeightSizeV2(
     <tr>
       <td class="tg-0lax">dataType (aclDataType)</td>
       <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Dtype of weight.</td>
+      <td class="tg-0lax">Data type of the weight matrix (weight).</td>
       <td class="tg-0lax">-</td>
       <td class="tg-0lax">FLOAT16, BFLOAT16, INT8</td>
       <td class="tg-0lax">-</td>

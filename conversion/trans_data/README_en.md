@@ -60,22 +60,22 @@ English | [简体中文](./README.md)
     </tr>
     <tr>
       <td>src_subformat</td>
-      <td>Attribute</td>
-      <td>Source sub data format.</td>
+      <td>Optional attribute</td>
+      <td>Source sub data format. The default value is 0.</td>
       <td>INT</td>
       <td>-</td>
     </tr>
     <tr>
       <td>dst_subformat</td>
-      <td>Attribute</td>
-      <td>Destination sub data format.</td>
+      <td>Optional attribute</td>
+      <td>Destination sub data format. The default value is 0.</td>
       <td>INT</td>
       <td>-</td>
     </tr>
     <tr>
       <td>groups</td>
-      <td>Attribute</td>
-      <td>Name of the groups column in the Constraint Description.</td>
+      <td>Optional attribute</td>
+      <td>Name of the groups column in the Constraint Description. The default value is 1.</td>
       <td>INT</td>
       <td>-</td>
     </tr>

@@ -128,7 +128,7 @@ aclnnStatus aclnnCat(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
+  - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：不支持UINT16、UINT32、UINT64、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0、FLOAT4_E1M2、FLOAT4_E2M1数据类型。
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：不支持UINT16、UINT32、UINT64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0、FLOAT4_E1M2、FLOAT4_E2M1。
@@ -157,8 +157,8 @@ aclnnStatus aclnnCat(
       <td>传入的tensors或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="7">161002</td>
+      <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="8">161002</td>
       <td>tensors列表中tensor的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -178,6 +178,9 @@ aclnnStatus aclnnCat(
     </tr>
     <tr>
       <td>out的shape与推导出的级联结果不一致（单元素场景除外）。</td>
+    </tr>
+    <tr>
+      <td>输入类型提升结果为COMPLEX128，当前未实现。</td>
     </tr>
   </tbody>
   </table>

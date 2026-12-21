@@ -114,8 +114,8 @@ aclnnStatus aclnnReplicationPad2dBackward(
     <tr>
       <td>gradInput（aclTensor*）</td>
       <td>输出</td>
-      <td>-</td>
-      <td>-</td>
+      <td>反向传播计算得到的输入梯度，shape与self一致。</td>
+      <td>维度需要与gradOutput和self一致，shape与self一致。</td>
       <td>与self保持一致</td>
       <td>ND</td>
       <td>与self保持一致</td>

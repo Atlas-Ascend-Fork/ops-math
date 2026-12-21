@@ -26,7 +26,7 @@
 ## Function
 
 - Description:
-  Calculates the size of the weight to be allocated for the Matmul operator under ND format input. This API is used only to determine how much size is needed for preprocessing the weight tensor so that the Matmul operator achieves optimal execution performance.
+  Calculates the size of the weight to be allocated for the Matmul operator under ND format input. This API is used only to determine how much space is needed for preprocessing the weight matrix (weight) so that the Matmul operator achieves optimal execution performance.
   For example, given an input of [510, 510]: for performance considerations, this function changes the shape to [512, 512], and therefore modifies the referenced input to 262144.
 
 - Formula:
@@ -38,7 +38,7 @@
 
   $$
   INT8:
-  result = Align(Shapesize[0], 16) * Align(Shapesize[1], 32)
+  result = Align(tensorShape[0], 16) * Align(tensorShape[1], 32)
   $$
 
 ## Function Prototype
@@ -78,8 +78,8 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
     <tr>
       <td class="tg-0pky">tensorShape (aclIntArray*)</td>
       <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Shape of the weight matrix loaded by this Matmul call. Corresponds to Shapesize in the formula.</td>
-      <td class="tg-0pky">The input shape supports 2-6 dimensions, that is, (batch, n, k). batch indicates the batch size of the weight matrix and supports 0-4 dimensions. n indicates the size of the first dimension of the weight matrix in a single batch. k indicates the size of the second dimension of the weight matrix in a single batch. Empty Array is not supported.</td>
+      <td class="tg-0pky">Shape of the weight matrix (weight) loaded by this Matmul call. Corresponds to tensorShape in the formula.</td>
+      <td class="tg-0pky">The input shape is (batch, n, k). batch represents the batch dimensions, if any. n and k are the sizes of the first and second dimensions of each weight matrix, respectively. Empty arrays are not supported.</td>
       <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">2-6</td>
@@ -96,6 +96,18 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
       <td class="tg-0pky">-</td>
     </tr>
   </tbody></table>
+
+<!-- npu="950" id7 -->
+- <term>Ascend 950PR&950DT products</term>: tensorShape supports only two dimensions (n, k).
+<!-- end id7 -->
+
+<!-- npu="910b,A3" id8 -->
+- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: tensorShape supports 2-6 dimensions, including 0-4 batch dimensions.
+<!-- end id8 -->
+
+<!-- npu="310p" id9 -->
+- <term>Atlas inference products</term>: tensorShape supports only two dimensions (n, k).
+<!-- end id9 -->
 
 - **Return value**
 

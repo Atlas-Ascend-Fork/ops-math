@@ -249,7 +249,7 @@ aclnnStatus aclnnReflectionPad2d(
 - Deterministic computation:
   - aclnnReflectionPad2d defaults to a deterministic implementation.
 
-  If the computation volume is too large, the operator may time out (aicore error, with errorStr: timeout or trap error). This occurs when the combined last two axes are smaller than 16 and the combined preceding axes are extremely large.
+  If the computation volume is too large, the operator may time out (AI Core error, with errorStr: timeout or trap error). This occurs when the combined last two axes are smaller than 16 and the combined preceding axes are extremely large.
 
 ## Example
 

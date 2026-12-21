@@ -122,8 +122,8 @@ aclnnStatus aclnnInplaceTriu(
     <tr>
       <td>diagonal (int64_t)</td>
       <td>输入</td>
-      <td>对角线偏移量。</td>
-      <td>-</td>
+      <td>对角线偏移量，可正可负，默认值为0；正数表示主对角线向右上方向移动，负数表示主对角线向左下方向移动。</td>
+      <td>可正可负，默认值为0。</td>
       <td>int64_t</td>
       <td>-</td>
       <td>-</td>
@@ -295,8 +295,8 @@ aclnnStatus aclnnInplaceTriu(
     <tr>
       <td>diagonal (int64_t)</td>
       <td>输入</td>
-      <td>对角线偏移量。</td>
-      <td>-</td>
+      <td>对角线偏移量，可正可负，默认值为0；正数表示主对角线向右上方向移动，负数表示主对角线向左下方向移动。</td>
+      <td>可正可负，默认值为0。</td>
       <td>int64_t</td>
       <td>-</td>
       <td>-</td>

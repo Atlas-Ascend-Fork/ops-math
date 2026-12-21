@@ -121,8 +121,8 @@ aclnnStatus aclnnInplaceTril(
     <tr>
       <td>diagonal (int64_t)</td>
       <td>Input</td>
-      <td>The diagonal position.</td>
-      <td>-</td>
+      <td>The diagonal position. The value can be positive or negative and defaults to 0. A positive value shifts the main diagonal toward the upper right, and a negative value shifts it toward the lower left.</td>
+      <td>The value can be positive or negative and defaults to 0.</td>
       <td>int64_t</td>
       <td>-</td>
       <td>-</td>
@@ -289,8 +289,8 @@ aclnnStatus aclnnInplaceTril(
     <tr>
       <td>diagonal (int64_t)</td>
       <td>Input</td>
-      <td>The diagonal position.</td>
-      <td>-</td>
+      <td>The diagonal position. The value can be positive or negative and defaults to 0. A positive value shifts the main diagonal toward the upper right, and a negative value shifts it toward the lower left.</td>
+      <td>The value can be positive or negative and defaults to 0.</td>
       <td>int64_t</td>
       <td>-</td>
       <td>-</td>

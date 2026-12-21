@@ -247,7 +247,7 @@ aclnnStatus aclnnReflectionPad2d(
 - 确定性计算：
   - aclnnReflectionPad2d默认确定性实现。
 
-  此外，计算量过大可能导致算子执行超时（aicore error类型报错，errorStr为:timeout or trap error），该场景为最后2轴合轴小于16且前面的轴合轴超大。
+  此外，计算量过大可能导致算子执行超时（AI Core error类型报错，errorStr为:timeout or trap error），该场景为最后2轴合轴小于16且前面的轴合轴超大。
 
 ## 调用示例
 

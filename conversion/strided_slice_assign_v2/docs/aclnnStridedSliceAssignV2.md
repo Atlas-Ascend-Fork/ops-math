@@ -144,8 +144,8 @@ aclnnStatus aclnnStridedSliceAssignV2(
     <tr>
       <td>axesOptional（aclIntArray*）</td>
       <td>输入</td>
-      <td>可选参数，切片的轴。</td>
-      <td>-</td>
+      <td>可选参数，指定参与切片的轴。</td>
+      <td>不传入时：Atlas A2系列产品、Atlas A3系列产品上，begin、end、strides作用于varRef的全部轴，长度须与rank一致。传入时长度须与begin相同，未列出的轴按整轴切片，每个轴取值范围为[-rank, rank-1]，归一化后不能重复。rank为varRef的维度数。</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -286,8 +286,8 @@ aclnnStatus aclnnStridedSliceAssignV2(
     <tr>
       <td>axesOptional（aclTensor*）</td>
       <td>输入</td>
-      <td>可选参数，切片的轴。</td>
-      <td>-</td>
+      <td>可选参数，指定参与切片的轴。</td>
+      <td>不传入时：Atlas A2系列产品、Atlas A3系列产品上，begin、end、strides作用于varRef的全部轴，长度须与rank一致。传入时长度须与begin相同，未列出的轴按整轴切片，每个轴取值范围为[-rank, rank-1]，归一化后不能重复。rank为varRef的维度数。</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1维</td>

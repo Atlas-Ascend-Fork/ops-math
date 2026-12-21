@@ -99,7 +99,7 @@ aclnnStatus aclnnInplaceCopy(
       <td>Input/Output</td>
       <td>selfRef in the formula.</td>
       <td>Note that copying between complex numbers is supported only when selfRef is contiguous, and the shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with src.</td>
-      <td>INT8, INT16, INT32, INT64, UINT8, FLOAT16, FLOAT32, BOOL, DOUBLE, COMPLEX64, COMPLEX128, UINT16, UINT32, UINT64, BFLOAT16</td>
+      <td>INT8, INT16, INT32, INT64, UINT8, FLOAT16, FLOAT32, BOOL, DOUBLE, COMPLEX64, COMPLEX128, UINT16, UINT32, UINT64, BFLOAT16, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN</td>
       <td>ND</td>
       <td>1-8</td>
       <td>√</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnInplaceCopy(
       <td>Input</td>
       <td>src in the formula.</td>
       <td>Note that copying between complex numbers is supported only when selfRef is contiguous, and the shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
-      <td>INT8, INT16, INT32, INT64, UINT8, FLOAT16, FLOAT32, BOOL, DOUBLE, COMPLEX64, COMPLEX128, UINT16, UINT32, UINT64, BFLOAT16</td>
+      <td>INT8, INT16, INT32, INT64, UINT8, FLOAT16, FLOAT32, BOOL, DOUBLE, COMPLEX64, COMPLEX128, UINT16, UINT32, UINT64, BFLOAT16, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN</td>
       <td>ND</td>
       <td>1-8</td>
       <td>√</td>

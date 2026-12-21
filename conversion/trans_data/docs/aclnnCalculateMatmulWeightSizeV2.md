@@ -24,7 +24,7 @@
 ## 功能说明
 
 - 接口功能：
-  在Matmul算子ND格式输入下，计算如果要转换到NZ格式下需要占用的空间大小（单位为元素个数），该接口仅仅用于判断对weight Tensor预处理需要使用多少size才可使Matmul算子执行性能最优。
+  在Matmul算子ND格式输入下，计算如果要转换到NZ格式下需要占用的空间大小（单位为元素个数），该接口仅仅用于判断对权重矩阵（weight）预处理需要使用多大空间才可使Matmul算子执行性能最优。
   例如：
 
   - 输入【510，510】FLOAT16/BFLOAT16：该函数出于性能角度考虑，会将shape变化为【512，512】，因此函数会将引用输入修改为262144。
@@ -35,12 +35,12 @@
 
   $$
   Float16/Bfloat16:
-  result = Align(Shapesize[0], 16) * Align(Shapesize[1], 16)
+  result = Align(tensorShape[0], 16) * Align(tensorShape[1], 16)
   $$
 
   $$
   INT8:
-  result = Align(Shapesize[0], 16) * Align(Shapesize[1], 32)
+  result = Align(tensorShape[0], 16) * Align(tensorShape[1], 32)
   $$
 
 ## 函数原型
@@ -81,7 +81,7 @@ aclnnStatus aclnnCalculateMatmulWeightSizeV2(
     <tr>
       <td>tensorShape（aclIntArray *）</td>
       <td>输入</td>
-      <td>用于表达该次Matmul载入权重矩阵的Shape，公式中的Shapesize。</td>
+      <td>用于表达该次Matmul载入权重矩阵（weight）的Shape，公式中的tensorShape。</td>
       <td>输入shape支持2-6维，即（batch、n、k），其中batch表示权重矩阵的批次大小，支持0-4维，n表示单个batch权重矩阵第1维的大小，k表示单个batch权重矩阵第2维的大小，不支持空Array。</td>
       <td>INT64</td>
       <td>-</td>
@@ -91,7 +91,7 @@ aclnnStatus aclnnCalculateMatmulWeightSizeV2(
     <tr>
       <td>dataType（aclDataType）</td>
       <td>输入</td>
-      <td>weight的dtype</td>
+      <td>权重矩阵（weight）的数据类型。</td>
       <td>-</td>
       <td>FLOAT16、BFLOAT16、INT8</td>
       <td>-</td>

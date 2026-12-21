@@ -38,7 +38,7 @@
 
     $self = \begin{bmatrix} [9&6&3] \\ [1&2&3] \\ [3&4&1] \end{bmatrix}$，
     tril(self, diagonal=0)的结果为：
-    $\begin{bmatrix} [9&0&0] \\ [1&2&0] \\ [3&4&1] \end{bmatrix}$；
+    $\begin{bmatrix} [9&0&0] \\ [1&2&0] \\ [3&4&1] \end{bmatrix}$。
     调整diagonal的值，tril(self, diagonal=1)结果为：
     $\begin{bmatrix} [9&6&0] \\ [1&2&3] \\ [3&4&1] \end{bmatrix}$。
     调整diagonal为-1，tril(self, diagonal=-1)结果为：
@@ -122,8 +122,8 @@ aclnnStatus aclnnInplaceTril(
     <tr>
       <td>diagonal (int64_t)</td>
       <td>输入</td>
-      <td>对角线的位置。</td>
-      <td>-</td>
+      <td>对角线的位置，可正可负，默认值为0；正数表示主对角线向右上方向移动，负数表示主对角线向左下方向移动。</td>
+      <td>可正可负，默认值为0。</td>
       <td>int64_t</td>
       <td>-</td>
       <td>-</td>
@@ -290,8 +290,8 @@ aclnnStatus aclnnInplaceTril(
     <tr>
       <td>diagonal (int64_t)</td>
       <td>输入</td>
-      <td>对角线的位置。</td>
-      <td>-</td>
+      <td>对角线的位置，可正可负，默认值为0；正数表示主对角线向右上方向移动，负数表示主对角线向左下方向移动。</td>
+      <td>可正可负，默认值为0。</td>
       <td>int64_t</td>
       <td>-</td>
       <td>-</td>

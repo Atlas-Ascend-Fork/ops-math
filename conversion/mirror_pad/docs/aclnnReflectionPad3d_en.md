@@ -265,7 +265,7 @@ aclnnStatus aclnnReflectionPad3d(
 - Deterministic computation:
   - aclnnReflectionPad3d defaults to a deterministic implementation.
 
-- If the computation volume is too large, the operator may time out (aicore error, with errorStr: timeout or trap error). This occurs when the combined last two axes are smaller than 16 and the combined preceding axes are extremely large.
+- If the computation volume is too large, the operator may time out (AI Core error, with errorStr: timeout or trap error). This occurs when the combined last two axes are smaller than 16 and the combined preceding axes are extremely large.
 - For a 5D self tensor, it can be empty only when a non-batch-size dimension has a size of 0. A 4D self tensor does not support being empty.
 
 ## Example

@@ -98,7 +98,7 @@ aclnnStatus aclnnReplicationPad3dBackward(
     <tr>
       <td>padding (aclIntArray*)</td>
       <td>Input</td>
-      <td>-</td>
+      <td>Padding size to apply to the input.</td>
       <td>The length is 6. The values indicate, in order, the padding sizes for the left, right, top, bottom, front, and back. For FLOAT16, FLOAT32, and BFLOAT16, each element must be greater than or equal to 0; DOUBLE, COMPLEX64, and COMPLEX128 use the AICPU path. The last three dimensions must satisfy: gradOutput size = self size + the corresponding pair of padding values (left+right, top+bottom, front+back).</td>
       <td>INT64</td>
       <td>-</td>

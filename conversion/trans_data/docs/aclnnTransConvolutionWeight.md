@@ -65,7 +65,7 @@ aclnnStatus aclnnTransConvolutionWeight(
   <tr>
   <td>weightIn（uint64_t*）</td>
   <td>输入</td>
-  <td>表示一个待处理的Convolution的weightTensor。</td>
+  <td>表示一个待处理的Convolution的weight Tensor。</td>
   <td>支持空Tensor输入；当weightIn为空Tensor时，weightOut也必须为空Tensor。</td>
   <td>FLOAT16、FLOAT32</td>
   <td>NCHW</td>

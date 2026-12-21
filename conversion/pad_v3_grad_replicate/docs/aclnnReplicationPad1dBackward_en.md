@@ -116,8 +116,8 @@ aclnnStatus aclnnReplicationPad1dBackward(
     <tr>
       <td>gradInput (aclTensor*)</td>
       <td>Output</td>
-      <td>-</td>
-      <td>-</td>
+      <td>Input gradient computed by backward propagation. The shape is the same as that of self.</td>
+      <td>The dimensions must be the same as those of gradOutput and self, and the shape must be the same as that of self.</td>
       <td>Same as self</td>
       <td>ND</td>
       <td>Same as self</td>

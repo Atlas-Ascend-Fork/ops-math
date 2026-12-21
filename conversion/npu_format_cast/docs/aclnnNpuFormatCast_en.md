@@ -35,8 +35,8 @@
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
   - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>:
-    - Completes the conversion functions of ND←→[NZ](../../../docs/en/context/data_format.md), NCL←→[NZ](../../../docs/en/context/data_format.md), NCHW←→[NZ](../../../docs/en/context/data_format.md), and NCDHW←→[NZ](../../../docs/en/context/data_format.md). C0 is the size of the last dimension of the [NZ](../../../docs/en/context/data_format.md) data format. Calculation method: C0 = 32Byte / `ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype))`.
-    - Completes the conversion functions of NCDHW←→[NDC1HWC0](../../../docs/en/context/data_format.md), NCDHW←→[FRACTAL_Z_3D](../../../docs/en/context/data_format.md), NCHW←→[NC1HWC0](../../../docs/en/context/data_format.md), NHWC←→[NC1HWC0](../../../docs/en/context/data_format.md), NCHW←→[FRACTAL_Z](../../../docs/en/context/data_format.md), HWCN←→[FRACTAL_Z](../../../docs/en/context/data_format.md), NDHWC←→[NDC1HWC0](../../../docs/en/context/data_format.md), and DHWCN←→[FRACTAL_Z_3D](../../../docs/en/context/data_format.md). C0 is strongly related to the microarchitecture and equals the size of the cube unit, for example, 16. C1 is obtained by splitting the C dimension by C0: C1=C/C0. If the result is not divisible, the last portion of data must be padded to C0. Calculation method: C0 = 32Byte / `ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype))` (for example, the enumeration value of FP16 additionalDtype is 1, and the corresponding FP16 data is 2 Byte).
+    - Completes the conversion functions of ND←→[NZ](../../../docs/en/context/data_format.md), NCL←→[NZ](../../../docs/en/context/data_format.md), NCHW←→[NZ](../../../docs/en/context/data_format.md), and NCDHW←→[NZ](../../../docs/en/context/data_format.md). C0 is the size of the last dimension of the [NZ](../../../docs/en/context/data_format.md) data format. Calculation method: C0 = 32 Byte / `ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype))`.
+    - Completes the conversion functions of NCDHW←→[NDC1HWC0](../../../docs/en/context/data_format.md), NCDHW←→[FRACTAL_Z_3D](../../../docs/en/context/data_format.md), NCHW←→[NC1HWC0](../../../docs/en/context/data_format.md), NHWC←→[NC1HWC0](../../../docs/en/context/data_format.md), NCHW←→[FRACTAL_Z](../../../docs/en/context/data_format.md), HWCN←→[FRACTAL_Z](../../../docs/en/context/data_format.md), NDHWC←→[NDC1HWC0](../../../docs/en/context/data_format.md), and DHWCN←→[FRACTAL_Z_3D](../../../docs/en/context/data_format.md). C0 is strongly related to the microarchitecture and equals the size of the cube unit, for example, 16. C1 is obtained by splitting the C dimension by C0: C1=C/C0. If the result is not divisible, the last portion of data must be padded to C0. Calculation method: C0 = 32 Byte / `ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype))` (for example, the enumeration value of FP16 additionalDtype is 1, and the corresponding FP16 data is 2 Byte).
   <!-- end id8 -->
 
 - **Calculation Process**:
@@ -112,7 +112,7 @@ aclnnStatus aclnnNpuFormatCast(
             <td>Source tensor to be converted.</td>
             <td>-</td>
             <td>INT8 (2), UINT8 (4), INT32 (3), UINT32 (8), FLOAT (0), FLOAT16 (1), BFLOAT16 (27), FLOAT8_E4M3FN<sup>2</sup> (36), FLOAT4_E2M1<sup>2</sup> (40), FLOAT4_E1M2<sup>2</sup> (41), HIFLOAT8<sup>2</sup> (34), FLOAT8_E8M0<sup>2</sup> (37)</td>
-            <td>ACL_FORMAT_ND (2), ACL_FORMAT_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FORMAT_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
+            <td>ACL_FORMAT_ND (2), ACL_FORMAT_FRACTAL_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
             <td>2-6</td>
             <td>-</td>
         </tr>
@@ -120,7 +120,7 @@ aclnnStatus aclnnNpuFormatCast(
             <td>dstFormat (int)</td>
             <td>Input</td>
             <td>Enumeration value corresponding to the data format of the output tensor. The content in parentheses in the instruction is the corresponding enumeration value, and the actual input is the corresponding enumeration value.</td>
-            <td>ACL_FORMAT_ND (2), ACL_FORMAT_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FORMAT_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
+            <td>ACL_FORMAT_ND (2), ACL_FORMAT_FRACTAL_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
             <td>INT64</td>
             <td>-</td>
             <td>-</td>
@@ -162,7 +162,7 @@ aclnnStatus aclnnNpuFormatCast(
             <td>Pointer used to output the actual data format of dstTensor.</td>
             <td>The content in parentheses is the corresponding enumeration value.</td>
             <td>None</td>
-            <td>ACL_FORMAT_ND (2), ACL_FORMAT_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FORMAT_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
+            <td>ACL_FORMAT_ND (2), ACL_FORMAT_FRACTAL_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
             <td>None</td>
             <td>-</td>
         </tr>
@@ -255,7 +255,7 @@ aclnnStatus aclnnNpuFormatCast(
             <td>Input tensor. The input data only supports contiguous tensors.</td>
             <td>The content in parentheses is the corresponding enumeration value.</td>
             <td>INT8 (2), UINT8 (4), INT32 (3), UINT32 (8), FLOAT (0), FLOAT16 (1), BFLOAT16 (27), FLOAT8_E4M3FN<sup>2</sup> (36), FLOAT4_E2M1<sup>2</sup> (40), FLOAT4_E1M2<sup>2</sup> (41), HIFLOAT8<sup>2</sup> (34), FLOAT8_E8M0<sup>2</sup> (37)</td>
-            <td>ND, NZ, NCDHW, NDC1HWC0, FRACTAL_Z_3D, NCL<sup>2</sup>, NCHW<sup>1</sup></td>
+            <td>ACL_FORMAT_ND (2), ACL_FORMAT_FRACTAL_NZ (29), ACL_FORMAT_NCDHW (30), ACL_FORMAT_NDC1HWC0 (32), ACL_FRACTAL_Z_3D (33), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0)</td>
             <td>2-6</td>
             <td>-</td>
         </tr>
@@ -265,7 +265,7 @@ aclnnStatus aclnnNpuFormatCast(
             <td>Target tensor after conversion. Only contiguous tensors are supported.</td>
             <td>The content in parentheses is the corresponding enumeration value.</td>
             <td>INT8 (2), UINT8 (4), INT32 (3), UINT32 (8), FLOAT (0), FLOAT16 (1), BFLOAT16 (27), FLOAT8_E4M3FN<sup>2</sup> (36), FLOAT4_E2M1<sup>2</sup> (40), HIFLOAT8<sup>2</sup> (34), FLOAT8_E8M0<sup>2</sup> (37)</td>
-            <td>ACL_FORMAT_ND (2), ACL_FORMAT_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FORMAT_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
+            <td>ACL_FORMAT_ND (2), ACL_FORMAT_FRACTAL_NZ (29), ACL_FORMAT_NCL (47), ACL_FORMAT_NCHW<sup>1</sup> (0), ACL_FORMAT_NHWC<sup>1</sup> (1), ACL_FORMAT_HWCN<sup>1</sup> (16), ACL_FORMAT_NCDHW<sup>1</sup> (30), ACL_FORMAT_NDHWC<sup>1</sup> (27), ACL_FORMAT_DHWCN<sup>1</sup> (31), ACL_FORMAT_NDC1HWC0<sup>1</sup> (32), ACL_FRACTAL_Z_3D<sup>1</sup> (33), ACL_FORMAT_NC1HWC0<sup>1</sup> (3), ACL_FORMAT_FRACTAL_Z<sup>1</sup> (4).</td>
             <td>4-8</td>
             <td>-</td>
         </tr>
@@ -476,7 +476,7 @@ aclnnStatus aclnnNpuFormatCast(
       | FLOAT4_E2M1  | FLOAT4_E2M1        |  ACL_FORMAT_FRACTAL_NZ(29)     | ACL_FORMAT_ND(2)        |
       | FLOAT4_E2M1  | FLOAT4_E2M1        |  ACL_FORMAT_FRACTAL_NZ_C0_32(51)  | ACL_FORMAT_ND(2)        |
 
-  - C0 calculation method: $C0=\frac{32B}{size\ of\ additionalDtype}$
+  - C0 calculation method: $C0=\frac{32\ Byte}{size\ of\ additionalDtype}$
 
       | additionalDtype | C0 |
       | --------------- | -- |
@@ -515,9 +515,10 @@ aclnnStatus aclnnNpuFormatCast(
       | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FORMAT_FRACTAL_NZ(29)    | ACL_FORMAT_NCDHW(30) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32         | ACL_FORMAT_NCDHW(30)     |
       | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FORMAT_NCDHW(30)    | ACL_FORMAT_NDC1HWC0(32) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32           | ACL_FORMAT_NDC1HWC0(32)  |
       | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FORMAT_NDC1HWC0(32)    | ACL_FORMAT_NCDHW(30) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32           | ACL_FORMAT_NCDHW(30)     |
-      | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FORMAT_NCDHW(30)    |ACL_FORMAT_FRACTAL_Z_3D(33) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32    | ACL_FORMAT_FRACTAL_Z_3D(33)  |
-      | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FORMAT_FRACTAL_Z_3D(33)    |ACL_FORMAT_NCDHW(30) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32    | ACL_FORMAT_NCDHW(30)  |
-      | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FORMAT_DHWCN(31)    | ACL_FORMAT_FRACTAL_Z_3D(33) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32    | ACL_FORMAT_FRACTAL_Z_3D(33) |
+      | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FORMAT_NCDHW(30)    |ACL_FRACTAL_Z_3D(33) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32    | ACL_FRACTAL_Z_3D(33)  |
+      | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FRACTAL_Z_3D(33)    |ACL_FORMAT_NCDHW(30) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32    | ACL_FORMAT_NCDHW(30)  |
+      | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FORMAT_DHWCN(31)    | ACL_FRACTAL_Z_3D(33) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32    | ACL_FRACTAL_Z_3D(33) |
+      | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FRACTAL_Z_3D(33)    | ACL_FORMAT_DHWCN(31) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32    | ACL_FORMAT_DHWCN(31) |
       | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FORMAT_NCHW(0)   | ACL_FORMAT_NC1HWC0(3) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32    | ACL_FORMAT_NC1HWC0(3) |
       | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FORMAT_NC1HWC0(3)   | ACL_FORMAT_NCHW(0) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32    | ACL_FORMAT_NCHW(0) |
       | Data type: INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32; data format: ACL_FORMAT_NHWC(1)   | ACL_FORMAT_NC1HWC0(3) | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32    | ACL_FORMAT_NC1HWC0(3) |
@@ -537,7 +538,7 @@ aclnnStatus aclnnNpuFormatCast(
       | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32  | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32          | ACL_FORMAT_ND(2)       |
       | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32  | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32          | ACL_FORMAT_NCDHW(30)       |
       | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32  | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32          | ACL_FORMAT_NDC1HWC0(32)       |
-      | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32  | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32          | ACL_FORMAT_FRACTAL_Z_3D(33)       |
+      | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32  | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32          | ACL_FRACTAL_Z_3D(33)       |
       | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32  | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32          | ACL_FORMAT_NCL(47)       |
       | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32  | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32          | ACL_FORMAT_NCHW(0)       |
       | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32  | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32          | ACL_FORMAT_NC1HWC0(3)       |
@@ -546,7 +547,7 @@ aclnnStatus aclnnNpuFormatCast(
       | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32  | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32          | ACL_FORMAT_HWCN(16)       |
       | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32  | INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32          | ACL_FORMAT_NDHWC(27)       |
 
-  - C0 calculation method: `C0 = 32B / ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype))`
+  - C0 calculation method: `C0 = 32 Byte / ge::GetSizeByDataType(static_cast<op::DataType>(additionalDtype))`
 
       | srcTensor Base Type | C0 |
       | --------------- | -- |

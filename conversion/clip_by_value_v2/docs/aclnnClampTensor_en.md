@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id7 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id7 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -85,40 +88,40 @@ aclnnStatus aclnnClampTensor(
       <td class="tg-0pky">self (aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input tensor to be clamped, that is, x<sub>i</sub> in the formula.</td>
-      <td class="tg-0pky">The shape must be able to <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> with clipValueMin and clipValueMax, and the data type must conform to the data type conversion rules with the data type of max (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td class="tg-0pky">Supports empty tensors. The shape must be able to <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> with clipValueMin and clipValueMax, and the data type must conform to the data type conversion rules with the data types of clipValueMin and clipValueMax (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
+      <td class="tg-0pky">0-8</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
       <td class="tg-0pky">clipValueMin (aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input tensor as the lower bound for self, that is, min_value<sub>i</sub> in the formula.</td>
-      <td class="tg-0pky">The shape must support <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> between self and clipValueMax. The data type must satisfy the data type conversion rules with the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td class="tg-0pky">Supports empty tensors. The shape must support <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> between self and clipValueMax. The data type must satisfy the data type conversion rules with the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16, BOOL</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
+      <td class="tg-0pky">0-8</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
       <td class="tg-0pky">clipValueMax (aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input tensor that specifies the upper limit for self, corresponding to max_value<sub>i</sub> in the formula.</td>
-      <td class="tg-0pky">The shape must be able to <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> with clipValueMin and self. The data type must satisfy the data type conversion rules with the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td class="tg-0pky">Supports empty tensors. The shape must be able to <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> with clipValueMin and self. The data type must satisfy the data type conversion rules with the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16, BOOL</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
+      <td class="tg-0pky">0-8</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
       <td class="tg-0lax">out (aclTensor*)</td>
       <td class="tg-0lax">Output</td>
       <td class="tg-0lax">Output tensor, that is, y<sub>i</sub> in the formula.</td>
-      <td class="tg-0lax">The shape is the shape of self, clipValueMin, and clipValueMax after <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a>, and the data type must satisfy the data type conversion rules with the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td class="tg-0lax">Supports empty tensors. The shape is the shape of self, clipValueMin, and clipValueMax after <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a>, and the data type must satisfy the data type conversion rules with the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td class="tg-0lax">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
       <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">1-8</td>
+      <td class="tg-0lax">0-8</td>
       <td class="tg-0lax">√</td>
     </tr>
     <tr>
@@ -132,7 +135,7 @@ aclnnStatus aclnnClampTensor(
       <td class="tg-0pky">-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">(aclOpExecutor**)</td>
+      <td class="tg-0pky">executor (aclOpExecutor**)</td>
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">Returns the op executor, which contains the operator computation flow.</td>
       <td class="tg-0pky">-</td>

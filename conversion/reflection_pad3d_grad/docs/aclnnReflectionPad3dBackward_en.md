@@ -98,7 +98,7 @@ aclnnStatus aclnnReflectionPad3dBackward(
     <tr>
       <td>padding(aclIntArray*)</td>
       <td>Input</td>
-      <td>-</td>
+      <td>Padding size to apply to the input.</td>
       <td><ul><li>The length is 6. The values are the padding amounts for left, right, top, bottom, front, and back in this order.</li><li>The first two values of padding must be smaller than the size of the last dimension of self. The middle two values must be smaller than the size of the second-to-last dimension of self. The last two values must be smaller than the size of the third-to-last dimension of self.</li></ul></td>
       <td>INT64</td>
       <td>-</td>
