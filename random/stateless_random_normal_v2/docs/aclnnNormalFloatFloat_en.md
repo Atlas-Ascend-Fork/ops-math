@@ -124,7 +124,7 @@ aclnnStatus aclnnNormalFloatFloat(
       <td>BF16, FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>Supported</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -162,7 +162,7 @@ aclnnStatus aclnnNormalFloatFloat(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -175,7 +175,7 @@ aclnnStatus aclnnNormalFloatFloat(
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type of the passed out is not in the supported range.</td>
+      <td>The data type of the passed out is invalid or not in the supported range.</td>
     </tr>
     <tr>
       <td>The shape of the passed out exceeds 8 dimensions.</td>

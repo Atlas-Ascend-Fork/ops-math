@@ -6,16 +6,16 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
-| Ascend 950PR&950DT products                         |    √     |
-| Atlas A3 products     |    ×     |
-| Atlas A2 products |    ×     |
-| Atlas 200I/500 A2 inference products                      |    ×     |
-| Atlas inference products                              |    ×     |
-| Atlas training products                              |    ×     |
+| <term>Ascend 950PR&950DT products</term>                         |    √     |
+| <term>Atlas A3 products</term>     |    ×     |
+| <term>Atlas A2 products</term> |    ×     |
+| <term>Atlas 200I/500 A2 inference products</term>                      |    ×     |
+| <term>Atlas inference products</term>                              |    ×     |
+| <term>Atlas training products</term>                              |    ×     |
 
 ## Function Description
 
-- Operator function: returns a sequence of random numbers that follows the standard normal distribution.
+- Operator function: returns a sequence of random numbers from a standard normal distribution truncated to the range (-2, 2).
 
 ## Parameter Description
 
@@ -66,7 +66,7 @@ English | [简体中文](./README.md)
     <tr>
       <td>dtype</td>
       <td>Attribute</td>
-      <td>Specifies the data type of the output.</td>
+      <td>Optional attribute that specifies the data type of the output. It must match the data type of output y. Valid values are 0 (FLOAT), 1 (FLOAT16), and 27 (BF16); the default is 0.</td>
       <td>INT</td>
       <td>ND</td>
     </tr>
@@ -77,11 +77,22 @@ English | [简体中文](./README.md)
       <td>FLOAT16, FLOAT, BF16</td>
       <td>ND</td>
     </tr>
+    <tr>
+      <td>offset</td>
+      <td>Output</td>
+      <td>Records and updates the state offset of the random number generator.</td>
+      <td>INT64</td>
+      <td>ND</td>
+    </tr>
   </tbody></table>
 
 ## Constraint Description
 
-None
+- shape must be a 1-D INT32 or INT64 tensor that describes the shape of y.
+- The shapeSize of the input offset must be 1 and its data type must be INT64.
+- The shapeSize of the output offset must be 1 and its data type must be INT64.
+- The dtype attribute must match the data type of output y; output y supports FLOAT, FLOAT16, and BF16.
+- Each element of output y is a standard normal random number truncated to the range (-2, 2).
 
 ## Invocation Description
 

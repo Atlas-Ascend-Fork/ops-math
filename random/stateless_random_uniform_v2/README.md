@@ -36,7 +36,7 @@
     <tr>
       <td>shape</td>
       <td>输入</td>
-      <td>输入张量的形状。</td>
+      <td>输出张量的形状。</td>
       <td>INT64、INT32</td>
       <td>ND</td>
     </tr>
@@ -62,7 +62,14 @@
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>dtype</td>
+      <td>属性</td>
+      <td>可选属性，指定输出数据类型。默认值为`ge::DT_FLOAT`（0），支持`ge::DT_FLOAT`（0）、`ge::DT_FLOAT16`（1）、`ge::DT_BF16`（27）。</td>
+      <td>INT</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>y</td>
       <td>输出</td>
       <td>输出指定形状的随机值。</td>
       <td>FLOAT、BF16、FLOAT16</td>
@@ -72,7 +79,7 @@
 
 ## 约束说明
 
-无
+- alg需为单元素张量，当前仅支持RNG_ALG_AUTO_SELECT（3，自动映射为PHILOX）和RNG_ALG_PHILOX（1），其它取值会返回失败。
 
 ## 调用说明
 

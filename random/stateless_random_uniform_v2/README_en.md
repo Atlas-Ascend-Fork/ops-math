@@ -38,7 +38,7 @@ English | [简体中文](./README.md)
     <tr>
       <td>shape</td>
       <td>Input</td>
-      <td>Shape of the input tensor.</td>
+      <td>Shape of the output tensor.</td>
       <td>INT64, INT32</td>
       <td>ND</td>
     </tr>
@@ -64,7 +64,14 @@ English | [简体中文](./README.md)
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>dtype</td>
+      <td>Attribute</td>
+      <td>Optional attribute that specifies the output data type. Defaults to `ge::DT_FLOAT` (0); valid values are `ge::DT_FLOAT` (0), `ge::DT_FLOAT16` (1), and `ge::DT_BF16` (27).</td>
+      <td>INT</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>y</td>
       <td>Output</td>
       <td>Outputs random values with the specified shape.</td>
       <td>FLOAT, BF16, FLOAT16</td>
@@ -74,7 +81,7 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-None
+- alg must be a one-element tensor. Currently only RNG_ALG_AUTO_SELECT (3, automatically mapped to PHILOX) and RNG_ALG_PHILOX (1) are supported; other values return failure.
 
 ## Invocation Description
 

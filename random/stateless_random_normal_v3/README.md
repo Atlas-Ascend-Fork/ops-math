@@ -18,7 +18,7 @@
 - 计算公式：
 
   $$
-  result = StatelessRandomNormalV2 + Mul(std) + Add(mean)
+  result = Normal(0, 1) * stdev + mean
   $$
 
 ## 参数说明
@@ -63,14 +63,14 @@
     <tr>
       <td>mean</td>
       <td>输入</td>
-      <td>正态分布的均值，支持标量或与输出同形状的张量。</td>
+      <td>正态分布的均值，支持标量或元素个数与输出相同的张量。</td>
       <td>FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>stdev</td>
       <td>输入</td>
-      <td>正态分布的标准差，支持标量或与输出同形状的张量。</td>
+      <td>正态分布的标准差，支持标量或元素个数与输出相同的张量。</td>
       <td>FLOAT</td>
       <td>ND</td>
     </tr>
@@ -84,7 +84,7 @@
     <tr>
       <td>dtype</td>
       <td>属性</td>
-      <td>可选属性，指定输出数据类型。</td>
+      <td>可选属性，指定输出数据类型。默认值为`ge::DT_FLOAT`（0），支持`ge::DT_FLOAT`（0）、`ge::DT_FLOAT16`（1）、`ge::DT_BF16`（27）。</td>
       <td>INT</td>
       <td>-</td>
     </tr>
@@ -92,7 +92,9 @@
 
 ## 约束说明
 
-无
+- shape必须为1维的INT32或INT64张量，用于描述输出y的形状；y的维度范围为0~8维。
+- key必须只包含1个UINT64元素。
+- mean和stdev必须为元素个数为1的标量，或元素个数与输出y相同的张量，不支持广播。
 
 ## 调用说明
 

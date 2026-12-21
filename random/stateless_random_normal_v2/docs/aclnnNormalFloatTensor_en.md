@@ -90,11 +90,11 @@ aclnnStatus aclnnNormalFloatTensor(
       <td>std</td>
       <td>Input</td>
       <td>Tensor of the standard deviation of the distribution for generating random numbers. The value is an aclTensor on the device.</td>
-      <td>Empty tensors are not supported, and the value of each element must be greater than or equal to 0.</td>
+      <td>std must not be an empty tensor.</td>
       <td>BF16, FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>Supported</td>
+      <td>√</td>
     </tr>
       <tr>
       <td>seed</td>
@@ -120,11 +120,11 @@ aclnnStatus aclnnNormalFloatTensor(
       <td>out</td>
       <td>Output</td>
       <td>Output tensor. Device-side aclTensor.</td>
-      <td>The data type must be the same as that of std. The shape must be the same as the shape of std. If std contains one element and out is an empty tensor with the same dimensions as std, the API returns success directly without performing computation.</td>
+      <td>The data type supports BF16, FLOAT16, FLOAT, and DOUBLE; the result is converted to the data type of out after computation. The shape must be the same as the shape of std. If std contains one element and out is an empty tensor with the same dimensions as std, the API returns success directly without performing computation.</td>
       <td>BF16, FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>Supported</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -162,8 +162,8 @@ aclnnStatus aclnnNormalFloatTensor(
   </colgroup>
   <thead>
     <tr>
+      <th>Return Value</th>
       <th>Error Code</th>
-      <th>Error code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
@@ -173,18 +173,15 @@ aclnnStatus aclnnNormalFloatTensor(
       <td>The passed-in std or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
-      <td>The data type of the passed-in std or out is not within the supported range.</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
+      <td>The data type of the passed-in std or out is invalid or not within the supported range.</td>
     </tr>
     <tr>
       <td>The passed-in std is an empty tensor, or the shape of std is not equal to the shape of out.</td>
     </tr>
     <tr>
       <td>The shape of the passed-in std or out exceeds 8 dimensions.</td>
-    </tr>
-    <tr>
-      <td>The passed-in std contains elements less than 0.</td>
     </tr>
   </tbody>
   </table>

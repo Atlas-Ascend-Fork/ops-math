@@ -122,7 +122,7 @@ aclnnStatus aclnnNormalFloatFloat(
       <td>BF16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>支持</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -160,7 +160,7 @@ aclnnStatus aclnnNormalFloatFloat(
   </colgroup>
   <thead>
     <tr>
-      <th>返回码</th>
+      <th>返回值</th>
       <th>错误码</th>
       <th>描述</th>
     </tr></thead>

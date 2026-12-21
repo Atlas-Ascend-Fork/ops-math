@@ -20,7 +20,7 @@ English | [简体中文](./README.md)
 - Computation formula:
 
   $$
-  result = StatelessRandomNormalV2 + Mul(std) + Add(mean)
+  result = Normal(0, 1) * stdev + mean
   $$
 
 ## Parameter Description
@@ -65,14 +65,14 @@ English | [简体中文](./README.md)
     <tr>
       <td>mean</td>
       <td>Input</td>
-      <td>Mean of the normal distribution, which can be a scalar or a tensor with the same shape as the output.</td>
+      <td>Mean of the normal distribution, which can be a scalar or a tensor with the same number of elements as the output.</td>
       <td>FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>stdev</td>
       <td>Input</td>
-      <td>Standard deviation of the normal distribution, which can be a scalar or a tensor with the same shape as the output.</td>
+      <td>Standard deviation of the normal distribution, which can be a scalar or a tensor with the same number of elements as the output.</td>
       <td>FLOAT</td>
       <td>ND</td>
     </tr>
@@ -86,7 +86,7 @@ English | [简体中文](./README.md)
     <tr>
       <td>dtype</td>
       <td>Attribute</td>
-      <td>Optional attribute that specifies the data type of the output.</td>
+      <td>Optional attribute that specifies the output data type. Defaults to `ge::DT_FLOAT` (0); valid values are `ge::DT_FLOAT` (0), `ge::DT_FLOAT16` (1), and `ge::DT_BF16` (27).</td>
       <td>INT</td>
       <td>-</td>
     </tr>
@@ -94,7 +94,9 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-None
+- shape must be a 1-D INT32 or INT64 tensor that describes the shape of y. The rank of y must be between 0 and 8.
+- key must contain exactly one UINT64 element.
+- mean and stdev must be scalars (with one element) or tensors with the same number of elements as y. Broadcasting is not supported.
 
 ## Invocation Description
 

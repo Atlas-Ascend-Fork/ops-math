@@ -17,6 +17,8 @@ English | [简体中文](./README.md)
 
 - Operator function: returns a random number tensor, where the random numbers are drawn from independent normal distributions.
 
+## Parameter Description
+
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
   <col style="width: 150px">
@@ -44,14 +46,14 @@ English | [简体中文](./README.md)
       <td>key</td>
       <td>Input</td>
       <td>Key used by the counter-based random number generation algorithm.</td>
-      <td>INT64</td>
+      <td>UINT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>counter</td>
       <td>Input</td>
       <td>Initial counter value used by the counter-based random number generation algorithm.</td>
-      <td>INT64</td>
+      <td>UINT64</td>
       <td>ND</td>
     </tr>
     <tr>

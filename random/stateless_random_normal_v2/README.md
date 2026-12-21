@@ -15,6 +15,8 @@
 
 - 算子功能：返回一个随机数张量，该随机数是从独立正态分布中获取。
 
+## 参数说明
+
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
   <col style="width: 150px">
@@ -42,14 +44,14 @@
       <td>key</td>
       <td>输入</td>
       <td>用于基于计数器的随机数生成算法的密钥。</td>
-      <td>INT64</td>
+      <td>UINT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>counter</td>
       <td>输入</td>
       <td>用于基于计数器的随机数生成算法的初始计数值。</td>
-      <td>INT64</td>
+      <td>UINT64</td>
       <td>ND</td>
     </tr>
     <tr>

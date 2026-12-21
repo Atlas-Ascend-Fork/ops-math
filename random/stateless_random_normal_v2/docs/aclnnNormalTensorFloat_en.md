@@ -80,11 +80,11 @@ aclnnStatus aclnnNormalTensorFloat(
       <td>mean</td>
       <td>Input</td>
       <td>Tensor of the mean of the random number distribution. Device-side aclTensor.</td>
-      <td>-</td>
+      <td>When out is an empty tensor with the same dimensions as mean, and mean is empty or has one element, return success directly.</td>
       <td>BF16, FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>Supported</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>std</td>
@@ -120,11 +120,11 @@ aclnnStatus aclnnNormalTensorFloat(
       <td>out</td>
       <td>Output</td>
       <td>Output tensor. Device-side aclTensor.</td>
-      <td>The data type must be the same as that of mean. The shape must be the same as the shape of mean after broadcasting. When mean is an empty tensor or has one element, and out is an empty tensor with the same dimensions as mean, success is returned directly and no computation is performed.</td>
+      <td>The data type supports BF16, FLOAT16, FLOAT, and DOUBLE; the result is converted to the data type of out after computation. The shape must be the same as the shape of mean after broadcasting. When out is an empty tensor with the same dimensions as mean, and mean is empty or has one element, return success directly.</td>
       <td>BF16, FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>Supported</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -162,7 +162,7 @@ aclnnStatus aclnnNormalTensorFloat(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -175,7 +175,7 @@ aclnnStatus aclnnNormalTensorFloat(
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data types of the input mean and out are not within the supported range.</td>
+      <td>The data types of the input mean and out are invalid or not within the supported range.</td>
     </tr>
     <tr>
       <td>The shapes of mean and out cannot be broadcast.</td>

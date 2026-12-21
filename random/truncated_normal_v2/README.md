@@ -4,16 +4,16 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| Ascend 950PR&950DT系列产品                         |    √     |
-| Atlas A3系列产品     |    ×     |
-| Atlas A2系列产品 |    ×     |
-| Atlas 200I/500 A2推理产品                      |    ×     |
-| Atlas推理系列产品                              |    ×     |
-| Atlas训练系列产品                              |    ×     |
+| <term>Ascend 950PR&950DT系列产品</term>                         |    √     |
+| <term>Atlas A3系列产品</term>     |    ×     |
+| <term>Atlas A2系列产品</term> |    ×     |
+| <term>Atlas 200I/500 A2推理产品</term>                      |    ×     |
+| <term>Atlas推理系列产品</term>                              |    ×     |
+| <term>Atlas训练系列产品</term>                              |    ×     |
 
 ## 功能说明
 
-- 算子功能：返回标准正态分布的随机数列。
+- 算子功能：返回标准正态分布经(-2, 2)范围截断后的随机数列。
 
 ## 参数说明
 
@@ -36,50 +36,61 @@
     <tr>
       <td>shape</td>
       <td>输入</td>
-      <td>输出张量的形状</td>
+      <td>输出张量的形状。</td>
       <td>INT64、INT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>offset</td>
       <td>输入</td>
-      <td>偏移值</td>
+      <td>偏移值。</td>
       <td>INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>seed</td>
       <td>属性</td>
-      <td>随机数种子</td>
+      <td>随机数种子。</td>
       <td>INT</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>seed2</td>
       <td>属性</td>
-      <td>随机数种子</td>
+      <td>随机数种子。</td>
       <td>INT</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>dtype</td>
       <td>属性</td>
-      <td>指定输出的数据类型</td>
+      <td>可选属性，指定输出数据类型，必须与输出y的数据类型一致。支持0（FLOAT）、1（FLOAT16）、27（BF16），默认值为0。</td>
       <td>INT</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
-      <td>生成的随机数序列</td>
+      <td>生成的随机数序列。</td>
       <td>FLOAT16、FLOAT、BF16</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>offset</td>
+      <td>输出</td>
+      <td>记录并更新随机数生成器的状态偏移量。</td>
+      <td>INT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
 ## 约束说明
 
-无
+- shape必须为1维的INT32或INT64张量，用于描述输出y的形状。
+- 输入offset的shapeSize必须为1，数据类型为INT64。
+- 输出offset的shapeSize必须为1，数据类型为INT64。
+- dtype属性必须与输出y的数据类型一致；输出y支持FLOAT、FLOAT16、BF16。
+- 输出y的每个元素为标准正态分布经(-2, 2)范围截断后的随机数。
 
 ## 调用说明
 

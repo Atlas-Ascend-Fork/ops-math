@@ -78,21 +78,21 @@ aclnnStatus aclnnNormalTensorTensor(
       <td>mean</td>
       <td>输入</td>
       <td>生成随机数分布均值的张量，Device侧的aclTensor。</td>
-      <td>数据类型与std的数据类型一致。shape需要与std满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>数据类型与std的数据类型不一致时按类型提升规则处理。shape需要与std满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。当mean和out均为空Tensor时直接返回成功。</td>
       <td>BF16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>支持</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>std</td>
       <td>输入</td>
       <td>生成随机数分布标准差的张量，Device侧的aclTensor。</td>
-      <td>数据类型与mean的数据类型一致。shape需要与mean满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，且每个元素的值必须大于等于0。</td>
+      <td>数据类型与mean的数据类型不一致时按类型提升规则处理。shape需要与mean满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。当std和out均为空Tensor时直接返回成功。</td>
       <td>BF16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>支持</td>
+      <td>√</td>
     </tr>
       <tr>
       <td>seed</td>
@@ -118,11 +118,11 @@ aclnnStatus aclnnNormalTensorTensor(
       <td>out</td>
       <td>输出</td>
       <td>输出张量，Device侧的aclTensor。</td>
-      <td>数据类型需要同mean与std数据类型一致。shape需要和mean与std broadcast之后的shape相等。当mean或std为空Tensor且out也为空Tensor时，直接返回成功，不执行计算。</td>
+      <td>数据类型支持BF16、FLOAT16、FLOAT、DOUBLE；计算时将mean与std按类型提升规则处理后，结果转换为out的数据类型。shape需要和mean与std broadcast之后的shape相等。当mean或std为空Tensor且out也为空Tensor时，直接返回成功，不执行计算。</td>
       <td>BF16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>支持</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -160,7 +160,7 @@ aclnnStatus aclnnNormalTensorTensor(
   </colgroup>
   <thead>
     <tr>
-      <th>返回码</th>
+      <th>返回值</th>
       <th>错误码</th>
       <th>描述</th>
     </tr></thead>
@@ -171,8 +171,8 @@ aclnnStatus aclnnNormalTensorTensor(
       <td>传入的mean、std或者out为空指针。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>传入的mean、std和out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -183,9 +183,6 @@ aclnnStatus aclnnNormalTensorTensor(
     </tr>
     <tr>
       <td>mean和std的shape做broadcast之后不等于out的shape。</td>
-    </tr>
-    <tr>
-      <td>传入的std存在小于0的元素。</td>
     </tr>
   </tbody>
   </table>

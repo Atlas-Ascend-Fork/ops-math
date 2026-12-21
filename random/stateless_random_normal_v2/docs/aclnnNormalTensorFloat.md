@@ -78,11 +78,11 @@ aclnnStatus aclnnNormalTensorFloat(
       <td>mean</td>
       <td>输入</td>
       <td>生成随机数分布均值的张量，Device侧的aclTensor。</td>
-      <td>-</td>
+      <td>out为空Tensor且与mean维度相同时，mean为空或单元素直接返回成功。</td>
       <td>BF16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>支持</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>std</td>
@@ -118,11 +118,11 @@ aclnnStatus aclnnNormalTensorFloat(
       <td>out</td>
       <td>输出</td>
       <td>输出张量，Device侧的aclTensor。</td>
-      <td>数据类型需要同mean数据类型一致。shape需要和mean做Broadcast之后的shape相等。当mean为空tensor或元素个数为1，且out为空tensor且维度与mean相同时，直接返回成功，不执行计算。</td>
+      <td>数据类型支持BF16、FLOAT16、FLOAT、DOUBLE；计算完成后结果转换为out的数据类型。shape需要和mean做Broadcast之后的shape相等。out为空tensor且与mean维度相同时，mean为空或单元素直接返回成功。</td>
       <td>BF16、FLOAT16、FLOAT、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>支持</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -160,7 +160,7 @@ aclnnStatus aclnnNormalTensorFloat(
   </colgroup>
   <thead>
     <tr>
-      <th>返回码</th>
+      <th>返回值</th>
       <th>错误码</th>
       <th>描述</th>
     </tr></thead>

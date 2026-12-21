@@ -80,21 +80,21 @@ aclnnStatus aclnnNormalTensorTensor(
       <td>mean</td>
       <td>Input</td>
       <td>Tensor of the mean of the random number distribution. It is an aclTensor on the device.</td>
-      <td>The data type must be the same as that of std. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with std.</td>
+      <td>When the data type differs from that of std, type promotion is applied. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with std. When mean and out are both empty tensors, return success directly.</td>
       <td>BF16, FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>Supported</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>std</td>
       <td>Input</td>
       <td>Tensor of the standard deviation of the random number distribution. It is an aclTensor on the device.</td>
-      <td>The data type must be the same as that of mean. The shape must meet the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with mean, and the value of each element must be greater than or equal to 0.</td>
+      <td>When the data type differs from that of mean, type promotion is applied. The shape must meet the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with mean. When std and out are both empty tensors, return success directly.</td>
       <td>BF16, FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>supported</td>
+      <td>√</td>
     </tr>
       <tr>
       <td>seed</td>
@@ -120,11 +120,11 @@ aclnnStatus aclnnNormalTensorTensor(
       <td>out</td>
       <td>Output</td>
       <td>Output tensor, which is an aclTensor on the device.</td>
-      <td>The data type must be the same as the data types of mean and std. The shape must be the same as the shape after mean and std are broadcast. If mean or std is an empty tensor and out is also an empty tensor, success is returned directly and no computation is performed.</td>
+      <td>The data type supports BF16, FLOAT16, FLOAT, and DOUBLE. During computation, mean and std are promoted according to the type promotion rules, and the result is converted to the data type of out. The shape must be the same as the shape after mean and std are broadcast. If mean or std is an empty tensor and out is also an empty tensor, success is returned directly and no computation is performed.</td>
       <td>BF16, FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>supported</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -162,7 +162,7 @@ aclnnStatus aclnnNormalTensorTensor(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -173,9 +173,9 @@ aclnnStatus aclnnNormalTensorTensor(
       <td>mean, std, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
-      <td>The data types of mean, std, and out are not supported.</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
+      <td>The data types of mean, std, and out are invalid or unsupported.</td>
     </tr>
     <tr>
       <td>The shapes of mean and std cannot be broadcast.</td>
@@ -185,9 +185,6 @@ aclnnStatus aclnnNormalTensorTensor(
     </tr>
     <tr>
       <td>The shapes of mean and std are not equal to the shape of out after broadcast.</td>
-    </tr>
-    <tr>
-      <td>std contains elements less than 0.</td>
     </tr>
   </tbody>
   </table>
