@@ -168,8 +168,11 @@ aclnnStatus aclnnInplaceFillTensor(
       <td>The number of dimensions of the parameter selfRef is greater than 8.</td>
     </tr>
     <tr>
-      <td>ACLNN_ERR_INNER_NULLPTR</td>
-      <td>561103</td>
+      <td rowspan="2">ACLNN_ERR_INNER_NULLPTR</td>
+      <td rowspan="2">561103</td>
+      <td>The data type of the parameter value cannot be converted to the data type of selfRef.</td>
+    </tr>
+    <tr>
       <td>Operator execution fails or variable initialization fails.</td>
     </tr>
   </tbody>

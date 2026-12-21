@@ -166,8 +166,11 @@ aclnnStatus aclnnInplaceFillTensor(
       <td>参数selfRef的维度大于8。</td>
     </tr>
     <tr>
-      <td>ACLNN_ERR_INNER_NULLPTR</td>
-      <td>561103</td>
+      <td rowspan="2">ACLNN_ERR_INNER_NULLPTR</td>
+      <td rowspan="2">561103</td>
+      <td>参数value的数据类型无法转换为selfRef的数据类型。</td>
+    </tr>
+    <tr>
       <td>算子执行失败或变量初始化失败。</td>
     </tr>
   </tbody>
