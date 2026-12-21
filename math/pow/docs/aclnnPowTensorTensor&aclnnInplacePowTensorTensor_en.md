@@ -110,7 +110,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>x in the formula. The base of the pow operation.</td>
-      <td>The data types of self and exponent cannot be both BOOL. The shape of self must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with exponent.</td>
+      <td><ul><li>The data types of self and exponent cannot be both BOOL. The shape of self must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with exponent.</li><li>Empty tensors are supported: if either self or exponent is an empty tensor, it is a valid input. The first-phase API returns ACLNN_SUCCESS with workspaceSize=0, no kernel is dispatched, and out is not written.</li></ul></td>
       <td>FLOAT, FLOAT16, DOUBLE, INT16, BOOL, INT32, INT64, INT8, UINT8, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -120,7 +120,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>exponent (aclTensor*)</td>
       <td>Input</td>
       <td>exponent in the formula. The exponent of the pow operation.</td>
-      <td>The data types of self and exponent cannot be BOOL at the same time, and the shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
+      <td><ul><li>The data types of self and exponent cannot be BOOL at the same time, and the shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</li><li>Empty tensors are supported: if either self or exponent is an empty tensor, it is a valid input. The first-phase API returns ACLNN_SUCCESS with workspaceSize=0, no kernel is dispatched, and out is not written.</li></ul></td>
       <td>FLOAT, FLOAT16, DOUBLE, INT16, BOOL, INT32, INT64, INT8, UINT8, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -130,7 +130,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>out in the formula. Stores the computation result.</td>
-      <td>The data type must be a data type that self and exponent can be deduced and converted to (see the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>). The shape must be the shape after self and exponent <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a>.</td>
+      <td><ul><li>The data type must be a data type that self and exponent can be deduced and converted to (see the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>). The shape must be the shape after self and exponent <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a>.</li><li>A floating-point promote result cannot be converted to an integer out (the first-phase API returns 161002); an integer out (including UINT16, UINT32, and UINT64) is reachable only when both self and exponent are integers.</li></ul></td>
       <td>FLOAT, FLOAT16, DOUBLE, INT16, INT32, INT64, INT8, UINT8, COMPLEX64, COMPLEX128, BFLOAT16, UINT16, UINT32, UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -422,12 +422,15 @@ aclnnStatus aclnnInplacePowTensorTensor(
 
 ## Constraints
 
+- Empty tensor: if either self or exponent is an empty tensor, it is a valid input. The first-phase API returns ACLNN_SUCCESS with workspaceSize=0, no kernel is dispatched, and out is not written (the content of out remains unchanged).
+- Integer negative exponent (exponent < 0): when both self and exponent are integers and exponent is negative, the result is 1 if the base is 1, ±1 according to the parity of the exponent (1 for even, -1 for odd) if the base is -1, and 0 for all other bases (consistent with torch.pow).
 - Deterministic computation:
   - aclnnPowTensorTensor&aclnnInplacePowTensorTensor default to a deterministic implementation.
 
 <!-- npu="910,310p" id9 -->
 - <term>Atlas training products</term>, <term>Atlas inference products</term>: In this scenario, if the calculated result exceeds the value range of the specified data type, the boundary value of that data type is returned as the result.
 <!-- end id9 -->
+- Integer overflow (other supported products excluding Atlas training products and Atlas inference products, such as Ascend 950PR&950DT and Atlas A3/A2 products): when an integer computation result exceeds the value range of the target data type, it wraps around (two's complement, wrap-around) at the target bit width. For example, for int8, 2^7 wraps to -128 and 3^5 wraps to -13.
 
 ## Example
 
