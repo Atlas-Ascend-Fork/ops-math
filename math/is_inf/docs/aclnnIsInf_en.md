@@ -38,7 +38,7 @@
 - Example:
   - If x = [9, 6, 3], the result of isinf(x) is [False, False, False].
   - If x = [[-3.14, inf], [2.7183, nan]], the result of isinf(x) is [[False, True], [False, False]].
-  **NOTE** Integer types and Boolean types are bounded.
+  **NOTE** Only floating-point input types (FLOAT, FLOAT16, and BFLOAT16) are supported. Integer and Boolean inputs are not supported.
 
 ## Function Prototype
 
@@ -91,7 +91,7 @@ aclnnStatus aclnnIsInf(
       <td>Input</td>
       <td>Input parameter to be checked for inf, corresponding to input_i in the formula.</td>
       <td>-</td>
-      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
+      <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -104,7 +104,7 @@ aclnnStatus aclnnIsInf(
       <td>BOOL</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>×</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -133,6 +133,10 @@ aclnnStatus aclnnIsInf(
   - <term>Atlas training products</term>: BFLOAT16 is not supported.
   <!-- end id7 -->
 
+  <!-- npu="310p" id9 -->
+  - <term>Atlas inference products</term>: BFLOAT16 is not supported.
+  <!-- end id9 -->
+
 - **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
@@ -154,7 +158,7 @@ aclnnStatus aclnnIsInf(
     <tr>
       <td>ACLNN_ERR_INNER_TILING_ERROR</td>
       <td>561002</td>
-      <td>The dimension of x is greater than 8.</td>
+      <td>On arch35 (RegBase) platforms such as Ascend 960DT and Ascend 950PR&950DT, the dimension of x is greater than 8.</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
@@ -219,6 +223,10 @@ aclnnStatus aclnnIsInf(
 
 - Deterministic computation:
   - aclnnIsInf defaults to a deterministic implementation.
+- Empty tensor handling: When x or out is an empty tensor, the first-phase API returns success directly with workspaceSize set to 0 and performs no computation.
+- Dimension note: The 0-8 dimensions listed in the parameter table are the recommended supported range. When x or out has more than 8 dimensions, behavior depends on the platform:
+  - On arch35 (RegBase) platforms such as Ascend 960DT and Ascend 950PR&950DT: tiling fails validation and returns error code 561002.
+  - On legacy platforms such as Atlas A3, Atlas A2, and Atlas inference products: the first-phase API does not return an error; the tiling stage logs a warning and continues the computation based on the actual number of elements.
 
 ## Example
 

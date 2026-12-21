@@ -36,7 +36,7 @@
 - 示例：
   - 若x = [9, 6, 3]，isinf(x) 的结果是 [False, False, False]。
   - 若x = [[-3.14, inf], [2.7183, nan]]，isinf(x) 的结果是 [[False, True], [False, False]]。
-  因此，整型、布尔类型的数据都是有界的，其判定结果不会为True。
+  注意：本接口仅支持浮点类型输入（FLOAT、FLOAT16、BFLOAT16），整型和布尔类型不在支持范围内。
 
 ## 函数原型
 
@@ -98,11 +98,11 @@ aclnnStatus aclnnIsInf(
       <td>out</td>
       <td>输出</td>
       <td>待进行判断是否是inf的出参，公式中的out_i。</td>
-      <td>shape与x相同。</td>
+      <td>shape与输入相同。</td>
       <td>BOOL</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>×</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -131,6 +131,10 @@ aclnnStatus aclnnIsInf(
   - <term>Atlas训练系列产品</term>：不支持BFLOAT16。
   <!-- end id7 -->
 
+  <!-- npu="310p" id9 -->
+  - <term>Atlas推理系列产品</term>：不支持BFLOAT16。
+  <!-- end id9 -->
+
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
@@ -152,7 +156,7 @@ aclnnStatus aclnnIsInf(
     <tr>
       <td>ACLNN_ERR_INNER_TILING_ERROR</td>
       <td>561002</td>
-      <td>x维度大于8。</td>
+      <td>Ascend 960DT、Ascend 950PR&950DT等arch35（RegBase）平台，x维度大于8。</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
@@ -217,6 +221,10 @@ aclnnStatus aclnnIsInf(
 
 - 确定性计算：
   - aclnnIsInf默认确定性实现。
+- 空tensor处理：当x或out为空tensor时，第一段接口直接返回成功，workspaceSize为0，不执行计算。
+- 维度说明：参数表中的0-8维为推荐支持范围；当x或out的维度超过8时，不同平台处理方式如下：
+  - Ascend 960DT、Ascend 950PR&950DT等arch35（RegBase）平台：tiling阶段校验失败并返回错误码561002。
+  - Atlas A3、Atlas A2、Atlas推理系列产品等legacy平台：第一段接口不报错，tiling阶段打印告警后按实际元素数继续计算。
 
 ## 调用示例
 

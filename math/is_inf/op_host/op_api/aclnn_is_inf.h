@@ -40,7 +40,7 @@ extern "C" {
  * @param [in] x：输入`x`,数据类型支持FLOAT、FLOAT16、BFLOAT16(Ascend910B/Ascend910_93/Ascend950),
  * FLOAT、FLOAT16(Ascend310P)。支持[非连续的Tensor](#)，数据格式支持ND（[参考](#)）。
  * @param [out] out：输出`out`,数据类型支持BOOL，shape需要与x一致。
- * 不支持[非连续的Tensor](#)，数据格式支持ND（[参考](#)）。
+ * 支持[非连续的Tensor](#)，数据格式支持ND（[参考](#)）。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。

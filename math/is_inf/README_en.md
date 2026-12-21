@@ -28,7 +28,7 @@ English | [简体中文](./README.md)
 - Examples:
   - If x=[9, 6, 3], the computation result is [False, False, False].
   - If x=[[-3.14, inf], [2.7183, nan]], the computation result is [[False, True], [False, False]].
-  Note that integers and Booleans are both bounded.
+  Note: Only floating-point inputs (FLOAT, FLOAT16, and BFLOAT16) are supported; integer and Boolean inputs are not supported.
 
 ## Parameter Description
 
@@ -64,7 +64,7 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
-- Atlas training products and Atlas inference products: BFLOAT16 is not supported.
+- Atlas training products and Atlas inference products (Ascend 310P): BFLOAT16 is not supported.
 - KirinX90/Kirin9030 processor series products: BFLOAT16 is not supported.
 
 ## Constraint Description

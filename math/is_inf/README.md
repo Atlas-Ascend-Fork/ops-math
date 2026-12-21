@@ -26,7 +26,7 @@
 - 示例：
   - 若x=[9, 6, 3]，计算结果为[False, False, False]。
   - 若x=[[-3.14, inf], [2.7183, nan]]，计算结果为[[False, True], [False, False]]。
-  注意整型、布尔都是有界的。
+  注意：本接口仅支持FLOAT、FLOAT16、BFLOAT16浮点类型输入，整型、布尔类型不在支持范围内。
 
 ## 参数说明
 
@@ -62,7 +62,7 @@
     </tr>
   </tbody></table>
 
-- Atlas训练系列产品、Atlas推理系列产品：不支持BFLOAT16。
+- Atlas训练系列产品、Atlas推理系列产品（Ascend 310P）：不支持BFLOAT16。
 - KirinX90处理器系列产品、Kirin9030处理器系列产品：不支持BFLOAT16。
 
 ## 约束说明
