@@ -48,8 +48,7 @@ private:
 
 private:
     AscendC::TPipe pipe;
-    AscendC::TQue<AscendC::TPosition::VECIN, BUFFER_NUM> inQueueX, inQueueY;
-    AscendC::TQue<AscendC::TPosition::VECOUT, BUFFER_NUM> outQueueZ;
+    AscendC::TQueBind<AscendC::TPosition::VECIN, AscendC::TPosition::VECOUT, BUFFER_NUM> inQueueX, inQueueY;
     AscendC::GlobalTensor<T> xGm;
     AscendC::GlobalTensor<T> yGm;
     AscendC::GlobalTensor<T> zGm;
@@ -92,24 +91,19 @@ __aicore__ inline void ConcatV2<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const 
         this->tailNum = tiling.ssmall_tail_num;
     }
 
-    if (AscendC::GetBlockIdx() < tiling.sbig_core_num) {
-        // 判断逻辑 --> 就是用block去求要办的x和y的行数
-        xGm.SetGlobalBuffer(
-            (__gm__ T*)x + startx[AscendC::GetBlockIdx()] * tiling.x2, rowsx[AscendC::GetBlockIdx()] * tiling.x2);
-        yGm.SetGlobalBuffer(
-            (__gm__ T*)y + starty[AscendC::GetBlockIdx()] * tiling.y2, rowsy[AscendC::GetBlockIdx()] * tiling.y2);
-        zGm.SetGlobalBuffer(
-            (__gm__ T*)z + this->blockLength * AscendC::GetBlockIdx() * tiling.z2, this->blockLength * tiling.z2);
-    } else {
-        xGm.SetGlobalBuffer((__gm__ T*)x + startx[AscendC::GetBlockIdx()] * tiling.x2, this->blockLength * tiling.x2);
-        yGm.SetGlobalBuffer((__gm__ T*)y + starty[AscendC::GetBlockIdx()] * tiling.y2, this->blockLength * tiling.y2);
-        zGm.SetGlobalBuffer(
-            (__gm__ T*)z + (this->blockLength * AscendC::GetBlockIdx() + tiling.sbig_core_num) * tiling.z2,
-            this->blockLength * tiling.z2);
+    const uint32_t block = AscendC::GetBlockIdx();
+    if (rowsx[block] != 0 && tiling.x2 != 0) {
+        xGm.SetGlobalBuffer((__gm__ T*)x + startx[block] * tiling.x2, rowsx[block] * tiling.x2);
     }
+    if (rowsy[block] != 0 && tiling.y2 != 0) {
+        yGm.SetGlobalBuffer((__gm__ T*)y + starty[block] * tiling.y2, rowsy[block] * tiling.y2);
+    }
+    const uint32_t start = this->blockLength * block + (block < tiling.sbig_core_num ? 0 : tiling.sbig_core_num);
+    zGm.SetGlobalBuffer((__gm__ T*)z + start * tiling.z2, this->blockLength * tiling.z2);
 
-    pipe.InitBuffer(inQueueX, BUFFER_NUM, tiling.core_tile_s1 * tiling.x2 * sizeof(T));
-    pipe.InitBuffer(inQueueY, BUFFER_NUM, tiling.core_tile_s1 * tiling.y2 * sizeof(T));
+    // Both queues participate in the pipeline even when one input has zero width.
+    pipe.InitBuffer(inQueueX, BUFFER_NUM, tiling.x2 == 0 ? 32 : tiling.core_tile_s1 * tiling.x2 * sizeof(T));
+    pipe.InitBuffer(inQueueY, BUFFER_NUM, tiling.y2 == 0 ? 32 : tiling.core_tile_s1 * tiling.y2 * sizeof(T));
 }
 
 template <typename T>
@@ -118,22 +112,25 @@ __aicore__ inline void ConcatV2<T>::CopyIn(int32_t progress, int32_t row)
     if (tiling.d == tiling.dimNum - 1) {
         AscendC::LocalTensor<T> xLocal = inQueueX.AllocTensor<T>();
         AscendC::LocalTensor<T> yLocal = inQueueY.AllocTensor<T>();
-        AscendC::PRINTF("");
 
+        const uint32_t localRow = progress * tiling.core_tile_s1 + row;
         AscendC::DataCopyExtParams copyParams{1, static_cast<uint32_t>(tiling.x2 * sizeof(T)), 0, 0, 0};
         AscendC::DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
-        AscendC::DataCopyPad(xLocal, xGm[(progress * tiling.core_tile_s1 + row) * tiling.x2], copyParams, padParams);
+        if (tiling.x2 != 0) {
+            AscendC::DataCopyPad(xLocal, xGm[localRow * tiling.x2], copyParams, padParams);
+        }
 
         AscendC::DataCopyExtParams copyParams0{1, static_cast<uint32_t>(tiling.y2 * sizeof(T)), 0, 0, 0};
         AscendC::DataCopyPadExtParams<T> padParams0{true, 0, 0, 0};
-        AscendC::DataCopyPad(yLocal, yGm[(progress * tiling.core_tile_s1 + row) * tiling.y2], copyParams0, padParams0);
+        if (tiling.y2 != 0) {
+            AscendC::DataCopyPad(yLocal, yGm[localRow * tiling.y2], copyParams0, padParams0);
+        }
 
         inQueueX.EnQue(xLocal);
         inQueueY.EnQue(yLocal);
     } else {
         AscendC::LocalTensor<T> xLocal = inQueueX.AllocTensor<T>();
         AscendC::LocalTensor<T> yLocal = inQueueY.AllocTensor<T>();
-        AscendC::PRINTF("");
         int inx = 0;
         int iny = 0;
         int rowsss = 0;
@@ -154,15 +151,13 @@ __aicore__ inline void ConcatV2<T>::CopyIn(int32_t progress, int32_t row)
             }
         }
         if (inpartnum < partnumx) { //
-            AscendC::DataCopyExtParams copyParams{
-                1, static_cast<uint32_t>(tiling.x2 * sizeof(T)), 0, 0,
-                0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
+            AscendC::DataCopyExtParams copyParams{1, static_cast<uint32_t>(tiling.x2 * sizeof(T)), 0, 0,
+                                                  0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
             AscendC::DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
             AscendC::DataCopyPad(xLocal, xGm[inx * tiling.x2], copyParams, padParams);
         } else {
-            AscendC::DataCopyExtParams copyParams0{
-                1, static_cast<uint32_t>(tiling.y2 * sizeof(T)), 0, 0,
-                0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
+            AscendC::DataCopyExtParams copyParams0{1, static_cast<uint32_t>(tiling.y2 * sizeof(T)), 0, 0,
+                                                   0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
             AscendC::DataCopyPadExtParams<T> padParams0{true, 0, 0, 0};
             AscendC::DataCopyPad(yLocal, yGm[iny * tiling.y2], copyParams0, padParams0);
         }
@@ -178,16 +173,18 @@ __aicore__ inline void ConcatV2<T>::CopyOut(int32_t progress, int32_t row)
         AscendC::LocalTensor<T> xLocal = inQueueX.DeQue<T>();
         AscendC::LocalTensor<T> yLocal = inQueueY.DeQue<T>();
 
-        AscendC::DataCopyExtParams copyParams1{
-            static_cast<uint16_t>(1), static_cast<uint32_t>(sizeof(T) * tiling.x2), 0, 0,
-            0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
-        AscendC::DataCopyPad(zGm[progress * tiling.z2 * tiling.core_tile_s1 + tiling.z2 * row], xLocal, copyParams1);
+        const uint32_t offset = (progress * tiling.core_tile_s1 + row) * tiling.z2;
+        AscendC::DataCopyExtParams copyParams1{static_cast<uint16_t>(1), static_cast<uint32_t>(sizeof(T) * tiling.x2),
+                                               0, 0, 0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
+        if (tiling.x2 != 0) {
+            AscendC::DataCopyPad(zGm[offset], xLocal, copyParams1);
+        }
 
-        AscendC::DataCopyExtParams copyParams2{
-            static_cast<uint16_t>(1), static_cast<uint32_t>(sizeof(T) * tiling.y2), 0, 0,
-            0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
-        AscendC::DataCopyPad(
-            zGm[progress * tiling.z2 * tiling.core_tile_s1 + tiling.z2 * row + tiling.x2], yLocal, copyParams2);
+        AscendC::DataCopyExtParams copyParams2{static_cast<uint16_t>(1), static_cast<uint32_t>(sizeof(T) * tiling.y2),
+                                               0, 0, 0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
+        if (tiling.y2 != 0) {
+            AscendC::DataCopyPad(zGm[offset + tiling.x2], yLocal, copyParams2);
+        }
 
         inQueueX.FreeTensor(xLocal);
         inQueueY.FreeTensor(yLocal);
@@ -203,17 +200,17 @@ __aicore__ inline void ConcatV2<T>::CopyOut(int32_t progress, int32_t row)
         }
         int inpartnum = (rowsss + progress * tiling.core_tile_s1 + row) % (partnum);
         if (inpartnum < partnumx) { // 如果行数小于x1，则随便搬x
-            AscendC::DataCopyExtParams copyParams1{
-                static_cast<uint16_t>(1), static_cast<uint32_t>(sizeof(T) * tiling.x2), 0, 0,
-                0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
-            AscendC::DataCopyPad(
-                zGm[progress * tiling.z2 * tiling.core_tile_s1 + tiling.z2 * row], xLocal, copyParams1);
+            AscendC::DataCopyExtParams copyParams1{static_cast<uint16_t>(1),
+                                                   static_cast<uint32_t>(sizeof(T) * tiling.x2), 0, 0,
+                                                   0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
+            AscendC::DataCopyPad(zGm[progress * tiling.z2 * tiling.core_tile_s1 + tiling.z2 * row], xLocal,
+                                 copyParams1);
         } else {
-            AscendC::DataCopyExtParams copyParams2{
-                static_cast<uint16_t>(1), static_cast<uint32_t>(sizeof(T) * tiling.y2), 0, 0,
-                0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
-            AscendC::DataCopyPad(
-                zGm[progress * tiling.z2 * tiling.core_tile_s1 + tiling.z2 * row], yLocal, copyParams2);
+            AscendC::DataCopyExtParams copyParams2{static_cast<uint16_t>(1),
+                                                   static_cast<uint32_t>(sizeof(T) * tiling.y2), 0, 0,
+                                                   0}; // 结构体DataCopyExtParams最后一个参数是rsv保留位
+            AscendC::DataCopyPad(zGm[progress * tiling.z2 * tiling.core_tile_s1 + tiling.z2 * row], yLocal,
+                                 copyParams2);
         }
         inQueueX.FreeTensor(xLocal);
         inQueueY.FreeTensor(yLocal);

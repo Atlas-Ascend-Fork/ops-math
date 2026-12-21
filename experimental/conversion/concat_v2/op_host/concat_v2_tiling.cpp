@@ -20,6 +20,7 @@
  * \file concat_v2_tiling.cpp
  * \brief
  */
+#include <algorithm>
 #include "log/log.h"
 #include "util/math_util.h"
 #include "util/platform_util.h"
@@ -70,33 +71,51 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
+static bool GetMatrixSize(const gert::Shape& shape, uint64_t& rows, uint64_t& cols)
+{
+    const size_t rank = shape.GetDimNum();
+    if (rank == 0) {
+        return false;
+    }
+    rows = 1;
+    for (size_t i = 0; i + 1 < rank; ++i) {
+        const int64_t dim = shape.GetDim(i);
+        if (dim < 0 || (rows != 0 && static_cast<uint64_t>(dim) > INT32_MAX / rows)) {
+            return false;
+        }
+        rows *= dim;
+    }
+    const int64_t width = shape.GetDim(rank - 1);
+    if (width < 0 || width > UINT32_MAX) {
+        return false;
+    }
+    cols = width;
+    return true;
+}
+
 // tiling 分发入口
 static ge::graphStatus ConcatV2TilingFunc(gert::TilingContext* context)
 {
     uint64_t ubSize = 0;
     int64_t coreNum = 0;
-    OP_CHECK_IF(
-        GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
 
-    OP_CHECK_IF(
-        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
+                return ge::GRAPH_FAILED);
 
     ConcatV2TilingData* tiling = context->GetTilingData<ConcatV2TilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(
-        memset_s(tiling, sizeof(ConcatV2TilingData), 0, sizeof(ConcatV2TilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(memset_s(tiling, sizeof(ConcatV2TilingData), 0, sizeof(ConcatV2TilingData)) != EOK,
+                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
     auto attrs = context->GetAttrs();
-    int32_t d = 0; // 默认值
+    int64_t d = 0; // 默认值
     if (attrs) {
         const int64_t* attrA = attrs->GetInt(0);
         if (attrA != nullptr) {
             d = *attrA;
         }
     }
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     const auto xShape = context->GetInputTensor(0)->GetOriginShape();
     const auto yShape = context->GetInputTensor(1)->GetOriginShape();
     const auto inputDataType = context->GetInputTensor(0)->GetDataType();
@@ -122,40 +141,37 @@ static ge::graphStatus ConcatV2TilingFunc(gert::TilingContext* context)
             // 不支持的数据类型
             return ge::GRAPH_FAILED;
     }
-    uint32_t totalLengthx = context->GetInputShape(0)->GetOriginShape().GetShapeSize();
-    uint32_t totalLengthy = context->GetInputShape(1)->GetOriginShape().GetShapeSize();
-    uint32_t totalLengthz = totalLengthy + totalLengthx;
-    int32_t dimNum = xShape.GetDimNum();
-    int dimarrX[dimNum] = {};
-    int dimarrY[dimNum] = {};
-    int dimarr[dimNum] = {};
-    for (int i = 0; i < dimNum; i++) {
-        dimarrX[i] = xShape.GetDim(i);
+    const int32_t dimNum = xShape.GetDimNum();
+    OP_CHECK_IF(d < 0 || d >= dimNum || xShape.GetDimNum() != yShape.GetDimNum(),
+                OP_LOGE(context, "ConcatV2 requires equal ranks and an axis within rank."), return ge::GRAPH_FAILED);
+    for (int32_t i = 0; i < dimNum; ++i) {
+        OP_CHECK_IF(i != d && xShape.GetDim(i) != yShape.GetDim(i),
+                    OP_LOGE(context, "ConcatV2 dimensions must match outside the concat axis."),
+                    return ge::GRAPH_FAILED);
     }
-    for (int i = 0; i < dimNum; i++) {
-        dimarrY[i] = yShape.GetDim(i);
-    }
-    uint32_t z2 = 0;                         // x的列数
-    uint32_t x2 = xShape.GetDim(dimNum - 1); // x的列数
-    uint32_t x1 = 1;
-    // 总的行数
-    for (int i = 0; i < dimNum - 1; i++) {
-        x1 = x1 * dimarrX[i];
-    }
-    uint32_t y2 = yShape.GetDim(dimNum - 1); // y的列数
-    uint32_t y1 = 1;
-    for (int i = 0; i < dimNum - 1; i++) {
-        y1 = y1 * dimarrY[i];
-    }
+    // Kernel row indices are int32_t, while GM element offsets and lengths are uint32_t.
+    uint64_t x1 = 0;
+    uint64_t y1 = 0;
+    uint64_t x2 = 0;
+    uint64_t y2 = 0;
+    OP_CHECK_IF(!GetMatrixSize(xShape, x1, x2) || !GetMatrixSize(yShape, y1, y2),
+                OP_LOGE(context, "ConcatV2 requires non-negative dimensions, int32 row counts and uint32 widths."),
+                return ge::GRAPH_FAILED);
+    const bool lastAxis = d == dimNum - 1;
+    const uint64_t totalRows = lastAxis ? x1 : x1 + y1;
+    const uint64_t totalLengthx = x1 * x2;
+    const uint64_t totalLengthy = y1 * y2;
+    const uint64_t totalLengthz = totalLengthx + totalLengthy;
+    OP_CHECK_IF(totalRows > INT32_MAX || totalLengthz > UINT32_MAX,
+                OP_LOGE(context, "ConcatV2 output row count exceeds INT32_MAX or element count exceeds UINT32_MAX."),
+                return ge::GRAPH_FAILED);
 
-    for (int i = 0; i < dimNum - 1; i++) {
-        if (i == d) {
-            dimarr[i] = dimarrX[i] + dimarrY[i];
-        } else {
-            dimarr[i] = dimarrX[i];
-        }
+    if (totalLengthz == 0) {
+        // The zero-initialized tiling tells the kernel to skip all memory accesses.
+        context->SetBlockDim(1);
+        return ge::GRAPH_SUCCESS;
     }
-    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    const uint32_t z2 = lastAxis ? x2 + y2 : x2;
 
     // 核间划分//1
     uint32_t big_core_num = x1 % BLOCK_DIM;
@@ -163,10 +179,10 @@ static ge::graphStatus ConcatV2TilingFunc(gert::TilingContext* context)
     uint32_t small_tile_length = x1 / BLOCK_DIM;   // 小核分到的行数
     uint32_t big_tile_length = x1 / BLOCK_DIM + 1; // 大核分到的行数
     // 0
-    uint32_t sbig_core_num = (x1 + y1) % BLOCK_DIM;
+    uint32_t sbig_core_num = totalRows % BLOCK_DIM;
     uint32_t ssmall_core_num = BLOCK_DIM - sbig_core_num;
-    uint32_t ssmall_tile_length = (x1 + y1) / BLOCK_DIM;   // 小核分到的行数
-    uint32_t sbig_tile_length = (x1 + y1) / BLOCK_DIM + 1; // 大核分到的行数
+    uint32_t ssmall_tile_length = totalRows / BLOCK_DIM;   // 小核分到的行数
+    uint32_t sbig_tile_length = totalRows / BLOCK_DIM + 1; // 大核分到的行数
 
     // 核内划分//1维度的张量
     int64_t core_tile_x1 = 1; // 对行维度进行划分
@@ -236,73 +252,29 @@ static ge::graphStatus ConcatV2TilingFunc(gert::TilingContext* context)
         sbig_tail_num = core_tile_s1;
     }
 
-    if (d == dimNum - 1) {
-        z2 = x2 + y2;
-    } else {
-        z2 = x2;
-    }
     uint32_t partnumX = 1;
     uint32_t partnum = 1;
-    if (d == dimNum - 1) {
-        partnum = 2;
-        partnumX = 1;
-    } else {
-        for (int i = d; i < dimNum - 1; i++) {
-            partnum = partnum * dimarr[i];
-            partnumX = partnumX * dimarrX[i];
+    if (!lastAxis) {
+        for (int32_t i = d; i < dimNum - 1; ++i) {
+            const uint32_t dimX = xShape.GetDim(i);
+            partnum *= (i == d) ? dimX + yShape.GetDim(i) : dimX;
+            partnumX *= dimX;
         }
     }
-    // 计算每个核心的x和y的起始和结束以及处理的长度
-    int startX[BLOCK_DIM] = {};
-    int endX[BLOCK_DIM] = {};
-    int rowsX[BLOCK_DIM] = {};
-    int startY[BLOCK_DIM] = {};
-    int endY[BLOCK_DIM] = {};
-    int rowsY[BLOCK_DIM] = {};
-
-    startX[0] = 0;
-    endX[BLOCK_DIM - 1] = x1 - 1; // 最后的行数
-    startY[0] = 0;
-    endY[BLOCK_DIM - 1] = y1 - 1; // 最后的行数
-    for (uint32_t i = 0; i < BLOCK_DIM; i++) {
-        if (i < sbig_core_num) {
-            int x_need_rows = 0;
-            int y_need_rows = 0;
-            uint32_t start = sbig_tile_length * i;
-            uint32_t end = start + sbig_tile_length;
-            for (uint32_t j = start; j < end; j++) {
-                uint32_t temp = j % partnum;
-                if (temp < partnumX) {
-                    x_need_rows++;
-                } else {
-                    y_need_rows++;
-                }
-            }
-            rowsX[i] = x_need_rows;
-            rowsY[i] = y_need_rows;
-        } else {
-            int x_need_rows = 0;
-            int y_need_rows = 0;
-            uint32_t start = ssmall_tile_length * i + sbig_core_num;
-            uint32_t end = start + ssmall_tile_length;
-            for (uint32_t k = start; k < end; k++) {
-                uint32_t temp = k % partnum;
-                if (temp < partnumX) {
-                    x_need_rows++;
-                } else {
-                    y_need_rows++;
-                }
-            }
-            rowsX[i] = x_need_rows;
-            rowsY[i] = y_need_rows;
-        }
-    }
-    // 计算出开始和结束的地点
-    for (int i = 0; i < BLOCK_DIM - 1; i++) {
-        endX[i] = startX[i] + rowsX[i];
-        startX[i + 1] = endX[i];
-        endY[i] = startY[i] + rowsY[i];
-        startY[i + 1] = endY[i];
+    // Each complete period contains partnumX rows from X followed by rows from Y.
+    auto prefixX = [partnum, partnumX](uint32_t rows) {
+        return rows / partnum * partnumX + std::min(rows % partnum, partnumX);
+    };
+    uint32_t start = 0;
+    for (uint32_t i = 0; i < BLOCK_DIM; ++i) {
+        const uint32_t end = start + (i < sbig_core_num ? sbig_tile_length : ssmall_tile_length);
+        tiling->startX[i] = lastAxis ? start : prefixX(start);
+        tiling->endX[i] = lastAxis ? end : prefixX(end);
+        tiling->startY[i] = lastAxis ? start : start - tiling->startX[i];
+        tiling->endY[i] = lastAxis ? end : end - tiling->endX[i];
+        tiling->rowsX[i] = tiling->endX[i] - tiling->startX[i];
+        tiling->rowsY[i] = tiling->endY[i] - tiling->startY[i];
+        start = end;
     }
     // 0维度划分
     tiling->small_tile_times = static_cast<uint32_t>(small_tile_times);
@@ -338,15 +310,6 @@ static ge::graphStatus ConcatV2TilingFunc(gert::TilingContext* context)
 
     tiling->partnum = static_cast<uint32_t>(partnum);
     tiling->partnumX = static_cast<uint32_t>(partnumX);
-    for (int i = 0; i < BLOCK_DIM; ++i) {
-        tiling->startX[i] = static_cast<int32_t>(startX[i]);
-        tiling->endX[i] = static_cast<int32_t>(endX[i]);
-        tiling->rowsX[i] = static_cast<int32_t>(rowsX[i]);
-
-        tiling->startY[i] = static_cast<int32_t>(startY[i]);
-        tiling->endY[i] = static_cast<int32_t>(endY[i]);
-        tiling->rowsY[i] = static_cast<int32_t>(rowsY[i]);
-    }
     tiling->d = static_cast<int32_t>(d);
     tiling->dimNum = static_cast<int32_t>(dimNum);
 
