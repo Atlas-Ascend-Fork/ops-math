@@ -16,7 +16,9 @@ kernel/GEIR = tanh_grad（numpy 入/出）：真值经 numpy_to_torch_tensor 转
 中间精度以匹配 PrecisionReduceFlag，混精度输出保持 fp32），再经
 torch_to_numpy_tensor 回转 numpy；
 aclnn = aclnnTanhBackward（torch 入/出）：gradInput = tanh_backward(gradOutput, output)；
-e2e = torch.ops.aten.tanh_backward（torch 入/出）：真值 tanh_backward(grad_output, output)。
+e2e = torch.ops.aten.tanh_backward（torch 入/出）：真值 tanh_backward(grad_output, output)；
+TF = tf.raw_ops.TanhGrad（TF/numpy 入，TF 出）：输入归一化到 torch 后用公开逐元素
+公式 dy*(1-y*y) 计算广播参考，结果再转回 TF 张量。
 """
 
 import torch
@@ -25,6 +27,7 @@ __spec__ = {
     "tanh_grad": "TanhGradTestSpec",
     "aclnnTanhBackward": "AclnnTanhBackwardTestSpec",
     "torch.ops.aten.tanh_backward": "TorchTanhBackwardTestSpec",
+    "tf.raw_ops.TanhGrad": "TanhGradTensorFlowTestSpec",
 }
 
 
@@ -39,6 +42,49 @@ def _tanh_backward(y, dy):
     if y.dtype in (torch.float16, torch.bfloat16):
         return res.to(y.dtype)
     return res
+
+
+def _tanh_backward_public(y, dy):
+    """公开 torch 逐元素公式参考：z = dy * (1 - y*y)，不经过 ATen 内部接口。"""
+    is_mix = y.dtype != dy.dtype
+    yf = y.float() if (is_mix or y.dtype in (torch.float16, torch.bfloat16)) else y
+    dyf = dy.float() if (is_mix or dy.dtype in (torch.float16, torch.bfloat16)) else dy
+    res = dyf * (1 - yf * yf)
+    if is_mix:
+        return res
+    if y.dtype in (torch.float16, torch.bfloat16):
+        return res.to(y.dtype)
+    return res
+
+
+def _to_torch_tensor(value):
+    """TF/numpy 输入归一化到 torch；torch 输入原样返回。"""
+    if torch.is_tensor(value):
+        return value
+    import numpy
+
+    if hasattr(value, "numpy") and callable(value.numpy):
+        array = value.numpy()
+    else:
+        array = numpy.asarray(value)
+    from ttk.utilities import numpy_to_torch_tensor
+    from ttk.utilities.dtypes import normalize_from_tf_dtype
+
+    array = normalize_from_tf_dtype(array)
+    return numpy_to_torch_tensor(array)
+
+
+def _to_tf_tensor(result):
+    """torch 结果转回 TF 张量；无 TensorFlow 时退回 numpy。"""
+    from ttk.utilities import torch_to_numpy_tensor
+    from ttk.utilities.dtypes import normalize_to_tf_dtype
+
+    array = torch_to_numpy_tensor(result.detach().cpu())
+    try:
+        import tensorflow as tf
+    except ImportError:
+        return array
+    return tf.convert_to_tensor(normalize_to_tf_dtype(array))
 
 
 def _third_party_inputs(args, kwargs):
@@ -74,7 +120,7 @@ class ThirdPartyImpl:
 
     def __call__(self, *args, **kwargs):
         y, dy = _third_party_inputs(args, kwargs)
-        return [_tanh_backward(y, dy)]
+        return [_tanh_backward(_to_torch_tensor(y), _to_torch_tensor(dy))]
 
 
 class TanhGradTestSpec:
@@ -108,7 +154,31 @@ class AclnnTanhBackwardTestSpec:
 class TorchTanhBackwardTestSpec:
     """e2e 流程（torch.ops.aten.tanh_backward）：torch 入/出。"""
 
+    @staticmethod
     def golden(grad_output, output, **kwargs):
         return [_tanh_backward(output, grad_output)]
 
     third_party = {"torch": ThirdPartyImpl}
+
+
+class TanhGradTensorFlowThirdParty:
+    """TF 路由 third_party：输入归一化到 torch 后用公开逐元素公式计算。"""
+
+    def __init__(self, **kwargs):
+        pass
+
+    def __call__(self, *args, **kwargs):
+        y, dy = _third_party_inputs(args, kwargs)
+        return [_tanh_backward_public(_to_torch_tensor(y), _to_torch_tensor(dy))]
+
+
+class TanhGradTensorFlowTestSpec:
+    """TF 路由：按 TF TanhGrad 的 (y, dy) 语义，输入归一化后用公开 torch 公式广播计算并回 TF。"""
+
+    @staticmethod
+    def golden(y, dy, **kwargs):
+        y_t = _to_torch_tensor(y)
+        dy_t = _to_torch_tensor(dy)
+        return [_to_tf_tensor(_tanh_backward_public(y_t, dy_t))]
+
+    third_party = {"torch": TanhGradTensorFlowThirdParty}

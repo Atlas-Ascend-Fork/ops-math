@@ -75,6 +75,45 @@ class ThirdPartyImpl:
         return [_axpy_torch(x1, x2, self.alpha)]
 
 
+def _is_bf16_exact(t):
+    """张量是否逐元素可被 bfloat16 精确表示。
+
+    bf16 原始输入抬精度到 fp32 后必然仍是 bf16 精确值；若任一元素不是 bf16 精确值，
+    则原始 dtype 只能是 float16。
+    """
+    if not torch.isfinite(t).all():
+        return False
+    back = t.to(torch.bfloat16).to(t.dtype)
+    return bool(torch.equal(back, t))
+
+
+def _promote_round_out(res, x1_t, x2_t, mode):
+    """Promote 模式下把结果舍入回原始输出 dtype。
+
+    TTK 在 mix_tolerance 判据下强制 golden_mode=Promote：fp16/bf16→fp32、fp32→fp64，
+    且 kwargs 只下发抬精度后的 dtype（无原始 dtype）。按抬精度后的 dtype 反推：
+    - float64 ⇒ 原始是 float32 → 结果舍入回 float32；
+    - float32 ⇒ 原始是 fp16 或 bf16：
+      * 输入存在非 bf16 精确值 ⇒ 原始必为 fp16 ⇒ 结果不溢出 fp16 时按 fp16 RTNE 舍入；
+      * 全部 bf16 精确（fp16/bf16 都可能）⇒ 保持 fp32 不降精度，由 TTK 按用例
+        输出 dtype 回转（与改动前 bf16 行为一致，避免二次舍入破坏 bf16 位级比较）。
+    """
+    if mode != "Promote":
+        return res
+    if res.dtype == torch.float64:
+        return res.to(torch.float32)
+    if res.dtype == torch.float32 and not (
+        _is_bf16_exact(x1_t) and _is_bf16_exact(x2_t)
+    ):
+        if (
+            res.numel() > 0
+            and torch.isfinite(res).all()
+            and float(res.abs().max()) <= torch.finfo(torch.float16).max
+        ):
+            return res.to(torch.float16)
+    return res
+
+
 class AxpyTestSpec:
     """kernel/GEIR 流程：numpy 入/出。"""
 
@@ -85,6 +124,8 @@ class AxpyTestSpec:
 
         x1_t = numpy_to_torch_tensor(x1)
         x2_t = numpy_to_torch_tensor(x2)
-        return [torch_to_numpy_tensor(_axpy_torch(x1_t, x2_t, alpha))]
+        res = _axpy_torch(x1_t, x2_t, alpha)
+        res = _promote_round_out(res, x1_t, x2_t, kwargs.get("golden_mode"))
+        return [torch_to_numpy_tensor(res)]
 
     third_party = {"torch": ThirdPartyImpl}

@@ -26,7 +26,9 @@ import numpy as np
 
 __spec__ = {
     "squared_difference": "SquaredDifferenceTestSpec",  # Kernel / GEIR
+    "SquaredDifference": "SquaredDifferenceTestSpec",  # Kernel / GEIR（Harness CSV op_name）
     "tf.raw_ops.SquaredDifference": "TfSquaredDifferenceTestSpec",  # E2E
+    "tf.math.squared_difference": "TfSquaredDifferenceTestSpec",  # E2E（TF Python API 别名）
 }
 
 
