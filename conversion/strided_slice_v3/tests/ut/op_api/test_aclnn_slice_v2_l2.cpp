@@ -1,12 +1,12 @@
 /*
-* Copyright (c) 2026 Huawei Technologies Co., Ltd.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include <array>
 #include <vector>
@@ -19,18 +19,11 @@
 
 using namespace std;
 
-class l2_slicev2_test : public testing::Test
-{
+class l2_slicev2_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        cout << "slicev2_test SetUp" << endl;
-    }
+    static void SetUpTestCase() { cout << "slicev2_test SetUp" << endl; }
 
-    static void TearDownTestCase()
-    {
-        cout << "slicev2_test TearDown" << endl;
-    }
+    static void TearDownTestCase() { cout << "slicev2_test TearDown" << endl; }
 };
 
 TEST_F(l2_slicev2_test, aclnnSliceV2_float32)
@@ -449,4 +442,36 @@ TEST_F(l2_slicev2_test, aclnnSliceV2_neg_attr_float32)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_slicev2_test, aclnnSliceV2_steps_size_gt_axes_size)
+{
+    const vector<int64_t>& self_shape = {6, 4};
+    auto self_desc = TensorDesc(self_shape, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto dims = IntArrayDesc(vector<int64_t>{0});
+    auto starts = IntArrayDesc(vector<int64_t>{0});
+    auto ends = IntArrayDesc(vector<int64_t>{3});
+    auto steps = IntArrayDesc(vector<int64_t>{1, 1});
+    auto out = TensorDesc({3, 4}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnSliceV2, INPUT(self_desc, starts, ends, dims, steps), OUTPUT(out));
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_slicev2_test, aclnnSliceV2_steps_size_lt_axes_size)
+{
+    const vector<int64_t>& self_shape = {6, 4};
+    auto self_desc = TensorDesc(self_shape, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto dims = IntArrayDesc(vector<int64_t>{0, 1});
+    auto starts = IntArrayDesc(vector<int64_t>{0, 0});
+    auto ends = IntArrayDesc(vector<int64_t>{3, 2});
+    auto steps = IntArrayDesc(vector<int64_t>{1});
+    auto out = TensorDesc({3, 2}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnSliceV2, INPUT(self_desc, starts, ends, dims, steps), OUTPUT(out));
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }

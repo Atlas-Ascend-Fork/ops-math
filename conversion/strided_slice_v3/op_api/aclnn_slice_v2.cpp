@@ -116,6 +116,11 @@ static bool CheckArray(const aclIntArray* starts, const aclIntArray* ends, const
                 ends->Size(), axes->Size());
         return false;
     }
+    if (steps->Size() != axes->Size()) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Expected aclnnSliceV2 steps.size() %lu to be equal to axes.size() %lu.",
+                steps->Size(), axes->Size());
+        return false;
+    }
     for (uint64_t i = 0; i < steps->Size(); i++) {
         if (steps->operator[](i) <= 0) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "aclnnSliceV2 step must be positive.");
