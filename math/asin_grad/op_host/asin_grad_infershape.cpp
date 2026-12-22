@@ -20,6 +20,8 @@
 #include "exe_graph/runtime/infer_shape_context.h"
 #include "op_common/log/log.h"
 
+#include <string>
+
 using namespace ge;
 
 namespace ops {
@@ -34,6 +36,18 @@ static ge::graphStatus InferShape4AsinGrad(gert::InferShapeContext* context)
     gert::Shape* outputShape = context->GetOutputShape(0);
     if (outputShape == nullptr) {
         return ge::GRAPH_FAILED;
+    }
+
+    constexpr size_t maxRank = 8;
+    const char* inputNames[] = {"y", "dy"};
+    for (size_t i = 0; i < 2; ++i) {
+        const gert::Shape* shape = context->GetInputShape(i);
+        if (shape != nullptr && !Ops::Base::IsUnknownRank(*shape) && shape->GetDimNum() > maxRank) {
+            OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), inputNames[i],
+                                                     std::to_string(shape->GetDimNum()).c_str(),
+                                                     "rank must be in [0, 8]");
+            return ge::GRAPH_FAILED;
+        }
     }
 
     *outputShape = *inputShape;
