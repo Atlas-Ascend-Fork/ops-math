@@ -8,20 +8,19 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 /*!
- * \file clip_by_norm_no_div_sum_apt.cpp
+ * \file clip_by_norm_no_div_sum.cpp
  * \brief clip_by_norm_no_div_sum Kernel 入口
  */
 #include "kernel_operator.h"
-#include "arch35/clip_by_norm_no_div_sum_kernel.h"
-#include "arch35/clip_by_norm_no_div_sum_tiling_data.h"
+#include "clip_by_norm_no_div_sum_kernel.h"
+#include "clip_by_norm_no_div_sum_tiling_data.h"
 
 using TilingData4 = ClipByNormNoDivSumTilingData<4>; // RANK <= 4
 using TilingData8 = ClipByNormNoDivSumTilingData<8>; // RANK > 4
 
 template <int RANK>
-__global__ __aicore__ void clip_by_norm_no_div_sum(
-    GM_ADDR x, GM_ADDR greater_zeros, GM_ADDR select_ones, GM_ADDR maximum_ones, GM_ADDR y, GM_ADDR workspace,
-    GM_ADDR tiling)
+__global__ __aicore__ void clip_by_norm_no_div_sum(GM_ADDR x, GM_ADDR greater_zeros, GM_ADDR select_ones,
+                                                   GM_ADDR maximum_ones, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     GM_ADDR ins[4] = {x, greater_zeros, select_ones, maximum_ones};
     GM_ADDR outs[1] = {y};

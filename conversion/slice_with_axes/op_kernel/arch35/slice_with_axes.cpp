@@ -13,12 +13,12 @@
  * the software repository for the full text of the License.
  */
 
-#include "arch35/slice_with_axes.h"
-#include "arch35/slice_with_axes_tiling_data.h"
-#include "arch35/slice_with_axes_tiling_key.h"
+#include "slice_with_axes.h"
+#include "slice_with_axes_tiling_data.h"
+#include "slice_with_axes_tiling_key.h"
 
 #ifdef __CCE_AICORE_SUPPORT_SIMT__
-#include "arch35/slice_with_axes_simt.h"
+#include "slice_with_axes_simt.h"
 #endif
 
 using namespace NsSliceWithAxes;

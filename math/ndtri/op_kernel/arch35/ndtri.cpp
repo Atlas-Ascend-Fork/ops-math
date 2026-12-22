@@ -6,26 +6,28 @@
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
+ *
  */
 
 /*!
- * \file xlogy_apt.cpp
- * \brief Xlogy Kernel 入口
+ * \file ndtri.cpp
+ * \brief Ndtri Kernel 入口（arch35 / Ascend950）
+ *
+ * 模板参数：
+ *   - D_T: 输入 Tensor 数据类型（float / half / bfloat16_t）
+ *   - K_ALIGN: 32B 对齐标记（0=非对齐, 1=对齐）
+ *
+ * 核函数参数顺序：1 输入 + 1 输出 + workspace + tiling
  */
-#include "kernel_operator.h"
-#include "arch35/xlogy_kernel.h"
-#include "arch35/xlogy_tiling_struct.h"
 
-template <int RANK>
-__global__ __aicore__ void xlogy(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+#include "ndtri_kernel.h"
+
+template <int K_ALIGN>
+__global__ __aicore__ void ndtri(GM_ADDR self, GM_ADDR out, GM_ADDR workspace, GM_ADDR tiling)
 {
-    GM_ADDR ins[2] = {x1, x2};
-    GM_ADDR outs[1] = {y};
-    REGISTER_NONE_TILING;
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    using TilingData = XlogyTilingData<RANK>;
-    GET_TILING_DATA_WITH_STRUCT(TilingData, td, tiling);
-    XlogyKernel<DTYPE_X1, RANK> kernel;
-    kernel.Init(ins, outs, &td);
-    kernel.Process();
+    REGISTER_TILING_DEFAULT(NdtriTilingData);
+    GET_TILING_DATA_WITH_STRUCT(NdtriTilingData, tilingData, tiling);
+    NsNdtri::Ndtri<DTYPE_X, K_ALIGN> op;
+    op.Init(self, out, &tilingData);
+    op.Process();
 }
