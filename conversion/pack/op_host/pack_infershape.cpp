@@ -111,6 +111,12 @@ static ge::graphStatus PackInferShapeCommon(gert::InferShapeContext* context, co
     }
 
     size_t output_dim = out_shape->GetDimNum() + 1;
+    OP_CHECK_IF(output_dim > gert::Shape::kMaxDimNum,
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                    context->GetNodeName(), "y", std::to_string(output_dim).c_str(),
+                    ("DimNum of output shape must be less than or equal to " + std::to_string(gert::Shape::kMaxDimNum))
+                        .c_str()),
+                return ge::GRAPH_FAILED);
     out_shape->SetDimNum(output_dim);
     OP_CHECK_IF(!IsDimValid(output_dim, axis),
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "axis", std::to_string(axis).c_str(),
@@ -119,7 +125,7 @@ static ge::graphStatus PackInferShapeCommon(gert::InferShapeContext* context, co
     if (axis < 0) {
         axis += output_dim;
     }
-    int64_t i = output_dim;
+    int64_t i = static_cast<int64_t>(output_dim) - 1;
     while (i > axis) {
         out_shape->SetDim(static_cast<uint32_t>(i), out_shape->GetDim(static_cast<uint32_t>(i - 1)));
         i--;

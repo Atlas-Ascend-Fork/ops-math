@@ -229,3 +229,56 @@ TEST_F(PackInferTest, pack_infer_test_11)
                                                       {2}, {1});
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
 }
+
+TEST_F(PackInferTest, pack_infer_test_max_dim_shift_no_oob_write)
+{
+    gert::InfershapeContextPara infershapeContextPara(
+        "Pack",
+        {
+            {{{2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+              {2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}},
+             ge::DT_FLOAT16,
+             ge::FORMAT_ND},
+            {{{2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+              {2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}},
+             ge::DT_FLOAT16,
+             ge::FORMAT_ND},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+        },
+        {
+            {"axis", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+            {"N", Ops::Math::AnyValue::CreateFrom<int64_t>(2)},
+        },
+        {2}, {1});
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {2, 2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST_F(PackInferTest, pack_infer_test_exceed_max_dim_failed)
+{
+    gert::InfershapeContextPara infershapeContextPara(
+        "Pack",
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+              {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}},
+             ge::DT_FLOAT16,
+             ge::FORMAT_ND},
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+              {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}},
+             ge::DT_FLOAT16,
+             ge::FORMAT_ND},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+        },
+        {
+            {"axis", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+            {"N", Ops::Math::AnyValue::CreateFrom<int64_t>(2)},
+        },
+        {2}, {1});
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
