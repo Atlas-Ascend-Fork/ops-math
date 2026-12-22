@@ -39,3 +39,17 @@ TEST_F(CoshInferShapeTest, UnknownRank)
     std::vector<std::vector<int64_t>> expectedOutputShapes = {{-2}};
     ExecuteTestCase(contextPara, ge::GRAPH_SUCCESS, expectedOutputShapes);
 }
+
+TEST_F(CoshInferShapeTest, Rank9)
+{
+    gert::InfershapeContextPara contextPara(
+        "Cosh",
+        {
+            {{{2, 1, 1, 1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+    std::vector<std::vector<int64_t>> expectedOutputShapes = {{2, 1, 1, 1, 1, 1, 1, 1, 1}};
+    ExecuteTestCase(contextPara, ge::GRAPH_SUCCESS, expectedOutputShapes);
+}

@@ -63,7 +63,6 @@ constexpr int64_t FP32_TYPE_SIZE = 4;
 //   匹配 fp32 64 元素 / fp16/bf16 128 元素的向量单元处理粒度。
 constexpr int64_t VEC_ALIGN_BYTES = 256;
 constexpr int64_t VEC_ALIGN_FP32_ELEMS = VEC_ALIGN_BYTES / FP32_TYPE_SIZE; // = 64 元素
-constexpr size_t MAX_DIM_NUM = 8;
 
 static inline const gert::Shape EnsureNotScalar(const gert::Shape& inShape)
 {
@@ -94,11 +93,6 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t* 
     auto inputX = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     const auto& inputStorageShape = inputX->GetStorageShape();
-    OP_CHECK_IF(inputStorageShape.GetDimNum() > MAX_DIM_NUM,
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x",
-                                                         std::to_string(inputStorageShape.GetDimNum()).c_str(),
-                                                         "The rank of x must be <= 8"),
-                return ge::GRAPH_FAILED);
     auto inputShapeX = EnsureNotScalar(inputStorageShape);
     *totalNum = inputShapeX.GetShapeSize();
     // 外部输入 shape 合法性：元素总数不得为负（畸形 shape 防护，避免负值进入后续切分链）
@@ -124,11 +118,6 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t* 
     OP_CHECK_NULL_WITH_CONTEXT(context, output);
     OP_CHECK_NULL_WITH_CONTEXT(context, outputDesc);
     const auto& outputStorageShape = output->GetStorageShape();
-    OP_CHECK_IF(outputStorageShape.GetDimNum() > MAX_DIM_NUM,
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "y",
-                                                         std::to_string(outputStorageShape.GetDimNum()).c_str(),
-                                                         "The rank of y must be <= 8"),
-                return ge::GRAPH_FAILED);
     auto outputShapeY = EnsureNotScalar(outputStorageShape);
     // rank-0 标量输入在 GE 侧会被归一化为 {1} 而输出描述符保持 rank-0：
     // 两侧统一经 EnsureNotScalar 折算后再比较，避免 () 与 (1,) 的存储形态差异误判为形状不一致。
