@@ -140,8 +140,9 @@ static aclnnStatus SplitOnceCalculation(const aclTensor* self, const aclIntArray
 {
     // 调用SplitV算子
     auto splitRes = l0op::SplitV(self, splitSize, dim, executor);
+    CHECK_RET(splitRes != nullptr, ACLNN_ERR_INNER_NULLPTR);
     // 循环调用Cast和ViewCopy
-    if ((splitRes == nullptr) || (splitSize->Size() > out->Size()) || (splitSize->Size() > splitRes->Size())) {
+    if ((splitSize->Size() > out->Size()) || (splitSize->Size() > splitRes->Size())) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                 "Index value exceeds the out size range, splitSize->Size=%lu, splitRes->Size=%lu, out->Size=%lu",
                 splitSize->Size(), splitRes->Size(), out->Size());
