@@ -78,7 +78,7 @@ aclnnStatus aclnnDiagFlat(
       <td class="tg-0pky">self (aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Tensor filled onto the diagonal.</td>
-      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">Supports empty Tensor: when numel(self) = 0 and |diagonal| &gt; 0, the output is a |diagonal| × |diagonal| all-zero square matrix; when |diagonal| = 0, the output is 0 × 0.</td>
       <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">1-8</td>
@@ -97,11 +97,11 @@ aclnnStatus aclnnDiagFlat(
     <tr>
       <td class="tg-0lax">out (aclTensor*)</td>
       <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Output tensor.</td>
+      <td class="tg-0lax">Output is a 2D square matrix with side length n = numel(self) + |diagonal|.</td>
       <td class="tg-0lax">-</td>
       <td class="tg-0lax">Same as self</td>
       <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">1-8</td>
+      <td class="tg-0lax">2</td>
       <td class="tg-0lax">√</td>
     </tr>
     <tr>
@@ -149,12 +149,9 @@ aclnnStatus aclnnDiagFlat(
       <td class="tg-0pky">self or out is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky" rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky" rowspan="2">161002</td>
-      <td class="tg-0pky">The data types of self and out are not within the supported range.</td>
-    </tr>
-    <tr>
-      <td class="tg-0lax">The data type of diagonal is not within the supported range.</td>
+      <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
+      <td class="tg-0pky">161002</td>
+      <td class="tg-0pky">The data types of self and out are not within the supported range, or numel(self) + |diagonal| causes an INT64 output size overflow (including diagonal being INT64_MIN).</td>
     </tr>
   </tbody>
   </table>
@@ -206,6 +203,13 @@ aclnnStatus aclnnDiagFlat(
 
 - deterministic computation:
   - aclnnDiagFlat defaults to a deterministic implementation.
+- data type constraints:
+<!-- npu="910" id7 -->
+  - Atlas training products: BFLOAT16 is not supported.
+<!-- end id7 -->
+<!-- npu="310p" id8 -->
+  - Atlas inference products: BFLOAT16 is not supported.
+<!-- end id8 -->
 
 Note: The current API aclnnDiagFlat does not support backward propagation.
 
