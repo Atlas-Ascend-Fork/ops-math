@@ -118,11 +118,6 @@ static ge::graphStatus FillShapeInfo(gert::TilingContext* context, int32_t input
     OP_CHECK_NULL_WITH_CONTEXT(context, outputShapePtr);
     auto outputShape = EnsureNotScalar(outputShapePtr->GetStorageShape());
     size_t outputRank = outputShape.GetDimNum();
-    OP_CHECK_IF(outputRank > ACCUMULATE_NV2_MAX_RANK,
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
-                    context->GetNodeName(), "y", std::to_string(outputRank).c_str(),
-                    ("rank must be <= " + std::to_string(ACCUMULATE_NV2_MAX_RANK)).c_str()),
-                return ge::GRAPH_FAILED);
 
     auto outputDesc = context->GetOutputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, outputDesc);
