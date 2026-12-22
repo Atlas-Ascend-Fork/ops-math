@@ -13,6 +13,7 @@
 
 #include "../../../op_api/aclnn_log1p.h"
 
+#include "opdev/platform.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
@@ -22,14 +23,8 @@ using namespace std;
 
 class l2_log1p_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "Log1p Test Setup" << std::endl;
-    }
-    static void TearDownTestCase()
-    {
-        std::cout << "Log1p Test TearDown" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "Log1p Test Setup" << std::endl; }
+    static void TearDownTestCase() { std::cout << "Log1p Test TearDown" << std::endl; }
 };
 
 // 支持类型校验(整形)
@@ -294,6 +289,7 @@ TEST_F(l2_log1p_test, case_invalide_shape_2)
 
 TEST_F(l2_log1p_test, ascend910B2_case_shape_4D)
 {
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
     auto tensor_desc = TensorDesc({3, 3, 3, 3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(0, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
 
@@ -302,4 +298,5 @@ TEST_F(l2_log1p_test, ascend910B2_case_shape_4D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
 }

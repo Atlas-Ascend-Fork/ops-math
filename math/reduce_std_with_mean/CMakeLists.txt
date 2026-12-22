@@ -12,3 +12,8 @@
 set(SUPPORT_COMPUTE_UNIT "dav_3510" "dav_9201")
 set(SUPPORT_TILING_DIR "arch35" "arch35")
 add_all_modules_sources(OPTYPE reduce_std_with_mean ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR})
+
+add_kernel_sources(
+    KERNEL_SRC reduce_std_with_mean.cpp
+    COMPUTE_UNITS dav_3510 dav_9201
+)

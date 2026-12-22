@@ -13,3 +13,17 @@ set(SUPPORT_COMPUTE_UNIT "dav_3510" "mc62" "dav_9201" "dav_9202" "kirinx90" "kir
 # 设置每种芯片类型对应的tiling文件目录，即采用op_host目录下哪个文件夹下的tiling文件编译
 set(SUPPORT_TILING_DIR "arch35" "arch35" "arch35" "arch35" "arch31" "arch31" "arch35")
 add_all_modules_sources(OPTYPE exp ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR} DISABLE_IN_OPP TRUE)
+
+add_kernel_sources(
+    KERNEL_SRC exp_apt.cpp
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+    AUTO_SYNC false
+    IMPL_MODE high_performance,high_precision
+    OPTIONS "--cce-simd-vf-fusion=true" "-mllvm -cce-aicore-dcci-before-kernel-end=false"
+)
+
+add_kernel_sources(
+    KERNEL_SRC exp_apt.cpp
+    COMPUTE_UNITS ascend5162
+    IMPL_MODE high_performance,high_precision
+)

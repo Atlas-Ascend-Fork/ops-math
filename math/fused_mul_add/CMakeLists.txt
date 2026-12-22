@@ -15,3 +15,9 @@ add_all_modules_sources(OPTYPE fused_mul_add
     COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT}
     TILING_DIR   ${SUPPORT_TILING_DIR}
     DISABLE_IN_OPP TRUE)
+
+
+add_kernel_sources(
+    KERNEL_SRC fused_mul_add_apt.cpp
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+)

@@ -13,3 +13,15 @@ set(SUPPORT_COMPUTE_UNIT "ascend310p" "ascend910_93" "ascend910b" "dav_3510" "ki
 # 设置每种芯片类型对应的tiling文件目录，即采用op_host目录下哪个文件夹下的tiling文件编译
 set(SUPPORT_TILING_DIR "arch22" "arch22" "arch22" "arch35" "arch22" "arch22" "arch35" "arch35")
 add_all_modules_sources(OPTYPE is_finite ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR})
+
+add_kernel_sources(
+    KERNEL_SRC is_finite_apt.cpp
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+    OPTIONS "-mllvm -cce-aicore-dcci-before-kernel-end=false"
+)
+
+if ((UT_TEST_ALL OR OP_KERNEL_UT) AND NOT UT_DONE)
+    set(is_finite_tiling_files
+        ${CMAKE_CURRENT_SOURCE_DIR}/op_host/arch22/is_finite_tiling_arch22.cpp ${CMAKE_CURRENT_SOURCE_DIR}/op_host/arch35/is_finite_tiling_arch35.cpp)
+    AddOpTestCase(is_finite "ascend950" "-DDTYPE_X=float" "${is_finite_tiling_files}")
+endif()
