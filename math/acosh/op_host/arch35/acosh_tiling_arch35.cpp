@@ -56,7 +56,6 @@ constexpr uint32_t WS_SYS_SIZE = 0U;
 // FP16/BF16 路径下 inputQue/outputQue 元素是 2 字节，理论上更宽松，但为简化按 FP32 保守上界估算。
 constexpr int64_t FP32_BUF_COUNT_WITH_DB = 8;
 constexpr int64_t TYPE_SIZE_FP32 = 4;
-constexpr size_t MAX_DIM_NUM = 8;
 
 // 获取平台信息：UB 容量与 AI Core 数（动态获取，禁止硬编码）
 static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t* ubSize, int64_t* coreNum)
@@ -77,11 +76,6 @@ static ge::graphStatus ParseInputAndCheckDtype(gert::TilingContext* context, int
     auto inputShape = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputShape);
     const auto& inputStorageShape = inputShape->GetStorageShape();
-    OP_CHECK_IF(
-        inputStorageShape.GetDimNum() > MAX_DIM_NUM,
-        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
-            context->GetNodeName(), "input", std::to_string(inputStorageShape.GetDimNum()), "input rank must be <= 8"),
-        return ge::GRAPH_FAILED);
     *totalNum = inputStorageShape.GetShapeSize();
     OP_CHECK_IF(*totalNum < 0,
                 OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context->GetNodeName(), "input", std::to_string(*totalNum),
@@ -102,11 +96,6 @@ static ge::graphStatus ParseInputAndCheckDtype(gert::TilingContext* context, int
     OP_CHECK_NULL_WITH_CONTEXT(context, outputShape);
     OP_CHECK_NULL_WITH_CONTEXT(context, outputDesc);
     const auto& outputStorageShape = outputShape->GetStorageShape();
-    OP_CHECK_IF(outputStorageShape.GetDimNum() > MAX_DIM_NUM,
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "output",
-                                                         std::to_string(outputStorageShape.GetDimNum()),
-                                                         "output rank must be <= 8"),
-                return ge::GRAPH_FAILED);
     OP_CHECK_IF(inputStorageShape.GetShapeSize() != outputStorageShape.GetShapeSize(),
                 OP_LOGE_FOR_INVALID_SHAPESIZES_WITH_REASON(context->GetNodeName(), "input, output",
                                                            std::to_string(inputStorageShape.GetShapeSize()) + ", " +

@@ -21,12 +21,12 @@
  *      (修复前把 32 字节当 32 元素, FP32 等效 128B 过对齐, usedCoreNum 被低估;
  *       锚点用例 totalNum=3855 取自 T10 探针实测值)。
  *   5) 失败路径(ExecuteTiling 返回 false):
- *        - input rank>8 / output rank>8          → GRAPH_FAILED
  *        - 负 shape size(动态维 -1 乘积为负)      → GRAPH_FAILED
  *        - input/output shape 不一致              → GRAPH_FAILED
  *        - 不支持 dtype(DT_DOUBLE)               → GRAPH_FAILED
  *        - output dtype 与 input 不一致          → GRAPH_FAILED
  *        - coreNum==0 / ubSize==0 / ubFactor 过小 → GRAPH_FAILED
+ *   6) rank9(9D)输入/输出不再拦截，按总元素数正常 tiling。
  *
  * Acosh tiling 不调用 SetTilingKey(dtype 不进 TilingKey),faker 环境下
  * tilingKey 输出槽为未初始化内存——故不走 ExecuteTestCase 的 key 断言,
@@ -262,9 +262,10 @@ TEST_F(AcoshTilingTest, test_tiling_empty_bf16_2d_010)
 }
 
 // ===========================================================================
-// 11) FAIL: input rank>8 (9D) → GRAPH_FAILED
+// 11) input rank=9 (9D) — 不再拦截，totalNum=512
+//    blockFactor=CeilAlign(CeilDiv(512,64)=8, 8)=8, blockNum=CeilDiv(512,8)=64
 // ===========================================================================
-TEST_F(AcoshTilingTest, test_tiling_fail_input_rank_011)
+TEST_F(AcoshTilingTest, test_tiling_input_rank9_011)
 {
     AcoshCompileInfo compileInfo;
     gert::TilingContextPara tilingContextPara(
@@ -276,14 +277,14 @@ TEST_F(AcoshTilingTest, test_tiling_fail_input_rank_011)
             {{{2, 2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         &compileInfo);
-    TilingInfo tilingInfo;
-    EXPECT_FALSE(ExecuteTiling(tilingContextPara, tilingInfo)) << "input rank>8 should be rejected";
+    AssertAcoshTiling(tilingContextPara, 512, 8, 8192, 64);
 }
 
 // ===========================================================================
-// 12) FAIL: output rank>8 (input 2D, output 9D) → GRAPH_FAILED
+// 12) output rank=9 (input 2D, output 9D) — 不再拦截，totalNum=6
+//    blockFactor=CeilAlign(CeilDiv(6,64)=1, 8)=8, blockNum=CeilDiv(6,8)=1
 // ===========================================================================
-TEST_F(AcoshTilingTest, test_tiling_fail_output_rank_012)
+TEST_F(AcoshTilingTest, test_tiling_output_rank9_012)
 {
     AcoshCompileInfo compileInfo;
     gert::TilingContextPara tilingContextPara(
@@ -292,11 +293,10 @@ TEST_F(AcoshTilingTest, test_tiling_fail_output_rank_012)
             {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {
-            {{{2, 2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 6}, {1, 1, 1, 1, 1, 1, 1, 1, 6}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         &compileInfo);
-    TilingInfo tilingInfo;
-    EXPECT_FALSE(ExecuteTiling(tilingContextPara, tilingInfo)) << "output rank>8 should be rejected";
+    AssertAcoshTiling(tilingContextPara, 6, 8, 8192, 1);
 }
 
 // ===========================================================================

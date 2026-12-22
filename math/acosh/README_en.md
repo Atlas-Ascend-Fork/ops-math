@@ -47,7 +47,7 @@ English | [简体中文](./README.md)
   <tr>
     <td>x</td>
     <td>Input</td>
-    <td>The input x in the formula, whose dtype is the same as that of y and whose shape is arbitrary (0 to 8 dimensions). Empty tensors are supported. A non-contiguous tensor input is automatically converted to a contiguous tensor by the framework before execution.</td>
+    <td>The input x in the formula, whose dtype is the same as that of y and whose shape is arbitrary. Empty tensors are supported. A non-contiguous tensor input is automatically converted to a contiguous tensor by the framework before execution.</td>
     <td>FLOAT, FLOAT16, BFLOAT16</td>
     <td>ND</td>
   </tr>
@@ -71,7 +71,7 @@ English | [简体中文](./README.md)
 ## Constraint Description
 
 - The value range of the real input is [1, +∞). When x is less than 1, NaN is output.
-- The number of shape dimensions ∈ [0, 8], and the shape of y is exactly the same as that of x.
+- No limit is imposed on the rank of the inputs or outputs, and the shape of y is exactly the same as that of x.
 
 ## Invocation Description
 

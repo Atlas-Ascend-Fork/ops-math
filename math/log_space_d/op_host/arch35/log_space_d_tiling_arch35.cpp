@@ -98,13 +98,6 @@ ge::graphStatus Prepare(gert::TilingContext* context, Prepared& prepared)
             return ge::GRAPH_FAILED;
     }
 
-    if (inputDesc->GetOriginFormat() != ge::FORMAT_ND || inputDesc->GetStorageFormat() != ge::FORMAT_ND ||
-        outputDesc->GetOriginFormat() != ge::FORMAT_ND || outputDesc->GetStorageFormat() != ge::FORMAT_ND) {
-        OP_LOGE_FOR_INVALID_FORMAT_WITH_REASON(context->GetNodeName(), "assist/y", "non-ND",
-                                               "input and output formats must be ND");
-        return ge::GRAPH_FAILED;
-    }
-
     const auto* inputShape = context->GetInputShape(kInputIndex);
     const auto* outputShape = context->GetOutputShape(kOutputIndex);
     if (inputShape == nullptr || outputShape == nullptr) {

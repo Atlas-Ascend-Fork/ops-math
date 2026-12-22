@@ -2,7 +2,7 @@ testcase_name,op_name,input_shapes,input_dtypes,input_formats,output_shapes,outp
 dtype_assist_control,log_space_d,"((1,),)","('float32',)","('ND',)","((4,),)","('float32',)","('ND',)","{'start': 0.0, 'end': 3.0, 'steps': 4, 'base': 2.0, 'dtype': 1}",supported assist dtype
 dtype_assist_float64,log_space_d,"((1,),)","('float64',)","('ND',)","((4,),)","('float32',)","('ND',)","{'start': 0.0, 'end': 3.0, 'steps': 4, 'base': 2.0, 'dtype': 1}",unsupported assist dtype
 format_assist_control,log_space_d,"((1,),)","('float32',)","('ND',)","((4,),)","('float32',)","('ND',)","{'start': 0.0, 'end': 3.0, 'steps': 4, 'base': 2.0, 'dtype': 1}",supported ND format
-format_assist_nc1hwc0,log_space_d,"((1,),)","('float32',)","('NC1HWC0',)","((4,),)","('float32',)","('ND',)","{'start': 0.0, 'end': 3.0, 'steps': 4, 'base': 2.0, 'dtype': 1}",unsupported assist format
+format_assist_nc1hwc0,log_space_d,"((1,),)","('float32',)","('NC1HWC0',)","((4,),)","('float32',)","('ND',)","{'start': 0.0, 'end': 3.0, 'steps': 4, 'base': 2.0, 'dtype': 1}",non-ND assist format accepted
 rank9_assist_control,log_space_d,"((1,),)","('float32',)","('ND',)","((4,),)","('float32',)","('ND',)","{'start': 0.0, 'end': 3.0, 'steps': 4, 'base': 2.0, 'dtype': 1}",rank one control
 rank9_assist_probe,log_space_d,"((1, 1, 1, 1, 1, 1, 1, 1, 1),)","('float32',)","('ND',)","((4,),)","('float32',)","('ND',)","{'start': 0.0, 'end': 3.0, 'steps': 4, 'base': 2.0, 'dtype': 1}",exactly nine dimensions
 attr_steps_control,log_space_d,"((1,),)","('float32',)","('ND',)","((4,),)","('float32',)","('ND',)","{'start': 0.0, 'end': 3.0, 'steps': 4, 'base': 2.0, 'dtype': 1}",nonnegative steps
