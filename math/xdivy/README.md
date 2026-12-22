@@ -65,7 +65,6 @@
 
 ## 约束说明
 
-- 输入shape维度最大为8。
 - 输入x1、x2、输出y的数据类型必须一致。
 - 输入x1、x2的shape需满足broadcast关系，输出y的shape为x1与x2广播后的最大值shape。
 

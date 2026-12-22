@@ -33,7 +33,7 @@ namespace xdivy {
 constexpr int64_t kPhysNodesFp32 = 3; // 物理存活节点 P (FP32 路径, 无 Cast)
 constexpr int64_t kPhysNodesFp16 = 4; // 物理存活节点 P (FP16/BF16 路径, 有 Cast)
 constexpr int64_t kBufDtypeSize = 4;  // per_buf_elems 永远除 sizeof(float32) (cast.md §Tile)
-constexpr size_t XDIVY_MAX_RANK = 8; // README 约束：输入 shape 维度上限，同时也是 TilingData 定长数组容量
+constexpr size_t XDIVY_MAX_RANK = 8;
 
 // 溢出安全乘法：结果超出 int64_t 表示范围时返回 false
 static inline bool MulChecked(int64_t left, int64_t right, int64_t& result)
@@ -280,17 +280,11 @@ static std::string Arr2String(const int64_t* arr, int64_t n)
 
 XdivyTiling::XdivyTiling(gert::TilingContext* ctx) : ctx_(ctx) {}
 
-// 单个 Tensor 的 shape 合法性：rank 上限（README 约束 + TilingData 定长数组容量）、
-// 维度非负、元素总数不溢出 int64_t。零维（空 Tensor）是合法输入，由上层空分支处理。
+// 允许维度长度为零，非空张量的元素总数不能超出 int64_t 范围。
 static ge::graphStatus CheckConcreteShape(const gert::TilingContext* context, const char* tensorName,
                                           const gert::Shape& shape)
 {
     const size_t rank = shape.GetDimNum();
-    OP_CHECK_IF(
-        rank > XDIVY_MAX_RANK,
-        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), tensorName, std::to_string(rank).c_str(),
-                                                 "storage rank must be within [0, 8]"),
-        return ge::GRAPH_FAILED);
     bool hasZeroDim = false;
     for (size_t i = 0; i < rank; ++i) {
         const int64_t dim = shape.GetDim(i);
@@ -376,12 +370,56 @@ ge::graphStatus XdivyTiling::CheckDtype() const
     return ge::GRAPH_SUCCESS;
 }
 
+// 仅当每个输入在相邻两轴上的广播状态一致时，才能合并这两轴。
+static bool CollapseBroadcastAxes(std::vector<int64_t>& shape, std::vector<std::vector<int64_t>>& inputs,
+                                  std::vector<std::vector<int64_t>>& outputs)
+{
+    size_t count = 1;
+    for (size_t axis = 1; axis < shape.size(); ++axis) {
+        const size_t prev = count - 1;
+        const bool merge = std::all_of(inputs.begin(), inputs.end(),
+                                       [&](const auto& input) { return (input[prev] == 1) == (input[axis] == 1); });
+        if (merge) {
+            int64_t extent;
+            if (__builtin_mul_overflow(shape[prev], shape[axis], &extent)) {
+                return false;
+            }
+            shape[prev] = extent;
+            for (auto& input : inputs) {
+                if (input[prev] != 1) {
+                    input[prev] = extent;
+                }
+            }
+            for (auto& output : outputs) {
+                output[prev] = extent;
+            }
+        } else {
+            shape[count] = shape[axis];
+            for (auto& input : inputs) {
+                input[count] = input[axis];
+            }
+            for (auto& output : outputs) {
+                output[count] = output[axis];
+            }
+            ++count;
+        }
+    }
+    shape.resize(count);
+    for (auto& input : inputs) {
+        input.resize(count);
+    }
+    for (auto& output : outputs) {
+        output.resize(count);
+    }
+    return true;
+}
+
 ge::graphStatus XdivyTiling::GetShapeInfo()
 {
     auto compileInfo = reinterpret_cast<const XdivyCompileInfo*>(ctx_->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(ctx_, compileInfo);
 
-    // 读输入 shape 并校验 rank/维度/元素数
+    // 读取输入形状，校验各维长度和元素总数。
     std::vector<gert::Shape> inShapes;
     for (size_t i = 0; i < ctx_->GetComputeNodeInfo()->GetInputsNum(); ++i) {
         auto shape = ctx_->GetInputShape(i);
@@ -453,6 +491,21 @@ ge::graphStatus XdivyTiling::GetShapeInfo()
     }
 
     PadAndSqueeze(raw_input_shapes_, raw_output_shapes_, max_bro_shape_, normal_input_shapes_, normal_output_shapes_);
+    if (!output_empty_ && max_bro_shape_.size() > XDIVY_MAX_RANK) {
+        // 空张量使用独立的 tiling 数据，只有非空输出才需要按广播结果合轴。
+        max_bro_shape_ = normal_output_shapes_[0];
+        OP_CHECK_IF(!CollapseBroadcastAxes(max_bro_shape_, normal_input_shapes_, normal_output_shapes_),
+                    OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(ctx_->GetNodeName(), "y",
+                                                              Ops::Base::ToString(outShapes[0]).c_str(),
+                                                              "merged broadcast extent overflows int64"),
+                    return GRAPH_FAILED);
+        OP_CHECK_IF(
+            max_bro_shape_.size() > XDIVY_MAX_RANK,
+            OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                ctx_->GetNodeName(), "y", std::to_string(max_bro_shape_.size()).c_str(),
+                ("effective broadcast rank after axis merging exceeds " + std::to_string(XDIVY_MAX_RANK)).c_str()),
+            return GRAPH_FAILED);
+    }
     rank_ = (int64_t)max_bro_shape_.size();
 
     OP_LOGI(ctx_->GetNodeName(), "Xdivy GetShapeInfo done rank %ld phys_nodes %ld ub %lu core %lu", rank_, phys_nodes_,

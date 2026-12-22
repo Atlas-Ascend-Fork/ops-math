@@ -37,7 +37,6 @@ using Ops::Base::GetUbBlockSize;
 using Ops::Base::ToString;
 
 constexpr uint32_t WS_SYS_SIZE = 0U;
-constexpr size_t MAX_DIM_NUM = 8;
 
 static const gert::Shape g_vec_1_shape = {1};
 
@@ -145,10 +144,6 @@ static ge::graphStatus RealTilingFunc(gert::TilingContext* context)
     auto inputShapePtr = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputShapePtr);
     const auto& inputStorageShape = inputShapePtr->GetStorageShape();
-    OP_CHECK_IF(inputStorageShape.GetDimNum() > MAX_DIM_NUM,
-                OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "input",
-                                             std::to_string(inputStorageShape.GetDimNum()).c_str(), "8"),
-                return ge::GRAPH_FAILED);
 
     auto inputShape = EnsureNotScalar(inputStorageShape);
 
@@ -166,10 +161,6 @@ static ge::graphStatus RealTilingFunc(gert::TilingContext* context)
                 return ge::GRAPH_FAILED);
     OP_CHECK_NULL_WITH_CONTEXT(context, outputDesc);
     const auto& outputStorageShape = outputShapePtr->GetStorageShape();
-    OP_CHECK_IF(outputStorageShape.GetDimNum() > MAX_DIM_NUM,
-                OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "output",
-                                             std::to_string(outputStorageShape.GetDimNum()).c_str(), "8"),
-                return ge::GRAPH_FAILED);
     OP_CHECK_IF(inputStorageShape != outputStorageShape,
                 OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
                     context->GetNodeName(), "input and output",
