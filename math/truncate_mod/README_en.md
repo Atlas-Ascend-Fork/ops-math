@@ -16,14 +16,14 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: returns the remainder of self divided by other.
+- Operator function: returns the remainder of x1 divided by x2.
 
 - Computation formula:
 
-  After the tensor self and the scalar or tensor other are broadcast into tensors of the same shape, TruncateMod can be expressed by the following mathematical formula:
+  After input tensors x1 and x2 are broadcast into tensors of the same shape, TruncateMod can be expressed by the following mathematical formula, where trunc denotes truncation toward zero and the subscript i denotes the element index at the corresponding position of the broadcast tensors:
 
   $$
-  out_{i} = self_{i} - trunc \left(\frac{self_{i}}{other_{i}}\right) * other_{i}
+  y_{i} = x1_{i} - trunc \left(\frac{x1_{i}}{x2_{i}}\right) * x2_{i}
   $$
 
 ## Parameter Description
@@ -45,24 +45,24 @@ English | [简体中文](./README.md)
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>x1</td>
       <td>Input</td>
-      <td>Input parameter for the TruncateMod computation, which is self_i in the formula.</td>
-      <td>DOUBLE, BFLOAT16, FLOAT16, FLOAT32, INT32, INT64, INT8, UINT8</td>
+      <td>Input parameter for the TruncateMod computation, which is x1 in the formula.</td>
+      <td>BFLOAT16, FLOAT16, FLOAT32, INT32, INT8, INT64, UINT8</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>x2</td>
       <td>Input</td>
-      <td>Input parameter for the TruncateMod computation, which is other_i in the formula.</td>
-      <td>DOUBLE, BFLOAT16, FLOAT16, FLOAT32, INT32, INT64, INT8, UINT8</td>
+      <td>Input parameter for the TruncateMod computation, which is x2 in the formula.</td>
+      <td>BFLOAT16, FLOAT16, FLOAT32, INT32, INT8, INT64, UINT8</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>Output</td>
-      <td>Output parameter for the TruncateMod computation, which is out_i in the formula.</td>
-      <td>DOUBLE, BFLOAT16, FLOAT16, FLOAT32, INT32, INT64, INT8, UINT8</td>
+      <td>Output parameter for the TruncateMod computation, which is y in the formula.</td>
+      <td>BFLOAT16, FLOAT16, FLOAT32, INT32, INT8, INT64, UINT8</td>
       <td>ND</td>
     </tr>
   </tbody></table>
@@ -70,7 +70,7 @@ English | [简体中文](./README.md)
 ## Constraint Description
 
 - The data types must satisfy the data type deduction rule, and the deduced data type must be within the supported data type range.
-- The shapes of self and other must satisfy the [broadcast rules](../../docs/en/context/broadcast_relationship.md#broadcast-rules).
+- The shapes of x1 and x2 must satisfy the [broadcast rules](../../docs/en/context/broadcast_relationship.md#broadcast-rules).
 - More than 8 dimensions are not supported.
 
 ## Invocation Description
