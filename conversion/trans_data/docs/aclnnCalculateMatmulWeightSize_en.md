@@ -27,18 +27,14 @@
 
 - Description:
   Calculates the size of the weight to be allocated for the Matmul operator under ND format input. This API is used only to determine how much space is needed for preprocessing the weight matrix (weight) so that the Matmul operator achieves optimal execution performance.
-  For example, given an input of [510, 510]: for performance considerations, this function changes the shape to [512, 512], and therefore modifies the referenced input to 262144.
+  For example, given an input of [510, 510], this function uses [512, 512] for the calculation and writes 262144 to weightTensorSize.
 
 - Formula:
+  Let d be the input rank and B the product of the first d-2 dimensions (B = 1 for a matrix).
 
   $$
   Float16/Bfloat16:
-  result=\prod_{i \in(0, 3]}Align(tensorShape[i], 16)
-  $$
-
-  $$
-  INT8:
-  result = Align(tensorShape[0], 16) * Align(tensorShape[1], 32)
+  result = B \times Align(tensorShape[d-2], 16) \times Align(tensorShape[d-1], 16)
   $$
 
 ## Function Prototype
@@ -82,7 +78,7 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
       <td class="tg-0pky">The input shape is (batch, n, k). batch represents the batch dimensions, if any. n and k are the sizes of the first and second dimensions of each weight matrix, respectively. Empty arrays are not supported.</td>
       <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">-</td>
-      <td class="tg-0pky">2-6</td>
+      <td class="tg-0pky">2-6. See the product-specific constraints below.</td>
       <td class="tg-0pky">-</td>
     </tr>
     <tr>
@@ -113,7 +109,7 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
-  The first-phase API performs input parameter validation and returns an error in the following scenarios:
+  The API performs input parameter validation and returns an error in the following scenarios:
 
   <table style="table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 291px">
@@ -135,7 +131,7 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
     <tr>
       <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
       <td class="tg-0pky">161002</td>
-      <td class="tg-0pky">The calculation fails.</td>
+      <td class="tg-0pky">The input shape is invalid or the calculation result overflows.</td>
     </tr>
   </tbody>
   </table>

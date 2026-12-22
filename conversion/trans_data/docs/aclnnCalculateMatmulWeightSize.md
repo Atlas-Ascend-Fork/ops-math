@@ -25,18 +25,14 @@
 
 - 接口功能：
   在Matmul算子ND格式输入下，计算需要申请的权重的大小，该接口仅仅用于判断对权重矩阵（weight）进行预处理需要使用多大空间才可使Matmul算子执行性能最优。
-  例如输入【510，510】：该函数出于性能角度考虑，会将shape变化为【512，512】，因此函数会将引用输入修改为262144。
+  例如输入【510，510】：该函数出于性能角度考虑，会按【512，512】计算，将262144写入weightTensorSize。
 
 - 计算公式：
+  设d为输入维数，B为前d-2维大小的乘积（二维时B为1）。
 
   $$
   Float16/Bfloat16:
-  result=\prod_{i \in(0, 3]}Align(tensorShape[i], 16)
-  $$
-
-  $$
-  INT8:
-  result = Align(tensorShape[0], 16) * Align(tensorShape[1], 32)
+  result = B \times Align(tensorShape[d-2], 16) \times Align(tensorShape[d-1], 16)
   $$
 
 ## 函数原型
@@ -80,7 +76,7 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
       <td>输入shape为（batch、n、k），其中batch表示批次维度，n表示单个batch权重矩阵第1维的大小，k表示单个batch权重矩阵第2维的大小。不支持空Array。</td>
       <td>INT64</td>
       <td>-</td>
-      <td>2-6</td>
+      <td>2-6，具体产品支持情况见下文。</td>
       <td>-</td>
     </tr>
     <tr>
@@ -111,7 +107,7 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
-  第一段接口完成入参校验，出现以下场景时报错：
+  接口完成入参校验，出现以下场景时报错：
 
   <table style="table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 291px">
@@ -133,7 +129,7 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
     <tr>
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
-      <td>计算过程失败。</td>
+      <td>输入shape不合法或计算结果溢出。</td>
     </tr>
   </tbody>
   </table>
