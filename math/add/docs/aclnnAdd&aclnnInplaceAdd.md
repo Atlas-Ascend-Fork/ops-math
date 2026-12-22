@@ -188,6 +188,8 @@
   - <term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
   <!-- end id7 -->
 
+  - 数据格式说明：仅支持ND格式；当self或other传入非ND格式时，仅打印告警，不返回错误，并继续执行计算。
+
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
@@ -312,7 +314,7 @@
       <td>输入输出Tensor，即公式中的self与out。</td>
       <td>
         <ul>
-          <li>支持空Tensor。</li>
+          <li>支持空Tensor：当selfRef或other为空Tensor且通过全部参数校验（包括数据类型支持范围、dtype推导与alpha可转换性、广播及原地shape校验）时，第一段接口直接返回成功（workspaceSize为0），不执行计算；原地调用时selfRef内容保持不变。</li>
           <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，且广播后的shape必须等于selfRef的shape。</li>
           <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且需要是推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
         </ul>
@@ -342,7 +344,13 @@
       <td>alpha</td>
       <td>输入</td>
       <td>公式中的alpha。</td>
-      <td>数据类型需要可转换成selfRef与other推导后的数据类型。</td>
+      <td>
+        <ul>
+          <li>数据类型需要可转换成selfRef与other推导后的数据类型。</li>
+          <li>alpha为NaN或±Inf时：推导后的数据类型为整型类型时，浮点NaN/±Inf无法转换为整型，第一段接口返回161002；推导后的数据类型为浮点类型时按IEEE-754语义参与计算，当输出（原地调用为selfRef）为浮点类型时传播NaN/±Inf，当输出为整型类型时计算结果按互转换关系转换为输出数据类型。</li>
+          <li>在INT32推导类型下，int32范围内的整型alpha按精确整数值参与计算，不经float32窄化（例如alpha=16777217不会退化为16777216）。</li>
+        </ul>
+      </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -374,6 +382,8 @@
   <!-- npu="910" id8 -->
   - <term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
   <!-- end id8 -->
+
+  - 数据格式说明：仅支持ND格式；当selfRef或other传入非ND格式时，仅打印告警，不返回错误，并继续执行计算。
 
 - **返回值：**
 
@@ -423,6 +433,8 @@
     </tr>
   </tbody>
   </table>
+
+  - 检查顺序与多错并存优先级：第一段接口先校验selfRef、other是否为空指针（161001）；随后先校验广播关系，即selfRef与other的Broadcast关系及广播后的shape是否等于selfRef（失败返回161002）；再校验selfRef、other、alpha是否为空指针（161001）、数据类型支持范围与推导关系（含alpha可转换性）、维度及shape（161002）。多错并存时按上述顺序返回首个错误；非ND数据格式仅打印告警。
 
 ## aclnnInplaceAdd
 

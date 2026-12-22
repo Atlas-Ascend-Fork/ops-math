@@ -181,6 +181,8 @@
   - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
+  - Data format note: Only the ND format is supported. If self or other uses a non-ND format, a warning is printed without returning an error, and the computation continues.
+
 - **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
@@ -304,6 +306,7 @@
       <td>Input/Output</td>
       <td>Input and output tensor, which is self and out in the formula.</td>
       <td>        <ul>
+          <li>Empty tensors are supported. When selfRef or other is an empty tensor and passes all parameter checks (including supported data types, dtype deduction and alpha convertibility, broadcast and in-place shape checks), the first-phase API returns success directly (workspaceSize is 0) without performing computation; for in-place calls, the content of selfRef remains unchanged.</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other, and the shape after broadcasting must be the same as the shape of selfRef.</li>
           <li>The data type must satisfy the data type derivation rule with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and must be convertible after derivation (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li>
         </ul>
@@ -331,7 +334,13 @@
       <td>alpha</td>
       <td>Input</td>
       <td>alpha in the formula.</td>
-      <td>The data type needs to be convertible to the deduced data type of selfRef and other.</td>
+      <td>
+        <ul>
+          <li>The data type needs to be convertible to the deduced data type of selfRef and other.</li>
+          <li>When alpha is NaN or ±Inf: if the deduced data type is an integral type, floating-point NaN/±Inf cannot be converted to an integral type, and the first-phase API returns 161002; if the deduced data type is a floating-point type, alpha participates in the computation according to IEEE-754 semantics. When the output (selfRef for in-place calls) is a floating-point type, NaN/±Inf is propagated; when the output is an integral type, the computation result is converted to the output data type according to the conversion relationship.</li>
+          <li>With an INT32 deduced data type, integer alpha values within the int32 range participate in the computation with their exact integer values without narrowing to float32 (for example, alpha=16777217 does not degrade to 16777216).</li>
+        </ul>
+      </td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -363,6 +372,8 @@
   <!-- npu="910" id8 -->
   - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id8 -->
+
+  - Data format note: Only the ND format is supported. If selfRef or other uses a non-ND format, a warning is printed without returning an error, and the computation continues.
 
 - **Return value**
 
@@ -412,6 +423,8 @@
     </tr>
   </tbody>
   </table>
+
+  - Check order and multi-error priority: The first-phase API first checks whether selfRef and other are null pointers (161001). It then first checks the broadcast relationship, that is, whether selfRef and other satisfy the broadcast relationship and whether the shape after broadcasting equals the shape of selfRef (otherwise 161002 is returned). After that, it checks whether selfRef, other, and alpha are null pointers (161001), the supported data type range and data type derivation (including alpha convertibility), and dimensions and shape (161002). When multiple errors coexist, the first error in the preceding order is returned. Non-ND data formats only produce a warning.
 
 ## aclnnInplaceAdd
 
