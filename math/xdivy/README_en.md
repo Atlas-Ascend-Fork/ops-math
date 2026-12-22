@@ -66,7 +66,6 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-- The input shape has a maximum of 8 dimensions.
 - The data types of the inputs x1 and x2 and the output y must be the same.
 
 ## Invocation Description

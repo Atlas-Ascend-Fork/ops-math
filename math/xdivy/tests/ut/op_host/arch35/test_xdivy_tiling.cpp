@@ -14,6 +14,7 @@
 #include "math/xdivy/op_host/arch35/xdivy_tiling_arch35.h"
 #include "math/xdivy/op_kernel/arch35/xdivy_struct.h"
 #include <gtest/gtest.h>
+#include <cstring>
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 #include "experiment/metadef/common/util/error_manager/error_manager.h"
@@ -175,17 +176,51 @@ TEST_F(XdivyTilingTest, case10_mixed_dtype_rejected)
     ExecuteTestCase(ctx, GRAPH_FAILED);
 }
 
-// case11: rank 超上限 — 9 维输入：README 约束维度 ≤ 8，TilingData 定长数组
-// 容量为 kRank=8，超限需显式拒绝，覆盖原负下标越界写 TilingData 的缺陷
-TEST_F(XdivyTilingTest, case11_rank_gt_8_rejected)
+TEST_F(XdivyTilingTest, high_rank_broadcast_checked_before_axis_merging)
 {
     optiling::XdivyCompileInfo ci = {56, 256 * 1024};
-    gert::TilingContextPara ctx("Xdivy",
-                                {{{{{2, 2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND},
-                                  {{{2, 2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND}}},
-                                {{{{{2, 2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2, 2}}, DT_FLOAT, FORMAT_ND}}},
-                                &ci);
-    ExecuteTestCase(ctx, GRAPH_FAILED);
+    const gert::Shape dense{2, 2, 2, 2, 2, 2, 2, 2, 2};
+    const gert::Shape mergeable{1, 1, 2, 1, 2, 1, 2, 1, 2};
+    const gert::Shape alternating{2, 1, 2, 1, 2, 1, 2, 1, 2};
+    const gert::Shape invalid{1, 4, 2, 1, 2, 1, 2, 1, 2};
+    auto makeContext = [&](const gert::Shape& data, const gert::Shape& range, const gert::Shape& result) {
+        auto storageShape = [](const gert::Shape& shape) {
+            gert::StorageShape result;
+            result.MutableOriginShape() = shape;
+            result.MutableStorageShape() = shape;
+            return result;
+        };
+        const auto dataShape = storageShape(data);
+        const auto rangeShape = storageShape(range);
+        const auto resultShape = storageShape(result);
+        return gert::TilingContextPara("Xdivy", {{dataShape, DT_FLOAT, FORMAT_ND}, {rangeShape, DT_FLOAT, FORMAT_ND}},
+                                       {{resultShape, DT_FLOAT, FORMAT_ND}}, &ci);
+    };
+
+    const gert::Shape mergedData{4, 2, 2, 2, 2, 2, 2, 2};
+    const gert::Shape mergedRange{1, 2, 1, 2, 1, 2, 1, 2};
+    TilingInfo highRank;
+    TilingInfo rank8;
+    ASSERT_TRUE(ExecuteTiling(makeContext(dense, mergeable, dense), highRank));
+    ASSERT_TRUE(ExecuteTiling(makeContext(mergedData, mergedRange, mergedData), rank8));
+    EXPECT_EQ(highRank.tilingKey, rank8.tilingKey);
+    EXPECT_EQ(highRank.blockNum, rank8.blockNum);
+    ASSERT_EQ(highRank.tilingDataSize, rank8.tilingDataSize);
+    EXPECT_EQ(std::memcmp(highRank.tilingData.get(), rank8.tilingData.get(), rank8.tilingDataSize), 0);
+
+    ExecuteTestCase(makeContext(dense, alternating, dense), GRAPH_FAILED);
+    ExecuteTestCase(makeContext(dense, invalid, dense), GRAPH_FAILED);
+
+    const gert::Shape empty{0, 0, 0, 0, 0, 0, 0, 0, 0};
+    const gert::Shape alternatingEmpty{0, 1, 0, 1, 0, 1, 0, 1, 0};
+    ExecuteTestCase(makeContext(alternatingEmpty, empty, empty), GRAPH_SUCCESS,
+                    GET_TPL_TILING_KEY(XDIVY_RANK_4, XDIVY_USER_DEF_EMPTY), "0 ", {{16777216}});
+    ExecuteTestCase(makeContext(dense, empty, empty), GRAPH_FAILED);
+
+    const gert::Shape rank10{2, 2, 2, 2, 2, 2, 2, 2, 2, 2};
+    TilingInfo flat;
+    ASSERT_TRUE(ExecuteTiling(makeContext(rank10, rank10, rank10), flat));
+    EXPECT_EQ(flat.tilingKey, GET_TPL_TILING_KEY(XDIVY_RANK_4, XDIVY_USER_DEF_NORMAL));
 }
 
 // case12: 负维度 — (-1,4)：未知维不应以负值进入 Tiling 算术
