@@ -56,6 +56,7 @@
   </tbody></table>
 
 - aclnn接口支持的数据类型、类型转换规则和维度约束见[aclnnAsin&aclnnInplaceAsin](docs/aclnnAsin&aclnnInplaceAsin.md)。
+- Atlas推理系列产品、Atlas训练系列产品：不支持BFLOAT16。
 
 ## 约束说明
 

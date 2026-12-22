@@ -160,9 +160,12 @@ aclnnStatus aclnnBitwiseAndScalar(
       <td>self, other, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>The data types of self and other are not in the supported range.</td>
+    </tr>
+    <tr>
+      <td>self or out uses a private format.</td>
     </tr>
     <tr>
       <td>The data types of self and other cannot be deduced.</td>

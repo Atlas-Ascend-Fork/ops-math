@@ -42,20 +42,20 @@ Converts the input tensor to the specified dtype.
       <td>self</td>
       <td>Input</td>
       <td>Input parameter for the cast computation.</td>
-      <td>BOOL, FLOAT16, FLOAT, INT8, INT32, UINT32, UINT8, INT64, UINT64, INT16, UINT16, DOUBLE, COMPLEX64, COMPLEX128, QINT8, QUINT8, QINT16, QUINT16, QINT32, BF16, UINT1, COMPLEX32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E1M2, FLOAT4_E2M1</td>
+      <td>BOOL, FLOAT16, FLOAT, INT8, INT32, UINT32, UINT8, INT64, UINT64, INT16, UINT16, DOUBLE, COMPLEX64, COMPLEX128, BF16, COMPLEX32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E1M2, FLOAT4_E2M1</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>out</td>
       <td>Output</td>
       <td>Output parameter for the cast computation.</td>
-      <td>BOOL, FLOAT16, FLOAT, INT8, INT32, UINT32, UINT8, INT64, UINT64, INT16, UINT16, DOUBLE, COMPLEX64, COMPLEX128, QINT8, QUINT8, QINT16, QUINT16, QINT32, BF16, UINT1, COMPLEX32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E1M2, FLOAT4_E2M1</td>
+      <td>BOOL, FLOAT16, FLOAT, INT8, INT32, UINT32, UINT8, INT64, UINT64, INT16, UINT16, DOUBLE, COMPLEX64, COMPLEX128, BF16, COMPLEX32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E1M2, FLOAT4_E2M1</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
-- Atlas training products and Atlas inference products: BFLOAT16 is not supported.
-- Atlas A2 products and Atlas A3 products: COMPLEX32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT4_E2M1, and FLOAT4_E1M2 are not supported.
+- Atlas training products and Atlas inference products: BFLOAT16, INT4, COMPLEX32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, and FLOAT4_E1M2 are not supported.
+- Atlas A2 products and Atlas A3 products: COMPLEX32, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E2M1, and FLOAT4_E1M2 are not supported.
 
 ## Constraint Description
 

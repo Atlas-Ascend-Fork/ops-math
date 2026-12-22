@@ -118,7 +118,7 @@ English | [简体中文](./README.md)
     <tr>
       <td>ySliceSize</td>
       <td>Attribute</td>
-      <td><ul><li>The range when y is updated.</li><li>The value must be less than or equal to the second dimension H3 of y.</li></ul></td>
+      <td><ul><li>The range when y is updated.</li><li>The value must be less than or equal to the third dimension H2 of weightB.</li></ul></td>
       <td>INT</td>
       <td>-</td>
     </tr>

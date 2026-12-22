@@ -164,18 +164,15 @@ aclnnStatus aclnnCast(
       <td>tensor or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
-      <td>The data type or data format of self is not supported.</td>
-    </tr>
-    <tr>
-      <td>The data format of self is different from that of out.</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
+      <td>The data type of self is not supported.</td>
     </tr>
     <tr>
       <td>The shape of self is different from the shape of out.</td>
     </tr>
     <tr>
-      <td>The parameter dtype is not within the range of supported output data formats.</td>
+      <td>The parameter dtype is not within the range of supported output data types.</td>
     </tr>
     <tr>
       <td>When the data type of out is INT4, self is a non-contiguous tensor.</td>

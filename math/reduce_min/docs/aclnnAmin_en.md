@@ -93,7 +93,7 @@ aclnnStatus aclnnAmin(
       <td>Input</td>
       <td>Input dimension.</td>
       <td>An empty dim array (`dim=[]`) reduces all axes. For a non-empty dim, the range is [-self.dim(), self.dim() - 1], and elements cannot be duplicated. For a 0-dimensional scalar self, dim can be -1, 0, or [], and the output shape is []. If self is an empty tensor, the interface succeeds and returns an empty output only when every reduction axis has non-zero length.</td>
-      <td>INT64</td>
+      <td>INT32, INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -169,12 +169,12 @@ aclnnStatus aclnnAmin(
       <td>self, out, or dim is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
-      <td>The data type of self, out, or dim is out of the supported range.</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
+      <td>The data type of self or out is out of the supported range, or the data type of out is inconsistent with that of self.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of self and out exceeds 8.</td>
+      <td>The number of dimensions of self or out exceeds 8.</td>
     </tr>
     <tr>
       <td>A dimension in the dim array is out of the dimension range of the input tensor.</td>
@@ -184,6 +184,9 @@ aclnnStatus aclnnAmin(
     </tr>
     <tr>
       <td>A reduction axis specified by dim has size 0. `dim=[]` reduces all axes, so a size of 0 on any axis returns this error code.</td>
+    </tr>
+    <tr>
+      <td>The shape of out is inconsistent with the result derived from dim and keepDim.</td>
     </tr>
   </tbody>
   </table>

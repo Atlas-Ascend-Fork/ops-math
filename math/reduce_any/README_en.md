@@ -42,7 +42,7 @@ For example, the shape of the input tensor is $(A\times B \times C \times D)$, a
         <td>self</td>
         <td>Input</td>
         <td>Input tensor.</td>
-        <td>BOOL, INT8, UINT8, INT16, INT32, INT64, BFLOAT16, FLOAT16, FLOAT32, DOUBLE</td>
+        <td>BOOL, INT8, UINT8, INT16, INT32, INT64, BFLOAT16, FLOAT16, FLOAT, DOUBLE</td>
         <td>ND</td>
       </tr>
       <tr>

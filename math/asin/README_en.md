@@ -58,6 +58,7 @@ English | [简体中文](./README.md)
   </tbody></table>
 
 - For the data types, type conversion rules, and dimension constraints supported by the aclnn API, see [aclnnAsin&aclnnInplaceAsin](docs/aclnnAsin&aclnnInplaceAsin_en.md).
+- Atlas inference products and Atlas training products: BFLOAT16 is not supported.
 
 ## Constraint Description
 

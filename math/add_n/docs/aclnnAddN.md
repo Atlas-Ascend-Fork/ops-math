@@ -147,9 +147,12 @@ aclnnStatus aclnnAddN(
     <td>tensors是空指针，或tensors中的某个Tensor是空指针，或out是空指针。</td>
   </tr>
   <tr>
-    <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-    <td rowspan="5">161002</td>
+    <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+    <td rowspan="6">161002</td>
     <td>tensors或out的数据类型不在支持的范围之内。</td>
+  </tr>
+  <tr>
+    <td>tensors中的Tensor使用了私有格式（private format）。</td>
   </tr>
   <tr>
     <td>tensors或out的shape维度超过8。</td>

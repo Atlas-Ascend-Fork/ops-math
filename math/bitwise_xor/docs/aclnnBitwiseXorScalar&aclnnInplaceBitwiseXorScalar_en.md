@@ -106,7 +106,7 @@ aclnnStatus aclnnInplaceBitwiseXorScalar(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor that performs the bitwise XOR operation with other.</td>
-      <td>The shape must be the same as that of out.</td>
+      <td>The shape must be the same as that of out. Empty tensors are supported.</td>
       <td>BOOL, INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64</td>
       <td>ND</td>
       <td>No more than 8 dimensions</td>
@@ -283,7 +283,7 @@ aclnnStatus aclnnInplaceBitwiseXorScalar(
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
       <td>Input/output tensor that performs a bitwise XOR operation with other. The result is stored in selfRef.</td>
-      <td>-</td>
+      <td>Empty tensors are supported.</td>
       <td>BOOL, INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64</td>
       <td>ND</td>
       <td>No more than 8 dimensions</td>

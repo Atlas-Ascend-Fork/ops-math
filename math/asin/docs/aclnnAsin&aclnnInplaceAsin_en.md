@@ -139,8 +139,8 @@ aclnnStatus aclnnInplaceAsin(
       </tr>
     </tbody></table>
 
-  <!-- npu="A3" id7 -->
-  - <term>Atlas A3 products</term>: The self and out data types additionally support BFLOAT16. When the type is BFLOAT16, it is converted to FLOAT16 for computation and then converted back to BFLOAT16 for output.
+  <!-- npu="950,960,A3,910b" id7 -->
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: The self and out data types additionally support BFLOAT16.
   <!-- end id7 -->
 
 - **Return value**
@@ -281,8 +281,8 @@ aclnnStatus aclnnInplaceAsin(
       </tr>
     </tbody></table>
 
-  <!-- npu="A3" id8 -->
-  - <term>Atlas A3 products</term>: The selfRef data type supports BFLOAT16.
+  <!-- npu="950,960,A3,910b" id8 -->
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: The selfRef data type additionally supports BFLOAT16.
   <!-- end id8 -->
 
 - **Return value**

@@ -9,10 +9,10 @@
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
-- <term>Atlas A3系列产品</term>：支持
+- <term>Atlas A3系列产品</term>：不支持
 <!-- end id2 -->
 <!-- npu="910b" id3 -->
-- <term>Atlas A2系列产品</term>：支持
+- <term>Atlas A2系列产品</term>：不支持
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
 - <term>Atlas 200I/500 A2推理产品</term>：不支持
@@ -21,7 +21,7 @@
 - <term>Atlas推理系列产品</term>：不支持
 <!-- end id5 -->
 <!-- npu="910" id6 -->
-- <term>Atlas训练系列产品</term>：支持
+- <term>Atlas训练系列产品</term>：不支持
 <!-- end id6 -->
 
 ## 功能说明
@@ -109,30 +109,30 @@ aclnnStatus aclnnInplaceAddr(
         <td>self (aclTensor*)</td>
         <td>输入</td>
         <td>外积扩展矩阵。</td>
-        <td>shape维度不能超过2，并且需要与vec1、vec2满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
-        <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
+        <td>shape维度不能超过2，不支持空Tensor，并且需要与vec1、vec2满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+        <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-2</td>
         <td>√</td>
       </tr>
       <tr>
         <td>vec1 (aclTensor*)</td>
         <td>输入</td>
         <td>外积入参第一向量，一维向量。</td>
-        <td>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
-        <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
+        <td>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，不支持空Tensor。</td>
+        <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>1</td>
         <td>√</td>
       </tr>
       <tr>
         <td>vec2 (aclTensor*)</td>
         <td>输入</td>
         <td>外积入参第二向量，一维向量。</td>
-        <td>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
-        <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
+        <td>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，不支持空Tensor。</td>
+        <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>1</td>
         <td>√</td>
       </tr>
       <tr>
@@ -140,7 +140,7 @@ aclnnStatus aclnnInplaceAddr(
         <td>输入</td>
         <td>外积扩展矩阵比例因子，即公式中的β。</td>
         <td>如果betaOptional为bool类型，则self/vec1/vec2的数据类型只能是bool；如果self/vec1/vec2为整型，则betaOptional、alphaOptional不能为浮点型。</td>
-        <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
+        <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
         <td>-</td>
         <td>-</td>
@@ -150,7 +150,7 @@ aclnnStatus aclnnInplaceAddr(
         <td>输入</td>
         <td>外积比例因子，即公式中的α。</td>
         <td>如果alphaOptional为bool类型，则self/vec1/vec2的数据类型只能是bool；如果self/vec1/vec2为整型，则betaOptional、alphaOptional不能为浮点型。</td>
-        <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
+        <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
         <td>-</td>
         <td>-</td>
@@ -160,9 +160,9 @@ aclnnStatus aclnnInplaceAddr(
         <td>输出</td>
         <td>输出结果。</td>
         <td>-</td>
-        <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
+        <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>2</td>
         <td>√</td>
       </tr>
       <tr>
@@ -186,10 +186,6 @@ aclnnStatus aclnnInplaceAddr(
         <td>-</td>
       </tr>
     </tbody></table>
-
-  <!-- npu="910" id7 -->
-  - <term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
-  <!-- end id7 -->
 
 - **返回值：**
 
@@ -308,29 +304,29 @@ aclnnStatus aclnnInplaceAddr(
         <td>输入/输出</td>
         <td>外积扩展矩阵及输出矩阵。</td>
         <td>shape维度为2，不支持空Tensor，并且需要与vec1、vec2满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
-        <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
+        <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>2</td>
         <td>√</td>
       </tr>
       <tr>
         <td>vec1 (aclTensor*)</td>
         <td>输入</td>
         <td>外积入参第一向量，一维向量。</td>
-        <td>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
-        <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
+        <td>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，不支持空Tensor。</td>
+        <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>1</td>
         <td>√</td>
       </tr>
       <tr>
         <td>vec2 (aclTensor*)</td>
         <td>输入</td>
         <td>外积入参第二向量，一维向量。</td>
-        <td>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
-        <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
+        <td>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>，不支持空Tensor。</td>
+        <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>1</td>
         <td>√</td>
       </tr>
       <tr>
@@ -338,7 +334,7 @@ aclnnStatus aclnnInplaceAddr(
         <td>输入</td>
         <td>外积扩展矩阵比例因子，即公式中的β。</td>
         <td>如果betaOptional为bool类型，则self/vec1/vec2的数据类型只能是bool；如果self/vec1/vec2为整型，则betaOptional、alphaOptional不能为浮点型。</td>
-        <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
+        <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
         <td>-</td>
         <td>-</td>
@@ -348,7 +344,7 @@ aclnnStatus aclnnInplaceAddr(
         <td>输入</td>
         <td>外积比例因子，即公式中的α。</td>
         <td>如果alphaOptional为bool类型，则self/vec1/vec2的数据类型只能是bool；如果self/vec1/vec2为整型，则betaOptional、alphaOptional不能为浮点型。</td>
-        <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
+        <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
         <td>-</td>
         <td>-</td>
@@ -374,10 +370,6 @@ aclnnStatus aclnnInplaceAddr(
         <td>-</td>
       </tr>
     </tbody></table>
-
-  <!-- npu="910" id8 -->
-  - <term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
-  <!-- end id8 -->
 
 - **返回值：**
 
@@ -467,6 +459,7 @@ aclnnStatus aclnnInplaceAddr(
 
 ## 约束说明
 
+- 不支持空Tensor。
 - 确定性计算：
   - aclnnAddr&aclnnInplaceAddr默认确定性实现。
 

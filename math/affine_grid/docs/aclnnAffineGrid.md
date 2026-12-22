@@ -107,10 +107,10 @@ aclnnStatus aclnnAffineGrid(
       <td>out(aclTensor*)</td>
       <td>输出</td>
       <td>表示仿射后图像在原图像上的坐标。</td>
-      <td></td>
+      <td>size大小为4时，out的shape为(N, H, W, 2)；size大小为5时，out的shape为(N, D, H, W, 3)。</td>
       <td>与theta一致</td>
       <td>ND</td>
-      <td></td>
+      <td>size大小为4时，out的shape为(N, H, W, 2)；size大小为5时，out的shape为(N, D, H, W, 3)。</td>
       <td>√</td>
     </tr>
     <tr>

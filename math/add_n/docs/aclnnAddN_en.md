@@ -149,9 +149,12 @@ aclnnStatus aclnnAddN(
     <td>tensors is a null pointer, or a Tensor in tensors is a null pointer, or out is a null pointer.</td>
   </tr>
   <tr>
-    <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-    <td rowspan="5">161002</td>
+    <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+    <td rowspan="6">161002</td>
     <td>The data type of tensors or out is not within the supported range.</td>
+  </tr>
+  <tr>
+    <td>A tensor in tensors uses a private format.</td>
   </tr>
   <tr>
     <td>The number of shape dimensions of tensors or out exceeds 8.</td>

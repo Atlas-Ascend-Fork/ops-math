@@ -94,7 +94,7 @@ aclrtStream    stream)
         <td>Input</td>
         <td>Specifies the dimension to reduce.</td>
         <td>Range for each axis: [-self.dim(), self.dim() - 1]. For scalar self, each axis must be -1 or 0.</td>
-        <td>INT64</td>
+        <td>INT32, INT64</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -180,8 +180,8 @@ aclrtStream    stream)
         <td>Null pointer passed for self, dim, minOut, or maxOut.</td>
       </tr>
       <tr>
-        <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="6">161002</td>
+        <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="7">161002</td>
         <td>The data type of self is out of the supported range.</td>
       </tr>
       <tr>
@@ -198,6 +198,9 @@ aclrtStream    stream)
       </tr>
       <tr>
         <td>dim does not contain one element and self is an empty tensor.</td>
+      </tr>
+      <tr>
+        <td>The shape of minOut or maxOut is inconsistent with the reduction result.</td>
       </tr>
     </tbody>
     </table>

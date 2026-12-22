@@ -161,9 +161,12 @@ aclnnStatus aclnnBitwiseAndScalar(
       <td>传入的self、other或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>self和other的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>self或out使用了私有格式（private format）。</td>
     </tr>
     <tr>
       <td>self和other无法做数据类型推导。</td>

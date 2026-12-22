@@ -298,7 +298,7 @@ aclnnStatus aclnnInplaceAdds(
       <td>输入/输出</td>
       <td>公式中的输入selfRef。</td>
       <td>支持空Tensor。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -308,7 +308,7 @@ aclnnStatus aclnnInplaceAdds(
       <td>输入</td>
       <td>公式中的other。</td>
       <td>-</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -318,7 +318,7 @@ aclnnStatus aclnnInplaceAdds(
       <td>输入</td>
       <td>公式中的alpha。</td>
       <td>数据类型需要可转换成selfRef与other推导后的数据类型。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

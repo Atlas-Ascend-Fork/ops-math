@@ -116,7 +116,7 @@
           <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT32、INT64、INT8、UINT8</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -132,7 +132,7 @@
           <li>tensor1与self、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT32、INT64、INT8、UINT8</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -148,7 +148,7 @@
           <li>tensor2与self、tensor1的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT32、INT64、INT8、UINT8</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -158,7 +158,7 @@
       <td>输入</td>
       <td>公式中的输入value。</td>
       <td>数据类型需要可转换成self与tensor1、tensor2推导后的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT32、INT64、INT8、UINT8</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -174,7 +174,7 @@
           <li>shape需要与self、tensor1、tensor2 Broadcast之后的shape一致。</li>
         </ul>
       </td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT32、INT64、INT8、UINT8</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -335,7 +335,7 @@
           <li>selfRef与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，shape需要与selfRef、tensor1、tensor2 Broadcast之后的shape一致。</li>
         </ul>
       </td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT32、INT64、INT8、UINT8</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -351,7 +351,7 @@
           <li>tensor1与selfRef、tensor2的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT32、INT64、INT8、UINT8</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -367,7 +367,7 @@
           <li>tensor2与selfRef、tensor1的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
         </ul>
       </td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT32、INT64、INT8、UINT8</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -377,7 +377,7 @@
       <td>输入</td>
       <td>公式中的输入value。</td>
       <td>数据类型需要可转换成selfRef与tensor1、tensor2推导后的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT32、INT64、INT8、UINT8</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

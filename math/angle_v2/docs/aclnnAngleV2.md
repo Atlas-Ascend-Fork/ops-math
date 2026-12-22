@@ -152,8 +152,8 @@ aclnnStatus aclnnAngleV2(
       <td>传入的Tensor是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>x的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -167,6 +167,9 @@ aclnnStatus aclnnAngleV2(
     </tr>
     <tr>
       <td>x和out的数据形状不一致。</td>
+    </tr>
+    <tr>
+      <td>x或out使用了私有格式。</td>
     </tr>
   </tbody></table>
 

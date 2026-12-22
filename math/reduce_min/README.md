@@ -49,7 +49,7 @@
       <td>dim</td>
       <td>输入</td>
       <td>指定归约维度，用于aclnnAmin、aclnnAminmax、aclnnAminmaxDim。</td>
-      <td>INT64</td>
+      <td>INT32、INT64（aclnnAminmaxDim为INT64）</td>
       <td>-</td>
     </tr>
     <tr>

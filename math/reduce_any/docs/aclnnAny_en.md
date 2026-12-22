@@ -87,7 +87,7 @@ aclnnStatus aclnnAny(
         <td>Input</td>
         <td>Input tensor.</td>
         <td>Empty tensors are supported. When self is an empty tensor, all elements of out are False.</td>
-        <td>BOOL, INT8, UINT8, INT16, INT32, INT64, BFLOAT16, FLOAT16, FLOAT32, DOUBLE</td>
+        <td>BOOL, INT8, UINT8, INT16, INT32, INT64, BFLOAT16, FLOAT16, FLOAT, DOUBLE</td>
         <td>ND</td>
         <td>0-8</td>
         <td>√</td>

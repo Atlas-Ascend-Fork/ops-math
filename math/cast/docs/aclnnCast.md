@@ -162,18 +162,15 @@ aclnnStatus aclnnCast(
       <td>传入的Tensor或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
-      <td>self的数据类型和数据格式不在支持的范围之内。</td>
-    </tr>
-    <tr>
-      <td>self的数据格式与out的数据格式不同。</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
+      <td>self的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>self的shape与out的shape不同。</td>
     </tr>
     <tr>
-      <td>参数dtype不在输出支持的数据格式范围之内。</td>
+      <td>参数dtype不在输出支持的数据类型范围之内。</td>
     </tr>
     <tr>
       <td>out的数据类型为INT4时，self为非连续Tensor。</td>

@@ -109,10 +109,10 @@ aclnnStatus aclnnAffineGrid(
       <td>out(aclTensor*)</td>
       <td>Output</td>
       <td>Indicates the coordinates of the affine-transformed image on the original image.</td>
-      <td></td>
+      <td>When the size array has 4 elements, the shape of out is (N, H, W, 2); when the size array has 5 elements, the shape of out is (N, D, H, W, 3).</td>
       <td>Same as theta</td>
       <td>ND</td>
-      <td></td>
+      <td>When the size array has 4 elements, the shape of out is (N, H, W, 2); when the size array has 5 elements, the shape of out is (N, D, H, W, 3).</td>
       <td>√</td>
     </tr>
     <tr>

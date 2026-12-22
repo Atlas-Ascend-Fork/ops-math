@@ -149,6 +149,10 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     - When the data type of self is BFLOAT16, the sort axis 1 is not supported.
   <!-- end id7 -->
 
+  <!-- npu="910,310p" id9 -->
+  - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data types UINT16, UINT32, UINT64, and BFLOAT16 are not supported.
+  <!-- end id9 -->
+
 - **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).

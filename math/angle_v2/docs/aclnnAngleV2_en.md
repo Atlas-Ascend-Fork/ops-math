@@ -154,8 +154,8 @@ aclnnStatus aclnnAngleV2(
       <td>The input tensor is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>The data type of x is not in the supported range.</td>
     </tr>
     <tr>
@@ -169,6 +169,9 @@ aclnnStatus aclnnAngleV2(
     </tr>
     <tr>
       <td>The shapes of x and out are inconsistent.</td>
+    </tr>
+    <tr>
+      <td>Private formats are used for x or out.</td>
     </tr>
   </tbody></table>
 

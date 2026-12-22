@@ -140,8 +140,8 @@ aclnnStatus aclnnInplaceAsin(
       </tr>
     </tbody></table>
 
-  <!-- npu="A3" id7 -->
-  - <term>Atlas A3系列产品</term>：self和out数据类型额外支持BFLOAT16，当类型为BFLOAT16时，转化为FLOAT16进行计算，再转化为BFLOAT16输出。
+  <!-- npu="950,960,A3,910b" id7 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：self和out数据类型额外支持BFLOAT16。
   <!-- end id7 -->
 
 - **返回值：**
@@ -282,8 +282,8 @@ aclnnStatus aclnnInplaceAsin(
       </tr>
     </tbody></table>
 
-  <!-- npu="A3" id8 -->
-  - <term>Atlas A3系列产品</term>：selfRef数据类型支持BFLOAT16。
+  <!-- npu="950,960,A3,910b" id8 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：selfRef数据类型额外支持BFLOAT16。
   <!-- end id8 -->
 
 - **返回值：**

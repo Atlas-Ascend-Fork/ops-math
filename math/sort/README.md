@@ -91,6 +91,8 @@ $$y2 = \operatorname{argsort}(x, \text{axis}, \text{descending}, \text{stable})$
     </tr>
   </tbody></table>
 
+- Atlas推理系列产品、Atlas训练系列产品：数据类型不支持UINT16、UINT32、UINT64、BFLOAT16。
+
 ## 约束说明
 
 无

@@ -114,7 +114,7 @@
           <li>The shapes of self, tensor1, and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
-      <td>BFLOAT16, FLOAT16, FLOAT, DOUBLE, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -129,7 +129,7 @@
           <li>The shapes of self, tensor1, and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
-      <td>BFLOAT16, FLOAT16, FLOAT, DOUBLE, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -144,7 +144,7 @@
           <li>The shapes of self, tensor1, and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
-      <td>BFLOAT16, FLOAT16, FLOAT, DOUBLE, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -154,7 +154,7 @@
       <td>Input</td>
       <td>Input value in the formula.</td>
       <td>The data type needs to be convertible to the deduced data type of self, tensor1, and tensor2 (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td>BFLOAT16, FLOAT16, FLOAT, DOUBLE, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -169,7 +169,7 @@
           <li>The shape of out is consistent with the shape of the tensor after broadcasting self, tensor1, and tensor2.</li>
         </ul>
       </td>
-      <td>BFLOAT16, FLOAT16, FLOAT, DOUBLE, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -227,7 +227,7 @@
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data types and data formats of self, tensor1, and tensor2 are not within the supported range.</td>
+      <td>The data types of self, tensor1, and tensor2 are not within the supported range.</td>
     </tr>
     <tr>
       <td>Data type deduction cannot be performed on self, tensor1, and tensor2.</td>
@@ -326,7 +326,7 @@
           <li>The shape of the tensor after broadcasting selfRef, tensor1, and tensor2 satisfies the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
-      <td>BFLOAT16, FLOAT16, FLOAT, DOUBLE, INT64
+      <td>BFLOAT16, FLOAT16, FLOAT
       </td>
       <td>ND</td>
       <td>-</td>
@@ -342,7 +342,7 @@
           <li>The shapes of tensor1 and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
-      <td>BFLOAT16, FLOAT16, FLOAT, DOUBLE, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -357,7 +357,7 @@
           <li>The shapes of tensor1 and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
-      <td>BFLOAT16, FLOAT16, FLOAT, DOUBLE, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -367,7 +367,7 @@
       <td>Input</td>
       <td>Input value in the formula.</td>
       <td>The data type needs to be convertible to the deduced data type of selfRef, tensor1, and tensor2 (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td>BFLOAT16, FLOAT16, FLOAT, DOUBLE, INT64</td>
+      <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -426,7 +426,7 @@
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data types and data formats of selfRef, tensor1, and tensor2 are not within the supported range.</td>
+      <td>The data types of selfRef, tensor1, and tensor2 are not within the supported range.</td>
     </tr>
     <tr>
       <td>Data type deduction cannot be performed on selfRef, tensor1, and tensor2.</td>

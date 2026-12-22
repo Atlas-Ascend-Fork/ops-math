@@ -47,7 +47,7 @@ Returns the indices of the maximum values of a tensor along the specified dimens
     <tr>
       <td>dim</td>
       <td>Input</td>
-      <td>Specifies the dimension on which the maximum value is computed. The value range is [-self.dim(), self.dim()).</td>
+      <td>Specifies the dimension on which the maximum value is computed. The value range is [-self.dim(), self.dim()). If self is a 0-dimensional scalar, dim can be -1 or 0.</td>
       <td>INT64</td>
       <td>-</td>
     </tr>
@@ -148,7 +148,7 @@ aclnnStatus aclnnArgMax(
       <tr>
         <td>out</td>
         <td>Output</td>
-        <td>Input tensor.</td>
+        <td>Output tensor that stores the indices of the maximum values.</td>
         <td>-</td>
         <td>INT32, INT64</td>
         <td>ND</td>
@@ -205,15 +205,18 @@ aclnnStatus aclnnArgMax(
         <td>The passed-in self or out is a null pointer.</td>
       </tr>
       <tr>
-        <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="3">161002</td>
+        <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="4">161002</td>
         <td>The data types of self and out are not within the supported range.</td>
       </tr>
       <tr>
-        <td>The shape of self exceeds 8 dimensions.</td>
+        <td>The shape of self or out exceeds 8 dimensions.</td>
       </tr>
       <tr>
         <td>dim is not within the valid range.</td>
+      </tr>
+      <tr>
+        <td>The shape of out is inconsistent with the result derived from dim and keepdim.</td>
       </tr>
     </tbody>
     </table>

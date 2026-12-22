@@ -151,6 +151,9 @@ aclnnStatus aclnnBitwiseNot(
       <td>self的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
+      <td>self或out使用了私有格式（private format）。</td>
+    </tr>
+    <tr>
       <td>self与out的数据类型不同。</td>
     </tr>
     <tr>

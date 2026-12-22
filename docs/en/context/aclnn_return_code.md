@@ -1,12 +1,12 @@
 # aclnn Return Codes
 
 When an aclnn API is called, common API return codes are listed in [Table 1](#table1).
-For exception status code values, obtain the exception information through the [aclGetRecentErrMsg API](https://hiascend.com/en/document/redirect/CannCommunityruntimeapiaclGetRecentErrMsg). You can troubleshoot the problem based on the error message or
+For exception return codes, obtain the exception information through the [aclGetRecentErrMsg API](https://hiascend.com/en/document/redirect/CannCommunityruntimeapiaclGetRecentErrMsg). You can troubleshoot the problem based on the error message or
 submit an [issue](https://gitcode.com/cann/ops-math/issues).
 
-**Table 1**  Return Status Codes <a id="table1"></a>
+**Table 1**  Return Codes <a id="table1"></a>
 
-| Status Code Name | Status Code Value | Status Code Description |
+| Return Code Name | Return Code Value | Return Code Description |
 | ----- | ----- | ------ |
 | ACLNN_SUCCESS | 0 | Success. |
 | ACLNN_ERR_PARAM_NULLPTR | 161001 | Parameter verification error. An illegal nullptr exists in the parameters. |
@@ -14,11 +14,11 @@ submit an [issue](https://gitcode.com/cann/ops-math/issues).
 | ACLNN_ERR_RUNTIME_ERROR | 361001 | An exception occurs when the API internally calls the npu runtime API. |
 | ACLNN_ERR_INNER_XXX | 561xxx | An exception occurs inside the API. |
 
-For details about more status codes of the ACLNN_ERR_INNER_XXX type, see [Table 2](#table2).
+For details about more return codes of the ACLNN_ERR_INNER_XXX type, see [Table 2](#table2).
 
-**Table 2**  Exception Status Codes <a id="table2"></a>
+**Table 2**  Exception Return Codes <a id="table2"></a>
 
-| Status Code Name | Status Code Value | Status Code Description |
+| Return Code Name | Return Code Value | Return Code Description |
 | ----- | ----- | ------ |
 | ACLNN_ERR_INNER               |   561000     |    Internal exception: An internal exception occurs in the API.     |
 | ACLNN_ERR_INNER_INFERSHAPE_ERROR     |  561001      |  Internal exception: An error occurs when the API internally infers the output shape.       |

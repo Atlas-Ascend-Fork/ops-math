@@ -93,6 +93,8 @@ $$y2 = \operatorname{argsort}(x, \text{axis}, \text{descending}, \text{stable})$
     </tr>
   </tbody></table>
 
+- Atlas inference products and Atlas training products: the data types UINT16, UINT32, UINT64, and BFLOAT16 are not supported.
+
 ## Constraint Description
 
 None

@@ -44,7 +44,7 @@
       <td>x1</td>
       <td>输入</td>
       <td>公式中的输入张量x<sub>1</sub>。</td>
-      <td>BOOL, INT8, INT16, INT32, INT64, UINT8, FLOAT64, FLOAT16, BFLOAT16, FLOAT32, COMPLEX128, COMPLEX64</td>
+      <td>BOOL, INT8, INT32, INT64, UINT8, FLOAT16, BFLOAT16, FLOAT32, COMPLEX64</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -63,10 +63,12 @@
     </tr>
   </tbody></table>
 
+- 本表为算子内核支持的数据类型；aclnn接口支持的数据类型及类型转换规则见[aclnnAdd和aclnnInplaceAdd](docs/aclnnAdd&aclnnInplaceAdd.md)。
+
 ## 约束说明
 
 - 不支持 STRING 数据类型。算子IR（add\_proto.h）中注册 DT\_STRING 仅为兼容 TensorFlow Add 算子，图模式（GEIR）调用通路虽可通过类型推断，但无对应kernel实现，运行时会失败。
-- COMPLEX32 仅 Ascend 950/960DT 内核实现支持，aclnnAdd / aclnnInplaceAdd 接口及图模式通路均不支持，请使用 COMPLEX64 / COMPLEX128。
+- COMPLEX32 仅 Ascend 950/960DT 内核实现支持，aclnnAdd / aclnnInplaceAdd 接口及图模式通路均不支持，请使用 COMPLEX64。
 - KirinX90/Kirin9030系列产品支持INT8，UINT8，INT32，FLOAT16，FLOAT32数据类型
 
 ## 调用说明

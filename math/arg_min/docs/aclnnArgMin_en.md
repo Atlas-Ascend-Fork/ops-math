@@ -174,12 +174,15 @@ aclnnStatus aclnnArgMin(
       <td>Null pointer passed for self or out.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>The data type and data format of self or out are not within the supported range.</td>
     </tr>
     <tr>
       <td>The deduced data type cannot be converted to the type of the specified output out.</td>
+    </tr>
+    <tr>
+      <td>The number of dimensions of self or out exceeds 8.</td>
     </tr>
     <tr>
       <td>dim is out of the tensor dimension range.</td>

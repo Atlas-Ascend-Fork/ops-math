@@ -178,8 +178,8 @@ aclnnStatus aclnnAminmaxDim(
       <td>传入的self、minOut或maxOut是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>self的数据类型不在支持的范围内时。</td>
     </tr>
     <tr>
@@ -193,6 +193,9 @@ aclnnStatus aclnnAminmaxDim(
     </tr>
     <tr>
       <td>dim指定的轴为空轴。</td>
+    </tr>
+    <tr>
+      <td>minOut或maxOut的shape与归约结果不一致。</td>
     </tr>
   </tbody>
   </table>

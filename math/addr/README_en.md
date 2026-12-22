@@ -85,12 +85,9 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
-  - Atlas training products: The supported data types are FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, and BOOL.
-  - Atlas A2 products, Atlas A3 products, and Ascend 950PR&950DT products: The supported data types are FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, and BFLOAT16.
-
 ## Constraint Description
 
-None
+- Empty tensors are not supported.
 
 ## Invocation Description
 

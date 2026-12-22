@@ -172,12 +172,15 @@ aclnnStatus aclnnArgMin(
       <td>传入的self或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>self、out的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>推导出的数据类型无法转换为指定输出out的类型。</td>
+    </tr>
+    <tr>
+      <td>self或out的维度超过8维。</td>
     </tr>
     <tr>
       <td>dim超出Tensor的维度范围。</td>

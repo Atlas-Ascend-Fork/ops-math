@@ -153,6 +153,9 @@ aclnnStatus aclnnBitwiseNot(
       <td>The data type of self is not in the supported range.</td>
     </tr>
     <tr>
+      <td>self or out uses a private format.</td>
+    </tr>
+    <tr>
       <td>The data types of self and out are different.</td>
     </tr>
     <tr>

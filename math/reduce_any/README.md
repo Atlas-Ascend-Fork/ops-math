@@ -40,7 +40,7 @@
         <td>self</td>
         <td>输入</td>
         <td>输入Tensor。</td>
-        <td>BOOL、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、FLOAT16、FLOAT32、DOUBLE</td>
+        <td>BOOL、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、FLOAT16、FLOAT、DOUBLE</td>
         <td>ND</td>
       </tr>
       <tr>

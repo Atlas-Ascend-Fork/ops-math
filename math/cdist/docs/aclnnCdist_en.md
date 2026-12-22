@@ -121,7 +121,7 @@ aclnnStatus aclnnCdist(
       <td>-</td>
     </tr>
     <tr>
-      <td>out (aclTensorList*)</td>
+      <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Indicates the output of Cdist, which is y in the corresponding formula.</td>
       <td><ul><li>Supports empty tensors.</li><li>The data type is the same as that of x1 and x2.</li><li>If the shape of x1 is [D, P, M] and the shape of x2 is [D, R, M], the shape of out is [D, P, R]. D is the dimension after broadcasting and merging all dimensions of the input and output except the last two dimensions.</li></ul></td>
@@ -176,8 +176,8 @@ aclnnStatus aclnnCdist(
         <td>The input x1, x2, or out is a null pointer.</td>
       </tr>
       <tr>
-        <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="5">161002</td>
+        <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="8">161002</td>
         <td>The data type of x1, x2, or out is not within the supported range.</td>
       </tr>
       <tr>
@@ -191,6 +191,15 @@ aclnnStatus aclnnCdist(
       </tr>
       <tr>
         <td>p is a negative number or nan.</td>
+      </tr>
+      <tr>
+        <td>p is close to 2 and compute_mode is not 2.</td>
+      </tr>
+      <tr>
+        <td>The shapes of x1 and x2 cannot be broadcast.</td>
+      </tr>
+      <tr>
+        <td>The shape of out is inconsistent with the shape obtained by broadcasting x1 and x2.</td>
       </tr>
     </tbody>
     </table>

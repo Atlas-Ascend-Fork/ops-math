@@ -1,11 +1,11 @@
 # aclnn返回码
 
 调用aclnn API时，常见的接口返回码如[表1](#table1)所示。
-对于异常状态码值，可以通过[aclGetRecentErrMsg接口](https://hiascend.com/document/redirect/CannCommunityruntimeapiaclGetRecentErrMsg)获取异常信息，可以根据报错提示排查问题或者提交[issue](https://gitcode.com/cann/ops-math/issues)。
+对于异常返回码，可以通过[aclGetRecentErrMsg接口](https://hiascend.com/document/redirect/CannCommunityruntimeapiaclGetRecentErrMsg)获取异常信息，可以根据报错提示排查问题或者提交[issue](https://gitcode.com/cann/ops-math/issues)。
 
-**表1** 返回状态码 <a id="table1"></a>
+**表1** 返回码 <a id="table1"></a>
 
-| 状态码名称 | 状态码值 | 状态码说明 |
+| 返回码名称 | 返回码值 | 返回码说明 |
 | ----- | ----- | ------ |
 | ACLNN_SUCCESS | 0 | 成功。 |
 | ACLNN_ERR_PARAM_NULLPTR | 161001 | 参数校验错误，参数中存在非法的nullptr。 |
@@ -13,11 +13,11 @@
 | ACLNN_ERR_RUNTIME_ERROR | 361001 | API内部调用NPU Runtime的接口异常。 |
 | ACLNN_ERR_INNER_XXX | 561xxx | API内部发生异常。 |
 
-更多关于ACLNN_ERR_INNER_XXX类状态码的说明如[表2](#table2)所示。
+更多关于ACLNN_ERR_INNER_XXX类返回码的说明如[表2](#table2)所示。
 
-**表2** 异常状态码 <a id="table2"></a>
+**表2** 异常返回码 <a id="table2"></a>
 
-| 状态码名称 | 状态码值 | 状态码说明 |
+| 返回码名称 | 返回码值 | 返回码说明 |
 | ----- | ----- | ------ |
 | ACLNN_ERR_INNER               |   561000     |    内部异常：API发生内部异常。     |
 | ACLNN_ERR_INNER_INFERSHAPE_ERROR     |  561001      |  内部异常：API内部进行输出shape推导发生错误。       |

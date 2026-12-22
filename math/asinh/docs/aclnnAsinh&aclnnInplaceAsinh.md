@@ -171,8 +171,8 @@ aclnnStatus aclnnInplaceAsinh(
       <td>传入的input或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>input或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -180,6 +180,9 @@ aclnnStatus aclnnInplaceAsinh(
     </tr>
     <tr>
       <td>input或out的维数大于8。</td>
+    </tr>
+    <tr>
+      <td>RegBase架构下input或out使用了私有格式。</td>
     </tr>
   </tbody>
   </table>
@@ -319,12 +322,15 @@ aclnnStatus aclnnInplaceAsinh(
       <td>传入的inputRef是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>inputRef的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>inputRef的维数大于8。</td>
+    </tr>
+    <tr>
+      <td>RegBase架构下inputRef使用了私有格式。</td>
     </tr>
   </tbody>
   </table>

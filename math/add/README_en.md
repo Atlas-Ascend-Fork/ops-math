@@ -46,7 +46,7 @@ English | [简体中文](./README.md)
       <td>x1</td>
       <td>Input</td>
       <td>The input tensor x<sub>1</sub> in the formula.</td>
-      <td>BOOL, INT8, INT16, INT32, INT64, UINT8, FLOAT64, FLOAT16, BFLOAT16, FLOAT32, COMPLEX128, COMPLEX64</td>
+      <td>BOOL, INT8, INT32, INT64, UINT8, FLOAT16, BFLOAT16, FLOAT32, COMPLEX64</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -65,10 +65,12 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
+- The table lists the data types supported by the operator kernel. For the data types and type conversion rules supported by the aclnn APIs, see [aclnnAdd and aclnnInplaceAdd](docs/aclnnAdd&aclnnInplaceAdd_en.md).
+
 ## Constraint Description
 
 - The STRING data type is not supported. Registering DT\_STRING in the operator IR (add\_proto.h) is only for compatibility with the TensorFlow Add operator. Although the graph-mode (GEIR) invocation path can pass type inference, no corresponding kernel implementation exists, and execution fails at runtime.
-- COMPLEX32 is supported only by the kernel implementation of Ascend 950/960DT. Neither the aclnnAdd / aclnnInplaceAdd APIs nor the graph-mode path supports it. Use COMPLEX64 / COMPLEX128 instead.
+- COMPLEX32 is supported only by the kernel implementation of Ascend 950/960DT. Neither the aclnnAdd / aclnnInplaceAdd APIs nor the graph-mode path supports it. Use COMPLEX64 instead.
 - KirinX90/Kirin9030 processor series products support the INT8, UINT8, INT32, FLOAT16, and FLOAT32 data types
 
 ## Invocation Description

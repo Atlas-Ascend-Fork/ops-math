@@ -99,7 +99,7 @@ aclnnStatus aclnnMaxV2(
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Dimensions for the computation.</td>
       <td class="tg-0pky">Value range: [-self.dim(), self.dim()-1].</td>
-      <td class="tg-0pky">INT64</td>
+      <td class="tg-0pky">INT32, INT64</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>

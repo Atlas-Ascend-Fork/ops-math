@@ -49,7 +49,7 @@
     const aclScalar* value,
     aclTensor*       out,
     uint64_t*        workspaceSize,
-  aclOpExecutor**    executor)
+    aclOpExecutor**  executor)
   ```
 
   ```Cpp
@@ -114,7 +114,7 @@
           <li>The shapes of self, tensor1, and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
-      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -129,7 +129,7 @@
           <li>The shapes of tensor1, self, and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
-      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -144,7 +144,7 @@
           <li>The shapes of tensor2, self, and tensor1 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
-      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -154,7 +154,7 @@
       <td>Input</td>
       <td>Input value in the formula.</td>
       <td>The data type must be convertible to the deduced data type of self, tensor1, and tensor2 (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -169,7 +169,7 @@
           <li>The shape must be consistent with the shape after broadcasting self, tensor1, and tensor2.</li>
         </ul>
       </td>
-      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -329,7 +329,7 @@
           <li>The shapes of selfRef, tensor1, and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>. The shape must be consistent with the shape after broadcasting selfRef, tensor1, and tensor2.</li>
         </ul>
       </td>
-      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -344,7 +344,7 @@
           <li>The shapes of tensor1, selfRef, and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
-      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -359,7 +359,7 @@
           <li>The shapes of tensor2, selfRef, and tensor1 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
-      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -369,7 +369,7 @@
       <td>Input</td>
       <td>Input value in the formula.</td>
       <td>The data type must be convertible to the deduced data type of selfRef, tensor1, and tensor2 (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

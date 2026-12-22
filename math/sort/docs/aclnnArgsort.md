@@ -150,6 +150,10 @@ $$
     - 当self的数据类型为BFLOAT16时，dim指定的排序轴长度不能为1。
   <!-- end id7 -->
 
+  <!-- npu="910,310p" id9 -->
+  - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型不支持UINT16、UINT32、UINT64、BFLOAT16。
+  <!-- end id9 -->
+
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。

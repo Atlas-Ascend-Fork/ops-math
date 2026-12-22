@@ -23,9 +23,9 @@
 | 参数名 | 输入/输出/属性 | 描述 | 数据类型 | 数据格式 |
 | :--- | :--- | :--- | :--- | :--- |
 | self | 输入 | 输入张量。aclnnGlobalMaxPool仅支持FLOAT、FLOAT16、DOUBLE，其余接口支持本列列出的全部数据类型。 | FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16 | ND、NCHW、NCDHW（NCHW、NCDHW仅aclnnGlobalMaxPool支持） |
-| dim | 输入 | aclnnAmax的归约轴，为空数组时表示对所有轴归约。 | INT64 | - |
+| dim | 输入 | aclnnAmax的归约轴，为空数组时表示对所有轴归约。 | INT32、INT64 | - |
 | keepDim | 输入 | aclnnAmax中reduce轴的维度是否保留。 | BOOL | - |
-| dims | 输入 | aclnnMaxV2的归约轴。 | INT64 | - |
+| dims | 输入 | aclnnMaxV2的归约轴。 | INT32、INT64 | - |
 | keepDims | 输入 | aclnnMaxV2中reduce轴的维度是否保留。 | BOOL | - |
 | noopWithEmptyDims | 输入 | aclnnMaxV2中dims为空数组时的行为：为true时不进行归约，为false时对所有轴归约。 | BOOL | - |
 | out | 输出 | 输出张量，数据类型与self一致。aclnnGlobalMaxPool的out前两维与self相同，其他维度均为1；aclnnMax的out元素个数为1。 | FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16 | ND、NCHW、NCDHW（NCHW、NCDHW仅aclnnGlobalMaxPool支持） |

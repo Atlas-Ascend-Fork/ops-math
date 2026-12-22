@@ -119,7 +119,7 @@ aclnnStatus aclnnCdist(
       <td>-</td>
     </tr>
     <tr>
-      <td>out（aclTensorList*）</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>表示Cdist的输出，对应公式中的y。</td>
       <td><ul><li>支持空Tensor。</li><li>数据类型与x1和x2相同。</li><li>若x1的shape为[D, P, M]，x2的shape为[D, R, M]，则out的shape为[D, P, R]，其中D为输入输出除倒数两维其他维度Broadcast并合轴后的维度。</li></ul></td>
@@ -174,8 +174,8 @@ aclnnStatus aclnnCdist(
         <td>传入的x1、x2或out是空指针。</td>
       </tr>
       <tr>
-        <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="5">161002</td>
+        <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="8">161002</td>
         <td>x1或x2或out的数据类型不在支持的范围之内。</td>
       </tr>
       <tr>
@@ -189,6 +189,15 @@ aclnnStatus aclnnCdist(
       </tr>
       <tr>
         <td>p为负数或NaN。</td>
+      </tr>
+      <tr>
+        <td>p接近2且compute_mode不为2。</td>
+      </tr>
+      <tr>
+        <td>x1和x2的shape无法广播。</td>
+      </tr>
+      <tr>
+        <td>out的shape与x1和x2广播后的shape不一致。</td>
       </tr>
     </tbody>
     </table>

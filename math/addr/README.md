@@ -83,12 +83,9 @@
     </tr>
   </tbody></table>
 
-  - Atlas训练系列产品：数据类型支持FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL。
-  - Atlas A2系列产品、Atlas A3系列产品、Ascend 950PR&950DT系列产品：数据类型支持FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16。
-
 ## 约束说明
 
-无
+- 不支持空Tensor。
 
 ## 调用说明
 

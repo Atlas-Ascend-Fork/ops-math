@@ -11,10 +11,10 @@
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: Supported
+- <term>Atlas A3 products</term>: Not supported
 <!-- end id2 -->
 <!-- npu="910b" id3 -->
-- <term>Atlas A2 products</term>: Supported
+- <term>Atlas A2 products</term>: Not supported
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
 - <term>Atlas 200I/500 A2 inference products</term>: Not supported
@@ -23,7 +23,7 @@
 - <term>Atlas inference products</term>: Not supported
 <!-- end id5 -->
 <!-- npu="910" id6 -->
-- <term>Atlas training products</term>: Supported
+- <term>Atlas training products</term>: Not supported
 <!-- end id6 -->
 
 ## Function
@@ -111,30 +111,30 @@ aclnnStatus aclnnInplaceAddr(
         <td>self (aclTensor*)</td>
         <td>Input</td>
         <td>Outer product extension matrix.</td>
-        <td>The shape dimensions must not exceed 2 and must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with vec1 and vec2.</td>
-        <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
+        <td>The shape dimensions must not exceed 2. Empty tensors are not supported. It must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with vec1 and vec2.</td>
+        <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-2</td>
         <td>√</td>
       </tr>
       <tr>
         <td>vec1 (aclTensor*)</td>
         <td>Input</td>
         <td>The first vector of the outer product input, a one-dimensional vector.</td>
-        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
-        <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
+        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self. Empty tensors are not supported.</td>
+        <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>1</td>
         <td>√</td>
       </tr>
       <tr>
         <td>vec2 (aclTensor*)</td>
         <td>Input</td>
         <td>Second vector of the outer product input, which is a one-dimensional vector.</td>
-        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
-        <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
+        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self. Empty tensors are not supported.</td>
+        <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>1</td>
         <td>√</td>
       </tr>
       <tr>
@@ -142,7 +142,7 @@ aclnnStatus aclnnInplaceAddr(
         <td>Input</td>
         <td>Scale factor of the outer product extension matrix, that is, β in the formula.</td>
         <td>If betaOptional is of the bool type, the data type of self/vec1/vec2 can only be bool. If self/vec1/vec2 is an integer, betaOptional and alphaOptional cannot be floating-point.</td>
-        <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
+        <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
         <td>-</td>
         <td>-</td>
@@ -152,7 +152,7 @@ aclnnStatus aclnnInplaceAddr(
         <td>Input</td>
         <td>Outer product scaling factor, that is, α in the formula.</td>
         <td>If alphaOptional is of the bool data type, the data type of self/vec1/vec2 can only be bool; if self/vec1/vec2 is of an integer type, betaOptional and alphaOptional cannot be of floating-point types.</td>
-        <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
+        <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
         <td>-</td>
         <td>-</td>
@@ -162,9 +162,9 @@ aclnnStatus aclnnInplaceAddr(
         <td>Output</td>
         <td>Output result.</td>
         <td>-</td>
-        <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
+        <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>2</td>
         <td>√</td>
       </tr>
       <tr>
@@ -188,10 +188,6 @@ aclnnStatus aclnnInplaceAddr(
         <td>-</td>
       </tr>
     </tbody></table>
-
-  <!-- npu="910" id7 -->
-  - <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
-  <!-- end id7 -->
 
 - **Return value**
 
@@ -310,29 +306,29 @@ aclnnStatus aclnnInplaceAddr(
         <td>Input/Output</td>
         <td>Outer product extension matrix and output matrix.</td>
         <td>The shape dimension is 2. Empty tensors are not supported. It must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with vec1 and vec2.</td>
-        <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
+        <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>2</td>
         <td>√</td>
       </tr>
       <tr>
         <td>vec1 (aclTensor*)</td>
         <td>Input</td>
         <td>The first vector of the outer product input, a one-dimensional vector.</td>
-        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
-        <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
+        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef. Empty tensors are not supported.</td>
+        <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>1</td>
         <td>√</td>
       </tr>
       <tr>
         <td>vec2 (aclTensor*)</td>
         <td>Input</td>
         <td>The second vector of the outer product input, a one-dimensional vector.</td>
-        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
-        <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
+        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef. Empty tensors are not supported.</td>
+        <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
-        <td>-</td>
+        <td>1</td>
         <td>√</td>
       </tr>
       <tr>
@@ -340,7 +336,7 @@ aclnnStatus aclnnInplaceAddr(
         <td>Input</td>
         <td>Scale factor of the outer product extension matrix, that is, β in the formula.</td>
         <td>If betaOptional is of the bool type, the data type of self/vec1/vec2 can only be bool; if self/vec1/vec2 are of integer types, betaOptional and alphaOptional cannot be of floating-point types.</td>
-        <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
+        <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
         <td>-</td>
         <td>-</td>
@@ -350,7 +346,7 @@ aclnnStatus aclnnInplaceAddr(
         <td>Input</td>
         <td>Scale factor of the outer product, that is, α in the formula.</td>
         <td>If alphaOptional is of bool type, the data type of self/vec1/vec2 can only be bool. If self/vec1/vec2 is of integer type, betaOptional and alphaOptional cannot be of floating-point type.</td>
-        <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
+        <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
         <td>-</td>
         <td>-</td>
@@ -376,10 +372,6 @@ aclnnStatus aclnnInplaceAddr(
         <td>-</td>
       </tr>
     </tbody></table>
-
-  <!-- npu="910" id8 -->
-  - <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
-  <!-- end id8 -->
 
 - **Return value**
 
@@ -469,6 +461,7 @@ aclnnStatus aclnnInplaceAddr(
 
 ## Constraints
 
+- Empty tensors are not supported.
 - Deterministic computation:
   - aclnnAddr&aclnnInplaceAddr defaults to a deterministic implementation.
 

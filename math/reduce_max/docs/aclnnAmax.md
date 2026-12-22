@@ -91,7 +91,7 @@ aclrtStream    stream)
       <td>输入</td>
       <td>-</td>
       <td>范围[-self.dim(), self.dim() - 1]，且dim中的元素不能重复。dim为空数组时，表示对所有轴求最大值。</td>
-      <td>INT64</td>
+      <td>INT32、INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

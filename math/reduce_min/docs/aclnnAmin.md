@@ -91,7 +91,7 @@ aclnnStatus aclnnAmin(
       <td>输入</td>
       <td>输入维度。</td>
       <td>dim=[]表示归约全部维度。非空dim的范围为[-self.dim(), self.dim() - 1]，且元素不能重复。self为0维标量时，dim可以取-1、0或[]，输出shape为[]。self为空Tensor时，仅当所有归约轴的长度均非0，接口才返回成功并产生空输出。</td>
-      <td>INT64</td>
+      <td>INT32、INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -167,12 +167,12 @@ aclnnStatus aclnnAmin(
       <td>传入的self、out和dim是空指针时。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
-      <td>self、out和dim的数据类型不在支持的范围内时。</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
+      <td>self或out的数据类型不在支持的范围内时，或out与self的数据类型不一致时。</td>
     </tr>
     <tr>
-      <td>self和out的维度超过8维。</td>
+      <td>self或out的维度超过8维。</td>
     </tr>
     <tr>
       <td>dim数组中的维度超出输入Tensor的维度范围。</td>
@@ -182,6 +182,9 @@ aclnnStatus aclnnAmin(
     </tr>
     <tr>
       <td>dim指定的归约轴size为0。dim=[]表示归约全部轴，此时任一轴的size为0均返回该错误码。</td>
+    </tr>
+    <tr>
+      <td>out的shape与按dim和keepDim推导的结果不一致时。</td>
     </tr>
   </tbody>
   </table>

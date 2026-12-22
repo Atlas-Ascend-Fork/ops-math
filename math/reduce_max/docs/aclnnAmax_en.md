@@ -93,7 +93,7 @@ aclrtStream    stream)
       <td>Input</td>
       <td>-</td>
       <td>Range: [-self.dim(), self.dim() - 1]. Elements in dim cannot be duplicated. If dim is an empty array, the maximum value is computed over all axes.</td>
-      <td>INT64</td>
+      <td>INT32, INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

@@ -162,7 +162,7 @@ aclnnStatus aclnnInplaceAtan(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Value</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -308,7 +308,7 @@ aclnnStatus aclnnInplaceAtan(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Value</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>

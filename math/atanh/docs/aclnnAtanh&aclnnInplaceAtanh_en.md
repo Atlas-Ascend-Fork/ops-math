@@ -168,8 +168,8 @@ aclnnStatus aclnnInplaceAtanh(
       <td>The input or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>The data type of input or out is not in the supported range.</td>
     </tr>
     <tr>
@@ -177,6 +177,9 @@ aclnnStatus aclnnInplaceAtanh(
     </tr>
     <tr>
       <td>The number of dimensions of input or out is greater than 8.</td>
+    </tr>
+    <tr>
+      <td>Private formats are used for input or out on RegBase architectures.</td>
     </tr>
   </tbody>
   </table>
@@ -306,12 +309,15 @@ aclnnStatus aclnnInplaceAtanh(
       <td>The inputRef is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>The data type of inputRef is out of the supported range.</td>
     </tr>
     <tr>
       <td>The number of dimensions of inputRef is greater than 8.</td>
+    </tr>
+    <tr>
+      <td>A private format is used for inputRef on RegBase architectures.</td>
     </tr>
   </tbody>
   </table>

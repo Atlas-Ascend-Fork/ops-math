@@ -51,7 +51,7 @@ For API parameters, data types, and product support, see [aclnnAmin_en](./docs/a
       <td>dim</td>
       <td>Input</td>
       <td>Specifies the reduce dimensions. It is used by aclnnAmin, aclnnAminmax, and aclnnAminmaxDim.</td>
-      <td>INT64</td>
+      <td>INT32, INT64 (INT64 for aclnnAminmaxDim)</td>
       <td>-</td>
     </tr>
     <tr>

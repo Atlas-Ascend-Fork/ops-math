@@ -92,7 +92,7 @@ aclrtStream    stream)
         <td>输入</td>
         <td>指定要缩减的维度。</td>
         <td>范围[-self.dim(), self.dim() - 1]；self为0维标量时取值为-1或0。为空数组时不执行归约，输出shape与self一致，keepDim不生效。含重复元素时按集合去重后归约，如[1, 1]等价于[1]。</td>
-        <td>INT64</td>
+        <td>INT32、INT64</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -178,8 +178,8 @@ aclrtStream    stream)
         <td>传入的self、dim、minOut或maxOut是空指针。</td>
       </tr>
       <tr>
-        <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="6">161002</td>
+        <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="7">161002</td>
         <td>self的数据类型不在支持的范围内时。</td>
       </tr>
       <tr>
@@ -196,6 +196,9 @@ aclrtStream    stream)
       </tr>
       <tr>
         <td>dim个数不为1且self为空Tensor。</td>
+      </tr>
+      <tr>
+        <td>minOut或maxOut的shape与归约结果不一致。</td>
       </tr>
     </tbody>
     </table>

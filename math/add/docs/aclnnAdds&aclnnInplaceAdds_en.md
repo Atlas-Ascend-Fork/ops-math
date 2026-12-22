@@ -1,4 +1,4 @@
-# aclnnAdds
+# aclnnAdds&aclnnInplaceAdds
 
 <!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:07:10.255Z -->
 
@@ -297,7 +297,7 @@ aclnnStatus aclnnInplaceAdds(
       <td>Input/Output</td>
       <td>Input selfRef in the formula.</td>
       <td>-</td>
-      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, BFLOAT16</td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td>ND</td>
       <td>No more than 8 dimensions</td>
       <td>√</td>
@@ -307,7 +307,7 @@ aclnnStatus aclnnInplaceAdds(
       <td>Input</td>
       <td>Other in the formula.</td>
       <td>-</td>
-      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, BFLOAT16</td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -317,7 +317,7 @@ aclnnStatus aclnnInplaceAdds(
       <td>Input</td>
       <td>The alpha in the formula.</td>
       <td>The data type must be convertible to the derived data type of selfRef and other.</td>
-      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, BFLOAT16</td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

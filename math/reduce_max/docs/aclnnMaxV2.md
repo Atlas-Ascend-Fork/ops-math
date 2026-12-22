@@ -97,7 +97,7 @@ aclnnStatus aclnnMaxV2(
       <td>输入</td>
       <td>参与计算的维度。</td>
       <td>取值范围为[-self.dim(), self.dim()-1]。</td>
-      <td>INT64</td>
+      <td>INT32、INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

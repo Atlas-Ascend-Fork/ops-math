@@ -180,8 +180,8 @@ aclnnStatus aclnnAminmaxDim(
       <td>Null pointer passed for self, minOut, or maxOut.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>The data type of self is not within the supported range.</td>
     </tr>
     <tr>
@@ -195,6 +195,9 @@ aclnnStatus aclnnAminmaxDim(
     </tr>
     <tr>
       <td>The axis specified by dim is an empty axis.</td>
+    </tr>
+    <tr>
+      <td>The shape of minOut or maxOut is inconsistent with the reduction result.</td>
     </tr>
   </tbody>
   </table>

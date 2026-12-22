@@ -153,6 +153,10 @@ aclnnStatus aclnnInplaceAtan2(
     </tr>
   </tbody></table>
 
+  <!-- npu="910,310p" id7 -->
+  - <term>Atlas inference products</term>, <term>Atlas training products</term>: BFLOAT16 is not supported.
+  <!-- end id7 -->
+
 - **Return value**
 
   aclnnStatus: return status code, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
@@ -303,6 +307,10 @@ aclnnStatus aclnnInplaceAtan2(
       <td>-</td>
     </tr>
   </tbody></table>
+
+  <!-- npu="910,310p" id8 -->
+  - <term>Atlas inference products</term>, <term>Atlas training products</term>: BFLOAT16 is not supported.
+  <!-- end id8 -->
 
 - **Return value**
 

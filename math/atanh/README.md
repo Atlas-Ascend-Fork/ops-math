@@ -26,7 +26,7 @@ See LICENSE in the root of the software repository for the full text of the Lice
 | <term>Ascend 950PR&950DT系列产品</term>                     |     √    |
 | <term>Atlas A3系列产品</term>    |    √     |
 | <term>Atlas A2系列产品</term>    |    √     |
-| <term>Atlas 200I/500 A2推理产品</term>                      |    √     |
+| <term>Atlas 200I/500 A2推理产品</term>                      |    ×     |
 | <term>Atlas推理系列产品</term>                               |    √     |
 | <term>Atlas训练系列产品</term>                               |    √     |
 

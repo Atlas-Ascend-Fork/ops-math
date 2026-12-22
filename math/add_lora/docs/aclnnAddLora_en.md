@@ -119,7 +119,7 @@ aclnnStatus aclnnAddLora(
       <td>x (aclTensor*)</td>
       <td>Input</td>
       <td>Indicates the input tensor before grouping, which is x in the formula.</td>
-      <td><ul><li>shape dimension is 2D: [B, H1], and H1 is an integer multiple of 16.</li><li>Empty tensor is not supported.</li></ul></td>
+      <td><ul><li>shape dimension is 2D: [B, H1], H1 is an integer multiple of 16, and the range of H1 must support 1-131072.</li><li>Empty tensor is not supported.</li></ul></td>
       <td>FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -152,7 +152,7 @@ aclnnStatus aclnnAddLora(
       <td><ul><li>shape dimension is 4D: [W, L, R, H1]. The first two dimensions must be consistent with the first two dimensions of `weightB`, denoted by `W` and `L`, where the range of W supports 1-32 and the range of L supports 1-32. The third dimension must be consistent with the fourth dimension of `weightB`, both denoted by `R`. The fourth dimension must be consistent with the second dimension of `x`, both denoted by `H1`, and must be an integer multiple of 16.</li><li>Empty tensor is not supported.</li></ul></td>
       <td>FLOAT16</td>
       <td>ND</td>
-      <td></td>
+      <td>4</td>
       <td>√</td>
     </tr>
     <tr>
@@ -189,7 +189,7 @@ aclnnStatus aclnnAddLora(
       <td>ySliceSize (int64_t)</td>
       <td>Input</td>
       <td>Indicates the range when y is updated, which is ySliceSize in the formula.</td>
-      <td>The value must be less than or equal to the second dimension H3 of y.</td>
+      <td>The value must be less than or equal to the third dimension H2 of weightB.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

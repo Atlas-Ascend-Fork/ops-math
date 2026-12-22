@@ -117,7 +117,7 @@ aclnnStatus aclnnAddLora(
       <td>x（aclTensor*）</td>
       <td>输入</td>
       <td>表示分组前的输入张量，公式中的x。</td>
-      <td><ul><li>shape维度2维：[B, H1]，且H1是16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
+      <td><ul><li>shape维度2维：[B, H1]，H1是16的整数倍，同时H1的范围必须支持1~131072。</li><li>不支持空Tensor。</li></ul></td>
       <td>FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -150,7 +150,7 @@ aclnnStatus aclnnAddLora(
       <td><ul><li>shape维度4维：[W, L, R, H1]，前两维需要和`weightB`的前两维一致，用`W`和`L`表示，其中W的范围支持1~32；L的范围支持1~32；第三维需要和`weightB`的第四维保持一致，都用`R`表示；第四维需要和`x`的第二维保持一致，都用`H1`表示，需要是16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
       <td>FLOAT16</td>
       <td>ND</td>
-      <td></td>
+      <td>4</td>
       <td>√</td>
     </tr>
     <tr>
@@ -187,7 +187,7 @@ aclnnStatus aclnnAddLora(
       <td>ySliceSize（int64_t）</td>
       <td>输入</td>
       <td>表示y更新时的范围，公式中的ySliceSize。</td>
-      <td>值需要小于等于y的第二个维度H3。</td>
+      <td>值需要小于等于weightB的第三个维度H2。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

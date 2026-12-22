@@ -92,7 +92,7 @@ aclnnStatus aclnnArgMax(
         <td>dim</td>
         <td>输入</td>
         <td>指定了要进行最大值计算的维度。</td>
-        <td>取值范围在[-self.dim(), self.dim())。</td>
+        <td>取值范围在[-self.dim(), self.dim())。self为0维标量时，dim可以取-1或0。</td>
         <td>INT64</td>
         <td>-</td>
         <td>-</td>
@@ -103,7 +103,7 @@ aclnnStatus aclnnArgMax(
         <td>输入</td>
         <td>是否在输出张量中保留输入张量的维度。</td>
         <td>-</td>
-        <td>-</td>
+        <td>BOOL</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -172,15 +172,18 @@ aclnnStatus aclnnArgMax(
         <td>传入的self或out是空指针。</td>
       </tr>
       <tr>
-        <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="3">161002</td>
+        <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="4">161002</td>
         <td>self、out的数据类型不在支持的范围之内。</td>
       </tr>
       <tr>
-        <td>self的shape超过8维。</td>
+        <td>self或out的shape超过8维。</td>
       </tr>
       <tr>
         <td>dim不在合法范围内。</td>
+      </tr>
+      <tr>
+        <td>out的shape与按dim和keepdim推导的结果不一致。</td>
       </tr>
     </tbody>
     </table>
