@@ -109,17 +109,17 @@
 | [aclnnDivs&aclnnInplaceDivs](../../math/div/docs/aclnnDivs&aclnnInplaceDivs.md) | 完成除法计算。                                               | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnDot](../../math/dot/docs/aclnnDot.md)                     | 计算两个一维张量的点积结果。                                 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnDropout](../../random/dsa_gen_bit_mask/docs/aclnnDropout.md)         | 训练过程中，按照概率p随机将输入中的元素置零，并将输出按照1/(1-p)的比例缩放。 | 默认确定性实现| - | - |
-| [aclnnDropoutBackward](../../random/drop_out_do_mask/docs/aclnnDropoutBackward.md)         | 训练过程中，根据mask中对应bit位的值，将输入中的元素置零，并按照scale放大或者置零。若mask对应比特位为1，则gradOutput相应的元素放大。若mask中比特位为0，则gradOutput相应的元素置零。特别地，若scale为0，则将所有元素置为0；若scale为1，则不改变gradOutput的元素。建议与aclnnDropoutGenMask或者aclnnDropoutGenMaskV2组合使用。 | 默认确定性实现|  默认确定性实现 | - |
-| [aclnnDropoutDoMask](../../random/drop_out_do_mask/docs/aclnnDropoutDoMask.md)         | 按照概率prob随机将输入中的元素置零，并将输出按照1/(1-prob)的比例放大。 | 默认确定性实现| 默认确定性实现  | - |
+| [aclnnDropoutBackward](../../random/drop_out_do_mask/docs/aclnnDropoutBackward.md)         | 训练过程中，根据mask中对应bit位的值，将输入中的元素置零，并按照scale放大或者置零。若mask对应比特位为1，则gradOutput相应的元素放大。若mask中比特位为0，则gradOutput相应的元素置零。特别地，若scale为0，则将所有元素置为0；若scale为1，则不改变gradOutput的元素。建议与aclnnDropoutGenMask或者aclnnDropoutGenMaskV2组合使用。 | 默认确定性实现|  默认确定性实现 | 默认确定性实现 |
+| [aclnnDropoutDoMask](../../random/drop_out_do_mask/docs/aclnnDropoutDoMask.md)         | 按照概率prob随机将输入中的元素置零，并将输出按照1/(1-prob)的比例放大。 | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
 | [aclnnDropoutGenMask](../../random/dsa_gen_bit_mask/docs/aclnnDropoutGenMask.md)         | 训练过程中，按照概率prob生成mask，用于元素置零。 | 默认确定性实现| 默认确定性实现  | - |
 | [aclnnDropoutGenMaskV2](../../random/dsa_gen_bit_mask/docs/aclnnDropoutGenMaskV2.md)         | 训练过程中，按照概率prob生成mask，用于元素置零。 | 默认确定性实现| 默认确定性实现  | - |
 | [aclnnDropoutGenMaskV2Tensor](../../random/dsa_gen_bit_mask/docs/aclnnDropoutGenMaskV2Tensor.md)         | 训练过程中，按照概率prob生成mask，用于元素置零。 | 默认确定性实现| 默认确定性实现 | - |
-| [aclnnDropoutV3](../../random/drop_out_v3/docs/aclnnDropoutV3.md)         | 按照概率p随机将输入中的元素置零，并将输出按照1/(1-p)的比例缩放。 | -| 默认确定性实现  | - |
-| [aclnnDropoutV3Tensor](../../random/drop_out_v3/docs/aclnnDropoutV3Tensor.md)         | 按照概率p随机将输入中的元素置零，并将输出按照1/(1-p)的比例缩放。seed和offset以Tensor形式传入。 | - | 默认确定性实现  | - |
-| [aclnnDropoutV3Grad](../../random/drop_out_v3_grad/docs/aclnnDropoutV3Grad.md)         | 按照传入mask将输入中的元素置零，并将输出按照scale的比例缩放。 | -| 默认确定性实现  | - |
+| [aclnnDropoutV3](../../random/drop_out_v3/docs/aclnnDropoutV3.md)         | 按照概率p随机将输入中的元素置零，并将输出按照1/(1-p)的比例缩放。 | -| 默认确定性实现  | 默认确定性实现 |
+| [aclnnDropoutV3Tensor](../../random/drop_out_v3/docs/aclnnDropoutV3Tensor.md)         | 按照概率p随机将输入中的元素置零，并将输出按照1/(1-p)的比例缩放。seed和offset以Tensor形式传入。 | - | 默认确定性实现  | 默认确定性实现 |
+| [aclnnDropoutV3Grad](../../random/drop_out_v3_grad/docs/aclnnDropoutV3Grad.md)         | 按照传入mask将输入中的元素置零，并将输出按照scale的比例缩放。 | -| 默认确定性实现  | 默认确定性实现 |
 | [aclnnEqScalar&aclnnInplaceEqScalar](../../math/equal/docs/aclnnEqScalar&aclnnInplaceEqScalar.md) | 计算self中的元素的值与other的值是否相等，将self每个元素与other的值的比较结果写入out中。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnEqTensor&aclnnInplaceEqTensor](../../math/equal/docs/aclnnEqTensor&aclnnInplaceEqTensor.md) | 计算两个Tensor中的元素是否相等，返回一个Tensor，self=other时为True(1.)，否则为False(0.)。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
-| [aclnnEqual](../../math/tensor_equal/docs/aclnnEqual.md)               | 计算两个Tensor是否有相同的大小和元素，返回一个BOOL类型。     | 默认确定性实现| 默认确定性实现  | - |
+| [aclnnEqual](../../math/tensor_equal/docs/aclnnEqual.md)               | 计算两个Tensor是否有相同的大小和元素，返回一个BOOL类型。     | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
 | [aclnnErf&aclnnInplaceErf](../../math/erf/docs/aclnnErf&aclnnInplaceErf.md) | 返回输入Tensor中每个元素对应的误差函数的值。                 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnErfc&aclnnInplaceErfc](../../math/erfc/docs/aclnnErfc&aclnnInplaceErfc.md) | 返回输入Tensor中每个元素对应的互补误差函数的值。             | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnExp&aclnnInplaceExp](../../math/exp/docs/aclnnExp&aclnnInplaceExp.md) | 返回一个新的张量，该张量的每个元素都是输入张量对应元素的指数。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
@@ -217,16 +217,16 @@
 | [aclnnMinN](../../math/minimum/docs/aclnnMinN.md)               | 对输入tensor列表中每个输入tensor对应元素求min。              | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnMul&aclnnInplaceMul](../../math/mul/docs/aclnnMul&aclnnInplaceMul.md) | 完成tensor与tensor间的乘法计算。                             | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnMuls&aclnnInplaceMuls](../../math/muls/docs/aclnnMuls&aclnnInplaceMuls.md) | 完成tensor与Scalar间的乘法计算。                             | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
-| [aclnnMultinomial](../../random/stateless_sample_multinomial/docs/aclnnMultinomial.md) | 在输入张量中根据每个多项分布的概率，抽取numsamples个样本，并将这些样本的索引存储在输出张量中。                | 默认确定性实现| 默认确定性实现  | - |
-| [aclnnMultinomialTensor](../../random/stateless_sample_multinomial/docs/aclnnMultinomialTensor.md) | 在输入张量中根据每个多项分布的概率，抽取numsamples个样本，并将这些样本的索引存储在输出张量中。                | 默认确定性实现| 默认确定性实现 | - |
+| [aclnnMultinomial](../../random/stateless_sample_multinomial/docs/aclnnMultinomial.md) | 在输入张量中根据每个多项分布的概率，抽取numsamples个样本，并将这些样本的索引存储在输出张量中。                | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
+| [aclnnMultinomialTensor](../../random/stateless_sample_multinomial/docs/aclnnMultinomialTensor.md) | 在输入张量中根据每个多项分布的概率，抽取numsamples个样本，并将这些样本的索引存储在输出张量中。                | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnNanToNum&aclnnInplaceNanToNum](../../math/nan_to_num/docs/aclnnNanToNum&aclnnInplaceNanToNum.md) | 将输入中的NaN、正无穷大和负无穷大值分别替换为nan、posinf、neginf指定的值。 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnNeg&aclnnInplaceNeg](../../math/neg/docs/aclnnNeg&aclnnInplaceNeg.md) | 对输入的每个元素完成相反数计算。                             | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnNeScalar&aclnnInplaceNeScalar](../../math/not_equal/docs/aclnnNeScalar&aclnnInplaceNeScalar.md) | 计算selfRef中的元素的值与other的值是否不相等。               | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnNeTensor&aclnnInplaceNeTensor](../../math/not_equal/docs/aclnnNeTensor&aclnnInplaceNeTensor.md) | 计算self（selfRef）中的元素的值与other的值是否不相等。       | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
-| [aclnnNormalFloatFloat](../../random/stateless_random_normal_v2/docs/aclnnNormalFloatFloat.md)         | 返回一个随机数张量，该随机数是从给定的均值(float)和标准差(float)的独立正态分布中获取。 | - |  默认确定性实现 | - |
-| [aclnnNormalFloatTensor](../../random/stateless_random_normal_v2/docs/aclnnNormalFloatTensor.md)         | 返回一个随机数张量，该随机数是从给定的均值(float)和标准差(tensor)的独立正态分布中获取。 | 默认确定性实现| 默认确定性实现  | - |
-| [aclnnNormalTensorFloat](../../random/stateless_random_normal_v2/docs/aclnnNormalTensorFloat.md)         | 返回一个随机数张量，该随机数是从给定的均值(tensor)和标准差(float)的独立正态分布中获取。 | 默认确定性实现| 默认确定性实现  | - |
-| [aclnnNormalTensorTensor](../../random/stateless_random_normal_v2/docs/aclnnNormalTensorTensor.md)         | 返回一个随机数，该随机数是从给定的均值(tensor)和标准差(tensor)的独立正态分布中获取。 | 默认确定性实现| 默认确定性实现  | - |
+| [aclnnNormalFloatFloat](../../random/stateless_random_normal_v2/docs/aclnnNormalFloatFloat.md)         | 返回一个随机数张量，该随机数是从给定的均值(float)和标准差(float)的独立正态分布中获取。 | - |  默认确定性实现 | 默认确定性实现 |
+| [aclnnNormalFloatTensor](../../random/stateless_random_normal_v2/docs/aclnnNormalFloatTensor.md)         | 返回一个随机数张量，该随机数是从给定的均值(float)和标准差(tensor)的独立正态分布中获取。 | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
+| [aclnnNormalTensorFloat](../../random/stateless_random_normal_v2/docs/aclnnNormalTensorFloat.md)         | 返回一个随机数张量，该随机数是从给定的均值(tensor)和标准差(float)的独立正态分布中获取。 | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
+| [aclnnNormalTensorTensor](../../random/stateless_random_normal_v2/docs/aclnnNormalTensorTensor.md)         | 返回一个随机数，该随机数是从给定的均值(tensor)和标准差(tensor)的独立正态分布中获取。 | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
 | [aclnnNpuFormatCast](../../conversion/npu_format_cast/docs/aclnnNpuFormatCast.md) | 完成ND←→NZ的转换功能。                    | 默认确定性实现| 默认确定性实现  | - |
 | [aclnnOneHot](../../math/one_hot/docs/aclnnOneHot.md)           | 对长度为n的输入self，经过one_hot的计算后得到一个元素数量为n\*k的输出out。           | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnPdist](../../math/pdist/docs/aclnnPdist.md)               | 计算输入self中每对行向量的p范数距离。                        | 默认确定性实现| 默认确定性实现 | - |
@@ -242,7 +242,7 @@
 | [aclnnQr](../../math/qr/docs/aclnnQr.md)     | 对输入Tensor进行正交分解。                         | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnInplaceRandomWithoutFromTo](../../random/dsa_random_uniform/docs/aclnnInplaceRandomWithoutFromTo.md)     | 给定seed/offset(int64)，默认从[0, DTYPE_MAX_VALUE]的离散均匀分布中采样整数填充selfRef张量。                         | - |  默认确定性实现 | - |
 | [aclnnInplaceRandomWithoutFromToTensor](../../random/dsa_random_uniform/docs/aclnnInplaceRandomWithoutFromToTensor.md)     | 给定seed/offset(Tensor)，默认从[0, DTYPE_MAX_VALUE]的离散均匀分布中采样整数填充selfRef张量。                         | - |  默认确定性实现 | - |
-| [aclnnRandperm](../../random/stateless_randperm/docs/aclnnRandperm.md)     | 返回从0到n-1的整数随机排列。                         | 默认确定性实现|  默认确定性实现 | - |
+| [aclnnRandperm](../../random/stateless_randperm/docs/aclnnRandperm.md)     | 返回从0到n-1的整数随机排列。                         | 默认确定性实现|  默认确定性实现 | 默认确定性实现 |
 | [aclnnRange](../../math/range/docs/aclnnRange.md)               | 从start起始到end结束按照step的间隔取值。                     | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnReal](../../math/real/docs/aclnnReal.md)                  | 为输入张量的每一个元素取实数部分。                           | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnReciprocal&aclnnInplaceReciprocal](../../math/reciprocal/docs/aclnnReciprocal&aclnnInplaceReciprocal.md) | 返回一个具有每个输入元素倒数的新张量。                       | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
@@ -283,7 +283,7 @@
 | [aclnnSignBitsUnpack](../../math/sign_bits_unpack/docs/aclnnSignBitsUnpack.md) | 将uint8类型1位Adam拆包为float32或者float16。                 | 默认确定性实现| 默认确定性实现 | - |
 | [aclnnSilentCheck](../../math/silent_check/docs/aclnnSilentCheck.md) | SilentCheck算子功能主要根据输入特征值（val），与绝对阈值、相对阈值比较，来识别是否触发静默检测故障。 | 默认确定性实现| - | - |
 | [aclnnSilentCheckV2](../../math/silent_check_v2/docs/aclnnSilentCheckV2.md) | 根据stepRef参数与马尔可夫不等式阈值来识别是否触发静默检测故障。 | 默认确定性实现| - | - |
-| [aclnnSimThreadExponential](../../random/sim_thread_exponential/docs/aclnnSimThreadExponential.md) | 生成服从参数为lambda的指数分布随机数，并将其填充到selfRef张量中。                                    | 默认确定性实现| 默认确定性实现 | - |
+| [aclnnSimThreadExponential](../../random/sim_thread_exponential/docs/aclnnSimThreadExponential.md) | 生成服从参数为lambda的指数分布随机数，并将其填充到selfRef张量中。                                    | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnSin&aclnnInplaceSin](../../math/sin/docs/aclnnSin&aclnnInplaceSin.md) | 对输入Tensor完成sin运算。                                    | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnSinc&aclnnInplaceSinc](../../math/sinc/docs/aclnnSinc&aclnnInplaceSinc.md) | 对输入Tensor完成sinc运算。                                   | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnSinh&aclnnInplaceSinh](../../math/sinh/docs/aclnnSinh&aclnnInplaceSinh.md) | 对输入Tensor完成sinh运算。                                   | 默认确定性实现| 默认确定性实现 | - |
@@ -313,7 +313,7 @@
 | [aclnnTopk](../../math/topk/docs/aclnnTopk.md) | 返回输入Tensor在指定维度上的k个极值及索引。                                            | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnTopkV2](../../math/topk/docs/aclnnTopkV2.md) | 返回输入Tensor在指定维度上的k个极值及索引。                                            | - | 默认确定性实现 | 默认确定性实现 |
 | [aclnnTrace](../../math/trace/docs/aclnnTrace.md) | 计算矩阵从左上角开始的主对角线元素的和。                                            | 默认确定性实现| 默认确定性实现 | - |
-| [aclnnTransformBiasRescaleQkv](../../math/transform_bias_rescale_qkv/docs/aclnnTransformBiasRescaleQkv.md) | TransformBiasRescaleQkv算子是一个用于处理多头注意力机制中查询（Query）、键（Key）、值（Value）向量的接口。 | 默认确定性实现| 默认确定性实现   | - |
+| [aclnnTransformBiasRescaleQkv](../../math/transform_bias_rescale_qkv/docs/aclnnTransformBiasRescaleQkv.md) | TransformBiasRescaleQkv算子是一个用于处理多头注意力机制中查询（Query）、键（Key）、值（Value）向量的接口。 | 默认确定性实现| 默认确定性实现   | 默认确定性实现 |
 | [aclnnTransConvolutionWeight](../../conversion/trans_data/docs/aclnnTransConvolutionWeight.md) | 需要和aclnnCalculateConvolutionWeightSize接口配套使用，用于创建一个对于Convolution算子计算性能亲和的weight Tensor。 | -| - | - |
 | [aclnnTransMatmulWeight](../../conversion/trans_data/docs/aclnnTransMatmulWeight.md) | 需要和aclnnCalculateMatmulWeightSize、aclnnCalculateMatmulWeightSizeV2接口配套使用，用于创建一个对于Matmul算子计算性能亲和的weight Tensor。 | 默认确定性实现| 默认确定性实现  | - |
 | [aclnnTriangularSolve](../../math/triangular_solve/docs/aclnnTriangularSolve.md) | 求解一个具有方形上或下三角形可逆矩阵A和多个右侧b的方程组。   | 默认确定性实现| 默认确定性实现| - |
@@ -325,11 +325,11 @@
 | [aclnnVarCorrection](../../math/reduce_var/docs/aclnnVarCorrection.md)              | 返回输入Tensor指定维度的值求得的方差。                      | 默认确定性实现| 默认确定性实现  | 默认确定性实现 |
 | [aclnnVarMean](../../math/reduce_var/docs/aclnnVarMean.md)      | 返回输入Tensor指定维度的值求得的均值及方差。                 | 默认确定性实现| 默认确定性实现| 默认确定性实现 |
 | [aclnnWeightQuantPreprocess](../../conversion/weight_quant_preprocess/docs/aclnnWeightQuantPreprocess.md) | 完成伪量化Matmul的参数预处理。 | - | 默认确定性实现 | - |
-| [aclnnXlog1py](../../math/xlog1py/docs/aclnnXlog1py.md) | 计算x * log(1 + y)，当x == 0时结果为0。支持broadcast。 | - | 默认确定性实现 | - |
-| [aclnnAmpUpdateScale](../../math/amp_update_scale/docs/aclnnAmpUpdateScale.md) | 实现AMP（Automatic Mixed Precision）训练中的动态Scale更新逻辑。 | 默认确定性实现 | 默认确定性实现 | - |
+| [aclnnXlog1py](../../math/xlog1py/docs/aclnnXlog1py.md) | 计算x * log(1 + y)，当x == 0时结果为0。支持broadcast。 | - | 默认确定性实现 | 默认确定性实现 |
+| [aclnnAmpUpdateScale](../../math/amp_update_scale/docs/aclnnAmpUpdateScale.md) | 实现AMP（Automatic Mixed Precision）训练中的动态Scale更新逻辑。 | 默认确定性实现 | 默认确定性实现 | 默认确定性实现 |
 | [aclnnXLogYScalarOther&aclnnInplaceXLogYScalarOther](../../math/xlogy/docs/aclnnXLogYScalarOther&aclnnInplaceXLogYScalarOther.md) | 计算self * log(other)的结果。                                | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnXLogYScalarSelf](../../math/xlogy/docs/aclnnXLogYScalarSelf.md) | 计算self * log(other)的结果。                                | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclnnXLogYTensor&aclnnInplaceXLogYTensor](../../math/xlogy/docs/aclnnXLogYTensor&aclnnInplaceXLogYTensor.md) | 计算self * log(other)的结果。                                | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclRfft1D](../../math/rfft1_d/docs/aclRfft1D.md)               | 对输入张量self进行RFFT（Real Fast Fourier Transform，实数快速傅里叶变换）计算，输出是一个包含非负频率的复数张量。 | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
 | [aclStft](../../math/stft/docs/aclStft.md)                      | 计算输入在滑动窗口内的傅里叶变换。                           | 默认确定性实现| 默认确定性实现 | 默认确定性实现 |
-| [aclnnStatelessExponentialTensor](../../random/stateless_exponential/docs/aclnnStatelessExponentialTensor.md)                      | 生成服从指数分布的随机数。                           | - | 默认确定性实现 | - |
+| [aclnnStatelessExponentialTensor](../../random/stateless_exponential/docs/aclnnStatelessExponentialTensor.md)                      | 生成服从指数分布的随机数。                           | - | 默认确定性实现 | 默认确定性实现 |

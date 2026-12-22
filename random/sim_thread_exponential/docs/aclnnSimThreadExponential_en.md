@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id8 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id8 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -241,8 +244,8 @@ aclnnStatus aclnnSimThreadExponential(
 - Deterministic computation:
   - aclnnSimThreadExponential defaults to a deterministic implementation.
 
-<!-- npu="950" id7 -->
-- Ascend 950PR&950DT products:
+<!-- npu="950,960" id7 -->
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
   - offset must be a multiple of 4.
   - count must be equal to the total number of elements in the selfRef tensor.
 

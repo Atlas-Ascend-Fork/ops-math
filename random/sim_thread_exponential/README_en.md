@@ -6,6 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                     |    √     |
 | <term>Ascend 950PR&950DT products</term>                     |    √     |
 | <term>Atlas A3 products</term>    |    √     |
 | <term>Atlas A2 products</term>    |    √     |
@@ -80,8 +81,8 @@ English | [简体中文](./README.md)
 ## Constraint Description
 
 - lambda must be greater than 0
-- offset must be a multiple of 4 (Ascend 950)
-- count must be equal to the total number of elements in the self tensor (Ascend 950)
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: offset must be a multiple of 4.
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: count must be equal to the total number of elements in the self tensor.
 - Only the ND format is supported
 
 ## Invocation Description

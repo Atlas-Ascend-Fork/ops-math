@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id8 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id8 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -239,8 +242,8 @@ aclnnStatus aclnnSimThreadExponential(
 - 确定性计算：
   - aclnnSimThreadExponential默认确定性实现。
 
-<!-- npu="950" id7 -->
-- Ascend 950PR&950DT系列产品：
+<!-- npu="950,960" id7 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
   - offset必须为4的倍数。
   - count必须等于selfRef张量的元素总数。
 

@@ -4,6 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term>                     |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>                     |    √     |
 | <term>Atlas A3系列产品</term>    |    √     |
 | <term>Atlas A2系列产品</term>    |    √     |
@@ -78,8 +79,8 @@
 ## 约束说明
 
 - lambda必须大于0
-- offset必须为4的倍数（Ascend 950）
-- count必须等于self张量的元素总数（Ascend 950）
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：offset必须为4的倍数。
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：count必须等于self张量的元素总数。
 - 仅支持ND格式
 
 ## 调用说明

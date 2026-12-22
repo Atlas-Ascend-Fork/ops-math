@@ -4,6 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term>                       |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>                       |    √     |
 | <term>Atlas A3系列产品</term>     |    ×     |
 | <term>Atlas A2系列产品</term>     |    ×     |
@@ -75,7 +76,7 @@
 1. `self` 仅支持 FLOAT16/BFLOAT16/FLOAT，ND 格式，维度数 ≤8；非连续输入通过 AutoContiguous 转为连续。
 2. `lambd` 必须 > 0。
 3. `offset` 必须为 4 的倍数。
-4. 仅支持 Ascend 950；不支持入图（op_graph）。
+4. 仅支持 <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>；不支持入图（op_graph）。
 
 ## 调用说明
 
