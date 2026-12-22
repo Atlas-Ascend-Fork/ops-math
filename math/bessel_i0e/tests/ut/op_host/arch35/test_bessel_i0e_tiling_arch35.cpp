@@ -85,6 +85,38 @@ TEST_F(BesselI0eTilingTest, tiling_fp32_basic)
               << " ubFactor=" << tilingData->ubFactor << std::endl;
 }
 
+TEST_F(BesselI0eTilingTest, AcceptsRankNine)
+{
+    BesselI0eCompileInfo compileInfo;
+    gert::TilingContextPara tilingContextPara(
+        OP_NAME,
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 2048}, {1, 1, 1, 1, 1, 1, 1, 1, 2048}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 2048}, {1, 1, 1, 1, 1, 1, 1, 1, 2048}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo, 64, 262144, 4096);
+
+    TilingInfo tilingInfo;
+    bool success = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(success) << "Tiling function should succeed for rank-9 FP32 input";
+
+    ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
+    EXPECT_EQ(tilingInfo.workspaceSizes[0], 0) << "Workspace should be 0 for elementwise op";
+
+    ASSERT_GE(tilingInfo.tilingDataSize, sizeof(BesselI0eTilingData));
+    auto* tilingData = reinterpret_cast<const BesselI0eTilingData*>(tilingInfo.tilingData.get());
+
+    EXPECT_EQ(tilingData->totalNum, 2048) << "totalNum should equal total elements";
+    EXPECT_GT(tilingData->blockFactor, 0) << "blockFactor should be positive";
+    EXPECT_GT(tilingData->ubFactor, 0) << "ubFactor should be positive";
+
+    std::cout << "  TilingKey: " << tilingInfo.tilingKey << std::endl;
+    std::cout << "  TilingData: totalNum=" << tilingData->totalNum << " blockFactor=" << tilingData->blockFactor
+              << " ubFactor=" << tilingData->ubFactor << std::endl;
+}
+
 TEST_F(BesselI0eTilingTest, tiling_fp16_basic)
 {
     BesselI0eCompileInfo compileInfo;

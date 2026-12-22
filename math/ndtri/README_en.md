@@ -69,7 +69,6 @@ FP16 inputs are first promoted to FP32. FP16 subnormal values become normal FP32
 
 ## Constraint Description
 
-- The input x has at most 8 dimensions.
 - At runtime, each dimension of input x must be a non-negative integer, and the total number of elements must not exceed the maximum value of INT64.
 
 ## Invocation Description

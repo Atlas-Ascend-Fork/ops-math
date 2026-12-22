@@ -33,7 +33,8 @@
 
 #include <cstdint>
 
-constexpr int32_t MAX_PATTERN_RANK = 9;
+// An alternating pattern starting with a reduction needs one extra leading axis.
+constexpr int32_t MAX_PATTERN_RANK = 26;
 
 struct ReduceStdV2UpdateTilingData {
     // ─── pattern 描述（去 1 / 合轴 / 补 leading A / 补 R 增广之后）───

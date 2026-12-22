@@ -10,7 +10,7 @@
 
 /*!
  * \file test_xlogy_tiling_arch35.cpp
- * \brief Xlogy tiling ut：覆盖输入dtype一致性校验与rank上界校验，以及正常shape的tiling执行
+ * \brief Xlogy tiling ut：覆盖输入dtype一致性校验与高维广播，以及正常shape的tiling执行
  */
 
 #include "../../../../op_host/arch35/xlogy_tiling_arch35.h"
@@ -161,6 +161,26 @@ TEST_F(XlogyTilingTest, test_tiling_rank8_broadcast_change_not_merged)
     }
 }
 
+TEST_F(XlogyTilingTest, test_tiling_rank10_broadcast_change_not_merged)
+{
+    optiling::XlogyCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara(
+        "Xlogy",
+        {
+            {{{2, 1, 2, 1, 2, 1, 2, 1, 2, 1}, {2, 1, 2, 1, 2, 1, 2, 1, 2, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1, 2, 1, 2, 1, 2, 1, 2, 1, 2}, {1, 2, 1, 2, 1, 2, 1, 2, 1, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{2, 2, 2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {}, &compileInfo);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    ASSERT_GE(tilingInfo.tilingDataSize, sizeof(XlogyTilingData<gert::Shape::kMaxDimNum>));
+    const auto* data = reinterpret_cast<const XlogyTilingData<gert::Shape::kMaxDimNum>*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->rank, 10);
+}
+
 // 输入dtype不一致：x1为FP16、x2为FP32，tiling失败
 TEST_F(XlogyTilingTest, test_tiling_dtype_mismatch_failed)
 {
@@ -193,8 +213,7 @@ TEST_F(XlogyTilingTest, test_tiling_dtype_mismatch_bf16_failed)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }
 
-// 原始rank为9，超过最大rank 8，即使相邻维度可合并也必须失败。
-TEST_F(XlogyTilingTest, test_tiling_rank_exceed_failed)
+TEST_F(XlogyTilingTest, test_tiling_rank9_success)
 {
     optiling::XlogyCompileInfo compileInfo = {64, 262144};
     gert::TilingContextPara tilingContextPara(
@@ -207,11 +226,11 @@ TEST_F(XlogyTilingTest, test_tiling_rank_exceed_failed)
             {{{2, 3, 4, 5, 6, 7, 8, 2, 2}, {2, 3, 4, 5, 6, 7, 8, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {}, &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
 }
 
-// 原始rank为9、x2为低维广播，即使可压缩为两维也必须失败。
-TEST_F(XlogyTilingTest, test_tiling_rank_exceed_broadcast_failed)
+TEST_F(XlogyTilingTest, test_tiling_rank9_broadcast_success)
 {
     optiling::XlogyCompileInfo compileInfo = {64, 262144};
     gert::TilingContextPara tilingContextPara(
@@ -224,10 +243,11 @@ TEST_F(XlogyTilingTest, test_tiling_rank_exceed_broadcast_failed)
             {{{2, 3, 4, 5, 6, 7, 8, 2, 2}, {2, 3, 4, 5, 6, 7, 8, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {}, &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
 }
 
-TEST_F(XlogyTilingTest, test_tiling_rank9_singleton_failed)
+TEST_F(XlogyTilingTest, test_tiling_rank9_singleton_success)
 {
     optiling::XlogyCompileInfo compileInfo = {64, 262144};
     gert::TilingContextPara tilingContextPara(
@@ -240,7 +260,8 @@ TEST_F(XlogyTilingTest, test_tiling_rank9_singleton_failed)
             {{{1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {}, &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
 }
 
 // 不支持dtype：x1/x2为INT32，tiling失败

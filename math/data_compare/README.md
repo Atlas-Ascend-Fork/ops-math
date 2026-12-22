@@ -60,14 +60,14 @@
   <tr>
     <td>x1</td>
     <td>输入</td>
-    <td>第一个输入张量，对应公式中的x1。shape和dtype必须与x2完全一致，不支持broadcast。支持0-8维张量，支持空Tensor。</td>
+    <td>第一个输入张量，对应公式中的x1。shape和dtype必须与x2完全一致，不支持broadcast。支持标量和空Tensor。</td>
     <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、INT32</td>
     <td>ND</td>
   </tr>
   <tr>
     <td>x2</td>
     <td>输入</td>
-    <td>第二个输入张量，对应公式中的x2。shape和dtype必须与x1完全一致，不支持broadcast。支持0-8维张量，支持空Tensor。</td>
+    <td>第二个输入张量，对应公式中的x2。shape和dtype必须与x1完全一致，不支持broadcast。支持标量和空Tensor。</td>
     <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、INT32</td>
     <td>ND</td>
   </tr>

@@ -41,7 +41,6 @@ constexpr size_t WORKSPACE_NUM = 1;
 // FP16/BF16 路径实际分配 9 个 buffer：1 VECIN + 5 VECCALC + 2 extra VECCALC + 1 VECOUT
 // 使用 11 作为除数（留安全余量），确保 9 * (ubSize/11) < ubSize
 constexpr int64_t BUFFER_NUM_FP32 = 11;
-constexpr size_t MAX_DIM_NUM = 8; // max supported dim num
 
 static const gert::Shape g_vec_1_shape = {1};
 
@@ -73,12 +72,6 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t* 
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     auto inputShapeX = EnsureNotScalar(inputX->GetStorageShape());
     *totalIdx = inputShapeX.GetShapeSize();
-
-    OP_CHECK_IF(inputShapeX.GetDimNum() > MAX_DIM_NUM,
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x",
-                                                         std::to_string(inputShapeX.GetDimNum()).c_str(),
-                                                         "The dim num of x must be less than or equal to 8"),
-                return ge::GRAPH_FAILED);
 
     for (size_t i = 0; i < inputShapeX.GetDimNum(); ++i) {
         OP_CHECK_IF(inputShapeX.GetDim(i) < 0,

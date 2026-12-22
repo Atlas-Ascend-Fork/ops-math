@@ -136,11 +136,11 @@ TEST_F(ReduceStdV2Update, infershape_unknown_rank)
     ExeTestCase(expectedResult, inputShapes, dtypes, outStorageShape, {0}, false, true, false, 1);
 }
 
-TEST_F(ReduceStdV2Update, infershape_rank_9_rejected)
+TEST_F(ReduceStdV2Update, infershape_rank_9_success)
 {
     std::vector<gert::StorageShape> inputShapes = {{{1, 1, 1, 1, 1, 1, 1, 1, 2}, {1, 1, 1, 1, 1, 1, 1, 1, 2}}};
     std::vector<ge::DataType> dtypes = {ge::DT_FLOAT, ge::DT_FLOAT};
-    std::vector<int64_t> expectedResult = {};
+    std::vector<int64_t> expectedResult(8, 1);
     gert::StorageShape outStorageShape = {};
-    ExeTestCase(expectedResult, inputShapes, dtypes, outStorageShape, {8}, false, true, false, 1, ge::GRAPH_FAILED);
+    ExeTestCase(expectedResult, inputShapes, dtypes, outStorageShape, {8}, false, true, false, 1);
 }

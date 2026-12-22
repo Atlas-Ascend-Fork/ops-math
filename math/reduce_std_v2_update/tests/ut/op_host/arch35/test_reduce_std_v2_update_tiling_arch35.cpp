@@ -476,7 +476,7 @@ TEST_F(ReduceStdV2UpdateTiling, tiling_whole_axis_rub_factor_clamped_to_ub_budge
     EXPECT_EQ(tilingData->rUbFactor, 144);
 }
 
-TEST_F(ReduceStdV2UpdateTiling, tiling_rank_9_rejected)
+TEST_F(ReduceStdV2UpdateTiling, tiling_rank_9_success)
 {
     ReduceStdV2UpdateCompileInfo compileInfo;
     gert::TilingContextPara tilingContextPara(
@@ -490,7 +490,8 @@ TEST_F(ReduceStdV2UpdateTiling, tiling_rank_9_rejected)
          gert::TilingContextPara::OpAttr("keepdim", Ops::Math::AnyValue::CreateFrom<bool>(false)),
          gert::TilingContextPara::OpAttr("correction", Ops::Math::AnyValue::CreateFrom<int64_t>(1))},
         &compileInfo);
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0U, std::vector<size_t>{});
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, info));
 }
 
 TEST_F(ReduceStdV2UpdateTiling, tiling_empty_a_uses_zero_operation_path)

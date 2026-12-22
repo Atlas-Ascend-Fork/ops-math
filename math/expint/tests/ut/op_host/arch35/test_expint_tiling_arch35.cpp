@@ -242,7 +242,7 @@ TEST_F(ExpintTiling, expint_tiling_int32_dtype_reject)
     ExpectTilingReject(tilingContextPara);
 }
 
-TEST_F(ExpintTiling, expint_tiling_nine_dim_reject)
+TEST_F(ExpintTiling, AcceptsRankNine)
 {
     gert::TilingContextPara tilingContextPara(
         "Expint",
@@ -253,7 +253,7 @@ TEST_F(ExpintTiling, expint_tiling_nine_dim_reject)
             {{{1, 1, 1, 1, 1, 1, 1, 2, 2}, {1, 1, 1, 1, 1, 1, 1, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         &g_dummyCompileInfo);
-    ExpectTilingReject(tilingContextPara);
+    ExpectTilingSuccess(tilingContextPara, 4, 32, 9056, 1);
 }
 
 TEST_F(ExpintTiling, expint_tiling_output_elem_mismatch_reject)

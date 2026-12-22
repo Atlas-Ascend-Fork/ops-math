@@ -63,7 +63,7 @@ English | [简体中文](./README.md)
     <tr>
       <td>x (self)</td>
       <td>Input</td>
-      <td>Raw input data, corresponding to x in the formula. 0-8 dimensional ND.</td>
+      <td>Raw input data, corresponding to x in the formula. ND format.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>√</td>

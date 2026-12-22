@@ -160,6 +160,15 @@ TEST_F(DataCompareInferShapeTest, infershape_high_rank_8d)
     ExeTestCase({expectResult}, inputShapes, dtypes, outStorageShape, ge::GRAPH_SUCCESS);
 }
 
+TEST_F(DataCompareInferShapeTest, infershape_high_rank_9d)
+{
+    const gert::StorageShape shape = {{2, 2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2, 2}};
+    std::vector<gert::StorageShape> inputShapes = {shape, shape};
+    std::vector<ge::DataType> dtypes = {ge::DT_FLOAT, ge::DT_FLOAT, ge::DT_FLOAT};
+    gert::StorageShape outStorageShape = {};
+    ExeTestCase({{}}, inputShapes, dtypes, outStorageShape, ge::GRAPH_SUCCESS);
+}
+
 // ─── 异常场景 ───
 
 TEST_F(DataCompareInferShapeTest, infershape_failed_shape_mismatch_rank)
@@ -173,15 +182,6 @@ TEST_F(DataCompareInferShapeTest, infershape_failed_shape_mismatch_rank)
 TEST_F(DataCompareInferShapeTest, infershape_failed_shape_mismatch_dim)
 {
     std::vector<gert::StorageShape> inputShapes = {{{2, 3}, {2, 3}}, {{2, 4}, {2, 4}}};
-    std::vector<ge::DataType> dtypes = {ge::DT_FLOAT, ge::DT_FLOAT, ge::DT_FLOAT};
-    gert::StorageShape outStorageShape = {};
-    ExeTestCase({}, inputShapes, dtypes, outStorageShape, ge::GRAPH_FAILED);
-}
-
-TEST_F(DataCompareInferShapeTest, infershape_failed_rank_exceeds_max)
-{
-    std::vector<gert::StorageShape> inputShapes = {{{2, 2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2, 2}},
-                                                   {{2, 2, 2, 2, 2, 2, 2, 2, 2}, {2, 2, 2, 2, 2, 2, 2, 2, 2}}};
     std::vector<ge::DataType> dtypes = {ge::DT_FLOAT, ge::DT_FLOAT, ge::DT_FLOAT};
     gert::StorageShape outStorageShape = {};
     ExeTestCase({}, inputShapes, dtypes, outStorageShape, ge::GRAPH_FAILED);

@@ -504,12 +504,18 @@ TEST_F(DataCompareTilingTest, empty_int32)
         {"empty_int32", {4, 0, 8}, ge::DT_INT32, 1e-5f, 1e-3f, ge::GRAPH_SUCCESS, 32, 248 * 1024, 0.0f, 0.0f});
 }
 
-// ─── 最大 rank=8 ───
-
-TEST_F(DataCompareTilingTest, normal_max_rank_8d)
+TEST_F(DataCompareTilingTest, normal_high_rank_8d_and_10d)
 {
     RunTilingTest(
-        {"normal_max_rank8", {2, 2, 2, 2, 2, 2, 2, 2}, ge::DT_FLOAT, 1e-5f, 1e-3f, ge::GRAPH_SUCCESS, 32, 248 * 1024});
+        {"normal_rank8", {2, 2, 2, 2, 2, 2, 2, 2}, ge::DT_FLOAT, 1e-5f, 1e-3f, ge::GRAPH_SUCCESS, 32, 248 * 1024});
+    RunTilingTest({"normal_rank10",
+                   {2, 2, 2, 2, 2, 2, 2, 2, 2, 2},
+                   ge::DT_FLOAT,
+                   1e-5f,
+                   1e-3f,
+                   ge::GRAPH_SUCCESS,
+                   32,
+                   248 * 1024});
 }
 
 } // namespace DataCompareUT

@@ -62,14 +62,14 @@ English | [简体中文](./README.md)
   <tr>
     <td>x1</td>
     <td>Input</td>
-    <td>The first input tensor, which corresponds to x1 in the formula. Its shape and dtype must be exactly the same as those of x2, and broadcasting is not supported. Tensors of 0 to 8 dimensions and empty Tensors are supported.</td>
+    <td>The first input tensor, which corresponds to x1 in the formula. Its shape and dtype must be exactly the same as those of x2, and broadcasting is not supported. Scalars and empty tensors are supported.</td>
     <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, INT32</td>
     <td>ND</td>
   </tr>
   <tr>
     <td>x2</td>
     <td>Input</td>
-    <td>The second input tensor, which corresponds to x2 in the formula. Its shape and dtype must be exactly the same as those of x1, and broadcasting is not supported. Tensors of 0 to 8 dimensions and empty Tensors are supported.</td>
+    <td>The second input tensor, which corresponds to x2 in the formula. Its shape and dtype must be exactly the same as those of x1, and broadcasting is not supported. Scalars and empty tensors are supported.</td>
     <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, INT32</td>
     <td>ND</td>
   </tr>

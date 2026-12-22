@@ -109,6 +109,25 @@ TEST_F(NdtriTilingTest, test_tiling_fp32_align_001)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
+TEST_F(NdtriTilingTest, AcceptsRankNine)
+{
+    optiling::NdtriCompileInfoStub compileInfo;
+    gert::TilingContextPara tilingContextPara(
+        "Ndtri",
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 8192}, {1, 1, 1, 1, 1, 1, 1, 1, 8192}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 1, 1, 1, 1, 1, 1, 1, 8192}, {1, 1, 1, 1, 1, 1, 1, 1, 8192}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    // Same tiling as the 8192-element rank-4 case.
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "8192 128 2560 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
 // ==========================================================================
 // FP32 非对齐 + 单核（totalNum < alignElem）
 //   shape {1, 7} = 7 elem
@@ -333,8 +352,7 @@ INSTANTIATE_TEST_SUITE_P(RuntimeShapeValidation, NdtriInvalidRuntimeShape,
                          testing::Values(std::vector<int64_t>{4, -1}, std::vector<int64_t>{-1, -1},
                                          std::vector<int64_t>{0, -1},
                                          std::vector<int64_t>{std::numeric_limits<int64_t>::max(), 2},
-                                         std::vector<int64_t>{std::numeric_limits<int64_t>::max() / 2, 3},
-                                         std::vector<int64_t>(9, 1)));
+                                         std::vector<int64_t>{std::numeric_limits<int64_t>::max() / 2, 3}));
 
 TEST_F(NdtriTilingTest, AcceptEightDimensions)
 {

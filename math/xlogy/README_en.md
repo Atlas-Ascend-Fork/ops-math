@@ -67,7 +67,6 @@ When x2 is NaN, the output propagates NaN.
 ## Constraint Description
 
 - The inputs x1 and x2 must have the same data type.
-- The maximum number of dimensions is 8.
 
 ## Invocation Description
 

@@ -15,7 +15,7 @@
 #include "op_common/op_host/util/math_util.h"
 #include "op_common/op_host/util/platform_util.h"
 #include "../../op_kernel/arch35/expint_tiling_data.h"
-#include "op_host/tiling_base_util.h"
+#include "atvoss/broadcast/broadcast_tiling.h"
 
 namespace optiling {
 
@@ -37,8 +37,6 @@ constexpr int64_t BUFFER_NUM_FP16 = 9;
 constexpr int64_t SELECT_RESERVED_BYTES = 8192;
 // DataCopyParams.blockLen is uint16_t; cap ubFactor so blockLen never wraps.
 constexpr int64_t MAX_COPY_BYTES = 65535;
-constexpr size_t MAX_DIM_NUM = 8; // TBE dynamic-compile framework hard limit (E80012: dims in [0,8]), aligned with
-                                  // A2/A3 legacy implementations
 
 static bool IsPrivateFormat(ge::Format format)
 {
@@ -63,12 +61,6 @@ static ge::graphStatus GetShapeAttrsInfo(const gert::TilingContext* context, int
     auto inputX = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     auto inputShapeX = Ops::Base::EnsureNotScalar(inputX->GetStorageShape());
-
-    OP_CHECK_IF(inputShapeX.GetDimNum() > MAX_DIM_NUM,
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x",
-                                                         std::to_string(inputShapeX.GetDimNum()).c_str(),
-                                                         "The dim num of x must be less than or equal to 8"),
-                return ge::GRAPH_FAILED);
 
     auto outY = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, outY);

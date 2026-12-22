@@ -61,7 +61,7 @@ where $I_0(x)$ is the modified Bessel function of the first kind of order zero.
 ## Constraint Description
 
 - The data type and shape of the input must be consistent with those of the output.
-- Dynamic shapes and dynamic ranks are supported (the shape dimensions can be determined at runtime, and the rank supports 0 to 8 dimensions).
+- Dynamic shapes and dynamic ranks are supported (the shape dimensions can be determined at runtime).
 - Empty tensors are supported (when the number of elements is 0, the output is an empty tensor).
 - The input and output support only the ND data format (non-ND formats are explicitly rejected by Tiling on the host side).
 - Only the GE graph-mode invocation is supported, and no aclnn operator API is provided.
