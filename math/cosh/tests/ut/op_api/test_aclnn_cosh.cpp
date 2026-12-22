@@ -134,3 +134,24 @@ TEST_F(l2_cosh_test, case_cosh_mismatched_shape)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+// test 9d tensor: ACLNN keeps the 8-dimension limit
+TEST_F(l2_cosh_test, case_cosh_for_9d_tensor_rejected)
+{
+    auto self_tensor_desc = TensorDesc({2, 4, 5, 2, 3, 4, 8, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2.0, 2.0);
+    auto out_tensor_desc = TensorDesc(self_tensor_desc).Precision(0.0001, 0.0001);
+    auto ut = OP_API_UT(aclnnCosh, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// test inplace 9d tensor: ACLNN keeps the 8-dimension limit
+TEST_F(l2_cosh_test, case_inplace_cosh_for_9d_tensor_rejected)
+{
+    auto self_tensor_desc = TensorDesc({2, 4, 5, 2, 3, 4, 8, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2.0, 2.0);
+    auto ut = OP_API_UT(aclnnInplaceCosh, INPUT(self_tensor_desc), OUTPUT());
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}

@@ -129,7 +129,7 @@ TEST_F(l2_cosh_test, l2_cosh_test_010)
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
 }
 
-// 正常路径，float32，9维张量
+// float32，9维张量：ACLNN 校验保留 8 维限制
 TEST_F(l2_cosh_test, l2_cosh_test_011)
 {
     auto selfDesc = TensorDesc({2, 4, 5, 2, 3, 4, 8, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND);
@@ -189,6 +189,15 @@ TEST_F(l2_cosh_test, l2_inplacecosh_not_supported_dtype)
     auto selfDesc = TensorDesc({2, 4, 4}, ACL_INT8, ACL_FORMAT_ND);
     auto ut = OP_API_UT(aclnnInplaceCosh, INPUT(selfDesc), OUTPUT());
 
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_cosh_test, l2_inplacecosh_9d_rejected)
+{
+    auto selfDesc = TensorDesc({2, 4, 5, 2, 3, 4, 8, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnInplaceCosh, INPUT(selfDesc), OUTPUT());
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
