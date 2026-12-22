@@ -34,6 +34,11 @@ $$
 out_i = angle(x_i)
 $$
 
+- 特殊值说明（实数输入）：
+  - 当x > 0（含+∞）或x为±0.0时，输出为0；其中-0.0返回0，而非常规atan2约定的π；
+  - 当x < 0（含-∞）时，输出为π；
+  - 当x为NaN时，输出为NaN。
+
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnAngleV2GetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnAngleV2”接口执行计算。
@@ -94,7 +99,7 @@ aclnnStatus aclnnAngleV2(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>待进行angle计算的出参，公式中的out。</td>
-      <td>shape与x相同。</td>
+      <td>shape与x相同；out的数据类型可独立于x选择（例如x为FLOAT16、out为FLOAT）。计算精度跟随x的数据类型：x为FLOAT16/BFLOAT16时按对应精度计算，x为FLOAT时按FLOAT计算，再转换到out的数据类型。</td>
       <td>FLOAT16、FLOAT、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -363,3 +368,5 @@ int main() {
   return 0;
 }
 ```
+
+说明：上述示例为FLOAT实数输入。若需演示COMPLEX64输入，x的每个元素按(实部, 虚部)两个float交织存放，例如`xHostData = {1.0f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, -1.0f}`（对应(1,0)、(0,1)、(-1,0)、(0,-1)四个角点），构造x时将数据类型指定为`ACL_COMPLEX64`；out的数据类型可独立于x指定为`ACL_FLOAT16`或`ACL_BFLOAT16`。

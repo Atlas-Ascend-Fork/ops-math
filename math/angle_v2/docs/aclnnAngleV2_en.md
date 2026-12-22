@@ -36,6 +36,11 @@ $$
 out_i = angle(x_i)
 $$
 
+- Special values (real input):
+  - When x > 0 (including +∞) or x is ±0.0, the output is 0; -0.0 returns 0 rather than π as defined by conventional atan2.
+  - When x < 0 (including -∞), the output is π.
+  - When x is NaN, the output is NaN.
+
 ## Function Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnAngleV2GetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnAngleV2" API to execute the computation.
@@ -96,7 +101,7 @@ aclnnStatus aclnnAngleV2(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor for the angle computation, which is out in the formula.</td>
-      <td>The shape is the same as that of x.</td>
+      <td>The shape is the same as that of x. The data type of out can be selected independently of x (for example, x is FLOAT16 and out is FLOAT). The computation precision follows the data type of x: when x is FLOAT16/BFLOAT16, computation uses the corresponding precision; when x is FLOAT, computation uses FLOAT; the result is then converted to the data type of out.</td>
       <td>FLOAT16, FLOAT, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -365,3 +370,5 @@ int main() {
   return 0;
 }
 ```
+
+Note: The example above uses FLOAT real input. To demonstrate COMPLEX64 input, each element of x is stored as two interleaved floats (real part, imaginary part), for example `xHostData = {1.0f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, -1.0f}` (corresponding to the four corner points (1,0), (0,1), (-1,0), and (0,-1)). Specify `ACL_COMPLEX64` as the data type when constructing x; the data type of out can be independently specified as `ACL_FLOAT16` or `ACL_BFLOAT16`.
