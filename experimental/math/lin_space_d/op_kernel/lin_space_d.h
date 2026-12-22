@@ -38,17 +38,13 @@ public:
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const LinSpaceDTilingData* tilingData);
     __aicore__ inline void Process();
 
-    constexpr static uint8_t FLOAT_DATA_TYPE_SIZE = 4;
-    constexpr static uint8_t BLOCK_SIZE = 32;
-    constexpr static uint8_t TILE_ELEM_NUM = BLOCK_SIZE / FLOAT_DATA_TYPE_SIZE; // float的Tile元素数（8）
-    constexpr static uint8_t BUFFER_NUM = 2;                                    // 双缓冲
-
 private:
-    __aicore__ inline void ParseTilingData(const LinSpaceDTilingData* tilingData);
-    __aicore__ inline void Compute(int32_t tileIdx);
-    __aicore__ inline void CopyOut(int32_t tileIdx);
+    static constexpr uint32_t TILE_ELEM_NUM = LIN_SPACE_D_TILE_ELEMENTS;
+    static constexpr uint8_t BUFFER_NUM = 2;
 
-private:
+    __aicore__ inline void Compute(int64_t offset);
+    __aicore__ inline void CopyOut(int64_t offset);
+
     TPipe pipe;
     TBuf<QuePosition::VECCALC> tmpHalf, tmpFloat;
     TBuf<QuePosition::VECCALC> tmpStart, tmpEnd;
@@ -56,29 +52,33 @@ private:
     GlobalTensor<float> zGm;
     GlobalTensor<TStart> startGm;
     GlobalTensor<TEnd> endGm;
-    uint32_t currentBlockLength;
-    uint32_t blockLength;    // 当前核心处理的float总元素数
-    uint32_t tileNum;        // 当前核心的Tile总数
-    uint32_t lastTileLength; // 最后一个Tile的float元素数
-    uint32_t blockOffset;    // 当前核心的全局float元素偏移
-    uint32_t origSize;       // 原始有效元素数
+    int64_t blockOffset;
+    int64_t tileNum;
+    int64_t origSize;
     float step, startF, endF;
     TStart start;
     TEnd end;
 };
 
 template <typename TStart, typename TEnd>
-__aicore__ inline void LinSpaceD<TStart, TEnd>::Init(
-    GM_ADDR x, GM_ADDR y, GM_ADDR z, const LinSpaceDTilingData* tilingData)
+__aicore__ inline void LinSpaceD<TStart, TEnd>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z,
+                                                     const LinSpaceDTilingData* tilingData)
 {
     startGm.SetGlobalBuffer((__gm__ TStart*)x, 1);
     endGm.SetGlobalBuffer((__gm__ TEnd*)y, 1);
     this->start = startGm.GetValue(0);
     this->end = endGm.GetValue(0);
 
-    ParseTilingData(tilingData);
-
-    zGm.SetGlobalBuffer(reinterpret_cast<__gm__ float*>(z) + this->blockOffset, this->currentBlockLength);
+    const int64_t coreId = GetBlockIdx();
+    const int64_t extra = tilingData->extraTiles;
+    // Assign the remainder to the first cores, one tile per core.
+    tileNum = tilingData->tilesPerCore + (coreId < extra);
+    blockOffset = (coreId * tilingData->tilesPerCore + (coreId < extra ? coreId : extra)) * TILE_ELEM_NUM;
+    origSize = tilingData->totalLength;
+    if (origSize == 0) {
+        return;
+    }
+    zGm.SetGlobalBuffer(reinterpret_cast<__gm__ float*>(z), origSize);
     pipe.InitBuffer(outQueueZ, BUFFER_NUM, TILE_ELEM_NUM * sizeof(float));
     pipe.InitBuffer(tmpHalf, sizeof(half));
     pipe.InitBuffer(tmpFloat, sizeof(float));
@@ -89,6 +89,9 @@ __aicore__ inline void LinSpaceD<TStart, TEnd>::Init(
 template <typename TStart, typename TEnd>
 __aicore__ inline void LinSpaceD<TStart, TEnd>::Process()
 {
+    if (tileNum == 0) {
+        return;
+    }
     if constexpr (Std::is_same<TStart, bfloat16_t>::value) {
         this->startF = ToFloat(this->start);
     } else if constexpr (Std::is_same<TStart, uint8_t>::value) {
@@ -119,75 +122,49 @@ __aicore__ inline void LinSpaceD<TStart, TEnd>::Process()
     } else {
         this->endF = static_cast<float>(this->end);
     }
-    if (this->origSize == 1) {
-        uint32_t coreId = GetBlockIdx();
-        if (coreId >= 1)
-            return;
-        LocalTensor<float> tileOutput = outQueueZ.AllocTensor<float>();
-        Duplicate<float>(tileOutput, startF, TILE_ELEM_NUM);
-        outQueueZ.EnQue(tileOutput);
-        CopyOut(0);
-    } else {
-        this->step = (endF - startF) / (origSize - 1);
-        for (int32_t tileIdx = 0; tileIdx < tileNum; tileIdx++) {
-            Compute(tileIdx);
-            CopyOut(tileIdx);
-        }
+    step = origSize > 1 ? (endF - startF) / static_cast<float>(origSize - 1) : 0.0f;
+    for (int64_t tileIdx = 0; tileIdx < tileNum; ++tileIdx) {
+        const int64_t offset = blockOffset + tileIdx * TILE_ELEM_NUM;
+        Compute(offset);
+        CopyOut(offset);
     }
 }
 
 template <typename TStart, typename TEnd>
-__aicore__ inline void LinSpaceD<TStart, TEnd>::ParseTilingData(const LinSpaceDTilingData* tilingData)
-{
-    uint32_t coreId = GetBlockIdx();
-    this->currentBlockLength = 0;
-
-    if (coreId < tilingData->formerNum) {
-        this->blockLength = tilingData->formerLength;
-        this->tileNum = tilingData->formerTileNum;
-        this->lastTileLength = tilingData->formerLastTileLength;
-        this->blockOffset = tilingData->formerLength * coreId;
-        this->currentBlockLength = tilingData->formerLength;
-    } else {
-        this->blockLength = tilingData->tailLength;
-        this->tileNum = tilingData->tailTileNum;
-        this->lastTileLength = tilingData->tailLastTileLength;
-        this->blockOffset = tilingData->formerLength * tilingData->formerNum +
-                            tilingData->tailLength * (coreId - tilingData->formerNum);
-        this->currentBlockLength = tilingData->tailLength;
-    }
-    this->origSize = tilingData->totalLength;
-}
-
-template <typename TStart, typename TEnd>
-__aicore__ inline void LinSpaceD<TStart, TEnd>::Compute(int32_t tileIdx)
+__aicore__ inline void LinSpaceD<TStart, TEnd>::Compute(int64_t offset)
 {
     LocalTensor<float> tileOutput = outQueueZ.AllocTensor<float>();
-    int32_t tileElemNum = TILE_ELEM_NUM; // 8
-    int32_t tileGlobalStart = blockOffset + tileIdx * tileElemNum;
-    float firstValue = startF + step * static_cast<float>(tileGlobalStart);
-    AscendC::ArithProgression<float>(tileOutput, firstValue, step, tileElemNum);
+    if (origSize == 1) {
+        Duplicate<float>(tileOutput, startF, TILE_ELEM_NUM);
+    } else {
+        const float firstValue = startF + step * static_cast<float>(offset);
+        AscendC::ArithProgression<float>(tileOutput, firstValue, step, TILE_ELEM_NUM);
+    }
     outQueueZ.EnQue(tileOutput);
 }
 
 template <typename TStart, typename TEnd>
-__aicore__ inline void LinSpaceD<TStart, TEnd>::CopyOut(int32_t tileIdx)
+__aicore__ inline void LinSpaceD<TStart, TEnd>::CopyOut(int64_t offset)
 {
     LocalTensor<float> zLocal = outQueueZ.DeQue<float>();
-    int32_t copyElemNum;
-    if (tileIdx == tileNum - 1) {
-        copyElemNum = lastTileLength;
+    const int64_t remaining = origSize - offset;
+    if (remaining >= TILE_ELEM_NUM) {
+        DataCopy(zGm[offset], zLocal, TILE_ELEM_NUM);
     } else {
-        copyElemNum = TILE_ELEM_NUM;
+#if __CCE_AICORE__ == 220 || __CCE_AICORE__ == 300
+        DataCopyExtParams params{1, static_cast<uint32_t>(remaining * sizeof(float)), 0, 0, 0};
+        DataCopyPad(zGm[offset], zLocal, params);
+#else
+        // On targets without DataCopyPad only the final partial tile needs scalar stores.
+        const auto event = pipe.FetchEventID(HardEvent::V_S);
+        SetFlag<HardEvent::V_S>(event);
+        WaitFlag<HardEvent::V_S>(event);
+        for (uint32_t i = 0; i < remaining; ++i) {
+            zGm.SetValue(offset + i, zLocal.GetValue(i));
+        }
+#endif
     }
-
-    int32_t copyOffset = tileIdx * TILE_ELEM_NUM;
-    if (copyOffset + copyElemNum > blockLength) {
-        copyElemNum = blockLength - copyOffset;
-    }
-    DataCopy(zGm[copyOffset], zLocal, copyElemNum);
     outQueueZ.FreeTensor(zLocal);
 }
-
 } // namespace NsLinSpaceD
 #endif // LIN_SPACE_D_H

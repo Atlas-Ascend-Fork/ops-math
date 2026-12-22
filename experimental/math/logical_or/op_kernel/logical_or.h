@@ -24,115 +24,108 @@ namespace NsLogicalOr {
 
 using namespace AscendC;
 
-constexpr int32_t BUFFER_NUM = 2; // tensor num for each queue
+constexpr int32_t BUFFER_NUM = 2;
 
-template <bool IsExistBigCore>
+template <bool Broadcast>
 class LogicalOr {
 public:
-    __aicore__ inline LogicalOr() {}
-    __aicore__ inline void Init(
-        GM_ADDR x1, GM_ADDR x2, GM_ADDR y, uint32_t smallCoreDataNum, uint32_t bigCoreDataNum, uint32_t bigCoreLoopNum,
-        uint32_t smallCoreLoopNum, uint32_t ubPartDataNum, uint32_t smallCoreTailDataNum, uint32_t bigCoreTailDataNum,
-        uint32_t tailBlockNum)
+    __aicore__ inline void Init(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, const LogicalOrTilingData& tiling)
     {
-        ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
-        uint32_t blockIdx = AscendC::GetBlockIdx();
-        uint32_t globalBufferIndex = bigCoreDataNum * AscendC::GetBlockIdx();
-        this->ubPartDataNum = ubPartDataNum;
-        if constexpr (IsExistBigCore) {
-            if (blockIdx < tailBlockNum) {
-                this->coreDataNum = bigCoreDataNum;
-                this->tileNum = bigCoreLoopNum;
-                this->tailDataNum = bigCoreTailDataNum;
-            } else {
-                this->coreDataNum = smallCoreDataNum;
-                this->tileNum = smallCoreLoopNum;
-                this->tailDataNum = smallCoreTailDataNum;
-                globalBufferIndex -= (bigCoreDataNum - smallCoreDataNum) * (AscendC::GetBlockIdx() - tailBlockNum);
-            }
-        } else {
-            this->coreDataNum = smallCoreDataNum;
-            this->tileNum = smallCoreLoopNum;
-            this->tailDataNum = smallCoreTailDataNum;
-            globalBufferIndex = smallCoreDataNum * AscendC::GetBlockIdx();
-        }
+        data = &tiling;
+        x1Gm.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(x1));
+        x2Gm.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(x2));
+        yGm.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(y), tiling.totalLength);
 
-        x1Gm.SetGlobalBuffer((__gm__ int8_t*)x1 + globalBufferIndex, this->coreDataNum);
-        x2Gm.SetGlobalBuffer((__gm__ int8_t*)x2 + globalBufferIndex, this->coreDataNum);
-        yGm.SetGlobalBuffer((__gm__ int8_t*)y + globalBufferIndex, this->coreDataNum);
-
-        pipe.InitBuffer(inQueueX1, BUFFER_NUM, this->ubPartDataNum * sizeof(int8_t));
-        pipe.InitBuffer(inQueueX2, BUFFER_NUM, this->ubPartDataNum * sizeof(int8_t));
-        pipe.InitBuffer(outQueueY, BUFFER_NUM, this->ubPartDataNum * sizeof(int8_t));
-        pipe.InitBuffer(tmp1, this->ubPartDataNum * sizeof(half));
-        pipe.InitBuffer(tmp2, this->ubPartDataNum * sizeof(half));
+        pipe.InitBuffer(inQueueX1, BUFFER_NUM, tiling.tileLength);
+        pipe.InitBuffer(inQueueX2, BUFFER_NUM, tiling.tileLength);
+        pipe.InitBuffer(outQueueY, BUFFER_NUM, tiling.tileLength);
+        pipe.InitBuffer(tmp1, tiling.tileLength * sizeof(half));
+        pipe.InitBuffer(tmp2, tiling.tileLength * sizeof(half));
     }
 
     __aicore__ inline void Process()
     {
-        int32_t loopCount = this->tileNum;
-        this->processDataNum = this->ubPartDataNum;
-        for (int32_t i = 0; i < loopCount - 1; i++) {
-            CopyIn(i);
-            Compute(i);
-            CopyOut(i);
+        uint64_t offset = GetBlockIdx() * data->blockLength;
+        const uint64_t end = Std::min(offset + data->blockLength, data->totalLength);
+        while (offset < end) {
+            uint32_t count = static_cast<uint32_t>(Std::min(end - offset, static_cast<uint64_t>(data->tileLength)));
+            uint64_t offset1 = offset;
+            uint64_t offset2 = offset;
+            if constexpr (Broadcast) {
+                // A contiguous copy must stop before the next broadcast row.
+                const uint64_t remaining = data->shape[0] - offset % data->shape[0];
+                if (remaining < count) {
+                    count = static_cast<uint32_t>(remaining);
+                }
+                MapOffsets(offset, offset1, offset2);
+            }
+            CopyIn(x1Gm, inQueueX1, offset1, count, Broadcast && data->x1Stride[0] == 0);
+            CopyIn(x2Gm, inQueueX2, offset2, count, Broadcast && data->x2Stride[0] == 0);
+            Compute(count);
+            CopyOut(offset, count);
+            offset += count;
         }
-        this->processDataNum = this->tailDataNum;
-        CopyIn(loopCount - 1);
-        Compute(loopCount - 1);
-        CopyOut(loopCount - 1);
     }
 
 private:
-    __aicore__ inline void CopyIn(int32_t progress)
-    {
-        AscendC::LocalTensor<int8_t> x1Local = inQueueX1.AllocTensor<int8_t>();
-        AscendC::LocalTensor<int8_t> x2Local = inQueueX2.AllocTensor<int8_t>();
-        AscendC::DataCopy(x1Local, x1Gm[progress * this->ubPartDataNum], this->processDataNum);
-        AscendC::DataCopy(x2Local, x2Gm[progress * this->ubPartDataNum], this->processDataNum);
+    using InputQueue = TQue<QuePosition::VECIN, BUFFER_NUM>;
 
-        inQueueX1.EnQue(x1Local);
-        inQueueX2.EnQue(x2Local);
+    __aicore__ inline void MapOffsets(uint64_t offset, uint64_t& offset1, uint64_t& offset2)
+    {
+        offset1 = 0;
+        offset2 = 0;
+        for (uint32_t i = 0; i < data->rank; ++i) {
+            const uint64_t coord = offset % data->shape[i];
+            offset /= data->shape[i];
+            offset1 += coord * data->x1Stride[i];
+            offset2 += coord * data->x2Stride[i];
+        }
     }
 
-    __aicore__ inline void Compute(int32_t progress)
+    __aicore__ inline void CopyIn(const GlobalTensor<int8_t>& input, InputQueue& queue, uint64_t offset, uint32_t count,
+                                  bool repeat)
     {
-        AscendC::LocalTensor<int8_t> x1Local = inQueueX1.DeQue<int8_t>();
-        AscendC::LocalTensor<int8_t> x2Local = inQueueX2.DeQue<int8_t>();
-        AscendC::LocalTensor<int8_t> yLocal = outQueueY.AllocTensor<int8_t>();
+        LocalTensor<int8_t> local = queue.AllocTensor<int8_t>();
+        if (repeat) {
+            const uint16_t value = input.GetValue(offset) == 0 ? 0 : 0x0101;
+            Duplicate(local.ReinterpretCast<uint16_t>(), value, (count + 1) / 2);
+        } else {
+            DataCopyExtParams params{1, count, 0, 0, 0};
+            DataCopyPad(local, input[offset], params, DataCopyPadExtParams<int8_t>{false, 0, 0, 0});
+        }
+        queue.EnQue(local);
+    }
 
+    __aicore__ inline void Compute(uint32_t count)
+    {
+        auto x1Local = inQueueX1.DeQue<int8_t>();
+        auto x2Local = inQueueX2.DeQue<int8_t>();
+        auto yLocal = outQueueY.AllocTensor<int8_t>();
         auto p1 = tmp1.Get<half>();
         auto p2 = tmp2.Get<half>();
-        AscendC::Cast(p1, x1Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::Cast(p2, x2Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::Max(p1, p1, p2, this->processDataNum);
-
-        AscendC::Cast(yLocal, p1, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-
-        outQueueY.EnQue<int8_t>(yLocal);
+        Cast(p1, x1Local, RoundMode::CAST_NONE, count);
+        Cast(p2, x2Local, RoundMode::CAST_NONE, count);
+        Max(p1, p1, p2, count);
+        Cast(yLocal, p1, RoundMode::CAST_NONE, count);
+        outQueueY.EnQue(yLocal);
         inQueueX1.FreeTensor(x1Local);
         inQueueX2.FreeTensor(x2Local);
     }
-    __aicore__ inline void CopyOut(int32_t progress)
+
+    __aicore__ inline void CopyOut(uint64_t offset, uint32_t count)
     {
-        AscendC::LocalTensor<int8_t> yLocal = outQueueY.DeQue<int8_t>();
-        AscendC::DataCopy(yGm[progress * this->ubPartDataNum], yLocal, this->processDataNum);
+        auto yLocal = outQueueY.DeQue<int8_t>();
+        DataCopyExtParams params{1, count, 0, 0, 0};
+        DataCopyPad(yGm[offset], yLocal, params);
         outQueueY.FreeTensor(yLocal);
     }
 
-private:
-    AscendC::TPipe pipe;
-    AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueX1, inQueueX2;
-    AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueY;
-    AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp1, tmp2;
-    AscendC::GlobalTensor<int8_t> x1Gm;
-    AscendC::GlobalTensor<int8_t> x2Gm;
-    AscendC::GlobalTensor<int8_t> yGm;
-    uint32_t coreDataNum = 0;
-    uint32_t tileNum = 0;
-    uint32_t ubPartDataNum = 0;
-    uint32_t tailDataNum = 0;
-    uint32_t processDataNum = 0;
+    TPipe pipe;
+    InputQueue inQueueX1, inQueueX2;
+    TQue<QuePosition::VECOUT, BUFFER_NUM> outQueueY;
+    TBuf<QuePosition::VECCALC> tmp1, tmp2;
+    GlobalTensor<int8_t> x1Gm, x2Gm, yGm;
+    const LogicalOrTilingData* data = nullptr;
 };
 } // namespace NsLogicalOr
-#endif // LOGICAL_OR_H
+#endif // __LOGICAL_OR_H__

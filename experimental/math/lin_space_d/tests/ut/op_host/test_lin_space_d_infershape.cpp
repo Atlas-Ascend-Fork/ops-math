@@ -1,4 +1,11 @@
 /**
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ *
  * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
  * and is contributed to the CANN Open Software.
  *
@@ -8,14 +15,6 @@
  * Authors (accounts):
  * - Zhou Jiamin <@zhou-jiamin-666>
  * - Su Tonghua <@sutonghua>
- *
- * This program is free software: you can redistribute it and/or modify it.
- * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
- * You may not use this file except in compliance with the License.
- * See the LICENSE file at the root of the repository for the full text of the License.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
 
 #include <gtest/gtest.h>
@@ -29,49 +28,39 @@ protected:
     static void TearDownTestCase() { std::cout << "LinSpaceDInfershape TearDown" << std::endl; }
 };
 
-// 测试正常情况：num为int64类型，输出形状为[num]
 TEST_F(LinSpaceDInfershape, lin_space_d_infershape_normal)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "LinSpaceD",
-        {// 输入0: start（类型不影响形状推理）
-         {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
-         // 输入1: stop（类型不影响形状推理）
-         {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
-         // 输入2: num（int64类型，值为5）
-         {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND}},
-        {// 输出0: 待推断形状
-         {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND}});
-    // 预期输出形状为[5]
-    std::vector<std::vector<int64_t>> expectOutputShape = {{5}};
-    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+    for (int64_t num : {0LL, 1LL, 5LL, 4294967295LL, 4294967296LL, 4294967297LL}) {
+        SCOPED_TRACE(num);
+        gert::InfershapeContextPara para("LinSpaceD",
+                                         {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                          {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &num}},
+                                         {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND}});
+        ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{num}});
+    }
 }
 
 // 测试错误情况：num为非int64类型（如float），形状推理失败
 TEST_F(LinSpaceDInfershape, lin_space_d_infershape_invalid_num_type)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "LinSpaceD",
-        {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
-         {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
-         // num为float类型（无效）
-         {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND}},
-        {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND}});
+    gert::InfershapeContextPara infershapeContextPara("LinSpaceD",
+                                                      {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                       {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                       // num为float类型（无效）
+                                                       {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                                      {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND}});
     // 预期推理失败
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, {});
 }
 
-// 测试num=1的边界情况
-TEST_F(LinSpaceDInfershape, lin_space_d_infershape_num_1)
+TEST_F(LinSpaceDInfershape, lin_space_d_infershape_negative_num)
 {
-    gert::InfershapeContextPara infershapeContextPara(
-        "LinSpaceD",
-        {
-            {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
-            {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND} // num=1
-        },
-        {{{{}, {}}, ge::DT_INT32, ge::FORMAT_ND}});
-    std::vector<std::vector<int64_t>> expectOutputShape = {{1}};
-    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+    int64_t num = -1;
+    gert::InfershapeContextPara para("LinSpaceD",
+                                     {{{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+                                      {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+                                      {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &num}},
+                                     {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND}});
+    ExecuteTestCase(para, ge::GRAPH_FAILED, {});
 }

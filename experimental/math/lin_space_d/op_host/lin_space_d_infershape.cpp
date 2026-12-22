@@ -26,21 +26,8 @@
 using namespace ge;
 
 namespace ops {
-static constexpr size_t IDX_IN_START = 0;
 static constexpr size_t IDX_IN_NUM = 2;
 static constexpr size_t IDX_OUT_OUTPUT = 0;
-
-static ge::graphStatus GetNumValue(const gert::Tensor* numTensor, int64_t& numValue)
-{
-    auto tensorDataType = numTensor->GetDataType();
-    if (tensorDataType == ge::DT_INT64) {
-        const int64_t* constDataPtr = numTensor->GetData<int64_t>();
-        numValue = (*constDataPtr);
-    } else {
-        return ge::GRAPH_FAILED;
-    }
-    return ge::GRAPH_SUCCESS;
-}
 
 static ge::graphStatus InferShapeLinSpaceD(gert::InferShapeContext* context)
 {
@@ -50,15 +37,13 @@ static ge::graphStatus InferShapeLinSpaceD(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, numTensor);
     auto outShape = context->GetOutputShape(IDX_OUT_OUTPUT);
     OP_CHECK_NULL_WITH_CONTEXT(context, outShape);
-    int64_t numValue = 0;
-    auto res = GetNumValue(numTensor, numValue);
-    if (res != ge::GRAPH_SUCCESS) {
-        outShape->SetDimNum(0);
-        OP_LOGE(context->GetNodeName(), "the dtype of num only support int64_t, infershape failed!");
-        return ge::GRAPH_FAILED;
-    }
+    OP_CHECK_IF(numTensor->GetDataType() != ge::DT_INT64, OP_LOGE(context->GetNodeName(), "num must be int64."),
+                return ge::GRAPH_FAILED);
+    const auto* num = numTensor->GetData<int64_t>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, num);
+    OP_CHECK_IF(*num < 0, OP_LOGE(context->GetNodeName(), "num must be non-negative."), return ge::GRAPH_FAILED);
     outShape->SetDimNum(1);
-    outShape->SetDim(0, numValue);
+    outShape->SetDim(0, *num);
 
     OP_LOGD(context->GetNodeName(), "End to do InferShapeLinSpaceD");
     return ge::GRAPH_SUCCESS;

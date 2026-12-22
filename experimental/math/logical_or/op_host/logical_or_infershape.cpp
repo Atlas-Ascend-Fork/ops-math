@@ -12,26 +12,9 @@
  * \file logical_or_infer.cpp
  * \brief
  */
+#include "infershape_broadcast_util.h"
 #include "register/op_impl_registry.h"
-#include "log/log.h"
-
-using namespace ge;
 
 namespace ops {
-
-static constexpr int64_t IDX_0 = 0;
-
-static ge::graphStatus InferShapeLogicalOr(gert::InferShapeContext* context)
-{
-    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeLogicalOr");
-
-    const gert::Shape* x1_shape = context->GetInputShape(0);
-    gert::Shape* y_shape = context->GetOutputShape(0);
-    *y_shape = *x1_shape;
-
-    OP_LOGD(context->GetNodeName(), "End to do InferShapeLogicalOr");
-    return GRAPH_SUCCESS;
-}
-
-IMPL_OP_INFERSHAPE(LogicalOr).InferShape(InferShapeLogicalOr);
+IMPL_OP_INFERSHAPE(LogicalOr).InferShape(Ops::Base::InferShape4Broadcast);
 } // namespace ops

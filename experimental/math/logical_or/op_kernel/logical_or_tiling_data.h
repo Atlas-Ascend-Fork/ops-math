@@ -13,17 +13,21 @@
  * \brief tiling data struct
  */
 
-#ifndef __LOGICAL_OR_TILLING_DATA_H__
-#define __LOGICAL_OR_TILLING_DATA_H__
+#ifndef LOGICAL_OR_TILING_DATA_H
+#define LOGICAL_OR_TILING_DATA_H
+
+#include <cstdint>
+
+constexpr uint32_t LOGICAL_OR_MAX_DIMS = 8;
 
 struct LogicalOrTilingData {
-    uint32_t smallCoreDataNum;
-    uint32_t bigCoreDataNum;
-    uint32_t ubPartDataNum;
-    uint32_t smallCoreTailDataNum;
-    uint32_t bigCoreTailDataNum;
-    uint32_t smallCoreLoopNum;
-    uint32_t bigCoreLoopNum;
-    uint32_t tailBlockNum;
+    uint64_t totalLength;
+    uint64_t blockLength;
+    uint32_t tileLength;
+    uint32_t rank;
+    // Innermost dimension first. A zero stride reuses the same input element along that axis.
+    uint64_t shape[LOGICAL_OR_MAX_DIMS];
+    uint64_t x1Stride[LOGICAL_OR_MAX_DIMS];
+    uint64_t x2Stride[LOGICAL_OR_MAX_DIMS];
 };
-#endif
+#endif // LOGICAL_OR_TILING_DATA_H

@@ -20,17 +20,16 @@
  * \file lin_space_d_tiling_data.h
  * \brief tiling data struct
  */
-#ifndef _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
-#define _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
+#ifndef LIN_SPACE_D_TILING_DATA_H
+#define LIN_SPACE_D_TILING_DATA_H
+
+#include <cstdint>
+
+constexpr uint32_t LIN_SPACE_D_TILE_ELEMENTS = 32 / sizeof(float);
 
 struct LinSpaceDTilingData {
-    uint32_t totalLength;
-    uint32_t formerNum;
-    uint32_t formerLength;
-    uint32_t formerTileNum;
-    uint32_t formerLastTileLength;
-    uint32_t tailLength;
-    uint32_t tailTileNum;
-    uint32_t tailLastTileLength;
+    int64_t totalLength;
+    int64_t tilesPerCore;
+    int64_t extraTiles;
 };
-#endif // _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
+#endif // LIN_SPACE_D_TILING_DATA_H

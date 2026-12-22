@@ -13,7 +13,6 @@
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 
-// LogicalOr 为二目逐元素算子，InferShape 透传首个输入形状：out.shape == input0.shape。
 class LogicalOrInfershape : public testing::Test {
 protected:
     static void SetUpTestCase() { std::cout << "LogicalOrInfershape SetUp" << std::endl; }
@@ -60,4 +59,28 @@ TEST_F(LogicalOrInfershape, logical_or_infershape_dynamic_shape)
                                                       });
     std::vector<std::vector<int64_t>> expectOutputShape = {{3, -1, 4}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST_F(LogicalOrInfershape, logical_or_broadcast_both_inputs)
+{
+    gert::InfershapeContextPara para(
+        "LogicalOr", {{{{2, 1}, {2, 1}}, ge::DT_BOOL, ge::FORMAT_ND}, {{{1, 3}, {1, 3}}, ge::DT_BOOL, ge::FORMAT_ND}},
+        {{{{}, {}}, ge::DT_BOOL, ge::FORMAT_ND}});
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{2, 3}});
+}
+
+TEST_F(LogicalOrInfershape, logical_or_broadcast_different_ranks)
+{
+    gert::InfershapeContextPara para(
+        "LogicalOr", {{{{3}, {3}}, ge::DT_BOOL, ge::FORMAT_ND}, {{{2, 1, 1}, {2, 1, 1}}, ge::DT_BOOL, ge::FORMAT_ND}},
+        {{{{}, {}}, ge::DT_BOOL, ge::FORMAT_ND}});
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, {{2, 1, 3}});
+}
+
+TEST_F(LogicalOrInfershape, logical_or_incompatible_shapes)
+{
+    gert::InfershapeContextPara para(
+        "LogicalOr", {{{{2, 3}, {2, 3}}, ge::DT_BOOL, ge::FORMAT_ND}, {{{2, 4}, {2, 4}}, ge::DT_BOOL, ge::FORMAT_ND}},
+        {{{{}, {}}, ge::DT_BOOL, ge::FORMAT_ND}});
+    ExecuteTestCase(para, ge::GRAPH_FAILED, {});
 }

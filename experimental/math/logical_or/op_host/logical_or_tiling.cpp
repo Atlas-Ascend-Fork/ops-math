@@ -13,98 +13,92 @@
  * \brief
  */
 
+#include <algorithm>
 #include "log/log.h"
 #include "util/math_util.h"
-#include "util/platform_util.h"
 #include "register/op_impl_registry.h"
-#include <graph/utils/type_utils.h>
 #include "tiling/platform/platform_ascendc.h"
 #include "../op_kernel/logical_or_tiling_data.h"
 #include "../op_kernel/logical_or_tiling_key.h"
 
 namespace optiling {
-
-const uint32_t BLOCK_SIZE = 32;
-const uint32_t BUFFER_NUM = 2; // 添加双缓冲常量
+namespace {
+constexpr uint64_t BLOCK_SIZE = 32;
+// Three double-buffered BOOL queues and two half buffers.
+constexpr uint64_t UB_BYTES_PER_ELEMENT = 3 * 2 + 2 * sizeof(uint16_t);
 
 struct LogicalOrCompileInfo {};
 
+static ge::graphStatus SetBroadcastInfo(gert::TilingContext* context, LogicalOrTilingData& tiling)
+{
+    const auto* x1 = context->GetInputShape(0);
+    const auto* x2 = context->GetInputShape(1);
+    const auto* y = context->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, x1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, x2);
+    OP_CHECK_NULL_WITH_CONTEXT(context, y);
+    const auto& a = x1->GetStorageShape();
+    const auto& b = x2->GetStorageShape();
+    const auto& out = y->GetStorageShape();
+    const size_t rank = out.GetDimNum();
+    OP_CHECK_IF(rank > LOGICAL_OR_MAX_DIMS || rank != std::max(a.GetDimNum(), b.GetDimNum()),
+                OP_LOGE(context, "Invalid LogicalOr output rank."), return ge::GRAPH_FAILED);
+
+    bool broadcast = false;
+    uint64_t stride1 = 1;
+    uint64_t stride2 = 1;
+    for (size_t i = 0; i < rank; ++i) {
+        const int64_t dim = out.GetDim(rank - 1 - i);
+        const int64_t dim1 = i < a.GetDimNum() ? a.GetDim(a.GetDimNum() - 1 - i) : 1;
+        const int64_t dim2 = i < b.GetDimNum() ? b.GetDim(b.GetDimNum() - 1 - i) : 1;
+        OP_CHECK_IF(dim < 0 || (dim1 != dim2 && dim1 != 1 && dim2 != 1) || dim != (dim1 == 1 ? dim2 : dim1),
+                    OP_LOGE(context, "Invalid LogicalOr broadcast or output shape."), return ge::GRAPH_FAILED);
+        if (dim == 1) {
+            continue;
+        }
+        broadcast |= dim1 != dim2;
+        const uint32_t axis = tiling.rank++;
+        tiling.shape[axis] = dim;
+        tiling.x1Stride[axis] = dim1 == 1 ? 0 : stride1;
+        tiling.x2Stride[axis] = dim2 == 1 ? 0 : stride2;
+        stride1 *= dim1;
+        stride2 *= dim2;
+    }
+    const int64_t length = out.GetShapeSize();
+    OP_CHECK_IF(length < 0, OP_LOGE(context, "Invalid LogicalOr output size."), return ge::GRAPH_FAILED);
+    tiling.totalLength = length;
+    if (length == 0 || !broadcast) {
+        tiling.rank = 0;
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
 static ge::graphStatus LogicalOrTilingFunc(gert::TilingContext* context)
 {
-    LogicalOrTilingData* tiling = context->GetTilingData<LogicalOrTilingData>();
-
-    uint64_t ubLength = 0;
-    uint32_t bigCoreDataNum = 0;
-    uint32_t bigCoreLoopNum = 0;
-    uint32_t bigCoreTailDataNum = 0;
-
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
-    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubLength);
-    auto coreNum = ascendcPlatform.GetCoreNum();
-
-    // Based on the input length and the number of inputs, the number of bytes of the input data type is obtained
-    uint32_t inputDataNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
-    uint32_t dataTypeLength = 1;
-    // ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), dataTypeLength);
-    uint32_t inputLength = inputDataNum * dataTypeLength;
-    if (coreNum == 0 || BLOCK_SIZE == 0) {
-        OP_LOGE(context, "coreNum or BLOCK_SIZE is 0");
+    auto* tiling = context->GetTilingData<LogicalOrTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
+    *tiling = {};
+    if (SetBroadcastInfo(context, *tiling) != ge::GRAPH_SUCCESS) {
         return ge::GRAPH_FAILED;
     }
+    auto* platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto platform = platform_ascendc::PlatformAscendC(platformInfo);
+    uint64_t ubSize = 0;
+    platform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    const uint32_t coreNum = platform.GetCoreNum();
+    tiling->tileLength = Ops::Base::FloorAlign(ubSize / UB_BYTES_PER_ELEMENT, BLOCK_SIZE);
+    OP_CHECK_IF(coreNum == 0 || tiling->tileLength == 0, OP_LOGE(context, "Invalid core count or UB size."),
+                return ge::GRAPH_FAILED);
 
-    // There are a total of 3 shared UB spaces in the input and output. If it's int8, there are 2 more TBUFs
-    uint32_t ubPartNum = (dataTypeLength == 1) ? 5 : 3;
-    uint32_t ubPartLength = ubLength / ubPartNum / BUFFER_NUM;
-    // The number of 32B data blocks that can be used for each data. DOUBLE BUFFER is already counted here
-    uint32_t ubPartBlockNum = ubPartLength / BLOCK_SIZE;
-    uint32_t ubPartDataNum = (ubPartBlockNum * BLOCK_SIZE) / dataTypeLength;
-
-    // Input data for 32B alignment
-    uint32_t inputLengthAlign32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
-
-    if (ubPartDataNum >= inputDataNum) {
-        coreNum = 1;
-    } else {
-        // There is at least 32B of data on each core, satisfying several settings for several cores. The maximum number
-        // of audits is the actual number of audits
-        coreNum = (coreNum < inputLengthAlign32 / BLOCK_SIZE) ? coreNum : inputLengthAlign32 / BLOCK_SIZE;
-    }
-
-    uint32_t everyCoreInputBlockNum = inputLengthAlign32 / BLOCK_SIZE / coreNum;
-    uint32_t tailBlockNum = (inputLengthAlign32 / BLOCK_SIZE) % coreNum;
-
-    // Small chunks are calculated and sliced several times using the number of data on each core
-    uint32_t smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / dataTypeLength;
-    uint32_t smallCoreLoopNum = smallCoreDataNum / ubPartDataNum;
-    smallCoreLoopNum = (everyCoreInputBlockNum % ubPartBlockNum) == 0 ? smallCoreLoopNum : smallCoreLoopNum + 1;
-    // Tail block calculation for small chunks of data
-    uint32_t smallCoreTailDataNum = smallCoreDataNum - ubPartDataNum * (smallCoreLoopNum - 1);
-    smallCoreTailDataNum = smallCoreTailDataNum == 0 ? ubPartDataNum : smallCoreTailDataNum;
-
-    if (0 != tailBlockNum) {
-        everyCoreInputBlockNum += 1;
-        bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / dataTypeLength;
-        bigCoreLoopNum = bigCoreDataNum / ubPartDataNum;
-        bigCoreLoopNum = (everyCoreInputBlockNum % ubPartBlockNum) == 0 ? bigCoreLoopNum : bigCoreLoopNum + 1;
-        bigCoreTailDataNum = bigCoreDataNum - ubPartDataNum * (bigCoreLoopNum - 1);
-        bigCoreTailDataNum = bigCoreTailDataNum == 0 ? ubPartDataNum : bigCoreTailDataNum;
-        context->SetTilingKey(1);
-    } else {
-        context->SetTilingKey(0);
-    }
-
-    tiling->smallCoreDataNum = smallCoreDataNum;
-    tiling->bigCoreDataNum = bigCoreDataNum;
-    tiling->ubPartDataNum = ubPartDataNum;
-    tiling->smallCoreTailDataNum = smallCoreTailDataNum;
-    tiling->bigCoreTailDataNum = bigCoreTailDataNum;
-    tiling->smallCoreLoopNum = smallCoreLoopNum;
-    tiling->bigCoreLoopNum = bigCoreLoopNum;
-    tiling->tailBlockNum = tailBlockNum;
-    context->SetBlockDim(coreNum);
-
-    size_t* currentWorkspace = context->GetWorkspaceSizes(1);
-    currentWorkspace[0] = 0;
+    const uint64_t length = tiling->totalLength;
+    const uint64_t cores = length <= tiling->tileLength && tiling->rank == 0 ? 1 : coreNum;
+    tiling->blockLength = Ops::Base::CeilAlign(Ops::Base::CeilDiv(length, cores), BLOCK_SIZE);
+    context->SetBlockDim(length == 0 ? 1 : Ops::Base::CeilDiv(length, tiling->blockLength));
+    context->SetTilingKey(tiling->rank == 0 ? ELEMENTWISE_TPL_SCH_MODE_0 : ELEMENTWISE_TPL_SCH_MODE_1);
+    size_t* workspace = context->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, workspace);
+    workspace[0] = 0;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -113,6 +107,6 @@ static ge::graphStatus TilingParseForLogicalOr([[maybe_unused]] gert::TilingPars
     return ge::GRAPH_SUCCESS;
 }
 
-// tiling注册入口.
+} // namespace
 IMPL_OP_OPTILING(LogicalOr).Tiling(LogicalOrTilingFunc).TilingParse<LogicalOrCompileInfo>(TilingParseForLogicalOr);
 } // namespace optiling
