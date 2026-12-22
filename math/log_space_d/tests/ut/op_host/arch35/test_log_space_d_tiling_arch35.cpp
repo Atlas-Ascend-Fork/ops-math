@@ -311,7 +311,7 @@ TEST(LogSpaceDTilingArch35, C15RejectsOriginStorageAndOutputRankConflicts)
     }
 }
 
-TEST(LogSpaceDTilingArch35, C16RejectsInputAndOutputNonNdFormats)
+TEST(LogSpaceDTilingArch35, C16AcceptsInputAndOutputNonNdFormats)
 {
     optiling::LogSpaceDCompileInfo compileInfo = {USABLE_UB_BYTES, AVAILABLE_CORE_NUM};
     for (const bool input : {false, true}) {
@@ -319,7 +319,7 @@ TEST(LogSpaceDTilingArch35, C16RejectsInputAndOutputNonNdFormats)
                              MakeAttrs(0.0F, 1.0F, VALIDATION_STEPS, 2.0F, 1), compileInfo);
         auto& descriptor = input ? para.inputTensorDesc_[0] : para.outputTensorDesc_[0];
         descriptor.format_ = ge::FORMAT_NCHW;
-        ExecuteTestCase(para, ge::GRAPH_FAILED);
+        ExecuteTestCase(para, ge::GRAPH_SUCCESS, ACTIVE_TILING_KEY, std::vector<std::size_t>{0});
     }
 }
 

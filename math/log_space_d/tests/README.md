@@ -6,9 +6,9 @@
 | --- | --- | ---: |
 | assets/golden.py | 唯一正式 TTK Golden；CPU Promote 允许 FP64 容器，不改变生产 dtype 契约 | — |
 | ttk_kernel_log_space_d_st.csv | 基础正向用例 | 255 |
-| ttk_kernel_log_space_d_coverage_st.csv | 数值、默认属性、载体、分核及大索引边界补充 | 330 |
+| ttk_kernel_log_space_d_coverage_st.csv | 数值、默认属性、载体、分核及大索引边界补充 | 332 |
 | ttk_kernel_log_space_d_non_arange_st.csv | assist=[37] 的独立冒烟用例 | 1 |
-| ttk_kernel_log_space_d_coverage_negative.csv | Kernel 非法参数、输入/输出描述符；scalar 另需 GEIR 验证 | 34 |
+| ttk_kernel_log_space_d_coverage_negative.csv | Kernel非法参数、输入/输出描述符；scalar另需GEIR验证 | 32 |
 | exception_geir.csv | GEIR/Kernel 异常探针与合法控制组 | 21 |
 | exception_attribute_transport.csv | GEIR Float 属性有限性与传输边界 | 7 |
 | ttk_geir_log_space_d_infer_coverage.csv | 显式 [-1]/[-2] 建图描述，运行时输入仍为 [1] | 24 |
@@ -16,7 +16,7 @@
 | ut/op_host/test_log_space_d_infershape.cpp | 正式推导规则 UT | — |
 | ut/op_host/arch35/test_log_space_d_tiling_arch35.cpp | Tiling 契约与边界 UT | — |
 
-三份正向 CSV 合计 586 个唯一用例，可用于 Kernel 或 GEIR；性能使用同一全量清单，不另交付重复的性能子集。输入固定为一维 [1]，输出为一维 [steps]。
+三份正向CSV合计588个唯一用例，可用于Kernel或GEIR；性能使用同一全量清单，不另交付重复的性能子集。输入固定为一维[1]，输出为一维[steps]。
 
 正向测试使用原生 TTK：`--plugin <算子目录>/tests/assets/golden.py --compare cross_check --golden-mode Promote --pc 1 --xpu-perf -c true -d true`。Kernel 性能使用 `--task-prof true --run 100`；GEIR 确定性专项使用 `--deterministic-level 1 --run 10`。
 

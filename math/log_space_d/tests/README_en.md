@@ -8,9 +8,9 @@ Only the formal Golden, repeatable ST cases, and Host UT source code are deliver
 | --- | --- | ---: |
 | assets/golden.py | The only formal TTK Golden. The CPU Promote allows an FP64 container and does not change the production dtype contract | — |
 | ttk_kernel_log_space_d_st.csv | Basic positive cases | 255 |
-| ttk_kernel_log_space_d_coverage_st.csv | Supplements for values, default attributes, carriers, core splitting, and large index boundaries | 330 |
+| ttk_kernel_log_space_d_coverage_st.csv | Supplements for values, default attributes, carriers, core splitting, and large index boundaries | 332 |
 | ttk_kernel_log_space_d_non_arange_st.csv | Independent smoke case with assist=[37] | 1 |
-| ttk_kernel_log_space_d_coverage_negative.csv | Kernel invalid parameters and input/output descriptors. The scalar additionally requires GEIR verification | 34 |
+| ttk_kernel_log_space_d_coverage_negative.csv | Kernel invalid parameters and input/output descriptors. The scalar additionally requires GEIR verification | 32 |
 | exception_geir.csv | GEIR/Kernel exception probes and valid control groups | 21 |
 | exception_attribute_transport.csv | Finiteness and transport boundaries of GEIR Float attributes | 7 |
 | ttk_geir_log_space_d_infer_coverage.csv | Explicit [-1]/[-2] graph building descriptions, while the runtime input is still [1] | 24 |
@@ -18,7 +18,7 @@ Only the formal Golden, repeatable ST cases, and Host UT source code are deliver
 | ut/op_host/test_log_space_d_infershape.cpp | Formal inference rule UT | — |
 | ut/op_host/arch35/test_log_space_d_tiling_arch35.cpp | Tiling contract and boundary UT | — |
 
-The three positive CSVs contain 586 unique cases in total, which can be used for Kernel or GEIR. Performance testing uses the same full list, and no duplicate performance subset is delivered. The input is fixed to the one-dimensional [1], and the output is the one-dimensional [steps].
+The three positive CSVs contain 588 unique cases in total, which can be used for Kernel or GEIR. Performance testing uses the same full list, and no duplicate performance subset is delivered. The input is fixed to the one-dimensional [1], and the output is the one-dimensional [steps].
 
 Positive tests use native TTK: `--plugin <算子目录>/tests/assets/golden.py --compare cross_check --golden-mode Promote --pc 1 --xpu-perf -c true -d true`. Kernel performance uses `--task-prof true --run 100`; the GEIR determinism special test uses `--deterministic-level 1 --run 10`.
 

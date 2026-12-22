@@ -45,7 +45,7 @@
   <tr>
     <td>x</td>
     <td>输入</td>
-    <td>公式中的输入x，dtype与y一致，shape任意（0~8维），支持空Tensor；非连续Tensor输入由框架自动转换为连续Tensor后执行。</td>
+    <td>公式中的输入x，dtype与y一致，shape任意，支持空Tensor；非连续Tensor输入由框架自动转换为连续Tensor后执行。</td>
     <td>FLOAT、FLOAT16、BFLOAT16</td>
     <td>ND</td>
   </tr>
@@ -68,7 +68,7 @@
 ## 约束说明
 
 - 实数输入的值域为[1, +∞)，x<1时输出NaN。
-- shape维度数 ∈ [0, 8]，y的shape与x完全一致。
+- 算子不限制输入输出的维数，y的shape与x完全一致。
 
 ## 调用说明
 

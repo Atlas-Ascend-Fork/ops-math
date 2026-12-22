@@ -76,7 +76,7 @@ Both `dtype=0/1` are compatibility no-ops, and the output type is always the sam
 - `dtype` allows only 0 or 1, both of which are compatibility no-ops and do not change the output type.
 - FLOAT64 input, FLOAT64 output, and FLOAT64 mathematical operations are not supported. All combinations use the FP32 main computation chain, and the FLOAT16 output is converted only once at the end.
 - `start`, `end`, and `base` must be finite FLOAT values. A negative base uses the continuous remainder sign branch, and a zero base uses the `x_i==0 ? 1 : 0` branch. The special value semantics of the general Pow are not used.
-- `steps` must be non-negative and only determines the output length. The input length is fixed to 1. Only the ND format is supported. Broadcasting, endpoint tensors, `axis`, and `endpoint=False` are not supported.
+- `steps` must be non-negative and only determines the output length. The input length is fixed to 1. Broadcasting, endpoint tensors, `axis`, and `endpoint=False` are not supported.
 - Only the independent GEIR invocation path of the Ascend 950PR&950DT products is supported, and the algorithm Workspace is 0. The `result` of the ACLNN combination path may be a multi-dimensional tensor. The runtime assist constraint of the independent GEIR cannot be rewritten based on it.
 
 ## Invocation Description
