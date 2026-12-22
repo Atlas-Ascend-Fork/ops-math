@@ -103,8 +103,23 @@ __aicore__ inline void DiagFlatNDTo2DWithFew<T>::GmSetZeroPad(GM_ADDR output)
         if constexpr (sizeof(T) == 1) {
             InitOutput<int16_t>(gmOutputInt16_[GetBlockIdx() * cleanNum / 2], lastCleanNum / 2, 0);
             if (lastCleanNum % 2 == 1) {
-                gmOutputInt16_.SetGlobalBuffer((__gm__ int16_t*)(output + inputAllNum - 2));
-                InitOutput<int16_t>(gmOutputInt16_, 1, 0);
+                if (inputAllNum == 1) {
+                    // Single 1-byte output: zero via DataCopyPad instead of stepping 1 byte before output.
+                    LocalTensor<int32_t> zeroLocal = workQueue_.AllocTensor<int32_t>();
+                    zeroLocal.SetValue(0, 0);
+                    event_t eventIdSToMte3 = static_cast<event_t>(pipe->FetchEventID(HardEvent::S_MTE3));
+                    SetFlag<HardEvent::S_MTE3>(eventIdSToMte3);
+                    WaitFlag<HardEvent::S_MTE3>(eventIdSToMte3);
+                    DataCopyExtParams copyParams{1, 1, 0, 0, 0};
+                    DataCopyPad(gmOutput_, zeroLocal.ReinterpretCast<T>(), copyParams);
+                    event_t eventIdMte3ToS = static_cast<event_t>(pipe->FetchEventID(HardEvent::MTE3_S));
+                    SetFlag<HardEvent::MTE3_S>(eventIdMte3ToS);
+                    WaitFlag<HardEvent::MTE3_S>(eventIdMte3ToS);
+                    workQueue_.FreeTensor(zeroLocal);
+                } else {
+                    gmOutputInt16_.SetGlobalBuffer((__gm__ int16_t*)(output + inputAllNum - 2));
+                    InitOutput<int16_t>(gmOutputInt16_, 1, 0);
+                }
             }
         } else if constexpr (sizeof(T) < 8) {
             InitOutput<T>(gmOutput_, lastCleanNum, 0);
@@ -143,7 +158,11 @@ __aicore__ inline void DiagFlatNDTo2DWithFew<T>::GmSetZero(GM_ADDR output)
         int64_t bkOffset = 0;
         if (lastCleanNum % ONCE_HANDLE_NUM != 0) {
             bkOffset = ONCE_HANDLE_NUM - lastCleanNum % ONCE_HANDLE_NUM;
-            lastCleanNum = (lastCleanNum + ONCE_HANDLE_NUM - 1) / ONCE_HANDLE_NUM * ONCE_HANDLE_NUM;
+            if (GetBlockIdx() * newCleanNum >= bkOffset) {
+                lastCleanNum = (lastCleanNum + ONCE_HANDLE_NUM - 1) / ONCE_HANDLE_NUM * ONCE_HANDLE_NUM;
+            } else {
+                bkOffset = 0;
+            }
         }
         gmOutput_.SetGlobalBuffer((__gm__ T*)output + (GetBlockIdx() * newCleanNum) - bkOffset);
         DiagFlatMemSetZero<T>(pipe, gmOutput_, lastCleanNum);
@@ -255,17 +274,34 @@ __aicore__ inline void DiagFlatNDTo2DWithFew<T>::CopyOutTail(int64_t iter)
             int64_t rowIdx = iter * ONCE_HANDLE_NUM;
             int64_t gmOffset = width * rowIdx + (offset_ > 0 ? offset_ : 0) + iter * ONCE_HANDLE_NUM;
             uint16_t blockCount = inputNum_ % ONCE_HANDLE_NUM;
-            uint16_t blockLen = (inputNum_ % ONCE_HANDLE_NUM) * sizeof(T);
-            uint16_t srcStride = 0;
-            uint16_t dstStride = width * sizeof(T) - blockLen;
-            DataCopyParams copyParams{blockCount, blockLen, srcStride, dstStride};
-            if (sizeof(T) < 8) {
-                DataCopyPad(gmOutput_[gmOffset], ubOutput, copyParams);
+            uint32_t blockLen = static_cast<uint32_t>(blockCount) * sizeof(T);
+            uint64_t dstStrideBytes = static_cast<uint64_t>(width) * sizeof(T) - blockLen;
+            if (dstStrideBytes <= UINT32_MAX) {
+                DataCopyExtParams copyParams{blockCount, blockLen, 0, static_cast<uint32_t>(dstStrideBytes), 0};
+                if constexpr (sizeof(T) < 8) {
+                    DataCopyPad(gmOutput_[gmOffset], ubOutput, copyParams);
+                } else {
+                    LocalTensor<int32_t> ubOutputCast = ubOutput.template ReinterpretCast<int32_t>();
+                    DataCopyPad(
+                        gmOutputInt32_[((offset_ > 0 ? 0 : abs(offset_)) * (inputNum_ + abs(offset_)) + gmOffset) * 2],
+                        ubOutputCast, copyParams);
+                }
             } else {
-                LocalTensor<int32_t> ubOutputCast = ubOutput.template ReinterpretCast<int32_t>();
-                DataCopyPad(
-                    gmOutputInt32_[((offset_ > 0 ? 0 : abs(offset_)) * (inputNum_ + abs(offset_)) + gmOffset) * 2],
-                    ubOutputCast, copyParams);
+                DataCopyExtParams singleRowParams{1, blockLen, 0, 0, 0};
+                for (uint16_t r = 0; r < blockCount; r++) {
+                    int64_t rowGmOffset = gmOffset + static_cast<int64_t>(r) * width;
+                    if constexpr (sizeof(T) < 8) {
+                        DataCopyPad(gmOutput_[rowGmOffset], ubOutput[ONCE_HANDLE_NUM * r], singleRowParams);
+                    } else {
+                        LocalTensor<int32_t> ubOutputCast = ubOutput[ONCE_HANDLE_NUM * r]
+                                                                .template ReinterpretCast<int32_t>();
+                        DataCopyPad(gmOutputInt32_[((offset_ > 0 ? 0 : abs(offset_)) * (inputNum_ + abs(offset_)) +
+                                                    rowGmOffset) *
+                                                   2],
+                                    ubOutputCast, singleRowParams);
+                    }
+                    PipeBarrier<PIPE_MTE3>();
+                }
             }
         } else {
             int64_t rowBack = iter == 0 ? 0 : ONCE_HANDLE_NUM - inputNum_ % ONCE_HANDLE_NUM;
