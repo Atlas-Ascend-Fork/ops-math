@@ -402,6 +402,8 @@ aclnnStatus aclnnInplaceFloorDivides(
 
 - 确定性计算：aclnnFloorDivides&aclnnInplaceFloorDivides默认确定性实现。
 
+- 整数语义：当self与other推导出的数据类型为整数类型时，若除数为0，结果未定义，不保证与PyTorch等框架结果一致，且不返回错误码。调用方需确保除数非0。
+
 <!-- npu="A3,910b" id11 -->
 - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：因FLOAT16/BFLOAT16数据类型精度有限，无法表示所有小数，在向下取整时存在一定误差，可以选择更高精度的数据类型如FLOAT32。
 <!-- end id11 -->

@@ -397,6 +397,9 @@ static inline DataType PromoteTypeScalar(const aclTensor* self, const aclScalar*
         }
         return promoteType;
     }
+    if (IsComplexType(self->GetDataType()) || IsComplexType(other->GetDataType())) {
+        return op::PromoteType(self->GetDataType(), other->GetDataType());
+    }
     return IsFloatingType(self->GetDataType()) ?
                self->GetDataType() :
                (IsFloatingType(other->GetDataType()) ? op::PromoteType(self->GetDataType(), other->GetDataType()) :

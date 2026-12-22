@@ -19,7 +19,6 @@
 #include "floor_mod.h"
 #include "conversion/squeeze/op_host/op_api/squeeze.h"
 #include "conversion/unsqueeze/op_host/op_api/unsqueeze.h"
-#include "aclnn_kernels/transdata.h"
 
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/format_utils.h"
@@ -366,54 +365,6 @@ static const aclTensor* InitializeTensor(const aclTensor* x, op::DataType dtype,
     return xContiguous;
 }
 
-// 取得tensor的shape
-static aclIntArray* GetTensorShape(const aclTensor* self, aclOpExecutor* executor)
-{
-    int64_t tensorSize = GetTensorDimNum(self);
-    // 0维场景，返回1维1元素的shape
-    if (tensorSize == 0) {
-        int64_t tensorShape[1] = {};
-        tensorShape[0] = 1;
-        auto baseShape = executor->AllocIntArray(tensorShape, 1);
-        return baseShape;
-    }
-
-    std::vector<int64_t> tensorShape(tensorSize);
-    for (int64_t i = 0; i < tensorSize; i++) {
-        tensorShape[i] = (self->GetViewShape())[i];
-    }
-    auto res = executor->AllocIntArray(tensorShape.data(), tensorSize);
-    return res;
-}
-
-// broadcast成对应shape
-static const aclTensor* BroadcastTensor(const aclTensor* x, const aclTensor* out, const aclIntArray* broadcastShape,
-                                        aclOpExecutor* executor)
-{
-    // 涉及3维->4维，4维->5维，因此都reformat成ND
-    x = l0op::ReFormat(x, op::Format::FORMAT_ND);
-    if (x == nullptr) {
-        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Before broadcast, Reformat result is nullptr.");
-        return nullptr;
-    }
-    if (x->GetViewShape() != out->GetViewShape()) {
-        x = l0op::BroadcastTo(x, broadcastShape, executor);
-        if (x == nullptr) {
-            OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Broadcast result is nullptr.");
-            return nullptr;
-        }
-    }
-
-    // 涉及3维->4维，4维->5维，因此都reformat成ND
-    x = l0op::ReFormat(x, op::Format::FORMAT_ND);
-    if (x == nullptr) {
-        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Reformat result is nullptr.");
-        return nullptr;
-    }
-
-    return x;
-}
-
 static aclnnStatus RemainderMainProcess(const aclTensor* selfContiguous, const aclTensor* otherContiguous,
                                         const aclTensor* out, bool needUnsqueeze, aclOpExecutor* executor)
 {
@@ -571,14 +522,6 @@ aclnnStatus ExecRemainderTensorTensorGetWorkspaceSize(const aclTensor* self, con
         auto otherContiguous = InitializeTensor(other, promoteType, uniqueExecutor.get());
         CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-        // 需要做broadcast
-        auto broadcastShape = GetTensorShape(out, uniqueExecutor.get());
-        CHECK_RET(broadcastShape != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        selfContiguous = BroadcastTensor(selfContiguous, out, broadcastShape, uniqueExecutor.get());
-        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        otherContiguous = BroadcastTensor(otherContiguous, out, broadcastShape, uniqueExecutor.get());
-        CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
         bool needUnsqueeze = (GetTensorDimNum(out) == 0);
         auto remainderRes = RemainderMainProcess(selfContiguous, otherContiguous, out, needUnsqueeze,
                                                  uniqueExecutor.get());
@@ -625,10 +568,6 @@ aclnnStatus ExecRemainderTensorScalarGetWorkspaceSize(const aclTensor* self, con
         auto selfContiguous = InitializeTensor(self, castDtype, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto otherContiguous = uniqueExecutor.get()->ConvertToTensor(other, castDtype);
-        CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        auto selfShape = GetTensorShape(selfContiguous, uniqueExecutor.get());
-        CHECK_RET(selfShape != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        otherContiguous = l0op::BroadcastTo(otherContiguous, selfShape, uniqueExecutor.get());
         CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
         bool needUnsqueeze = (GetTensorDimNum(out) == 0);
@@ -701,10 +640,6 @@ aclnnStatus aclnnRemainderScalarTensorGetWorkspaceSize(const aclScalar* self, co
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
         auto selfContiguous = uniqueExecutor.get()->ConvertToTensor(self, out->GetDataType());
-        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        auto otherShape = GetTensorShape(other, uniqueExecutor.get());
-        CHECK_RET(otherShape != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        selfContiguous = l0op::BroadcastTo(selfContiguous, otherShape, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto otherContiguous = InitializeTensor(other, out->GetDataType(), uniqueExecutor.get());
         CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);

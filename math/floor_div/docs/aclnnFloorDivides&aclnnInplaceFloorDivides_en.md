@@ -401,6 +401,8 @@ aclnnStatus aclnnInplaceFloorDivides(
 
 - Deterministic computation: aclnnFloorDivides&aclnnInplaceFloorDivides default to a deterministic implementation.
 
+- Integer semantics: When the data type deduced from self and other is an integer type, if the divisor is 0, the result is undefined and is not guaranteed to be consistent with frameworks such as PyTorch, and no error code is returned. The caller must ensure that the divisor is non-zero.
+
 <!-- npu="A3,910b" id11 -->
 - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>   : Due to the limited precision of FLOAT16/BFLOAT16 data types, not all decimals can be represented, resulting in certain errors during floor division. You can choose a higher-precision data type such as FLOAT32.
 <!-- end id11 -->
