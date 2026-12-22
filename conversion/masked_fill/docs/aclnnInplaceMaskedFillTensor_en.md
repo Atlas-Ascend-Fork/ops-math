@@ -82,7 +82,7 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
       <td>Input/Output</td>
       <td>Input and output tensor</td>
       <td>Tensor to be filled. Its shape must equal the broadcast shape of selfRef and mask.</td>
-      <td>BOOL, INT8, INT16, INT32, INT64, FLOAT, FLOAT16, BFLOAT16</td>
+      <td>BOOL, INT8, INT16, INT32, INT64, FLOAT, FLOAT16, BFLOAT16, FLOAT8_E4M3FN, FLOAT8_E5M2</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -102,7 +102,7 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
       <td>Input</td>
       <td>Tensor used for filling.</td>
       <td>The data type must be deducible to the data type of selfRef (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>). Only 0-D tensors are supported.</td>
-      <td>BOOL, INT8, INT16, INT32, INT64, FLOAT, FLOAT16, BFLOAT16</td>
+      <td>BOOL, INT8, INT16, INT32, INT64, FLOAT, FLOAT16, BFLOAT16, FLOAT8_E4M3FN, FLOAT8_E5M2</td>
       <td>ND</td>
       <td>0</td>
       <td>√</td>
@@ -134,7 +134,7 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
   <!-- end id7 -->
 
   <!-- npu="A3,910b,910" id8 -->
-  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas training products</term>: The INT16 data type is not supported for selfRef.
+  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas training products</term>: The INT16, FLOAT8_E4M3FN, and FLOAT8_E5M2 data types are not supported for selfRef.
   <!-- end id8 -->
 
 - **Return Value**

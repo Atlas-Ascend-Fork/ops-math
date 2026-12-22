@@ -23,15 +23,11 @@ using namespace op;
 
 class l2_masked_fill_scalar_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        cout << "masked_fill_test SetUp" << endl;
-    }
+    static void SetUpTestCase() { cout << "masked_fill_test SetUp" << endl; }
 
-    static void TearDownTestCase()
-    {
-        cout << "masked_fill_test TearDown" << endl;
-    }
+    static void TearDownTestCase() { cout << "masked_fill_test TearDown" << endl; }
+
+    void TearDown() override { op::SetPlatformNpuArch(NpuArch::DAV_2201); }
 };
 
 TEST_F(l2_masked_fill_scalar_test, case_001_FLOAT)
@@ -102,7 +98,8 @@ TEST_F(l2_masked_fill_scalar_test, ascend910B2_support_bf16_910B)
 //     auto mask_tensor_desc = TensorDesc({8, 9}, ACL_BOOL, ACL_FORMAT_ND).ValueRange(0, 2);
 //     auto scalar_desc = ScalarDesc(8.88888f);
 
-//     auto ut = OP_API_UT(aclnnInplaceMaskedFillScalar, INPUT(self_tensor_desc, mask_tensor_desc, scalar_desc), OUTPUT());
+//     auto ut = OP_API_UT(aclnnInplaceMaskedFillScalar, INPUT(self_tensor_desc, mask_tensor_desc, scalar_desc),
+//     OUTPUT());
 
 //     // SAMPLE: only test GetWorkspaceSize
 //     uint64_t workspace_size = 0;
@@ -408,4 +405,68 @@ TEST_F(l2_masked_fill_scalar_test, case_028_FORMAT_NCDHW)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// RegBase(ascend950)场景：selfRef为FLOAT8_E4M3FN
+TEST_F(l2_masked_fill_scalar_test, ascend950_support_float8_e4m3fn)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto self_tensor_desc = TensorDesc({8, 9}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto mask_tensor_desc = TensorDesc({8, 9}, ACL_BOOL, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto scalar_desc = ScalarDesc(8.88888f);
+
+    auto ut = OP_API_UT(aclnnInplaceMaskedFillScalar, INPUT(self_tensor_desc, mask_tensor_desc, scalar_desc), OUTPUT());
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// RegBase(ascend950)场景：selfRef为FLOAT8_E5M2
+TEST_F(l2_masked_fill_scalar_test, ascend950_support_float8_e5m2)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto self_tensor_desc = TensorDesc({8, 9}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto mask_tensor_desc = TensorDesc({8, 9}, ACL_BOOL, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto scalar_desc = ScalarDesc(8.88888f);
+
+    auto ut = OP_API_UT(aclnnInplaceMaskedFillScalar, INPUT(self_tensor_desc, mask_tensor_desc, scalar_desc), OUTPUT());
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// 910B场景：selfRef为FLOAT8_E4M3FN不支持（仅RegBase支持）
+TEST_F(l2_masked_fill_scalar_test, ascend910b_not_support_float8_e4m3fn)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_2201);
+    auto self_tensor_desc = TensorDesc({8, 9}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto mask_tensor_desc = TensorDesc({8, 9}, ACL_BOOL, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto scalar_desc = ScalarDesc(8.88888f);
+
+    auto ut = OP_API_UT(aclnnInplaceMaskedFillScalar, INPUT(self_tensor_desc, mask_tensor_desc, scalar_desc), OUTPUT());
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 910B场景：selfRef为FLOAT8_E5M2不支持（仅RegBase支持）
+TEST_F(l2_masked_fill_scalar_test, ascend910b_not_support_float8_e5m2)
+{
+    op::SetPlatformNpuArch(NpuArch::DAV_2201);
+    auto self_tensor_desc = TensorDesc({8, 9}, ACL_FLOAT8_E5M2, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto mask_tensor_desc = TensorDesc({8, 9}, ACL_BOOL, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto scalar_desc = ScalarDesc(8.88888f);
+
+    auto ut = OP_API_UT(aclnnInplaceMaskedFillScalar, INPUT(self_tensor_desc, mask_tensor_desc, scalar_desc), OUTPUT());
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }

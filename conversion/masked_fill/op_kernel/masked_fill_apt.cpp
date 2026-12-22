@@ -22,9 +22,11 @@ using namespace AscendC;
 using namespace Ops::Base;
 
 template <uint64_t schMode>
-__global__ __aicore__ void masked_fill(GM_ADDR x, GM_ADDR mask, GM_ADDR value, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+__global__ __aicore__ void masked_fill(GM_ADDR x, GM_ADDR mask, GM_ADDR value, GM_ADDR y, GM_ADDR workspace,
+                                       GM_ADDR tiling)
 {
-    if constexpr (std::is_same<DTYPE_X, bool>::value) {
+    // 1 字节 dtype（BOOL/INT8/FLOAT8_E4M3FN/FLOAT8_E5M2）统一按 int8_t 做位级搬运与选择
+    if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
         using OpDag = MaskedFill<int8_t>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x, mask, value, y);

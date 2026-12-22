@@ -22,13 +22,15 @@ namespace ge {
 
 * @par Inputs:
 * Three inputs, including:
-* @li x: A Tensor of dtype is bfloat16 or float16 or float32 or int64 or int32 or int16 or int8 or bool.
+* @li x: A Tensor of dtype is bfloat16 or float16 or float32 or int64 or int32 or int16 or int8 or bool or
+* float8_e4m3fn or float8_e5m2.
 * @li mask: A Tensor of dtype bool.
-* @li value: A Tensor of dtype bfloat16 or float16 or float32 or int64 or int32 or int16 or int8 or bool. \n
+* @li value: A Tensor of dtype bfloat16 or float16 or float32 or int64 or int32 or int16 or int8 or bool or
+* float8_e4m3fn or float8_e5m2. \n
 
 * @par Outputs:
 * y: A tensor. Must be one of the following dtypes:
-* bfloat16, float16, float32, int64, int32, int16, int8, bool.
+* bfloat16, float16, float32, int64, int32, int16, int8, bool, float8_e4m3fn, float8_e5m2.
 
 * @attention Constraints:
 * @li The input tensors of x and mask must meet the broadcast relationship.
@@ -36,10 +38,13 @@ namespace ge {
 * @li The shape of y is formed by broadcasting x, masked and value.
 */
 REG_OP(MaskedFill)
-    .INPUT(x, TensorType({DT_FLOAT, DT_BF16, DT_FLOAT16, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_BOOL}))
+    .INPUT(x, TensorType({DT_FLOAT, DT_BF16, DT_FLOAT16, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_BOOL,
+                          DT_FLOAT8_E4M3FN, DT_FLOAT8_E5M2}))
     .INPUT(mask, TensorType({DT_BOOL}))
-    .INPUT(value, TensorType({DT_FLOAT, DT_BF16, DT_FLOAT16, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_BOOL}))
-    .OUTPUT(y, TensorType({DT_FLOAT, DT_BF16, DT_FLOAT16, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_BOOL}))
+    .INPUT(value, TensorType({DT_FLOAT, DT_BF16, DT_FLOAT16, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_BOOL,
+                              DT_FLOAT8_E4M3FN, DT_FLOAT8_E5M2}))
+    .OUTPUT(y, TensorType({DT_FLOAT, DT_BF16, DT_FLOAT16, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_BOOL,
+                           DT_FLOAT8_E4M3FN, DT_FLOAT8_E5M2}))
     .OP_END_FACTORY_REG(MaskedFill)
 } // namespace ge
 

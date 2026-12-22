@@ -129,17 +129,15 @@ ge::graphStatus MaskedFillTiling::HandleDataTypes(ge::DataType inputDType)
         BroadcastBaseTiling<MaskedFill<int16_t>::OpDag> brcBaseTiling(context_);
         brcBaseTiling.DoTiling();
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
-    } else if (inputDType == ge::DT_INT8) {
-        BroadcastBaseTiling<MaskedFill<int8_t>::OpDag> brcBaseTiling(context_);
-        brcBaseTiling.DoTiling();
-        tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
-    } else if (inputDType == ge::DT_BOOL) {
+    } else if (inputDType == ge::DT_INT8 || inputDType == ge::DT_BOOL || inputDType == ge::DT_FLOAT8_E4M3FN ||
+               inputDType == ge::DT_FLOAT8_E5M2) {
         BroadcastBaseTiling<MaskedFill<int8_t>::OpDag> brcBaseTiling(context_);
         brcBaseTiling.DoTiling();
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else {
         OP_LOGE_FOR_INVALID_DTYPE(context_->GetNodeName(), "x(input)", Ops::Base::ToString(inputDType),
-                                  "Bool, Float16, BFloat16, Float, Int8, Int16, Int32 and Int64");
+                                  "Bool, Float16, BFloat16, Float, Int8, Int16, Int32, Int64, Float8_E4M3FN and "
+                                  "Float8_E5M2");
         return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;

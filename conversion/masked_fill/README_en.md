@@ -50,7 +50,7 @@ English | [简体中文](./README.md)
       <td>x</td>
       <td>Input</td>
       <td>Input x in the formula.</td>
-      <td>FLOAT32, FLOAT16, BFLOAT16, INT8, INT16, INT32, INT64, BOOL</td>
+      <td>FLOAT32, FLOAT16, BFLOAT16, INT8, INT16, INT32, INT64, BOOL, FLOAT8_E4M3FN, FLOAT8_E5M2</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -64,20 +64,20 @@ English | [简体中文](./README.md)
       <td>value</td>
       <td>Input</td>
       <td>Input value in the formula.</td>
-      <td>FLOAT32, FLOAT16, BFLOAT16, INT8, INT16, INT32, INT64, BOOL</td>
+      <td>FLOAT32, FLOAT16, BFLOAT16, INT8, INT16, INT32, INT64, BOOL, FLOAT8_E4M3FN, FLOAT8_E5M2</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>Output</td>
       <td>Output y in the formula.</td>
-      <td>FLOAT32, FLOAT16, BFLOAT16, INT8, INT16, INT32, INT64, BOOL</td>
+      <td>FLOAT32, FLOAT16, BFLOAT16, INT8, INT16, INT32, INT64, BOOL, FLOAT8_E4M3FN, FLOAT8_E5M2</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
 * Atlas training products, Atlas inference products, and Atlas 200I/500 A2 inference products: BFLOAT16 is not supported.
-* Only Ascend 950PR&950DT products support INT16 and INT64.
+* Only Ascend 950PR&950DT products support INT16, INT64, FLOAT8_E4M3FN, and FLOAT8_E5M2.
 
 ## Constraint Description
 

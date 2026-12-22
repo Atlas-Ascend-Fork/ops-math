@@ -90,7 +90,7 @@ aclnnStatus aclnnInplaceMaskedFillScalar(
       <td>Input/Output</td>
       <td>input/output tensor</td>
       <td>Tensor to be filled. The shape must be equal to the broadcast shape of selfRef and mask.</td>
-      <td>BOOL, INT8, INT16, INT32, INT64, FLOAT, FLOAT16, BFLOAT16</td>
+      <td>BOOL, INT8, INT16, INT32, INT64, FLOAT, FLOAT16, BFLOAT16, FLOAT8_E4M3FN, FLOAT8_E5M2</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -110,7 +110,7 @@ aclnnStatus aclnnInplaceMaskedFillScalar(
       <td>Input</td>
       <td>Scalar value used for filling.</td>
       <td>The data type must be deducible to the data type of selfRef (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td>BOOL, INT8, INT16, INT32, INT64, FLOAT, FLOAT16, BFLOAT16</td>
+      <td>BOOL, INT8, INT16, INT32, INT64, FLOAT, FLOAT16, BFLOAT16, FLOAT8_E4M3FN, FLOAT8_E5M2</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -142,7 +142,7 @@ aclnnStatus aclnnInplaceMaskedFillScalar(
   <!-- end id7 -->
 
   <!-- npu="A3,910b,310p,910" id8 -->
-  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: The INT16 data type is not supported for selfRef.
+  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: The INT16, FLOAT8_E4M3FN, and FLOAT8_E5M2 data types are not supported for selfRef.
   <!-- end id8 -->
 
 - **Return Value**
@@ -230,6 +230,7 @@ aclnnStatus aclnnInplaceMaskedFillScalar(
 
 - Deterministic computation:
   - aclnnInplaceMaskedFillScalar defaults to a deterministic implementation.
+- When the data type of selfRef is FLOAT8_E4M3FN or FLOAT8_E5M2, the operator performs byte-level bitwise selection: positions where mask is True are written with the bit pattern of value (already converted to the data type of selfRef), and positions where mask is False retain the original bit pattern of selfRef. No numerical computation is performed.
 
 ## Example
 

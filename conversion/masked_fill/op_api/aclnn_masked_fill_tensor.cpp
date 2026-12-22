@@ -52,8 +52,9 @@ extern "C" {
 
 // 根据API定义，需要列出所能支持的所有dtype, int64会走到aicpu，暂时写不支持
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_INT32, op::DataType::DT_INT8,  op::DataType::DT_BOOL,    op::DataType::DT_INT64,
-    op::DataType::DT_INT16, op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16};
+    op::DataType::DT_INT32,         op::DataType::DT_INT8,       op::DataType::DT_BOOL,    op::DataType::DT_INT64,
+    op::DataType::DT_INT16,         op::DataType::DT_FLOAT,      op::DataType::DT_FLOAT16, op::DataType::DT_BF16,
+    op::DataType::DT_FLOAT8_E4M3FN, op::DataType::DT_FLOAT8_E5M2};
 
 static bool CheckNotNull(const aclTensor* selfRef, const aclTensor* mask, const aclTensor* value)
 {
@@ -71,9 +72,12 @@ static inline bool CheckSocVersionIsSupportBf16(void)
 
 static bool CheckDtypeValid(const aclTensor* selfRef, const aclTensor* mask, const aclTensor* value)
 {
-    // 如果soc是1980芯片，则不支持DT_BF16，需要校验拦截；950新增支持INT16，其他芯片校验拦截
+    bool isFp8 = selfRef->GetDataType() == op::DataType::DT_FLOAT8_E4M3FN ||
+                 selfRef->GetDataType() == op::DataType::DT_FLOAT8_E5M2;
+    // 按芯片架构校验dtype：1980等芯片不支持DT_BF16，需要校验拦截；
+    // DT_INT16、DT_FLOAT8_E4M3FN、DT_FLOAT8_E5M2仅RegBase芯片支持，其他芯片校验拦截
     if ((!CheckSocVersionIsSupportBf16() && (selfRef->GetDataType() == op::DataType::DT_BF16)) ||
-        (!IsRegBase() && (selfRef->GetDataType() == op::DataType::DT_INT16))) {
+        (!IsRegBase() && (selfRef->GetDataType() == op::DataType::DT_INT16)) || (!IsRegBase() && isFp8)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                 "Input dtype of aclnnInplaceMaskedFillTensor is not supported in current soc version.");
         return false;
@@ -170,8 +174,9 @@ aclnnStatus aclnnInplaceMaskedFillTensorGetWorkspaceSize(aclTensor* selfRef, con
     CHECK_RET(valueContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 将输入mask的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+    // 将输入value的数据类型转换成selfRef的数据类型；value的数据类型不能转为selfRef的数据类型时，按参数错误返回
     auto valueCasted = l0op::Cast(valueContiguous, selfRef->GetDataType(), uniqueExecutor.get());
-    CHECK_RET(valueCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    CHECK_RET(valueCasted != nullptr, ACLNN_ERR_PARAM_INVALID);
 
     // 固定写法，将计算结果转换成输出out的数据类型
     auto maskfillOut = l0op::MaskedFill(selfContiguous, maskCasted, valueCasted, uniqueExecutor.get());

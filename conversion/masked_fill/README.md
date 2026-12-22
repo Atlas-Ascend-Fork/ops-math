@@ -48,7 +48,7 @@
       <td>x</td>
       <td>输入</td>
       <td>公式中的输入x。</td>
-      <td>FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、BOOL</td>
+      <td>FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、BOOL、FLOAT8_E4M3FN、FLOAT8_E5M2</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -62,20 +62,20 @@
       <td>value</td>
       <td>输入</td>
       <td>公式中的输入value。</td>
-      <td>FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、BOOL</td>
+      <td>FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、BOOL、FLOAT8_E4M3FN、FLOAT8_E5M2</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
       <td>公式中的输出y。</td>
-      <td>FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、BOOL</td>
+      <td>FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、BOOL、FLOAT8_E4M3FN、FLOAT8_E5M2</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
 * Atlas训练系列产品、Atlas推理系列产品、Atlas 200I/500 A2推理产品：不支持BFLOAT16。
-* 仅Ascend 950PR&950DT系列产品支持INT16、INT64。
+* 仅Ascend 950PR&950DT系列产品支持INT16、INT64、FLOAT8_E4M3FN、FLOAT8_E5M2。
 
 ## 约束说明
 

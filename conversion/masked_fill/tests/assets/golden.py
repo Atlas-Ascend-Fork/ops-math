@@ -19,11 +19,14 @@ __spec__ = {
 }
 
 import torch
+import numpy
 
 _MF_TOLERANCE = {
     "float16": {"standard": "cross_check"},
     "float32": {"standard": "cross_check"},
     "bfloat16": {"standard": "cross_check"},
+    "float8_e4m3fn": {"standard": "binary_equal"},
+    "float8_e5m2": {"standard": "binary_equal"},
     "bool": {"standard": "binary_equal"},
     "int8": {"standard": "binary_equal"},
     "int16": {"standard": "binary_equal"},
@@ -34,6 +37,15 @@ _MF_TOLERANCE = {
 
 def _masked_fill_torch(x, mask, value):
     """Common torch implementation: value is a Python scalar or a 0-dim/1-elem Tensor."""
+    if x.dtype in (torch.float8_e4m3fn, torch.float8_e5m2):
+        # CPU torch 未实现 fp8 masked_fill，按 int8 位级载体实现
+        if isinstance(value, torch.Tensor):
+            v = value if value.dtype == x.dtype else value.to(x.dtype)
+        else:
+            v = torch.tensor(value, dtype=x.dtype)
+        v_i8 = v.reshape(1).view(torch.int8).reshape(())
+        x_i8 = x.contiguous().view(torch.int8)
+        return x_i8.masked_fill(mask, v_i8).view(x.dtype)
     value_scalar = value.item() if isinstance(value, torch.Tensor) else value
     return x.masked_fill(mask, value_scalar)
 
@@ -47,8 +59,7 @@ class _MaskedFillKernelThirdParty:
     """
 
     def __call__(self, x, mask, value, **kwargs):
-        v = value.item() if isinstance(value, torch.Tensor) else value
-        return [x.masked_fill(mask, v)]
+        return [_masked_fill_torch(x, mask, value)]
 
 
 class MaskedFillTestSpec:
@@ -63,6 +74,19 @@ class MaskedFillTestSpec:
             input_dtypes, output_dtypes.
         """
         dtype = x.dtype
+        dtype_name = str(dtype)
+        # fp8 无 numpy 原生 dtype；masked_fill 是逐位选择，直接用 uint8 载体
+        if "float8_e4m3fn" in dtype_name or "float8_e5m2" in dtype_name:
+            x_u8 = (
+                numpy.ascontiguousarray(x)
+                .reshape(-1)
+                .view(numpy.uint8)
+                .reshape(x.shape)
+            )
+            v_u8 = numpy.ascontiguousarray(value).reshape(-1).view(numpy.uint8)
+            res_u8 = numpy.where(mask, v_u8[0], x_u8).astype(numpy.uint8, copy=False)
+            return res_u8.reshape(-1).view(dtype).reshape(x.shape)
+
         if "bfloat16" in str(dtype):
             x = x.astype("float32")
             value = value.astype("float32")

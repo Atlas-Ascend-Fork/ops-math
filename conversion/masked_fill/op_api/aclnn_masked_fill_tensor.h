@@ -44,7 +44,7 @@ extern "C" {
  * ```
  *
  * @param [in] selfRef: npu device侧的aclTensor，数据类型支持BOOL、INT8、INT16、INT32、INT64、FLOAT、
- *                      FLOAT16、BFLOAT16。
+ *                      FLOAT16、BFLOAT16、FLOAT8_E4M3FN、FLOAT8_E5M2。
  *                      支持非连续的Tensor，数据格式支持ND。
  * @param [in] mask: npu device侧的aclTensor，数据类型支持BOOL。且shape与selfRef满足broadcast关系。数据格式支持ND。
  * @param [in] value: npu device侧的aclTensor。且shape与selfRef满足broadcast关系。数据格式支持ND。
