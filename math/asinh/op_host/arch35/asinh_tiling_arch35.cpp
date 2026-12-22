@@ -75,7 +75,6 @@ constexpr int64_t COMPARE_ALIGN_ELEMS = 64;
 //   - 实际单 tile 元素数 ubFactor ≈ 6720（FP32 视角，248KB / 37 字节/元素，再 64 对齐）
 //   - 取 8192（>6720 略大）作为 typicalShape 上界，避免 GetLogMaxMinTmpSize 输入过大溢出
 constexpr int64_t LOG_TMP_TYPICAL_SHAPE_MAX = 8192;
-constexpr size_t MAX_DIM_NUM = 8;
 
 static bool IsPrivateFormat(ge::Format format)
 {
@@ -122,20 +121,10 @@ static ge::graphStatus ValidateInput(gert::TilingContext* context, int64_t* tota
     auto inputShape = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputShape);
     const gert::Shape& inputStorageShape = EnsureNotScalar(inputShape->GetStorageShape());
-    const size_t inputRank = inputStorageShape.GetDimNum();
-    OP_CHECK_IF(inputRank > MAX_DIM_NUM,
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(inputRank).c_str(),
-                                                         "The rank of x must be <= 8"),
-                return ge::GRAPH_FAILED);
 
     auto outputShape = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, outputShape);
     const gert::Shape& outputStorageShape = EnsureNotScalar(outputShape->GetStorageShape());
-    OP_CHECK_IF(outputStorageShape.GetDimNum() > MAX_DIM_NUM,
-                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "y",
-                                                         std::to_string(outputStorageShape.GetDimNum()).c_str(),
-                                                         "The rank of y must be <= 8"),
-                return ge::GRAPH_FAILED);
     OP_CHECK_IF(inputStorageShape != outputStorageShape,
                 OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context->GetNodeName(), "x, y",
                                                        Ops::Base::ToString(inputStorageShape).c_str(),
