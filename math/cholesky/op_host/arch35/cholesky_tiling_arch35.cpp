@@ -235,6 +235,8 @@ ge::graphStatus CholeskyTilingArch35::Init()
 
 ge::graphStatus CholeskyTilingArch35::RunBigKernelTiling()
 {
+    OP_CHECK_IF(tilingContext->SetNeedAtomic(true) != ge::GRAPH_SUCCESS, OP_LOGE(tilingContext, "SetNeedAtomic failed"),
+                return ge::GRAPH_FAILED);
     tilingContext->SetBlockDim(needCoreNum);
     auto result = tilingContext->SetLocalMemorySize(LOCAL_MEMORY_SIZE);
     OP_CHECK_IF(result != ge::GRAPH_SUCCESS, OP_LOGE(tilingContext, "SetLocalMemorySize failed"),
