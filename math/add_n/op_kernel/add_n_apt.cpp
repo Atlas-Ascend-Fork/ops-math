@@ -15,6 +15,8 @@
 #include "kernel_operator.h"
 #include "arch35/add_n_regbase_fullload.h"
 #include "arch35/add_n_regbase.h"
+#include "arch35/add_n_regbase_opt.h"
+#include "arch35/add_n_regbase_nsplit.h"
 using namespace AscendC;
 
 extern "C" __global__ __aicore__ void add_n(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
@@ -31,6 +33,34 @@ extern "C" __global__ __aicore__ void add_n(GM_ADDR x, GM_ADDR y, GM_ADDR worksp
     } else if (TILING_KEY_IS(101ULL)) {
         AddNRegbaseFullLoad::AddNRegbaseFullLoad<DTYPE_X> op(tilingData, &pipe);
         op.Init(x, y);
+        op.Process();
+        return;
+    } else if (TILING_KEY_IS(102ULL)) {
+        AddNRegbaseOpt::AddNRegbaseOpt<DTYPE_X> op(tilingData, &pipe);
+        op.Init(x, y);
+        op.Process();
+        return;
+    } else if (TILING_KEY_IS(103ULL)) {
+        // The group sums are gathered with SyncAll(), which needs the mixed
+        // AIV task type like the other cross-core kernels of the repository.
+        // The key has to stay a literal: KERNEL_TASK_TYPE token-pastes it.
+        KERNEL_TASK_TYPE(103, KERNEL_TYPE_MIX_AIV_1_0);
+        // The N-split kernel needs the system workspace for SyncAll; the group
+        // sums live right behind it.  Should no workspace arrive, the opt
+        // kernel computes the same sums on a single core (blockNum is 1 there).
+        GM_ADDR userWorkspace = nullptr;
+        if (workspace != nullptr) {
+            SetSysWorkspace(workspace);
+            userWorkspace = GetUserWorkspace(workspace);
+        }
+        if (userWorkspace == nullptr) {
+            AddNRegbaseOpt::AddNRegbaseOpt<DTYPE_X> op(tilingData, &pipe);
+            op.Init(x, y);
+            op.Process();
+            return;
+        }
+        AddNRegbaseNSplit::AddNRegbaseNSplit<DTYPE_X> op(tilingData, &pipe);
+        op.Init(x, y, userWorkspace);
         op.Process();
         return;
     }

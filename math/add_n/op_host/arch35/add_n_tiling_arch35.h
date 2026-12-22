@@ -42,6 +42,9 @@ REGISTER_TILING_DATA_CLASS(AddN, AddNTilingData)
 struct AddNCompileInfo {
     uint64_t coreNum = 0;
     uint64_t ubSize = 0;
+    // System workspace required by the library sync APIs (SyncAll); only the
+    // N-split kernel (tiling key 103) requests it.
+    uint64_t sysWorkspaceSize = 0;
 };
 } // namespace optiling
 #endif // OPS_BUILD_IN_OP_TILING_RUNTIME_ADD_N_TILING_H
