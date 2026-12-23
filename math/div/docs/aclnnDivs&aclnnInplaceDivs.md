@@ -427,6 +427,7 @@ aclnnStatus aclnnInplaceDivs(
 <!-- end id13 -->
 
 - other为标量（aclScalar）时按弱标量规则参与数据类型推导：self为FLOAT16、BFLOAT16或FLOAT32时不做提升，直接按self的数据类型计算；self为整数类型时，推导结果的数据类型为FLOAT。
+- other为复数标量（COMPLEX64或COMPLEX128）时不适用上述弱标量规则：计算类型提升为复数类型。若输出（aclnnInplaceDivs中为selfRef）为实型，复数结果按[互转换关系](../../../docs/zh/context/conversion_relationship.md)转换为输出数据类型后写回（即仅保留实部），该组合不属于161002错误场景。
 
 ## 调用示例
 

@@ -426,6 +426,7 @@ aclnnStatus aclnnInplaceDivs(
 <!-- end id13 -->
 
 - When other is a scalar (aclScalar), it participates in data type deduction according to the weak scalar rule: if self is FLOAT16, BFLOAT16, or FLOAT32, no promotion is performed and the computation uses the data type of self; if self is of an integer type, the deduced data type is FLOAT.
+- When other is a complex scalar (COMPLEX64 or COMPLEX128), the weak scalar rule above does not apply: the computation type is promoted to a complex type. If the output (selfRef for aclnnInplaceDivs) is a real type, the complex result is converted to the output data type according to the [conversion relationship](../../../docs/en/context/conversion_relationship.md) before being written back (that is, only the real part is retained). This combination does not return error code 161002.
 
 ## Example
 
