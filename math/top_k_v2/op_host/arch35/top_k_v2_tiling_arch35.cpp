@@ -19,6 +19,7 @@
 #include "atvoss/broadcast/broadcast_tiling.h"
 #include "sort_with_index_tiling.h"
 #include "top_k_v2_tiling_base.h"
+#include "op_host/tiling_util.h"
 #include "../../op_kernel/arch35/top_k_constant_var_simd.h"
 
 #include <algorithm>
@@ -71,7 +72,7 @@ uint32_t ComputeTopkRadixMoreCoreTileData(gert::TilingContext* context, TopKV2Ti
     return tileData;
 }
 
-uint32_t ComputeMergeSortTileData(TopKV2TilingDataSimd& topkTilingData,
+uint32_t ComputeMergeSortTileData(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
                                   topkV2DataInfo::TopkComputeNowTileSizeInfo& computeTileSizeInfo, const char* opName)
 {
     ge::DataType dataType = computeTileSizeInfo.dataType;
@@ -83,7 +84,13 @@ uint32_t ComputeMergeSortTileData(TopKV2TilingDataSimd& topkTilingData,
 
     uint32_t xDtypeSize = GetDataTypeSize(dataType);
     uint32_t indexToDtypeSize = GetDataTypeSize(indicesDType);
-    uint32_t convertTypeSize = (dataType == ge::DT_BF16) ? GetDataTypeSize(ge::DT_FLOAT) : GetDataTypeSize(dataType);
+    uint32_t convertTypeSize = GetDataTypeSize(dataType);
+    const bool isAscend5162 = platform_ascendc::PlatformAscendC(context->GetPlatformInfo()).GetCurNpuArch() ==
+                              Ops::Base::DAV_5162;
+    if (dataType == ge::DT_BF16 || (dataType == ge::DT_FLOAT16 && isAscend5162)) {
+        // bf16，以及 Ascend5162A 上的 half，按 float 排序并计入 cast 缓冲。
+        convertTypeSize = GetDataTypeSize(ge::DT_FLOAT);
+    }
 
     uint32_t mergeSortAcApiNeedBuffer = topkTilingData.get_mergSortAcApiNeedBufferSize();
     uint32_t initUb = ubSizePlatForm - mergeSortAcApiNeedBuffer;
@@ -126,7 +133,7 @@ uint32_t ComputeMergeSortTileData(TopKV2TilingDataSimd& topkTilingData,
     return tileData;
 }
 
-void TileModeSmallSizeOptim(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
+bool TileModeSmallSizeOptim(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
                             topkV2DataInfo::TopkTileInfo& topkTileInfo,
                             topkV2DataInfo::TopkComputeNowTileSizeInfo& computeTileSizeInfo)
 {
@@ -136,13 +143,22 @@ void TileModeSmallSizeOptim(gert::TilingContext* context, TopKV2TilingDataSimd& 
     ge::DataType dataType = computeTileSizeInfo.dataType;
 
     SetMergeSortTmpSize(context, dataType, lastAxisNum, topkTilingData);
-    uint32_t nowTileSize = ComputeMergeSortTileData(topkTilingData, computeTileSizeInfo, context->GetNodeName());
+    uint32_t nowTileSize = ComputeMergeSortTileData(context, topkTilingData, computeTileSizeInfo,
+                                                    context->GetNodeName());
 
     uint32_t alignNum = static_cast<uint32_t>(
         Ops::Base::CeilAlign(static_cast<uint64_t>(lastAxisNum), topkV2DataInfo::AGLIN_FACTOR));
     uint32_t bufferNum = lastAxisNum >= topkV2DataInfo::MERGE_SORT_DISABLE_DOUBLE_BUFFER_SIZE ?
                              1 :
                              topkV2DataInfo::CONST_TWO;
+
+    const bool isAscend5162 = platform_ascendc::PlatformAscendC(context->GetPlatformInfo()).GetCurNpuArch() ==
+                              Ops::Base::DAV_5162;
+    if (isAscend5162 && nowTileSize < bufferNum * alignNum) {
+        OP_LOGI(context, "mode 0 cannot hold one row on Ascend5162A, nowTileSize=%u, need=%u, fallback.", nowTileSize,
+                bufferNum * alignNum);
+        return false;
+    }
 
     uint32_t oneCoreRowNum = std::max((nowTileSize / bufferNum) / alignNum, 1U);
     uint64_t virUnsortedDimNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
@@ -168,6 +184,7 @@ void TileModeSmallSizeOptim(gert::TilingContext* context, TopKV2TilingDataSimd& 
             "Small size opt mode coreNumNeed=%u sortLoopTimes=%lu lastAxisNum=%ld, "
             "oneCoreRowNum=%u, nowTileSize=%u.",
             coreNumNeed, sortLoopTimes, lastAxisNum, oneCoreRowNum, nowTileSize);
+    return true;
 }
 
 uint32_t ComputeSingleBlockTileData(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
@@ -1738,6 +1755,12 @@ static bool TryTopKSmallAxisSort(gert::TilingContext* context, TopKV2TilingDataS
                                  const gert::Shape& inputShape, int32_t axis, uint32_t dataTypeKey,
                                  uint64_t originUbSize)
 {
+    // Direct/scalar-select/insertion/two-stage 路由均依赖 SIMT kernel；
+    // SIMT 不可用时关闭整个小轴快速路径。
+    if (!Ops::Math::OpTiling::IsSimtSupported(context)) {
+        OP_LOGD(context, "SIMT is not supported, skip small-axis sort route.");
+        return false;
+    }
     if (computeInfo.lastAxisNum <= 1 || computeInfo.kValue <= 0 || computeInfo.kValue > computeInfo.lastAxisNum ||
         computeInfo.lastAxisNum > TOPK_DIRECT_MAX_AXIS) {
         return false;
@@ -1870,6 +1893,13 @@ static ge::graphStatus ReadTopKSortPolicy(gert::TilingContext* context, const in
                     return ge::GRAPH_FAILED);
         sortPolicyValue = *sortPolicy;
     }
+    // 非 SIMT 架构的 32B VL 无法容纳 32 通道 bitonic 网络（sort_policy=1）；
+    // 强制使用稳定的默认策略 0。
+    if (!Ops::Math::OpTiling::IsSimtSupported(context) && sortPolicyValue != 0) {
+        OP_LOGW(context->GetNodeName(), "sort_policy=%d is not supported on Ascend5162A, downgrade to 0.",
+                sortPolicyValue);
+        sortPolicyValue = 0;
+    }
     // 设置排序策略
     topkTilingData.set_sortPolicy(sortPolicyValue);
     return ge::GRAPH_SUCCESS;
@@ -1927,8 +1957,10 @@ static void ReadTopKPlatformInfo(gert::TilingContext* context, topkV2DataInfo::T
     originUbSizePlatForm = ubSizePlatForm;
     OP_LOGI("[TopKV2Tiling]", "ubBlock size = : %lu, originUbSizePlatForm=%lu", ubBlock, originUbSizePlatForm);
 
-    // 预留空间给SIMT
-    ubSizePlatForm -= topkV2DataInfo::CONST_SIMT_SPACE;
+    // 预留空间给SIMT（仅支持SIMT的SoC需要扣除）
+    if (Ops::Math::OpTiling::IsSimtSupported(context)) {
+        ubSizePlatForm -= topkV2DataInfo::CONST_SIMT_SPACE;
+    }
     computeInfo.ubSizePlatForm = ubSizePlatForm;
     computeInfo.ubBlockAlignSize = ubBlock;
 }
@@ -2040,6 +2072,39 @@ static int32_t GetTopKIndependentRowCoreCount(const topkV2DataInfo::TopkComputeN
     return static_cast<uint32_t>(unsortedDimNum);
 }
 
+static ge::graphStatus TileAscend5162TailAxis(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
+                                              topkV2DataInfo::TopkTileInfo& topkTileInfo,
+                                              topkV2DataInfo::TopkComputeNowTileSizeInfo& computeNowTileSizeInfo,
+                                              const gert::Shape& inputShape, uint32_t& dataTypeKey,
+                                              uint32_t nowTileSize, bool useSmallSizeMergeSort)
+{
+    // Ascend5162A 无 SIMT：mode 0 改用高级 RADIX_SORT；
+    // mode 1/2/5 依赖自研 256B radix kernel，mode 6/7 使用旧版 Sort，
+    // 均不可用，因此这里只路由 mode 0/3/4。
+    if (useSmallSizeMergeSort &&
+        TileModeSmallSizeOptim(context, topkTilingData, topkTileInfo, computeNowTileSizeInfo)) {
+        dataTypeKey += topkV2DataInfo::MERGE_SORT_TILING_OFFSET;
+        return ge::GRAPH_SUCCESS;
+    }
+    if (IsSingleBlockMode(context, topkTilingData, nowTileSize, computeNowTileSizeInfo)) {
+        TileModeSmallSize(context, topkTilingData, topkTileInfo, computeNowTileSizeInfo, nowTileSize);
+        return ge::GRAPH_SUCCESS;
+    }
+    if (IsMultiCoreOptimMode(context, nowTileSize, topkTilingData, computeNowTileSizeInfo)) {
+        TileMultiCoreOptimSize(topkTilingData, topkTileInfo, computeNowTileSizeInfo, nowTileSize);
+        return ge::GRAPH_SUCCESS;
+    }
+    std::string reason = "Ascend5162A does not support this tail-axis shape (lastAxis=" +
+                         std::to_string(computeNowTileSizeInfo.lastAxisNum) +
+                         ", k=" + std::to_string(computeNowTileSizeInfo.kValue) +
+                         ", dtype=" + Ops::Base::ToString(computeNowTileSizeInfo.dataType) +
+                         "). Supported routes are small merge sort, single-block (axis fits in UB), or "
+                         "multi-core-optim tile condition.";
+    OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context->GetNodeName(), "x", Ops::Base::ToString(inputShape).c_str(),
+                                          reason.c_str());
+    return ge::GRAPH_FAILED;
+}
+
 ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
 {
     OP_LOGI("TopKV2TilingForAscendC", "TopKV2Tiling start");
@@ -2059,6 +2124,8 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
     auto dataTypeKey = topkV2DataInfo::tilingDataTypeKeyMap.find(dataType)->second;
     auto indicesDType = context->GetOutputDesc(1)->GetDataType();
     std::string opType(context->GetNodeType());
+    platform_ascendc::PlatformAscendC ascendcPlatform(context->GetPlatformInfo());
+    const bool isAscend5162 = ascendcPlatform.GetCurNpuArch() == Ops::Base::DAV_5162;
 
     // 初始化属性、形状和平台信息，供后续模板选择使用。
     topkV2DataInfo::TopkComputeNowTileSizeInfo computeNowTileSizeInfo;
@@ -2092,6 +2159,11 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
 
     // 处理非尾轴的topk场景
     if (IsNonLastDimTopKMode(dimValue, inputDimNum)) {
+        if (isAscend5162) {
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "dim", std::to_string(dimValue).c_str(),
+                                                  "Ascend5162A only supports the last axis.");
+            return ge::GRAPH_FAILED;
+        }
         return TileTopKNonLastAxis(context, topkTilingData, computeNowTileSizeInfo, inputShape, outShape, dimValue,
                                    dataTypeKey, originUbSizePlatForm);
     }
@@ -2112,7 +2184,12 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         dataType, indicesDType, lastAxisNum, unsortedDimNum, outLastAxisNum, topkTilingData.get_sortPolicy(),
         computeNowTileSizeInfo.isSort, computeNowTileSizeInfo.isLargest);
     const bool useSmallSizeMergeSort = IsSmallSizeMergeSortMode(dataType, lastAxisNum) && !bf16InputSelectSupported;
-    if (useSmallSizeMergeSort) {
+    if (isAscend5162) {
+        if (TileAscend5162TailAxis(context, topkTilingData, topkTileInfo, computeNowTileSizeInfo, inputShape,
+                                   dataTypeKey, nowTileSize, useSmallSizeMergeSort) != ge::GRAPH_SUCCESS) {
+            return ge::GRAPH_FAILED;
+        }
+    } else if (useSmallSizeMergeSort) {
         TileModeSmallSizeOptim(context, topkTilingData, topkTileInfo, computeNowTileSizeInfo);
         dataTypeKey += topkV2DataInfo::MERGE_SORT_TILING_OFFSET;
     } else if (IsSingleBlockMode(context, topkTilingData, nowTileSize, computeNowTileSizeInfo)) {
@@ -2175,8 +2252,9 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         topkTilingData.get_tailLoopBatchNum(), topkTilingData.get_tailBatchNum(), topkTilingData.get_tailTileNum(),
         topkTileInfo.coreNumNeed);
 
-    size_t usrSize = GetTopKWorkspaceSize(topkTileInfo, topkTilingData.get_modeType(), isInInt32Range, outLastAxisNum,
-                                          dataType, useSmallSizeMergeSort);
+    size_t usrSize = GetTopKWorkspaceSize(
+        topkTileInfo, topkTilingData.get_modeType(), isInInt32Range, outLastAxisNum, dataType,
+        useSmallSizeMergeSort && topkTilingData.get_modeType() == topkV2DataInfo::LEGACY_ROW_MODE);
     // sortWithIndex tiling&workspace计算流程，
     if (needSortWithIndex(topkTilingData, computeNowTileSizeInfo.isSort, dataType)) {
         OP_CHECK_IF(

@@ -21,6 +21,8 @@
 
 #include "log/log.h"
 #include "util/platform_util.h"
+#include "op_host/tiling_util.h"
+#include "platform/platform_infos_def.h"
 
 namespace optiling {
 namespace topkV2 {
@@ -852,7 +854,9 @@ bool IsLastLoopCoreUtilizationSuccess(uint64_t unsortedDimNum, uint32_t tmpOneCo
 static uint32_t GetMergeSortBaselineTile(uint64_t unsortedDimNum, uint32_t maxCoreNum, uint32_t tileMaxData,
                                          uint32_t bufferNum, uint32_t alignNum, const char* opName)
 {
-    uint32_t tileData = topkV2DataInfo::TMP_DATA_NUM;
+    // tileMaxData 由运行时 UB 预算推导，TMP_DATA_NUM 只是默认上限；
+    // 先做 clamp，避免 oneCoreRowNum 超过当前 UB 预算。
+    uint32_t tileData = std::min(topkV2DataInfo::TMP_DATA_NUM, tileMaxData);
     uint32_t oneCoreRowNum = (tileData / bufferNum) / alignNum;
     oneCoreRowNum = (oneCoreRowNum == 0) ? 1 : oneCoreRowNum;
     uint64_t virUnsortedDimNeedCoreNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
@@ -861,7 +865,12 @@ static uint32_t GetMergeSortBaselineTile(uint64_t unsortedDimNum, uint32_t maxCo
         oneCoreRowNum = (unsortedDimNum + maxCoreNum - 1) / maxCoreNum;
         oneCoreRowNum = (oneCoreRowNum == 0) ? 1 : oneCoreRowNum;
         tileData = oneCoreRowNum * bufferNum * alignNum;
-        return std::min(tileData, tileMaxData - topkV2DataInfo::BIN_NUM);
+        // 防止 tileMaxData <= BIN_NUM 时减法下溢。
+        const uint32_t tileMaxDataNew = (tileMaxData > topkV2DataInfo::BIN_NUM) ?
+                                            (tileMaxData - topkV2DataInfo::BIN_NUM) :
+                                            tileMaxData;
+        tileData = std::min(tileData, tileMaxDataNew);
+        return tileData;
     }
 
     while (virUnsortedDimNeedCoreNum >= maxCoreNum && topkV2DataInfo::BIN_NUM + tileData < tileMaxData) {
@@ -945,7 +954,13 @@ void SetMergeSortTmpSize(gert::TilingContext* context, ge::DataType dataType, in
 
     uint32_t alignDataSize = (static_cast<uint32_t>(lastAxisNum) + topkV2DataInfo::AGLIN_FACTOR - 1) /
                              topkV2DataInfo::AGLIN_FACTOR * topkV2DataInfo::AGLIN_FACTOR;
-    uint32_t dataTypeSize = (dataType == ge::DT_BF16) ? GetDataTypeSize(ge::DT_FLOAT) : GetDataTypeSize(dataType);
+    uint32_t dataTypeSize = GetDataTypeSize(dataType);
+    const bool isAscend5162 = platform_ascendc::PlatformAscendC(context->GetPlatformInfo()).GetCurNpuArch() ==
+                              Ops::Base::DAV_5162;
+    if (dataType == ge::DT_BF16 || (dataType == ge::DT_FLOAT16 && isAscend5162)) {
+        // bf16，以及 Ascend5162A 上的 half，按 float 预留临时区。
+        dataTypeSize = GetDataTypeSize(ge::DT_FLOAT);
+    }
 
     auto plat = platform_ascendc::PlatformAscendC(platform_info);
     uint32_t dataSizeNeed = AscendC::GetConcatTmpSize(plat, alignDataSize, dataTypeSize);
@@ -1040,6 +1055,10 @@ uint32_t ConfigureSingleBlockInputSelect(gert::TilingContext* context, TopKV2Til
                                          const topkV2DataInfo::TopkComputeNowTileSizeInfo& info, uint32_t rows,
                                          uint32_t parallel)
 {
+    // input-select 是依赖 SIMT/256B-VL 的路由；SIMT 不支持时关闭。
+    if (!Ops::Math::OpTiling::IsSimtSupported(context)) {
+        return rows;
+    }
     if (tiling.get_modeType() != topkV2DataInfo::SINGLE_BLOCK_MODE ||
         !IsBitonicSmallTopkMode(info.kValue, tiling.get_sortPolicy(), info.isSort)) {
         return rows;

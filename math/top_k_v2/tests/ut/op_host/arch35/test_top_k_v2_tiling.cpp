@@ -7,12 +7,16 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <cstring>
 #include <iostream>
+#include <map>
+#include <memory>
 #include <vector>
 #include "log/log.h"
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
+#include "../../../../op_host/arch35/top_k_v2_tiling_base.h"
 #include "../../../../op_host/arch35/top_k_v2_tiling_arch35.h"
 
 using namespace std;
@@ -24,6 +28,28 @@ protected:
 
     static void TearDownTestCase() { std::cout << "AscendTopKV2Test TearDown" << std::endl; }
 };
+
+namespace {
+ge::graphStatus RunTilingForAscend5162(const gert::TilingContextPara& para, TilingInfo& tilingInfo)
+{
+    auto bundle = BuildTilingContext(para);
+    std::map<std::string, std::string> versionRes;
+    bundle.context->GetPlatformInfo()->GetPlatformRes("version", versionRes);
+    versionRes["NpuArch"] = "5162";
+    bundle.context->GetPlatformInfo()->SetPlatformRes("version", versionRes);
+    auto ret = RunTiling(bundle, para);
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
+    }
+    tilingInfo.tilingKey = bundle.context->GetTilingKey();
+    tilingInfo.blockNum = bundle.context->GetBlockDim();
+    auto rawTilingData = bundle.context->GetRawTilingData();
+    tilingInfo.tilingData = std::make_unique<uint8_t[]>(rawTilingData->GetDataSize());
+    tilingInfo.tilingDataSize = rawTilingData->GetDataSize();
+    std::memcpy(tilingInfo.tilingData.get(), rawTilingData->GetData(), rawTilingData->GetDataSize());
+    return ret;
+}
+} // namespace
 
 TEST_F(TopKV2Tiling, test_merge_sort_row_balance)
 {
@@ -516,4 +542,64 @@ TEST_F(TopKV2Tiling, test_tiling_top_k_radix_sort_and_topk)
     // ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
     TilingInfo tilingInfo;
     EXPECT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+}
+
+TEST_F(TopKV2Tiling, test_tiling_ascend5162_fp16_small_merge_sort)
+{
+    optiling::TopKV2CompileInfo compileInfo = {1};
+    vector<int64_t> k = {17};
+
+    gert::TilingContextPara tilingContextPara(
+        "TopKV2",
+        {
+            {{{4, 256}, {4, 256}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            {{{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND, true, k.data()},
+        },
+        {
+            {{{4, 17}, {4, 17}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            {{{4, 17}, {4, 17}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            gert::TilingContextPara::OpAttr("sorted", Ops::Math::AnyValue::CreateFrom<bool>(true)),
+            gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(-1)),
+            gert::TilingContextPara::OpAttr("largest", Ops::Math::AnyValue::CreateFrom<bool>(true)),
+            gert::TilingContextPara::OpAttr("indices_dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(3)),
+            gert::TilingContextPara::OpAttr("sort_policy", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+        },
+        &compileInfo, compileInfo.coreNum, 122880);
+    TilingInfo result;
+    ASSERT_EQ(RunTilingForAscend5162(tilingContextPara, result), ge::GRAPH_SUCCESS);
+    EXPECT_EQ(result.tilingKey, 13002U);
+    EXPECT_EQ(result.blockNum, 1U);
+    optiling::TopKV2TilingDataSimd data(result.tilingData.get());
+    EXPECT_EQ(data.get_modeType(), optiling::topkV2::topkV2DataInfo::LEGACY_ROW_MODE);
+    EXPECT_EQ(data.get_lastAxisNum(), 256);
+    EXPECT_EQ(data.get_outputLastDimValue(), 17);
+}
+
+TEST_F(TopKV2Tiling, test_tiling_ascend5162_non_last_axis_rejected)
+{
+    optiling::TopKV2CompileInfo compileInfo = {1};
+    vector<int64_t> k = {2};
+
+    gert::TilingContextPara tilingContextPara(
+        "TopKV2",
+        {
+            {{{4, 256}, {4, 256}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND, true, k.data()},
+        },
+        {
+            {{{2, 256}, {2, 256}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2, 256}, {2, 256}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            gert::TilingContextPara::OpAttr("sorted", Ops::Math::AnyValue::CreateFrom<bool>(true)),
+            gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+            gert::TilingContextPara::OpAttr("largest", Ops::Math::AnyValue::CreateFrom<bool>(true)),
+            gert::TilingContextPara::OpAttr("indices_dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(3)),
+            gert::TilingContextPara::OpAttr("sort_policy", Ops::Math::AnyValue::CreateFrom<int64_t>(0)),
+        },
+        &compileInfo, compileInfo.coreNum, 122880);
+    TilingInfo result;
+    EXPECT_EQ(RunTilingForAscend5162(tilingContextPara, result), ge::GRAPH_FAILED);
 }

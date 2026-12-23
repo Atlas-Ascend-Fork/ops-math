@@ -19,22 +19,30 @@
 #include <type_traits>
 #include <utility>
 
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
 #include "arch35/radix_sort_top_k.h"
+#endif
 #include "arch35/radix_topk_constant.h"
 #include "arch35/top_k_merge_sort.h"
 #include "arch35/top_k_merge_sort_more_core.h"
 #include "arch35/top_k_merge_sort_intra_core.h"
 #include "arch35/radix_sort_top_k_single_block.h"
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
 #include "arch35/radix_sort_top_k_single_core.h"
+#endif
 #include "arch35/radix_sort_top_k_inter_core_template_optimization.h"
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
 #include "arch35/sort_and_top_k_more_core.h"
 #include "arch35/top_k_non_last_small_non_transpose.h"
 #include "arch35/top_k_small_axis_insertion.h"
 #include "arch35/top_k_small_axis_two_stage.h"
 #include "arch35/top_k_small_k_simt_gm_select.h"
+#endif
 
 using namespace AscendC;
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
 using namespace SortAndTopK;
+#endif
 
 #define TOPK_COMMON_TILING_KEY_INT64 1004
 #define TOPK_COMMON_TILING_KEY_INT32 1003
@@ -76,6 +84,7 @@ const uint32_t NON_LAST_SMALL_AXIS_MERGE_SORT = 1;
 const uint32_t SMALL_AXIS_INSERTION_MODE = 9;
 const uint32_t SMALL_AXIS_TWO_STAGE_MODE = 10;
 
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
 template <typename T, typename T_INDEX_TO>
 __aicore__ inline void TopKSmallAxisInsertionOpObject(GM_ADDR x, GM_ADDR values, GM_ADDR indices, GM_ADDR tiling)
 {
@@ -225,6 +234,7 @@ __aicore__ inline void RadixSortTopKSingleCoreOpObject(GM_ADDR x, GM_ADDR k, GM_
         }
     }
 }
+#endif
 
 template <typename T, typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void RadixSortTopKMultiCoreOpObject(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM_ADDR indices,
@@ -297,6 +307,7 @@ __aicore__ inline void RadixSortTopKSingleBlockOpObject(GM_ADDR x, GM_ADDR k, GM
     }
 }
 
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
 template <typename T, typename T_INDEX_TO>
 __aicore__ inline void TopKSmallAxisTwoStageOpObject(GM_ADDR x, GM_ADDR values, GM_ADDR indices, GM_ADDR tiling)
 {
@@ -314,16 +325,19 @@ __aicore__ inline void TopKSmallAxisTwoStageOpObject(GM_ADDR x, GM_ADDR values, 
         op.Process();
     }
 }
+#endif
 
 template <typename T, typename UNSINGED_TYPE, int32_t NUM_PASS, typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM_ADDR indices, GM_ADDR globalWorkGm,
                                         GM_ADDR tiling)
 {
     GET_TILING_DATA_PTR_WITH_STRUCT(TopKV2TilingDataSimd, data, tiling);
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     if (data->modeType == SMALL_AXIS_TWO_STAGE_MODE) {
         TopKSmallAxisTwoStageOpObject<T, T_INDEX_TO>(x, values, indices, tiling);
         return;
     }
+#endif
     GET_TILING_DATA(tilingData, tiling);
     bool isLargest = (tilingData.isLargest > 0) ? true : false;
     bool isSort = (tilingData.isSort > 0) ? true : false;
@@ -332,6 +346,7 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM
     bool isSortAndTopK = (tilingData.modeType == SORT_AND_TOP_K_MODE) ? true : false;
     bool isInInt32Range = (tilingData.isInInt32Range > 0) ? true : false;
     bool isMultiCoreOptimMode = (tilingData.modeType == MULT_CORE_OPTIM_MODE) ? true : false;
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     bool isNonLastSmallAxis = (tilingData.modeType == NON_LAST_SMALL_AXIS_MODE) ? true : false;
     bool isSmallAxisInsertion = (tilingData.modeType == SMALL_AXIS_INSERTION_MODE) ? true : false;
 
@@ -366,6 +381,7 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM
         }
         return;
     }
+#endif
 
     // 核内模板
     if (isSingleBlock) {
@@ -379,6 +395,7 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM
         return;
     }
 
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     // SortAndTopK模板
     if (isSortAndTopK) {
         if (isInInt32Range) {
@@ -402,6 +419,7 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM
         }
         return;
     }
+#endif
 
     if (isMultiCoreOptimMode) {
         if (isInInt32Range) {
@@ -410,6 +428,7 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM
         return;
     }
 
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     // 多核处理排序轴模板
     if (isInInt32Range) {
         RadixSortTopKOpObject<T, UNSINGED_TYPE, NUM_PASS, int32_t, T_INDEX_TO, IS_BITONIC_SORT>(x, k, values, indices,
@@ -418,6 +437,7 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM
         RadixSortTopKOpObject<T, UNSINGED_TYPE, NUM_PASS, int64_t, T_INDEX_TO, IS_BITONIC_SORT>(x, k, values, indices,
                                                                                                 globalWorkGm, tiling);
     }
+#endif
 }
 
 template <typename T, typename CONVERT_TYPE, typename INDEX_DTYPE, bool IS_BITONIC_SORT>
@@ -474,6 +494,7 @@ __aicore__ inline void generateMergeTopKIntraCoreObject(GM_ADDR x, GM_ADDR value
     }
 }
 
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
 template <typename T, typename I, uint32_t N>
 __aicore__ inline bool TryGenerateTopKScalarN(GM_ADDR x, GM_ADDR values, GM_ADDR indices,
                                               const TopKV2TilingDataSimd& data)
@@ -500,6 +521,7 @@ __aicore__ inline void GenerateTopKScalarGroup(GM_ADDR x, GM_ADDR values, GM_ADD
     GET_TILING_DATA(data, tiling);
     static_cast<void>((TryGenerateTopKScalarN<T, I, FirstN + Ns>(x, values, indices, data) || ...));
 }
+#endif
 
 extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM_ADDR indices,
                                                GM_ADDR globalWorkGm, GM_ADDR tiling)
@@ -508,6 +530,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
 
 #if ORIG_DTYPE_X == DT_INT8 || ORIG_DTYPE_X == DT_UINT8 || ORIG_DTYPE_X == DT_INT16 || ORIG_DTYPE_X == DT_UINT16 || \
     ORIG_DTYPE_X == DT_FLOAT16 || ORIG_DTYPE_X == DT_BF16
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     TILING_KEY_IS(TOPK_GM_SCALAR_N3_10_KEY);
     KERNEL_TASK_TYPE(TOPK_GM_SCALAR_N3_10_KEY, KERNEL_TYPE_MIX_AIV_1_0);
     TILING_KEY_IS(TOPK_GM_SCALAR_N11_18_KEY);
@@ -525,6 +548,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
     GenerateTopKScalarGroup<DTYPE_X, DTYPE_INDICES, firstN>(x, values, indices, tiling,
                                                             std::make_index_sequence<countN>{});
     return;
+#endif
 #endif
 #endif
 
@@ -626,11 +650,13 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
 
 #if ORIG_DTYPE_X == DT_FLOAT
     TILING_KEY_IS(TOPK_COMMON_TILING_KEY_FLOAT);
+    TILING_KEY_IS(TOPK_BITONIC_TILING_KEY_FLOAT);
     TILING_KEY_IS(TOPK_MERGE_SORT_TILING_KEY_FLOAT);
+#if (__NPU_ARCH__ != 5162)
     TILING_KEY_IS(TOPK_MERGE_SORT_MORE_CORE_TILING_KEY_FLOAT);
     TILING_KEY_IS(TOPK_MERGE_SORT_INTRA_CORE_TILING_KEY_FLOAT);
-    TILING_KEY_IS(TOPK_BITONIC_TILING_KEY_FLOAT);
     TILING_KEY_IS(TOPK_BITONIC_MERGE_SORT_TILING_KEY_FLOAT);
+#endif
 
 #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_FLOAT
     generateOpObject<float, uint32_t, topkV2::B32_BITE_SIZE, DTYPE_INDICES, false>(x, k, values, indices, globalWorkGm,
@@ -651,15 +677,22 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
 
 #if ORIG_DTYPE_X == DT_FLOAT16
     TILING_KEY_IS(TOPK_COMMON_TILING_KEY_FLOAT16);
-    TILING_KEY_IS(TOPK_MERGE_SORT_TILING_KEY_FLOAT16);
     TILING_KEY_IS(TOPK_BITONIC_TILING_KEY_FLOAT16);
+    TILING_KEY_IS(TOPK_MERGE_SORT_TILING_KEY_FLOAT16);
+#if (__NPU_ARCH__ != 5162)
     TILING_KEY_IS(TOPK_BITONIC_MERGE_SORT_TILING_KEY_FLOAT16);
+#endif
 
 #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_FLOAT16
     generateOpObject<half, uint16_t, topkV2::B16_BITE_SIZE, DTYPE_INDICES, false>(x, k, values, indices, globalWorkGm,
                                                                                   tiling);
 #elif TILING_KEY_VAR == TOPK_MERGE_SORT_TILING_KEY_FLOAT16
+#if (__NPU_ARCH__ == 5162)
+    // Ascend5162A：half 按 float 使用高级 RADIX_SORT 排序，再转回 half。
+    generateMergeTopKObject<half, float, DTYPE_INDICES, false>(x, values, indices, globalWorkGm, tiling);
+#else
     generateMergeTopKObject<half, half, DTYPE_INDICES, false>(x, values, indices, globalWorkGm, tiling);
+#endif
 #elif TILING_KEY_VAR == TOPK_BITONIC_TILING_KEY_FLOAT16
     generateOpObject<half, uint16_t, topkV2::B16_BITE_SIZE, DTYPE_INDICES, true>(x, k, values, indices, globalWorkGm,
                                                                                  tiling);
@@ -670,9 +703,11 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
 
 #if ORIG_DTYPE_X == DT_BF16
     TILING_KEY_IS(TOPK_COMMON_TILING_KEY_BF16);
-    TILING_KEY_IS(TOPK_MERGE_SORT_TILING_KEY_BF16);
     TILING_KEY_IS(TOPK_BITONIC_TILING_KEY_BF16);
+    TILING_KEY_IS(TOPK_MERGE_SORT_TILING_KEY_BF16);
+#if (__NPU_ARCH__ != 5162)
     TILING_KEY_IS(TOPK_BITONIC_MERGE_SORT_TILING_KEY_BF16);
+#endif
 
 #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_BF16
     generateOpObject<bfloat16_t, uint16_t, topkV2::B16_BITE_SIZE, DTYPE_INDICES, false>(x, k, values, indices,

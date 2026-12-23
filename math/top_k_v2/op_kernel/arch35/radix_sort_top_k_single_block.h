@@ -17,14 +17,20 @@
 
 #include "kernel_operator.h"
 #include "radix_sort_top_k_base.h"
+#include "top_k_util_type_simd.h"
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
+// bitonic 收尾和 UB input-select 依赖 SIMT/256B-VL 小 k 网络；
 #include "top_k_small_size_bitonic_sort.h"
 #include "top_k_small_k_ub_radix_select.h"
-#include "top_k_util_type_simd.h"
+#endif
 
 #include <algorithm>
 
 using namespace AscendC;
 using namespace topkV2;
+// radix_topk_util.h 中使用了未限定的 topkV2::is_same，需在 using 指令之后再包含
+// （950 上由 radix_sort_top_k.h 的包含链提前引入了该命名空间）。
+#include "radix_topk_util.h"
 template <typename T, typename UNSIGNED_TYPE, bool IS_LARGEST, bool IS_SORT, typename T_INDEX, typename T_INDEX_TO,
           bool IS_BITONIC_SORT = false>
 struct RadixSortTopKSingleBlock : public RadixSortTopKBase<T, T_INDEX, T_INDEX_TO> {
@@ -73,11 +79,18 @@ __aicore__ inline void RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS
     tailLoopBatchNum_ = topkV2TilingData->tailLoopBatchNum;
     tailBatchNum_ = topkV2TilingData->tailBatchNum;
 
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     inputSelect_ = (topkV2TilingData->keyParams5 == INPUT_SELECT_TILING_FLAG ||
                     topkV2TilingData->keyParams5 == INPUT_SELECT_PREFETCH_TILING_FLAG) &&
                    UseTopKUbRadixSelect<T, IS_BITONIC_SORT>(this->numTileData_, this->k_);
     pipeline_ = inputSelect_ && topkV2TilingData->keyParams5 == INPUT_SELECT_PREFETCH_TILING_FLAG;
     inputRowStride_ = inputSelect_ ? TopKInputSelectStride(this->numTileData_) : ROUND_UP_AGLIN(this->numTileData_);
+#else
+    // 非SIMT：UB input-select 与 bitonic 收尾不可达，走纯 AscendC::TopK 路径。
+    inputSelect_ = false;
+    pipeline_ = false;
+    inputRowStride_ = ROUND_UP_AGLIN(this->numTileData_);
+#endif
     valueRowStride_ = inputSelect_ ? INPUT_SELECT_CANDIDATES : ROUND_UP_AGLIN(this->k_ * sizeof(T)) / sizeof(T);
     indexRowStride_ = inputSelect_ ? INPUT_SELECT_CANDIDATES :
                                      ROUND_UP_AGLIN(this->k_ * sizeof(int32_t)) / sizeof(int32_t);
@@ -90,9 +103,13 @@ __aicore__ inline void RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS
     if (!inputSelect_ || std::is_same_v<T_INDEX_TO, int64_t>) {
         this->tPipe_->InitBuffer(this->indicesOutTbuf_, batchNumInUb_ * indexRowStride_ * sizeof(int32_t) + guard);
     }
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     uint32_t scratchSize = inputSelect_ ? TopKUbRadixSelectKeyBytes<T>(inputRowStride_, batchNumInUb_) +
                                               INPUT_SELECT_GROUP_ROWS * INPUT_SELECT_HIST_STRIDE * sizeof(int32_t) :
                                           ROUND_UP_AGLIN(this->topKApiTmpSize_);
+#else
+    uint32_t scratchSize = ROUND_UP_AGLIN(this->topKApiTmpSize_);
+#endif
     this->tPipe_->InitBuffer(this->topKApiTmpTBuf_, scratchSize);
 }
 
@@ -236,11 +253,13 @@ __aicore__ inline void RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS
     bool needsCast = IsSameType<T_INDEX_TO, int64_t>::value;
     AscendC::LocalTensor<int32_t> indicesOutTmp = needsCast ? this->indicesOutTbuf_.template AllocTensor<int32_t>() :
                                                               indicesLocal.template ReinterpretCast<int32_t>();
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     if (inputSelect_) {
         RunTopKSmallKUbRadixSelect<T, IS_LARGEST>(
             xLocal, valuesLocal, indicesOutTmp.template ReinterpretCast<uint32_t>(), tmpBuffer, this->numTileData_,
             this->k_, parallelBatchNum, batchNumInUb_, aglinNum, aglinValuesOffset, aglinIndicesOffset);
     }
+#endif
     if (!inputSelect_) {
         for (int16_t i = 0; i < parallelBatchNum; i++) {
             AscendC::TopK<T, false, false, false, TopKMode::TOPK_NORMAL, topkConfig>(
@@ -248,11 +267,13 @@ __aicore__ inline void RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS
                 this->srcIndexLocal, emptyFinishLocal, tmpBuffer, static_cast<int32_t>(this->k_), emptyTopkTiling,
                 topKInfo, IS_LARGEST);
         }
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
         if constexpr (IS_BITONIC_SORT) {
             RunBitonicSmallTopKFinalize<T, int32_t, IS_LARGEST>(valuesLocal, indicesOutTmp, this->k_,
                                                                 static_cast<uint32_t>(parallelBatchNum),
                                                                 aglinValuesOffset, aglinIndicesOffset);
         }
+#endif
     }
     if (needsCast) {
         AscendC::Cast(indicesLocal, indicesOutTmp, RoundMode::CAST_NONE,

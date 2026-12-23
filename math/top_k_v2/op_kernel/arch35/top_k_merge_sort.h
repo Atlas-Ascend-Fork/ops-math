@@ -16,7 +16,9 @@
 #include <cmath>
 #include "kernel_operator.h"
 #include "top_k_constant_var_simd.h"
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
 #include "top_k_small_size_bitonic_sort.h"
+#endif
 #include "top_k_util_type_simd.h"
 #include "top_k_merge_sort_simd.h"
 using namespace AscendC;
@@ -165,6 +167,9 @@ __aicore__ inline void MergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, 
     // copy data
     CopyDataIn(inputX, tileOffset, numTileData_, nowCoreRealRowNum);
     AscendC::LocalTensor<T> xLocal = inQueueX_.DeQue<T>();
+#if (__NPU_ARCH__ == 5162)
+    vbsSort.VbsMergeSort5162(xLocal, sortedValueLocal, sortedValueIndexLocal, numTileData_, nowCoreRealRowNum);
+#else
     if constexpr (is_same<bfloat16_t, T>::value) {
         vbsSort.VbsMergeSortBf16(xLocal, sortedValueLocal, sortedValueIndexLocal, numTileData_, nowCoreRealRowNum,
                                  outputLastDimValue_);
@@ -172,6 +177,7 @@ __aicore__ inline void MergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, 
         vbsSort.VbsMergeSort(xLocal, sortedValueLocal, sortedValueIndexLocal, numTileData_, nowCoreRealRowNum,
                              outputLastDimValue_);
     }
+#endif
     // 支持int64,此时把sort后的int32_t索引改为int64_t即可，里面的计算都用offset控制，输出再cast回去int32_t和int64_t即可
     if constexpr (is_same<int64_t, INDEX_TYPE>::value) {
         AscendC::LocalTensor<int32_t> sortedValueIndexInt32Local = sortedValueIndexLocal

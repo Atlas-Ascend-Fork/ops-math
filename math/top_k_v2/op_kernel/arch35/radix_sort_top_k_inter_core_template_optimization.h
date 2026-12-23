@@ -16,10 +16,14 @@
 #define RADIX_SORT_TOP_K_INTER_CORE_TEMPLATE_OPTIMIZATION_H
 
 #include "kernel_operator.h"
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
+// 小 k 的 bitonic 收尾与 UB 阈值选择基于 SIMT/32 通道实现，
+// 仅在 64 位整数且 IS_BITONIC_SORT 时可达；非 SIMT 架构不会使用。
 #include "top_k_small_size_bitonic_sort.h"
+#include "top_k_small_bitonic_packed_simt.h"
+#endif
 #include "top_k_util_type_simd.h"
 #include "radix_topk_util.h"
-#include "top_k_small_bitonic_packed_simt.h"
 #include <cstdint>
 #include <type_traits>
 #include <algorithm>
@@ -28,6 +32,7 @@ using namespace AscendC;
 using namespace topkV2;
 
 // Small-k UB threshold selection belongs to the inter-core template below.
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
 namespace topkV2 {
 template <typename T>
 __simt_callee__ inline uint64_t TopKUbIntegerKey(T value)
@@ -137,6 +142,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(BITONIC_SMALL_TOPK_SIZE) void TopKUbThreshol
     FinalizeTopKUbSelection<T, Largest, HasIndices>(input, inputIndices, output, outputIndices, k, lane, selected);
 }
 } // namespace topkV2
+#endif // __CCE_AICORE_SUPPORT_SIMT__
 
 // 类比当前文件
 template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO, bool IS_BITONIC_SORT = false>
@@ -337,6 +343,8 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
     LocalTensor<T> input, LocalTensor<int32_t> inputIndices, LocalTensor<T> output, LocalTensor<int32_t> outputIndices,
     LocalTensor<uint8_t> shareTmpBuffer, uint32_t n, uint32_t k)
 {
+    // 非 SIMT 架构不进入 bitonic 阈值选择，直接返回 false。
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     if constexpr (IS_BITONIC_SORT && sizeof(T) == sizeof(uint64_t) && std::is_integral_v<T>) {
         if (topkValueInput_ <= BITONIC_SMALL_TOPK_SIZE) {
             uint32_t selectedCount = HAS_INDICES ? k : TopkGetMin<uint32_t>(n, k);
@@ -355,6 +363,7 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
             WaitFlag<HardEvent::S_V>(reuseEvent);
         }
     }
+#endif
     return false;
 }
 
@@ -369,9 +378,11 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
         return;
     }
     // Normalize only the UB copy; workspace candidates retain canonical comparison bits.
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     if constexpr (IS_BITONIC_SORT) {
         NormalizeRadixFloatInput<T>(xLocal, 1U, static_cast<uint32_t>(currTileNum), static_cast<uint32_t>(currTileNum));
     }
+#endif
     // topk
     static constexpr TopKConfig topkConfig{TopKAlgo::RADIX_SELECT, TopKOrder::UNSET, IS_SORT && !IS_BITONIC_SORT};
     TopKInfo topKInfo;
@@ -410,12 +421,14 @@ __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT
         LocalTensor<int32_t> topkOutIndexValue = topkOutIndexQueue_.AllocTensor<int32_t>();
         LocalTensor<uint8_t> shareTmpBuffer = topKApiTmpTBuf_.Get<uint8_t>();
         ComputeFinalTopK(topkOutValue, topkOutIndexValue, xLocal, xIndexLocal, shareTmpBuffer, count);
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
         if constexpr (IS_BITONIC_SORT) {
             uint64_t sourceRow = static_cast<uint64_t>(sortLoopRound) * unsortedDimParallel_ + GetBlockIdx();
             RestoreRadixFloatValues<T, int32_t>(topkOutValue, topkOutIndexValue,
                                                 inputValueGm_[sourceRow * totalDataNum_], topkValueInput_, 1U,
                                                 topkValueInput_, topkValueInput_, totalDataNum_, 1U);
         }
+#endif
 
         // convert index from int32_t to int64_t if needed
         LocalTensor<T_INDEX_TO> tempConversionLocal = ConvertIndexType(topkOutIndexValue);
@@ -460,10 +473,12 @@ RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO, IS_BITONI
     AscendC::TopK<T, true, false, false, TopKMode::TOPK_NORMAL, topkConfig>(
         topkOutValue, topkOutIndexValue, xLocal, xIndexLocal, emptyFinishLocal, shareTmpBuffer,
         static_cast<int32_t>(this->topkValueInput_), emptyTopkTiling, topKInfo, IS_LARGEST);
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     if constexpr (IS_BITONIC_SORT) {
         RunRadixCandidatesFullBitonic<T, int32_t, IS_LARGEST>(topkOutValue, topkOutIndexValue, topkValueInput_, 1U,
                                                               topkValueInput_, topkValueInput_);
     }
+#endif
 }
 
 template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO, bool IS_BITONIC_SORT>

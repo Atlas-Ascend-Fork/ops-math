@@ -16,10 +16,26 @@
 #include "kernel_operator.h"
 #include "top_k_util_type_simd.h"
 #include "top_k_constant_var_simd.h"
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
 #include "top_k_small_size_bitonic_sort.h"
+#endif
 
 using namespace AscendC;
 namespace topkV2 {
+#if (__NPU_ARCH__ == 5162)
+// Ascend5162A 上旧版 vbs Sort（repeat-time 重载）仅支持 half。
+// 对 float/half/bfloat16 改用高级 Sort API（RADIX_SORT），
+// 同时保持旧版方向约定（降序），以保留现有升序输出的符号位翻转逻辑。
+// 内核侧 SortConfig 只包含 type/isDescend；索引输出由带 dstIndex 的 Sort 重载决定。
+constexpr SortConfig MakeMergeSort5162Config()
+{
+    SortConfig config{};
+    config.type = SortType::RADIX_SORT;
+    config.isDescend = true;
+    return config;
+}
+constexpr SortConfig MERGE_SORT_5162_CONFIG = MakeMergeSort5162Config();
+#endif
 template <typename T, typename CONVERT_TYPE, bool IS_DESCEND, bool IS_BITONIC_SORT = false>
 struct KernelVbsMergeSort {
 public:
@@ -32,6 +48,11 @@ public:
     __aicore__ inline void VbsMergeSortBf16(LocalTensor<bfloat16_t> xLocal, LocalTensor<T> sortedValueLocal,
                                             LocalTensor<uint32_t> sortedValueIndexLocal, uint32_t currTileSize,
                                             uint32_t nowCoreRealRowNum, uint32_t outputK);
+#if (__NPU_ARCH__ == 5162)
+    __aicore__ inline void VbsMergeSort5162(LocalTensor<T> xLocal, LocalTensor<T> sortedValueLocal,
+                                            LocalTensor<uint32_t> sortedValueIndexLocal, uint32_t currTileSize,
+                                            uint32_t nowCoreRealRowNum);
+#endif
     __aicore__ inline void flipSignBit(LocalTensor<CONVERT_TYPE> xLocal, uint32_t offsetOneRow, uint32_t aglinTileSize);
     __aicore__ inline void SetPipe(TPipe* pipe) { Ppipe = pipe; }
 
@@ -63,7 +84,9 @@ __aicore__ inline void KernelVbsMergeSort<T, CONVERT_TYPE, IS_DESCEND, IS_BITONI
     indexLocal_ = indeXLocalTbuf_.AllocTensor<uint32_t>();
     // init indexLocal value
     __ubuf__ int32_t* indexValuePtr = (__ubuf__ int32_t*)indexLocal_.GetPhyAddr();
-    uint16_t repateTime = (aglinTileSize + ONE_TIMES_B32_NUM - 1) / ONE_TIMES_B32_NUM;
+    // 根据平台 VL 推导每个向量寄存器容纳的元素数（950: 256B -> 64，5162: 32B -> 8）。
+    constexpr uint32_t elemsPerVreg = Ops::Base::GetVRegSize() / sizeof(int32_t);
+    uint16_t repateTime = static_cast<uint16_t>((aglinTileSize + elemsPerVreg - 1) / elemsPerVreg);
     uint32_t aglinTileSizeCopy = aglinTileSize;
     __VEC_SCOPE__
     {
@@ -72,8 +95,8 @@ __aicore__ inline void KernelVbsMergeSort<T, CONVERT_TYPE, IS_DESCEND, IS_BITONI
         Reg::Arange(vciTensor, 0);
         for (uint16_t i = 0; i < repateTime; i++) {
             Reg::MaskReg vciMask = Reg::UpdateMask<uint32_t>(aglinTileSizeCopy);
-            Reg::Adds(indexTensor, vciTensor, i * ONE_TIMES_B32_NUM, vciMask);
-            Reg::StoreAlign<int32_t, Reg::PostLiteral::POST_MODE_UPDATE>(indexValuePtr, indexTensor, ONE_TIMES_B32_NUM,
+            Reg::Adds(indexTensor, vciTensor, i * elemsPerVreg, vciMask);
+            Reg::StoreAlign<int32_t, Reg::PostLiteral::POST_MODE_UPDATE>(indexValuePtr, indexTensor, elemsPerVreg,
                                                                          vciMask);
         }
     }
@@ -107,11 +130,13 @@ __aicore__ inline void KernelVbsMergeSort<T, CONVERT_TYPE, IS_DESCEND, IS_BITONI
     if constexpr (!IS_DESCEND) {
         flipSignBit(sortedValueLocal, 0U, aglinTileSize * nowCoreRealRowNum);
     }
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     if constexpr (IS_BITONIC_SORT) {
         RunBitonicSmallTopKFinalizeWithFlags<T, uint32_t, IS_DESCEND>(
             sortedValueLocal, sortedValueIndexLocal, (__ubuf__ uint32_t*)sortTmpLocal.GetPhyAddr(), outputK,
             static_cast<uint32_t>(nowCoreRealRowNum), aglinTileSize, aglinTileSize);
     }
+#endif
 }
 
 template <typename T, typename CONVERT_TYPE, bool IS_DESCEND, bool IS_BITONIC_SORT>
@@ -146,12 +171,63 @@ __aicore__ inline void KernelVbsMergeSort<T, CONVERT_TYPE, IS_DESCEND, IS_BITONI
     }
     AscendC::Cast(sortedValueLocal, sortedValueLocalCast, AscendC::RoundMode::CAST_RINT,
                   aglinTileSize * nowCoreRealRowNum);
+#ifdef __CCE_AICORE_SUPPORT_SIMT__
     if constexpr (IS_BITONIC_SORT) {
         RunBitonicSmallTopKFinalizeWithFlags<T, uint32_t, IS_DESCEND>(
             sortedValueLocal, sortedValueIndexLocal, (__ubuf__ uint32_t*)sortTmpLocal.GetPhyAddr(), outputK,
             static_cast<uint32_t>(nowCoreRealRowNum), aglinTileSize, aglinTileSize);
     }
+#endif
 }
+
+#if (__NPU_ARCH__ == 5162)
+template <typename T, typename CONVERT_TYPE, bool IS_DESCEND, bool IS_BITONIC_SORT>
+__aicore__ inline void KernelVbsMergeSort<T, CONVERT_TYPE, IS_DESCEND, IS_BITONIC_SORT>::VbsMergeSort5162(
+    LocalTensor<T> xLocal, LocalTensor<T> sortedValueLocal, LocalTensor<uint32_t> sortedValueIndexLocal,
+    uint32_t currTileSize, uint32_t nowCoreRealRowNum)
+{
+    uint32_t aglinTileSize = ((currTileSize + UB_AGLIN_VALUE - 1) / UB_AGLIN_VALUE) * UB_AGLIN_VALUE;
+    AscendC::LocalTensor<uint8_t> sortTmpBuffer = sortedTmpLocalTbuf_.Get<uint8_t>();
+    // 高级 Sort 模板参数为 <T, IndexT, isReuseSource, config>，
+    // 排序方向由 config.isDescend（true，降序）控制，与旧版 Sort 约定一致。
+    if constexpr (is_same<T, CONVERT_TYPE>::value) {
+        // 5162 上旧版 vbs Sort 仅支持 half，float 直接走高级 RADIX_SORT。
+        if constexpr (!IS_DESCEND) {
+            flipSignBit(xLocal, 0U, aglinTileSize * nowCoreRealRowNum);
+        }
+        for (int32_t round = 0; round < nowCoreRealRowNum; round++) {
+            uint32_t offsetOneRow = round * aglinTileSize;
+            AscendC::LocalTensor<CONVERT_TYPE> dstValue = sortedValueLocal[offsetOneRow];
+            AscendC::LocalTensor<uint32_t> dstIndex = sortedValueIndexLocal[offsetOneRow];
+            AscendC::Sort<CONVERT_TYPE, uint32_t, false, MERGE_SORT_5162_CONFIG>(
+                dstValue, dstIndex, xLocal[offsetOneRow], indexLocal_, sortTmpBuffer, aglinTileSize);
+        }
+        if constexpr (!IS_DESCEND) {
+            flipSignBit(sortedValueLocal, 0U, aglinTileSize * nowCoreRealRowNum);
+        }
+    } else {
+        // half/bf16 先 cast 到 float 再排序，避免旧版 half Sort/Extract 缺陷。
+        AscendC::LocalTensor<CONVERT_TYPE> xLocalCast = xLocalCastTbuf_.Get<CONVERT_TYPE>();
+        AscendC::LocalTensor<CONVERT_TYPE> sortedValueLocalCast = sortedValueLocalCastTbuf_.Get<CONVERT_TYPE>();
+        AscendC::Cast(xLocalCast, xLocal, AscendC::RoundMode::CAST_NONE, aglinTileSize * nowCoreRealRowNum);
+        if constexpr (!IS_DESCEND) {
+            flipSignBit(xLocalCast, 0U, aglinTileSize * nowCoreRealRowNum);
+        }
+        for (int32_t round = 0; round < nowCoreRealRowNum; round++) {
+            uint32_t offsetOneRow = round * aglinTileSize;
+            AscendC::LocalTensor<CONVERT_TYPE> dstValue = sortedValueLocalCast[offsetOneRow];
+            AscendC::LocalTensor<uint32_t> dstIndex = sortedValueIndexLocal[offsetOneRow];
+            AscendC::Sort<CONVERT_TYPE, uint32_t, false, MERGE_SORT_5162_CONFIG>(
+                dstValue, dstIndex, xLocalCast[offsetOneRow], indexLocal_, sortTmpBuffer, aglinTileSize);
+        }
+        if constexpr (!IS_DESCEND) {
+            flipSignBit(sortedValueLocalCast, 0U, aglinTileSize * nowCoreRealRowNum);
+        }
+        AscendC::Cast(sortedValueLocal, sortedValueLocalCast, AscendC::RoundMode::CAST_RINT,
+                      aglinTileSize * nowCoreRealRowNum);
+    }
+}
+#endif
 
 template <typename T, typename CONVERT_TYPE, bool IS_DESCEND, bool IS_BITONIC_SORT>
 __aicore__ inline void KernelVbsMergeSort<T, CONVERT_TYPE, IS_DESCEND, IS_BITONIC_SORT>::flipSignBit(
