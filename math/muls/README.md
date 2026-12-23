@@ -47,10 +47,10 @@ $$y = x \times value$$
     </tr>
     <tr>
       <td>value</td>
-      <td>输入属性</td>
+      <td>属性</td>
       <td>待进行Mul计算的scalar入参，公式中的value。</td>
-      <td>FLOAT、FLOAT16、BFLOAT16、INT16、INT32、INT64、COMPLEX32、COMPLEX64</td>
-      <td>ND</td>
+      <td>FLOAT</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>y</td>

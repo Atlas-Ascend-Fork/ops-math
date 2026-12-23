@@ -24,7 +24,7 @@ $$
 d = tanh(x)= (\frac{e^{x} - {e^{-x}}}{e^{x} + {e^{-x}}})  \tag{1}
 $$
 $$
-dy = 1 -tan(x)^2  \tag{2}
+dy = 1 - tanh(x)^2  \tag{2}
 $$
 
 ## Parameter Description

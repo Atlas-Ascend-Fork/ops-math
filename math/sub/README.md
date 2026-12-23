@@ -14,15 +14,11 @@
 
 ## 功能说明
 
-* 算子功能：完成减法计算，被减数按alpha进行缩放。
+* 算子功能：完成减法计算。
 * 计算公式：
 
   $$
-  out_{i} = self_{i} - alpha \times other_{i}
-  $$
-
-  $$
-  selfRef_{i}=selfRef_{i}-alpha \times other_{i}
+  y_{i} = x1_{i} - x2_{i}
   $$
 
 ## 参数说明
@@ -44,31 +40,24 @@
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>x1</td>
       <td>输入</td>
-      <td>待进行sub计算的入参，公式中的self_i。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
+      <td>待进行sub计算的入参，公式中的x1_i。</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT8、UINT8、BOOL、COMPLEX32、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>x2</td>
       <td>输入</td>
-      <td>待进行sub计算的入参，公式中的other_i。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
+      <td>待进行sub计算的入参，公式中的x2_i。</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT8、UINT8、BOOL、COMPLEX32、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>alpha</td>
-      <td>输入</td>
-      <td>待进行sub计算的入参，公式中的alpha。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
-      <td>ND</td>
-    </tr>
-    <tr>
-      <td>out</td>
+      <td>y</td>
       <td>输出</td>
-      <td>待进行sub计算的出参，公式中的out_i。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
+      <td>待进行sub计算的出参，公式中的y_i。</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT8、UINT8、BOOL、COMPLEX32、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
     </tr>
   </tbody></table>

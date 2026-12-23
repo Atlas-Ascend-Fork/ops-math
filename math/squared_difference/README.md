@@ -42,14 +42,14 @@
   <tbody>
     <tr>
       <td>x1</td>
-      <td>输入1</td>
+      <td>输入</td>
       <td>公式中的输入张量x1。</td>
       <td>BFLOAT16、FLOAT16、FLOAT、INT32、INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>x2</td>
-      <td>输入2</td>
+      <td>输入</td>
       <td>公式中的输入张量x2。</td>
       <td>BFLOAT16、FLOAT16、FLOAT、INT32、INT64</td>
       <td>ND</td>

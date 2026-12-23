@@ -49,10 +49,10 @@ $$y = x \times value$$
     </tr>
     <tr>
       <td>value</td>
-      <td>Input attribute</td>
+      <td>Attribute</td>
       <td>Scalar input parameter for the Mul computation, which is value in the formula.</td>
-      <td>FLOAT, FLOAT16, BFLOAT16, INT16, INT32, INT64, COMPLEX32, COMPLEX64</td>
-      <td>ND</td>
+      <td>FLOAT</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>y</td>

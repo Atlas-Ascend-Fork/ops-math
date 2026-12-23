@@ -16,15 +16,11 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-* Operator function: performs the subtraction computation, and the minuend is scaled by alpha.
+* Operator function: performs the subtraction computation.
 * Computation formula:
 
   $$
-  out_{i} = self_{i} - alpha \times other_{i}
-  $$
-
-  $$
-  selfRef_{i}=selfRef_{i}-alpha \times other_{i}
+  y_{i} = x1_{i} - x2_{i}
   $$
 
 ## Parameter Description
@@ -46,31 +42,25 @@ English | [简体中文](./README.md)
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>x1</td>
       <td>Input</td>
-      <td>Input parameter for the sub computation, which is self_i in the formula.</td>
-      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td>Input parameter for the sub computation, which is x1_i in the formula.</td>
+      <td>FLOAT, FLOAT16, INT32, INT64, INT8, UINT8, BOOL, COMPLEX32, COMPLEX64, BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>x2</td>
       <td>Input</td>
-      <td>Input parameter for the sub computation, which is other_i in the formula.</td>
-      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td>Input parameter for the sub computation, which is x2_i in the formula.</td>
+      <td>FLOAT, FLOAT16, INT32, INT64, INT8, UINT8, BOOL, COMPLEX32, COMPLEX64, BFLOAT16</td>
       <td>ND</td>
     </tr>
+
     <tr>
-      <td>alpha</td>
-      <td>Input</td>
-      <td>Input parameter for the sub computation, which is alpha in the formula.</td>
-      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
-      <td>ND</td>
-    </tr>
-    <tr>
-      <td>out</td>
+      <td>y</td>
       <td>Output</td>
-      <td>Output parameter for the sub computation, which is out_i in the formula.</td>
-      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td>Output parameter for the sub computation, which is y_i in the formula.</td>
+      <td>FLOAT, FLOAT16, INT32, INT64, INT8, UINT8, BOOL, COMPLEX32, COMPLEX64, BFLOAT16</td>
       <td>ND</td>
     </tr>
   </tbody></table>

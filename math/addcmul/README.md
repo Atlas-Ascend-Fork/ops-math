@@ -18,7 +18,7 @@
 
 - 计算公式：
 
-$out = self + value × input_1 × input_2$
+$y = input\_data + value × x1 × x2$
 
 ## 参数说明
 
@@ -39,23 +39,23 @@ $out = self + value × input_1 × input_2$
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>input_data</td>
       <td>输入</td>
-      <td>待进行addcmul计算的入参，公式中的self。</td>
+      <td>待进行addcmul计算的入参，公式中的input_data。</td>
       <td>FLOAT16、BFLOAT16、FLOAT、INT32</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>input_1</td>
+      <td>x1</td>
       <td>输入</td>
-      <td>待进行addcmul计算的入参，公式中的input_1。</td>
+      <td>待进行addcmul计算的入参，公式中的x1。</td>
       <td>FLOAT16、BFLOAT16、FLOAT、INT32</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>input_2</td>
+      <td>x2</td>
       <td>输入</td>
-      <td>待进行addcmul计算的入参，公式中的input_2。</td>
+      <td>待进行addcmul计算的入参，公式中的x2。</td>
       <td>FLOAT16、BFLOAT16、FLOAT、INT32</td>
       <td>ND</td>
     </tr>
@@ -67,9 +67,9 @@ $out = self + value × input_1 × input_2$
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>输出</td>
-      <td>待进行addcmul计算的出参，公式中的out。</td>
+      <td>待进行addcmul计算的出参，公式中的y。</td>
       <td>FLOAT16、BFLOAT16、FLOAT、INT32</td>
       <td>ND</td>
     </tr>

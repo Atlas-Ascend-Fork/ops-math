@@ -20,7 +20,7 @@ English | [简体中文](./README.md)
 
 - Computation formula:
 
-$out = self + value × input_1 × input_2$
+$y = input\_data + value × x1 × x2$
 
 ## Parameter Description
 
@@ -41,23 +41,23 @@ $out = self + value × input_1 × input_2$
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>input_data</td>
       <td>Input</td>
-      <td>Input parameter for the addcmul computation, which is self in the formula.</td>
+      <td>Input parameter for the addcmul computation, which is input_data in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT, INT32</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>input_1</td>
+      <td>x1</td>
       <td>Input</td>
-      <td>Input parameter for the addcmul computation, which is input_1 in the formula.</td>
+      <td>Input parameter for the addcmul computation, which is x1 in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT, INT32</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>input_2</td>
+      <td>x2</td>
       <td>Input</td>
-      <td>Input parameter for the addcmul computation, which is input_2 in the formula.</td>
+      <td>Input parameter for the addcmul computation, which is x2 in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT, INT32</td>
       <td>ND</td>
     </tr>
@@ -69,9 +69,9 @@ $out = self + value × input_1 × input_2$
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>Output</td>
-      <td>Output parameter for the addcmul computation, which is out in the formula.</td>
+      <td>Output parameter for the addcmul computation, which is y in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT, INT32</td>
       <td>ND</td>
     </tr>

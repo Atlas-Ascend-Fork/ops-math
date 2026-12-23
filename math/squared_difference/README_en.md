@@ -44,14 +44,14 @@ English | [简体中文](./README.md)
   <tbody>
     <tr>
       <td>x1</td>
-      <td>Input 1</td>
+      <td>Input</td>
       <td>The input tensor x1 in the formula.</td>
       <td>BFLOAT16, FLOAT16, FLOAT, INT32, INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>x2</td>
-      <td>Input 2</td>
+      <td>Input</td>
       <td>The input tensor x2 in the formula.</td>
       <td>BFLOAT16, FLOAT16, FLOAT, INT32, INT64</td>
       <td>ND</td>
