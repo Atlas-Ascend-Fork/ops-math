@@ -146,8 +146,9 @@ aclnnStatus aclnnInplaceFillScalarGetWorkspaceSize(aclTensor* selfRef, const acl
     }
     // 固定写法，将输入self转换成连续的tensor
     aclOpExecutor* executorP = uniqueExecutor.get();
-    // DT_BOOL场景先按PyTorch语义(bool(nan)=True)转成bool scalar，规避aclScalar::ToBool对浮点NaN的误判
-    if (IsRegBase() && selfRef->GetDataType() == op::DataType::DT_BOOL) {
+    // 按 PyTorch 语义转换为 BOOL，NaN 和极小非零 DOUBLE 都应为 true。
+    if (selfRef->GetDataType() == op::DataType::DT_BOOL &&
+        (IsRegBase() || value->GetDataType() == op::DataType::DT_DOUBLE)) {
         value = executorP->AllocScalar(value->ToDouble() != 0.0);
         CHECK_RET(value != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
