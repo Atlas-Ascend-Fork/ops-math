@@ -91,3 +91,4 @@ English | [简体中文](./README.md)
 | Invocation Method  | Sample Code                                                     | Description                                                         |
 | --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
 | aclnn invocation | [test_aclnn_coalesce_sparse](./examples/test_aclnn_coalesce_sparse.cpp)   | Invokes the CoalesceSparse operator through the aclnnCoalesceSparse API. |
+| Graph mode | [test_geir_coalesce_sparse](examples/test_geir_coalesce_sparse.cpp) | Invokes the CoalesceSparse operator by constructing a graph through the [operator IR](op_graph/coalesce_sparse_proto.h). |
