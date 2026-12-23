@@ -117,7 +117,7 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclTensor* other, co
     return ACLNN_SUCCESS;
 }
 
-// RegBase平台计算类型优化，输入类型安全时直接计算，否则推导后统一转换
+// RegBase平台计算类型选择：同dtype输入取输入类型，混合dtype取推导类型
 static void GetComputeType(const aclTensor* self, const aclTensor* other, const aclTensor* out, DataType& computeType,
                            bool& needOutputCast)
 {
@@ -128,16 +128,12 @@ static void GetComputeType(const aclTensor* self, const aclTensor* other, const 
     }
     auto inDtype = self->GetDataType();
     auto outDtype = out->GetDataType();
-    if (inDtype == other->GetDataType() && op::IsMaxMinSafeInputDtype(inDtype, outDtype)) {
+    if (inDtype == other->GetDataType()) {
         computeType = inDtype;
-        needOutputCast = (computeType != outDtype);
-    } else if (inDtype == other->GetDataType()) {
-        computeType = outDtype;
-        needOutputCast = false;
     } else {
         computeType = op::BinaryOpTypePromote(self, other);
-        needOutputCast = (computeType != outDtype);
     }
+    needOutputCast = (computeType != outDtype);
 }
 
 aclnnStatus aclnnMaximumGetWorkspaceSize(const aclTensor* self, const aclTensor* other, aclTensor* out,
