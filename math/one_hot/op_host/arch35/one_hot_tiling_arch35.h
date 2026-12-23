@@ -34,8 +34,6 @@ const static int32_t ONEHOT_INPUT_DEPENDENCY_IDX = 1;
 ge::graphStatus OneHotTilingForAscendC(gert::TilingContext* context);
 
 BEGIN_TILING_DATA_DEF(OneHotTilingData)
-// Keep the original key 1000/1001 field order and offsets unchanged for compatibility
-// with previously built kernel binaries; new fields are appended at the end.
 TILING_DATA_FIELD_DEF(int16_t, hasTail);
 TILING_DATA_FIELD_DEF(int16_t, usedCoreNum); // 实际使用的核数
 TILING_DATA_FIELD_DEF(int16_t, offValueHasTail);
@@ -48,21 +46,6 @@ TILING_DATA_FIELD_DEF(int64_t, prefixDim);
 TILING_DATA_FIELD_DEF(int64_t, suffixDim);
 TILING_DATA_FIELD_DEF(int64_t, coreNum);
 TILING_DATA_FIELD_DEF(int64_t, ubSize);
-// Appended fields: key 1002 direct.
-TILING_DATA_FIELD_DEF(int64_t, dirSpan);
-TILING_DATA_FIELD_DEF(int64_t, dirTotal);
-TILING_DATA_FIELD_DEF(int64_t, dirDepth);
-TILING_DATA_FIELD_DEF(int64_t, dirDepthMagic);
-TILING_DATA_FIELD_DEF(int64_t, dirSuffixMagic);
-TILING_DATA_FIELD_DEF(int32_t, dirUsedCoreNum);
-TILING_DATA_FIELD_DEF(int32_t, dirPair);
-// Appended fields: axis-last Write-Once (keys 1003/1004).
-TILING_DATA_FIELD_DEF(int64_t, tiledDepth);
-TILING_DATA_FIELD_DEF(int64_t, tiledChunkRows);
-TILING_DATA_FIELD_DEF(int64_t, tiledPerCoreRows);
-TILING_DATA_FIELD_DEF(int64_t, tiledTileBytes);
-TILING_DATA_FIELD_DEF(int64_t, tiledInBytes);
-TILING_DATA_FIELD_DEF(int32_t, tiledUsedCoreNum);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(OneHot, OneHotTilingData)
@@ -83,26 +66,7 @@ protected:
     uint64_t GetTilingKey() const override;
     ge::graphStatus GetTilingParam(void);
     ge::graphStatus CalUbTilingData(void);
-    ge::graphStatus CalTiledTilingData(void);
-    ge::graphStatus CalDirectTiling(void);
-    // Routing helpers: DoOpTiling evaluates keys in order Direct -> WriteOnce -> Legacy.
-    // Each predicate holds only that key's trigger conditions.
-    bool CanUseDirect(bool isWideAxis0, uint64_t outputBytes, int64_t outputElemSize) const;
-    bool CanUseAxisLastWriteOnce(bool isAxisLast, int64_t outputElemSize) const;
-    ge::graphStatus RouteLegacy(void);
     ge::graphStatus MergeDims(void);
-    // Common inputs (merged prefix/suffix, depth, element sizes, usable UB) shared by the
-    // per-key tiling calculators. Returns false if any required value is non-positive.
-    struct TilingArgs {
-        int64_t prefix;
-        int64_t suffix;
-        int64_t depth;
-        int64_t indexElemSize;
-        int64_t outputElemSize;
-        int64_t ubBytes;
-    };
-    bool GetTilingArgs(TilingArgs& args, bool requiresUb);
-    int64_t UbBytes() const;
     bool AnalyzeInputs(void);
     bool AnalyzeDtypeAndFormat(void);
     bool AnalyzeAttrs(void);
@@ -116,10 +80,6 @@ private:
     int32_t depth_;
     uint64_t inputTotalDimNum_;
     bool isUsedUbInit_;
-    bool isWriteOnce_ = false;
-    bool isDoubleBuffer_ = false;
-    bool isDirect_ = false;
-    bool tiledDoubleBuffer_ = false;
     const char* opName_;
 
     static constexpr int32_t RESERVED_SIZE = 1024 * 5;
