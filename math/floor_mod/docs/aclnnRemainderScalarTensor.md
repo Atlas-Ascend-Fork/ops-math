@@ -283,7 +283,6 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // 固定写法，资源初始化
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -320,14 +319,13 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1.（固定写法）device/stream初始化，参考acl API手册
-  // 根据自己的实际device填写deviceId
+  // 初始化device和stream
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. 构造输入与输出，需要根据API的接口自定义构造
+  // 构造标量被除数self和张量除数other，输出out与other的shape相同
   std::vector<int64_t> otherShape = {3, 3};
   std::vector<int64_t> outShape = {3, 3};
   void* otherDeviceAddr = nullptr;
@@ -335,12 +333,12 @@ int main() {
   aclScalar* self = nullptr;
   aclTensor* other = nullptr;
   aclTensor* out = nullptr;
-  std::vector<int64_t> otherHostData = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+  std::vector<int64_t> otherHostData = {9, 1, 2, 3, 4, 5, 6, 7, 8};
   std::vector<int64_t> outHostData = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-  int64_t Self = 3;
+  int64_t selfValue = 3;
 
   // 创建self aclScalar
-  self = aclCreateScalar(&Self, aclDataType::ACL_INT64);
+  self = aclCreateScalar(&selfValue, aclDataType::ACL_INT64);
   CHECK_RET(self != nullptr, return ret);
   // 创建other aclTensor
   ret = CreateAclTensor(otherHostData, otherShape, &otherDeviceAddr, aclDataType::ACL_INT64, &other);
@@ -349,7 +347,6 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT64, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. 调用CANN算子库API，需要修改为具体的API名称
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnRemainderScalarTensor第一段接口
@@ -365,11 +362,11 @@ int main() {
   ret = aclnnRemainderScalarTensor(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRemainderScalarTensor failed. ERROR: %d\n", ret); return ret);
 
-  // 4.（固定写法）同步等待任务执行结束
+  // 等待stream上的计算完成后再读取结果
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
+  // 将out中的余数从device拷贝到host
   auto size = GetShapeSize(outShape);
   std::vector<int64_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -379,17 +376,17 @@ int main() {
     LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 释放标量、张量和device内存
   aclDestroyScalar(self);
   aclDestroyTensor(other);
   aclDestroyTensor(out);
 
-  // 7. 释放device资源，需要根据具体API的接口定义修改
   aclrtFree(otherDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);
   }
+  // 销毁stream并释放运行时资源
   aclrtDestroyStream(stream);
   aclrtResetDevice(deviceId);
   aclFinalize();

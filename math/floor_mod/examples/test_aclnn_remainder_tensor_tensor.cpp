@@ -42,7 +42,6 @@ using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
 
 int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet)
 {
-    // 固定写法，资源初始化
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     initialized = true;
@@ -58,7 +57,7 @@ int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet
 
 template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, aclDataType dataType,
-                    DeviceMemPtr& deviceAddr, TensorPtr& tensor)
+                    DeviceMemPtr& deviceAddr, TensorPtr& tensor, const char* tensorName)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
     // 调用aclrtMalloc申请device侧内存
@@ -79,15 +78,20 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     // 调用aclCreateTensor接口创建aclTensor
     aclTensor* rawTensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0,
                                            aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), deviceAddr.get());
-    CHECK_RET(rawTensor != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
+    if (rawTensor == nullptr) {
+        const char* reason = aclGetRecentErrMsg();
+        LOG_PRINT("aclCreateTensor failed for %s (dtype=%d, rank=%zu, bytes=%zu). %s\n", tensorName,
+                  static_cast<int>(dataType), shape.size(), size,
+                  reason != nullptr && reason[0] != '\0' ? reason : "Check the shape, strides and data type.");
+        return ACL_ERROR_FAILURE;
+    }
     tensor.reset(rawTensor);
     return 0;
 }
 
 int main()
 {
-    // 1. （固定写法）device/stream初始化，参考acl API手册
-    // 根据自己的实际device填写deviceId
+    // 初始化device和stream，退出时自动释放资源
     int32_t deviceId = 0;
     bool initialized = false;
     bool deviceSet = false;
@@ -103,7 +107,7 @@ int main()
     auto ret = Init(deviceId, stream, initialized, deviceSet);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. 构造输入与输出，需要根据API的接口自定义构造
+    // 构造输入Tensor，并按广播后的shape分配输出Tensor
     std::vector<int64_t> selfShape = {3, 3};
     std::vector<int64_t> otherShape = {3, 3};
     std::vector<int64_t> outShape = {3, 3};
@@ -114,20 +118,19 @@ int main()
     TensorPtr other(nullptr, &aclDestroyTensor);
     TensorPtr out(nullptr, &aclDestroyTensor);
     std::vector<int64_t> selfHostData = {1, 2, 3, 4, 5, 6, 7, 8, 9};
-    std::vector<int64_t> otherHostData = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+    std::vector<int64_t> otherHostData = {1, 1, 2, 3, 4, 5, 6, 7, 8};
     std::vector<int64_t> outHostData = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 
     // 创建self aclTensor
-    ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_INT64, selfDeviceAddr, self);
+    ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_INT64, selfDeviceAddr, self, "self");
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建other aclTensor
-    ret = CreateAclTensor(otherHostData, otherShape, aclDataType::ACL_INT64, otherDeviceAddr, other);
+    ret = CreateAclTensor(otherHostData, otherShape, aclDataType::ACL_INT64, otherDeviceAddr, other, "other");
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建out aclTensor
-    ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_INT64, outDeviceAddr, out);
+    ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_INT64, outDeviceAddr, out, "out");
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. 调用CANN算子库API，需要修改为具体的Api名称
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 调用aclnnRemainderTensorTensor第一段接口
@@ -146,11 +149,11 @@ int main()
     ret = aclnnRemainderTensorTensor(workspaceAddr.get(), workspaceSize, executor, stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRemainderTensorTensor failed. ERROR: %d\n", ret); return ret);
 
-    // 4. （固定写法）同步等待任务执行结束
+    // 等待stream上的计算完成后再读取结果
     ret = aclrtSynchronizeStream(stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
+    // 将out中的余数从device拷贝到host
     auto size = GetShapeSize(outShape);
     std::vector<int64_t> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr.get(),
