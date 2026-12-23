@@ -6,7 +6,7 @@ English | [简体中文](./README.md)
 
 | Product                                              | Supported |
 |:------------------------------------------------| :------: |
-| <term>Ascend 960PR&960DT products</term>          |    √     |
+| <term>Ascend 960DT products</term>                |    √     |
 | <term>Ascend 950PR&950DT products</term>          |    √     |
 | <term>Atlas A3 products</term>    |    √     |
 | <term>Atlas A2 products</term>    |    √     |
@@ -71,7 +71,7 @@ English | [简体中文](./README.md)
 
 - The data types of real and imag must be the same, the dimensions of both cannot exceed 8, and the shapes must satisfy the [broadcast relationship](../../docs/en/context/broadcast_relationship.md).
 - The shape of out must be the shape of real and imag after broadcasting.
-- On <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>, and <term>Ascend 960PR&960DT products</term>, when the input is FLOAT, FLOAT16, or DOUBLE, the output data type should be COMPLEX64, COMPLEX32, or COMPLEX128 respectively.
+- On <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>, and <term>Ascend 960DT products</term>, when the input is FLOAT, FLOAT16, or DOUBLE, the output data type should be COMPLEX64, COMPLEX32, or COMPLEX128 respectively.
 - real, imag, and out all support non-contiguous tensors.
 
 ## Invocation Description

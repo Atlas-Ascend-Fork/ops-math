@@ -4,7 +4,7 @@
 
 | 产品                                              | 是否支持 |
 |:------------------------------------------------| :------: |
-| <term>Ascend 960PR&960DT系列产品</term>          |    √     |
+| <term>Ascend 960DT系列产品</term>                |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>          |    √     |
 | <term>Atlas A3系列产品</term>    |    √     |
 | <term>Atlas A2系列产品</term>    |    √     |
@@ -69,7 +69,7 @@
 
 - real和imag的数据类型必须一致，维度均不能超过8维，shape需满足[broadcast关系](../../docs/zh/context/broadcast_relationship.md)。
 - out的shape必须是real与imag broadcast之后的shape。
-- 在<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960PR&960DT系列产品</term>上，当输入为FLOAT、FLOAT16、DOUBLE时，输出数据类型分别应为COMPLEX64、COMPLEX32、COMPLEX128。
+- 在<term>Atlas A3系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>上，当输入为FLOAT、FLOAT16、DOUBLE时，输出数据类型分别应为COMPLEX64、COMPLEX32、COMPLEX128。
 - real、imag和out均支持非连续Tensor。
 
 ## 调用说明
