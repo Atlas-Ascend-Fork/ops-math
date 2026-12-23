@@ -62,8 +62,8 @@ TEST_F(OneHotTilingTest, test_tiling_basic)
                                               },
                                               &compileInfo);
 
-    uint64_t expectTilingKey = 1000;
-    string expectTilingData = "65536 48 0 0 0 48 1 64 202752 ";
+    uint64_t expectTilingKey = 1002;
+    string expectTilingData = "0 0 0 0 0 48 1 0 202752 256 240 10 19756849562 1 4294967297 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -94,8 +94,8 @@ TEST_F(OneHotTilingTest, test0_tiling)
         },
         &compileInfo);
 
-    uint64_t expectTilingKey = 1001;
-    string expectTilingData = "18014398510530560 1024 2560 0 0 16384 1 64 202752 ";
+    uint64_t expectTilingKey = 1004;
+    string expectTilingData = "0 0 0 0 0 16384 1 0 202752 0 0 0 0 0 0 10 256 256 10240 1024 64 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -126,8 +126,8 @@ TEST_F(OneHotTilingTest, test1_tiling)
         },
         &compileInfo);
 
-    uint64_t expectTilingKey = 1001;
-    string expectTilingData = "18014398510530560 1024 2560 0 0 16384 1 64 202752 ";
+    uint64_t expectTilingKey = 1004;
+    string expectTilingData = "0 0 0 0 0 16384 1 0 202752 0 0 0 0 0 0 10 256 256 10240 2048 64 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -157,8 +157,8 @@ TEST_F(OneHotTilingTest, test2_tiling)
                                               },
                                               &compileInfo);
 
-    uint64_t expectTilingKey = 1000;
-    string expectTilingData = "65536 7 0 0 0 7 1 64 202752 ";
+    uint64_t expectTilingKey = 1002;
+    string expectTilingData = "0 0 0 0 0 7 1 0 202752 512 7 1 1 1 1 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -186,8 +186,8 @@ TEST_F(OneHotTilingTest, test3_tiling)
                                               },
                                               &compileInfo);
 
-    uint64_t expectTilingKey = 1000;
-    string expectTilingData = "65536 7 0 0 0 7 1 64 202752 ";
+    uint64_t expectTilingKey = 1002;
+    string expectTilingData = "0 0 0 0 0 7 1 0 202752 512 7 1 1 1 1 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -217,7 +217,8 @@ TEST_F(OneHotTilingTest, test4_tiling)
         &compileInfo);
 
     uint64_t expectTilingKey = 1001;
-    string expectTilingData = "18014402808643585 33554432 134217728 0 0 1 2147483649 64 202752 ";
+    string
+        expectTilingData = "18014402808643585 33554432 134217728 0 0 1 2147483649 64 202752 0 0 0 0 0 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
