@@ -25,6 +25,76 @@ protected:
     static void TearDownTestCase() { std::cout << "AscendTopKV2Test TearDown" << std::endl; }
 };
 
+TEST_F(TopKV2Tiling, test_merge_sort_row_balance)
+{
+    struct Case {
+        int64_t rows;
+        int64_t axis;
+        int32_t cores;
+        uint64_t ubBytes;
+        uint64_t tileRows;
+        uint64_t loops;
+        size_t blocks;
+        ge::DataType dtype = ge::DT_FLOAT;
+        ge::DataType indices = ge::DT_INT32;
+        int64_t policy = 0;
+        int64_t key = 13003;
+    };
+    const Case cases[] = {
+        {359, 320, 8, 208128, 15, 3, 8}, // 原有尾轮调整会将执行轮数增加到 5 轮
+        {160, 256, 1, 385024, 40, 4, 1}, // 单核负载相同，优先选择轮数最少的方案
+        {2560, 256, 64, 385024, 40, 1, 64},
+        {5120, 256, 64, 385024, 40, 2, 64},
+        {7680, 256, 64, 385024, 40, 3, 64},
+        {6720, 256, 56, 253952, 24, 5, 56},
+        {10240, 256, 64, 253952, 23, 7, 64}, // 每核 24 行会增加最繁忙核的负载
+        {10240, 256, 64, 385024, 40, 4, 64}, // 恰好达到 UB 行数上限，避免执行第 5 轮
+        {10241, 256, 64, 385024, 40, 5, 64}, // 尾轮仅剩 1 行
+        {10246, 256, 64, 385024, 33, 5, 64}, // 减小分块可降低最繁忙核的负载
+        {21826, 32, 64, 385024, 171, 2, 64}, // 两轮时，下界 171 行优于上界 341 行
+        {131072, 64, 64, 253952, 103, 20, 64},
+        {131072, 64, 64, 385024, 158, 13, 64},
+        {4592, 256, 56, 253952, 41, 2, 56, ge::DT_FLOAT16, ge::DT_INT32, 0, 13002},
+        {3248, 256, 56, 253952, 29, 2, 56, ge::DT_FLOAT16, ge::DT_INT64, 0, 13002},
+        {1568, 544, 56, 253952, 14, 2, 56, ge::DT_BF16, ge::DT_INT32, 0, 14002},
+        {1120, 544, 56, 253952, 10, 2, 56, ge::DT_BF16, ge::DT_INT64, 0, 14002},
+        {2128, 256, 56, 253952, 19, 2, 56, ge::DT_FLOAT, ge::DT_INT64},
+        {2688, 255, 56, 253952, 24, 2, 56},
+        {2352, 257, 56, 253952, 21, 2, 56, ge::DT_FLOAT, ge::DT_INT32, 1, 63003},
+        {1449, 256, 64, 385024, 23, 1, 63},
+    };
+    int32_t k = 8;
+    for (const auto& c : cases) {
+        optiling::TopKV2CompileInfo compileInfo = {c.cores};
+        SCOPED_TRACE(testing::Message() << "rows=" << c.rows << ", ub=" << c.ubBytes);
+        gert::TilingContextPara params(
+            "TopKV2",
+            {
+                {{{c.rows, c.axis}, {c.rows, c.axis}}, c.dtype, ge::FORMAT_ND},
+                {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &k},
+            },
+            {
+                {{{c.rows, k}, {c.rows, k}}, c.dtype, ge::FORMAT_ND},
+                {{{c.rows, k}, {c.rows, k}}, c.indices, ge::FORMAT_ND},
+            },
+            {
+                gert::TilingContextPara::OpAttr("sorted", Ops::Math::AnyValue::CreateFrom<bool>(true)),
+                gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(-1)),
+                gert::TilingContextPara::OpAttr("largest", Ops::Math::AnyValue::CreateFrom<bool>(true)),
+                gert::TilingContextPara::OpAttr("indices_dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(c.indices)),
+                gert::TilingContextPara::OpAttr("sort_policy", Ops::Math::AnyValue::CreateFrom<int64_t>(c.policy)),
+            },
+            &compileInfo, compileInfo.coreNum, c.ubBytes);
+        TilingInfo result;
+        ASSERT_TRUE(ExecuteTiling(params, result));
+        ASSERT_EQ(result.tilingKey, c.key);
+        EXPECT_EQ(result.blockNum, c.blocks);
+        optiling::TopKV2TilingDataSimd data(result.tilingData.get());
+        EXPECT_EQ(data.get_oneCoreRowNum(), c.tileRows);
+        EXPECT_EQ(data.get_sortLoopTimes(), c.loops);
+    }
+}
+
 /**
  * @brief 测试TopK V2算子的小规模归并排序模式
  *

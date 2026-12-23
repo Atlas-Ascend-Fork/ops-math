@@ -849,35 +849,24 @@ bool IsLastLoopCoreUtilizationSuccess(uint64_t unsortedDimNum, uint32_t tmpOneCo
     return true;
 }
 
-uint32_t GetTileDataForMergeSort(uint64_t unsortedDimNum, uint32_t maxCoreNum, uint32_t tileMaxData, uint32_t bufferNum,
-                                 uint32_t aglinNum)
+static uint32_t GetMergeSortBaselineTile(uint64_t unsortedDimNum, uint32_t maxCoreNum, uint32_t tileMaxData,
+                                         uint32_t bufferNum, uint32_t alignNum, const char* opName)
 {
-    OP_CHECK_IF(bufferNum == 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("TopkV2", "bufferNum", std::to_string(bufferNum).c_str(),
-                                                      "The value of bufferNum must be greater than 0."),
-                return topkV2DataInfo::SMALL_MAX_DATA_SZIE);
-    OP_CHECK_IF(aglinNum == 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("TopkV2", "aglinNum", std::to_string(aglinNum).c_str(),
-                                                      "The value of aglinNum must be greater than 0."),
-                return topkV2DataInfo::SMALL_MAX_DATA_SZIE);
-
     uint32_t tileData = topkV2DataInfo::TMP_DATA_NUM;
-    uint32_t oneCoreRowNum = (tileData / bufferNum) / aglinNum;
+    uint32_t oneCoreRowNum = (tileData / bufferNum) / alignNum;
     oneCoreRowNum = (oneCoreRowNum == 0) ? 1 : oneCoreRowNum;
     uint64_t virUnsortedDimNeedCoreNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
 
     if (virUnsortedDimNeedCoreNum < maxCoreNum) {
         oneCoreRowNum = (unsortedDimNum + maxCoreNum - 1) / maxCoreNum;
         oneCoreRowNum = (oneCoreRowNum == 0) ? 1 : oneCoreRowNum;
-        virUnsortedDimNeedCoreNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
-        tileData = oneCoreRowNum * bufferNum * aglinNum;
-        tileData = std::min(tileData, tileMaxData - topkV2DataInfo::BIN_NUM);
-        return tileData;
+        tileData = oneCoreRowNum * bufferNum * alignNum;
+        return std::min(tileData, tileMaxData - topkV2DataInfo::BIN_NUM);
     }
 
     while (virUnsortedDimNeedCoreNum >= maxCoreNum && topkV2DataInfo::BIN_NUM + tileData < tileMaxData) {
         tileData += topkV2DataInfo::BIN_NUM;
-        oneCoreRowNum = (tileData / bufferNum) / aglinNum;
+        oneCoreRowNum = (tileData / bufferNum) / alignNum;
         oneCoreRowNum = (oneCoreRowNum == 0) ? 1 : oneCoreRowNum;
         virUnsortedDimNeedCoreNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
     }
@@ -885,16 +874,65 @@ uint32_t GetTileDataForMergeSort(uint64_t unsortedDimNum, uint32_t maxCoreNum, u
     uint32_t tmpTileData = tileData;
     while (!IsLastLoopCoreUtilizationSuccess(unsortedDimNum, oneCoreRowNum, maxCoreNum)) {
         if (tileData < topkV2DataInfo::BIN_NUM) {
-            OP_LOGD("TopKV2TilingForAscendC", "tileData optimization =%u", tmpTileData);
+            OP_LOGD(opName, "tileData optimization =%u", tmpTileData);
             return tmpTileData;
         }
         tileData -= topkV2DataInfo::BIN_NUM;
-        oneCoreRowNum = (tileData / bufferNum) / aglinNum;
+        oneCoreRowNum = (tileData / bufferNum) / alignNum;
         oneCoreRowNum = (oneCoreRowNum == 0) ? 1 : oneCoreRowNum;
-        virUnsortedDimNeedCoreNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
     }
-
     return tileData;
+}
+
+// Minimize the busiest core's row count without adding a round.
+// Core 0 gets the first tile of every round, including a possibly partial final tile.
+static uint32_t BalanceMergeSortRows(uint64_t rows, uint32_t cores, uint32_t tileRows, uint32_t maxRows)
+{
+    const uint64_t target = Ops::Base::CeilDiv(rows, static_cast<uint64_t>(cores));
+    const uint64_t rounds = Ops::Base::CeilDiv(target, static_cast<uint64_t>(tileRows));
+    // Any smaller tile would require more rounds than the existing schedule.
+    const uint32_t minRows = static_cast<uint32_t>(Ops::Base::CeilDiv(target, rounds));
+    uint32_t bestRows = maxRows;
+    uint64_t bestLoad = std::numeric_limits<uint64_t>::max();
+    // Descending order breaks ties in favor of fewer rounds and larger tiles.
+    for (uint32_t candidate = maxRows; candidate >= minRows; --candidate) {
+        const uint64_t roundRows = static_cast<uint64_t>(cores) * candidate;
+        const uint64_t load = (rows / roundRows) * candidate + std::min<uint64_t>(rows % roundRows, candidate);
+        if (load < bestLoad) {
+            bestLoad = load;
+            bestRows = candidate;
+            if (bestLoad == target) {
+                break;
+            }
+        }
+        // For two rounds, load is min(2 * candidate, rows - (cores - 1) * candidate).
+        // Only the endpoints can improve the result. The loop decrement lands on minRows.
+        if (rounds == topkV2DataInfo::CONST_TWO && candidate < target && candidate > minRows) {
+            candidate = minRows + 1;
+        }
+    }
+    return bestRows;
+}
+
+uint32_t GetTileDataForMergeSort(uint64_t unsortedDimNum, uint32_t maxCoreNum, uint32_t tileMaxData, uint32_t bufferNum,
+                                 uint32_t alignNum, const char* opName)
+{
+    OP_CHECK_IF(
+        bufferNum == 0 || alignNum == 0 || maxCoreNum == 0,
+        OP_LOGE_WITHOUT_REPORT(opName, "Invalid MergeSort tiling parameters: bufferNum=%u, alignNum=%u, maxCoreNum=%u.",
+                               bufferNum, alignNum, maxCoreNum),
+        return topkV2DataInfo::SMALL_MAX_DATA_SZIE);
+
+    const uint32_t tileData = GetMergeSortBaselineTile(unsortedDimNum, maxCoreNum, tileMaxData, bufferNum, alignNum,
+                                                       opName);
+    const uint32_t tileRows = std::max(tileData / bufferNum / alignNum, 1U);
+    // tileMaxData already excludes fixed MergeSort buffers. BIN_NUM is the baseline search step.
+    const uint32_t maxRows = tileMaxData / bufferNum / alignNum;
+    // Keep single-round schedules intact. Use the original round count as the search budget.
+    if (unsortedDimNum <= static_cast<uint64_t>(maxCoreNum) * tileRows || maxRows < tileRows) {
+        return tileData;
+    }
+    return BalanceMergeSortRows(unsortedDimNum, maxCoreNum, tileRows, maxRows) * bufferNum * alignNum;
 }
 
 void SetMergeSortTmpSize(gert::TilingContext* context, ge::DataType dataType, int64_t lastAxisNum,

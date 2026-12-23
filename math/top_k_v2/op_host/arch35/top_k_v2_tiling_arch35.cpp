@@ -72,7 +72,7 @@ uint32_t ComputeTopkRadixMoreCoreTileData(gert::TilingContext* context, TopKV2Ti
 }
 
 uint32_t ComputeMergeSortTileData(TopKV2TilingDataSimd& topkTilingData,
-                                  topkV2DataInfo::TopkComputeNowTileSizeInfo& computeTileSizeInfo)
+                                  topkV2DataInfo::TopkComputeNowTileSizeInfo& computeTileSizeInfo, const char* opName)
 {
     ge::DataType dataType = computeTileSizeInfo.dataType;
     ge::DataType indicesDType = computeTileSizeInfo.indicesDType;
@@ -87,21 +87,21 @@ uint32_t ComputeMergeSortTileData(TopKV2TilingDataSimd& topkTilingData,
 
     uint32_t mergeSortAcApiNeedBuffer = topkTilingData.get_mergSortAcApiNeedBufferSize();
     uint32_t initUb = ubSizePlatForm - mergeSortAcApiNeedBuffer;
-    OP_LOGD("TopKV2TilingForAscendC",
+    OP_LOGD(opName,
             "merge sort mergeSortAcApiNeedBuffer=%u, ubSizePlatForm=%lu, "
             "convertTypeSize=%u",
             mergeSortAcApiNeedBuffer, ubSizePlatForm, convertTypeSize);
 
-    uint32_t aglinNum = static_cast<uint32_t>(
+    uint32_t alignNum = static_cast<uint32_t>(
         Ops::Base::CeilAlign(static_cast<uint64_t>(lastAxisNum), topkV2DataInfo::AGLIN_FACTOR));
     uint32_t bufferNum = lastAxisNum >= topkV2DataInfo::MERGE_SORT_DISABLE_DOUBLE_BUFFER_SIZE ?
                              1 :
                              topkV2DataInfo::CONST_TWO;
-    uint32_t initSpace = aglinNum * sizeof(uint32_t) +
-                         aglinNum * topkV2DataInfo::CONST_TWO * convertTypeSize * topkV2DataInfo::INT64_BYTE;
+    uint32_t initSpace = alignNum * sizeof(uint32_t) +
+                         alignNum * topkV2DataInfo::CONST_TWO * convertTypeSize * topkV2DataInfo::INT64_BYTE;
 
     if (initUb < initSpace) {
-        OP_LOGD("TopKV2TilingForAscendC",
+        OP_LOGD(opName,
                 "Not enough remaining space, initUb=%u, tensorSpace=%u,"
                 " bufferNum=%u",
                 initUb, initSpace, bufferNum);
@@ -112,16 +112,16 @@ uint32_t ComputeMergeSortTileData(TopKV2TilingDataSimd& topkTilingData,
     uint32_t oneCoreRowNumSize = initUb - initSpace;
     // 每个核最多可以处理多少行
     uint32_t factor = topkV2DataInfo::CONST_TWO * xDtypeSize + indexToDtypeSize + convertTypeSize;
-    uint32_t oneCoreNeedSpace = aglinNum * bufferNum * factor;
+    uint32_t oneCoreNeedSpace = alignNum * bufferNum * factor;
     uint32_t oneCoreRowNumMax = oneCoreRowNumSize / oneCoreNeedSpace;
 
-    uint32_t tileMaxData = oneCoreRowNumMax * aglinNum * bufferNum;
-    OP_LOGD("TopKV2TilingForAscendC",
+    uint32_t tileMaxData = oneCoreRowNumMax * alignNum * bufferNum;
+    OP_LOGD(opName,
             "tileMaxData=%u, maxCoreNum=%u, oneCoreRowNumMax=%u, "
             "oneCoreRowNumSize=%u",
             tileMaxData, maxCoreNum, oneCoreRowNumMax, oneCoreRowNumSize);
 
-    uint32_t tileData = GetTileDataForMergeSort(unsortedDimNum, maxCoreNum, tileMaxData, bufferNum, aglinNum);
+    uint32_t tileData = GetTileDataForMergeSort(unsortedDimNum, maxCoreNum, tileMaxData, bufferNum, alignNum, opName);
 
     return tileData;
 }
@@ -136,15 +136,15 @@ void TileModeSmallSizeOptim(gert::TilingContext* context, TopKV2TilingDataSimd& 
     ge::DataType dataType = computeTileSizeInfo.dataType;
 
     SetMergeSortTmpSize(context, dataType, lastAxisNum, topkTilingData);
-    uint32_t nowTileSize = ComputeMergeSortTileData(topkTilingData, computeTileSizeInfo);
+    uint32_t nowTileSize = ComputeMergeSortTileData(topkTilingData, computeTileSizeInfo, context->GetNodeName());
 
-    uint32_t aglinNum = static_cast<uint32_t>(
+    uint32_t alignNum = static_cast<uint32_t>(
         Ops::Base::CeilAlign(static_cast<uint64_t>(lastAxisNum), topkV2DataInfo::AGLIN_FACTOR));
     uint32_t bufferNum = lastAxisNum >= topkV2DataInfo::MERGE_SORT_DISABLE_DOUBLE_BUFFER_SIZE ?
                              1 :
                              topkV2DataInfo::CONST_TWO;
 
-    uint32_t oneCoreRowNum = std::max((nowTileSize / bufferNum) / aglinNum, 1U);
+    uint32_t oneCoreRowNum = std::max((nowTileSize / bufferNum) / alignNum, 1U);
     uint64_t virUnsortedDimNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
     uint64_t sortLoopTimes = (virUnsortedDimNum + maxCoreNum - 1) / maxCoreNum;
 
@@ -164,7 +164,7 @@ void TileModeSmallSizeOptim(gert::TilingContext* context, TopKV2TilingDataSimd& 
     topkTileInfo.unsortedDimParallel = coreNumNeed;
     topkTileInfo.oneCoreRowNum = oneCoreRowNum;
 
-    OP_LOGI("TopKV2TilingForAscendC",
+    OP_LOGI(context->GetNodeName(),
             "Small size opt mode coreNumNeed=%u sortLoopTimes=%lu lastAxisNum=%ld, "
             "oneCoreRowNum=%u, nowTileSize=%u.",
             coreNumNeed, sortLoopTimes, lastAxisNum, oneCoreRowNum, nowTileSize);
