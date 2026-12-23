@@ -104,8 +104,8 @@ y.shape[d] = x.shape[d] + paddings[d][0] + paddings[d][1]
 4. **paddings参数约束**
    - paddings的形状必须为 [rank, 2]，其中rank为输入x的维度数（1~8）
    - 每一行 [left, right] 表示对应维度的填充数量
-     - left: 在该维度的开头填充的元素数
-     - right: 在该维度的末尾填充的元素数
+     - left：在该维度的开头填充的元素数
+     - right：在该维度的末尾填充的元素数
    - paddings的值可以为：
      - 正数：表示填充
      - 负数：表示slice（裁剪）

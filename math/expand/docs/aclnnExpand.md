@@ -83,7 +83,7 @@ aclnnStatus aclnnExpand(
         <th>使用说明</th>
         <th>数据类型</th>
         <th>数据格式</th>
-        <th>维度（shape）</th>
+        <th>维度(shape)</th>
         <th>非连续Tensor</th>
       </tr></thead>
     <tbody>
@@ -91,7 +91,7 @@ aclnnStatus aclnnExpand(
         <td>self</td>
         <td>输入</td>
         <td>表示待广播的输入张量，即公式中的X</td>
-        <td>shape与size满足广播关系</td>
+        <td>shape与size满足广播关系<br>支持空Tensor。</td>
         <td>FLOAT16、FLOAT、UINT8、INT8、INT32、INT64、BOOL、BF16。</td>
         <td>ND</td>
         <td>0-8</td>
@@ -111,10 +111,10 @@ aclnnStatus aclnnExpand(
         <td>out</td>
         <td>输出</td>
         <td>广播后的张量</td>
-        <td>shape需要满足根据self的shape和size推导出的结果。</td>
+        <td>shape需要满足根据self的shape和size推导出的结果。<br>支持空Tensor。</td>
         <td>与self一致</td>
         <td>ND</td>
-        <td>-</td>
+        <td>0-8</td>
         <td>√</td>
       </tr>
       <tr>

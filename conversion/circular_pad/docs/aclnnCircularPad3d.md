@@ -95,7 +95,7 @@ aclnnStatus aclnnCircularPad3d(
       <th>使用说明</th>
       <th>数据类型</th>
       <th>数据格式</th>
-      <th>维度（shape）</th>
+      <th>维度(shape)</th>
       <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
@@ -103,7 +103,7 @@ aclnnStatus aclnnCircularPad3d(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待填充的原输入数据。</td>
-      <td>-</td>
+      <td>支持空Tensor（仅5D输入且第0维为0时支持，4D空输入不支持）。</td>
       <td>FLOAT16、BFLOAT16、FLOAT32、INT8、INT32</td>
       <td>ND</td>
       <td>4-5</td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnCircularPad3d(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>填充后的输出结果。</td>
-      <td><ul><li>out倒数第三维度的大小等于self倒数第三维度的大小加padding后两个值。</li><li>out倒数第二维度的大小等于self倒数第二维度的大小加padding中间两个值。</li><li>out最后一维度的大小等于self最后一维度的大小加padding前两个值。</li></ul></td>
+      <td><ul><li>out倒数第三维度的大小等于self倒数第三维度的大小加padding后两个值。</li><li>out倒数第二维度的大小等于self倒数第二维度的大小加padding中间两个值。</li><li>out最后一维度的大小等于self最后一维度的大小加padding前两个值。</li><li>支持空Tensor（仅5D输入且第0维为0时支持，4D空输入不支持）。</li></ul></td>
       <td>FLOAT16、BFLOAT16、FLOAT32、INT8、INT32</td>
       <td>ND</td>
       <td>维度与self保持一致</td>

@@ -107,7 +107,7 @@ aclnnStatus aclnnSignBitsUnpack(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor。</td>
-      <td>数据类型由dtype参数决定。</td>
+      <td>数据类型由dtype参数决定。<br>支持空Tensor。</td>
       <td>FLOAT16、FLOAT</td>
       <td>ND</td>
       <td>2</td>

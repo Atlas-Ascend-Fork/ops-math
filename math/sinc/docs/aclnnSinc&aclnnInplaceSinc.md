@@ -108,7 +108,7 @@ aclnnStatus aclnnInplaceSinc(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor。</td>
-      <td>shape需要与out一致。当输入的数据类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，会转换为FLOAT（float32）数据类型做计算；计算结果会转换为out的数据类型。</td>
+      <td>shape需要与out一致。当输入的数据类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，会转换为FLOAT（float32）数据类型做计算；计算结果会转换为out的数据类型。<br>支持空Tensor。</td>
       <td>INT8、INT16、INT32、INT64、UINT8、BOOL、FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnInplaceSinc(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor。</td>
-      <td>数据类型由out指定，self的计算结果会转换为out的数据类型。</td>
+      <td>数据类型由out指定，self的计算结果会转换为out的数据类型。<br>支持空Tensor。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>需要与self一致</td>
@@ -260,7 +260,7 @@ aclnnStatus aclnnInplaceSinc(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>-</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>

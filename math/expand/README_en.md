@@ -22,8 +22,8 @@ English | [简体中文](./README.md)
 
 | Parameter Name | Input/Output/Attribute | Description                                                         | Data Type | Data Format |
 | :----- | :------------- | :----------------------------------------------------------- | :------- | :------- |
-| x   | Input tensor       | The tensor to be broadcast.  | FLOAT16, FLOAT, INT32, INT64, INT8, UINT8, BOOL, BF16   | ND       |
-| shape   | Input tensor       | Indicates the shape size of x after broadcasting.| INT64, INT32    | -        |
+| x   | Input       | The tensor to be broadcast.  | FLOAT16, FLOAT, INT32, INT64, INT8, UINT8, BOOL, BF16   | ND       |
+| shape   | Input       | Indicates the shape size of x after broadcasting.| INT64, INT32    | -        |
 | y    | Output           | The number of dimensions does not exceed 8. The shape is determined by the shape input, and the dtype must be the same as that of self. | Same as x   | ND       |
 
 ## Constraint Description

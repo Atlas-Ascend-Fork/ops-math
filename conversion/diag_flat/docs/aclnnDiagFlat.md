@@ -96,7 +96,7 @@ aclnnStatus aclnnDiagFlat(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出为二维方阵，边长n = numel(self) + |diagonal|。</td>
-      <td>-</td>
+      <td>支持空Tensor（self 为空且 |diagonal| = 0 时输出 0 × 0；|diagonal| > 0 时输出 |diagonal| × |diagonal| 全零方阵）。</td>
       <td>与self保持一致</td>
       <td>ND</td>
       <td>2</td>

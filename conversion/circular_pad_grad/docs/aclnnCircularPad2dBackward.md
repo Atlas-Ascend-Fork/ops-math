@@ -80,7 +80,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <th>使用说明</th>
       <th>数据类型</th>
       <th>数据格式</th>
-      <th>维度（shape）</th>
+      <th>维度(shape)</th>
       <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
@@ -88,7 +88,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>gradOutput（aclTensor*）</td>
       <td>输入</td>
       <td>反向时输入的梯度数据。</td>
-      <td>shape维度需要与self和gradInput一致。shape需与circular_pad2d正向传播的output一致（含前导维，空/非空均校验）；合法空梯度仅限前导维与self一致且为0（0-batch），此时末两维仍需满足self对应维度加padding，走空路径将gradInput置零。</td>
+      <td>shape维度需要与self和gradInput一致。shape需与circular_pad2d正向传播的output一致（含前导维，空/非空均校验）；合法空梯度仅限前导维与self一致且为0（0-batch），此时末两维仍需满足self对应维度加padding，走空路径将gradInput置零。<br>支持空Tensor（除第0维外其余维度不可为0；为空时输出梯度全0）。</td>
       <td>与self一致</td>
       <td>ND</td>
       <td>维度与self保持一致</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>正向时待填充的原输入数据。</td>
-      <td>shape维度需要与gradOutput和gradInput一致，shape与gradInput一致。</td>
+      <td>shape维度需要与gradOutput和gradInput一致，shape与gradInput一致。<br>支持空Tensor（除第0维外其余维度不可为0；为空时输出梯度全0）。</td>
       <td>FLOAT16、BFLOAT16、FLOAT32</td>
       <td>ND</td>
       <td>3-4</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>gradInput（aclTensor*）</td>
       <td>输出</td>
       <td>反向时输出的梯度数据。</td>
-      <td>shape维度需要与gradOutput和self一致，shape与self一致。</td>
+      <td>shape维度需要与gradOutput和self一致，shape与self一致。<br>支持空Tensor（除第0维外其余维度不可为0；为空时输出梯度全0）。</td>
       <td>与self一致</td>
       <td>ND</td>
       <td>shape与self保持一致</td>

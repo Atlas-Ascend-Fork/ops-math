@@ -99,7 +99,7 @@ aclnnStatus aclnnInplaceAsinh(
         <td>input (aclTensor*)</td>
         <td>输入</td>
         <td>当类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，转化为FLOAT32进行运算，结果再转换为out的数据类型。</td>
-        <td>shape需要与out一致。</td>
+        <td>shape需要与out一致。<br>支持空Tensor。</td>
         <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
         <td>ND</td>
         <td>0~8维</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnInplaceAsinh(
         <td>out (aclTensor*)</td>
         <td>输出</td>
         <td>-</td>
-        <td>shape需要与input一致。</td>
+        <td>shape需要与input一致。<br>支持空Tensor。</td>
         <td>FLOAT、FLOAT16、DOUBLE</td>
         <td>ND</td>
         <td>0~8维</td>
@@ -160,7 +160,7 @@ aclnnStatus aclnnInplaceAsinh(
   </colgroup>
   <thead>
     <tr>
-      <th>返回码</th>
+      <th>返回值</th>
       <th>错误码</th>
       <th>描述</th>
     </tr></thead>
@@ -260,7 +260,7 @@ aclnnStatus aclnnInplaceAsinh(
         <td>inputRef (aclTensor*)</td>
         <td>输入</td>
         <td>-</td>
-        <td>-</td>
+        <td>支持空Tensor。</td>
         <td>FLOAT、FLOAT16、DOUBLE</td>
         <td>ND</td>
         <td>0~8维</td>
@@ -311,7 +311,7 @@ aclnnStatus aclnnInplaceAsinh(
   </colgroup>
   <thead>
     <tr>
-      <th>返回码</th>
+      <th>返回值</th>
       <th>错误码</th>
       <th>描述</th>
     </tr></thead>

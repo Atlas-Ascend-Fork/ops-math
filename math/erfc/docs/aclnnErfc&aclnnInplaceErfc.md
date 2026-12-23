@@ -103,7 +103,7 @@ aclnnStatus aclnnInplaceErfc(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>-</td>
-      <td>shape必须和out一样。</td>
+      <td>shape必须和out一样。<br>支持空Tensor。</td>
       <td>DOUBLE、FLOAT32、FLOAT16、BOOL、INT64</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -113,7 +113,7 @@ aclnnStatus aclnnInplaceErfc(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>-</td>
-      <td>数据类型默认和self保持一致，若self数据类型为BOOL或INT64时，out的数据类型默认为FLOAT32；数据类型和self不一致时，数据类型需要是self推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。shape必须和self一样。</td>
+      <td>数据类型默认和self保持一致，若self数据类型为BOOL或INT64时，out的数据类型默认为FLOAT32；数据类型和self不一致时，数据类型需要是self推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。shape必须和self一样。<br>支持空Tensor。</td>
       <td>DOUBLE、FLOAT32、FLOAT16</td>
       <td>ND</td>
       <td>不超过8维</td>
@@ -258,7 +258,7 @@ aclnnStatus aclnnInplaceErfc(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入输出Tensor。</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>DOUBLE、FLOAT32、FLOAT16</td>
       <td>ND</td>
       <td>不超过8维</td>

@@ -28,7 +28,7 @@
   If the input is a vector (one-dimensional vector), a two-dimensional matrix tensor is returned, in which the elements of self are the diagonal.
   If the input is a two-dimensional tensor, the output is a one-dimensional vector whose values are the diagonal elements of the input matrix specified by diagonal.
 
-## Prototype
+## Function Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnDiagGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnDiag" API to execute the computation.
 
@@ -221,7 +221,7 @@ aclnnStatus aclnnDiag(
 - Input constraints:
   - If the input is two-dimensional, the value of diagonal must meet -(m-1) <= diagonal <= (n-1), where (m,n) is the shape of the input.
 
-## Examples
+## Example
 
 The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 

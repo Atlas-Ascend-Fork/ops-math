@@ -42,7 +42,7 @@ Formula description:
 Y: tensor after expand.
 m: expansion multiple of the kth dimension.
 
-## Prototype
+## Function Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnExpandGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnExpand" API to execute the computation.
 
@@ -232,7 +232,7 @@ aclnnStatus aclnnExpand(
 
 - Deterministic computation: aclnnExpand defaults to a deterministic implementation.
 
-## Examples
+## Example
 
 The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 

@@ -75,4 +75,4 @@ English | [简体中文](./README.md)
 | Invocation Method  | Sample Code                                                    | Description                                                         |
 | --------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
 | aclnn API | [test_aclnn_diag_flat](./examples/test_aclnn_diag_flat.cpp) | Invokes the DiagFlat operator through the [aclnnDiagFlat](docs/aclnnDiagFlat_en.md) API. |
-| GE graph-mode invocation | - | Invokes the DiagFlat operator by building a graph through the [operator IR](./op_graph/diag_flat_proto.h). |
+| GE graph-mode invocation | [test_geir_diag_flat](./examples/test_geir_diag_flat.cpp) | Invokes the DiagFlat operator by building a graph through the [operator IR](./op_graph/diag_flat_proto.h). |

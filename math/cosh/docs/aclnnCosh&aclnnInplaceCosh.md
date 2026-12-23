@@ -114,7 +114,7 @@ aclnnStatus aclnnInplaceCosh(
       <td>与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。<br>shape需要与self一致。支持空Tensor（零元素输入，输出为空Tensor）。</td>
       <td>FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
-      <td>-</td>
+      <td>不大于8</td>
       <td>√</td>
     </tr>
     <tr>
