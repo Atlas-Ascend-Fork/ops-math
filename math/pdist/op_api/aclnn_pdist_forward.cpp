@@ -73,8 +73,8 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclScalar* pScalar, 
 {
     // 检查参数是否为空指针
     if (!CheckNotNull(self, pScalar, out)) {
-        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Parameter[%s] must not be null.", "self/pScalar/out");
-        return ACLNN_ERR_INNER_NULLPTR;
+        OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "Parameter[%s] must not be null.", "self/pScalar/out");
+        return ACLNN_ERR_PARAM_NULLPTR;
     }
 
     // 检查输入的数据类型是否支持在API支持的数据类型范围之内， 需要根据api定义校验

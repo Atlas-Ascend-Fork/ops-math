@@ -234,12 +234,15 @@ aclnnStatus aclnnPowScalarTensor(
 
 ## Constraints
 
+- Empty tensor: if exponent is an empty tensor (any dimension is 0), it is a valid input. The first-phase API returns ACLNN_SUCCESS with workspaceSize=0, no kernel is dispatched, and out is not written (the content of out remains unchanged). In this case, out must have the same shape as exponent and is itself an empty tensor.
+- Integer negative exponent (exponent < 0): when both self and exponent are integers and exponent is negative, the result is computed as an integer power and truncated toward zero (the result is 1 if the base is 1, ±1 according to the parity of the exponent (1 for even, -1 for odd) if the base is -1, and 0 for all other bases), and no error code is returned.
 - Deterministic computation: aclnnPowScalarTensor defaults to a deterministic implementation.
 - The data types of self and exponent cannot be both BOOL.
 
 <!-- npu="910,310p" id8 -->
 - <term>Atlas training products</term>, <term>Atlas inference products</term>: In this scenario, if the calculated result exceeds the value range of the specified data type, the boundary value of that data type is returned as the result.
 <!-- end id8 -->
+- Integer overflow (other supported products excluding Atlas training products and Atlas inference products, such as Ascend 950PR&950DT and Atlas A3/A2 products): when an integer computation result exceeds the value range of the target data type, it wraps around (two's complement, wrap-around) at the target bit width. For example, for int8, 2^7 wraps to -128 and 3^5 wraps to -13.
 
 ## Example
 

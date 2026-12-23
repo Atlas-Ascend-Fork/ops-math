@@ -235,12 +235,15 @@ aclnnStatus aclnnPowScalarTensor(
 
 ## 约束说明
 
+- 空Tensor：exponent为空Tensor（任一维度为0）时属于合法输入，第一段接口返回ACLNN_SUCCESS且workspaceSize=0，不下发kernel、不写out（out内容保持不变）；此时out须与exponent同shape，本身也为空Tensor。
+- 整型负指数（exponent < 0）：当self与exponent均为整型且exponent为负指数时，按整数幂计算并将结果向零截断取整（底数为1时结果为1，底数为-1时按指数奇偶性返回1或-1，其余底数结果为0），不返回错误码。
 - 确定性计算：aclnnPowScalarTensor默认确定性实现。
 - self与exponent的数据类型不允许同时为BOOL。
 
 <!-- npu="910,310p" id8 -->
 - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：该场景下，如果计算结果取值超过了设定的数据类型取值范围，则会以该数据类型的边界值作为结果返回。
 <!-- end id8 -->
+- 整型溢出（除Atlas训练系列产品、Atlas推理系列产品外的其他支持产品，如Ascend 950PR&950DT、Atlas A3/A2系列产品）：整型计算结果超出目标数据类型取值范围时按目标位宽补码回绕（wrap-around），例如int8下2^7回绕为-128、3^5回绕为-13。
 
 ## 调用示例
 
