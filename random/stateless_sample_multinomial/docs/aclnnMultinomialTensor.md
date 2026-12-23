@@ -171,11 +171,6 @@ aclnnStatus aclnnMultinomialTensor(
     </tr>
   </tbody></table>
 
-  <!-- npu="950" id7 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：数据类型不支持DOUBLE。
-
-  <!-- end id7 -->
-
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。

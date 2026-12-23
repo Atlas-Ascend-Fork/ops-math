@@ -173,11 +173,6 @@ aclnnStatus aclnnMultinomialTensor(
     </tr>
   </tbody></table>
 
-  <!-- npu="950" id7 -->
-  - <term>Ascend 950PR&950DT products</term>: The DOUBLE data type is not supported.
-
-  <!-- end id7 -->
-
 - **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
