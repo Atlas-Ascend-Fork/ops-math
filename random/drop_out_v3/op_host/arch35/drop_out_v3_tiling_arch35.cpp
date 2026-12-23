@@ -1,54 +1,43 @@
-/**
+﻿/**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
  * \file drop_out_v3_tiling_arch35.cpp
- * \brief
+ * \brief DropOutV3 SIMD tiling：CRTP 基类公共流程 + 本文件仅含配置构建（outputSize/vec/buffer 表）/
+ *        prob 语义参数 / 注册。
  */
 
 #include "drop_out_v3_tiling_arch35.h"
 #include <cmath>
 #include <string>
-#include "log/log.h"
-#include "platform/platform_ascendc.h"
-#include "op_host/math_tiling_templates_registry.h"
-#include "util/math_util.h"
 #include "util/fp16.h"
 #include "util/bfloat16.h"
-#include "../../../random_common/op_host/arch35/random_tiling_base.h"
 
 namespace optiling {
 
-static constexpr uint16_t INPUT_IDX_X = 0;
-static constexpr uint16_t INPUT_IDX_P = 2;
-static constexpr uint16_t INPUT_IDX_SEED = 3;
-static constexpr uint16_t INPUT_IDX_OFFSET = 4;
-static constexpr uint16_t OUTPUT_IDX_Y = 0;
-static constexpr uint16_t OUTPUT_IDX_MASK = 1;
-static constexpr int64_t DCACHE_SIZE = 32768;
-static constexpr int64_t CORE_ALIGN_SIZE = 256;
-static constexpr int64_t ALIGNMENT_32 = 32;
-static constexpr int64_t OFFSET_LIMIT = 4;
-static constexpr int64_t MASK_ALIGN_SIZE = 128;
-static constexpr int64_t UINT8_BIT_SIZE = 8;
-static constexpr int64_t VEC_INIT = 8;
-static constexpr int64_t NUM_2 = 2;
-static constexpr int64_t NUM_4 = 4;
-static constexpr int64_t NUM_8 = 8;
-static constexpr int64_t NUM_16 = 16;
-static constexpr int64_t DROPOUT_CORE_GRANULARITY = 32;
-static constexpr float double_epsilon = 2.22045e-16f; // std::numeric_limits<double>::epsilon()
+namespace {
+constexpr uint16_t INPUT_IDX_X = 0;
+constexpr uint16_t INPUT_IDX_P = 2;
+constexpr uint16_t INPUT_IDX_SEED = 3;
+constexpr uint16_t INPUT_IDX_OFFSET = 4;
+constexpr uint16_t OUTPUT_IDX_Y = 0;
+constexpr uint16_t OUTPUT_IDX_MASK = 1;
+constexpr int64_t MASK_ALIGN_SIZE = 128;
+constexpr int64_t UINT8_BIT_SIZE = 8;
+constexpr int64_t NUM_2 = 2;
+constexpr int64_t NUM_16 = 16;
+} // namespace
 
-OpTilingConfig DropOutV3Tiling::BuildOpConfig(gert::TilingContext* context)
+RandomSimdTilingConfig DropOutV3Tiling::BuildOpConfig(gert::TilingContext* context)
 {
-    OpTilingConfig config;
+    RandomSimdTilingConfig config;
 
     int64_t xSize = -1;
     int64_t maskSize = -1;
@@ -69,46 +58,51 @@ OpTilingConfig DropOutV3Tiling::BuildOpConfig(gert::TilingContext* context)
     config.outputCheckRules = {{OUTPUT_IDX_Y, {{ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}, xSize, {}, nullptr}},
                                {OUTPUT_IDX_MASK, {{ge::DT_UINT8}, maskSize, {}, nullptr}}};
 
-    config.getOutputSize = [](gert::TilingContext* ctx, int64_t& size) {
-        auto inputShape = ctx->GetRequiredInputShape(INPUT_IDX_X);
-        OP_CHECK_NULL_WITH_CONTEXT(ctx, inputShape);
-        auto storageShape = inputShape->GetStorageShape();
-        size = storageShape.IsScalar() ? 1 : storageShape.GetShapeSize();
-        return ge::GRAPH_SUCCESS;
+    int64_t ySizeofT = 4; // desc 获取失败时按 fp32 宽度兜底
+    auto yDescPtr = context->GetOutputDesc(OUTPUT_IDX_Y);
+    if (yDescPtr != nullptr) {
+        ySizeofT = static_cast<int64_t>(ge::GetSizeByDataType(yDescPtr->GetDataType()));
+    }
+    config.outSizeofT = ySizeofT;
+    config.outputSize = xSize;
+
+    int64_t xSizeofT = 4; // desc 获取失败时按 fp32 宽度兜底
+    auto xDescPtr = context->GetRequiredInputDesc(INPUT_IDX_X);
+    if (xDescPtr != nullptr) {
+        xSizeofT = static_cast<int64_t>(ge::GetSizeByDataType(xDescPtr->GetDataType()));
+    }
+
+    // vec 计算（xSizeofT 非正视作非法 dtype：vec 取 1，由 CheckTensorList 的 dtype 校验正式拒绝）
+    config.vec = 1;
+    if (xSizeofT > 0 && xSize % NUM_2 == 0) {
+        uint32_t vec = static_cast<uint32_t>(NUM_16 / xSizeofT);
+        while (static_cast<uint64_t>(xSize) % vec != 0) {
+            vec /= NUM_2;
+        }
+        config.vec = vec;
+    }
+
+    // UB buffer 描述表（3 字段：元素字节乘数 / 元素字节除数 / buffer 个数 1单 2双）：
+    config.ubBuffers = {
+        {xSizeofT, 1, NUM_2},       // input 双 buffer
+        {1, UINT8_BIT_SIZE, NUM_2}, // mask 位图（每 8 个输出元素占 1 字节），双 buffer
     };
 
-    // 修改为kernel获取
-    config.getSeedAndOffset = [](gert::TilingContext* /*ctx*/, int64_t& seed, int64_t& offset) {
-        seed = 0;
-        offset = 0;
-        return ge::GRAPH_SUCCESS;
-    };
-
-    config.kernelMode = RandomKernelMode::SIMT;
-    config.DcacheSize = DCACHE_SIZE;
-    config.isNeedSyncAll = true;
-    config.coreAlignSize = CORE_ALIGN_SIZE;
     return config;
 }
 
-ge::graphStatus DropOutV3Tiling::UniqueProcess()
+ge::graphStatus DropOutV3Tiling::FillOpTilingData()
 {
-    dropOutV3TilingData_.usedCoreNum = simtTilingData_.usedCoreNum;
-    dropOutV3TilingData_.outputSize = simtTilingData_.outputSize;
-    dropOutV3TilingData_.seed = simtTilingData_.seed;
-    dropOutV3TilingData_.offset = simtTilingData_.offset;
-    dropOutV3TilingData_.ubSize = ubSize_;
-
-    auto pTensor = context_->GetRequiredInputTensor(INPUT_IDX_P);
+    auto pTensor = RandomBase::context_->GetRequiredInputTensor(INPUT_IDX_P);
     OP_CHECK_NULL_WITH_CONTEXT(context_, pTensor);
     if (pTensor->GetShapeSize() <= 0) {
         std::string valueStr = std::to_string(pTensor->GetShapeSize());
         std::string reasonMsg = "shape size of prob tensor must be greater than 0";
-        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context_->GetNodeName(), "shape size of prob tensor",
-                                                  valueStr.c_str(), reasonMsg.c_str());
+        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(RandomBase::opName_, "shape size of prob tensor", valueStr.c_str(),
+                                                  reasonMsg.c_str());
         return ge::GRAPH_FAILED;
     }
-    auto pDescPtr = context_->GetRequiredInputDesc(INPUT_IDX_P);
+    auto pDescPtr = RandomBase::context_->GetRequiredInputDesc(INPUT_IDX_P);
     OP_CHECK_NULL_WITH_CONTEXT(context_, pDescPtr);
     float prob = 0.0f;
     switch (pDescPtr->GetDataType()) {
@@ -133,158 +127,23 @@ ge::graphStatus DropOutV3Tiling::UniqueProcess()
         default: {
             std::string valueStr = Ops::Base::ToString(pDescPtr->GetDataType());
             std::string reasonMsg = "Unsupported p dtype, must be in [DT_FLOAT, DT_FLOAT16, DT_BF16, DT_DOUBLE]";
-            OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context_->GetNodeName(), "input p", valueStr.c_str(),
-                                                  reasonMsg.c_str());
+            OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(RandomBase::opName_, "input p", valueStr.c_str(), reasonMsg.c_str());
             return ge::GRAPH_FAILED;
         }
     }
     if (!std::isfinite(prob) || prob < 0.0f || prob > 1.0f) {
         std::string valueStr = std::to_string(1.0f - prob);
         std::string reasonMsg = "The value of p has to be between 0 and 1";
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "input p", valueStr.c_str(), reasonMsg.c_str());
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(RandomBase::opName_, "input p", valueStr.c_str(), reasonMsg.c_str());
         return ge::GRAPH_FAILED;
     }
-    dropOutV3TilingData_.prob = prob;
-
-    auto xDescPtr = context_->GetRequiredInputDesc(INPUT_IDX_X);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, xDescPtr);
-    auto xDtype = xDescPtr->GetDataType();
-    auto sizeofT = static_cast<uint32_t>(ge::GetSizeByDataType(xDtype));
-
-    int64_t outputSize = dropOutV3TilingData_.outputSize;
-    int64_t totalCoreNum = totalCoreNum_;
-
-    // 计算 VEC
-    uint32_t vec = static_cast<uint32_t>(VEC_INIT);
-    if (outputSize % NUM_2 != 0) {
-        vec = 1;
-    } else {
-        uint32_t optimalVec = static_cast<uint32_t>(NUM_16 / sizeofT);
-        vec = std::min(static_cast<uint32_t>(VEC_INIT), optimalVec);
-        while (vec > 1 && static_cast<uint64_t>(outputSize) % vec != 0) {
-            vec /= NUM_2;
-        }
-    }
-    dropOutV3TilingData_.vec = vec;
-
-    // 计算 totalThreads
-    dropOutV3TilingData_.totalThreads = AIC_CLUSTER_COUNT * MAX_THREADS_PER_AIC;
-
-    if ((vec == 1) && (prob > double_epsilon)) {
-        // 非连续模式 分核
-        int64_t totalCols = Ops::Base::CeilDiv(outputSize, dropOutV3TilingData_.totalThreads);
-        int64_t tailColRows = outputSize % dropOutV3TilingData_.totalThreads;
-        int64_t totalBlocks = Ops::Base::CeilDiv(totalCols, NUM_4);
-        int64_t tailBlockCols = totalCols % NUM_4;
-        int64_t tailBlockRows = dropOutV3TilingData_.totalThreads;
-        if (tailBlockCols == 1) {
-            tailBlockRows = tailColRows;
-        }
-        int64_t totalRows = (totalBlocks - 1) * dropOutV3TilingData_.totalThreads + tailBlockRows;
-
-        int64_t coreGranularity = DROPOUT_CORE_GRANULARITY;
-        int64_t avgPerCore = Ops::Base::CeilDiv(totalRows, totalCoreNum);
-        int64_t perCoreRows = Ops::Base::CeilAlign(avgPerCore, coreGranularity);
-        perCoreRows = std::max(perCoreRows, coreGranularity);
-        int64_t usedCoreNum = std::min(totalCoreNum, Ops::Base::CeilDiv(totalRows, perCoreRows));
-        usedCoreNum = std::max(1L, usedCoreNum);
-        int64_t tailCoreRows = totalRows - (perCoreRows * (usedCoreNum - 1));
-
-        dropOutV3TilingData_.usedCoreNum = usedCoreNum;
-        dropOutV3TilingData_.perCoreRows = perCoreRows;
-        dropOutV3TilingData_.tailCoreRows = tailCoreRows;
-
-        // 非连续模式 分 UB (双buffer: 2*input + 2*output + 2*maskBit + 1*randomFloatBuf)
-        int64_t perBlockBytes = (NUM_2 * coreGranularity * NUM_4 * sizeofT) +
-                                (NUM_2 * coreGranularity * NUM_4 * sizeofT) +
-                                (NUM_2 * coreGranularity * NUM_4 / NUM_8) + (coreGranularity * NUM_4 * NUM_4);
-        int64_t ubFactorRows = Ops::Base::FloorDiv(ubSize_, perBlockBytes) * coreGranularity;
-        while (NUM_2 * Ops::Base::CeilAlign(ubFactorRows * sizeofT, ALIGNMENT_32) * NUM_4 +
-                   NUM_2 * Ops::Base::CeilAlign(ubFactorRows * sizeofT, ALIGNMENT_32) * NUM_4 +
-                   NUM_2 * Ops::Base::CeilAlign(ubFactorRows / NUM_8, ALIGNMENT_32) * NUM_4 +
-                   Ops::Base::CeilAlign(ubFactorRows * NUM_4, ALIGNMENT_32) * NUM_4 >
-               ubSize_) {
-            ubFactorRows -= coreGranularity;
-        }
-        ubFactorRows = std::max(ubFactorRows, coreGranularity);
-        dropOutV3TilingData_.ubFactorRows = ubFactorRows;
-
-        dropOutV3TilingData_.ubLoopCount = Ops::Base::CeilDiv(perCoreRows, ubFactorRows);
-        dropOutV3TilingData_.tailUbFactorRows = perCoreRows - (dropOutV3TilingData_.ubLoopCount - 1) * ubFactorRows;
-        dropOutV3TilingData_.tailUbLoopCount = Ops::Base::CeilDiv(tailCoreRows, ubFactorRows);
-        dropOutV3TilingData_.tailCoreTailUbFactorRows = tailCoreRows -
-                                                        (dropOutV3TilingData_.tailUbLoopCount - 1) * ubFactorRows;
-    } else {
-        // 连续模式 分核
-        int64_t coreGranularity = DROPOUT_CORE_GRANULARITY;
-        int64_t avgPerCore = Ops::Base::CeilDiv(outputSize, totalCoreNum);
-        int64_t perCoreElements = Ops::Base::CeilAlign(avgPerCore, coreGranularity);
-        perCoreElements = std::max(perCoreElements, coreGranularity);
-        int64_t usedCoreNum = std::min(totalCoreNum, Ops::Base::CeilDiv(outputSize, perCoreElements));
-        usedCoreNum = std::max(1L, usedCoreNum);
-        int64_t tailCoreElements = outputSize - (perCoreElements * (usedCoreNum - 1));
-
-        dropOutV3TilingData_.usedCoreNum = usedCoreNum;
-        dropOutV3TilingData_.perCoreElements = perCoreElements;
-        dropOutV3TilingData_.tailCoreElements = tailCoreElements;
-
-        // 连续模式 分 UB (双buffer: 2*input + 2*output + 2*maskBit + [2/1]*randomFloatBuf)
-        uint32_t randBufNum = (vec == NUM_2) ? NUM_2 : 1;
-        int64_t perBlockBytes = (NUM_2 * coreGranularity * sizeofT) + (NUM_2 * coreGranularity * sizeofT) +
-                                (NUM_2 * coreGranularity / NUM_8) + (coreGranularity * NUM_4 * randBufNum);
-        int64_t ubFactorElements = Ops::Base::FloorDiv(ubSize_, perBlockBytes) * coreGranularity;
-        while (NUM_2 * Ops::Base::CeilAlign(ubFactorElements * sizeofT, ALIGNMENT_32) +
-                   NUM_2 * Ops::Base::CeilAlign(ubFactorElements * sizeofT, ALIGNMENT_32) +
-                   NUM_2 * Ops::Base::CeilAlign(ubFactorElements / NUM_8, ALIGNMENT_32) +
-                   Ops::Base::CeilAlign(ubFactorElements * NUM_4 * randBufNum, ALIGNMENT_32) >
-               ubSize_) {
-            ubFactorElements -= coreGranularity;
-        }
-        ubFactorElements = std::max(ubFactorElements, coreGranularity);
-        dropOutV3TilingData_.ubFactorElements = ubFactorElements;
-
-        dropOutV3TilingData_.ubLoopCount = Ops::Base::CeilDiv(perCoreElements, ubFactorElements);
-        dropOutV3TilingData_.tailUbFactorElements = perCoreElements -
-                                                    (dropOutV3TilingData_.ubLoopCount - 1) * ubFactorElements;
-        dropOutV3TilingData_.tailUbLoopCount = Ops::Base::CeilDiv(tailCoreElements, ubFactorElements);
-        dropOutV3TilingData_.tailCoreTailUbFactorElements = tailCoreElements -
-                                                            (dropOutV3TilingData_.tailUbLoopCount - 1) *
-                                                                ubFactorElements;
-    }
-
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context_->GetPlatformInfo());
-    workspaceSize_ = Ops::Base::CeilAlign(outputSize, ALIGNMENT_32) * sizeof(uint8_t) +
-                     ascendcPlatform.GetLibApiWorkSpaceSize();
-
-    return ge::GRAPH_SUCCESS;
-}
-
-ge::graphStatus DropOutV3Tiling::WriteBackToContext()
-{
-    size_t* workspaces = context_->GetWorkspaceSizes(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
-    workspaces[0] = workspaceSize_;
-
-    context_->SetBlockDim(dropOutV3TilingData_.usedCoreNum);
-    context_->SetScheduleMode(config_.isNeedSyncAll);
-    context_->SetTilingKey(tilingKey_);
-    if (config_.DcacheSize != 0) {
-        auto res = context_->SetLocalMemorySize(ubSize_);
-        OP_CHECK_IF((res != ge::GRAPH_SUCCESS),
-                    OP_LOGE(opName_, "SetLocalMemorySize ubSize = %ld bytes failed.", static_cast<int64_t>(ubSize_)),
-                    return ge::GRAPH_FAILED);
-    }
-
-    auto* tilingData = context_->GetTilingData<DropOutV3TilingDataStruct>();
-    OP_CHECK_IF(tilingData == nullptr, OP_LOGE(opName_, "DropOutV3 tilingData ptr is null"), return ge::GRAPH_FAILED);
-    *tilingData = dropOutV3TilingData_;
-
+    RandomBase::tilingData_.prob = prob;
     return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Tiling4DropOutV3 running DropOutV3 tiling.");
+    OP_LOGD(context, "Tiling running.");
     DropOutV3Tiling tiling(context);
     return tiling.DoTiling();
 }
@@ -297,5 +156,5 @@ static ge::graphStatus TilingPrepare4DropOutV3(gert::TilingParseContext* context
 IMPL_OP_OPTILING(DropOutV3)
     .Tiling(Tiling4DropOutV3)
     .TilingParse<RandomOperatorCompileInfo>(TilingPrepare4DropOutV3)
-    .TilingInputsDataDependency({INPUT_IDX_P, INPUT_IDX_SEED, INPUT_IDX_OFFSET});
+    .TilingInputsDataDependency({INPUT_IDX_P});
 } // namespace optiling

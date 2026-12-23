@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -12,44 +12,26 @@
 #define DROP_OUT_V3_TILING_DATA_ARCH35_H
 
 #include <sstream>
+// 基类头文件按编译上下文选择可解析路径：host/UT 从源码树解析（三级路径），
+// kernel 二进制构建从 staging 目录解析（二级路径，源码平铺于 <build>/impl/<op>/）
+#if __has_include("../../../random_common/op_kernel/arch35/random_simd_tiling_data_arch35.h")
+#include "../../../random_common/op_kernel/arch35/random_simd_tiling_data_arch35.h"
+#else
+#include "../../random_common/arch35/random_simd_tiling_data_arch35.h"
+#endif
 
-class DropOutV3TilingDataStruct {
+/*
+ * DropOutV3 SIMD tiling data：基础调度字段全部由 RandomSimdTilingDataBase 承担，
+ * 派生类仅保留算子语义参数 prob（保留概率，1 - 丢弃概率 p）。
+ */
+class DropOutV3SimdTilingData : public RandomSimdTilingDataBase {
 public:
-    int64_t usedCoreNum = 0;
-    int64_t outputSize = 0;
-    int64_t seed = 0;
-    int64_t offset = 0;
-    int64_t ubSize = 0;
     float prob = 0;
-
-    uint32_t vec = 0;
-    int64_t totalThreads = 0;
-    int64_t perCoreElements = 0;
-    int64_t tailCoreElements = 0;
-    int64_t ubLoopCount = 0;
-    int64_t tailUbLoopCount = 0;
-    int64_t ubFactorElements = 0;
-    int64_t tailUbFactorElements = 0;
-    int64_t tailCoreTailUbFactorElements = 0;
-
-    // 非连续模式 tiling
-    int64_t perCoreRows = 0;
-    int64_t tailCoreRows = 0;
-    int64_t ubFactorRows = 0;
-    int64_t tailUbFactorRows = 0;
-    int64_t tailCoreTailUbFactorRows = 0;
 
     std::string DumpTilingInfo() const
     {
         std::ostringstream info;
-        info << "[DropOutV3TilingData] "
-             << "usedCoreNum: " << usedCoreNum << ", outputSize: " << outputSize << ", seed: " << seed
-             << ", offset: " << offset << ", ubSize: " << ubSize << ", prob: " << prob << ", vec: " << vec
-             << ", totalThreads: " << totalThreads << ", perCoreElements: " << perCoreElements
-             << ", tailCoreElements: " << tailCoreElements << ", ubLoopCount: " << ubLoopCount
-             << ", tailUbLoopCount: " << tailUbLoopCount << ", ubFactorElements: " << ubFactorElements
-             << ", tailUbFactorElements: " << tailUbFactorElements
-             << ", tailCoreTailUbFactorElements: " << tailCoreTailUbFactorElements;
+        info << RandomSimdTilingDataBase::DumpTilingInfo() << ", prob: " << prob;
         return info.str();
     }
 };
