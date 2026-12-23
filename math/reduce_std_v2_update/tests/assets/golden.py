@@ -13,6 +13,9 @@
 import numpy as np
 
 
+FP32_SUM_SAFE_MAX_ABS = 1e29
+
+
 __golden__ = {"kernel": {"reduce_std_v2_update": "reduce_std_v2_update_golden"}}
 
 # __input__: 修正 NPU 收到的 mean 为 x.mean(dim, keepdim=True).broadcast_to(x.shape)
@@ -59,6 +62,10 @@ def reduce_std_v2_update_golden(
         x_tensor = torch.from_numpy(x.astype(np.float32))
     else:
         x_tensor = torch.from_numpy(x)
+    if x_tensor.dtype == torch.float32 and x_tensor.numel() > 0:
+        max_abs = max(abs(x_tensor.max().item()), abs(x_tensor.min().item()))
+        if max_abs > FP32_SUM_SAFE_MAX_ABS:
+            x_tensor = x_tensor.to(torch.float64)
 
     axis = dim
     axis_d = []
@@ -124,9 +131,8 @@ def reduce_std_v2_update_input(*input_arrays, **kwargs):
         axes = tuple(d if d >= 0 else d + x.ndim for d in dim_raw)
 
     orig_dtype = x.dtype
-    x_f32 = x.astype(np.float32)
-    mean_val = np.mean(x_f32, axis=axes, keepdims=True)
-    mean_corrected = np.broadcast_to(mean_val, x_f32.shape).astype(orig_dtype)
+    mean_val = np.mean(x, axis=axes, keepdims=True, dtype=np.float64)
+    mean_corrected = np.broadcast_to(mean_val, x.shape).astype(orig_dtype)
 
     result = list(input_arrays)
     result[1] = mean_corrected.copy()
