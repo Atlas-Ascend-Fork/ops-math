@@ -309,3 +309,26 @@ TEST_F(BatchToSpaceInfershapeTest, batch_to_space_rejects_crops_sub_underflow)
         });
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
 }
+
+// crops 为 int32（算子定义支持的另一种 dtype，上方既有 const crops 用例均为 int64）：
+// 按 int32 读取非零裁剪值，H_out = 28*2 - 1 - 2 = 53，W_out = 28*2 - 3 - 4 = 49
+TEST_F(BatchToSpaceInfershapeTest, batch_to_space_const_crops_int32)
+{
+    int32_t cropsValues[4] = {1, 2, 3, 4};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpace",
+        {
+            {{{8, 28, 28, 128}, {8, 28, 28, 128}}, ge::DT_FLOAT16, ge::FORMAT_NHWC},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_NHWC},
+        },
+        {
+            gert::InfershapeContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(2)),
+        });
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 53, 49, 128}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}

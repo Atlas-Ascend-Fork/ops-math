@@ -10,8 +10,8 @@
 
 #include "register/op_impl_registry.h"
 #include "log/log.h"
-#include "op_host/util/const_util.h"
 #include "op_host/util/shape_util.h"
+#include "common/inc/op_host/infershape_const_util.h"
 
 using namespace ge;
 namespace ops {
@@ -76,8 +76,7 @@ ge::graphStatus SpaceToBatchInferShapeHelper::Init()
     const gert::Tensor* paddingsTensor = context_->GetInputTensor(INPUT_IDX_PADDINGS);
     OP_CHECK_NULL_WITH_CONTEXT(context_, paddingsTensor);
 
-    isConstPaddings_ = Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context_, INPUT_IDX_PADDINGS,
-                                                                              paddingsVec_);
+    isConstPaddings_ = Ops::Math::TryGetConstIntToShape(context_, INPUT_IDX_PADDINGS, paddingsVec_);
     if (isConstPaddings_) {
         OP_CHECK_IF(paddingsVec_.GetDimNum() != PADDINGS_ROWS * PADDINGS_COLS,
                     OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(context_->GetNodeName(), "paddings",

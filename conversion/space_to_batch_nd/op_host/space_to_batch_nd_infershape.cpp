@@ -10,8 +10,8 @@
 
 #include "register/op_impl_registry.h"
 #include "log/log.h"
-#include "op_host/util/const_util.h"
 #include "op_host/util/shape_util.h"
+#include "common/inc/op_host/infershape_const_util.h"
 
 using namespace ge;
 namespace ops {
@@ -61,7 +61,7 @@ ge::graphStatus SpaceToBatchNDInferShapeHelper::Init()
         return ge::GRAPH_FAILED);
 
     // block_shape 允许在编译期不是常量：读不到数据时后续把相关输出维降级为 -1，不再直接失败。
-    blockShapeIsConst_ = Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context_, INPUT_IDX_BS, blockVec_);
+    blockShapeIsConst_ = Ops::Math::TryGetConstIntToShape(context_, INPUT_IDX_BS, blockVec_);
     if (!blockShapeIsConst_) {
         OP_LOGI(context_->GetNodeName(),
                 "block_shape is not a compile-time constant, related output dims will be inferred as unknown(-1).");
@@ -79,7 +79,7 @@ ge::graphStatus SpaceToBatchNDInferShapeHelper::Init()
                 return ge::GRAPH_FAILED);
 
     // paddings 同样允许在编译期不是常量：读不到数据时相关空间维降级为 -1。
-    paddingsIsConst_ = Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context_, INPUT_IDX_PADS, padsVec_);
+    paddingsIsConst_ = Ops::Math::TryGetConstIntToShape(context_, INPUT_IDX_PADS, padsVec_);
     if (paddingsIsConst_) {
         OP_CHECK_IF(
             padsVec_.GetDimNum() < N_ * PADS_DIM2,

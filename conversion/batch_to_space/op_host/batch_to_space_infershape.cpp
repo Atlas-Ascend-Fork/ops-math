@@ -11,8 +11,8 @@
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 #include "op_api/op_util.h"
-#include "op_host/util/const_util.h"
 #include "op_host/util/shape_util.h"
+#include "common/inc/op_host/infershape_const_util.h"
 
 using namespace ge;
 namespace ops {
@@ -80,7 +80,7 @@ ge::graphStatus BatchToSpaceInferShapeHelper::Init()
                                                               "The element count of crops must be 4"),
                     return ge::GRAPH_FAILED);
     }
-    if (isConstCrops && Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context_, INPUT_IDX_CROPS, cropsShape)) {
+    if (isConstCrops && Ops::Math::TryGetConstIntToShape(context_, INPUT_IDX_CROPS, cropsShape)) {
         for (size_t i = 0; i < CROPS_SIZE; ++i) {
             crops_[i] = cropsShape[i];
             OP_CHECK_IF(crops_[i] < 0,

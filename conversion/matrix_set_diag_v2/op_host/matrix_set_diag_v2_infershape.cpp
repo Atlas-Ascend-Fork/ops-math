@@ -13,9 +13,9 @@
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 #include "op_api/op_util.h"
-#include "op_host/util/const_util.h"
 #include "op_host/util/shape_util.h"
 #include "common/inc/op_host/math_log.h"
+#include "common/inc/op_host/infershape_const_util.h"
 
 namespace ops {
 // 输入索引
@@ -79,7 +79,7 @@ ge::graphStatus MatrixSetDiagV2InferShapeHelper::Init()
     isConstK_ = false;
     if (IsConstTensor(kTensor_)) {
         isConstK_ = true;
-        OP_CHECK_IF(!Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context_, INPUT_IDX_K, kVec_),
+        OP_CHECK_IF(!Ops::Math::TryGetConstIntToShape(context_, INPUT_IDX_K, kVec_),
                     OP_LOGE(context_, "get const k data failed!"), return ge::GRAPH_FAILED);
     }
 

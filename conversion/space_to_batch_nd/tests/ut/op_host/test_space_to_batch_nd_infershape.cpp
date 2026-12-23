@@ -299,3 +299,42 @@ TEST_F(SpaceToBatchNDInfershapeTest, nonconst_block_shape_degrade_batch_and_spat
     std::vector<std::vector<int64_t>> expectOutputShape = {{-1, -1, -1}};
     ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
 }
+
+// block_shape / paddings 为 int64（算子定义支持的另一种 dtype，上方既有用例均为 int32）；
+// 非常量输入的降级由上方既有用例覆盖，读取函数各 dtype 分支由
+// common/tests/ut/op_host/test_infershape_const_util_infershape.cpp 直接覆盖。
+// 统一构造：x {1,4,4,3}，block_shape {2,2}，paddings {1,1,1,1}（均与 basic_4d_with_padding 相同）：
+// batch = 1*2*2 = 4，空间维 = (4+1+1)/2 = 3
+static gert::InfershapeContextPara BuildConstCase(ge::DataType blockShapeDtype, void* blockShapeValues,
+                                                  ge::DataType paddingsDtype, void* paddingsValues)
+{
+    return gert::InfershapeContextPara("SpaceToBatchND",
+                                       {
+                                           {{{1, 4, 4, 3}, {1, 4, 4, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                           {{{2}, {2}}, blockShapeDtype, ge::FORMAT_ND, true, blockShapeValues},
+                                           {{{2, 2}, {2, 2}}, paddingsDtype, ge::FORMAT_ND, true, paddingsValues},
+                                       },
+                                       {
+                                           {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                       });
+}
+
+TEST_F(SpaceToBatchNDInfershapeTest, block_shape_int64)
+{
+    std::vector<int64_t> blockShapeValues = {2, 2};
+    std::vector<int32_t> paddingsValues = {1, 1, 1, 1};
+    auto para = BuildConstCase(ge::DT_INT64, blockShapeValues.data(), ge::DT_INT32, paddingsValues.data());
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {{4, 3, 3, 3}};
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST_F(SpaceToBatchNDInfershapeTest, paddings_int64)
+{
+    std::vector<int32_t> blockShapeValues = {2, 2};
+    std::vector<int64_t> paddingsValues = {1, 1, 1, 1};
+    auto para = BuildConstCase(ge::DT_INT32, blockShapeValues.data(), ge::DT_INT64, paddingsValues.data());
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {{4, 3, 3, 3}};
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
+}

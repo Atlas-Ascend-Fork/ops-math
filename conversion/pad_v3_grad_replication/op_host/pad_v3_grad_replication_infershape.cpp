@@ -9,9 +9,9 @@
  */
 
 #include "log/log.h"
-#include "op_host/util/const_util.h"
 #include "op_host/util/shape_util.h"
 #include "register/op_impl_registry.h"
+#include "common/inc/op_host/infershape_const_util.h"
 
 using namespace ge;
 
@@ -72,7 +72,7 @@ static ge::graphStatus InferShape4PadV3GradReplication(gert::InferShapeContext* 
     }
 
     gert::Shape paddings;
-    if (!Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context, INPUT_IDX_PADDINGS, paddings)) {
+    if (!Ops::Math::TryGetConstIntToShape(context, INPUT_IDX_PADDINGS, paddings)) {
         zShape->SetDimNum(xShape->GetDimNum());
         for (size_t i = 0; i < xShape->GetDimNum(); ++i) {
             zShape->SetDim(i, UNKNOWN_DIM);

@@ -264,3 +264,47 @@ TEST_F(SpaceToBatchInfershapeTest, UnknownSpatialDimKept)
     std::vector<std::vector<int64_t>> expectOutputShape = {{4, -1, -1, 3}};
     ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
 }
+
+// paddings 为 int64（算子定义支持的另一种 dtype，上方既有用例均为 int32）；
+// 取值与 KnownDimDivisible 相同：(4+1+1)/2 = 3，batch = 2*2*2 = 8
+TEST_F(SpaceToBatchInfershapeTest, PaddingsInt64)
+{
+    std::vector<int64_t> paddingsValues = {1, 1, 1, 1};
+
+    gert::InfershapeContextPara para(
+        "SpaceToBatch",
+        {
+            {{{2, 4, 4, 3}, {2, 4, 4, 3}}, ge::DT_FLOAT, ge::FORMAT_NHWC},
+            {{{2, 2}, {2, 2}}, ge::DT_INT64, ge::FORMAT_ND, true, paddingsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_NHWC},
+        },
+        {
+            gert::InfershapeContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(2)),
+        });
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {{8, 3, 3, 3}};
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// paddings 非 const（无 host 数据，GetData() 为空）：H/W 降级为未知维度且推理成功，
+// 该路径即动态图下值依赖输入无 host 数据时走到的路径
+TEST_F(SpaceToBatchInfershapeTest, PaddingsWithoutHostDataFallback)
+{
+    gert::InfershapeContextPara para(
+        "SpaceToBatch",
+        {
+            {{{2, 4, 4, 3}, {2, 4, 4, 3}}, ge::DT_FLOAT, ge::FORMAT_NHWC},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_NHWC},
+        },
+        {
+            gert::InfershapeContextPara::OpAttr("block_size", Ops::Math::AnyValue::CreateFrom<int64_t>(2)),
+        });
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {{8, -1, -1, 3}};
+    ExecuteTestCase(para, ge::GRAPH_SUCCESS, expectOutputShape);
+}

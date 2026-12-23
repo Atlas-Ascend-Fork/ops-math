@@ -655,3 +655,55 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_rejects_x_mul_block_overf
 
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
 }
+
+// block_shape / crops 为 int64（算子定义支持的另一种 dtype，上方既有用例均为 int32），以及调用点对读取失败的处理。
+// 读取函数各 dtype 分支由 common/tests/ut/op_host/test_infershape_const_util_infershape.cpp 直接覆盖。
+// 统一构造：x {12,2,2,2}，block_shape {2,3} 且为 const（N_out = 12 / 2 / 3 = 2），
+// crops {1,1,1,1} 且为 const（H_out = 2*2 - (1+1) = 2，W_out = 2*3 - (1+1) = 4）
+static gert::InfershapeContextPara BuildConstCase(ge::DataType blockDtype, void* blockValues, ge::DataType cropsDtype,
+                                                  void* cropsValues)
+{
+    return gert::InfershapeContextPara("BatchToSpaceND",
+                                       {
+                                           {{{12, 2, 2, 2}, {12, 2, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                           {{{2}, {2}}, blockDtype, ge::FORMAT_ND, true, blockValues},
+                                           {{{2, 2}, {2, 2}}, cropsDtype, ge::FORMAT_ND, true, cropsValues},
+                                       },
+                                       {
+                                           {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                       });
+}
+
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_block_shape_int64)
+{
+    std::vector<int64_t> blockShapeValues = {2, 3};
+    std::vector<int32_t> cropsValues = {1, 1, 1, 1};
+    auto infershapeContextPara = BuildConstCase(ge::DT_INT64, blockShapeValues.data(), ge::DT_INT32,
+                                                cropsValues.data());
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 2, 4, 2}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_crops_int64)
+{
+    std::vector<int32_t> blockShapeValues = {2, 3};
+    std::vector<int64_t> cropsValues = {1, 1, 1, 1};
+    auto infershapeContextPara = BuildConstCase(ge::DT_INT32, blockShapeValues.data(), ge::DT_INT64,
+                                                cropsValues.data());
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 2, 4, 2}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// crops 为 const 但读取失败时，本算子直接推理失败（与回退为未知维度的算子不同）。
+// 当前 UT 框架无法构造"有 device 地址但无 host 数据"的输入，这里以不支持的 dtype 触发同一条读取失败路径
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_init_fail_crops_dtype)
+{
+    std::vector<int32_t> blockShapeValues = {2, 3};
+    std::vector<float> cropsValues = {1.0f, 1.0f, 1.0f, 1.0f};
+    auto infershapeContextPara = BuildConstCase(ge::DT_INT32, blockShapeValues.data(), ge::DT_FLOAT,
+                                                cropsValues.data());
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}

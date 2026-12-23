@@ -95,3 +95,17 @@ TEST_F(CircularPadGradInfershape, circular_pad_grad_infershape_paddings_int64_mi
     std::vector<std::vector<int64_t>> expectOutputShape = {{}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
 }
+
+// paddings 非 const（无 host 数据，GetData() 为空）：读取失败时输出各维降级为未知维度（-1）且推理成功，
+// 该路径即动态图下值依赖输入无 host 数据时走到的路径
+TEST_F(CircularPadGradInfershape, circular_pad_grad_infershape_paddings_without_host_data_fallback)
+{
+    gert::InfershapeContextPara infershapeContextPara(
+        "CircularPadGrad",
+        {{{{2, 3, 8, 6}, {2, 3, 8, 6}}, ge::DT_FLOAT16, ge::FORMAT_ND}, {{{8}, {8}}, ge::DT_INT64, ge::FORMAT_ND}},
+        {
+            {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+        });
+    std::vector<std::vector<int64_t>> expectOutputShape = {{-1, -1, -1, -1}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}

@@ -11,8 +11,8 @@
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 #include "op_api/op_util.h"
-#include "op_host/util/const_util.h"
 #include "op_host/util/shape_util.h"
+#include "common/inc/op_host/infershape_const_util.h"
 
 using namespace ge;
 namespace ops {
@@ -72,13 +72,13 @@ ge::graphStatus BatchToSpaceNDInferShapeHelper::Init()
 
     if (IsConstTensor(blockTensor)) {
         isConstBlock_ = true;
-        OP_CHECK_IF(!Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context_, INPUT_IDX_BLOCK_SHAPE, blockVec_),
+        OP_CHECK_IF(!Ops::Math::TryGetConstIntToShape(context_, INPUT_IDX_BLOCK_SHAPE, blockVec_),
                     OP_LOGE(context_, "Get block_shape tensor data failed!"), return ge::GRAPH_FAILED);
     }
 
     if (IsConstTensor(cropsTensor)) {
         isConstCrops_ = true;
-        OP_CHECK_IF(!Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context_, INPUT_IDX_CROPS, cropsVec_),
+        OP_CHECK_IF(!Ops::Math::TryGetConstIntToShape(context_, INPUT_IDX_CROPS, cropsVec_),
                     OP_LOGE(context_, "Get crops tensor data failed!"), return ge::GRAPH_FAILED);
     }
 
