@@ -86,7 +86,7 @@ aclnnStatus aclnnMinN(
       <td>tensors（aclTensorList*）</td>
       <td>输入</td>
       <td>需要计算的输入tensors列表。tensors列表中第0个、第1个tensor分别对应公式中的input0、input1，其余依次类推。</td>
-      <td>需要与out数据类型相同。tensors中各tensor的shape需要与out满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
+      <td>需要与out数据类型相同。tensors中各tensor的shape需要与out满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。支持空Tensor，空Tensor场景下的行为以约束说明为准。</td>
       <td>FLOAT16、FLOAT、INT8、UINT8、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnMinN(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor。</td>
-      <td>需要与tensors数据类型相同。shape需要与tensors中各tensor的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。</td>
+      <td>需要与tensors数据类型相同。shape需要与tensors中各tensor的shape满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">broadcast关系</a>。支持空Tensor，空Tensor场景下的行为以约束说明为准。</td>
       <td>FLOAT16、FLOAT、INT8、UINT8、INT32、INT64、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -152,7 +152,7 @@ aclnnStatus aclnnMinN(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的tensors或out是空指针时。</td>
+      <td>传入的tensors、tensors列表中的tensor、out、workspaceSize或executor是空指针时。</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -221,6 +221,12 @@ aclnnStatus aclnnMinN(
 
 - 确定性计算：
   - aclnnMinN默认确定性实现。
+- 空tensor：
+  - tensors列表中tensor的个数为0时，返回161002（ACLNN_ERR_PARAM_INVALID）。
+  - 参数校验通过且broadcast后的shape与out一致时，若out中的元素个数为0，第一段接口返回ACLNN_SUCCESS，并将workspaceSize置为0，不进行实际计算。
+- 特殊浮点值：
+  - 当任一输入对应位置的值为NaN时，输出对应位置的值为NaN，与输入顺序无关。
+  - 当输入不含NaN时，+Inf和-Inf按数值大小参与比较：-Inf小于任何有限值，+Inf大于任何有限值。
 
 ## 调用示例
 
