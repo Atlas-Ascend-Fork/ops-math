@@ -24,7 +24,7 @@
 
 精度策略（[FR-16] 修正）：FP16/BF16 → 升 FP32 计算；FP32 → 升 FP64 计算（消除大 N 累加精度损失）；
 最后回写输入原始 dtype。customize_inputs 仅在输入无特殊值时替换 mean。
-third_party 为 torch 原生 dtype 计算，不做升精度，用于 cross_check 对照。
+third_party 对 FP16/BF16 按 kernel 的 FP32 累加口径计算后回写原 dtype，用于 cross_check 对照。
 """
 
 import numpy as np
@@ -71,13 +71,15 @@ def _np_to_torch(arr):
     """numpy → torch.Tensor，处理 FP32 / FP16 / BF16(ml_dtypes)。
 
     BF16 的 numpy 表示（ml_dtypes.bfloat16）无法直接 ``torch.from_numpy``，
-    需经 int16 视图转换。
+    需经 int16 视图转换。0 维标量直接转换以保持 0 维形状。
     """
     if isinstance(arr, torch.Tensor):
         return arr
     if _is_bf16_np(arr):
         np_i16 = arr.view(np.int16)
         return torch.from_numpy(np_i16).view(torch.bfloat16)
+    if arr.ndim == 0:
+        return torch.from_numpy(arr)
     return torch.from_numpy(np.ascontiguousarray(arr))
 
 
@@ -165,7 +167,7 @@ class ReduceStdWithMeanTestSpec:
     """ReduceStdWithMean kernel/GEIR 流程测试规范。
 
     golden 精度策略：FP16/BF16 升 FP32 计算，FP32 升 FP64 计算（消除大 N 累加精度损失），回写原 dtype。
-    ThirdPartyImpl：不升精度，torch 原生 dtype 计算。
+    ThirdPartyImpl：FP16/BF16 升 FP32 计算后回写原 dtype（对齐 kernel 累加精度），FP32 原生计算。
     """
 
     def golden(
@@ -251,7 +253,7 @@ class ReduceStdWithMeanTestSpec:
     }
 
     class ThirdPartyImpl:
-        """三方标杆实现：torch 原生 dtype 计算，不做升精度，用于 cross_check 对照。
+        """三方标杆实现：FP16/BF16 升 FP32 计算后回写原 dtype，FP32 原生计算，用于 cross_check 对照。
 
         参数绑定：attrs → __init__，inputs → __call__。
         """
@@ -277,7 +279,11 @@ class ReduceStdWithMeanTestSpec:
             )
 
         def __call__(self, x, mean, **kwargs):
-            """x, mean 为 torch.Tensor（由 numpy 转来），原生 dtype 计算。"""
+            """x, mean 为 torch.Tensor（由 numpy 转来），FP16/BF16 升 FP32 计算后回写原 dtype。"""
+            orig_dtype = x.dtype
+            if orig_dtype in (torch.float16, torch.bfloat16):
+                x = x.to(torch.float32)
+                mean = mean.to(torch.float32)
             dims = _normalize_dims(self.dim, x.dim())
             out = _compute_std_core(
                 x,
@@ -288,6 +294,7 @@ class ReduceStdWithMeanTestSpec:
                 self.epsilon,
                 self.correction,
             )
+            out = out.to(orig_dtype)
             return [out]
 
     third_party = {"torch": ThirdPartyImpl}
