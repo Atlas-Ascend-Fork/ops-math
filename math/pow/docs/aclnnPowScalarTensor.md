@@ -105,7 +105,7 @@ aclnnStatus aclnnPowScalarTensor(
         <td>exponent（aclTensor*）</td>
         <td>输入</td>
         <td>pow运算中的指数，公式中的exponent</td>
-        <td>数据类型与self满足<a href ="../../../docs/zh/context/deduction_relationship.md">TensorScalar互推导关系</a>。</td>
+        <td>支持空Tensor，为空时不下发计算。<br>数据类型与self满足<a href ="../../../docs/zh/context/deduction_relationship.md">TensorScalar互推导关系</a>。</td>
         <td>FLOAT、FLOAT16、DOUBLE、INT16、INT32、INT64、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
         <td>ND</td>
         <td>不高于8维</td>

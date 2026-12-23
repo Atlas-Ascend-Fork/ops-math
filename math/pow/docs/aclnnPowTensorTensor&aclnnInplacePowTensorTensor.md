@@ -111,7 +111,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的self，pow运算的底数。</td>
-      <td><ul><li>self和exponent数据类型不支持同时为BOOL，shape需要与exponent满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li><li>支持空Tensor：self或exponent任一为空Tensor时属于合法输入，第一段接口返回ACLNN_SUCCESS且workspaceSize=0，不下发kernel、不写out。</li></ul></td>
+      <td><ul><li>支持空Tensor，为空时不下发计算。</li><li>self和exponent不能同时为BOOL，shape需与exponent满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、BOOL、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -121,7 +121,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>exponent（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的exponent，pow运算的指数。</td>
-      <td><ul><li>self和exponent数据类型不支持同时为BOOL，shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li><li>支持空Tensor：self或exponent任一为空Tensor时属于合法输入，第一段接口返回ACLNN_SUCCESS且workspaceSize=0，不下发kernel、不写out。</li></ul></td>
+      <td><ul><li>支持空Tensor，为空时不下发计算。</li><li>self和exponent不能同时为BOOL，shape需与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、BOOL、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -131,7 +131,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out，存储计算结果。</td>
-      <td><ul><li>数据类型需要是self与exponent推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要是self与exponent <a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>之后的shape。</li><li>浮点promote结果不能转换为整型out（第一段接口返回161002）；整型out（含UINT16、UINT32、UINT64）仅在self与exponent均为整型时可达到。</li></ul></td>
+      <td><ul><li>self与exponent的<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">推导类型</a>需能转换为out的数据类型。整型out仅支持整型推导结果。</li><li>shape需与self和exponent进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>后的shape一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -423,15 +423,15 @@ aclnnStatus aclnnInplacePowTensorTensor(
 
 ## 约束说明
 
-- 空Tensor：self或exponent任一为空Tensor时属于合法输入，第一段接口返回ACLNN_SUCCESS且workspaceSize=0，不下发kernel、不写out（out内容保持不变）。
-- 整型负指数（exponent < 0）：当self与exponent均为整数类型且exponent为负指数时，底数为1时结果为1，底数为-1时按指数奇偶性返回1（偶）或-1（奇），其余底数结果为0（与torch.pow一致）。
 - 确定性计算：
   - aclnnPowTensorTensor&aclnnInplacePowTensorTensor默认确定性实现。
 
 <!-- npu="910,310p" id9 -->
 - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：该场景下，如果计算结果取值超过了设定的数据类型取值范围，则会以该数据类型的边界值作为结果返回。
 <!-- end id9 -->
-- 整型溢出（除Atlas训练系列产品、Atlas推理系列产品外的其他支持产品，如Ascend 950PR&950DT、Atlas A3/A2系列产品）：整型计算结果超出目标数据类型取值范围时按目标位宽补码回绕（wrap-around），例如int8下2^7回绕为-128、3^5回绕为-13。
+<!-- npu="960,950,A3,910b,310b" id11 -->
+- <term>Ascend 960DT系列产品</term>、<term>Ascend 950PR&950DT系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>：整型计算结果溢出时，按目标数据类型的位宽回绕。
+<!-- end id11 -->
 
 ## 调用示例
 
