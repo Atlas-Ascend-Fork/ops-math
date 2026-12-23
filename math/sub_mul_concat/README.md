@@ -4,6 +4,7 @@
 
 | 产品 | 是否支持 |
 | :--- | :---: |
+| <term>Ascend 960DT系列产品</term> | √ |
 | <term>Ascend 950PR&950DT系列产品</term> | √ |
 | <term>Atlas A3系列产品</term> | × |
 | <term>Atlas A2系列产品</term> | √ |
@@ -17,7 +18,7 @@ SubMulConcat是内部融合算子，由CANN既有图融合流程将Sub、Mul和C
 
 - `[general]` 本目录保留内部OpDef和InferShape，仅用于图融合后的内部节点；本次不交付融合规则，也不新增公开REG_OP或ACLNN接口。
 - `[existing]` Atlas A2对应的Ascend910B实现继续由canndev维护；本次不将其arch32 Tiling、Kernel或UT迁入本目录。
-- `[RegBase-native]` 本目录新增且仅交付Ascend950的arch35 Host Tiling和基于RegTensor的Kernel实现。
+- `[RegBase-native]` 本目录新增且仅交付Ascend950、960DT的arch35 Host Tiling和基于RegTensor的Kernel实现。
 
 对于数据类型均为float32、数据格式均为ND且形状均为$[N,H,W]$的输入$x$和$y$，计算公式为：
 
