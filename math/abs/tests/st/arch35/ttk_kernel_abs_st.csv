@@ -10,3 +10,5 @@ abs_fuzz_7,abs,"[[4, 9, 33]]","[[4, 9, 33]]",{},"(-1, 1)",['float16'],['float16'
 abs_fuzz_8,abs,"[[33, 21, 38]]","[[33, 21, 38]]",{},"(-1, 1)",['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,mid,FALSE
 abs_fuzz_9,abs,"[[5, 11, 24, 14, 35]]","[[5, 11, 24, 14, 35]]",{},"(-128, 127)",['int8'],['int8'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
 abs_fuzz_10,abs,"[[43, 14, 21, 14, 21, 22]]","[[43, 14, 21, 14, 21, 22]]",{},"(-3.389531389251505e+38, 3.389531389251505e+38)",['bfloat16'],['bfloat16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,mid,FALSE
+abs_complex32_edge_0,abs,"[[64, 4, 2]]","[[64, 4, 2]]",{},"(-65504, 65504)",['complex32'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,mid,FALSE
+abs_complex32_inf_nan_0,abs,"[[32, 8, 2]]","[[32, 8, 2]]",{},"(-1, 1)",['complex32'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,TRUE,FALSE,mid,FALSE

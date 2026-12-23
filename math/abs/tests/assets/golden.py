@@ -31,9 +31,10 @@ def abs_golden(x, **kwargs):
     input_x_dtype = x.dtype
 
     if ori_dtype and "complex32" in str(ori_dtype).lower():
-        real, imag = np.split(x, 2, axis=-1)
-        res = np.sqrt(real * real + imag * imag)
-        return res
+        x_tensor = torch.from_numpy(x)
+        complex_tensor = torch.view_as_complex(x_tensor.to(torch.float16))
+        res_tensor = torch.abs(complex_tensor)
+        return res_tensor.numpy()
     elif ori_dtype and "bfloat16" in str(ori_dtype).lower():
         x = np.float32(x)
         return np.abs(x).astype(input_x_dtype, copy=False)

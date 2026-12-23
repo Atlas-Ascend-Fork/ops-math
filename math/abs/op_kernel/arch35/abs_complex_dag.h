@@ -103,7 +103,7 @@ struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
                 AscendC::Reg::RegLayout::ONE, AscendC::Reg::SatMode::UNKNOWN, AscendC::Reg::MaskMergeMode::ZEROING,
                 RoundMode::UNKNOWN};
             static constexpr AscendC::Reg::CastTrait castTrait32to16 = {
-                AscendC::Reg::RegLayout::ZERO, AscendC::Reg::SatMode::SAT, AscendC::Reg::MaskMergeMode::ZEROING,
+                AscendC::Reg::RegLayout::ZERO, AscendC::Reg::SatMode::NO_SAT, AscendC::Reg::MaskMergeMode::ZEROING,
                 RoundMode::CAST_RINT};
 
             for (uint16_t i = 0; i < repeatTime; i++) {
@@ -113,10 +113,26 @@ struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
                     Reg::LoadAlign(vSrcReg0, srcAddr + i * vflen * 2);
                     Reg::Cast<float, T, castTraitZero>(vA, vSrcReg0, preg2);
                     Reg::Cast<float, T, castTraitOne>(vB, vSrcReg0, preg2);
+                    // inf/nan 特判，与 complex64/128 分支同款：任一分量为 inf 结果取 inf，
+                    // nan 掩码先选、inf 掩码后选（hypot(inf, nan) = inf，对齐 torch 语义）
+                    Reg::Abs(vAbsSrcReg0, vA, preg);
+                    Reg::Abs(vAbsSrcReg1, vB, preg);
+                    Reg::Compare<uint32_t, CMPMODE::EQ>(pregInf0, (AscendC::Reg::RegTensor<uint32_t>&)vAbsSrcReg0,
+                                                        vInfBits, preg);
+                    Reg::Compare<uint32_t, CMPMODE::EQ>(pregInf1, (AscendC::Reg::RegTensor<uint32_t>&)vAbsSrcReg1,
+                                                        vInfBits, preg);
+                    Reg::Compare<uint32_t, CMPMODE::GT>(pregNan0, (AscendC::Reg::RegTensor<uint32_t>&)vAbsSrcReg0,
+                                                        vInfBits, preg);
+                    Reg::Compare<uint32_t, CMPMODE::GT>(pregNan1, (AscendC::Reg::RegTensor<uint32_t>&)vAbsSrcReg1,
+                                                        vInfBits, preg);
+                    Reg::Or(pregInf, pregInf0, pregInf1, preg);
+                    Reg::Or(pregNan, pregNan0, pregNan1, preg);
                     Reg::Mul(vA1Sq, vA, vA, preg);
                     Reg::Mul(vB1Sq, vB, vB, preg);
                     Reg::Add(vSumSq, vA1Sq, vB1Sq, preg);
                     Reg::Sqrt(vS, vSumSq, preg);
+                    Reg::Select(vS, vNanS, vS, pregNan);
+                    Reg::Select(vS, vInfS, vS, pregInf);
                     Reg::Cast<T, float, castTrait32to16>(vResult, vS, preg);
                     Reg::StoreAlign<T, Reg::StoreDist::DIST_PACK_B32>(dstAddr + i * vflen, vResult, preg);
                 } else {
