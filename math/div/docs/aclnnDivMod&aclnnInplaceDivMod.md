@@ -300,7 +300,7 @@ aclnnStatus aclnnInplaceDivMod(
       <td>输入/输出</td>
       <td>表示被除数和商，公式中的输入self和out。</td>
       <td><ul><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>数据类型需要是selfRef与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li><li>shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>不超过8维</td>
       <td>√</td>
@@ -310,7 +310,7 @@ aclnnStatus aclnnInplaceDivMod(
       <td>输入</td>
       <td>表示除数，公式中的输入other。</td>
       <td><ul><li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>不超过8维</td>
       <td>√</td>
@@ -381,12 +381,15 @@ aclnnStatus aclnnInplaceDivMod(
       <td>传入的selfRef、other是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
       <td>selfRef和other的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>selfRef和other不满足数据类型推导规则。</td>
+    </tr>
+    <tr>
+      <td>mode为0或2时，selfRef为整数类型且other为浮点类型，推导出的浮点计算类型无法转换为selfRef的数据类型。</td>
     </tr>
     <tr>
       <td>selfRef和other的shape无法做Broadcast。</td>
