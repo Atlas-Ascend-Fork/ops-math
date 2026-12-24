@@ -96,8 +96,13 @@ public:
             __ubuf__ T* yUb = reinterpret_cast<__ubuf__ T*>(outBuf.GetPhyAddr());
 
             // 2. Launch SIMT kernel: gather diagonal elements GM → UB
-            asc_vf_call<SimtDiagV2<T>>(dim3(static_cast<uint32_t>(curTileLen)), (__gm__ T*)xGm_.GetPhyAddr(), yUb,
-                                       curTileStart, curTileLen, td_->xWidth, td_->diagonal);
+            // curTileLen can reach TILE_LENGTH(2048) but SIMT single-block thread limit is 1024;
+            // the idx += blockDim.x loop in SimtDiagV2 covers the full tile at any thread count
+            constexpr uint32_t kMaxSimtThreads = 1024;
+            uint32_t launchThreads = static_cast<uint32_t>(
+                curTileLen < static_cast<int64_t>(kMaxSimtThreads) ? curTileLen : kMaxSimtThreads);
+            asc_vf_call<SimtDiagV2<T>>(dim3(launchThreads), (__gm__ T*)xGm_.GetPhyAddr(), yUb, curTileStart, curTileLen,
+                                       td_->xWidth, td_->diagonal);
 
             // 3. EnQue: mark buffer ready for consumer
             outQueue_.EnQue(outBuf);
