@@ -124,7 +124,6 @@ __aicore__ inline void RadixSortTopKOpObject(GM_ADDR x, GM_ADDR k, GM_ADDR value
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
     bool isLargest = (tilingData.isLargest > 0) ? true : false;
     bool isSort = (tilingData.isSort > 0) ? true : false;
-    TPipe tPipe;
     if (isLargest) {
         if (isSort) {
             RadixSortTopK<T, UNSINGED_TYPE, NUM_PASS, true, true, T_INDEX, T_INDEX_TO, IS_BITONIC_SORT> radixSortTopK;
@@ -243,7 +242,6 @@ __aicore__ inline void RadixSortTopKMultiCoreOpObject(GM_ADDR x, GM_ADDR k, GM_A
     GET_TILING_DATA(tilingData, tiling);
     bool isLargest = (tilingData.isLargest > 0) ? true : false;
     bool isSort = (tilingData.isSort > 0) ? true : false;
-    TPipe tPipe;
     if (isLargest) {
         if (isSort) {
             RadixSortTopKMultiCoreOptimization<T, true, true, T_INDEX_TO, IS_BITONIC_SORT>
