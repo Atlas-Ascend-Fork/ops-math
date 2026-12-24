@@ -62,11 +62,14 @@ def _to_scalar(v):
     return v
 
 
-def _out_torch_dtype(kwargs):
+def _out_torch_dtype(kwargs, out, output_index=1):
+    """tensor_dtypes 只记录张量，缺少输出类型时使用 out 的实际类型。"""
     tensor_dtypes = tuple(kwargs.get("tensor_dtypes") or ())
-    if tensor_dtypes:
-        return _DTYPE_STR_TO_TORCH.get(str(tensor_dtypes[-1]).lower())
-    return None
+    if len(tensor_dtypes) > output_index:
+        dtype = _DTYPE_STR_TO_TORCH.get(str(tensor_dtypes[output_index]).lower())
+        if dtype is not None:
+            return dtype
+    return getattr(out, "dtype", None)
 
 
 def _cast_result(result, out_dtype):
@@ -76,6 +79,19 @@ def _cast_result(result, out_dtype):
         return result.to(out_dtype)
     except (RuntimeError, TypeError):
         return result
+
+
+def _pow_tensor_scalar(base, exponent):
+    # CPU 缺少低精度复数幂实现，保留标量的虚部并在 complex64 下计算。
+    if base.device.type == "cpu" and (
+        base.dtype == getattr(torch, "complex32", None)
+        or (
+            base.dtype in (torch.float16, torch.bfloat16)
+            and isinstance(exponent, complex)
+        )
+    ):
+        return torch.pow(base.to(torch.complex64), exponent)
+    return torch.pow(base, exponent)
 
 
 def _cpu_exp2(x):
@@ -122,6 +138,8 @@ class ThirdPartyImpl:
         a, b = _third_party_inputs(
             args, kwargs, second_names=("exponent", "other", "x2")
         )
+        if isinstance(a, torch.Tensor) and not isinstance(b, torch.Tensor):
+            return [_pow_tensor_scalar(a, b)]
         return [torch.pow(a, b)]
 
 
@@ -150,6 +168,15 @@ class PowTestSpec:
         return [torch_to_numpy_tensor(torch.pow(t1, t2))]
 
     third_party = {"torch": ThirdPartyImpl}
+    tolerance = {
+        "float16": {"standard": "cross_check", "level": "L1"},
+        "bfloat16": {"standard": "cross_check", "level": "L1"},
+        "float32": {"standard": "cross_check", "level": "L1"},
+        "int8": {"standard": "binary_equal"},
+        "uint8": {"standard": "binary_equal"},
+        "int16": {"standard": "binary_equal"},
+        "int32": {"standard": "binary_equal"},
+    }
 
 
 class AclnnPowTensorScalarTestSpec:
@@ -160,7 +187,8 @@ class AclnnPowTensorScalarTestSpec:
         """参数跟随 aclnnPowTensorScalar：self 张量、exponent 标量、out 张量。"""
         return [
             _cast_result(
-                torch.pow(self, _to_scalar(exponent)), _out_torch_dtype(kwargs)
+                _pow_tensor_scalar(self, _to_scalar(exponent)),
+                _out_torch_dtype(kwargs, out),
             )
         ]
 
@@ -173,7 +201,11 @@ class AclnnInplacePowTensorScalarTestSpec:
     @staticmethod
     def golden(selfRef, exponent, **kwargs):
         """参数跟随 aclnnInplacePowTensorScalar：selfRef 张量、exponent 标量。"""
-        return [_cast_result(torch.pow(selfRef, _to_scalar(exponent)), selfRef.dtype)]
+        return [
+            _cast_result(
+                _pow_tensor_scalar(selfRef, _to_scalar(exponent)), selfRef.dtype
+            )
+        ]
 
     third_party = {"torch": ThirdPartyImpl}
 
@@ -186,7 +218,7 @@ class AclnnPowScalarTensorTestSpec:
         """参数跟随 aclnnPowScalarTensor：self 标量、exponent 张量、out 张量。"""
         return [
             _cast_result(
-                torch.pow(_to_scalar(self), exponent), _out_torch_dtype(kwargs)
+                torch.pow(_to_scalar(self), exponent), _out_torch_dtype(kwargs, out)
             )
         ]
 
@@ -199,7 +231,11 @@ class AclnnPowTensorTensorTestSpec:
     @staticmethod
     def golden(self, exponent, out, **kwargs):
         """参数跟随 aclnnPowTensorTensor：self 张量、exponent 张量、out 张量。"""
-        return [_cast_result(torch.pow(self, exponent), _out_torch_dtype(kwargs))]
+        return [
+            _cast_result(
+                torch.pow(self, exponent), _out_torch_dtype(kwargs, out, output_index=2)
+            )
+        ]
 
     third_party = {"torch": ThirdPartyImpl}
 
@@ -221,7 +257,7 @@ class AclnnExp2TestSpec:
     @staticmethod
     def golden(self, out, **kwargs):
         """参数跟随 aclnnExp2：self 张量、out 张量。"""
-        return [_cast_result(_cpu_exp2(self), _out_torch_dtype(kwargs))]
+        return [_cast_result(_cpu_exp2(self), _out_torch_dtype(kwargs, out))]
 
     third_party = {"torch": Exp2ThirdPartyImpl}
 
@@ -243,6 +279,8 @@ class TorchPowTestSpec:
     @staticmethod
     def golden(input, exponent, **kwargs):
         """参数跟随 torch.pow：input/exponent 位置张量。"""
+        if not isinstance(exponent, torch.Tensor):
+            return [_pow_tensor_scalar(input, exponent)]
         return [torch.pow(input, exponent)]
 
     third_party = {"torch": ThirdPartyImpl}

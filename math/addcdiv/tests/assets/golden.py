@@ -51,6 +51,17 @@ def _cast_to_out(result, out):
     return result
 
 
+def _has_empty_input(self, tensor1, tensor2):
+    return self.numel() == 0 or tensor1.numel() == 0 or tensor2.numel() == 0
+
+
+def _needs_reference(self, tensor1, tensor2):
+    return _has_empty_input(self, tensor1, tensor2) or (
+        tensor1.dtype == tensor2.dtype == torch.int64
+        and (self.dtype == torch.int64 or self.is_floating_point())
+    )
+
+
 def _addcdiv(self, tensor1, tensor2, value):
     """按公式 out = self + value * (tensor1 / tensor2) 计算参考值。
 
@@ -62,6 +73,10 @@ def _addcdiv(self, tensor1, tensor2, value):
     """
     promoted = torch.promote_types(tensor1.dtype, tensor2.dtype)
     promoted = torch.promote_types(self.dtype, promoted)
+    if _has_empty_input(self, tensor1, tensor2):
+        # 空输入只校验广播关系，避免将未参与计算的 value 转换为浮点数时溢出。
+        shape = torch.broadcast_shapes(self.shape, tensor1.shape, tensor2.shape)
+        return self.new_empty(shape, dtype=promoted)
     if not promoted.is_floating_point:
         value = torch.tensor(value, dtype=promoted)
         return self.to(promoted) + value * torch.div(
@@ -114,10 +129,7 @@ class ThirdPartyImpl:
     def __call__(self, *args, **kwargs):
         a, b, c = _third_party_inputs(args, kwargs)
         v = kwargs.get("value", self.value)
-        if b.dtype == c.dtype == torch.int64 and (
-            a.dtype == torch.int64 or a.is_floating_point()
-        ):
-            # ACLNN 先提升三路输入。两个除法输入均为 INT64 时，torch.addcdiv 无法直接计算。
+        if _needs_reference(a, b, c):
             result = _addcdiv(a, b, c, _to_scalar(v))
             out = kwargs.get("selfRef", kwargs.get("out"))
             output_dtypes = kwargs.get("output_dtypes")
@@ -150,6 +162,11 @@ class AddcdivTestSpec:
         return [torch_to_numpy_tensor(res)]
 
     third_party = {"torch": ThirdPartyImpl}
+    tolerance = {
+        "float16": {"standard": "cross_check", "level": "L1"},
+        "bfloat16": {"standard": "cross_check", "level": "L1"},
+        "float32": {"standard": "cross_check", "level": "L1"},
+    }
 
 
 class AclnnAddcdivTestSpec:
@@ -182,6 +199,8 @@ class TorchAddcdivTestSpec:
     def golden(input, tensor1, tensor2, value=1.0, **kwargs):
         """参数跟随 torch.addcdiv：input/tensor1/tensor2 位置张量，value 标量。"""
         v = _to_scalar(value)
+        if _needs_reference(input, tensor1, tensor2):
+            return [_addcdiv(input, tensor1, tensor2, v)]
         res = torch.addcdiv(
             _to_fp32(input), _to_fp32(tensor1), _to_fp32(tensor2), value=v
         )
