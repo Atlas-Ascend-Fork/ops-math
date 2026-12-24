@@ -1,8 +1,6 @@
 # GroupedBiasAddGrad
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product | Supported |
 | ---- | :----:|
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    ×     |
 | <term>Atlas training products</term>                              |    ×     |
 
-## Function Description
+## Description
 
 - Operator function: performs reduction summation on the bias gradients of grouped channels.
 
@@ -57,7 +55,7 @@ $$
 
 &emsp;&emsp;In the formula, gradY is 3-dimensional, and G, C, and H indicate the sizes of dimensions 0 to 2 of gradY in order. After computation, out is 2-dimensional, and its shape is (G, H).
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 1576px"><colgroup>
   <col style="width: 170px">
@@ -107,7 +105,7 @@ $$
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 - When the input group_idx exists, the following constraints must be satisfied:
   - Ensure that the values of the tensor do not exceed the maximum value of INT32 and are non-negative.

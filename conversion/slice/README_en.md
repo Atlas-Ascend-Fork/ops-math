@@ -1,8 +1,6 @@
 # Slice
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                               |    √     |
 | <term>Atlas training products</term>                               |    √     |
 
-## Function Description
+## Description
 
 - Operator function: extracts a slice from a tensor. This operation extracts a slice of "size" from the tensor "x", where the start position is specified by "offsets".
 
@@ -22,7 +20,7 @@ $$
 y = x[offsets:offsets + size]
 $$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 1576px"><colgroup>
 <col style="width: 170px">
@@ -70,7 +68,7 @@ $$
     </tr>
 </tbody></table>
 
-## Constraint Description
+## Constraints
 
 - For each dimension n of the input x, the following condition must be satisfied: 0 <= offsets[i] <= offsets[i] + size[i] <= x_dim[i] for i in [0,n].
 - When size[i] is -1, the slice extends from offsets[i] to the end of that dimension, and the output length of that dimension is x_dim[i] - offsets[i]. In this case, offsets must be a const input. If size[i] is less than -1, the operator fails to execute.

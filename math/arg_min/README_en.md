@@ -1,8 +1,6 @@
 # ArgMin
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,11 +12,11 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 Returns the indices of the minimum values of a tensor along the specified axis and saves them to out. If keepdim is false, the corresponding axis is not retained; if keepdim is true, the dimension value of the specified axis is retained as 1.
 
-## Function Prototype
+## Prototype
 
 Each operator is divided into [a two-phase API](../../docs/en/context/two_phase_api.md). You must first call the "aclnnArgMinGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnArgMin" API to perform the computation.
 
@@ -221,7 +219,7 @@ aclnnStatus aclnnArgMin(
 
   aclnnStatus: returns a status code. For details, see [aclnn Return Codes](../../docs/en/context/aclnn_return_code.md).
 
-## Constraint Description
+## Constraints
 
 - Deterministic computation:
   - aclnnArgMin uses a deterministic implementation by default.

@@ -1,8 +1,6 @@
 # Cross
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         |  Supported   |
 | :----------------------------------------------------------- |:-------:|
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √    |
 
-## Function Description
+## Description
 
 - Operator function: performs the linear_cross operation on the input tensors.
 
@@ -24,7 +22,7 @@ $$
 out = self\times other = \begin{vmatrix}i&j&k\\x_1&y_1&z_1\\x_2&y_2&z_2\end{vmatrix} = (y_1z_2-y_2z_1)i-(x_1z_2-x_2z_1)j+(x_1y_2-x_2y_1)k
 $$
 
-## Parameter Description
+## Parameters
 
 <table class="tg" style="undefined;table-layout: fixed; width: 1576px"><colgroup>
   <col style="width: 50px">
@@ -68,7 +66,7 @@ $$
 - Atlas training products: the supported data types are INT8, INT16, INT32, INT64, UINT8, FLOAT16, FLOAT, FLOAT64, COMPLEX64, and COMPLEX128.
 - Atlas A2 products and Atlas A3 products: the supported data types are INT8, INT16, INT32, INT64, UINT8, FLOAT16, BFLOAT16, FLOAT, FLOAT64, COMPLEX64, and COMPLEX128.
 
-## Constraint Description
+## Constraints
 
 None.
 

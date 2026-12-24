@@ -1,8 +1,6 @@
 # ArgMaxV2
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,11 +12,11 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 Returns the indices of the maximum values of a tensor along the specified dimension (dim) and saves them to the out tensor.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -67,7 +65,7 @@ Returns the indices of the maximum values of a tensor along the specified dimens
     </tr>
   </tbody></table>
 
-## Function Prototype
+## Prototype
 
 Each operator is divided into [a two-phase API](../../docs/en/context/two_phase_api.md). You must first call the "aclnnArgMaxGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnArgMax" API to perform the computation.
 
@@ -264,7 +262,7 @@ aclnnStatus aclnnArgMax(
 
     aclnnStatus: returns a status code. For details, see [aclnn Return Codes](../../docs/en/context/aclnn_return_code.md).
 
-## Constraint Description
+## Constraints
 
 None
 

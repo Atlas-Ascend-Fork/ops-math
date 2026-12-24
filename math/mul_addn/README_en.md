@@ -1,8 +1,6 @@
 # MulAddn
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 |Product         |  Supported  |
 |:-------------------------|:----------:|
@@ -13,10 +11,10 @@ English | [简体中文](./README.md)
 |  <term>Atlas 200I/500 A2 inference products</term>    |     ×    |
 |  <term>Atlas inference products</term>    |     ×    |
 |  <term>Atlas training products</term>    |     ×    |
-|  <term>KirinX90 processor series products</term> | √ |
-|  <term>Kirin9030 processor series products</term> | √ |
+|  <term>KirinX90 processor products</term> | √ |
+|  <term>Kirin9030 processor products</term> | √ |
 
-## Function Description
+## Description
 
 - Operator function:
 
@@ -42,7 +40,7 @@ $$
 [[B, M, 1], [B, M, 1],...,[B, M, 1]] * [[B, 1, K],[B, 1, K],...,[B, 1, K]] = y
 $$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 855px"><colgroup>
   <col style="width: 164px">
@@ -90,9 +88,9 @@ $$
     </tr>
   </tbody></table>
 
-- KirinX90/Kirin9030 processor series products: BFLOAT16 is not supported.
+- KirinX90 and Kirin9030 processor products: BFLOAT16 is not supported.
 
-## Constraint Description
+## Constraints
 
 - K<=2040;
 - The shapes of the inputs x1 and x2 are [B,M,1] and [B,1,K], respectively;

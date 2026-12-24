@@ -1,8 +1,6 @@
 # StridedSlice
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                    | Supported |
 | :-------------------------------------- | :------: |
@@ -13,14 +11,14 @@ English | [简体中文](./README.md)
 | <term>Atlas 200I/500 A2 inference products</term>  |    √    |
 | <term>Atlas inference products</term>          |    √    |
 | <term>Atlas training products</term>          |    √    |
-| <term>KirinX90 processor series products</term>    |    √    |
-| <term>Kirin9030 processor series products</term>   |    √    |
+| <term>KirinX90 processor products</term>    |    √    |
+| <term>Kirin9030 processor products</term>   |    √    |
 
-## Function Description
+## Description
 
 - Operator function: extracts a sub-tensor from the input tensor according to the specified start and end positions and the specified step.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 1576px"><colgroup>
 <col style="width: 170px">
@@ -110,9 +108,9 @@ English | [简体中文](./README.md)
     </tr>
 </tbody></table>
 
-## Constraint Description
+## Constraints
 
-For KirinX90/Kirin9030 products, x/y supports only the INT8, UINT8, INT16, UINT16, INT32, FLOAT16, and FLOAT32 data types; begin/end/strides supports only the INT32 data type
+For KirinX90 and Kirin9030 processor products, x and y support only INT8, UINT8, INT16, UINT16, INT32, FLOAT16, and FLOAT32. The begin, end, and strides parameters support only INT32.
 
 ## Invocation Description
 

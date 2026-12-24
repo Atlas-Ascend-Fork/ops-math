@@ -1,8 +1,6 @@
 # FillV2
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                     | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 - Operator function: creates an output tensor y filled with value according to the shape specified by dims.
 
@@ -22,7 +20,7 @@ English | [简体中文](./README.md)
 
 $$y_i=value$$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -63,7 +61,7 @@ $$y_i=value$$
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 - The input dims must be a 1-D tensor, and the number of dimensions does not exceed 8.
 - The dimension values of the input dims cannot exceed the representation range of the data type of dims itself. If the range is exceeded, the values wrap around according to the type. If a value wraps to a negative number, the tiling verification intercepts it with an error, and the operator is not executed with the wrong shape. If the value is still non-negative after wrapping, the wrap cannot be detected, and the operator is executed with the wrapped value.

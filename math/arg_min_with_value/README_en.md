@@ -1,8 +1,6 @@
 # ArgMinWithValue
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,11 +12,11 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 Operator function: returns the minimum values in self along the specified dimension and their index positions. The minimum values are saved to out, and the indices of the minimum values are saved to indices. If keepdim is false, the corresponding axis is not retained; if keepdim is true, the dimension value of the specified axis is retained as 1.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -78,7 +76,7 @@ Operator function: returns the minimum values in self along the specified dimens
 - <term>Atlas A2 products</term>、<term>Atlas A3 products</term>: the data types the data types of self and out are FLOAT, FLOAT16, INT64, BOOL, and BFLOAT16.
 - <term>Ascend 950PR&950DT products</term>: the data types the data types of self and out are FLOAT, FLOAT16, INT64, BOOL, BFLOAT16, and INT32.
 
-## Function Prototype
+## Prototype
 
 - Each operator is divided into [a two-phase API](../../docs/en/context/two_phase_api.md). You must first call the "aclnnMinDimGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnMinDim" API to perform the computation.
 
@@ -136,7 +134,7 @@ Operator function: returns the minimum values in self along the specified dimens
 
   aclnnStatus: returns a status code. For details, see [aclnn Return Codes](../../docs/en/context/aclnn_return_code.md).
 
-## Constraint Description
+## Constraints
 
 None
 

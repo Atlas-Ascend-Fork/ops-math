@@ -1,8 +1,6 @@
 # MatrixDiag
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product | Supported |
 | ---- | :----:|
@@ -14,11 +12,11 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                             |    √     |
 
-## Function Description
+## Description
 
 - Operator function: returns a batched diagonal Tensor with the given batched diagonal values.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -54,7 +52,7 @@ English | [简体中文](./README.md)
 
 - Atlas training products and Atlas inference products: BFLOAT16 is not supported.
 
-## Constraint Description
+## Constraints
 
 None
 

@@ -1,8 +1,6 @@
 # ReduceVar
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product | Supported |
 | ---- | :----:|
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    ×     |
 | <term>Atlas training products</term>                             |    ×     |
 
-## Function Description
+## Description
 
 - Operator function: returns the variance computed from the values of the input tensor in the specified dimension.
 - Computation formula: Assume that dim is $i$, and the computation is performed on this dimension. $N$ is the shape of this dimension. Take $self_{i}$ and compute the mean value $\bar{x_{i}}$ on this dimension.
@@ -27,7 +25,7 @@ English | [简体中文](./README.md)
   When `keepdim = true`, the dimension is retained after the reduction, and the value of this dimension in the output shape is 1. When `keepdim = false`, the dimension is not retained.
   When dim is nullptr or [], the computation is performed on all dimensions.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -84,7 +82,7 @@ English | [简体中文](./README.md)
 
 - Atlas training products and Atlas inference products: BFLOAT16 is not supported.
 
-## Constraint Description
+## Constraints
 
 None
 

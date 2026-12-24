@@ -1,8 +1,6 @@
 # BiasAddGrad
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 - Operator function: computes the gradient of the bias.
 
@@ -22,7 +20,7 @@ English | [简体中文](./README.md)
 
 $$\text{y}[c] = \sum_{n=0}^{N-1} \sum_{h=0}^{H-1} \sum_{w=0}^{W-1} \text{x}[n, c, h, w]$$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -63,7 +61,7 @@ $$\text{y}[c] = \sum_{n=0}^{N-1} \sum_{h=0}^{H-1} \sum_{w=0}^{W-1} \text{x}[n, c
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 None
 

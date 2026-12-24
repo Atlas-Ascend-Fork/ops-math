@@ -1,8 +1,6 @@
 # AsStrided
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 - Operator function: reads elements from the input tensor x according to the output shape size, stride, and storage offset storage_offset, and writes the output tensor y.
 
@@ -24,7 +22,7 @@ $$
 out_i=input_{\text{storage\_offset}+\sum_{d=0}^{D-1}(i_d\cdot \text{strided}[d])}
 $$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -79,7 +77,7 @@ $$
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 None
 
@@ -88,4 +86,4 @@ None
 | Invocation Method | Invocation Sample                                             | Description                                                                                         |
 |---------|----------------------------------------------------|----------------------------------------------------------------------------------------------|
 | Graph-mode invocation | [test_geir_as_strided](./examples/test_geir_as_strided.cpp)   | Invokes the as_strided operator by building a graph through the [operator IR](./op_graph/as_strided_proto.h).
-| aclnn API invocation | [test_aclnn_as_strided](./examples/arch35/test_aclnn_as_strided.cpp)   | Invokes the as_strided operator through the [aclnnAsStrided](./docs/aclnnAsStrided.md) API.
+| aclnn API invocation | [test_aclnn_as_strided](./examples/arch35/test_aclnn_as_strided.cpp)   | Invokes the as_strided operator through the [aclnnAsStrided](./docs/aclnnAsStrided_en.md) API.

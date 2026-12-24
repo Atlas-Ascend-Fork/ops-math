@@ -1,8 +1,6 @@
 # ReduceStdV2
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product | Supported |
 | ---- | :----:|
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                             |    √     |
 
-## Function Description
+## Description
 
 - Operator function: computes the standard deviation of the specified dimension (dim). This dim can be a single dimension, a dimension list, or None.
 - Computation formula:
@@ -26,7 +24,7 @@ English | [简体中文](./README.md)
 
   When `keepdim = true`, the dimension is retained after the reduction, and the value of this dimension in the output shape is 1. When `keepdim = false`, the dimension is not retained.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -83,7 +81,7 @@ English | [简体中文](./README.md)
 
 - Atlas training products and Atlas inference products: BFLOAT16 is not supported.
 
-## Constraint Description
+## Constraints
 
 None
 

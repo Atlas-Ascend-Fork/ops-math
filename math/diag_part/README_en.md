@@ -1,8 +1,6 @@
 # DiagPart
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product | Supported |
 | ---- | :----:|
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                             |    √     |
 
-## Function Description
+## Description
 
 - Operator function: obtains the diagonal elements of the input tensor.
 
@@ -24,7 +22,7 @@ $$
 out= diag(x)
 $$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -60,7 +58,7 @@ $$
 
 - Atlas training products and Atlas inference products: BFLOAT16 is not supported.
 
-## Constraint Description
+## Constraints
 
 - The input must have an even number of dimensions, and the corresponding dimensions in the two halves must be the same.
 

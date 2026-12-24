@@ -1,8 +1,6 @@
 # MaskedSelectV3
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                     | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -13,14 +11,14 @@ English | [简体中文](./README.md)
 | <term>Atlas 200I/500 A2 inference products</term>                      |    ×     |
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
-| <term>KirinX90 processor series products</term> | √ |
-| <term>Kirin9030 processor series products</term> | √ |
+| <term>KirinX90 processor products</term> | √ |
+| <term>Kirin9030 processor products</term> | √ |
 
-## Function Description
+## Description
 
 - Operator function: selects elements from the input tensor (self) based on the values in a Boolean mask tensor (mask) as the output, forming a new one-dimensional tensor.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 1043px"><colgroup>
 <col style="width: 139px">
@@ -62,9 +60,9 @@ English | [简体中文](./README.md)
 </tbody>
 </table>
 
-- KirinX90/Kirin9030 processor series products: BFLOAT16 is not supported.
+- KirinX90 and Kirin9030 processor products: BFLOAT16 is not supported.
 
-## Constraint Description
+## Constraints
 
 - The shapes of self and mask must be able to perform the broadcast operation.
 - The shape of out must be one-dimensional, and the number of elements equals the dimension size after self and mask are broadcast.

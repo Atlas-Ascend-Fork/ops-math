@@ -1,8 +1,6 @@
 # ReduceAny
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,13 +12,13 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 For each dimension in the given dimension `dim`, if any element corresponding to that dimension in the input tensor computes to True, True is returned; otherwise, False is returned. If `keepdim` is True, the dimensions of the output tensor are the same as those of the input. Otherwise, the `dim` dimensions are squeezed, reducing the output tensor by `len(dim)` dimensions.
 
 For example, the shape of the input tensor is $(A\times B \times C \times D)$, and the value of `dim` is [0, 2]. Then the shape of the output tensor is $(B \times D)$, and the output tensor has two fewer dimensions than the input.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 1494px"><colgroup>
     <col style="width: 154px">
@@ -85,7 +83,7 @@ For example, the shape of the input tensor is $(A\times B \times C \times D)$, a
 
 - <term>Atlas inference products</term>, <term>Atlas training products</term>, and <term>Atlas 200I/500 A2 inference products</term>: the data type BFLOAT16 is not supported.
 
-## Constraint Description
+## Constraints
 
 None
 

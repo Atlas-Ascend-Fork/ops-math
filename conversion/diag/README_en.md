@@ -1,8 +1,6 @@
 # Diag
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                     | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 - Operator function: expands the diagonal elements of the input tensor (flattened and viewed as 1D) into a 2D diagonal matrix
 
@@ -36,7 +34,7 @@ English | [简体中文](./README.md)
     \mathbf{y}_{i,j} = 0 \text{ when } i \ne j
     $$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -72,7 +70,7 @@ English | [简体中文](./README.md)
 
 - <term>Atlas training products</term>, <term>Atlas inference products</term>, <term>Atlas 200I/500 A2 inference products</term>, <term>Atlas A2 products</term>, and <term>Atlas A3 products</term>: BF16 is not supported.
 
-## Constraint Description
+## Constraints
 
 Only input shapes with 1 to 4 dimensions are supported, which correspond to outputs with 2 to 8 dimensions. Scalar inputs are not supported.
 

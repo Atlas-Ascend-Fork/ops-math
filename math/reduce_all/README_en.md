@@ -1,8 +1,6 @@
 # ReduceAll
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,12 +12,12 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 - API function: for each dimension in the given dimension `dim`, if all elements corresponding to that dimension in the input tensor compute to True, True is returned; otherwise, False is returned. If `keepdim` is True, the dimensions of the output tensor are the same as those of the input. Otherwise, the `dim` dimensions are squeezed, reducing the output tensor by `len(dim)` dimensions.
 - For example, the shape of the input tensor is $(A\times B \times C \times D)$, and the value of `dim` is [0, 2]. If `keepdim` is False, the shape of the output tensor is $(B \times D)$, and the output tensor has two fewer dimensions than the input. If `keepdim` is True, the shape of the output tensor is $(1 \times B \times 1 \times D)$, and the dimensions of the output tensor are the same as those of the input.
 
-## Parameter Description
+## Parameters
 
  <table style="table-layout: fixed; width: 1499px"><colgroup>
     <col style="width: 153px">
@@ -85,7 +83,7 @@ English | [简体中文](./README.md)
 - The data types in the parameter table are those supported when the operator is called through the aclnn APIs.
 - <term>Atlas inference products</term>, <term>Atlas training products</term>, and <term>Atlas 200I/500 A2 inference products</term>: the data type BFLOAT16 is not supported.
 
-## Constraint Description
+## Constraints
 
 None
 

@@ -1,8 +1,6 @@
 # ArgMaxWithValue
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,11 +12,11 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 Operator function: returns the maximum values of a tensor along the specified dimension and their index positions. The maximum values are saved to out, and the indices of the maximum values are saved to indices. If keepdim is false, the corresponding axis is not retained; if keepdim is true, the dimension value of the specified axis is retained as 1.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -80,7 +78,7 @@ Operator function: returns the maximum values of a tensor along the specified di
 - <term>Atlas inference products</term>、<term>Atlas training products</term>: the data types of indices are BOOL, FLOAT32, FLOAT16, INT8, INT16, UINT16, UINT8, INT32, INT64, UINT32, UINT64, DOUBLE, COMPLEX64, and COMPLEX128.
 - <term>Atlas A2 products</term>、<term>Atlas A3 products</term>、<term>Ascend 950PR&950DT products</term>: BFLOAT16 is additionally supported for indices.
 
-## Function Prototype
+## Prototype
 
 Each operator is divided into [a two-phase API](../../docs/en/context/two_phase_api.md). You must first call the "aclnnMaxDimGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnMaxDim" API to perform the computation.
 
@@ -141,7 +139,7 @@ The first-phase API completes input parameter validation and reports an error in
 
   aclnnStatus: returns a status code. For details, see [aclnn Return Codes](../../docs/en/context/aclnn_return_code.md).
 
-## Constraint Description
+## Constraints
 
 None
 

@@ -1,8 +1,6 @@
 # KlDivV2
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 * Operator function: computes the KL divergence.
 * Computation formula:
@@ -39,7 +37,7 @@ English | [简体中文](./README.md)
     \end{cases}
     $$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 820px"><colgroup>
   <col style="width: 100px">
@@ -94,7 +92,7 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 None
 

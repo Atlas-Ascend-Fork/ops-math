@@ -1,8 +1,6 @@
 # NonFiniteCheck
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                     | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -13,14 +11,14 @@ English | [简体中文](./README.md)
 | <term>Atlas 200I/500 A2 inference products</term>                      |    ×     |
 | <term>Atlas inference products</term>                             |    ×     |
 | <term>Atlas training products</term>                              |    ×     |
-| <term>KirinX90 processor series products</term> | √ |
-| <term>Kirin9030 processor series products</term> | √ |
+| <term>KirinX90 processor products</term> | √ |
+| <term>Kirin9030 processor products</term> | √ |
 
-## Function Description
+## Description
 
 - Operator function: checks whether non-finite numbers (+inf, -inf, NaN) exist in the list `tensor_list` that contains multiple tensors. If a non-finite number exists, found_flag is set to 1. Otherwise, found_flag is set to 0.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 820px"><colgroup>
   <col style="width: 100px">
@@ -54,9 +52,9 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
-- KirinX90/Kirin9030 processor series products: BFLOAT16 is not supported.
+- KirinX90 and Kirin9030 processor products: BFLOAT16 is not supported.
 
-## Constraint Description
+## Constraints
 
 None
 

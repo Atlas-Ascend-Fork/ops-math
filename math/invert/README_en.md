@@ -1,8 +1,6 @@
 # Invert
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 - Operator function: inverts each element in the input tensor.
 
@@ -22,7 +20,7 @@ English | [简体中文](./README.md)
 
 $$out_i=\sim input_i$$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -58,7 +56,7 @@ $$out_i=\sim input_i$$
 
 - Atlas training products and Atlas inference products: BFLOAT16 is not supported.
 
-## Constraint Description
+## Constraints
 
 None
 

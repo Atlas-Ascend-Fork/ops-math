@@ -1,7 +1,5 @@
 # StridedSliceV2
 
-English | [简体中文](./README.md)
-
 |Product             |  Supported  |
 |:-------------------------|:----------:|
 | <term>Ascend 960DT products</term>                     |    √     |
@@ -12,11 +10,11 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    ×     |
 | <term>Atlas training products</term>                             |    ×     |
 
-## Function Description
+## Description
 
 - Operator function: extracts a sub-tensor from the input tensor according to the specified start and end positions, axes, steps, and binary bit masks.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 1576px"><colgroup>
 <col style="width: 170px">
@@ -113,7 +111,7 @@ English | [简体中文](./README.md)
     </tr>
 </tbody></table>
 
-## Constraint Description
+## Constraints
 
 None
 

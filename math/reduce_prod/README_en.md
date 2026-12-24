@@ -1,8 +1,6 @@
 # ReduceProd
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,12 +12,12 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 Operator function: returns the product of all elements in the input tensor.
 
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -63,7 +61,8 @@ Operator function: returns the product of all elements in the input tensor.
 
 - <term>Atlas inference products</term>、<term>Atlas training products</term>: self, dtype, and out do not support BFLOAT16.
 - When the input is an empty tensor, the output type cannot be the complex types COMPLEX64 and COMPLEX128.
-## Constraint Description
+
+## Constraints
 
 None
 

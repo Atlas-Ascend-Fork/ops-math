@@ -1,8 +1,6 @@
 # Fills
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                     | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 - Operator function: fills all elements of the input tensor with a specified value.
 
@@ -22,7 +20,7 @@ English | [简体中文](./README.md)
 
 $$out_i=value$$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -63,7 +61,7 @@ $$out_i=value$$
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 None
 

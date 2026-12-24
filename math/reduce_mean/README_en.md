@@ -1,8 +1,6 @@
 # ReduceMean
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product | Supported |
 | ---- | :----:|
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    ×     |
 | <term>Atlas training products</term>                              |    ×     |
 
-## Function Description
+## Description
 
 - Operator function: computes the average value of a multi-dimensional vector along the specified dimensions.
 - Examples:
@@ -27,7 +25,7 @@ English | [简体中文](./README.md)
     Figure 2 Example of ReduceMean computation along the last dimension
     ![alt text](./docs/fig/reduce_mean-by-dim-2.png)
 
-## Parameter Description
+## Parameters
 
 <table class="tg" style="undefined;table-layout: fixed; width: 1034px">
 <colgroup>
@@ -86,7 +84,7 @@ English | [简体中文](./README.md)
 </tbody>
 </table>
 
-## Constraint Description
+## Constraints
 
 - The dimension of axes must be greater than 0.
 - Dimensions of the input vector: a minimum of 1 dimension and a maximum of 8 dimensions.

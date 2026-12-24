@@ -1,8 +1,6 @@
 # Dot
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,9 +12,9 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
-- Interface function: computes the dot product of two one-dimensional tensors.
+- The API computes the dot product of two one-dimensional tensors.
 
 - Computation formula:
 
@@ -32,7 +30,7 @@ $$
 out = x_{1}*y_{1} + x_{2}*y_{2} + ... + x_{n}*y_{n}
 $$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -76,7 +74,7 @@ $$
 
   - <term>Atlas inference products</term> and <term>Atlas training products</term>: the BFLOAT16 data type is not supported.
 
-## Constraint Description
+## Constraints
 
 None
 

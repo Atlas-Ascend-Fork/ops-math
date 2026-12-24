@@ -1,8 +1,6 @@
 # Im2col
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                     | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,13 +12,13 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                             |    ×     |
 | <term>Atlas training products</term>                              |    ×     |
 
-## Function Description
+## Description
 
 - Operator function: image to columns. Sliding local window data is converted into column vectors and concatenated into a large tensor. Sliding windows are extracted from a batched input tensor. Consider a batched input tensor with shape (N, C, H, W) or (C, H, W), where N is the batch dimension, C is the channel dimension, and H, W indicate the image size. This operation flattens each sliding block of kernel_size within the spatial dimensions of the input into a column (that is, the last dimension) of a 3-D output tensor of (N, C $\times \prod$(kernel_size), L) or a 2-D output tensor of (C $\times \prod$(kernel_size), L), and L is the total number of such blocks.
 - Computation formula:
 $L = \prod_{d} \lfloor \frac{spatial\_size[d] + 2 \times padding[d] - dilation[d] \times (kernel\_size[d] -1)-1}{stride[d]} + 1 \rfloor$, where spatial_size is composed of H and W of the aforementioned input tensor.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 966px"><colgroup>
 <col style="width: 144px">
@@ -85,7 +83,7 @@ $L = \prod_{d} \lfloor \frac{spatial\_size[d] + 2 \times padding[d] - dilation[d
 
   - <term>Atlas A3 products</term> and <term>Atlas A2 products</term>: only FLOAT, FLOAT16, and BFLOAT16 are supported.
 
-## Constraint Description
+## Constraints
 
 - The input tensor must be 3-dimensional or 4-dimensional.
 - The size of kernelSize, dilation, padding, and stride must be 2.

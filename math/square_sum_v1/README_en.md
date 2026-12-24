@@ -1,8 +1,6 @@
 # SquareSumV1
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                                | Supported |
 |:------------------------------------------------------------------| :------: |
@@ -14,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                                         |    √     |
 | <term>Atlas training products</term>                                         |    √     |
 
-## Function Description
+## Description
 
 - Operator function: computes the sum of squares of the input tensor along the specified axes.
 
@@ -24,7 +22,7 @@ $$
 y = \sum_{i\in\text{axis}}x_i^2
 $$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -79,7 +77,7 @@ $$
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 None
 

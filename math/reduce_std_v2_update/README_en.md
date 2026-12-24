@@ -1,8 +1,6 @@
 # ReduceStdV2Update
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
@@ -14,9 +12,9 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                              |    ×     |
 | <term>Atlas training products</term>                              |    ×     |
 
-> For the mapping between products and chips, refer to [Ascend Product Form Description](https://www.hiascend.com/document/redirect/CannCommunityProductForm). <term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term> is the target platform of the newly added Ascend C Kernel implementation in this update. The other supported products are covered by the existing TBE binary.
+> For the mapping between products and chips, refer to [Ascend Product Form Description](https://www.hiascend.com/document/redirect/CannCommunityProductForm). The new Ascend C kernel targets <term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term>. The existing TBE binary covers the remaining supported products.
 
-## Function Description
+## Description
 
 - Operator function: receives the raw input `x` and the pre-computed mean `mean` (already broadcast to the shape of `x`), computes the sum of squared deviations along the specified dimension `dim` by reduction, and then divides the sum by `N - correction` to obtain the variance or standard deviation. Bessel correction (correction) and keepdim are supported. ReduceStdV2Update is an internal operator in CANN l0op. It is internally called by `aclnnVar`/`aclnnVarCorrection`/`aclnnVarMean` on the non-regbase path, so that `aclnnVarMean` can reuse the mean result to avoid computing the mean repeatedly.
 - Computation formula:
@@ -41,7 +39,7 @@ English | [简体中文](./README.md)
 
 - Differences between APIs: this operator provides two equivalent L0 APIs. `ReduceStdV2Update` uses the `bool unbiased` parameter (true=unbiased N-1, false=biased N) and is called by `aclnnVar`. `ReduceStdV2UpdateCorrection` uses the `int64_t correction` parameter (0=biased, 1=unbiased) and is called by `aclnnVarCorrection`. The two APIs are mathematically equivalent and differ only in the parameter expression. The L0 API always outputs the variance (if_std=false). In GE IR graph mode, the `if_std` attribute can be used to control whether to output the variance or the standard deviation.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 1200px"><colgroup>
   <col style="width: 120px">
@@ -128,7 +126,7 @@ English | [简体中文](./README.md)
 
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 - Input data type restriction: `x` and `mean` support only FLOAT, FLOAT16, and BFLOAT16, and their data types must be the same. DOUBLE, complex, and integer types are not supported.
 - shape restriction: `mean` must have been broadcast to the shape of `x` through Expand. The output shape is the shape of `x` after reduction along `dim` (the dimension is set to 1 if keepdim=true, and is removed if keepdim=false).
@@ -140,7 +138,7 @@ English | [简体中文](./README.md)
   - When if_std=true, high_precision vsqrt is used for the square root operation.
   - The output dtype is the same as that of the input x, and no type promotion is performed at the API layer.
 - Input size restriction: the GM stride of any axis of `x`/`mean` (the element count of all dimensions after
-  that axis multiplied by the dtype size in bytes) must not exceed the uint32 limit (about 4GiB); when the stride
+  that axis × the dtype size in bytes) must not exceed the uint32 limit (about 4GiB); when the stride
   consumed by block-to-block copy exceeds the limit, it is explicitly rejected at the Tiling stage. Boundary
   tensors with 2^31 or more elements can still be computed normally as long as the axis strides stay within the
   limit.
