@@ -38,7 +38,7 @@ TEST_F(bincount, bincount_infershape_test1)
     gert::InfershapeContextPara infershapeContextPara("Bincount",
                                                       {
                                                           {{{-1}, {-1}}, ge::DT_INT32, ge::FORMAT_ND},
-                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
                                                       },
                                                       {
                                                           {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -62,6 +62,108 @@ TEST_F(bincount, bincount_infershape_test2)
             {{{}, {}}, ge::DT_BOOL, ge::FORMAT_ND},
         });
     std::vector<std::vector<int64_t>> expectOutputShape = {{1}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// Test: int64 size without data at compile time, output dim is unknown
+TEST_F(bincount, bincount_infershape_size_int64_without_data)
+{
+    gert::InfershapeContextPara infershapeContextPara("Bincount",
+                                                      {
+                                                          {{{1, 3, 4}, {1, 3, 4}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                          {{{}, {}}, ge::DT_INT64, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-1},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// Test: int32 size with data, output dim equals the size value
+TEST_F(bincount, bincount_infershape_size_int32_with_data)
+{
+    std::vector<int32_t> inputSizeValues = {5};
+    gert::InfershapeContextPara infershapeContextPara(
+        "Bincount",
+        {
+            {{{1, 3, 4}, {1, 3, 4}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND, true, inputSizeValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+    std::vector<std::vector<int64_t>> expectOutputShape = {{5}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// Test: int64 size is read as int64, not truncated to 32 bits
+TEST_F(bincount, bincount_infershape_size_int64_large_value)
+{
+    std::vector<int64_t> inputSizeValues = {4294967298LL};
+    gert::InfershapeContextPara infershapeContextPara(
+        "Bincount",
+        {
+            {{{1, 3, 4}, {1, 3, 4}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{}, {}}, ge::DT_INT64, ge::FORMAT_ND, true, inputSizeValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+    std::vector<std::vector<int64_t>> expectOutputShape = {{4294967298LL}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// Test: uint32 size with data, output dim equals the size value (uint behavior kept as before)
+TEST_F(bincount, bincount_infershape_size_uint32_with_data)
+{
+    std::vector<uint32_t> inputSizeValues = {7};
+    gert::InfershapeContextPara infershapeContextPara(
+        "Bincount",
+        {
+            {{{1, 3, 4}, {1, 3, 4}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{}, {}}, ge::DT_UINT32, ge::FORMAT_ND, true, inputSizeValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+    std::vector<std::vector<int64_t>> expectOutputShape = {{7}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// Test: uint64 size with data, output dim equals the size value (uint behavior kept as before)
+TEST_F(bincount, bincount_infershape_size_uint64_with_data)
+{
+    std::vector<uint64_t> inputSizeValues = {9};
+    gert::InfershapeContextPara infershapeContextPara(
+        "Bincount",
+        {
+            {{{1, 3, 4}, {1, 3, 4}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{}, {}}, ge::DT_UINT64, ge::FORMAT_ND, true, inputSizeValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+    std::vector<std::vector<int64_t>> expectOutputShape = {{9}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// Test: uint32 size without data at compile time, output dim is unknown without error log
+TEST_F(bincount, bincount_infershape_size_uint32_without_data)
+{
+    gert::InfershapeContextPara infershapeContextPara("Bincount",
+                                                      {
+                                                          {{{1, 3, 4}, {1, 3, 4}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                          {{{}, {}}, ge::DT_UINT32, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-1},
+    };
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
