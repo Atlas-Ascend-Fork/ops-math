@@ -159,7 +159,7 @@ aclnnStatus aclnnTanhBackward(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的gradOutput、output和gradInput是空指针时。</td>
+      <td>传入的gradOutput、output、gradInput、workspaceSize或executor是空指针时。</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>

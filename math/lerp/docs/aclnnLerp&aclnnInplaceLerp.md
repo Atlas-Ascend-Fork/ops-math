@@ -191,7 +191,7 @@ aclnnStatus aclnnInplaceLerp(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self、end、weight和out是空指针。</td>
+      <td>传入的self、end、weight、out、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -361,7 +361,7 @@ aclnnStatus aclnnInplaceLerp(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的selfRef、end和weight是空指针。</td>
+      <td>传入的selfRef、end、weight、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>

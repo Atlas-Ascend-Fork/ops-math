@@ -227,7 +227,7 @@
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self、tensor1、tensor2、value或out是空指针。</td>
+      <td>传入的self、tensor1、tensor2、value、out、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
@@ -430,7 +430,7 @@
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的selfRef、tensor1、tensor2或value是空指针。</td>
+      <td>传入的selfRef、tensor1、tensor2、value、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
