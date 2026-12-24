@@ -137,7 +137,7 @@ aclnnStatus aclnnStridedSliceAssignV2(
       <td class="tg-0lax">strides(aclIntArray*)</td>
       <td class="tg-0lax">Input</td>
       <td class="tg-0lax">Slice strides.</td>
-      <td class="tg-0lax">strides can be positive or negative.</td>
+      <td class="tg-0lax">The stride cannot be 0. See the product documentation for negative-stride support.</td>
       <td class="tg-0lax">INT64</td>
       <td class="tg-0lax">ND</td>
       <td class="tg-0lax">-</td>
@@ -176,7 +176,7 @@ aclnnStatus aclnnStridedSliceAssignV2(
   </tbody></table>
 
 <!-- npu="910b,A3" id8 -->
-- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: strides do not support negative values, and the stride corresponding to the last dimension of varRef must be 1.
+- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: All strides must be positive, and the stride corresponding to the last dimension of varRef must be 1.
 <!-- end id8 -->
 
 - **Return value**
@@ -205,6 +205,11 @@ aclnnStatus aclnnStridedSliceAssignV2(
       <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
       <td class="tg-0pky">161002</td>
       <td class="tg-0pky">The data type of the input or output is not in the supported range.</td>
+    </tr>
+    <tr>
+      <td class="tg-0pky">ACLNN_ERR_INNER_TILING_ERROR</td>
+      <td class="tg-0pky">561002</td>
+      <td class="tg-0pky">Tiling validation fails, for example, when rank exceeds 8, the inputValue shape does not match the slice shape, slice parameter lengths or strides violate product constraints, an axis is out of range, or axes are duplicated after normalization.</td>
     </tr>
   </tbody>
   </table>
@@ -279,7 +284,7 @@ aclnnStatus aclnnStridedSliceAssignV2(
       <td class="tg-0lax">strides(aclTensor*)</td>
       <td class="tg-0lax">Input</td>
       <td class="tg-0lax">Slice strides.</td>
-      <td class="tg-0lax">strides can be positive or negative.</td>
+      <td class="tg-0lax">The stride cannot be 0. See the product documentation for negative-stride support.</td>
       <td class="tg-0lax">INT64</td>
       <td class="tg-0lax">ND</td>
       <td class="tg-0lax">1D</td>
@@ -318,7 +323,7 @@ aclnnStatus aclnnStridedSliceAssignV2(
   </tbody></table>
 
 <!-- npu="A3,910b" id10 -->
-- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: strides do not support negative values, and the stride corresponding to the last dimension of varRef must be 1.
+- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: All strides must be positive, and the stride corresponding to the last dimension of varRef must be 1.
 <!-- end id10 -->
 
 - **Return value**
@@ -347,6 +352,11 @@ aclnnStatus aclnnStridedSliceAssignV2(
       <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
       <td class="tg-0pky">161002</td>
       <td class="tg-0pky">The data type of the input or output is not in the supported range.</td>
+    </tr>
+    <tr>
+      <td class="tg-0pky">ACLNN_ERR_INNER_TILING_ERROR</td>
+      <td class="tg-0pky">561002</td>
+      <td class="tg-0pky">Tiling validation fails, for example, when rank exceeds 8, the inputValue shape does not match the slice shape, slice parameter lengths or strides violate product constraints, an axis is out of range, or axes are duplicated after normalization.</td>
     </tr>
   </tbody>
   </table>
@@ -396,9 +406,14 @@ aclnnStatus aclnnStridedSliceAssignV2(
 ## Constraints
 
 - Deterministic computation: aclnnStridedSliceAssignV2 defaults to a deterministic implementation.
-- The calculation formula for the i-th dimension of the shape of inputValue is: $inputValueShape[i] = \max(0, \lceil\frac{end[i] - begin[i]}{strides[i]} \rceil)$, where $\lceil x\rceil$ denotes rounding $x$ up. $end$ and $begin$ are the values after negative-index normalization and boundary clamping: when $x < 0$, $x = x + varShape[i]$. For positive strides, both $begin[i]$ and $end[i]$ are clamped to the range $[0, varShape[i]]$.
+- The lengths of begin, end, and strides must be equal and must not exceed rank, the number of dimensions of varRef. If axesOptional is omitted, the first len(begin) axes are sliced in order.
+- If axesOptional is specified, its length must equal that of begin. The slice parameters correspond to the specified axes in order. Axis values must be in [-rank, rank). Negative axes are normalized by adding rank. The normalized axes must be unique.
+- If varRef is an empty tensor, with any dimension equal to 0, the API returns success without writing data. For a non-contiguous varRef, the API writes the slice using the storage strides of the original view. Elements outside the slice remain unchanged.
+- The shape of inputValue must match the slice shape. The length of dimension `i` is `inputValueShape[i] = max(0, ceil((end[i] - begin[i]) / strides[i]))`, where `ceil` rounds up.
+- Axes not listed in `axesOptional` use the full range. That is, `begin[i] = 0`, `end[i] = varShape[i]`, and `strides[i] = 1`. If `axesOptional` is omitted, this rule applies to axis `len(begin)` and all subsequent axes. Axis numbering starts at 0.
+- Before computing the slice length, add `varShape[i]` to negative indices in `begin[i]` and `end[i]`. Then clamp them according to the stride direction. For a positive stride, clamp both values to `[0, varShape[i]]`.
 <!-- npu="950" id9 -->
-- <term>Ascend 950PR&950DT products</term>: For negative strides, $begin[i]$ is clamped to $[0, varShape[i]-1]$ and $end[i]$ is clamped to $[-1, varShape[i]]$.
+- <term>Ascend 950PR&950DT products</term>: For a negative stride, clamp `begin[i]` to `[0, varShape[i] - 1]` and `end[i]` to `[-1, varShape[i]]`.
 <!-- end id9 -->
 
 ## Example

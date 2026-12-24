@@ -85,11 +85,15 @@ template <typename T>
 static ge::graphStatus GetConstInputData(gert::TilingContext* context, const size_t idxInput, T& dataList)
 {
     const char* paramName = ConstInputParamName(idxInput);
+    auto listDesc = context->GetInputDesc(idxInput);
+    auto listShape = context->GetInputShape(idxInput);
+    OP_CHECK_IF(listDesc == nullptr || listShape == nullptr,
+                OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), paramName), return ge::GRAPH_FAILED);
+    auto listDataType = listDesc->GetDataType();
+    int64_t listSize = listShape->GetStorageShape().GetShapeSize();
     auto listTensor = context->GetInputTensor(idxInput);
     OP_CHECK_IF(listTensor == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), paramName),
                 return ge::GRAPH_FAILED);
-    auto listDataType = listTensor->GetDataType();
-    int64_t listSize = listTensor->GetShapeSize();
     if (listDataType == ge::DT_INT32) {
         return CopyData2Array<int32_t>(context, listTensor, listSize, dataList, paramName);
     }
@@ -182,6 +186,10 @@ static ge::graphStatus CheckInputShape(const gert::TilingContext* context, size_
                                        const int64_t begin[], const int64_t end[], const int64_t strides[])
 {
     for (size_t i = 0; i < dimNum; i++) {
+        OP_CHECK_IF(strides[i] <= 0,
+                    OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "strides",
+                                                          std::to_string(strides[i]).c_str(), "step must be positive"),
+                    return ge::GRAPH_FAILED);
         int64_t calcValue = Ops::Base::CeilDiv(end[i] - begin[i], strides[i]);
         calcValue = calcValue < 0 ? 0 : calcValue;
         OP_CHECK_IF(
@@ -243,8 +251,29 @@ static ge::graphStatus Tiling4StridedSliceAssignV2(gert::TilingContext* context)
         inputValueDim[i] = inputValueShape->GetStorageShape().GetDim(i);
     }
 
-    auto axesTensor = context->GetOptionalInputTensor(5);
-    bool isHasAxes = (nullptr == axesTensor) ? 0 : 1;
+    auto axesTensor = context->GetOptionalInputTensor(INDEX_AXES);
+    auto beginShape = context->GetInputShape(INDEX_BEGIN);
+    OP_CHECK_IF(beginShape == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "begin"),
+                return ge::GRAPH_FAILED);
+    const int64_t sliceSize = beginShape->GetStorageShape().GetShapeSize();
+    OP_CHECK_IF(sliceSize > static_cast<int64_t>(dimNum),
+                OP_LOGE_FOR_INVALID_LISTSIZE_WITH_REASON(
+                    context->GetNodeName(), "begin", std::to_string(sliceSize).c_str(), "expected length in [0, rank]"),
+                return ge::GRAPH_FAILED);
+    for (size_t idx : {INDEX_END, INDEX_STRIDES, INDEX_AXES}) {
+        if (idx == INDEX_AXES && axesTensor == nullptr) {
+            continue;
+        }
+        auto inputShape = context->GetInputShape(idx);
+        OP_CHECK_IF(inputShape == nullptr, OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), ConstInputParamName(idx)),
+                    return ge::GRAPH_FAILED);
+        const int64_t inputSize = inputShape->GetStorageShape().GetShapeSize();
+        OP_CHECK_IF(inputSize != sliceSize,
+                    OP_LOGE_FOR_INVALID_LISTSIZE_WITH_REASON(
+                        context->GetNodeName(), ConstInputParamName(idx), std::to_string(inputSize).c_str(),
+                        ("length must equal the length of begin (" + std::to_string(sliceSize) + ")").c_str()),
+                    return ge::GRAPH_FAILED);
+    }
 
     int64_t begin[MAX_DIM_NUM] = {0};
     int64_t end[MAX_DIM_NUM] = {0};
@@ -258,10 +287,16 @@ static ge::graphStatus Tiling4StridedSliceAssignV2(gert::TilingContext* context)
     OP_CHECK_IF(GetConstInputData(context, INDEX_STRIDES, strides) != ge::GRAPH_SUCCESS,
                 OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "Get const input strides data failed."),
                 return ge::GRAPH_FAILED);
-    if (isHasAxes) {
+    if (axesTensor != nullptr) {
         OP_CHECK_IF(AdjustWithAxes(context, dimNum, varDim, begin, end, strides) != ge::GRAPH_SUCCESS,
                     OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "Adjust begin, end and strides failed."),
                     return ge::GRAPH_FAILED);
+    } else {
+        // without axes, the slice applies to the leading dimensions
+        for (size_t i = static_cast<size_t>(sliceSize); i < dimNum; ++i) {
+            end[i] = varDim[i];
+            strides[i] = 1;
+        }
     }
 
     OP_CHECK_IF(AdjustBegin(dimNum, varDim, begin) != ge::GRAPH_SUCCESS,

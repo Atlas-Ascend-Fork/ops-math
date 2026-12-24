@@ -135,7 +135,7 @@ aclnnStatus aclnnStridedSliceAssignV2(
       <td>strides（aclIntArray*）</td>
       <td>输入</td>
       <td>切片步长。</td>
-      <td>strides取值可以为正数或负数。</td>
+      <td>步长不能为0。负步长的支持情况见产品说明。</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -174,7 +174,7 @@ aclnnStatus aclnnStridedSliceAssignV2(
   </tbody></table>
 
 <!-- npu="910b,A3" id8 -->
-- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：strides不支持负数，varRef最后一维对应的strides取值必须为1。
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：各维步长必须为正数，varRef最后一维的步长必须为1。
 <!-- end id8 -->
 
 - **返回值：**
@@ -203,6 +203,11 @@ aclnnStatus aclnnStridedSliceAssignV2(
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
       <td>输入和输出的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_TILING_ERROR</td>
+      <td>561002</td>
+      <td>tiling校验失败，例如rank超过8、inputValue的形状与切片不符、切片参数长度或步长不符合产品约束、轴越界或归一化后重复。</td>
     </tr>
   </tbody>
   </table>
@@ -277,7 +282,7 @@ aclnnStatus aclnnStridedSliceAssignV2(
       <td>strides（aclTensor*）</td>
       <td>输入</td>
       <td>切片步长。</td>
-      <td>strides取值可以为正数或负数。</td>
+      <td>步长不能为0。负步长的支持情况见产品说明。</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1维</td>
@@ -316,7 +321,7 @@ aclnnStatus aclnnStridedSliceAssignV2(
   </tbody></table>
 
 <!-- npu="A3,910b" id10 -->
-- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：strides不支持负数，varRef最后一维对应的strides取值必须为1。
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：各维步长必须为正数，varRef最后一维的步长必须为1。
 <!-- end id10 -->
 
 - **返回值：**
@@ -345,6 +350,11 @@ aclnnStatus aclnnStridedSliceAssignV2(
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
       <td>输入和输出的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_TILING_ERROR</td>
+      <td>561002</td>
+      <td>tiling校验失败，例如rank超过8、inputValue的形状与切片不符、切片参数长度或步长不符合产品约束、轴越界或归一化后重复。</td>
     </tr>
   </tbody>
   </table>
@@ -394,9 +404,14 @@ aclnnStatus aclnnStridedSliceAssignV2(
 ## 约束说明
 
 - 确定性计算：aclnnStridedSliceAssignV2默认确定性实现。
-- inputValue的shape第i维的计算公式为：$inputValueShape[i] = \max(0, \lceil\frac{end[i] - begin[i]}{strides[i]} \rceil)$，其中$\lceil x\rceil$ 表示对 $x$向上取整。$end$ 和 $begin$ 为经过负索引归一化与边界截断后的取值：当 $x < 0$ 时 $x = x + varShape[i]$。正stride时 $begin[i]$ 与 $end[i]$ 均截断到 $[0, varShape[i]]$ 区间。
+- begin、end、strides的长度必须相等，且长度小于或等于rank（varRef的维数）。省略axesOptional时，按顺序对前len(begin)个轴切片。
+- 指定axesOptional时，其长度必须与begin相同，切片参数按给定的轴顺序一一对应。轴的取值范围为[-rank, rank)，负轴加上rank进行归一化，归一化后不得重复。
+- varRef为空张量（任一维为0）时，接口成功返回，不执行写入。对非连续varRef，按原视图的存储步幅写回切片，切片以外的元素保持不变。
+- inputValue的shape须与切片形状一致。第 `i` 维的长度为 `inputValueShape[i] = max(0, ceil((end[i] - begin[i]) / strides[i]))`，其中 `ceil` 表示向上取整。
+- `axesOptional` 未列出的轴取完整范围，即 `begin[i] = 0`、`end[i] = varShape[i]`、`strides[i] = 1`。省略 `axesOptional` 时，此规则适用于第 `len(begin)` 轴及之后的所有轴（轴编号从 0 开始）。
+- 计算切片长度前，先对 `begin[i]` 和 `end[i]` 中的负索引加上 `varShape[i]`，再按步长方向截断。步长为正时，两者均截断到 `[0, varShape[i]]`。
 <!-- npu="950" id9 -->
-- <term>Ascend 950PR&950DT系列产品</term>：负stride时，$begin[i]$ 截断到 $[0, varShape[i]-1]$、$end[i]$ 截断到 $[-1, varShape[i]]$ 区间。
+- <term>Ascend 950PR&950DT系列产品</term>：步长为负时，将 `begin[i]` 截断到 `[0, varShape[i] - 1]`，将 `end[i]` 截断到 `[-1, varShape[i]]`。
 <!-- end id9 -->
 
 ## 调用示例

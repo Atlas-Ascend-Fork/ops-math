@@ -24,6 +24,12 @@
 using namespace std;
 using namespace ge;
 
+namespace {
+constexpr int32_t SSA_UT_CORE_NUM = 48;
+constexpr int64_t SSA_UT_UB_SIZE = 196608;
+constexpr size_t SSA_UT_WORKSPACE_SIZE = 16U * 1024U * 1024U;
+} // namespace
+
 class StridedSliceAssignV2Tiling : public testing::Test {
 protected:
     static void SetUpTestCase() { std::cout << "StridedSliceAssignV2Tiling SetUp" << std::endl; }
@@ -33,7 +39,7 @@ protected:
 
 TEST_F(StridedSliceAssignV2Tiling, strided_slice_assing_v2_tiling_001)
 {
-    optiling::StridedSliceAssignV2CompileInfo compileInfo = {48, 196608};
+    optiling::StridedSliceAssignV2CompileInfo compileInfo = {SSA_UT_CORE_NUM, SSA_UT_UB_SIZE};
     std::vector<int64_t> beginValue = {1, 2, 3};
     std::vector<int64_t> endValue = {4, 6, 7};
     std::vector<int64_t> stridesValue = {2, 3, 1};
@@ -54,13 +60,13 @@ TEST_F(StridedSliceAssignV2Tiling, strided_slice_assing_v2_tiling_001)
     uint64_t expectTilingKey = 1;
     string expectTilingData = "3 4 6 8 0 0 0 0 0 2 2 4 0 0 0 0 0 1 2 3 0 0 0 0 0 2 3 1 0 0 0 0 0 0 48 8 0 0 0 0 0 0 8 "
                               "4 0 0 0 0 0 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {SSA_UT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(StridedSliceAssignV2Tiling, strided_slice_assing_v2_tiling_002)
 {
-    optiling::StridedSliceAssignV2CompileInfo compileInfo = {48, 196608};
+    optiling::StridedSliceAssignV2CompileInfo compileInfo = {SSA_UT_CORE_NUM, SSA_UT_UB_SIZE};
     std::vector<int64_t> beginValue = {5, 2, 3};
     std::vector<int64_t> endValue = {-100, 6, 7};
     std::vector<int64_t> stridesValue = {2, 3, 1};
@@ -81,13 +87,13 @@ TEST_F(StridedSliceAssignV2Tiling, strided_slice_assing_v2_tiling_002)
     uint64_t expectTilingKey = 1;
     string expectTilingData = "3 4 6 8 0 0 0 0 0 0 2 4 0 0 0 0 0 4 2 3 0 0 0 0 0 2 3 1 0 0 0 0 0 0 48 8 0 0 0 0 0 0 8 "
                               "4 0 0 0 0 0 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {SSA_UT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(StridedSliceAssignV2Tiling, strided_slice_assign_v2_tiling_negative_axes)
 {
-    optiling::StridedSliceAssignV2CompileInfo compileInfo = {48, 196608};
+    optiling::StridedSliceAssignV2CompileInfo compileInfo = {SSA_UT_CORE_NUM, SSA_UT_UB_SIZE};
     std::vector<int64_t> beginValue = {1, 2, 3};
     std::vector<int64_t> endValue = {4, 6, 7};
     std::vector<int64_t> stridesValue = {2, 3, 1};
@@ -108,13 +114,13 @@ TEST_F(StridedSliceAssignV2Tiling, strided_slice_assign_v2_tiling_negative_axes)
     uint64_t expectTilingKey = 1;
     string expectTilingData = "3 4 6 8 0 0 0 0 0 2 2 4 0 0 0 0 0 1 2 3 0 0 0 0 0 2 3 1 0 0 0 0 0 0 48 8 0 0 0 0 0 0 8 "
                               "4 0 0 0 0 0 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {SSA_UT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(StridedSliceAssignV2Tiling, strided_slice_assign_v2_tiling_axes_out_of_range)
 {
-    optiling::StridedSliceAssignV2CompileInfo compileInfo = {48, 196608};
+    optiling::StridedSliceAssignV2CompileInfo compileInfo = {SSA_UT_CORE_NUM, SSA_UT_UB_SIZE};
     std::vector<int64_t> beginValue = {1};
     std::vector<int64_t> endValue = {4};
     std::vector<int64_t> stridesValue = {1};
@@ -137,7 +143,7 @@ TEST_F(StridedSliceAssignV2Tiling, strided_slice_assign_v2_tiling_axes_out_of_ra
 
 TEST_F(StridedSliceAssignV2Tiling, strided_slice_assign_v2_tiling_axes_duplicate_after_normalize)
 {
-    optiling::StridedSliceAssignV2CompileInfo compileInfo = {48, 196608};
+    optiling::StridedSliceAssignV2CompileInfo compileInfo = {SSA_UT_CORE_NUM, SSA_UT_UB_SIZE};
     std::vector<int64_t> beginValue = {1, 0};
     std::vector<int64_t> endValue = {4, 2};
     std::vector<int64_t> stridesValue = {2, 1};
@@ -156,4 +162,37 @@ TEST_F(StridedSliceAssignV2Tiling, strided_slice_assign_v2_tiling_axes_duplicate
                                               },
                                               &compileInfo);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(StridedSliceAssignV2Tiling, slice_parameter_validation)
+{
+    optiling::StridedSliceAssignV2CompileInfo compileInfo = {SSA_UT_CORE_NUM, SSA_UT_UB_SIZE};
+    auto check = [&](std::vector<int64_t> begin, std::vector<int64_t> end, std::vector<int64_t> strides,
+                     std::vector<int64_t> axes, ge::graphStatus expected) {
+        using TensorDesc = gert::TilingContextPara::TensorDescription;
+        auto param = [](int64_t* values, int64_t size) {
+            return TensorDesc({{size}, {size}}, ge::DT_INT64, ge::FORMAT_ND, true, values);
+        };
+        TensorDesc var({{4, 3}, {4, 3}}, ge::DT_FLOAT, ge::FORMAT_ND);
+        TensorDesc value({{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND);
+        std::vector<TensorDesc> inputs = {var, value, param(begin.data(), static_cast<int64_t>(begin.size())),
+                                          param(end.data(), static_cast<int64_t>(end.size())),
+                                          param(strides.data(), static_cast<int64_t>(strides.size()))};
+        if (!axes.empty()) {
+            inputs.push_back(param(axes.data(), static_cast<int64_t>(axes.size())));
+        }
+        gert::TilingContextPara para("StridedSliceAssignV2", inputs, {var}, &compileInfo);
+        ExecuteTestCase(para, expected, 1, std::vector<size_t>{SSA_UT_WORKSPACE_SIZE});
+    };
+    check({2, 0}, {4, 3}, {1, 1}, {}, ge::GRAPH_SUCCESS);
+    check({2}, {4}, {1}, {}, ge::GRAPH_SUCCESS);
+    check({2}, {4}, {1}, {-2}, ge::GRAPH_SUCCESS);
+    check({2}, {4, 3}, {1, 1}, {}, ge::GRAPH_FAILED);
+    check({2, 0}, {4}, {1, 1}, {}, ge::GRAPH_FAILED);
+    check({2, 0}, {4, 3}, {1, 1, 1}, {}, ge::GRAPH_FAILED);
+    check({2, 0, 0}, {4, 3, 1}, {1, 1, 1}, {}, ge::GRAPH_FAILED);
+    check({2, 0}, {4, 3}, {1, 1}, {0}, ge::GRAPH_FAILED);
+    check({2}, {4}, {1}, {0, 1, 2}, ge::GRAPH_FAILED);
+    check({3, 0}, {1, 3}, {-1, 1}, {}, ge::GRAPH_FAILED);
+    check({2, 0}, {4, 3}, {0, 1}, {}, ge::GRAPH_FAILED);
 }
