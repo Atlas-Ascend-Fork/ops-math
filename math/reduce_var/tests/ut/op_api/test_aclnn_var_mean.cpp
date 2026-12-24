@@ -462,7 +462,7 @@ TEST_F(l2_var_mean_test, var_mean_dtype_float32_dim_1_keepdim_false_correction_1
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
-// 正常场景_correction大小超出对应dim且对应dim不为1
+// 正常场景_correction大小超出对应dim且对应dim不为1（非全等输入，返回+Inf）
 TEST_F(l2_var_mean_test, var_mean_correction_large)
 {
     auto selfDesc = TensorDesc({1, 2, 6, 4}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
@@ -477,6 +477,7 @@ TEST_F(l2_var_mean_test, var_mean_correction_large)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+    // 覆盖 correction>=N 且输入非全等（输出 +Inf）时进入 correctionInvalid 分支
 }
 
 // 正常场景_correction大小超出对应dim且对应dim为1
@@ -494,6 +495,24 @@ TEST_F(l2_var_mean_test, var_mean_correction_large_1)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// 正常场景_correction大于等于N且输入全相等（0/0返回NaN）
+TEST_F(l2_var_mean_test, var_mean_correction_large_constant_input)
+{
+    auto selfDesc = TensorDesc({4}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(2, 2).Value(vector<float>{2, 2, 2, 2});
+    auto dimDesc = IntArrayDesc(vector<int64_t>{0});
+    int64_t correction = 4;
+    bool keepdim = true;
+    auto varOutDesc = TensorDesc({1}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
+    auto meanOutDesc = TensorDesc({1}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnVarMean, INPUT(selfDesc, dimDesc, correction, keepdim), OUTPUT(varOutDesc, meanOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+    // 覆盖 correction>=N 且输入全等（0/0 输出 NaN）时进入 correctionInvalid 分支
 }
 
 // 正常场景_correction为0
@@ -529,12 +548,12 @@ TEST_F(l2_var_mean_test, var_mean_correction_return_nan)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
-// correction>1 && shapeProd<=correction 返回INF场景
+// correction==N(N>1) 且输入非全等（非零分子/0 返回+Inf）
 TEST_F(l2_var_mean_test, var_mean_correction_return_inf)
 {
-    auto selfDesc = TensorDesc({1, 1, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
-    auto dimDesc = IntArrayDesc(vector<int64_t>{0, 1, 2, 3});
-    int64_t correction = 2;
+    auto selfDesc = TensorDesc({4}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 4).Value(vector<float>{1, 2, 3, 4});
+    auto dimDesc = IntArrayDesc(vector<int64_t>{0});
+    int64_t correction = 4;
     bool keepdim = false;
     auto varOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
     auto meanOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
@@ -544,6 +563,7 @@ TEST_F(l2_var_mean_test, var_mean_correction_return_inf)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+    // 覆盖 correction==N>1 且输入非全等（非零分子/0 输出 +Inf）时进入 correctionInvalid 分支
 }
 
 // BF16数据类型测试
@@ -667,4 +687,103 @@ TEST_F(l2_var_mean_test, var_mean_keepdim_false_reshape)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// correction==N 且 fp16 输入全相等（0/0 返回 NaN，分子判定在 fp32 完成）
+TEST_F(l2_var_mean_test, var_mean_correction_fp16_constant_input)
+{
+    auto selfDesc = TensorDesc({8}, ACL_FLOAT16, ACL_FORMAT_ND)
+                        .ValueRange(2, 2)
+                        .Value(vector<float>{2, 2, 2, 2, 2, 2, 2, 2});
+    auto dimDesc = IntArrayDesc(vector<int64_t>{0});
+    int64_t correction = 8;
+    bool keepdim = true;
+    auto varOutDesc = TensorDesc({1}, ACL_FLOAT16, ACL_FORMAT_ND).Precision(0.001, 0.001);
+    auto meanOutDesc = TensorDesc({1}, ACL_FLOAT16, ACL_FORMAT_ND).Precision(0.001, 0.001);
+
+    auto ut = OP_API_UT(aclnnVarMean, INPUT(selfDesc, dimDesc, correction, keepdim), OUTPUT(varOutDesc, meanOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+    // 覆盖 fp16 全等输入 correction==N（输出 NaN）时进入 correctionInvalid 分支
+}
+
+// correction==N 且 fp16 输入非全等（非零分子/0 返回+Inf，fp32 归约避免 fp16 下溢误判为 NaN）
+TEST_F(l2_var_mean_test, var_mean_correction_fp16_nonconstant_input)
+{
+    auto selfDesc = TensorDesc({8}, ACL_FLOAT16, ACL_FORMAT_ND)
+                        .ValueRange(1, 8)
+                        .Value(vector<float>{1, 2, 3, 4, 5, 6, 7, 8});
+    auto dimDesc = IntArrayDesc(vector<int64_t>{0});
+    int64_t correction = 8;
+    bool keepdim = true;
+    auto varOutDesc = TensorDesc({1}, ACL_FLOAT16, ACL_FORMAT_ND).Precision(0.001, 0.001);
+    auto meanOutDesc = TensorDesc({1}, ACL_FLOAT16, ACL_FORMAT_ND).Precision(0.001, 0.001);
+
+    auto ut = OP_API_UT(aclnnVarMean, INPUT(selfDesc, dimDesc, correction, keepdim), OUTPUT(varOutDesc, meanOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+    // 覆盖 fp16 非全等输入 correction==N（输出 +Inf）时进入 correctionInvalid 分支
+}
+
+// correction==N 且 bf16 输入全相等（0/0 返回 NaN，分子判定在 fp32 完成）
+TEST_F(l2_var_mean_test, var_mean_correction_bf16_constant_input)
+{
+    auto selfDesc = TensorDesc({8}, ACL_BF16, ACL_FORMAT_ND)
+                        .ValueRange(2, 2)
+                        .Value(vector<float>{2, 2, 2, 2, 2, 2, 2, 2});
+    auto dimDesc = IntArrayDesc(vector<int64_t>{0});
+    int64_t correction = 8;
+    bool keepdim = true;
+    auto varOutDesc = TensorDesc({1}, ACL_BF16, ACL_FORMAT_ND).Precision(0.001, 0.001);
+    auto meanOutDesc = TensorDesc({1}, ACL_BF16, ACL_FORMAT_ND).Precision(0.001, 0.001);
+
+    auto ut = OP_API_UT(aclnnVarMean, INPUT(selfDesc, dimDesc, correction, keepdim), OUTPUT(varOutDesc, meanOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+    // 覆盖 bf16 全等输入 correction==N（输出 NaN）时进入 correctionInvalid 分支
+}
+
+// correction==N 且 bf16 输入非全等（非零分子/0 返回+Inf，fp32 归约避免 bf16 下溢误判为 NaN）
+TEST_F(l2_var_mean_test, var_mean_correction_bf16_nonconstant_input)
+{
+    auto selfDesc = TensorDesc({8}, ACL_BF16, ACL_FORMAT_ND)
+                        .ValueRange(1, 8)
+                        .Value(vector<float>{1, 2, 3, 4, 5, 6, 7, 8});
+    auto dimDesc = IntArrayDesc(vector<int64_t>{0});
+    int64_t correction = 8;
+    bool keepdim = true;
+    auto varOutDesc = TensorDesc({1}, ACL_BF16, ACL_FORMAT_ND).Precision(0.001, 0.001);
+    auto meanOutDesc = TensorDesc({1}, ACL_BF16, ACL_FORMAT_ND).Precision(0.001, 0.001);
+
+    auto ut = OP_API_UT(aclnnVarMean, INPUT(selfDesc, dimDesc, correction, keepdim), OUTPUT(varOutDesc, meanOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+    // 覆盖 bf16 非全等输入 correction==N（输出 +Inf）时进入 correctionInvalid 分支
+}
+
+// correction 大于 N 且多轴归约，非全等输入（非零分子/0 返回+Inf）
+TEST_F(l2_var_mean_test, var_mean_correction_greater_than_n_multi_dim)
+{
+    auto
+        selfDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 6).Value(vector<float>{1, 2, 3, 4, 5, 6});
+    auto dimDesc = IntArrayDesc(vector<int64_t>{0, 1});
+    int64_t correction = 8;
+    bool keepdim = false;
+    auto varOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
+    auto meanOutDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnVarMean, INPUT(selfDesc, dimDesc, correction, keepdim), OUTPUT(varOutDesc, meanOutDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+    // 覆盖 correction>N 多轴归约非全等输入（输出 +Inf）时进入 correctionInvalid 分支
 }

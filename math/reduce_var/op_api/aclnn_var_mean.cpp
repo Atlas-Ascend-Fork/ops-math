@@ -16,6 +16,7 @@
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "math/expand/op_api/expand.h"
+#include "math/muls/op_api/muls.h"
 #include "aclnn_kernels/transdata.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "op_api/op_api_def_math.h"
@@ -227,13 +228,7 @@ aclnnStatus aclnnVarMeanGetWorkspaceSize(const aclTensor* self, const aclIntArra
         uniqueExecutor.ReleaseTo(executor);
         return ret;
     }
-    if ((correction > 1) && (shapeProd <= correction)) {
-        // 返回INF
-        ret = CheckFillScalarShapeStdAndVar(varOut, INFINITY, uniqueExecutor.get());
-        *workspaceSize = uniqueExecutor->GetWorkspaceSize();
-        uniqueExecutor.ReleaseTo(executor);
-        return ret;
-    }
+    bool correctionInvalid = (correction > 1) && (shapeProd <= correction);
 
     // 调用mean算子kernel获取用于计算var的mean
     if (keepdim == false) {
@@ -266,9 +261,29 @@ aclnnStatus aclnnVarMeanGetWorkspaceSize(const aclTensor* self, const aclIntArra
     }
 
     // 调用算子完成方差计算
-    auto varOpOut = l0op::ReduceStdV2UpdateCorrection(selfReformat, meanOpOut, dimArray, correction, keepdim,
-                                                      uniqueExecutor.get());
-    CHECK_RET(varOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    const aclTensor* varOpOut = nullptr;
+    if (correctionInvalid) {
+        // correction>=N 时 torch 语义为 sum((x-mean)^2) / (N-correction)，分母为 0：
+        // 全等输入分子为 0，0/0 返回 NaN；非全等输入分子大于 0，返回 +Inf。
+        // 分子是否为 0 的判定必须在 fp32 上完成，否则 fp16/bf16 的归约结果可能下溢为 0，
+        // 使非全等输入被误判为 NaN（0 * (+Inf) = NaN）。
+        auto selfFloat = (selfReformat->GetDataType() == op::DataType::DT_FLOAT) ?
+                             selfReformat :
+                             l0op::Cast(selfReformat, op::DataType::DT_FLOAT, uniqueExecutor.get());
+        CHECK_RET(selfFloat != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto meanFloat = (meanOpOut->GetDataType() == op::DataType::DT_FLOAT) ?
+                             meanOpOut :
+                             l0op::Cast(meanOpOut, op::DataType::DT_FLOAT, uniqueExecutor.get());
+        CHECK_RET(meanFloat != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto zeroVar = l0op::ReduceStdV2Update(selfFloat, meanFloat, dimArray, false, keepdim, uniqueExecutor.get());
+        CHECK_RET(zeroVar != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        varOpOut = l0op::Muls(zeroVar, INFINITY, uniqueExecutor.get());
+        CHECK_RET(varOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    } else {
+        varOpOut = l0op::ReduceStdV2UpdateCorrection(selfReformat, meanOpOut, dimArray, correction, keepdim,
+                                                     uniqueExecutor.get());
+        CHECK_RET(varOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    }
 
     // 固定写法，将计算结果转换成输出out的数据类型
     auto castVarOut = l0op::Cast(varOpOut, varOut->GetDataType(), uniqueExecutor.get());
