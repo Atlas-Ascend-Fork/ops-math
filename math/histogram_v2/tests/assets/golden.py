@@ -138,14 +138,15 @@ class HistcTorchTestSpec:
             with numpy.errstate(over="ignore"):
                 length32 = numpy.float32(numpy.float32(max_f) - numpy.float32(min_f))
             # 逐点复刻 kernel ComputeBinIndex 的 fp32 算术序(subtract->multiply->
-            # divide->trunc, idx==bins 钳末 bin), int64 精确计数。不再用 CPU
-            # torch.histc 作标杆, 三处不可靠:
+            # divide->trunc, 结果 clamp 到 [0, bins-1]), int64 精确计数。不再用
+            # CPU torch.histc 作标杆, 三处不可靠:
             # 1) 大值域: CPU linspace 边界与 kernel 的 mul/div 序在 fp32 中间舍入
             #    上不同(wide ±1e30 实测边界差 1 桶);
             # 2) 大计数: CPU 对 fp32 输出逐 +1 累计, 单桶过 2^24 后舍入卡死;
-            # 3) max-min fp32 溢出(bf16 M3a 对称超值域): linspace 退化; (v-min)*bins
-            #    亦溢出 -> inf/inf=NaN, NPU fp32->int64 对 NaN/±inf 归 0(实测),
-            #    全落 bin0。|v| 大到影响溢出形态的场景不在覆盖内。
+            # 3) max-min fp32 溢出(bf16 M3a 对称超值域): linspace 退化。与 kernel
+            #    同口径: (v-min)*bins 上溢为 ±inf 时回退"半尺度先除后乘"——
+            #    各乘 0.5 相减保证 max-min 在 fp32 域有限(如 [-2e38, 2e38]),
+            #    比值落在 [0,1] 附近、桶号有限; 否则保持乘后除以对齐普通值桶号。
             v32 = x.float().cpu().numpy().reshape(-1)  # bf16/fp16->fp32 位级精确
             mn = numpy.float32(min_f)
             mx = numpy.float32(max_f)
@@ -153,9 +154,18 @@ class HistcTorchTestSpec:
             with numpy.errstate(over="ignore", invalid="ignore", divide="ignore"):
                 in_range = v32[(v32 >= mn) & (v32 <= mx)]
                 if in_range.size:
-                    idx_f = (in_range - mn) * numpy.float32(int(bins)) / length32
+                    scaled = (in_range - mn) * numpy.float32(int(bins))
+                    overflow = (scaled > numpy.finfo(numpy.float32).max) | (
+                        scaled < -numpy.finfo(numpy.float32).max
+                    )
+                    half_mn = mn * numpy.float32(0.5)
+                    half_range = mx * numpy.float32(0.5) - half_mn
                     idx_f = numpy.where(
-                        numpy.isfinite(idx_f), idx_f, numpy.float32(0.0)
+                        overflow,
+                        (in_range * numpy.float32(0.5) - half_mn)
+                        / half_range
+                        * numpy.float32(int(bins)),
+                        scaled / length32,
                     )
                     idx = numpy.clip(idx_f.astype(numpy.int64), 0, int(bins) - 1)
                     res = numpy.bincount(idx, minlength=int(bins)).astype(numpy.int64)

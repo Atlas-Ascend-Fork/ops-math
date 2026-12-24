@@ -32,12 +32,10 @@ constexpr int32_t ALIGNED_NUM = 8;
 template <typename MTE_T, typename CAST_T, typename COMPUTE_T>
 class HistogramV2Scalar {
 public:
-    __aicore__ inline HistogramV2Scalar()
-    {}
+    __aicore__ inline HistogramV2Scalar() {}
 
-    __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y, GM_ADDR workspace, const HistogramV2TilingData* tilingData,
-        TPipe* tPipe)
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y, GM_ADDR workspace,
+                                const HistogramV2TilingData* tilingData, TPipe* tPipe)
     {
         this->bins = tilingData->bins;
         this->ubBinsLength = tilingData->ubBinsLength;
@@ -54,18 +52,16 @@ public:
             this->tileNum = tilingData->formerTileNum;
             this->tileDataLength = tilingData->formerTileDataLength;
             this->tileLeftDataLength = tilingData->formerTileLeftDataLength;
-            this->xGm.SetGlobalBuffer(
-                reinterpret_cast<__gm__ MTE_T*>(x) + formerLength * typeMultiples * GetBlockIdx(),
-                formerLengthAligned * typeMultiples);
+            this->xGm.SetGlobalBuffer(reinterpret_cast<__gm__ MTE_T*>(x) + formerLength * typeMultiples * GetBlockIdx(),
+                                      formerLengthAligned * typeMultiples);
         } else {
             this->coreTotalDataLength = tailLength;
             this->tileNum = tilingData->tailTileNum;
             this->tileDataLength = tilingData->tailTileDataLength;
             this->tileLeftDataLength = tilingData->tailTileLeftDataLength;
-            this->xGm.SetGlobalBuffer(
-                reinterpret_cast<__gm__ MTE_T*>(x) + typeMultiples * formerLength * formerNum +
-                    typeMultiples * tailLength * (GetBlockIdx() - formerNum),
-                tailLengthAligned * typeMultiples);
+            this->xGm.SetGlobalBuffer(reinterpret_cast<__gm__ MTE_T*>(x) + typeMultiples * formerLength * formerNum +
+                                          typeMultiples * tailLength * (GetBlockIdx() - formerNum),
+                                      tailLengthAligned * typeMultiples);
         }
         this->minGm.SetGlobalBuffer(reinterpret_cast<__gm__ MTE_T*>(min), BLOCK_NUM);
         this->maxGm.SetGlobalBuffer(reinterpret_cast<__gm__ MTE_T*>(max), BLOCK_NUM);
@@ -73,11 +69,10 @@ public:
         this->pipe = tPipe;
 #if defined(__CCE_AICORE__) && __CCE_AICORE__ < 220
         auto userWorkSpace = GetUserWorkspace(workspace);
-        this->syncWorkspaceGm.SetGlobalBuffer(
-            reinterpret_cast<__gm__ int32_t*>(userWorkSpace), BLOCK_NUM * this->coreNum / sizeof(int32_t));
-        this->yKernelGm.SetGlobalBuffer(
-            reinterpret_cast<__gm__ int32_t*>(userWorkSpace + BLOCK_NUM * this->coreNum),
-            this->coreNum * (this->bins + ALIGNED_NUM));
+        this->syncWorkspaceGm.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t*>(userWorkSpace),
+                                              BLOCK_NUM * this->coreNum / sizeof(int32_t));
+        this->yKernelGm.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t*>(userWorkSpace + BLOCK_NUM * this->coreNum),
+                                        this->coreNum * (this->bins + ALIGNED_NUM));
         InitGlobalMemory(this->syncWorkspaceGm, BLOCK_NUM * this->coreNum / sizeof(int32_t), 0);
         this->pipe->InitBuffer(this->syncWorkspaceQue, 1, BLOCK_NUM * this->coreNum);
         this->pipe->InitBuffer(this->y1Que, 1, (this->ubBinsLength + ALIGNED_NUM) * sizeof(int32_t));
@@ -179,6 +174,42 @@ public:
         this->y1Que.template EnQue(y1Local);
     }
 
+    // Keep the original multiply-then-divide order so ordinary values map to the
+    // exact same bins as before. Integer inputs use int64 intermediates (same as
+    // golden) so that (value - minValue) * bins keeps the legacy 64-bit range.
+    // Float inputs fall back to a half-scale divide-then-multiply when the
+    // product overflows COMPUTE_T (e.g. value 5e36 with bins 100 -> inf). Scaling
+    // by 0.5 first also keeps maxValue - minValue finite for legal ranges such as
+    // [-2e38, 2e38], where the plain subtraction itself overflows fp32.
+    __aicore__ inline int32_t ComputeBinIndex(COMPUTE_T value, COMPUTE_T minMaxLength) const
+    {
+        int32_t index;
+        if constexpr (AscendC::IsSameType<COMPUTE_T, float>::value) {
+            const COMPUTE_T scaled = (value - this->minValue) * static_cast<COMPUTE_T>(this->bins);
+            const float scaledF = static_cast<float>(scaled);
+            if (scaledF > 3.402823466e+38f || scaledF < -3.402823466e+38f) {
+                const COMPUTE_T half = static_cast<COMPUTE_T>(0.5);
+                const COMPUTE_T halfMin = this->minValue * half;
+                const COMPUTE_T halfRange = this->maxValue * half - halfMin;
+                const COMPUTE_T ratio = (value * half - halfMin) / halfRange;
+                index = static_cast<int32_t>(ratio * static_cast<COMPUTE_T>(this->bins));
+            } else {
+                index = static_cast<int32_t>(scaled / minMaxLength);
+            }
+        } else {
+            const int64_t diff = static_cast<int64_t>(value) - static_cast<int64_t>(this->minValue);
+            const int64_t range = static_cast<int64_t>(this->maxValue) - static_cast<int64_t>(this->minValue);
+            index = static_cast<int32_t>(diff * static_cast<int64_t>(this->bins) / range);
+        }
+        if (index >= static_cast<int32_t>(this->bins)) {
+            index = static_cast<int32_t>(this->bins) - 1;
+        }
+        if (index < 0) {
+            index = 0;
+        }
+        return index;
+    }
+
     __aicore__ inline void ComputeBigBins(int32_t tile, int32_t computeLength)
     {
         auto xLocal = this->xQue.template DeQue<MTE_T>();
@@ -198,11 +229,8 @@ public:
             SWaitV();
             for (int32_t j = 0; j < computeLength; j++) {
                 COMPUTE_T value = static_cast<COMPUTE_T>(dataLocal.GetValue(j));
-                int32_t index = static_cast<int32_t>((value - this->minValue) * this->bins / (minMaxLength));
-                if (value >= this->minValue && value <= this->maxValue && index >= binsStart && index <= binsEnd) {
-                    if (index == this->bins) {
-                        index--;
-                    }
+                int32_t index = ComputeBinIndex(value, minMaxLength);
+                if (value >= this->minValue && value <= this->maxValue && index >= binsStart && index < binsEnd) {
                     index = index - i * this->ubBinsLength;
                     int32_t count = yLocal.GetValue(index) + 1;
                     yLocal.SetValue(index, count);
@@ -223,7 +251,7 @@ public:
         for (int32_t i = 0; i < computeLength; i++) {
             COMPUTE_T value = static_cast<COMPUTE_T>(dataLocal.GetValue(i));
             if (value >= this->minValue && value <= this->maxValue) {
-                int32_t index = static_cast<int32_t>((value - this->minValue) * this->bins / (minMaxLength));
+                int32_t index = ComputeBinIndex(value, minMaxLength);
                 outStaticArray[index]++;
             }
         }
@@ -238,7 +266,7 @@ public:
         for (int32_t i = 0; i < computeLength; i++) {
             COMPUTE_T value = static_cast<COMPUTE_T>(dataLocal.GetValue(i));
             if (value >= this->minValue && value <= this->maxValue) {
-                int32_t index = static_cast<int32_t>((value - this->minValue) * this->bins / (minMaxLength));
+                int32_t index = ComputeBinIndex(value, minMaxLength);
                 int32_t count = yLocal.GetValue(index) + 1;
                 yLocal.SetValue(index, count);
             }
