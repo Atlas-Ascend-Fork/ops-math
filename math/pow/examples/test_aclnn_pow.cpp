@@ -33,7 +33,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 }
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-    // 固定写法，资源初始化
+    // 初始化运行环境、设备和Stream
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -46,7 +46,7 @@ int Init(int32_t deviceId, aclrtStream* stream)
 
 template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
-                    aclDataType dataType, aclTensor** tensor)
+                    aclDataType dataType, aclTensor** tensor, const char* name)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
     // 调用aclrtMalloc申请device侧内存
@@ -64,22 +64,21 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     if (*tensor == nullptr) {
-        LOG_PRINT("aclCreateTensor failed.\n");
-        aclrtFree(*deviceAddr);
-        *deviceAddr = nullptr;
+        LOG_PRINT("aclCreateTensor failed for %s (dtype=%d, rank=%zu, bytes=%zu). Check shape and strides.\n", name,
+                  static_cast<int>(dataType), shape.size(), size);
         return ACL_ERROR_FAILURE;
     }
     return 0;
 }
 int main()
 {
-    // 1. （固定写法）device/stream初始化，参考acl API手册
+    // 初始化device和stream
     // 根据自己的实际device填写deviceId
     int32_t deviceId = 0;
-    aclrtStream stream;
+    aclrtStream stream = nullptr;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-    // 2. 构造输入与输出，需要根据API的接口自定义构造
+    // 构造输入和输出
     std::vector<int64_t> selfShape = {2, 2};
     std::vector<int64_t> outShape = {2, 2};
     void* selfDeviceAddr = nullptr;
@@ -87,19 +86,59 @@ int main()
     aclTensor* self = nullptr;
     aclScalar* exponent = nullptr;
     aclTensor* out = nullptr;
+    void* workspaceAddr = nullptr;
+    void* inplaceWorkspaceAddr = nullptr;
+
+    bool pending = false;
+    auto cleanup = [&]() {
+        const auto syncStatus = pending ? aclrtSynchronizeStream(stream) : ACL_SUCCESS;
+        if (syncStatus != ACL_SUCCESS) {
+            LOG_PRINT("Stream synchronization failed during cleanup (%d), using device synchronization.\n", syncStatus);
+        }
+        auto releaseBuffer = [syncStatus](void* addr) {
+            if (addr != nullptr) {
+                const auto freeStatus = syncStatus == ACL_SUCCESS ? aclrtFree(addr) : aclrtFreeWithDevSync(addr);
+                if (freeStatus != ACL_SUCCESS) {
+                    LOG_PRINT("Failed to release device memory (%d).\n", freeStatus);
+                }
+            }
+        };
+        releaseBuffer(selfDeviceAddr);
+        releaseBuffer(outDeviceAddr);
+        releaseBuffer(workspaceAddr);
+        releaseBuffer(inplaceWorkspaceAddr);
+        if (self != nullptr) {
+            aclDestroyTensor(self);
+        }
+        if (out != nullptr) {
+            aclDestroyTensor(out);
+        }
+        if (exponent != nullptr) {
+            aclDestroyScalar(exponent);
+        }
+        aclrtDestroyStream(stream);
+        aclrtResetDevice(deviceId);
+        aclFinalize();
+    };
+    struct ResourceGuard {
+        decltype(cleanup)& release_;
+        ~ResourceGuard() { release_(); }
+    } guard{cleanup};
+
     std::vector<float> selfHostData = {0, 1, 2, 3};
     std::vector<float> outHostData = {0, 0, 0, 0};
     float exponentVal = 4.1f;
     // 创建self aclTensor
-    ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
+    ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self, "self");
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for self failed. ERROR: %d\n", ret); return ret);
     // 创建exponent aclScalar
     exponent = aclCreateScalar(&exponentVal, aclDataType::ACL_FLOAT);
-    CHECK_RET(exponent != nullptr, LOG_PRINT("aclCreate failed.\n"); return ACL_ERROR_FAILURE);
+    CHECK_RET(exponent != nullptr, LOG_PRINT("aclCreateScalar failed for exponent (ACL_FLOAT).\n");
+              return ACL_ERROR_FAILURE);
     // 创建out aclTensor
-    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
+    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out, "out");
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for out failed. ERROR: %d\n", ret); return ret);
-    // 3. 调用CANN算子库API，需要修改为具体的API名称
+    // 调用两段式API
     // aclnnPowTensorScalar接口调用示例
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
@@ -108,12 +147,12 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnPowTensorScalarGetWorkspaceSize failed. ERROR: %d\n", ret);
               return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
-    void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
     // 调用aclnnPowTensorScalar第二段接口
+    pending = true;
     ret = aclnnPowTensorScalar(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnPowTensorScalar failed. ERROR: %d\n", ret); return ret);
 
@@ -125,7 +164,6 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplacePowTensorScalarGetWorkspaceSize failed. ERROR: %d\n", ret);
               return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
-    void* inplaceWorkspaceAddr = nullptr;
     if (inplaceWorkspaceSize > 0) {
         ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
@@ -134,11 +172,12 @@ int main()
     ret = aclnnInplacePowTensorScalar(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplacePowTensorScalar failed. ERROR: %d\n", ret); return ret);
 
-    // 4. （固定写法）同步等待任务执行结束
+    // 等待stream上的计算完成
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
+    pending = false;
+    // 将计算结果从device拷贝到host
     auto size = GetShapeSize(outShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -157,22 +196,5 @@ int main()
         LOG_PRINT("aclnnInplacePowTensorScalar result[%ld] is: %f\n", i, inplaceResultData[i]);
     }
 
-    // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
-    aclDestroyTensor(self);
-    aclDestroyScalar(exponent);
-    aclDestroyTensor(out);
-
-    // 7. 释放device资源，需要根据具体API的接口定义修改
-    aclrtFree(selfDeviceAddr);
-    aclrtFree(outDeviceAddr);
-    if (workspaceSize > 0) {
-        aclrtFree(workspaceAddr);
-    }
-    if (inplaceWorkspaceSize > 0) {
-        aclrtFree(inplaceWorkspaceAddr);
-    }
-    aclrtDestroyStream(stream);
-    aclrtResetDevice(deviceId);
-    aclFinalize();
     return 0;
 }
