@@ -3615,7 +3615,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>Extracts binary random numbers from a Bernoulli distribution.</td>
   </tr>
   <tr>
@@ -3751,12 +3751,12 @@ All operator categories and operators provided by the project are as follows:
   <tr>
     <td>random</td>
     <td><a href="../../random/stateless_randperm/README_en.md">stateless_randperm</a></td>
-    <td> </td>
-    <td> </td>
-    <td> </td>
-    <td> </td>
-    <td> </td>
-    <td> </td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
+    <td>Returns a random permutation of the integers from 0 to N-1.</td>
   </tr>
   <tr>
     <td>random</td>

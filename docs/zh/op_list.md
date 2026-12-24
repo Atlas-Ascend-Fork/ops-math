@@ -3643,7 +3643,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>从伯努利分布中提取二进制随机数。</td>
   </tr>
   <tr>
@@ -3779,12 +3779,12 @@
   <tr>
     <td>random</td>
     <td><a href="../../random/stateless_randperm/README.md">stateless_randperm</a></td>
-    <td> </td>
-    <td> </td>
-    <td> </td>
-    <td> </td>
-    <td> </td>
-    <td> </td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
+    <td>返回从0到N-1的整数随机排列。</td>
   </tr>
   <tr>
     <td>random</td>
