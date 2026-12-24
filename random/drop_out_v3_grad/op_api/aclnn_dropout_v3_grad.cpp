@@ -27,6 +27,7 @@
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
+#include "op_common/op_host/util/op_const_def.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -48,7 +49,7 @@ static const std::initializer_list<op::DataType> MASK_DTYPE_SUPPORT_LIST = {op::
 static inline bool CheckSocVersion()
 {
     const auto curArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
-    if (curArch != NpuArch::DAV_3510 && curArch != NpuArch::DAV_9201 && curArch != NpuArch::DAV_9202) {
+    if (curArch != Ops::Base::DAV_3510 && curArch != Ops::Base::DAV_9201 && curArch != Ops::Base::DAV_9202) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "aclnnDropoutV3Grad is not supported in current soc version %d.",
                 static_cast<int>(curArch));
         return false;

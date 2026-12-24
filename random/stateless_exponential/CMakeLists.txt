@@ -11,11 +11,16 @@
 # StatelessExponential only supports ascend950, ascend350, ascend960dt and ascend960pr (arch35 / SIMT).
 # Kernel computation reuses sim_thread_exponential, so it must be listed as a
 # build dependency.
-set(SUPPORT_COMPUTE_UNIT "ascend950" "ascend350" "ascend960dt" "ascend960pr")
-set(SUPPORT_TILING_DIR "arch35" "arch35" "arch35" "arch35")
+set(SUPPORT_COMPUTE_UNIT "dav_3510" "dav_9201" "dav_9202")
+set(SUPPORT_TILING_DIR "arch35" "arch35" "arch35")
 add_all_modules_sources(OPTYPE stateless_exponential
                         ACLNNTYPE aclnn_exclude
                         COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT}
                         TILING_DIR ${SUPPORT_TILING_DIR}
                         DEPENDENCIES random_common sim_thread_exponential
                         DISABLE_IN_OPP TRUE)
+
+add_kernel_sources(
+    KERNEL_SRC stateless_exponential.cpp
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+)

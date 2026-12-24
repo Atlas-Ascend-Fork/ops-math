@@ -24,6 +24,7 @@
 #include "stateless_bernoulli_fusion_pass.h"
 #include "common/inc/op_graph/fusion_pass/fusion_pass_common.h"
 #include "random/random_common/op_graph/random_fusion_pass_common.h"
+#include "op_common/op_host/util/op_const_def.h"
 
 using namespace ge;
 using namespace fe;
@@ -83,7 +84,7 @@ bool BernoulliFusionPass::MeetRequirements(const std::unique_ptr<MatchResult>& m
     }
 
     if (!random_fusion_pass_common::IsTargetPlatformNpuArch(
-            kPassName, {NpuArch::DAV_2201, NpuArch::DAV_3510, NpuArch::DAV_9201, NpuArch::DAV_9202})) {
+            kPassName, {Ops::Base::DAV_2201, Ops::Base::DAV_3510, Ops::Base::DAV_9201, Ops::Base::DAV_9202})) {
         return false;
     }
 

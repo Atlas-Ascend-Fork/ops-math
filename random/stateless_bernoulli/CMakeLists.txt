@@ -20,3 +20,10 @@ if(UT_TEST_ALL OR OP_API_UT)
     add_modules_ut_sources(UT_NAME ${OP_API_MODULE_NAME} MODE PRIVATE
         DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests/ut/op_host/op_api)
 endif()
+
+add_kernel_sources(
+    KERNEL_SRC stateless_bernoulli.cpp
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+    AUTO_SYNC false
+    OPTIONS "-mllvm -cce-aicore-dcci-before-kernel-end=false"
+)

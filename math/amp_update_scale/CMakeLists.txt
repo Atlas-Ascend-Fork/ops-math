@@ -9,3 +9,14 @@
 # ----------------------------------------------------------------------------
 
 add_all_modules_sources(OPTYPE amp_update_scale ACLNNTYPE aclnn)
+
+add_kernel_sources(
+    KERNEL_SRC amp_update_scale.cpp
+    COMPUTE_UNITS ascend950
+    AUTO_SYNC false
+)
+
+add_kernel_sources(
+    KERNEL_SRC amp_update_scale.cpp
+    COMPUTE_UNITS dav_9201 dav_9202
+)

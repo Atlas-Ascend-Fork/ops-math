@@ -19,3 +19,10 @@ add_all_modules_sources(OPTYPE drop_out_do_mask ACLNNTYPE aclnn_exclude
     TILING_DIR ${SUPPORT_TILING_DIR}
     DEPENDENCIES random_common
     DISABLE_IN_OPP TRUE)  # 关键：只用于子包构建
+
+add_kernel_sources(
+    KERNEL_SRC drop_out_do_mask_apt.cpp
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+    AUTO_SYNC false
+    OPTIONS "-mllvm -cce-aicore-dcci-before-kernel-end=false"
+)

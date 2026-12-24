@@ -16,3 +16,14 @@ foreach(SUB_DIR ${CURRENT_DIRS})
         add_subdirectory(${SUB_DIR})
     endif()
 endforeach()
+
+add_kernel_sources(
+    KERNEL_SRC transform_bias_rescale_qkv.cpp
+    COMPUTE_UNITS ascend950
+    AUTO_SYNC false
+)
+
+add_kernel_sources(
+    KERNEL_SRC transform_bias_rescale_qkv.cpp
+    COMPUTE_UNITS dav_9201 dav_9202
+)

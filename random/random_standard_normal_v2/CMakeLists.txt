@@ -14,3 +14,8 @@ set(SUPPORT_COMPUTE_UNIT "DAV_3510" "DAV_9201" "DAV_9202")
 # A5（DAV_3510）与 A6（DAV_9201/DAV_9202）共用 arch35 目录下的 tiling 与 kernel 实现
 set(SUPPORT_TILING_DIR "arch35" "arch35" "arch35")
 add_all_modules_sources(OPTYPE random_standard_normal_v2 ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR} DEPENDENCIES random_common)
+
+add_kernel_sources(
+    KERNEL_SRC random_standard_normal_v2.cpp
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+)

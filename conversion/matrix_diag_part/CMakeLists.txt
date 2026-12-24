@@ -9,3 +9,8 @@
 # ----------------------------------------------------------------------------
 
 add_all_modules_sources(OPTYPE matrix_diag_part ACLNNTYPE aclnn_exclude)
+
+add_kernel_sources(
+    KERNEL_SRC matrix_diag_part_apt.cpp
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+)

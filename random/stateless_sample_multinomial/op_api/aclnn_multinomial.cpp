@@ -36,6 +36,7 @@
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
 #include "opdev/platform.h"
+#include "op_common/op_host/util/op_const_def.h"
 
 using namespace op;
 
@@ -58,12 +59,12 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SUPPORT_LIST =
 static const std::initializer_list<op::DataType> ASCEND950_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_DOUBLE, op::DataType::DT_BF16};
 
-static inline bool IsArch22(NpuArch arch) { return arch == NpuArch::DAV_2201; }
+static inline bool IsArch22(NpuArch arch) { return arch == Ops::Base::DAV_2201; }
 
 static inline bool IsArch35(NpuArch arch)
 {
     // Ascend960 (DAV_9201/9202) 与 Ascend950 共用 arch35 L0 实现路径
-    return arch == NpuArch::DAV_3510 || arch == NpuArch::DAV_9201 || arch == NpuArch::DAV_9202;
+    return arch == Ops::Base::DAV_3510 || arch == Ops::Base::DAV_9201 || arch == Ops::Base::DAV_9202;
 }
 
 static bool UseAicpuPath(const aclTensor* self, int64_t selfSize)

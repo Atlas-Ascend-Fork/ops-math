@@ -23,3 +23,8 @@ if(UT_TEST_ALL OR OP_HOST_UT)
             error_manager -Wl,--push-state,--no-as-needed nnopbase -Wl,--pop-state)
     endif()
 endif()
+
+add_kernel_sources(
+    KERNEL_SRC fresnel_sin.cpp
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+)

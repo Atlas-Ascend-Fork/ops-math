@@ -14,6 +14,7 @@
  */
 
 #include "register/op_def_registry.h"
+#include "op_common/op_host/util/op_arch_helper.h"
 
 namespace ops {
 class StatelessExponential : public OpDef {
@@ -48,10 +49,9 @@ public:
 
         this->Attr("lambd").Float(1.0);
 
-        this->AICore().AddConfig("ascend950");
-        this->AICore().AddConfig("ascend350");
-        this->AICore().AddConfig("ascend960dt");
-        this->AICore().AddConfig("ascend960pr");
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_3510);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9201);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9202);
     }
 };
 

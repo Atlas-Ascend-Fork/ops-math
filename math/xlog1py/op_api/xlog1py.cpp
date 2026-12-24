@@ -22,6 +22,7 @@
 #include "opdev/shape_utils.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/platform.h"
+#include "op_common/op_host/util/op_const_def.h"
 
 using namespace op;
 
@@ -36,7 +37,7 @@ static bool IsAiCoreSupport(const aclTensor* x, const aclTensor* y)
 {
     auto npuArch = GetCurrentPlatformInfo().GetCurNpuArch();
     OP_CHECK(
-        npuArch == NpuArch::DAV_3510 || npuArch == NpuArch::DAV_9201 || npuArch == NpuArch::DAV_9202,
+        npuArch == Ops::Base::DAV_3510 || npuArch == Ops::Base::DAV_9201 || npuArch == Ops::Base::DAV_9202,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                 "Xlog1py only supported on ascend950/ascend960dt/ascend960pr (DAV_3510/DAV_9201/DAV_9202). npuArch=%d.",
                 static_cast<int>(npuArch)),

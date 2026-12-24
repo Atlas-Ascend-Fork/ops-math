@@ -16,3 +16,8 @@ add_all_modules_sources(OPTYPE stateless_sample_multinomial
                         TILING_DIR ${SUPPORT_TILING_DIR}
                         DEPENDENCIES random_common sim_thread_exponential stateless_exponential
                         DISABLE_IN_OPP TRUE)
+
+add_kernel_sources(
+    KERNEL_SRC stateless_sample_multinomial.cpp
+    COMPUTE_UNITS ascend950 ascend960dt ascend960pr
+)

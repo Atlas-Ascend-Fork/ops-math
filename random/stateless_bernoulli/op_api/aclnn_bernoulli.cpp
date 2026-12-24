@@ -95,30 +95,30 @@ static bool CheckNotNull(const aclTensor* self, const aclScalar* prob, const acl
 
 static const std::initializer_list<DataType>& GetOutDtypeSupportList()
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == SocVersion::ASCEND910) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == Ops::Base::DAV_1001) {
         return ASCEND910_DTYPE_SUPPORT_LIST;
-    } else if (socVersion >= SocVersion::ASCEND910B && socVersion <= SocVersion::ASCEND910_93) {
+    } else if (curArch == Ops::Base::DAV_2201) {
         return ASCEND910B_DTYPE_SUPPORT_LIST;
-    } else if (IsRegBase()) {
+    } else if (IsRegBase(curArch)) {
         return ARCH3510_DTYPE_SUPPORT_LIST;
     } else {
-        OP_LOGW("Unknown SocVersion %d.", static_cast<int>(socVersion));
+        OP_LOGW("Unknown NpuArch %d.", static_cast<int>(curArch));
         return EMPTY_LIST;
     }
 }
 
 static const std::initializer_list<DataType>& GetProbDtypeSupportList()
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == SocVersion::ASCEND910) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == Ops::Base::DAV_1001) {
         return ASCEND910_PROB_DTYPE_SUPPORT_LIST;
-    } else if (socVersion >= SocVersion::ASCEND910B && socVersion <= SocVersion::ASCEND910_93) {
+    } else if (curArch == Ops::Base::DAV_2201) {
         return ASCEND910B_PROB_DTYPE_SUPPORT_LIST;
-    } else if (IsRegBase()) {
+    } else if (IsRegBase(curArch)) {
         return ARCH3510_PROB_DTYPE_SUPPORT_LIST;
     } else {
-        OP_LOGW("Unknown SocVersion %d.", static_cast<int>(socVersion));
+        OP_LOGW("Unknown NpuArch %d.", static_cast<int>(curArch));
         return EMPTY_LIST;
     }
 }

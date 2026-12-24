@@ -19,3 +19,8 @@ add_all_modules_sources(OPTYPE sim_thread_exponential
                         TILING_DIR ${SUPPORT_TILING_DIR}
                         DEPENDENCIES random_common
                         DISABLE_IN_OPP TRUE)
+
+add_kernel_sources(
+    KERNEL_SRC sim_thread_exponential.cpp
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
+)
