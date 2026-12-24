@@ -3550,6 +3550,36 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>random</td>
+    <td><a href="../../random/exponential/README_en.md">exponential</a></td>
+    <td>√</td>
+    <td> </td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>Outputs random values that follow an exponential distribution.</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/geometric/README_en.md">geometric</a></td>
+    <td>√</td>
+    <td> </td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>Outputs random values that follow a geometric distribution.</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/poisson/README_en.md">poisson</a></td>
+    <td>√</td>
+    <td> </td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>Outputs random values that follow a Poisson distribution.</td>
+  </tr>
+  <tr>
+    <td>random</td>
     <td><a href="../../random/multinomial_alias_draw/README_en.md">multinomial_alias_draw</a></td>
     <td>√</td>
     <td> </td>

@@ -3568,6 +3568,36 @@
   </tr>
   <tr>
     <td>random</td>
+    <td><a href="../../random/exponential/README.md">exponential</a></td>
+    <td>√</td>
+    <td> </td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>输出服从指数分布的随机值。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/geometric/README.md">geometric</a></td>
+    <td>√</td>
+    <td> </td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>输出服从几何分布的随机值。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/poisson/README.md">poisson</a></td>
+    <td>√</td>
+    <td> </td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>输出服从泊松分布的随机值。</td>
+  </tr>
+  <tr>
+    <td>random</td>
     <td><a href="../../random/multinomial_alias_draw/README.md">multinomial_alias_draw</a></td>
     <td>√</td>
     <td> </td>
