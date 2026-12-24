@@ -24,6 +24,7 @@ constexpr uint32_t UB_BLOCK_SIZE = 32; // UB块大小
 constexpr uint32_t TRANS_BLOCK = 16;   // 转置行数
 constexpr uint32_t HALF = 2;           // 半对齐/UB对半切分
 constexpr int64_t NUM_THIRTY_ONE = 31;
+constexpr uint32_t SHAPE_ADDR_BUF_LEN = 10; // TensorDesc::SetShapeAddr reads up to this many shape entries
 constexpr int64_t NUM_TWO = 2;
 constexpr int64_t UINT16_LIMIT = 65535;
 
@@ -62,7 +63,8 @@ class ChunkCatCommon {
 public:
     __aicore__ inline ChunkCatCommon(TPipe* pipe) : pipe_(pipe) {}
 
-    __aicore__ inline void InitCommon(GM_ADDR x, GM_ADDR y, const ChunkCatTilingData& tilingData)
+    __aicore__ inline void InitCommon(GM_ADDR x, GM_ADDR y, const ChunkCatTilingData& tilingData,
+                                      bool initBuffers = true)
     {
         blockIdx_ = GetBlockIdx();
         // 获取tiling信息
@@ -86,12 +88,21 @@ public:
         currentBlockColFactor_ = blockColGroup_ == tilingData.blockColNum - 1 ? tailBlockColFactor_ : blockColFactor_;
         int64_t dstGmOffset = blockRowGroup_ * blockRowFactor_ * outputCol_ + blockColGroup_ * blockColFactor_;
         dstGlobal_.SetGlobalBuffer((__gm__ T2*)y + dstGmOffset);
+#if __CCE_AICORE__ == 310 || __NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202
+        if (tilingData.bypassL2) {
+            // The output is written once and never read back; for large outputs caching it in L2
+            // only evicts the input stream.
+            dstGlobal_.template SetL2CacheHint<CacheRwMode::WRITE>(CacheMode::CACHE_MODE_DISABLE);
+        }
+#endif
         inputList_ = ListTensorDesc(reinterpret_cast<__gm__ void*>(x));
 
-        pipe_->InitBuffer(srcBuf_, tilingData.inUbSize);
-        pipe_->InitBuffer(dstBuf_, tilingData.outUbSize);
-        srcLocal_ = srcBuf_.Get<T1>();
-        dstLocal_ = dstBuf_.Get<T2>();
+        if (initBuffers) {
+            pipe_->InitBuffer(srcBuf_, tilingData.inUbSize);
+            pipe_->InitBuffer(dstBuf_, tilingData.outUbSize);
+            srcLocal_ = srcBuf_.Get<T1>();
+            dstLocal_ = dstBuf_.Get<T2>();
+        }
     }
 
     __aicore__ inline int64_t GetAlign(int64_t value, int64_t align)

@@ -16,10 +16,16 @@
 #ifndef _CHUNK_CAT_TILING_DATA_H_
 #define _CHUNK_CAT_TILING_DATA_H_
 
+// Shared by the host tiling and the arch35 kernel so that the two sides cannot drift.
+constexpr uint32_t CHUNK_CAT_PIPE_DEPTH = 2;          // ping-pong UB buffers of the pipelined kernel
+constexpr int64_t CHUNK_CAT_MAX_PIECES_PER_TILE = 31; // the serial kernel flushes a tile beyond this many pieces
+
 struct ChunkCatTilingData {
     bool isAllAlign;
     bool isHalfAlign;
     bool isOneConcat;
+    bool bypassL2;    // write the output with L2 cache disabled (see host tiling)
+    bool usePipeline; // overlap the fetch of the next tile with the conversion of the current one
     int64_t inputNum;
     int64_t dim;
     int64_t numChunk;

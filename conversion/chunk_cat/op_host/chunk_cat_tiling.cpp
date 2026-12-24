@@ -42,6 +42,8 @@ constexpr uint32_t HALF = 2;              // 半对齐/UB对半切分
 constexpr uint32_t ONETHIRD = 3;          // UB对三切分
 constexpr uint32_t DEFAUL_TILING_KEY = 0; // 默认tiling key
 constexpr uint32_t NUM_THIRTY_TWO = 32;
+constexpr int64_t PIPE_DEPTH = CHUNK_CAT_PIPE_DEPTH; // ping-pong UB buffers of the arch35 kernel
+constexpr int64_t PIPE_MIN_BLOCK_ELEMS = 65536;      // below this the extra scalar work costs more than it saves
 
 static const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
 
@@ -58,7 +60,8 @@ std::string ChunkCatTiling::TilingDataToString() const
            ", inputNum = " + std::to_string(inputNum_) + ", inUbSize = " + std::to_string(inUbSize_) +
            ", outUbSize = " + std::to_string(outUbSize_) + ", isAllAlign = " + std::to_string(isAllAlign_) +
            ", isHalfAlign = " + std::to_string(isHalfAlign_) + ", isOneConcat = " + std::to_string(isOneConcat_) +
-           ", isAscend960dt = " + std::to_string(isAscend960dt_) + ", usedCoreNum = " + std::to_string(usedCoreNum_);
+           ", isAscend960dt = " + std::to_string(isAscend960dt_) + ", usedCoreNum = " + std::to_string(usedCoreNum_) +
+           ", usePipeline = " + std::to_string(usePipeline_) + ", bypassL2 = " + std::to_string(bypassL2_);
 }
 
 // 获取硬件信息
@@ -83,8 +86,10 @@ ge::graphStatus ChunkCatTiling::GetPlatformInfo()
         ReportTilingFailure(context_->GetNodeName(), reason.c_str());
         return ge::GRAPH_FAILED;
     }
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::L2, l2Size_);
     sysWorkspaceSize_ = ascendcPlatform.GetLibApiWorkSpaceSize();
     isRegBase = Ops::Base::IsRegbaseSocVersion(context_);
+    pipeDepth_ = isRegBase ? PIPE_DEPTH : 1; // the arch35 kernel is the only pipelined one
     // Ascend960 (DAV_9201/9202) 共用同一套 tiling 适配逻辑
     isAscend960dt_ = ascendcPlatform.GetCurNpuArch() == NpuArch::DAV_9201 ||
                      ascendcPlatform.GetCurNpuArch() == NpuArch::DAV_9202;
@@ -148,6 +153,7 @@ ge::graphStatus ChunkCatTiling::GetDtypeUbInfo()
                 ReportTilingFailure(context_->GetNodeName(), "ChunkCatTiling failed because input dtype size is 0"),
                 return ge::GRAPH_FAILED);
     srcEleUbBlock_ = UB_BLOCK_SIZE / srcDtypeSize_;
+    dstDtypeSize_ = ge::GetSizeByDataType(outputDataType);
     uint32_t reserveUb = isRegBase ? 0 : RESERVE_UB;
     if (inputDataType != outputDataType) {
         inUbSize_ = (ubSize_ + reserveUb) / ONETHIRD;
@@ -155,6 +161,9 @@ ge::graphStatus ChunkCatTiling::GetDtypeUbInfo()
         inUbSize_ = (ubSize_ + reserveUb) / HALF;
     }
     outUbSize_ = (ubSize_ + reserveUb) - inUbSize_;
+    inUbSizeRaw_ = inUbSize_;
+    outUbSizeRaw_ = outUbSize_;
+    AlignUbSizeForPipeline();
     return ge::GRAPH_SUCCESS;
 }
 
@@ -186,6 +195,7 @@ ge::graphStatus ChunkCatTiling::GetInputInfo()
 
 ge::graphStatus ChunkCatTiling::CalculateOutputInfo()
 {
+    tensorCols_.clear();
     for (int64_t i = 0; i < inputNum_; i++) {
         auto inputTensorShapePtr = context_->GetDynamicInputShape(0, i);
         if (inputTensorShapePtr == nullptr) {
@@ -220,8 +230,10 @@ ge::graphStatus ChunkCatTiling::CalculateOutputInfo()
             isHalfAlign_ = false;
         }
         outputCol_ += dim1Size;
+        tensorCols_.push_back(dim1Size);
     }
     isOneConcat_ = (outputRow_ == 1) && (!isAllAlign_);
+    DecideL2Bypass();
     return ge::GRAPH_SUCCESS;
 }
 
@@ -243,13 +255,14 @@ void ChunkCatTiling::SetEmptyTiling()
     ubRowFactor_ = 1;
     ubColFactor_ = 1;
     usedCoreNum_ = 1;
+    usePipeline_ = false;
 }
 
 void ChunkCatTiling::DoUbSplit()
 {
     if (isRegBase) {
         // 列切
-        uint32_t colLimit = inUbSize_ / srcDtypeSize_;
+        uint32_t colLimit = inUbSize_ / pipeDepth_ / srcDtypeSize_;
         colLimit = colLimit - NUM_THIRTY_TWO * srcEleUbBlock_;
         int64_t ubColLoop = (outputCol_ + colLimit - 1) / colLimit;
         ubColFactor_ = (outputCol_ + ubColLoop - 1) / ubColLoop;
@@ -328,7 +341,7 @@ void ChunkCatTiling::DoUbSplitByBlock()
     const int64_t align = static_cast<int64_t>(srcEleUbBlock_);
     int64_t rowAlign = 1;
     // 列切：UB能容纳的最大列数，各分支与DoUbSplit保持一致
-    int64_t colLimit = static_cast<int64_t>(inUbSize_) / static_cast<int64_t>(srcDtypeSize_);
+    int64_t colLimit = static_cast<int64_t>(inUbSize_) / pipeDepth_ / static_cast<int64_t>(srcDtypeSize_);
     colLimit -= NUM_THIRTY_TWO * align;
 
     int64_t colCap = blockColFactor_ < colLimit ? blockColFactor_ : colLimit;
@@ -339,7 +352,8 @@ void ChunkCatTiling::DoUbSplitByBlock()
 
     // 行切：行方向尽量取block行数的因子，使UB行循环无尾块
     int64_t colLoop = (blockColFactor_ + ubColFactor_ - 1) / ubColFactor_;
-    int64_t rowLimit = static_cast<int64_t>(inUbSize_) / colLoop / static_cast<int64_t>(srcDtypeSize_) / ubColFactor_;
+    int64_t rowLimit = static_cast<int64_t>(inUbSize_) / pipeDepth_ / colLoop / static_cast<int64_t>(srcDtypeSize_) /
+                       ubColFactor_;
     int64_t rowCap = blockRowFactor_ < rowLimit ? blockRowFactor_ : rowLimit;
     ubRowFactor_ = FindMaxAlignedDivisor(rowCap, rowLimit, rowAlign);
     if (ubRowFactor_ < 1) {
@@ -379,6 +393,8 @@ void ChunkCatTiling::SetTilingData(ChunkCatTilingData* tilingData)
     tilingData->isAllAlign = isAllAlign_;
     tilingData->isHalfAlign = isHalfAlign_;
     tilingData->isOneConcat = isOneConcat_;
+    tilingData->bypassL2 = bypassL2_;
+    tilingData->usePipeline = usePipeline_;
     tilingData->dim = dim_;
     tilingData->numChunk = numChunk_;
     tilingData->outputRow = outputRow_;
@@ -399,6 +415,68 @@ void ChunkCatTiling::SetTilingData(ChunkCatTilingData* tilingData)
     *workspaceSize = sysWorkspaceSize_;
     context_->SetTilingKey(DEFAUL_TILING_KEY);
     context_->SetBlockDim(usedCoreNum_);
+}
+
+void ChunkCatTiling::AlignUbSizeForPipeline()
+{
+    inUbSize_ = inUbSizeRaw_;
+    outUbSize_ = outUbSizeRaw_;
+    if (pipeDepth_ <= 1) {
+        return;
+    }
+    // Every ping-pong buffer has to start at a 32B aligned address.
+    int64_t unit = pipeDepth_ * static_cast<int64_t>(UB_BLOCK_SIZE);
+    inUbSize_ = inUbSize_ / unit * unit;
+    outUbSize_ = outUbSize_ / unit * unit;
+}
+
+bool ChunkCatTiling::PipelineFeasible() const
+{
+    // A tile holds at most two partial pieces of tensors that are not narrower than a tile, plus
+    // every tensor narrower than a tile. The pipelined kernel does not support the mid-tile flush
+    // the serial kernel does after NUM_THIRTY_ONE pieces, so keep the bound below that.
+    int64_t narrowNum = 0;
+    for (int64_t tensorCol : tensorCols_) {
+        if (tensorCol > 0 && tensorCol < ubColFactor_) {
+            narrowNum++;
+        }
+    }
+    if (!PipelinePieceLimitOk(narrowNum)) {
+        return false;
+    }
+    return blockRowFactor_ * blockColFactor_ >= PIPE_MIN_BLOCK_ELEMS;
+}
+
+void ChunkCatTiling::DisablePipeline()
+{
+    pipeDepth_ = 1;
+    usePipeline_ = false;
+    AlignUbSizeForPipeline();
+}
+
+bool ChunkCatTiling::FinalizePipeline()
+{
+    usePipeline_ = PipelineEnabled() && PipelineFeasible();
+    if (PipelineEnabled() && !usePipeline_) {
+        // too many narrow tensors or too little data per block
+        DisablePipeline();
+        return true;
+    }
+    return false;
+}
+
+void ChunkCatTiling::DecideL2Bypass()
+{
+    // The output is written once and never read back. Once input and output together do not fit
+    // into L2, caching the output evicts the input stream, so the kernel writes it with L2 bypass.
+    bypassL2_ = false;
+    // only the arch35 kernel evaluates the flag
+    if (!isRegBase || srcDtypeSize_ == 0 || dstDtypeSize_ == 0 || outputRow_ == 0) {
+        return;
+    }
+    int64_t totalElements = outputRow_ * outputCol_;
+    int64_t totalBytes = totalElements * (static_cast<int64_t>(srcDtypeSize_) + static_cast<int64_t>(dstDtypeSize_));
+    bypassL2_ = NeedBypassL2(totalBytes, l2Size_);
 }
 
 static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
@@ -422,6 +500,16 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
         } else {
             tiling.DoUbSplit();
             tiling.DoBlockSplit();
+        }
+        if (tiling.FinalizePipeline()) {
+            // keep the single-buffer kernel and split again with the full UB buffers
+            if (tiling.IsAscend960()) {
+                tiling.DoBlockSplitFirst();
+                tiling.DoUbSplitByBlock();
+            } else {
+                tiling.DoUbSplit();
+                tiling.DoBlockSplit();
+            }
         }
     }
 

@@ -41,6 +41,19 @@ static constexpr Reg::CastTrait castTraitbf2half = {Reg::RegLayout::UNKNOWN, Reg
                                                     Reg::MaskMergeMode::ZEROING, RoundMode::CAST_RINT};
 static constexpr Reg::CastTrait castTraithalf2bf = {Reg::RegLayout::UNKNOWN, Reg::SatMode::UNKNOWN,
                                                     Reg::MaskMergeMode::ZEROING, RoundMode::CAST_RINT};
+constexpr uint32_t
+    PIPE_DEPTH = CHUNK_CAT_PIPE_DEPTH; // ping-pong buffers: the fetch of tile i + 1 overlaps V and MTE3 of tile i
+// The flag pairing at the end of ProcessPipeline drains exactly the last two tiles, and the host gates the
+// pipeline on the piece count at which the serial kernel flushes a tile.
+static_assert(PIPE_DEPTH == 2, "ProcessPipeline drains exactly the last two tiles");
+static_assert(NUM_THIRTY_ONE == CHUNK_CAT_MAX_PIECES_PER_TILE, "host and kernel must agree on the piece bound");
+
+// One tensor piece of a tile: filled by the copy-in pass and consumed by the vector pass.
+struct PipePiece {
+    TensorInfo tensorInfo;
+    int64_t totalCol{0};
+    int64_t localOffset{0};
+};
 
 template <typename T1, typename T2, bool NEED_CAST = false>
 class ChunkCatArch35 : public ChunkCatCommon<T1, T2> {
@@ -49,17 +62,42 @@ public:
 
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const ChunkCatTilingData& tilingData)
     {
-        this->InitCommon(x, y, tilingData);
+        usePipeline_ = tilingData.usePipeline;
+        // The pipelined path allocates its own ping-pong buffers below.
+        this->InitCommon(x, y, tilingData, !usePipeline_);
+        if (usePipeline_) {
+            // inUbSize and outUbSize are multiples of PIPE_DEPTH * 32B (host side), so every buffer
+            // starts at a 32B aligned address.
+            uint32_t inEach = static_cast<uint32_t>(tilingData.inUbSize / PIPE_DEPTH);
+            uint32_t outEach = static_cast<uint32_t>(tilingData.outUbSize / PIPE_DEPTH);
+            for (uint32_t k = 0; k < PIPE_DEPTH; k++) {
+                this->pipe_->InitBuffer(pipeSrcBuf_[k], inEach);
+                this->pipe_->InitBuffer(pipeDstBuf_[k], outEach);
+                pipeSrcLocal_[k] = pipeSrcBuf_[k].Get<T1>();
+                pipeDstLocal_[k] = pipeDstBuf_[k].Get<T2>();
+            }
+        }
     }
 
     __aicore__ inline void Process()
+    {
+        if (usePipeline_) {
+            ProcessPipeline();
+        } else {
+            ProcessSerial();
+        }
+    }
+
+private:
+    // Original single-buffer flow: every tile runs MTE2 -> V -> MTE3 with full drains in between.
+    __aicore__ inline void ProcessSerial()
     {
         int64_t rowLoop = this->GetAlign(this->currentBlockRowFactor_, this->ubRowFactor_) / this->ubRowFactor_;
         int64_t colLoop = this->GetAlign(this->currentBlockColFactor_, this->ubColFactor_) / this->ubColFactor_;
         int64_t rowTail = this->currentBlockRowFactor_ % this->ubRowFactor_;
         int64_t colTail = this->currentBlockColFactor_ % this->ubColFactor_;
 
-        uint64_t buf[10];
+        uint64_t buf[SHAPE_ADDR_BUF_LEN];
         this->desc_.SetShapeAddr(buf); // 用于获取shape信息
 
         for (int64_t i = 0; i < rowLoop * colLoop; i++) {
@@ -79,7 +117,6 @@ public:
         }
     }
 
-private:
     __aicore__ inline void CopyInAndCompute(UbLoopInfo& ubLoopInfo)
     {
         int64_t localOffset = 0;
@@ -131,11 +168,7 @@ private:
             SetFlag<HardEvent::MTE2_V>(this->event_);
             WaitFlag<HardEvent::MTE2_V>(this->event_);
         }
-        if (tensorInfo.splitCol > GetVRegSize() / sizeof(T2) / NUM_TWO || ubLoopInfo.currentUbRowFactor < HALF) {
-            CopyCatVF<false>(ubLoopInfo, tensorInfo, totalCol, localOffset);
-        } else {
-            CopyCatVF<true>(ubLoopInfo, tensorInfo, totalCol, localOffset);
-        }
+        ConvertPiece(ubLoopInfo, tensorInfo, totalCol, localOffset);
         SetFlag<HardEvent::V_MTE3>(this->event_);
         WaitFlag<HardEvent::V_MTE3>(this->event_);
     }
@@ -456,5 +489,194 @@ private:
             DoPadCatVF(dstAddr + rowLoop0 * rowStride + colLen0, rowLoop1, colLoop1, mainFP32, tailPad, rowStride);
         }
     }
+
+    // Convert one piece whose input is already in this->srcLocal_. A complete single row of an
+    // upcast takes one vector Cast; everything else keeps the register-level path.
+    __aicore__ inline void ConvertPiece(const UbLoopInfo& ubLoopInfo, const TensorInfo& tensorInfo, int64_t totalCol,
+                                        int64_t localOffset)
+    {
+        if constexpr (std::is_same_v<T2, float> && !std::is_same_v<T1, float>) {
+            bool completeRow = ubLoopInfo.rowStart < tensorInfo.chunkRow &&
+                               (ubLoopInfo.rowStart + 1 < tensorInfo.chunkRowAlign ||
+                                tensorInfo.chunkRow == tensorInfo.chunkRowAlign);
+            int64_t dstOffset = totalCol + tensorInfo.startOffset - ubLoopInfo.colStart - ubLoopInfo.preCatCol;
+            // the vector Cast needs 32B aligned source and destination
+            bool aligned = dstOffset % (UB_BLOCK_SIZE / sizeof(T2)) == 0 &&
+                           localOffset % (UB_BLOCK_SIZE / sizeof(T1)) == 0;
+            if (ubLoopInfo.currentUbRowFactor == 1 && completeRow && aligned) {
+                AscendC::Cast(this->dstLocal_[dstOffset], this->srcLocal_[localOffset], RoundMode::CAST_NONE,
+                              static_cast<int32_t>(tensorInfo.splitCol));
+                return;
+            }
+        }
+        if (tensorInfo.splitCol > GetVRegSize() / sizeof(T2) / NUM_TWO || ubLoopInfo.currentUbRowFactor < HALF) {
+            CopyCatVF<false>(ubLoopInfo, tensorInfo, totalCol, localOffset);
+        } else {
+            CopyCatVF<true>(ubLoopInfo, tensorInfo, totalCol, localOffset);
+        }
+    }
+
+    __aicore__ inline void InitTileInfo(UbLoopInfo& ubLoopInfo, int64_t tileIdx, int64_t rowLoop, int64_t colLoop,
+                                        int64_t rowTail, int64_t colTail)
+    {
+        ubLoopInfo = UbLoopInfo{};
+        ubLoopInfo.ubRowGroup = tileIdx / colLoop;
+        ubLoopInfo.ubColGroup = tileIdx % colLoop;
+        ubLoopInfo.currentUbRowFactor = (rowTail != 0 && ubLoopInfo.ubRowGroup == rowLoop - 1) ? rowTail :
+                                                                                                 this->ubRowFactor_;
+        ubLoopInfo.currentUbColFactor = (colTail != 0 && ubLoopInfo.ubColGroup == colLoop - 1) ? colTail :
+                                                                                                 this->ubColFactor_;
+    }
+
+    // Issue the input copies of one tile and record its tensor pieces for the vector pass.
+    __aicore__ inline void CopyInPipe(UbLoopInfo& ubLoopInfo, PipePiece* pieces, int64_t& pieceNum)
+    {
+        int64_t localOffset = 0;
+        int64_t totalCol = 0;
+        pieceNum = 0;
+        ubLoopInfo.colStart = this->blockColGroup_ * this->blockColFactor_ + ubLoopInfo.ubColGroup * this->ubColFactor_;
+        ubLoopInfo.rowStart = this->blockRowGroup_ * this->blockRowFactor_ + ubLoopInfo.ubRowGroup * this->ubRowFactor_;
+
+        for (uint32_t i = 0; i < this->inputNum_; i++) {
+            if (ubLoopInfo.totalUbCol >= ubLoopInfo.currentUbColFactor) {
+                break;
+            }
+            TensorInfo tensorInfo{};
+            this->srcGlobal_.SetGlobalBuffer(this->inputList_.template GetDataPtr<T1>(i));
+            this->GetChunkInfo(i, tensorInfo);
+            if (!this->IsTensorInRange(totalCol, ubLoopInfo, tensorInfo)) {
+                totalCol += tensorInfo.tensorCol;
+            } else {
+                tensorInfo.chunkRow = tensorInfo.chunkDimSize / tensorInfo.chunkCol;
+                tensorInfo.chunkRowAlign = this->GetAlign(tensorInfo.chunkDimSize, tensorInfo.chunkCol) /
+                                           tensorInfo.chunkCol;
+                this->SplitTensorDim0(totalCol, ubLoopInfo, tensorInfo);
+                if (ubLoopInfo.rowStart >= tensorInfo.chunkRowAlign) {
+                    tensorInfo.isZero = true;
+                } else {
+                    this->CopyInChunk(totalCol, localOffset, ubLoopInfo, tensorInfo);
+                }
+                // The host only turns on the pipeline when a tile has at most NUM_THIRTY_ONE pieces.
+                if (pieceNum <= NUM_THIRTY_ONE) {
+                    pieces[pieceNum].tensorInfo = tensorInfo;
+                    pieces[pieceNum].totalCol = totalCol;
+                    pieces[pieceNum].localOffset = localOffset;
+                    pieceNum++;
+                }
+                ubLoopInfo.count++;
+                ubLoopInfo.totalUbCol += tensorInfo.splitCol;
+                totalCol += tensorInfo.tensorCol;
+                localOffset += this->GetAlign(ubLoopInfo.currentUbRowFactor * tensorInfo.splitCol,
+                                              this->srcEleUbBlock_);
+            }
+        }
+    }
+
+    // Convert all recorded pieces of the tile whose input is already in this->srcLocal_.
+    __aicore__ inline void ComputePipe(const UbLoopInfo& ubLoopInfo, const PipePiece* pieces, int64_t pieceNum)
+    {
+        for (int64_t j = 0; j < pieceNum; j++) {
+            ConvertPiece(ubLoopInfo, pieces[j].tensorInfo, pieces[j].totalCol, pieces[j].localOffset);
+        }
+    }
+
+    // Send one tile; the caller pairs the flags, no drain here.
+    __aicore__ inline void CopyOutPipe(const UbLoopInfo& ubLoopInfo)
+    {
+        uint16_t blockCount = ubLoopInfo.currentUbRowFactor;
+        uint32_t blockLen = ubLoopInfo.totalUbCol * sizeof(T2);
+        uint32_t dstStride = (this->outputCol_ - ubLoopInfo.totalUbCol) * sizeof(T2);
+        uint32_t srcStride = (this->GetAlign(ubLoopInfo.currentUbColFactor, this->dstEleUbBlock_) -
+                              this->GetAlign(ubLoopInfo.totalUbCol, this->dstEleUbBlock_)) /
+                             this->dstEleUbBlock_;
+        DataCopyExtParams copyParamsOut{blockCount, blockLen, srcStride, dstStride, 0};
+        int64_t dstOffset = ubLoopInfo.ubRowGroup * this->ubRowFactor_ * this->outputCol_ +
+                            ubLoopInfo.ubColGroup * this->ubColFactor_ + ubLoopInfo.preCatCol;
+
+        DataCopyPad(this->dstGlobal_[dstOffset], this->dstLocal_, copyParamsOut);
+    }
+
+    // Tiles alternate between PIPE_DEPTH UB buffer sets. For tile i (slot = i % PIPE_DEPTH) the scalar code
+    // issues, in order:
+    //   V    : wait for the input of tile i and for MTE3 having sent tile i - PIPE_DEPTH, then convert
+    //   MTE3 : wait for V of tile i, then send tile i
+    //   MTE2 : fetch tile i + 1 into the other slot, which only waits for V having read that slot
+    // The three pipes overlap: MTE2 (tile i + 1), V (tile i) and MTE3 (tile i) may run concurrently.
+    __aicore__ inline void ProcessPipeline()
+    {
+        int64_t rowLoop = this->GetAlign(this->currentBlockRowFactor_, this->ubRowFactor_) / this->ubRowFactor_;
+        int64_t colLoop = this->GetAlign(this->currentBlockColFactor_, this->ubColFactor_) / this->ubColFactor_;
+        int64_t rowTail = this->currentBlockRowFactor_ % this->ubRowFactor_;
+        int64_t colTail = this->currentBlockColFactor_ % this->ubColFactor_;
+        int64_t tileNum = rowLoop * colLoop;
+
+        uint64_t buf[SHAPE_ADDR_BUF_LEN];
+        this->desc_.SetShapeAddr(buf); // 用于获取shape信息
+
+        UbLoopInfo tileInfo[PIPE_DEPTH];
+        PipePiece pieces[NUM_THIRTY_ONE + 1];
+        int64_t pieceNum = 0;
+        if (tileNum > 0) {
+            InitTileInfo(tileInfo[0], 0, rowLoop, colLoop, rowTail, colTail);
+            this->srcLocal_ = pipeSrcLocal_[0];
+            CopyInPipe(tileInfo[0], pieces, pieceNum);
+        }
+        for (int64_t i = 0; i < tileNum; i++) {
+            int64_t slot = i % PIPE_DEPTH;
+            int64_t nextSlot = (i + 1) % PIPE_DEPTH;
+            bool hasNext = (i + 1 < tileNum);
+            TEventID eventId = static_cast<TEventID>(slot);
+            TEventID nextId = static_cast<TEventID>(nextSlot);
+            this->srcLocal_ = pipeSrcLocal_[slot];
+            this->dstLocal_ = pipeDstLocal_[slot];
+
+            // V: convert tile i once its input has arrived and its output buffer is free
+            SetFlag<HardEvent::MTE2_V>(eventId);
+            WaitFlag<HardEvent::MTE2_V>(eventId);
+            if (i >= PIPE_DEPTH) {
+                // the output buffer of this slot was sent by MTE3 when it processed tile i - PIPE_DEPTH
+                WaitFlag<HardEvent::MTE3_V>(eventId);
+            }
+            ComputePipe(tileInfo[slot], pieces, pieceNum);
+            SetFlag<HardEvent::V_MTE3>(eventId);
+            SetFlag<HardEvent::V_MTE2>(eventId);
+
+            // MTE3: send tile i
+            WaitFlag<HardEvent::V_MTE3>(eventId);
+            CopyOutPipe(tileInfo[slot]);
+            SetFlag<HardEvent::MTE3_V>(eventId);
+
+            // MTE2: fetch tile i + 1; it only waits for V having read the buffers of that slot
+            if (hasNext) {
+                if (i + 1 >= PIPE_DEPTH) {
+                    WaitFlag<HardEvent::V_MTE2>(nextId);
+                }
+                InitTileInfo(tileInfo[nextSlot], i + 1, rowLoop, colLoop, rowTail, colTail);
+                this->srcLocal_ = pipeSrcLocal_[nextSlot];
+                CopyInPipe(tileInfo[nextSlot], pieces, pieceNum);
+            }
+        }
+        if (tileNum > 0) {
+            // Pair the flags raised for the last tile: MTE3 has sent it and V has released its input.
+            TEventID eventId = static_cast<TEventID>((tileNum - 1) % PIPE_DEPTH);
+            WaitFlag<HardEvent::MTE3_V>(eventId);
+            WaitFlag<HardEvent::V_MTE2>(eventId);
+        }
+        if (tileNum > 1) {
+            // The second-to-last tile raised the same two flags for its slot. The iteration that
+            // would have consumed them by reusing the slot never runs, so pair them here too;
+            // a flag left set would be seen by the next kernel launched on this core.
+            TEventID eventId = static_cast<TEventID>((tileNum - 2) % PIPE_DEPTH);
+            WaitFlag<HardEvent::MTE3_V>(eventId);
+            WaitFlag<HardEvent::V_MTE2>(eventId);
+        }
+    }
+
+private:
+    bool usePipeline_{false};
+    TBuf<AscendC::TPosition::VECCALC> pipeSrcBuf_[PIPE_DEPTH];
+    TBuf<AscendC::TPosition::VECCALC> pipeDstBuf_[PIPE_DEPTH];
+    LocalTensor<T1> pipeSrcLocal_[PIPE_DEPTH];
+    LocalTensor<T2> pipeDstLocal_[PIPE_DEPTH];
 };
 #endif // _CHUNK_CAT_ARCH35_H_
