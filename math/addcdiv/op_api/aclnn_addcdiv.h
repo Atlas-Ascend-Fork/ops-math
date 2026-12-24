@@ -50,6 +50,7 @@ extern "C" {
  *  I --> J[(out)]
  * ```
  *
+ * @note Atlas训练系列产品不支持DT_BFLOAT16数据类型。
  * @param [in] self: npu
  * 需要累加的张量，npu device侧的aclTensor，数据类型支持DT_BFLOAT16、DT_FLOAT16、DT_FLOAT、DT_DOUBLE、DT_INT64，
  *
@@ -62,7 +63,7 @@ extern "C" {
  * 数据类型要和self、tensor1支持可推导关系，shape要与tensor1满足broadcast关系，支持非连续的Tensor，数据格式支持ND。
  * @param [in] value: host侧的aclScalar，数据类型与self、tensor1、tensor2数据类型保持一致，不一致时需要强转成一致。
  * @param [out] out: npu
- * 输出张量，npu device侧的aclTensor，数据类型支持DT_FLOAT16、DT_FLOAT、DT_DOUBLE、DT_INT64，
+ * 输出张量，npu device侧的aclTensor，数据类型支持DT_BFLOAT16、DT_FLOAT16、DT_FLOAT、DT_DOUBLE、DT_INT64，
  * 数据类型要满足和self、tensor1、tensor2推导关系，shape是self、tensor1、tensor2
  broadcast之后的shape，支持非连续Tensor，数据格式支持ND。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
@@ -136,6 +137,7 @@ ACLNN_API aclnnStatus aclnnAddcdiv(void* workspace, uint64_t workspaceSize, aclO
  *  I --> J[(out)]
  * ```
  *
+ * @note Atlas训练系列产品不支持DT_BFLOAT16数据类型。
  * @param [in/out] selfRef: npu
  * 需要累加的张量，npu device侧的aclTensor，数据类型支持DT_BFLOAT16、DT_FLOAT16、DT_FLOAT、DT_DOUBLE、DT_INT64，
  *
