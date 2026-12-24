@@ -683,7 +683,7 @@ void ComputeTopkAxisDimProducts(const gert::Shape& shape, int64_t sortAxisIdx, T
 
 // ==================== TopK API Buffer Calculation ====================
 
-ge::graphStatus GetTopkApiTmpBufferSize(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
+ge::graphStatus GetTopkApiTmpBufferSize(const gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
                                         uint32_t needDataNum, int64_t kValue, bool isLargest, ge::DataType dtype,
                                         bool isSort, uint32_t nowTileSize)
 {

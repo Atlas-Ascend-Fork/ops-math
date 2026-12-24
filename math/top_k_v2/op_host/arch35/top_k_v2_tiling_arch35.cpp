@@ -30,46 +30,41 @@
 namespace optiling {
 namespace topkV2 {
 
-uint32_t ComputeTopkRadixMoreCoreTileData(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
-                                          topkV2DataInfo::TopkComputeNowTileSizeInfo& computeNowTileSizeInfo)
+static uint64_t GetRadixSharedBufferSize(uint32_t apiBytes, int64_t tileCount)
 {
-    uint32_t xDtypeSize = GetDataTypeSize(computeNowTileSizeInfo.dataType);
-    uint32_t indexDtypeSize = GetDataTypeSize(computeNowTileSizeInfo.indicesDType);
-    uint32_t tileData = GetDefaultTileDataSize(computeNowTileSizeInfo.dataType);
+    const uint64_t bytes = std::max<uint64_t>(apiBytes, tileCount * sizeof(uint32_t));
+    return Ops::Base::CeilAlign(bytes, topkV2DataInfo::AGLIN_FACTOR);
+}
 
-    uint64_t runTimeNeedSpace = GetTopkMultiCoreRunTimeNeedSpace(
-        computeNowTileSizeInfo.lastAxisNum, tileData, computeNowTileSizeInfo.maxCoreNum, xDtypeSize, indexDtypeSize,
-        indexDtypeSize, computeNowTileSizeInfo.kValue);
+static uint64_t RadixRuntimeBytes(const topkV2DataInfo::TopkComputeNowTileSizeInfo& info, uint32_t tileSize,
+                                  uint32_t coresPerRow)
+{
+    const uint32_t outputIndexSize = GetDataTypeSize(info.indicesDType);
+    const uint32_t internalIndexSize = info.isInInt32Range ? sizeof(int32_t) : sizeof(int64_t);
+    return GetTopkMultiCoreRunTimeNeedSpace(info.lastAxisNum, tileSize, coresPerRow, GetDataTypeSize(info.dataType),
+                                            outputIndexSize, internalIndexSize, info.kValue);
+}
 
-    int64_t lastDimTileNum = Ops::Base::CeilDiv(static_cast<uint64_t>(computeNowTileSizeInfo.lastAxisNum),
-                                                static_cast<uint64_t>(tileData));
-    int64_t maxInputK = std::max(lastDimTileNum, computeNowTileSizeInfo.kValue);
+static uint64_t RadixSharedBytes(const gert::TilingContext* context, TopKV2TilingDataSimd& data,
+                                 const topkV2DataInfo::TopkComputeNowTileSizeInfo& info, uint32_t tileSize,
+                                 uint32_t coresPerRow);
 
-    GetTopkApiTmpBufferSize(context, topkTilingData, tileData, maxInputK, computeNowTileSizeInfo.isLargest,
-                            computeNowTileSizeInfo.dataType, computeNowTileSizeInfo.isSort, tileData);
-    uint32_t topkAcApiNeedBuffer = topkTilingData.get_topkAcApiTmpBufferSize();
-
-    while (topkAcApiNeedBuffer + runTimeNeedSpace > computeNowTileSizeInfo.ubSizePlatForm) {
-        if (tileData <= topkV2DataInfo::BIN_NUM) {
-            OP_LOGD("TopKV2TilingForAscendC", "tileData is less than BIN_NUM, cannot decrease further.");
-            return 0U;
+uint32_t ComputeTopkRadixMoreCoreTileData(const gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
+                                          const topkV2DataInfo::TopkComputeNowTileSizeInfo& info)
+{
+    uint32_t tileData = GetDefaultTileDataSize(info.dataType);
+    while (tileData > 0) {
+        const uint64_t sharedBytes = RadixSharedBytes(context, topkTilingData, info, tileData, info.maxCoreNum);
+        if (sharedBytes != 0) {
+            topkTilingData.set_topkAcApiTmpBufferSize(static_cast<uint32_t>(sharedBytes));
+            return tileData;
         }
-        tileData -= topkV2DataInfo::BIN_NUM;
-
-        lastDimTileNum = Ops::Base::CeilDiv(static_cast<uint64_t>(computeNowTileSizeInfo.lastAxisNum),
-                                            static_cast<uint64_t>(tileData));
-        maxInputK = std::max(lastDimTileNum, computeNowTileSizeInfo.kValue);
-        GetTopkApiTmpBufferSize(context, topkTilingData, tileData, maxInputK, computeNowTileSizeInfo.isLargest,
-                                computeNowTileSizeInfo.dataType, computeNowTileSizeInfo.isSort, tileData);
-
-        topkAcApiNeedBuffer = topkTilingData.get_topkAcApiTmpBufferSize();
-        runTimeNeedSpace = GetTopkMultiCoreRunTimeNeedSpace(
-            computeNowTileSizeInfo.lastAxisNum, tileData, computeNowTileSizeInfo.maxCoreNum, xDtypeSize, indexDtypeSize,
-            indexDtypeSize, computeNowTileSizeInfo.kValue);
+        if (tileData <= topkV2DataInfo::RADIX_TILE_SEARCH_STEP) {
+            break;
+        }
+        tileData -= topkV2DataInfo::RADIX_TILE_SEARCH_STEP;
     }
-
-    OP_LOGI("TopKV2TilingForAscendC", "Multi-core tile: data=%u, apiBuffer=%u", tileData, topkAcApiNeedBuffer);
-    return tileData;
+    return 0U;
 }
 
 uint32_t ComputeMergeSortTileData(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
@@ -277,7 +272,6 @@ bool IsMultiCoreOptimMode(gert::TilingContext* context, uint32_t& inputNowTileSi
         return false;
     }
 
-    // Verify K * tileNum fits within tileData
     uint32_t lastDimTileNum = Ops::Base::CeilDiv(static_cast<uint64_t>(computeNowTileSizeInfo.lastAxisNum),
                                                  static_cast<uint64_t>(tileData));
     uint32_t inputTopkSize = computeNowTileSizeInfo.kValue * lastDimTileNum;
@@ -332,7 +326,6 @@ void TileModeSmallSize(gert::TilingContext* context, TopKV2TilingDataSimd& topkT
                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("TopkV2", "lastAxisNum", std::to_string(lastAxisNum).c_str(),
                                                       "The value of lastAxisNum must be greater than 0."),
                 return);
-    // Single-block rows need no cross-core cooperation; omit idle cores.
     const uint32_t coreNumNeed = static_cast<uint32_t>(
         std::min<uint64_t>(computeInfo.maxCoreNum, std::max<uint64_t>(unsortedDimNum, 1)));
     topkTilingData.set_modeType(topkV2DataInfo::SINGLE_BLOCK_MODE);
@@ -340,14 +333,11 @@ void TileModeSmallSize(gert::TilingContext* context, TopKV2TilingDataSimd& topkT
     topkTilingData.set_numTileDataSize(lastAxisNum);
     topkTilingData.set_lastDimTileNum(1);
     topkTilingData.set_lastDimNeedCore(1);
-    // IsSingleBlockMode already established nowTileSize >= lastAxisNum.
     uint32_t batchNumInUb = nowTileSize / static_cast<uint32_t>(lastAxisNum);
     batchNumInUb = ConfigureSingleBlockInputSelect(context, topkTilingData, computeInfo, batchNumInUb, coreNumNeed);
     const uint64_t rowsPerLoop = uint64_t(coreNumNeed) * batchNumInUb;
     const uint64_t tailRows = unsortedDimNum % rowsPerLoop;
     topkTilingData.set_sortLoopTimes(Ops::Base::CeilDiv(unsortedDimNum, rowsPerLoop));
-    // Keep the common serialization's source of truth in sync with the final
-    // input-select/prefetch batch; it copies these fields into tiling later.
     topkTileInfo.batchNumInUb = batchNumInUb;
     topkTileInfo.tailLoopBatchNum = tailRows / coreNumNeed;
     topkTileInfo.tailBatchNum = tailRows % coreNumNeed;
@@ -446,9 +436,127 @@ void TileModeBigSize(uint64_t unsortedDimNum, uint32_t maxCoreNum, int64_t lastA
     topkTileInfo.coreNumNeed = maxCoreNum;
     topkTileInfo.lastDimTileNum = lastDimTileNum;
     topkTileInfo.unsortedDimParallel = 1;
-    topkTileInfo.multiCoreBigModel = true; // topk radix大规模多核标志
     OP_LOGI("TopKV2TilingForAscendC", "Big size mode coreNumNeed=%u sortLoopTimes=%lu lastAxisNum=%ld", coreNumNeed,
             unsortedDimNum, lastAxisNum);
+}
+
+static uint64_t RadixSharedBytes(const gert::TilingContext* context, TopKV2TilingDataSimd& data,
+                                 const topkV2DataInfo::TopkComputeNowTileSizeInfo& info, uint32_t tileSize,
+                                 uint32_t coresPerRow)
+{
+    const int64_t tiles = Ops::Base::CeilDiv(info.lastAxisNum, static_cast<int64_t>(tileSize));
+    const uint64_t runtimeBytes = RadixRuntimeBytes(info, tileSize, coresPerRow);
+    if (runtimeBytes + GetRadixSharedBufferSize(0, tiles) > info.ubSizePlatForm) {
+        return 0;
+    }
+    if (GetTopkApiTmpBufferSize(context, data, tileSize, std::max(tiles, info.kValue), info.isLargest, info.dataType,
+                                info.isSort, tileSize) != ge::GRAPH_SUCCESS) {
+        return 0;
+    }
+    const uint64_t sharedBytes = GetRadixSharedBufferSize(data.get_topkAcApiTmpBufferSize(), tiles);
+    return runtimeBytes + sharedBytes <= info.ubSizePlatForm ? sharedBytes : 0;
+}
+
+static uint32_t GetRadixLocalSortMaxK(ge::DataType dataType)
+{
+    if (GetDataTypeSize(dataType) == sizeof(int64_t)) {
+        return topkV2DataInfo::SUPPORT_SORT_MAX_SIZE / topkV2DataInfo::CONST_TWO;
+    }
+    return topkV2DataInfo::SUPPORT_SORT_MAX_SIZE;
+}
+
+static uint32_t GetRadixLocalSortMinTileSize(const topkV2DataInfo::TopkComputeNowTileSizeInfo& info)
+{
+    return info.isSort && info.kValue <= GetRadixLocalSortMaxK(info.dataType) ? static_cast<uint32_t>(info.kValue) : 0U;
+}
+
+static uint64_t GetRadixMaxCoreElements(uint64_t rowSize, uint32_t tileSize, uint32_t coresPerRow)
+{
+    const uint64_t elementsPerRound = static_cast<uint64_t>(tileSize) * coresPerRow;
+    const uint64_t fullRounds = rowSize / elementsPerRound;
+    const uint64_t remaining = rowSize % elementsPerRound;
+    return fullRounds * tileSize + std::min<uint64_t>(remaining, tileSize);
+}
+
+struct RadixTileChoice {
+    uint32_t tileSize;
+    uint32_t parallelRows;
+    uint32_t sharedBytes;
+    uint64_t estimatedWork;
+};
+
+static void TryUpdateRadixTileChoice(const gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
+                                     const topkV2DataInfo::TopkComputeNowTileSizeInfo& info,
+                                     const RadixTileChoice& initial, RadixTileChoice candidate, RadixTileChoice& best)
+{
+    if (candidate.estimatedWork > best.estimatedWork ||
+        (candidate.estimatedWork == best.estimatedWork && candidate.parallelRows <= best.parallelRows)) {
+        return;
+    }
+    const uint32_t coresPerRow = info.maxCoreNum / candidate.parallelRows;
+    if (candidate.tileSize == initial.tileSize) {
+        if (initial.sharedBytes + RadixRuntimeBytes(info, candidate.tileSize, coresPerRow) > info.ubSizePlatForm) {
+            return;
+        }
+        candidate.sharedBytes = initial.sharedBytes;
+    } else {
+        const uint64_t sharedBytes = RadixSharedBytes(context, topkTilingData, info, candidate.tileSize, coresPerRow);
+        if (sharedBytes == 0) {
+            return;
+        }
+        candidate.sharedBytes = static_cast<uint32_t>(sharedBytes);
+    }
+    best = candidate;
+}
+
+static uint32_t SelectRadixTileSizeAndParallelRows(const gert::TilingContext* context,
+                                                   TopKV2TilingDataSimd& topkTilingData,
+                                                   const topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo,
+                                                   uint32_t& nowTileSize)
+{
+    const uint32_t maxParallelRows = std::min<uint64_t>(computeInfo.unsortedDimNum, computeInfo.maxCoreNum);
+    const uint32_t tilesPerRow = Ops::Base::CeilDiv(static_cast<uint32_t>(computeInfo.lastAxisNum), nowTileSize);
+    const uint32_t initialSharedBytes = topkTilingData.get_topkAcApiTmpBufferSize();
+    const uint32_t localSortMinTileSize = GetRadixLocalSortMinTileSize(computeInfo);
+    const bool enableTileBalance = tilesPerRow > computeInfo.maxCoreNum;
+    const uint64_t maxTotalIterations = computeInfo.unsortedDimNum *
+                                        Ops::Base::CeilDiv(tilesPerRow, computeInfo.maxCoreNum);
+    const uint64_t initialWork = computeInfo.unsortedDimNum *
+                                 GetRadixMaxCoreElements(computeInfo.lastAxisNum, nowTileSize, computeInfo.maxCoreNum);
+    const RadixTileChoice initial{nowTileSize, 1, initialSharedBytes, initialWork};
+    RadixTileChoice best = initial;
+    const uint32_t firstParallelRows = enableTileBalance && IsDataType64Bit(computeInfo.dataType) ?
+                                           1U :
+                                           topkV2DataInfo::RADIX_MIN_MULTI_ROW_PARALLEL;
+    for (uint32_t parallelRows = firstParallelRows; parallelRows <= maxParallelRows; ++parallelRows) {
+        if (computeInfo.unsortedDimNum % parallelRows != 0 ||
+            (computeInfo.isSort && computeInfo.maxCoreNum % parallelRows != 0)) {
+            continue;
+        }
+        const uint32_t coresPerRow = computeInfo.maxCoreNum / parallelRows;
+        const uint32_t iterationsPerRow = Ops::Base::CeilDiv(tilesPerRow, coresPerRow);
+        const uint64_t batches = computeInfo.unsortedDimNum / parallelRows;
+        const uint64_t totalIterations = batches * iterationsPerRow;
+        if (totalIterations > maxTotalIterations) {
+            continue;
+        }
+        uint32_t balancedTileSize = nowTileSize;
+        if (enableTileBalance) {
+            const uint32_t minTileSize = Ops::Base::CeilDiv(static_cast<uint32_t>(computeInfo.lastAxisNum),
+                                                            iterationsPerRow * coresPerRow);
+            const uint32_t requiredTileSize = std::max(minTileSize, localSortMinTileSize);
+            balancedTileSize = Ops::Base::CeilAlign(requiredTileSize, topkV2DataInfo::RADIX_TILE_ALIGN_ELEMENTS);
+        }
+        for (uint32_t candidateTileSize : {balancedTileSize, nowTileSize}) {
+            const uint64_t estimatedWork = batches * GetRadixMaxCoreElements(computeInfo.lastAxisNum, candidateTileSize,
+                                                                             coresPerRow);
+            const RadixTileChoice candidate{candidateTileSize, parallelRows, 0, estimatedWork};
+            TryUpdateRadixTileChoice(context, topkTilingData, computeInfo, initial, candidate, best);
+        }
+    }
+    nowTileSize = best.tileSize;
+    topkTilingData.set_topkAcApiTmpBufferSize(best.sharedBytes);
+    return best.parallelRows;
 }
 
 /**
@@ -458,7 +566,7 @@ void TileModeBigSize(uint64_t unsortedDimNum, uint32_t maxCoreNum, int64_t lastA
  */
 void TileTopkMoreCoreMode(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
                           topkV2DataInfo::TopkTileInfo& topkTileInfo,
-                          const topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo, uint32_t nowTileSize)
+                          const topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo, uint32_t& nowTileSize)
 {
     const uint64_t unsortedDimNum = computeInfo.unsortedDimNum;
     const uint32_t maxCoreNum = computeInfo.maxCoreNum;
@@ -466,16 +574,21 @@ void TileTopkMoreCoreMode(gert::TilingContext* context, TopKV2TilingDataSimd& to
     uint32_t sortedDimParallelData = (nowTileSize * maxCoreNum) / 2;
     if (lastAxisNum <= sortedDimParallelData) {
         TileModeMediumSize(unsortedDimNum, maxCoreNum, lastAxisNum, topkTilingData, topkTileInfo, nowTileSize);
-    } else {
-        if (topkTileInfo.topKOutLastAxisNum > topkV2DataInfo::MAX_K_FOR_INT64) {
-            nowTileSize /= topkV2DataInfo::CONST_TWO;
-        }
-        TileModeBigSize(unsortedDimNum, maxCoreNum, lastAxisNum, topkTilingData, topkTileInfo, nowTileSize);
+        return;
     }
-    // The radix multi-core template also reuses this buffer for per-tile counts.
-    int64_t maxInputK = std::max(topkTileInfo.topKOutLastAxisNum, topkTileInfo.lastDimTileNum);
-    GetTopkApiTmpBufferSize(context, topkTilingData, topkTileInfo.ubRealLoadDataNum, maxInputK, computeInfo.isLargest,
-                            computeInfo.dataType, computeInfo.isSort, nowTileSize);
+
+    const uint32_t rowsParallel = SelectRadixTileSizeAndParallelRows(context, topkTilingData, computeInfo, nowTileSize);
+    TileModeBigSize(unsortedDimNum, maxCoreNum, lastAxisNum, topkTilingData, topkTileInfo, nowTileSize);
+    if (rowsParallel == 1) {
+        return;
+    }
+    const uint32_t coresPerRow = maxCoreNum / rowsParallel;
+    topkTilingData.set_platformCoreNum(coresPerRow);
+    topkTilingData.set_lastDimNeedCore(coresPerRow);
+    topkTilingData.set_unsortedDimParallel(rowsParallel);
+    topkTilingData.set_sortLoopTimes(unsortedDimNum / rowsParallel);
+    topkTileInfo.unsortedDimParallel = rowsParallel;
+    topkTileInfo.coreNumNeed = coresPerRow * rowsParallel;
 }
 
 /**
@@ -500,7 +613,6 @@ void TileMultiCoreOptimSize(TopKV2TilingDataSimd& topkTilingData, topkV2DataInfo
     }
     // tiling和多核基数排序保持一致, modelType不同
     topkTilingData.set_modeType(topkV2DataInfo::MULT_CORE_OPTIM_MODE);
-    // Complete independent rows together to avoid repeated whole-device barriers.
     if ((dataType == ge::DT_INT64 || dataType == ge::DT_UINT64) &&
         outLastAxisNum <= topkV2DataInfo::BITONIC_SMALL_TOPK_MAX_K && unsortedDimNum > 1 &&
         unsortedDimNum <= static_cast<uint64_t>(maxCoreNum)) {
@@ -525,8 +637,13 @@ bool IsTopkRadixMoreCoreMode(gert::TilingContext* context, TopKV2TilingDataSimd&
         OP_LOGD("[TopKV2Tiling] lastAxisNum exceeds 10 million.");
         return false;
     }
+    if (computeNowTileSizeInfo.isSort &&
+        computeNowTileSizeInfo.kValue > GetRadixLocalSortMaxK(computeNowTileSizeInfo.dataType) &&
+        computeNowTileSizeInfo.kValue <= topkV2DataInfo::SUPPORT_SORT_MAX_SIZE) {
+        return false;
+    }
     uint32_t tmpTileSize = ComputeTopkRadixMoreCoreTileData(context, topkTilingData, computeNowTileSizeInfo);
-    if (tmpTileSize > 0) {
+    if (tmpTileSize > 0 && tmpTileSize >= GetRadixLocalSortMinTileSize(computeNowTileSizeInfo)) {
         nowTileSize = tmpTileSize;
         OP_LOGD("[TopKV2Tiling]", "radix more core final tileSize=%u", nowTileSize);
         return true;
@@ -1573,7 +1690,6 @@ static bool IsTopKDirectWideIntegerType(ge::DataType dataType)
     return dataType == ge::DT_INT64 || dataType == ge::DT_UINT64;
 }
 
-// BF16 policy 1 needs exact signed-zero handling even when fewer than 128 rows are available.
 static bool IsTopKDirectExactBf16Axis(const TopKSmallAxisRouteInfo& info,
                                       const topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo, int64_t sortPolicy)
 {
@@ -1582,8 +1698,6 @@ static bool IsTopKDirectExactBf16Axis(const TopKSmallAxisRouteInfo& info,
            info.lastAxis <= maxAxis && sortPolicy == topkV2DataInfo::BITONIC_SMALL_TOPK_POLICY && computeInfo.isSort;
 }
 
-// A cached two-chunk FP32 row uses O(k) warp reductions for tiny ranks.
-// Keep this discrete route scoped to sorted policy-1 contiguous small axes.
 static bool IsTopKDirectExactF32SmallRankAxis(const TopKSmallAxisRouteInfo& info,
                                               const topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo,
                                               int64_t sortPolicy)
@@ -1706,7 +1820,6 @@ static bool FillTopKDirectTiling(gert::TilingContext* context, TopKV2TilingDataS
     return true;
 }
 
-// Defer eligible contiguous last-axis rows to the later input-select routes.
 static bool ShouldPreferTopKInputSelect(const topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo,
                                         const TopKSmallAxisRouteInfo& info, const gert::Shape& inputShape, int32_t axis,
                                         int64_t sortPolicy)
@@ -1715,8 +1828,6 @@ static bool ShouldPreferTopKInputSelect(const topkV2DataInfo::TopkComputeNowTile
         return false;
     }
 
-    // Medium signed-integer rows benefit from input selection for sorted smallest TopK.
-    // Keep the new policy separate from the existing B16 rule and kernel capability bounds.
     if (CanUseTopKMediumIntegerInputSelect(computeInfo.dataType, computeInfo.indicesDType, info.lastAxis,
                                            info.unsortedDim, computeInfo.kValue, sortPolicy, computeInfo.isSort,
                                            computeInfo.isLargest)) {
@@ -1728,9 +1839,6 @@ static bool ShouldPreferTopKInputSelect(const topkV2DataInfo::TopkComputeNowTile
         return true;
     }
 
-    // Cached SIMT threshold selection rescans medium B16 rows. Reuse the
-    // budgeted SIMD two-pass histogram instead for contiguous integer rows;
-    // floating-point rows retain their existing merge/direct decisions.
     const bool isB16Integer = computeInfo.dataType == ge::DT_INT16 || computeInfo.dataType == ge::DT_UINT16;
     if (!isB16Integer) {
         return false;
@@ -1788,8 +1896,6 @@ static bool TryTopKSmallAxisSort(gert::TilingContext* context, TopKV2TilingDataS
         return FillTopKDirectTiling(context, topkTilingData, computeInfo, info, dataTypeKey, floatingPoint);
     }
 
-    // For a strided floating axis and tiny k, retain the dedicated non-last
-    // selector instead of sorting the entire axis through the small-sort path.
     if (floatingPoint && info.innerSize > 1 && info.lastAxis > TOPK_DIRECT_FLOAT_STRIDED_MAX_AXIS &&
         computeInfo.kValue <= TOPK_TINY_K_MAX) {
         return false;
@@ -1948,7 +2054,6 @@ static ge::graphStatus ReadTopKShapeInfo(gert::TilingContext* context, const ger
 static void ReadTopKPlatformInfo(gert::TilingContext* context, topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo,
                                  uint64_t& originUbSizePlatForm)
 {
-    // Get Platform Info
     uint64_t ubSizePlatForm = 0;
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
@@ -1973,7 +2078,6 @@ static ge::graphStatus ReadTopKAttributes(gert::TilingContext* context, TopKV2Ti
     const auto dataType = context->GetInputDesc(0)->GetDataType();
     const auto indicesDType = context->GetOutputDesc(1)->GetDataType();
 
-    // check property
     auto const attrs = context->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
     const bool* isSorted = attrs->GetAttrPointer<bool>(topkV2DataInfo::SORTED_ATTR_INDEX);
@@ -1986,7 +2090,6 @@ static ge::graphStatus ReadTopKAttributes(gert::TilingContext* context, TopKV2Ti
     OP_CHECK_NULL_WITH_CONTEXT(context, isLargest);
     OP_LOGD(context->GetNodeName(), "isLargest=%d", *isLargest);
 
-    // check the indices_dtype attr and actual value of indices output
     const int* indicesDTypeValuePtr = attrs->GetAttrPointer<int>(topkV2DataInfo::INDICES_DTYPE_ATTR_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context, indicesDTypeValuePtr);
     OP_LOGD(context->GetNodeName(), "indicesDTypeValuePtr=%d, outPutIndexType=%ld.", *indicesDTypeValuePtr,
@@ -2045,7 +2148,6 @@ static size_t GetTopKWorkspaceSize(const topkV2DataInfo::TopkTileInfo& topkTileI
     return usrSize;
 }
 
-// Avoid cross-core selection when byte-valued rows provide enough independent work.
 static int32_t GetTopKIndependentRowCoreCount(const topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo,
                                               ge::DataType dataType, uint64_t unsortedDimNum, int32_t maxCoreNum,
                                               bool isLastAxis)
@@ -2154,7 +2256,6 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
             computeNowTileSizeInfo.ubSizePlatForm);
 
     topkV2DataInfo::TopkTileInfo topkTileInfo;
-    topkTileInfo.topKOutLastAxisNum = outLastAxisNum;
     uint32_t nowTileSize = topkV2DataInfo::TMP_DATA_NUM;
 
     // 处理非尾轴的topk场景
@@ -2184,6 +2285,7 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         dataType, indicesDType, lastAxisNum, unsortedDimNum, outLastAxisNum, topkTilingData.get_sortPolicy(),
         computeNowTileSizeInfo.isSort, computeNowTileSizeInfo.isLargest);
     const bool useSmallSizeMergeSort = IsSmallSizeMergeSortMode(dataType, lastAxisNum) && !bf16InputSelectSupported;
+    topkTilingData.set_platformCoreNum(maxCoreNum);
     if (isAscend5162) {
         if (TileAscend5162TailAxis(context, topkTilingData, topkTileInfo, computeNowTileSizeInfo, inputShape,
                                    dataTypeKey, nowTileSize, useSmallSizeMergeSort) != ge::GRAPH_SUCCESS) {
@@ -2208,17 +2310,11 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         return TileModeSortAndTopK(context, topkTilingData, computeNowTileSizeInfo);
     }
 
-    if (topkTilingData.get_modeType() == topkV2DataInfo::MULT_CORE_MODE &&
-        topkTileInfo.topKOutLastAxisNum > topkV2DataInfo::MAX_K_FOR_INT64 && topkTileInfo.multiCoreBigModel) {
-        OP_LOGD("[TopKV2Tiling] radix more core tileSize value halved.");
-        nowTileSize /= topkV2DataInfo::CONST_TWO;
-    }
-
-    int64_t lastDimTileNumTimesValue = (topkTileInfo.lastDimTileNum + maxCoreNum - 1) / maxCoreNum;
+    const uint32_t tileStride = topkTilingData.get_platformCoreNum();
+    int64_t lastDimTileNumTimesValue = (topkTileInfo.lastDimTileNum + tileStride - 1) / tileStride;
     OP_LOGD("[TopKV2Tiling]", "lastAxisNum: %ld, int32Max: %ld, isInInt32Range: %u, nowTileSize: %u", lastAxisNum,
             int32Max, isInInt32Range, nowTileSize);
 
-    // fill the topkTilingData
     context->SetTilingKey(dataTypeKey);
     context->SetBlockDim(topkTileInfo.coreNumNeed);
     context->SetScheduleMode(1);
@@ -2228,7 +2324,6 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
     topkTilingData.set_lastAxisNum(lastAxisNum);
     topkTilingData.set_unsortedDimNum(unsortedDimNum);
     topkTilingData.set_lastDimTileNumTimes(lastDimTileNumTimesValue);
-    topkTilingData.set_platformCoreNum(maxCoreNum);
     topkTilingData.set_topKRealValue(outLastAxisNum);
     topkTilingData.set_oneCoreRowNum(topkTileInfo.oneCoreRowNum);
     topkTilingData.set_outputLastDimValue(outLastAxisNum);
@@ -2264,11 +2359,9 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
             return ge::GRAPH_FAILED);
     }
 
-    // save tilingdata
     topkTilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(topkTilingData.GetDataSize());
 
-    // set userWorkSpaceSize
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
     userWorkSpaceSize[0] = usrSize;
     OP_LOGI("[TopKV2Tiling]", "total WorkSpace Size is : %lu", userWorkSpaceSize[0]);

@@ -70,9 +70,11 @@ const uint32_t DIM_ATTR_INDEX = 1;
 const uint32_t LARGEST_ATTR_INDEX = 2;
 const uint32_t INDICES_DTYPE_ATTR_INDEX = 3;
 const uint32_t SORT_POLICY_ATTR_INDEX = 4;
-const uint32_t MAX_K_FOR_INT64 = 2000;
 const uint32_t BIN_NUM = 256;
 const uint32_t TILE_SIZE_DECREASING_FACTOR = 32;
+const uint32_t RADIX_TILE_SEARCH_STEP = 128;
+const uint32_t RADIX_TILE_ALIGN_ELEMENTS = 32;
+const uint32_t RADIX_MIN_MULTI_ROW_PARALLEL = 2;
 const uint32_t TMP_DATA_NUM = 7680; // 默认UB一次性能处理的非64位数据的个数，可根据场景动态调整
 const uint32_t TMP_DATA_NUM_B64 = 5120; // 默认UB一次性能处理的64位数据的个数，可根据场景动态调整
 const uint32_t SINGLE_BLOCK_DATA_NUM = 15360;
@@ -152,8 +154,6 @@ struct TopkTileInfo {
     uint32_t tailLoopBatchNum = 0;
     uint32_t tailBatchNum = 0;
     uint32_t tailTileNum = 0;
-    int64_t topKOutLastAxisNum = 0;
-    bool multiCoreBigModel = false;
 };
 struct SortTileInfo {
     uint32_t coreNumNeed = 0;
@@ -311,7 +311,7 @@ void ComputeTopkAxisDimProducts(const gert::Shape& shape, int64_t sortAxisIdx, T
 
 // ==================== TopK API Buffer Calculation ====================
 
-ge::graphStatus GetTopkApiTmpBufferSize(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
+ge::graphStatus GetTopkApiTmpBufferSize(const gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
                                         uint32_t needDataNum, int64_t kValue, bool isLargest, ge::DataType dtype,
                                         bool isSort, uint32_t nowTileSize);
 
