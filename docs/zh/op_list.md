@@ -3618,6 +3618,16 @@
   </tr>
   <tr>
     <td>random</td>
+    <td><a href="../../random/multinomial_with_replacement/README.md">multinomial_with_replacement</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>按多项分布采样numsamples个类别下标。</td>
+  </tr>
+  <tr>
+    <td>random</td>
     <td><a href="../../random/random_standard_normal_v2/README.md">random_standard_normal_v2</a></td>
     <td>√</td>
     <td>√</td>

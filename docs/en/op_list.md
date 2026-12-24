@@ -3600,6 +3600,16 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>random</td>
+    <td><a href="../../random/multinomial_with_replacement/README_en.md">multinomial_with_replacement</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>Samples numsamples class indices according to a multinomial distribution.</td>
+  </tr>
+  <tr>
+    <td>random</td>
     <td><a href="../../random/random_standard_normal_v2/README_en.md">random_standard_normal_v2</a></td>
     <td>√</td>
     <td>√</td>
