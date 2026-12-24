@@ -263,3 +263,27 @@ TEST_F(ModTilingTest, test_tiling_bf16)
     bool success = ExecuteTiling(tilingContextPara, tilingInfo);
     EXPECT_TRUE(success);
 }
+
+static constexpr uint64_t MOD_UT_TILING_KEY = 9;
+
+TEST_F(ModTilingTest, scalar_inputs)
+{
+    BroadcastCompileInfo compileInfo{};
+    const gert::StorageShape scalar({}, {});
+    gert::TilingContextPara params("Mod",
+                                   {{scalar, ge::DT_FLOAT, ge::FORMAT_ND}, {scalar, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                   {{scalar, ge::DT_FLOAT, ge::FORMAT_ND}}, &compileInfo);
+    ExecuteTestCase(params, ge::GRAPH_SUCCESS, MOD_UT_TILING_KEY, std::vector<size_t>{0});
+}
+
+TEST_F(ModTilingTest, more_than_one_million_elements)
+{
+    BroadcastCompileInfo compileInfo{};
+    constexpr int64_t repeatedDim = 128;
+    constexpr int64_t lastDim = 640;
+    const gert::StorageShape shape({1, 1, repeatedDim, repeatedDim, lastDim},
+                                   {1, 1, repeatedDim, repeatedDim, lastDim});
+    gert::TilingContextPara params("Mod", {{shape, ge::DT_INT32, ge::FORMAT_ND}, {shape, ge::DT_INT32, ge::FORMAT_ND}},
+                                   {{shape, ge::DT_INT32, ge::FORMAT_ND}}, &compileInfo);
+    ExecuteTestCase(params, ge::GRAPH_SUCCESS, MOD_UT_TILING_KEY, std::vector<size_t>{0});
+}

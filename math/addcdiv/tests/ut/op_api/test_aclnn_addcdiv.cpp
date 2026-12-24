@@ -626,3 +626,36 @@ TEST_F(l2_addcdiv_test, l2_addcdiv_test_case_32_Test)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
+
+TEST_F(l2_addcdiv_test, rejects_unsupported_input_types_independently)
+{
+    auto input = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto value = ScalarDesc(1.0f);
+    uint64_t workspaceSize = 0;
+    for (auto dtype : {ACL_BOOL, ACL_COMPLEX128}) {
+        SCOPED_TRACE(dtype);
+        auto invalid = TensorDesc({2, 3}, dtype, ACL_FORMAT_ND);
+        auto selfCase = OP_API_UT(aclnnAddcdiv, INPUT(invalid, input, input, value), OUTPUT(out));
+        EXPECT_EQ(selfCase.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+        auto numeratorCase = OP_API_UT(aclnnAddcdiv, INPUT(input, invalid, input, value), OUTPUT(out));
+        EXPECT_EQ(numeratorCase.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+        auto denominatorCase = OP_API_UT(aclnnAddcdiv, INPUT(input, input, invalid, value), OUTPUT(out));
+        EXPECT_EQ(denominatorCase.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+    }
+}
+
+TEST_F(l2_addcdiv_test, rejects_invalid_broadcast_output)
+{
+    auto self = TensorDesc({2, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor1 = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor2 = TensorDesc({1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto value = ScalarDesc(1.0f);
+    auto wrongShape = TensorDesc({2, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto wrongType = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+    uint64_t workspaceSize = 0;
+    auto shapeCase = OP_API_UT(aclnnAddcdiv, INPUT(self, tensor1, tensor2, value), OUTPUT(wrongShape));
+    EXPECT_EQ(shapeCase.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+    auto dtypeCase = OP_API_UT(aclnnAddcdiv, INPUT(self, tensor1, tensor2, value), OUTPUT(wrongType));
+    EXPECT_EQ(dtypeCase.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}

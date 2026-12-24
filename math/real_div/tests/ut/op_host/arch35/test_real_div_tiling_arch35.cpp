@@ -125,3 +125,25 @@ TEST_F(RealDivTiling, real_div_test_bool)
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
+
+TEST_F(RealDivTiling, coalesced_length_above_uint32_max)
+{
+    constexpr uint64_t coreNum = 64;
+    constexpr uint64_t ubSize = 245760;
+    constexpr uint64_t expectedTilingKey = 9;
+    constexpr int64_t rows = 65536;
+    constexpr int64_t cols = rows + 1;
+    Ops::Base::BroadcastCompileInfo compileInfo{};
+    compileInfo.coreNum = coreNum;
+    compileInfo.ubSize = ubSize;
+    const gert::StorageShape shape({rows, cols}, {rows, cols});
+    gert::TilingContextPara params("RealDiv",
+                                   {{shape, ge::DT_FLOAT, ge::FORMAT_ND}, {shape, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                   {{shape, ge::DT_FLOAT, ge::FORMAT_ND}}, &compileInfo);
+    auto bundle = BuildTilingContext(params);
+    ASSERT_EQ(RunTiling(bundle, params), ge::GRAPH_SUCCESS);
+    ASSERT_EQ(bundle.context->GetTilingKey(), expectedTilingKey);
+    const auto* data = bundle.context->GetTilingData<Ops::Base::BroadcastOneDimTilingDataAdvance>();
+    ASSERT_NE(data, nullptr);
+    EXPECT_EQ(data->dimLen, rows * cols);
+}

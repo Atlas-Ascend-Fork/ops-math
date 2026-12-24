@@ -9,6 +9,7 @@
  */
 
 #include <gtest/gtest.h>
+#include "op_api_ut_common/tensor_desc.h"
 #include "opdev/make_op_executor.h"
 #include "../../../op_api/realdiv.h"
 
@@ -206,4 +207,25 @@ TEST_F(RealDivTest, RealDiv_is_support_non_contiguous)
     bool result = l0op::IsRealDivSupportNonContiguous(self, nullptr, self->GetViewShape());
     // 返回值取决于平台，仅验证不崩溃
     (void)result;
+}
+
+TEST_F(RealDivTest, inplace_returns_divisor_for_matching_inputs)
+{
+    auto self = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ToAclType();
+    auto divisor = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ToAclType();
+    ASSERT_NE(self.get(), nullptr);
+    ASSERT_NE(divisor.get(), nullptr);
+    EXPECT_EQ(l0op::RealDivInplace(self.get(), divisor.get(), exe), divisor.get());
+}
+
+TEST_F(RealDivTest, inplace_rejects_shape_or_dtype_mismatch)
+{
+    auto self = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ToAclType();
+    auto broadcast = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND).ToAclType();
+    auto differentType = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_ND).ToAclType();
+    ASSERT_NE(self.get(), nullptr);
+    ASSERT_NE(broadcast.get(), nullptr);
+    ASSERT_NE(differentType.get(), nullptr);
+    EXPECT_EQ(l0op::RealDivInplace(self.get(), broadcast.get(), exe), nullptr);
+    EXPECT_EQ(l0op::RealDivInplace(self.get(), differentType.get(), exe), nullptr);
 }

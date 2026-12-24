@@ -39,7 +39,7 @@ namespace ge {
 * requirement of double thousandths in the mini platform
 * @li Due to different architectures, the calculation results of this operator
 * on NPU and CPU may be inconsistent
-* @li If shape is expressed as (D1, D2, ..., Dn), then D1*D2...*Dn<=1000000, n<=8
+* @li If shape is expressed as (D1, D2, ..., Dn), then n<=8
 
 * @par Third-party framework compatibility
 * Compatible with the TensorFlow operator FloorMod.

@@ -145,3 +145,14 @@ TEST_F(l2_remainder_tensor_tensor_broadcast_test, regbase_tensor_broadcast_zero_
     uint64_t workspaceSize = 0;
     EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
 }
+
+TEST_F(l2_remainder_tensor_tensor_broadcast_test, rejects_non_broadcastable_inputs)
+{
+    SetPlatformNpuArch(Ops::Base::DAV_3510);
+    auto self = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto other = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnRemainderTensorTensor, INPUT(self, other), OUTPUT(out));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}

@@ -674,3 +674,24 @@ TEST_F(l2_div_test, ascend950_case_inplace_divmods_fp16_scalar_floordiv)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
     op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
 }
+
+TEST_F(l2_div_test, inplace_div_rejects_expanding_self)
+{
+    auto self = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto other = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnInplaceDiv, INPUT(self, other), OUTPUT());
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_div_test, inplace_div_accepts_same_tensor)
+{
+    auto self = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 2).ToAclType();
+    ASSERT_NE(self.get(), nullptr);
+    uint64_t workspaceSize = 0;
+    aclOpExecutor* executor = nullptr;
+    auto status = aclnnInplaceDivGetWorkspaceSize(self.get(), self.get(), &workspaceSize, &executor);
+    EXPECT_EQ(status, ACL_SUCCESS);
+    ASSERT_NE(executor, nullptr);
+    EXPECT_EQ(aclDestroyAclOpExecutor(executor), ACL_SUCCESS);
+}

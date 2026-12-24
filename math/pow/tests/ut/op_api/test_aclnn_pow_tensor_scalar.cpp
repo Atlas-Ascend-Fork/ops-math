@@ -552,3 +552,8 @@ TEST_F(l2_pow_scalar_empty_validation_test, legacy_platform_empty_behavior)
         Check({0, 2}, ACL_INT32, ScalarDesc(int32_t(-1)), ACL_SUCCESS);
     }
 }
+
+TEST_F(l2_pow_scalar_empty_validation_test, rejects_boolean_base_and_exponent)
+{
+    Check({2, 2}, ACL_BOOL, ScalarDesc(true), ACLNN_ERR_PARAM_INVALID);
+}

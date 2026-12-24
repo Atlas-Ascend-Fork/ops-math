@@ -125,3 +125,30 @@ TEST_F(l2_fmod_tensor_test, aclnnFmodTensor_20_int64_nd_3_int32_nd)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
+
+TEST_F(l2_fmod_tensor_test, rejects_unsupported_types_independently)
+{
+    auto input = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    uint64_t workspaceSize = 0;
+    for (auto dtype : {ACL_BOOL, ACL_COMPLEX128}) {
+        SCOPED_TRACE(dtype);
+        auto invalid = TensorDesc({2, 3}, dtype, ACL_FORMAT_ND);
+        auto selfCase = OP_API_UT(aclnnFmodTensor, INPUT(invalid, input), OUTPUT(out));
+        EXPECT_EQ(selfCase.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+        auto otherCase = OP_API_UT(aclnnFmodTensor, INPUT(input, invalid), OUTPUT(out));
+        EXPECT_EQ(otherCase.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+        auto outCase = OP_API_UT(aclnnFmodTensor, INPUT(input, input), OUTPUT(invalid));
+        EXPECT_EQ(outCase.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+    }
+}
+
+TEST_F(l2_fmod_tensor_test, rejects_wrong_broadcast_output_shape)
+{
+    auto self = TensorDesc({2, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto other = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnFmodTensor, INPUT(self, other), OUTPUT(out));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
