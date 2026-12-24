@@ -63,7 +63,7 @@ aclnnStatus aclnnTransConvolutionWeight(
   <th style="width:145px">非连续Tensor</th>
   </tr>
   <tr>
-  <td>weightIn（uint64_t*）</td>
+  <td>weightIn（const aclTensor*）</td>
   <td>输入</td>
   <td>表示一个待处理的Convolution的weight Tensor。</td>
   <td>支持空Tensor输入；当weightIn为空Tensor时，weightOut也必须为空Tensor。</td>
@@ -210,269 +210,176 @@ aclnnStatus aclnnTransConvolutionWeight(
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 示例在完成权重转换后调用`aclnnConvolutionGetWorkspaceSize`和`aclnnConvolution`验证转换结果；这两个接口的参数约束和使用方式请参考CANN算子库的`aclnnConvolution`接口文档。
 
+示例中，`transWeight`的逻辑形状沿用`weightShape`，设备内存按`transWeightSize`个FLOAT16元素分配。Conv2D的步长、填充、输出填充和膨胀率分别按高、宽设置。调用`aclnnConvolutionGetWorkspaceSize`时，`cubeMathType`取2（USE_FP16），使用FLOAT16计算。
+
 ```cpp
-#include <iostream>
+#include <cstdint>
+#include <cstdio>
 #include <memory>
 #include <vector>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_convolution.h"
 #include "aclnnop/aclnn_trans_convolution_weight.h"
-using namespace std;
-#define CHECK_RET(cond, return_expr) \
-  do {                               \
-    if (!(cond)) {                   \
-      return_expr;                   \
-    }                                \
-  } while (0)
 
-#define CHECK_FREE_RET(cond, return_expr) \
-  do {                                     \
-      if (!(cond)) {                       \
-          Finalize(deviceId, stream);      \
-          return_expr;                     \
-      }                                    \
-  } while (0)
+#define CHECK(call) do {                                              \
+    const auto macroCheckStatus = (call);                             \
+    if (macroCheckStatus != ACL_SUCCESS) {                            \
+        std::printf("%s failed: %d\n", #call, macroCheckStatus);      \
+        return macroCheckStatus;                                      \
+    }                                                                 \
+} while (0)
 
-#define LOG_PRINT(message, ...)     \
-  do {                              \
-    printf(message, ##__VA_ARGS__); \
-  } while (0)
+using DevicePtr = std::unique_ptr<void, decltype(&aclrtFree)>;
+using ArrayPtr = std::unique_ptr<aclIntArray, decltype(&aclDestroyIntArray)>;
 
-int64_t GetShapeSize(const std::vector<int64_t>& shape) {
-  int64_t shapeSize = 1;
-  for (auto i : shape) {
-    shapeSize *= i;
-  }
-  return shapeSize;
-}
-
-int Init(int32_t deviceId, aclrtStream* stream) {
-  // 固定写法，Stream初始化
-  auto ret = aclInit(nullptr);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
-  ret = aclrtSetDevice(deviceId);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
-  ret = aclrtCreateStream(stream);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
-  return 0;
-}
-
-template <typename T>
-int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
-                    aclDataType dataType, aclTensor** tensor) {
-  auto size = GetShapeSize(shape) * sizeof(T);
-  // 调用aclrtMalloc申请device侧内存
-  auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // 调用aclrtMemcpy将host侧数据拷贝到device侧内存上
-  ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
-
-  // 计算连续tensor的strides
-  std::vector<int64_t> strides(shape.size(), 1);
-  for (int64_t i = shape.size() - 2; i >= 0; i--) {
-    strides[i] = shape[i + 1] * strides[i + 1];
-  }
-
-  // 调用aclCreateTensor接口创建aclTensor
-  *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_NCHW,
-                            shape.data(), shape.size(), *deviceAddr);
-  return 0;
-}
-
-template <typename T>
-int CreateWeightAclTensor(const std::vector<T> &hostData, const std::vector<int64_t> &shape, void **deviceAddr,
-                    aclDataType dataType, aclTensor **tensor, uint64_t &TransWeightSize)
+size_t ElementCount(const std::vector<int64_t>& shape)
 {
-    auto size = GetShapeSize(shape) * sizeof(T);
-    // 调用transweight host接口 计算实际elements数量
-    aclIntArray* weightSize = aclCreateIntArray(shape.data(), shape.size());
-    std::unique_ptr<aclIntArray, aclnnStatus (*)(const aclIntArray *)> weightSizePtr(weightSize, aclDestroyIntArray);
-    auto ret = aclnnCalculateConvolutionWeightSize(weightSize, false, 1, aclDataType::ACL_FLOAT16, &TransWeightSize);
-    // 调用aclrtMalloc申请device侧内存
-    ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret);
-              return ret);
-    // 调用aclrtMemcpy将Host侧数据拷贝到device侧内存上
-    ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret);
-              return ret);
-    // 计算连续tensor的strides
-    std::vector<int64_t> strides(shape.size(), 1);
-    for (int64_t i = shape.size() - 2; i >= 0; i--) {
-        strides[i] = shape[i + 1] * strides[i + 1];
+    size_t count = 1;
+    for (auto dim : shape) {
+        count *= static_cast<size_t>(dim);
     }
-    // 调用aclCreateTensor接口创建aclTensor
-    *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_NCHW,
-                                  shape.data(), shape.size(), *deviceAddr);
-
-    return 0;
+    return count;
 }
 
-void Finalize(int32_t deviceId, aclrtStream& stream)
+ArrayPtr MakeArray(const std::vector<int64_t>& values)
 {
-  aclrtDestroyStream(stream);
-  aclrtResetDevice(deviceId);
-  aclFinalize();
+    return ArrayPtr(aclCreateIntArray(values.data(), values.size()), aclDestroyIntArray);
 }
 
-int aclnnTransConvolutionWeightTest(int32_t deviceId, aclrtStream& stream) {
-  auto ret = Init(deviceId, &stream);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
+struct Tensor {
+    DevicePtr data{nullptr, aclrtFree};
+    std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)> handle{nullptr, aclDestroyTensor};
+};
 
-  // 2.构造输入与输出，需要根据API的接口自定义构造
-  std::vector<int64_t> inputShape = {1, 4, 16, 16};
-  std::vector<int64_t> weightShape = {2, 4, 8, 8};
-  std::vector<int64_t> biasShape = {2};
-  std::vector<int64_t> outShape = {1, 2, 9, 9};
-  void* inputDeviceAddr = nullptr;
-  void* weightDeviceAddr = nullptr;
-  void* biasDeviceAddr = nullptr;
-  void* outDeviceAddr = nullptr;
-  aclTensor* input = nullptr;
-  aclTensor* weight = nullptr;
-  aclTensor* bias = nullptr;
-  aclTensor* out = nullptr;
-  std::vector<float> inputHostData(1024, 1);
-  std::vector<float> weightHostData(512, 1);
-  std::vector<float> biasHostData(2, 1);
-  std::vector<float> outHostData(162, 0);
-  uint64_t transWeightSize = 0;
-
-  // 创建input aclTensor
-  ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_FLOAT, &input);
-  std::unique_ptr<aclTensor, aclnnStatus (*)(const aclTensor *)> selfTensorPtr(input, aclDestroyTensor);
-  std::unique_ptr<void, aclError (*)(void *)> inputDeviceAddrPtr(inputDeviceAddr, aclrtFree);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, return ret);
-
-  // 创建weight aclTensor
-  ret = CreateWeightAclTensor(weightHostData, weightShape, &weightDeviceAddr, aclDataType::ACL_FLOAT,
-    &weight, transWeightSize);
-  std::unique_ptr<aclTensor, aclnnStatus (*)(const aclTensor *)> weightTensorPtr(weight, aclDestroyTensor);
-  std::unique_ptr<void, aclError (*)(void *)> weightDeviceAddrPtr(weightDeviceAddr, aclrtFree);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, return ret);
-
-  // 创建bias aclTensor
-  ret = CreateAclTensor(biasHostData, biasShape, &biasDeviceAddr, aclDataType::ACL_FLOAT, &bias);
-  std::unique_ptr<aclTensor, aclnnStatus (*)(const aclTensor *)> biasTensorPtr(bias, aclDestroyTensor);
-  std::unique_ptr<void, aclError (*)(void *)> biasDeviceAddrPtr(biasDeviceAddr, aclrtFree);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, return ret);
-
-  // 创建out aclTensor
-  ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
-  std::unique_ptr<aclTensor, aclnnStatus (*)(const aclTensor *)> outTensorPtr(out, aclDestroyTensor);
-  std::unique_ptr<void, aclError (*)(void *)> outDeviceAddrPtr(outDeviceAddr, aclrtFree);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, return ret);
-
-  // 创建Transweight acltensor
-  void* transWeightDeviceAddr = nullptr;
-  uint64_t size = transWeightSize * sizeof(float) / 2;
-  ret = aclrtMalloc(&transWeightDeviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret);return ret);
-
-  std::vector<float> transData;
-  transData.resize(transWeightSize * 2);
-
-  // 调用aclrtMemcpy将Host侧数据拷贝到device侧内存上transData.data()
-  ret = aclrtMemcpy(transWeightDeviceAddr, size, transData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret);
-            return ret);
-
-  // 计算连续tensor的strides
-  vector<int64_t> shape = weightShape;
-  std::vector<int64_t> s(shape.size(), 1);
-  for (int64_t i = shape.size() - 2; i >= 0; i--) {
-      s[i] = shape[i + 1] * s[i + 1];
-  }
-
-  aclTensor* transWeight = aclCreateTensor(shape.data(), shape.size(), aclDataType::ACL_FLOAT16, s.data(), 0, aclFormat::ACL_FORMAT_NCHW,
-                                shape.data(), shape.size(), transWeightDeviceAddr);
-  std::unique_ptr<aclTensor, aclnnStatus (*)(const aclTensor *)> transWeightTensorPtr(transWeight, aclDestroyTensor);
-  std::unique_ptr<void, aclError (*)(void *)> transWeightDeviceAddrAddrPtr(transWeightDeviceAddr, aclrtFree);
-
-  // 3.调用aclnnTransConvolutionWeight
-  int8_t cubeMathType = 2; // USE_FP16
-  uint64_t workspaceSize = 0;
-  aclOpExecutor* executor;
-  bool transposed = 0;
-  uint64_t groups = 1;
-  // 调用TransWeight
-  ret = aclnnTransConvolutionWeightGetWorkspaceSize(weight, transposed, groups, transWeight,
-    &workspaceSize, &executor);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransConvolutionWeightGetWorkspaceSize failed. ERROR: %d\n", ret);
-    return ret);
-  // 根据第一段接口计算出的workspaceSize申请device内存
-  void* workspaceAddr = nullptr;
-  std::unique_ptr<void, aclError (*)(void *)> workspaceAddrPtr(nullptr, aclrtFree);
-  if (workspaceSize > 0) {
-    ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-    CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
-    workspaceAddrPtr.reset(workspaceAddr);
-  }
-  // 调用aclnnTransConvolutionWeight第二段接口
-  ret = aclnnTransConvolutionWeight(workspaceAddr, workspaceSize, executor, stream);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransConvolutionWeight failed. ERROR: %d\n", ret); return ret);
-
-  std::vector<int64_t> convStrides = {1, 1};
-  std::vector<int64_t> convPads = {0, 0};
-  std::vector<int64_t> convOutPads = {1, 1};
-  std::vector<int64_t> convDilations = {1, 1};
-
-  aclIntArray *strides = aclCreateIntArray(convStrides.data(), convStrides.size());
-  std::unique_ptr<aclIntArray, aclnnStatus (*)(const aclIntArray *)> stridesPtr(strides, aclDestroyIntArray);
-  CHECK_FREE_RET(strides != nullptr, return ACL_ERROR_INTERNAL_ERROR);
-  aclIntArray *pads = aclCreateIntArray(convPads.data(), convPads.size());
-  std::unique_ptr<aclIntArray, aclnnStatus (*)(const aclIntArray *)> padsPtr(pads, aclDestroyIntArray);
-  CHECK_FREE_RET(pads != nullptr, return ACL_ERROR_INTERNAL_ERROR);
-  aclIntArray *outPads = aclCreateIntArray(convOutPads.data(), convOutPads.size());
-  std::unique_ptr<aclIntArray, aclnnStatus (*)(const aclIntArray *)> outPadsPtr(outPads, aclDestroyIntArray);
-  CHECK_FREE_RET(outPads != nullptr, return ACL_ERROR_INTERNAL_ERROR);
-  aclIntArray *dilations = aclCreateIntArray(convDilations.data(), convDilations.size());
-  std::unique_ptr<aclIntArray, aclnnStatus (*)(const aclIntArray *)> dilationsPtr(dilations, aclDestroyIntArray);
-  CHECK_FREE_RET(dilations != nullptr, return ACL_ERROR_INTERNAL_ERROR);
-
-  // 4.调用aclnnConvolution
-  workspaceSize = 0;
-  // 调用aclnnConvolution第一段接口
-  ret = aclnnConvolutionGetWorkspaceSize(input, transWeight, bias, strides, pads, dilations, false, outPads, groups,
-    out, cubeMathType, &workspaceSize, &executor);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnConvolutionGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // 根据第一段接口计算出的workspaceSize申请device内存
-  workspaceAddr = nullptr;
-  if (workspaceSize > 0) {
-    ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-    CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
-  }
-  // 调用aclnnConvolution第二段接口
-  ret = aclnnConvolution(workspaceAddr, workspaceSize, executor, stream);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnConvolution failed. ERROR: %d\n", ret); return ret);
-
-  // 4.（固定写法）同步等待任务执行结束
-  ret = aclrtSynchronizeStream(stream);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-
-  // 5.获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
-  size = GetShapeSize(outShape);
-  std::vector<float> resultData(size, 0);
-  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
-                    size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
-  for (int64_t i = 0; i < size; i++) {
-    LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
-  }
-
-  return ACL_SUCCESS;
+// shape描述逻辑形状，capacityBytes包含格式转换需要的补齐空间。
+int CreateTensor(Tensor& tensor, const std::vector<int64_t>& shape, aclDataType dtype,
+                 size_t capacityBytes, const void* src = nullptr, size_t srcBytes = 0)
+{
+    void* addr = nullptr;
+    CHECK(aclrtMalloc(&addr, capacityBytes, ACL_MEM_MALLOC_HUGE_FIRST));
+    tensor.data.reset(addr);
+    if (src != nullptr) {
+        CHECK(aclrtMemcpy(addr, capacityBytes, src, srcBytes, ACL_MEMCPY_HOST_TO_DEVICE));
+    }
+    std::vector<int64_t> strides(shape.size(), 1);
+    for (size_t i = shape.size(); i > 1; --i) {
+        strides[i - 2] = shape[i - 1] * strides[i - 1];
+    }
+    tensor.handle.reset(aclCreateTensor(shape.data(), shape.size(), dtype, strides.data(), 0,
+                                        ACL_FORMAT_NCHW, shape.data(), shape.size(), addr));
+    return tensor.handle ? ACL_SUCCESS : ACL_ERROR_BAD_ALLOC;
 }
 
-int main() {
-  // 1.（固定写法）device/stream初始化，参考acl API手册
-  // 根据自己的实际device填写deviceId
-  int32_t deviceId = 0;
-  aclrtStream stream;
-  auto ret = aclnnTransConvolutionWeightTest(deviceId, stream);
-  CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransConvolutionWeightTest failed. ERROR: %d\n", ret); return ret);
+// 同步完成后释放本次调用的workspace。
+template <typename Op>
+int Execute(Op op, uint64_t bytes, aclOpExecutor* executor, aclrtStream stream)
+{
+    DevicePtr workspace(nullptr, aclrtFree);
+    if (bytes > 0) {
+        void* addr = nullptr;
+        auto ret = aclrtMalloc(&addr, bytes, ACL_MEM_MALLOC_HUGE_FIRST);
+        if (ret != ACL_SUCCESS) {
+            // 尚未调用第二段接口，需手动释放执行器。
+            aclDestroyAclOpExecutor(executor);
+            return ret;
+        }
+        workspace.reset(addr);
+    }
+    // 本例未启用执行器复用，框架在第二段调用时自动释放执行器。
+    CHECK(op(workspace.get(), bytes, executor, stream));
+    return aclrtSynchronizeStream(stream);
+}
 
-  Finalize(deviceId, stream);
-  return 0;
+int Run(aclrtStream stream)
+{
+    // 计算转换后的FLOAT16权重容量。
+    constexpr int64_t batch = 1;
+    constexpr int64_t inChannels = 4;
+    constexpr int64_t outChannels = 2;
+    constexpr int64_t inputSize = 16;
+    constexpr int64_t kernelSize = 8;
+    // 步长和膨胀率均为1，不填充，输入和卷积核均为正方形。
+    constexpr int64_t outputSize = inputSize - kernelSize + 1;
+    const std::vector<int64_t> inputShape = {batch, inChannels, inputSize, inputSize};
+    const std::vector<int64_t> weightShape = {outChannels, inChannels, kernelSize, kernelSize};
+    const std::vector<int64_t> biasShape = {outChannels};
+    const std::vector<int64_t> outShape = {batch, outChannels, outputSize, outputSize};
+    constexpr bool transposed = false;
+    constexpr int64_t groups = 1;
+    auto shape = MakeArray(weightShape);
+    if (!shape) {
+        return ACL_ERROR_BAD_ALLOC;
+    }
+    uint64_t transWeightSize = 0;
+    CHECK(aclnnCalculateConvolutionWeightSize(shape.get(), transposed, groups, ACL_FLOAT16, &transWeightSize));
+
+    using Element = float;
+    constexpr aclDataType dtype = ACL_FLOAT;
+    const Element one = 1.0f;
+    const std::vector<Element> inputHostData(ElementCount(inputShape), one);
+    const std::vector<Element> weightHostData(ElementCount(weightShape), one);
+    const std::vector<Element> biasHostData(ElementCount(biasShape), one);
+    std::vector<Element> result(ElementCount(outShape));
+    const size_t inputBytes = inputHostData.size() * sizeof(Element);
+    const size_t weightBytes = weightHostData.size() * sizeof(Element);
+    const size_t biasBytes = biasHostData.size() * sizeof(Element);
+    const size_t outBytes = result.size() * sizeof(Element);
+    Tensor input;
+    Tensor weight;
+    Tensor bias;
+    Tensor out;
+    Tensor transWeight;
+    CHECK(CreateTensor(input, inputShape, dtype, inputBytes, inputHostData.data(), inputBytes));
+    CHECK(CreateTensor(weight, weightShape, dtype, weightBytes, weightHostData.data(), weightBytes));
+    CHECK(CreateTensor(bias, biasShape, dtype, biasBytes, biasHostData.data(), biasBytes));
+    CHECK(CreateTensor(out, outShape, dtype, outBytes));
+    CHECK(CreateTensor(transWeight, weightShape, ACL_FLOAT16, transWeightSize * sizeof(aclFloat16)));
+
+    // 转换权重。
+    uint64_t workspaceSize = 0;
+    aclOpExecutor* executor = nullptr;
+    CHECK(aclnnTransConvolutionWeightGetWorkspaceSize(weight.handle.get(), transposed, groups,
+                                                      transWeight.handle.get(), &workspaceSize, &executor));
+    CHECK(Execute(aclnnTransConvolutionWeight, workspaceSize, executor, stream));
+
+    // 设置高、宽两个空间维度的参数，执行卷积。
+    auto strides = MakeArray({1, 1});
+    auto pads = MakeArray({0, 0});
+    auto outPads = MakeArray({0, 0});
+    auto dilations = MakeArray({1, 1});
+    if (!strides || !pads || !outPads || !dilations) {
+        return ACL_ERROR_BAD_ALLOC;
+    }
+    constexpr int8_t useFp16 = 2;
+    CHECK(aclnnConvolutionGetWorkspaceSize(input.handle.get(), transWeight.handle.get(), bias.handle.get(),
+                                          strides.get(), pads.get(), dilations.get(), transposed, outPads.get(),
+                                          groups, out.handle.get(), useFp16, &workspaceSize, &executor));
+    CHECK(Execute(aclnnConvolution, workspaceSize, executor, stream));
+
+    // 拷回并打印卷积结果。
+    CHECK(aclrtMemcpy(result.data(), outBytes, out.data.get(), outBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+    for (size_t i = 0; i < result.size(); ++i) {
+        std::printf("result[%zu] is: %f\n", i, result[i]);
+    }
+    return ACL_SUCCESS;
+}
+
+int main()
+{
+    // 初始化设备和Stream。Run返回时已释放张量和设备内存。
+    const int32_t deviceId = 0;
+    CHECK(aclInit(nullptr));
+    auto ret = aclrtSetDevice(deviceId);
+    if (ret == ACL_SUCCESS) {
+        aclrtStream stream = nullptr;
+        ret = aclrtCreateStream(&stream);
+        if (ret == ACL_SUCCESS) {
+            ret = Run(stream);
+            aclrtDestroyStream(stream);
+        }
+        aclrtResetDevice(deviceId);
+    }
+    aclFinalize();
+    return ret;
 }
 ```
