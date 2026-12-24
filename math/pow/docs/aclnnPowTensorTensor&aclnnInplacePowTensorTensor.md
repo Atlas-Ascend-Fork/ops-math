@@ -36,7 +36,7 @@
 
 - 算子约束：INT32整型计算在如下范围以外的场景，会出现超时。
 
-  | shape  | exponent_value|
+  | 广播后的输出元素个数 | exponent_value |
   |----|----|
   |<=100000（十万） |-200000000~200000000（两亿）|
   |<=1000000（百万） |-20000000~20000000（两千万）|
@@ -131,7 +131,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out，存储计算结果。</td>
-      <td><ul><li>self与exponent的<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">推导类型</a>需能转换为out的数据类型。整型out仅支持整型推导结果。</li><li>shape需与self和exponent进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>后的shape一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>self与exponent的<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">推导类型</a>需能转换为out的数据类型。整型out仅支持整型推导结果。</li><li>shape需与self和exponent进行<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast</a>后的shape一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -286,7 +286,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>self（aclTensor*）</td>
       <td>输入/输出</td>
       <td>公式中的self和out，pow运算的底数，计算结果写回此Tensor。</td>
-      <td>数据类型是self与exponent推导之后可转换的数据类型，shape需要与exponent满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
+      <td>支持空Tensor。<br>数据类型是self与exponent推导之后可转换的数据类型，shape需要与exponent满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、INT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -296,7 +296,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>exponent（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的exponent，pow运算的指数。</td>
-      <td>数据类型是self与exponent推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
+      <td>支持空Tensor。<br>数据类型是self与exponent推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、INT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>

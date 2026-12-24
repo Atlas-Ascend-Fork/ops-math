@@ -107,7 +107,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入self</td>
-      <td>数据类型需要是与exponent的数据类型推导之后可转换的数据类型。</td>
+      <td>支持空Tensor。<br>数据类型需要是与exponent的数据类型推导之后可转换的数据类型。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、BOOL、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -127,7 +127,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>out（const aclTensor*）</td>
       <td>输出</td>
       <td>公式中的输出out</td>
-      <td>shape需要与self一致，数据类型需要是self的数据类型与exponent的数据类型推导之后可转换的数据类型。</td>
+      <td>支持空Tensor。<br>shape需要与self一致，数据类型需要是self的数据类型与exponent的数据类型推导之后可转换的数据类型。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -184,9 +184,12 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>传入的self、exponent或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
       <td>self、exponent和out的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>self和exponent同时为BOOL数据类型。</td>
     </tr>
     <tr>
       <td>self的shape大于8维。</td>
@@ -279,7 +282,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
         <td>self（const aclTensor*）</td>
         <td>输入/输出</td>
         <td>公式中的输入self/out</td>
-        <td>无</td>
+        <td>支持空Tensor。</td>
         <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、INT16、BFLOAT16</td>
         <td>ND</td>
         <td>0-8</td>
@@ -408,7 +411,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
 - INT32整型计算在如下范围以外的场景，会出现超时：
 
-  | shape  | exponent_value|
+  | self的元素个数 | exponent_value |
   |----|----|
   |<=100000（十万） |-200000000~200000000（两亿）|
   |<=1000000（百万） |-20000000~20000000（两千万）|

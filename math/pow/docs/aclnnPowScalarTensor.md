@@ -36,7 +36,7 @@
 
 - 算子约束：INT32整型计算在如下范围以外的场景，会出现超时。
 
-  |shape|exponent_value|
+  | exponent的元素个数 | exponent_value |
   |----|----|
   |<=100000（十万）|-200000000~200000000（两亿）|
   |<=1000000（百万）|-20000000~20000000（两千万）|
@@ -115,7 +115,7 @@ aclnnStatus aclnnPowScalarTensor(
         <td>out（const aclTensor*）</td>
         <td>输出</td>
         <td>pow运算中的输出，公式中的out</td>
-        <td>数据类型需要是self的数据类型与exponent的数据类型推导之后可转换的数据类型（参见<a href ="../../../docs/zh/context/conversion_relationship.md">互转换关系</a>）。</td>
+        <td>支持空Tensor。<br>数据类型需要是self的数据类型与exponent的数据类型推导之后可转换的数据类型（参见<a href ="../../../docs/zh/context/conversion_relationship.md">互转换关系</a>）。</td>
         <td>FLOAT、FLOAT16、DOUBLE、INT16、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16、UINT16、UINT32、UINT64</td>
         <td>ND</td>
         <td>与exponent保持一致</td>

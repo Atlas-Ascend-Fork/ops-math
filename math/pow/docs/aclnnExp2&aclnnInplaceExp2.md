@@ -103,7 +103,7 @@ aclnnStatus aclnnInplaceExp2(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入self。</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>BOOL、INT8、UINT8、INT16、INT32、INT64、FLOAT、FLOAT16、BFLOAT16、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
@@ -113,7 +113,7 @@ aclnnStatus aclnnInplaceExp2(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的输出out。</td>
-      <td>数据类型需要是self可转换的数据类型，shape与self保持一致。</td>
+      <td>支持空Tensor。<br>数据类型需要是self可转换的数据类型，shape与self保持一致。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
@@ -259,7 +259,7 @@ aclnnStatus aclnnInplaceExp2(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入输出Tensor，即公式中的输入self与out。</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
