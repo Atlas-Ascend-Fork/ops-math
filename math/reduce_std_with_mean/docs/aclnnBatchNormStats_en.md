@@ -107,7 +107,7 @@ aclnnStatus aclnnBatchNormStats(
       <td>eps (double)</td>
       <td>Input</td>
       <td>Value added to the denominator for numerical stability.</td>
-      <td>-</td>
+      <td>This parameter is actually carried at float32 precision: values with an absolute value smaller than about 1.4e-45 underflow to ±0 (in which case the behavior is the same as passing 0.0); values with an absolute value between about 1.4e-45 and about 1.18e-38 are carried as subnormal numbers (non-zero but with reduced precision). These non-normal (subnormal) numbers are affected by the platform FTZ mode during computation and may be treated as 0.</td>
       <td>double</td>
       <td>-</td>
       <td>-</td>
