@@ -228,6 +228,16 @@ class ThirdPartyImpl:
         return [torch.where(c.to(torch.bool), a, b)]
 
 
+class SelectThirdPartyImpl(ThirdPartyImpl):
+    """select kernel 三方标杆：左对齐广播（condition 维数不足时尾部补 1），与 SelectTestSpec.golden 同契约。"""
+
+    def __call__(self, *args, **kwargs):
+        c, a, b = _third_party_inputs(args, kwargs)
+        if _is_fp8(a) and _is_fp8(b) and a.dtype == b.dtype:
+            return [_select_bytes(c, a, b)]
+        return [_where_kernel(c, a, b)]
+
+
 class SelectTestSpec:
     """kernel/GEIR 流程：numpy 入/出。"""
 
@@ -253,21 +263,25 @@ class SelectTestSpec:
 
     @staticmethod
     def customize_inputs(condition, x1, x2, **kwargs):
-        """all_bytes: FP8 then/else overwritten with the full 256-encoding cycle; cond_all_*: constant condition."""
+        """all_bytes: FP8 then/else overwritten with the full 256-encoding cycle; cond_all_*: constant condition.
+
+        TTK maps plugin_type ``input`` to this attribute and requires the (possibly in-place
+        modified) arrays to be returned; returning None makes the kernel input generator fail.
+        """
         fill = _cond_fill_value(kwargs)
         if fill is not None:
             numpy.asarray(condition).reshape(-1)[:] = fill
-            return None
+            return condition, x1, x2
         if not _is_all_bytes_case(kwargs):
-            return None
+            return condition, x1, x2
         if _is_fp8_numpy(x1) and _is_fp8_numpy(x2):
             cond = numpy.asarray(condition).reshape(-1)
             cond[:] = numpy.arange(cond.size) % 2 == 0
             _inject_all256_bytes(x1)
             _inject_all256_bytes(x2, reverse=True)
-        return None
+        return condition, x1, x2
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": SelectThirdPartyImpl}
     # FP8 payload is selected by raw byte: NaN/Inf/±0 encodings cannot be checked by float compare
     tolerance = {
         "float8_e4m3fn": {"standard": "binary_equal"},
@@ -294,13 +308,18 @@ class AclnnSWhereTestSpec:
 
     @staticmethod
     def customize_inputs(condition, selfT, other, out, **kwargs):
-        """all_bytes: FP8 self/other overwritten with the full 256-encoding cycle; cond_all_*: constant condition."""
+        """all_bytes: FP8 self/other overwritten with the full 256-encoding cycle; cond_all_*: constant condition.
+
+        TTK maps plugin_type ``input`` to this method and writes back the returned sequence
+        into the input tensor slots (pure outputs excluded), so the three input tensors
+        are returned after in-place injection.
+        """
         fill = _cond_fill_value(kwargs)
         if fill is not None:
             condition[:] = fill
-            return None
+            return condition, selfT, other
         if not _is_all_bytes_case(kwargs):
-            return None
+            return condition, selfT, other
         if _is_fp8(selfT) and _is_fp8(other):
             condition[:] = (
                 torch.arange(condition.numel(), device=condition.device)
@@ -312,7 +331,7 @@ class AclnnSWhereTestSpec:
             cyc = torch.arange(n, dtype=torch.int64).remainder(256).to(torch.uint8)
             selfT.view(torch.uint8).reshape(-1)[:] = cyc
             other.view(torch.uint8).reshape(-1)[:] = cyc.flip(0)
-        return None
+        return condition, selfT, other
 
     third_party = {"torch": ThirdPartyImpl}
     tolerance = {
