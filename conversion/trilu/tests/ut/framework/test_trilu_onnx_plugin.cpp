@@ -33,6 +33,10 @@
 #include "../../../framework/trilu_onnx_plugin.cpp"
 
 namespace {
+constexpr const char* TRILU_OP_TYPE = "trilu";
+constexpr const char* TRILU_NODE_NAME = "trilu_node";
+constexpr const char* TRILU_GRAPH_NAME = "trilu_graph";
+
 ge::Operator CreateOperator(const std::string& name) { return ge::Operator(name, "TestOp"); }
 
 // DynamicInputRegister("x", input_num) 计入 GetInputsSize()，默认挂载 1 个合法输入。
@@ -230,4 +234,43 @@ TEST(OnnxTriluPluginTest, ReturnFailedWhenUpperExceedsInt32Range)
     EXPECT_EQ(domi::ParseParamsTrilu(op_src, op_dest), domi::FAILED);
     int32_t upper = 1;
     EXPECT_EQ(op_dest.GetAttr("upper", upper), ge::GRAPH_FAILED);
+}
+
+TEST(OnnxTriluPluginTest, ParseOpToGraphSingleInput)
+{
+    ge::Operator opDest = CreateOperator(TRILU_OP_TYPE);
+    opDest.SetAttr("name", ge::AscendString(TRILU_NODE_NAME));
+    opDest.SetAttr("upper", 1);
+    opDest.DynamicInputRegister("x", 1);
+    ge::Graph graph(TRILU_GRAPH_NAME);
+    EXPECT_EQ(domi::ParseOpToGraphTrilu(opDest, graph), domi::SUCCESS);
+}
+
+TEST(OnnxTriluPluginTest, ParseOpToGraphTwoInputs)
+{
+    ge::Operator opDest = CreateOperator(TRILU_OP_TYPE);
+    opDest.SetAttr("name", ge::AscendString(TRILU_NODE_NAME));
+    opDest.SetAttr("upper", 0);
+    opDest.DynamicInputRegister("x", 2);
+    ge::Graph graph(TRILU_GRAPH_NAME);
+    EXPECT_EQ(domi::ParseOpToGraphTrilu(opDest, graph), domi::SUCCESS);
+}
+
+TEST(OnnxTriluPluginTest, ParseOpToGraphInvalidInputCount)
+{
+    ge::Operator opDest = CreateOperator(TRILU_OP_TYPE);
+    opDest.SetAttr("name", ge::AscendString(TRILU_NODE_NAME));
+    opDest.SetAttr("upper", 1);
+    opDest.DynamicInputRegister("x", 3);
+    ge::Graph graph(TRILU_GRAPH_NAME);
+    EXPECT_EQ(domi::ParseOpToGraphTrilu(opDest, graph), domi::FAILED);
+}
+
+TEST(OnnxTriluPluginTest, ParseOpToGraphMissingName)
+{
+    ge::Operator opDest = CreateOperator(TRILU_OP_TYPE);
+    opDest.SetAttr("upper", 1);
+    opDest.DynamicInputRegister("x", 1);
+    ge::Graph graph(TRILU_GRAPH_NAME);
+    EXPECT_EQ(domi::ParseOpToGraphTrilu(opDest, graph), domi::FAILED);
 }

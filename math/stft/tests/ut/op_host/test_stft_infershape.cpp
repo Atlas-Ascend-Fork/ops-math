@@ -17,6 +17,8 @@
 #include <limits>
 #include "infershape_context_faker.h"
 #include "base/registry/op_impl_space_registry_v2.h"
+#include "op_infer_datatype_context_builder.h"
+#include "exe_graph/runtime/infer_datatype_context.h"
 
 class STFT : public testing::Test {
 protected:
@@ -356,359 +358,100 @@ INSTANTIATE_TEST_SUITE_P(
         STFTInferShapeAttrCase{"UnknownInputLength", -1, 4, 1, 4, 4, true, {3, -1}}),
     [](const testing::TestParamInfo<STFTInferShapeAttrCase>& info) { return info.param.name; });
 
-// TEST_F(STFT, STFT_INPUT_WRONG_TYPE)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_x_ref = ge::DT_FLOAT16;
-//     ge::DataType input_win_ref = ge::DT_COMPLEX128;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
+namespace {
+constexpr int64_t STFT_TEST_HOP_LENGTH = 3;
+constexpr int64_t STFT_TEST_WIN_LENGTH = 3;
+constexpr int64_t STFT_TEST_N_FFT = 3;
+constexpr uint32_t STFT_TEST_INPUT_NUM = 3;
+constexpr uint32_t STFT_TEST_OUTPUT_NUM = 1;
+ge::DataType RunStftInferDataType(ge::DataType xType, bool withWindow, ge::DataType windowType, bool returnComplex,
+                                  bool* success = nullptr)
+{
+    auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    if (spaceRegistry == nullptr) {
+        EXPECT_NE(spaceRegistry, nullptr);
+        if (success != nullptr) {
+            *success = false;
+        }
+        return ge::DT_UNDEFINED;
+    }
+    auto opImpl = spaceRegistry->GetOpImpl("STFT");
+    if (opImpl == nullptr || opImpl->infer_datatype == nullptr) {
+        EXPECT_NE(opImpl, nullptr);
+        EXPECT_NE(opImpl == nullptr ? nullptr : opImpl->infer_datatype, nullptr);
+        if (success != nullptr) {
+            *success = false;
+        }
+        return ge::DT_UNDEFINED;
+    }
+    gert::OpInferDataTypeContextBuilder builder;
+    builder.OpType("STFT").OpName("STFT");
+    if (withWindow) {
+        builder.IONum(STFT_TEST_INPUT_NUM, STFT_TEST_OUTPUT_NUM);
+        builder.InputTensorDesc(0, xType, ge::FORMAT_ND, ge::FORMAT_ND);
+        builder.InputTensorDesc(1, xType, ge::FORMAT_ND, ge::FORMAT_ND);
+        builder.InputTensorDesc(2, windowType, ge::FORMAT_ND, ge::FORMAT_ND);
+    } else {
+        builder.IONum(1, STFT_TEST_OUTPUT_NUM);
+        builder.InputTensorDesc(0, xType, ge::FORMAT_ND, ge::FORMAT_ND);
+    }
+    builder.OutputTensorDesc(0, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.AppendAttr(int64_t{STFT_TEST_HOP_LENGTH})
+        .AppendAttr(int64_t{STFT_TEST_WIN_LENGTH})
+        .AppendAttr(false)
+        .AppendAttr(false)
+        .AppendAttr(returnComplex)
+        .AppendAttr(int64_t{STFT_TEST_N_FFT});
+    auto holder = builder.Build();
+    auto* context = holder.GetContext();
+    if (context == nullptr) {
+        EXPECT_NE(context, nullptr);
+        if (success != nullptr) {
+            *success = false;
+        }
+        return ge::DT_UNDEFINED;
+    }
+    auto ret = opImpl->infer_datatype(context);
+    if (success != nullptr) {
+        *success = (ret == ge::GRAPH_SUCCESS);
+    }
+    return ret == ge::GRAPH_SUCCESS ? context->GetOutputDataType(0) : ge::DT_UNDEFINED;
+}
+} // namespace
 
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_x_ref, &input_x_ref, &input_win_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
+TEST_F(STFT, STFT_infer_datatype_float_window)
+{
+    EXPECT_EQ(RunStftInferDataType(ge::DT_FLOAT, true, ge::DT_FLOAT, false), ge::DT_FLOAT);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_FLOAT, true, ge::DT_FLOAT, true), ge::DT_COMPLEX64);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_FLOAT, true, ge::DT_COMPLEX64, true), ge::DT_COMPLEX64);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_FLOAT, true, ge::DT_DOUBLE, false), ge::DT_DOUBLE);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_FLOAT, true, ge::DT_COMPLEX128, true), ge::DT_COMPLEX128);
+}
 
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_FAILED);
-// }
+TEST_F(STFT, STFT_infer_datatype_double_and_complex)
+{
+    EXPECT_EQ(RunStftInferDataType(ge::DT_DOUBLE, true, ge::DT_FLOAT, false), ge::DT_DOUBLE);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_DOUBLE, true, ge::DT_FLOAT, true), ge::DT_COMPLEX128);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_COMPLEX64, true, ge::DT_FLOAT, false), ge::DT_FLOAT);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_COMPLEX64, true, ge::DT_FLOAT, true), ge::DT_COMPLEX64);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_COMPLEX128, true, ge::DT_FLOAT, false), ge::DT_DOUBLE);
+}
 
-// TEST_F(STFT, STFT_WINDOW_WRONG_TYPE)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_x_ref = ge::DT_FLOAT;
-//     ge::DataType input_win_ref = ge::DT_FLOAT16;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
+TEST_F(STFT, STFT_infer_datatype_without_window)
+{
+    EXPECT_EQ(RunStftInferDataType(ge::DT_FLOAT, false, ge::DT_FLOAT, false), ge::DT_FLOAT);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_FLOAT, false, ge::DT_FLOAT, true), ge::DT_COMPLEX64);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_DOUBLE, false, ge::DT_FLOAT, false), ge::DT_DOUBLE);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_DOUBLE, false, ge::DT_FLOAT, true), ge::DT_COMPLEX128);
+    EXPECT_EQ(RunStftInferDataType(ge::DT_COMPLEX64, false, ge::DT_FLOAT, false), ge::DT_FLOAT);
+}
 
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_x_ref, &input_x_ref, &input_win_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_FAILED);
-// }
-
-// TEST_F(STFT, STFT_DOUBLE_C128_INFER_DATATYPE_RETURN_DT_DOUBLE)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_x_ref = ge::DT_DOUBLE;
-//     ge::DataType input_win_ref = ge::DT_COMPLEX128;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
-
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_x_ref, &input_x_ref, &input_win_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_SUCCESS);
-//     EXPECT_EQ(context_holder.GetContext<gert::InferDataTypeContext>()->GetOutputDataType(0), ge::DT_DOUBLE);
-// }
-
-// TEST_F(STFT, STFT_FP32_C64_INFER_DATATYPE_RETURN_DT_FP32)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_x_ref = ge::DT_FLOAT;
-//     ge::DataType input_win_ref = ge::DT_COMPLEX64;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
-
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_x_ref, &input_x_ref, &input_win_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_SUCCESS);
-//     EXPECT_EQ(context_holder.GetContext<gert::InferDataTypeContext>()->GetOutputDataType(0), ge::DT_FLOAT);
-// }
-
-// TEST_F(STFT, STFT_FP32_C128_INFER_DATATYPE_RETURN_DT_DOUBLE)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_x_ref = ge::DT_FLOAT;
-//     ge::DataType input_win_ref = ge::DT_COMPLEX128;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
-
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_x_ref, &input_x_ref, &input_win_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_SUCCESS);
-//     EXPECT_EQ(context_holder.GetContext<gert::InferDataTypeContext>()->GetOutputDataType(0), ge::DT_DOUBLE);
-// }
-
-// TEST_F(STFT, STFT_DOUBLE_C128_INFER_DATATYPE_RETURN_C128)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_x_ref = ge::DT_DOUBLE;
-//     ge::DataType input_win_ref = ge::DT_COMPLEX128;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
-
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_x_ref, &input_x_ref, &input_win_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(true)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_SUCCESS);
-//     EXPECT_EQ(context_holder.GetContext<gert::InferDataTypeContext>()->GetOutputDataType(0), ge::DT_COMPLEX128);
-// }
-
-// TEST_F(STFT, STFT_FP32_C64_INFER_DATATYPE_RETURN_C64)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_x_ref = ge::DT_FLOAT;
-//     ge::DataType input_win_ref = ge::DT_COMPLEX64;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
-
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_x_ref, &input_x_ref, &input_win_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(true)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_SUCCESS);
-//     EXPECT_EQ(context_holder.GetContext<gert::InferDataTypeContext>()->GetOutputDataType(0), ge::DT_COMPLEX64);
-// }
-
-// TEST_F(STFT, STFT_FP32_C128_INFER_DATATYPE_RETURN_C128)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_x_ref = ge::DT_FLOAT;
-//     ge::DataType input_win_ref = ge::DT_COMPLEX128;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
-
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_x_ref, &input_x_ref, &input_win_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(true)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_SUCCESS);
-//     EXPECT_EQ(context_holder.GetContext<gert::InferDataTypeContext>()->GetOutputDataType(0), ge::DT_COMPLEX128);
-// }
-
-// TEST_F(STFT, STFT_C64_INFER_DATATYPE_RETURN_C64)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_ref = ge::DT_COMPLEX64;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
-
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_ref, &input_ref, &input_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(true)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_SUCCESS);
-//     EXPECT_EQ(context_holder.GetContext<gert::InferDataTypeContext>()->GetOutputDataType(0), ge::DT_COMPLEX64);
-// }
-
-// TEST_F(STFT, STFT_DOUBLE_INFER_DATATYPE_RETURN_DOUBLE)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_ref = ge::DT_DOUBLE;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
-
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_ref, &input_ref, &input_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_SUCCESS);
-//     EXPECT_EQ(context_holder.GetContext<gert::InferDataTypeContext>()->GetOutputDataType(0), ge::DT_DOUBLE);
-// }
-
-// TEST_F(STFT, STFT_C128_INFER_DATATYPE_RETURN_C128)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_ref = ge::DT_COMPLEX128;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
-
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_ref, &input_ref, &input_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(true)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_SUCCESS);
-//     EXPECT_EQ(context_holder.GetContext<gert::InferDataTypeContext>()->GetOutputDataType(0), ge::DT_COMPLEX128);
-// }
-
-// TEST_F(STFT, STFT_FP32_INFER_DATATYPE_RETURN_FP32)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_ref = ge::DT_FLOAT;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
-
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_ref, &input_ref, &input_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_SUCCESS);
-//     EXPECT_EQ(context_holder.GetContext<gert::InferDataTypeContext>()->GetOutputDataType(0), ge::DT_FLOAT);
-// }
-
-// TEST_F(STFT, STFT_FP32_INFER_DATATYPE_RETURN_COMPLEX64)
-// {
-//     ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl("STFT"), nullptr);
-//     auto data_type_func = gert::OpImplRegistry::GetInstance().GetOpImpl("STFT")->infer_datatype;
-//     ASSERT_NE(data_type_func, nullptr);
-//     ge::DataType input_ref = ge::DT_FLOAT;
-//     ge::DataType output_ref = ge::DT_FLOAT16;
-
-//     gert::StorageShape outputShape = {{}, {}};
-//     auto context_holder = gert::InferDataTypeContextFaker()
-//                               .NodeIoNum(3, 1)
-//                               .IrInstanceNum({1, 1, 1})
-//                               .InputDataTypes({&input_ref, &input_ref, &input_ref})
-//                               .OutputDataTypes({&output_ref})
-//                               .NodeAttrs(
-//                                   {{"hop_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"win_length", ge::AnyValue::CreateFrom<int64_t>(3)},
-//                                    {"normalized", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"onesided", ge::AnyValue::CreateFrom<bool>(false)},
-//                                    {"return_complex", ge::AnyValue::CreateFrom<bool>(true)},
-//                                    {"n_fft", ge::AnyValue::CreateFrom<int64_t>(3)}})
-//                               .Build();
-
-//     EXPECT_EQ(data_type_func(context_holder.GetContext<gert::InferDataTypeContext>()), ge::GRAPH_SUCCESS);
-//     EXPECT_EQ(context_holder.GetContext<gert::InferDataTypeContext>()->GetOutputDataType(0), ge::DT_COMPLEX64);
-// }
+TEST_F(STFT, STFT_infer_datatype_invalid_dtype)
+{
+    bool success = true;
+    RunStftInferDataType(ge::DT_FLOAT16, true, ge::DT_FLOAT, false, &success);
+    EXPECT_FALSE(success);
+    success = true;
+    RunStftInferDataType(ge::DT_FLOAT, true, ge::DT_FLOAT16, false, &success);
+    EXPECT_FALSE(success);
+}

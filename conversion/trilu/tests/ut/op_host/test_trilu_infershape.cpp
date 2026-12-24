@@ -19,6 +19,7 @@
 #include <iostream>
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
+#include "conversion/trilu/op_graph/trilu_proto.h"
 
 class TriluInfershape : public testing::Test {
 protected:
@@ -90,4 +91,10 @@ TEST_F(TriluInfershape, trilu_infershape_unknown_rank)
         {-2},
     };
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST(TriluProtoTest, construct_proto)
+{
+    ge::op::Trilu op;
+    EXPECT_FALSE(op.IsEmpty());
 }

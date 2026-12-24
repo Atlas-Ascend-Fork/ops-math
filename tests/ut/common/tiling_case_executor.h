@@ -15,6 +15,9 @@
 #include <string>
 #include <vector>
 #include "base/context_builder/context_holder.h"
+#include "exe_graph/runtime/kernel_context.h"
+#include "exe_graph/runtime/tiling_parse_context.h"
+#include <type_traits>
 #include "platform/platform_infos_def.h"
 #include "tiling_context_faker.h"
 
@@ -69,5 +72,20 @@ void ExecuteTestCaseForEle(const gert::TilingContextPara& tilingContextPara, ge:
                            const string& expectTilingData, const std::vector<size_t>& expectWorkspaces);
 
 bool ExecuteTiling(const gert::TilingContextPara& tilingContextPara, TilingInfo& tilingInfo);
+
+/**
+ * @brief 统一封装 tiling_parse 的上下文类型转换。
+ *
+ * tiling_parse 注册签名沿用 KernelFunc(KernelContext*)，而 TilingParseContext 以 protected 方式继承
+ * KernelContext，无法隐式转换为基类指针。该转换仅用于 UT 调用已注册的 tiling_parse，属于框架契约封装。
+ */
+template <typename OpImplT>
+inline auto InvokeTilingParse(OpImplT* opImpl, gert::TilingParseContext* context)
+{
+    static_assert(std::is_standard_layout<gert::TilingParseContext>::value,
+                  "TilingParseContext must remain standard layout for base pointer conversion");
+    void* rawContext = static_cast<void*>(context);
+    return opImpl->tiling_parse(static_cast<gert::KernelContext*>(rawContext));
+}
 
 #endif // OPS_MATH_DEV_TESTS_UT_COMMON_TILING_CASE_EXECUTOR_H

@@ -18,6 +18,8 @@
 #include "exe_graph/runtime/storage_shape.h"
 #include "exe_graph/runtime/tiling_context.h"
 #include "platform/platform_infos_def.h"
+#include "op_tiling_parse_context_builder.h"
+#include "base/registry/op_impl_space_registry_v2.h"
 #include "../../../op_host/stft_tiling.h"
 
 using namespace std;
@@ -950,4 +952,168 @@ TEST_F(STFTTiling, stft_tiling_024)
         "137438953472 8589934594 4294967297 ");
     std::vector<size_t> expectWorkspaces = {33555968};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+namespace {
+constexpr uint64_t STFT_TEST_CORE_NUM = 64;
+constexpr uint64_t STFT_COMPILE_CORE_NUM = 20;
+constexpr uint64_t STFT_COMPILE_AIV_CORE_NUM = 40;
+constexpr uint64_t STFT_COMPILE_AIC_CORE_NUM = 20;
+constexpr uint64_t STFT_COMPILE_UB_SIZE = 196608;
+constexpr uint64_t STFT_COMPILE_SYS_WORKSPACE_SIZE = 0;
+constexpr int64_t DEFAULT_N_FFT = 400;
+constexpr int64_t DEFAULT_HOP_LENGTH = 160;
+constexpr int64_t DEFAULT_WIN_LENGTH = 400;
+constexpr int64_t DEFAULT_INPUT_FRAMES = 30000;
+constexpr int64_t WINDOW_FRAME_COUNT = 201;
+constexpr int64_t EXPECTED_FREQ_COUNT = 201;
+constexpr int64_t EXPECTED_FRAME_COUNT = 188;
+constexpr int64_t COMPLEX_COMPONENT_COUNT = 2;
+constexpr int64_t OUTPUT_BATCH_SIZE = 2;
+constexpr int64_t COMPLEX_INPUT_FRAMES = 20000;
+constexpr int64_t HIGH_N_FFT = 4096;
+constexpr const char* STFT_PARSE_CORE_NUM = "64";
+constexpr const char* STFT_PARSE_UB_SIZE = "262144";
+constexpr uint32_t STFT_PARSE_INPUT_NUM = 3;
+constexpr uint32_t STFT_PARSE_OUTPUT_NUM = 1;
+constexpr int64_t STFT_FALLBACK_N_FFT = 3;
+constexpr int64_t STFT_FALLBACK_WIN_LENGTH = 3;
+constexpr int64_t STFT_FALLBACK_HOP_LENGTH = 1;
+constexpr int64_t STFT_FALLBACK_BATCH_SIZE = 1;
+constexpr int64_t STFT_FALLBACK_INPUT_FRAMES = 3;
+constexpr int64_t STFT_FALLBACK_SPLIT_ON_N_FRAMES = 32;
+constexpr int64_t STFT_FALLBACK_SPLIT_ON_N_N_FFT = 1;
+constexpr int64_t STFT_FALLBACK_SPLIT_ON_N_HOP_LENGTH = 1;
+constexpr int64_t STFT_FALLBACK_SPLIT_ON_N_WIN_LENGTH = 1;
+constexpr uint64_t STFT_TEST_CORE_VARIANTS[] = {1ULL, 2ULL, 4ULL, 7ULL, 37ULL, 100ULL};
+gert::TilingContextPara MakeStftPara(const gert::StorageShape& inputShape, const gert::StorageShape& windowShape,
+                                     ge::DataType dtype, uint64_t coreNum, bool normalized, bool onesided,
+                                     bool returnComplex, int64_t nFft = DEFAULT_N_FFT,
+                                     int64_t hopLength = DEFAULT_HOP_LENGTH, int64_t winLength = DEFAULT_WIN_LENGTH)
+{
+    static optiling::STFTCompileInfo compileInfo = {STFT_COMPILE_CORE_NUM, STFT_COMPILE_AIV_CORE_NUM,
+                                                    STFT_COMPILE_AIC_CORE_NUM, STFT_COMPILE_UB_SIZE,
+                                                    STFT_COMPILE_SYS_WORKSPACE_SIZE};
+    gert::StorageShape outShape = {
+        {OUTPUT_BATCH_SIZE, EXPECTED_FREQ_COUNT, EXPECTED_FRAME_COUNT, COMPLEX_COMPONENT_COUNT},
+        {OUTPUT_BATCH_SIZE, EXPECTED_FREQ_COUNT, EXPECTED_FRAME_COUNT, COMPLEX_COMPONENT_COUNT}};
+    auto hopLengthAttr = Ops::Math::AnyValue::CreateFrom<int64_t>(hopLength);
+    auto winLengthAttr = Ops::Math::AnyValue::CreateFrom<int64_t>(winLength);
+    auto normalizedAttr = Ops::Math::AnyValue::CreateFrom<bool>(normalized);
+    auto onesidedAttr = Ops::Math::AnyValue::CreateFrom<bool>(onesided);
+    auto returnComplexAttr = Ops::Math::AnyValue::CreateFrom<bool>(returnComplex);
+    auto nFftAttr = Ops::Math::AnyValue::CreateFrom<int64_t>(nFft);
+    return gert::TilingContextPara("STFT", {{inputShape, dtype, ge::FORMAT_ND}, {windowShape, dtype, ge::FORMAT_ND}},
+                                   {{outShape, dtype, ge::FORMAT_ND}},
+                                   {gert::TilingContextPara::OpAttr("hop_length", hopLengthAttr),
+                                    gert::TilingContextPara::OpAttr("win_length", winLengthAttr),
+                                    gert::TilingContextPara::OpAttr("normalized", normalizedAttr),
+                                    gert::TilingContextPara::OpAttr("onesided", onesidedAttr),
+                                    gert::TilingContextPara::OpAttr("return_complex", returnComplexAttr),
+                                    gert::TilingContextPara::OpAttr("n_fft", nFftAttr)},
+                                   &compileInfo, coreNum);
+}
+} // namespace
+
+TEST_F(STFTTiling, stft_generalized_1d_input)
+{
+    gert::StorageShape inputShape = {{DEFAULT_INPUT_FRAMES}, {DEFAULT_INPUT_FRAMES}};
+    gert::StorageShape windowShape = {{WINDOW_FRAME_COUNT, DEFAULT_WIN_LENGTH},
+                                      {WINDOW_FRAME_COUNT, DEFAULT_WIN_LENGTH}};
+    auto para = MakeStftPara(inputShape, windowShape, ge::DT_FLOAT, STFT_TEST_CORE_NUM, false, true, false);
+    TilingInfo tilingInfo;
+    EXPECT_TRUE(ExecuteTiling(para, tilingInfo));
+}
+
+TEST_F(STFTTiling, stft_generalized_core_variants)
+{
+    gert::StorageShape inputShape = {{OUTPUT_BATCH_SIZE, DEFAULT_INPUT_FRAMES},
+                                     {OUTPUT_BATCH_SIZE, DEFAULT_INPUT_FRAMES}};
+    gert::StorageShape windowShape = {{WINDOW_FRAME_COUNT, DEFAULT_WIN_LENGTH},
+                                      {WINDOW_FRAME_COUNT, DEFAULT_WIN_LENGTH}};
+    for (uint64_t coreNum : STFT_TEST_CORE_VARIANTS) {
+        auto para = MakeStftPara(inputShape, windowShape, ge::DT_FLOAT, coreNum, true, true, false);
+        TilingInfo tilingInfo;
+        EXPECT_TRUE(ExecuteTiling(para, tilingInfo)) << "coreNum=" << coreNum;
+    }
+}
+
+TEST_F(STFTTiling, stft_generalized_complex_branch)
+{
+    gert::StorageShape inputShape = {{OUTPUT_BATCH_SIZE, COMPLEX_INPUT_FRAMES},
+                                     {OUTPUT_BATCH_SIZE, COMPLEX_INPUT_FRAMES}};
+    gert::StorageShape windowShape = {{WINDOW_FRAME_COUNT, DEFAULT_WIN_LENGTH},
+                                      {WINDOW_FRAME_COUNT, DEFAULT_WIN_LENGTH}};
+    {
+        auto para = MakeStftPara(inputShape, windowShape, ge::DT_COMPLEX64, STFT_TEST_CORE_NUM, false, false, true,
+                                 DEFAULT_N_FFT);
+        TilingInfo tilingInfo;
+        EXPECT_TRUE(ExecuteTiling(para, tilingInfo));
+    }
+    {
+        auto para = MakeStftPara(inputShape, windowShape, ge::DT_COMPLEX64, STFT_TEST_CORE_NUM, false, false, true,
+                                 HIGH_N_FFT);
+        TilingInfo tilingInfo;
+        EXPECT_TRUE(ExecuteTiling(para, tilingInfo));
+    }
+}
+
+TEST_F(STFTTiling, stft_generalized_fallback_split_on_m)
+{
+    gert::StorageShape inputShape = {{STFT_FALLBACK_BATCH_SIZE, STFT_FALLBACK_INPUT_FRAMES},
+                                     {STFT_FALLBACK_BATCH_SIZE, STFT_FALLBACK_INPUT_FRAMES}};
+    gert::StorageShape windowShape = {{STFT_FALLBACK_WIN_LENGTH}, {STFT_FALLBACK_WIN_LENGTH}};
+    auto para = MakeStftPara(inputShape, windowShape, ge::DT_FLOAT, STFT_TEST_CORE_NUM, false, true, false,
+                             STFT_FALLBACK_N_FFT, STFT_FALLBACK_HOP_LENGTH, STFT_FALLBACK_WIN_LENGTH);
+    TilingInfo tilingInfo;
+    EXPECT_TRUE(ExecuteTiling(para, tilingInfo));
+}
+
+TEST_F(STFTTiling, stft_generalized_fallback_split_on_n)
+{
+    gert::StorageShape inputShape = {{STFT_FALLBACK_BATCH_SIZE, STFT_FALLBACK_SPLIT_ON_N_FRAMES},
+                                     {STFT_FALLBACK_BATCH_SIZE, STFT_FALLBACK_SPLIT_ON_N_FRAMES}};
+    gert::StorageShape windowShape = {{STFT_FALLBACK_SPLIT_ON_N_WIN_LENGTH}, {STFT_FALLBACK_SPLIT_ON_N_WIN_LENGTH}};
+    auto para = MakeStftPara(inputShape, windowShape, ge::DT_FLOAT, STFT_TEST_CORE_NUM, false, true, false,
+                             STFT_FALLBACK_SPLIT_ON_N_N_FFT, STFT_FALLBACK_SPLIT_ON_N_HOP_LENGTH,
+                             STFT_FALLBACK_SPLIT_ON_N_WIN_LENGTH);
+    TilingInfo tilingInfo;
+    EXPECT_TRUE(ExecuteTiling(para, tilingInfo));
+}
+
+TEST_F(STFTTiling, tiling_parse_prepare)
+{
+    auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    ASSERT_NE(spaceRegistry, nullptr);
+    const auto* opImpl = spaceRegistry->GetOpImpl("STFT");
+    ASSERT_NE(opImpl, nullptr);
+    ASSERT_NE(opImpl->tiling_parse, nullptr);
+    ASSERT_NE(opImpl->compile_info_creator, nullptr);
+    ASSERT_NE(opImpl->compile_info_deleter, nullptr);
+    std::unique_ptr<void, decltype(opImpl->compile_info_deleter)> compileInfo(opImpl->compile_info_creator(),
+                                                                              opImpl->compile_info_deleter);
+    ASSERT_NE(compileInfo.get(), nullptr);
+
+    fe::PlatFormInfos platformInfo;
+    ASSERT_TRUE(platformInfo.Init());
+    std::map<std::string, std::string> socInfos = {{"ai_core_cnt", STFT_PARSE_CORE_NUM},
+                                                   {"cube_core_cnt", STFT_PARSE_CORE_NUM},
+                                                   {"vector_core_cnt", STFT_PARSE_CORE_NUM}};
+    platformInfo.SetPlatformRes("SoCInfo", socInfos);
+    std::map<std::string, std::string> aicoreSpec = {{"ub_size", STFT_PARSE_UB_SIZE}};
+    platformInfo.SetPlatformRes("AICoreSpec", aicoreSpec);
+
+    gert::OpTilingParseContextBuilder builder;
+    builder.OpType("STFT").OpName("STFT");
+    builder.IONum(STFT_PARSE_INPUT_NUM, STFT_PARSE_OUTPUT_NUM);
+    builder.InputTensorDesc(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.InputTensorDesc(1, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.InputTensorDesc(2, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.OutputTensorDesc(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND);
+    builder.CompiledInfo(compileInfo.get());
+    builder.CompiledJson("{}");
+    builder.PlatformInfo(static_cast<const void*>(&platformInfo));
+    auto contextHolder = builder.Build();
+    ASSERT_NE(contextHolder.GetContext(), nullptr);
+    EXPECT_EQ(InvokeTilingParse(opImpl, contextHolder.GetContext()), ge::GRAPH_SUCCESS);
 }

@@ -14,6 +14,12 @@
 #include "infershape_case_executor.h"
 #include "any_value.h"
 
+namespace {
+constexpr int64_t CONFUSION_MATRIX_TEST_LABELS_COUNT = 100;
+constexpr int64_t CONFUSION_MATRIX_TEST_NUM_CLASSES = 5;
+constexpr int64_t CONFUSION_MATRIX_TEST_UNKNOWN_DIM = -2;
+} // namespace
+
 class confusion_matrix : public testing::Test {
 protected:
     static void SetUpTestCase() { std::cout << "confusion_matrix SetUp" << std::endl; }
@@ -278,4 +284,28 @@ TEST_F(confusion_matrix, confusion_matrix_infershape_empty_weights_dtype_exempt)
         },
         {1, 1, 1}, {1});
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, {{5, 5}});
+}
+
+TEST_F(confusion_matrix, confusion_matrix_infershape_weights_unknown_rank_exempt)
+{
+    gert::InfershapeContextPara infershapeContextPara(
+        "ConfusionMatrix",
+        {
+            {{{CONFUSION_MATRIX_TEST_LABELS_COUNT}, {CONFUSION_MATRIX_TEST_LABELS_COUNT}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{CONFUSION_MATRIX_TEST_LABELS_COUNT}, {CONFUSION_MATRIX_TEST_LABELS_COUNT}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{CONFUSION_MATRIX_TEST_UNKNOWN_DIM}, {CONFUSION_MATRIX_TEST_UNKNOWN_DIM}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            gert::InfershapeContextPara::OpAttr(
+                "num_classes", Ops::Math::AnyValue::CreateFrom<int64_t>(CONFUSION_MATRIX_TEST_NUM_CLASSES)),
+            gert::InfershapeContextPara::OpAttr("dtype",
+                                                Ops::Math::AnyValue::CreateFrom<std::string>(std::string("int32"))),
+        });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {CONFUSION_MATRIX_TEST_NUM_CLASSES, CONFUSION_MATRIX_TEST_NUM_CLASSES},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }

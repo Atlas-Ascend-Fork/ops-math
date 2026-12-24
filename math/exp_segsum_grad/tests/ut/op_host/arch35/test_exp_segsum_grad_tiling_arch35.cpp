@@ -39,6 +39,8 @@ constexpr uint64_t EXP_SEGSUM_GRAD_ARCH35_TILING_KEY_SHORT = 2;
 constexpr size_t EXP_SEGSUM_GRAD_A2_WORKSPACE_SIZE = 32 * 1024 * 1024;
 constexpr size_t EXP_SEGSUM_GRAD_ARCH35_SYS_WORKSPACE_SIZE = 16 * 1024 * 1024;
 constexpr int64_t EXP_SEGSUM_GRAD_ARCH35_FP32_SLIDE_SIZE = 10912;
+constexpr int64_t EXP_SEGSUM_GRAD_ARCH35_LARGE_TAIL_DIM = 20000;
+constexpr int64_t EXP_SEGSUM_GRAD_ARCH35_COMMON_FALLBACK_SLIDE_SIZE = 10064;
 
 bool IsAscend950Build() { return std::string(EXP_SEGSUM_GRAD_ARCH35_STR(BUILD_SOC_VERSION)) == "ascend950"; }
 
@@ -310,4 +312,22 @@ TEST_F(ExpSegsumGradTilingArch35Test, batch_bounds_above_int32_are_preserved_in_
         ExpectAlignedBatchBounds(*tiling, batches, 1, 2, EXP_SEGSUM_GRAD_MAX_CORE_ARCH35);
         EXPECT_EQ(tiling->batchEnd[EXP_SEGSUM_GRAD_MAX_CORE_ARCH35 - 1], batches);
     }
+}
+
+TEST_F(ExpSegsumGradTilingArch35Test, common_fallback_uses_reserved_ub)
+{
+    ExpSegsumGradCompileInfoArch35 compileInfo = {};
+    auto para = MakeTilingPara({1, 1, EXP_SEGSUM_GRAD_ARCH35_LARGE_TAIL_DIM, EXP_SEGSUM_GRAD_ARCH35_LARGE_TAIL_DIM},
+                               ge::DT_FLOAT, &compileInfo);
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(para, info));
+
+    EXPECT_EQ(info.tilingKey, 0); // COMMON_TILING_KEY
+    EXPECT_EQ(info.blockNum, 1);
+    auto tiling = GetArch35TilingData(info);
+    ASSERT_NE(tiling, nullptr);
+    EXPECT_EQ(tiling->batches, 1);
+    EXPECT_EQ(tiling->tailDimLength, EXP_SEGSUM_GRAD_ARCH35_LARGE_TAIL_DIM);
+    // (262144 - 20480) / 6 / 4, aligned to 8: the common fallback reserves 20 KiB reduce-sum UB.
+    EXPECT_EQ(tiling->slideSize, EXP_SEGSUM_GRAD_ARCH35_COMMON_FALLBACK_SLIDE_SIZE);
 }

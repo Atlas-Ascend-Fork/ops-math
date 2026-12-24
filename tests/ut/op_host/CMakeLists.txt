@@ -13,6 +13,9 @@ set(OP_HOST_UT_EXE ${PKG_NAME}_op_host_ut)
 
 ## add optiling ut cases static lib: libmath_op_tiling_ut_cases.a
 add_optiling_ut_modules(${OP_TILING_MODULE_NAME})
+if(TARGET ${OP_TILING_MODULE_NAME}_cases_obj)
+    target_include_directories(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE ${ASCEND_DIR}/pkg_inc)
+endif()
 
 ## add opinfershape ut cases static lib: libmath_op_infershape_ut_cases.a
 add_infershape_ut_modules(${OP_INFERSHAPE_MODULE_NAME})

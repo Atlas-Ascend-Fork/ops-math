@@ -17,9 +17,16 @@
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
+#include "opdev/platform.h"
 
 using namespace op;
 using namespace std;
+
+namespace {
+constexpr int64_t REAL_TEST_MATRIX_ROWS = 2;
+constexpr int64_t REAL_TEST_MATRIX_COLS = 3;
+constexpr int64_t REAL_TEST_SQUARE_SIDE = 16;
+} // namespace
 
 class l2_real_test : public testing::Test {
 protected:
@@ -196,3 +203,68 @@ TEST_F(l2_real_test, complex_half_broadcast)
     uint64_t bytes = 0;
     EXPECT_EQ(ut.TestGetWorkspaceSize(&bytes), ACLNN_SUCCESS);
 }
+
+TEST_F(l2_real_test, ascend950_private_format_rejected)
+{
+    auto originalSoc = GetCurrentPlatformInfo().GetSocVersion();
+    SetPlatformSocVersion(SocVersion::ASCEND950);
+    {
+        auto self = TensorDesc({REAL_TEST_SQUARE_SIDE, REAL_TEST_SQUARE_SIDE}, ACL_FLOAT, ACL_FORMAT_FRACTAL_NZ);
+        auto out = TensorDesc({REAL_TEST_SQUARE_SIDE, REAL_TEST_SQUARE_SIDE}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnReal, INPUT(self), OUTPUT(out));
+        uint64_t bytes = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&bytes), ACLNN_ERR_PARAM_INVALID);
+    }
+    {
+        auto self = TensorDesc({REAL_TEST_SQUARE_SIDE, REAL_TEST_SQUARE_SIDE}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto out = TensorDesc({REAL_TEST_SQUARE_SIDE, REAL_TEST_SQUARE_SIDE}, ACL_FLOAT, ACL_FORMAT_FRACTAL_NZ);
+        auto ut = OP_API_UT(aclnnReal, INPUT(self), OUTPUT(out));
+        uint64_t bytes = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&bytes), ACLNN_ERR_PARAM_INVALID);
+    }
+    SetPlatformSocVersion(originalSoc);
+}
+
+TEST_F(l2_real_test, ascend950_float_and_complex64_success)
+{
+    auto originalSoc = GetCurrentPlatformInfo().GetSocVersion();
+    SetPlatformSocVersion(SocVersion::ASCEND950);
+    {
+        auto self = TensorDesc({REAL_TEST_MATRIX_ROWS, REAL_TEST_MATRIX_COLS}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto out = TensorDesc({REAL_TEST_MATRIX_ROWS, REAL_TEST_MATRIX_COLS}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnReal, INPUT(self), OUTPUT(out));
+        uint64_t bytes = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&bytes), ACLNN_SUCCESS);
+    }
+    {
+        auto self = TensorDesc({REAL_TEST_MATRIX_ROWS, REAL_TEST_MATRIX_COLS}, ACL_COMPLEX64, ACL_FORMAT_ND);
+        auto out = TensorDesc({REAL_TEST_MATRIX_ROWS, REAL_TEST_MATRIX_COLS}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnReal, INPUT(self), OUTPUT(out));
+        uint64_t bytes = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&bytes), ACLNN_SUCCESS);
+    }
+    SetPlatformSocVersion(originalSoc);
+}
+
+TEST_F(l2_real_test, ascend910_legacy_aicpu_path_success)
+{
+    auto originalSoc = GetCurrentPlatformInfo().GetSocVersion();
+    SetPlatformSocVersion(SocVersion::ASCEND910);
+    auto self = TensorDesc({REAL_TEST_MATRIX_ROWS, REAL_TEST_MATRIX_COLS}, ACL_COMPLEX64, ACL_FORMAT_ND);
+    auto out = TensorDesc({REAL_TEST_MATRIX_ROWS, REAL_TEST_MATRIX_COLS}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnReal, INPUT(self), OUTPUT(out));
+    uint64_t bytes = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&bytes), ACLNN_SUCCESS);
+    SetPlatformSocVersion(originalSoc);
+}
+
+TEST_F(l2_real_test, real_output_dtype_mismatch_rejected)
+{
+    auto self = TensorDesc({REAL_TEST_MATRIX_ROWS, REAL_TEST_MATRIX_COLS}, ACL_COMPLEX64, ACL_FORMAT_ND);
+    auto out = TensorDesc({REAL_TEST_MATRIX_ROWS, REAL_TEST_MATRIX_COLS}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnReal, INPUT(self), OUTPUT(out));
+    uint64_t bytes = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&bytes), ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_real_test, real_launch_null_executor) { EXPECT_NE(aclnnReal(nullptr, 0, nullptr, nullptr), ACL_SUCCESS); }

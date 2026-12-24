@@ -11,7 +11,7 @@
 #include <vector>
 #include "gtest/gtest.h"
 
-#include "aclnn_fill_diagonal.h"
+#include "conversion/fill_diagonal_v2/op_api/aclnn_fill_diagonal.h"
 
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -485,4 +485,9 @@ TEST_F(l2_inplace_fill_diagonal_test, case_bfloat16_overflow_abnormal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_inplace_fill_diagonal_test, case_launch_null_executor)
+{
+    EXPECT_NE(aclnnInplaceFillDiagonal(nullptr, 0, nullptr, nullptr), ACL_SUCCESS);
 }
