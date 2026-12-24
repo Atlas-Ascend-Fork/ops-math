@@ -108,7 +108,7 @@ aclnnStatus aclnnLinalgQr(
       <td>mode (int64_t)</td>
       <td>Input</td>
       <td>Controls the computation attribute of the output forms of Q and R in the formula.</td>
-      <td><ul><li>When mode is 0, the <code>reduced</code> mode is used. For input A(*, m, n), Q(*, m, k) and R(*, k, n) of reduced size are output, where k is the minimum value of m and n.</li><li>When mode is 1, the <code>complete</code> mode is used. For input A(*, m, n), Q(*, m, m) and R(*, m, n) of full size are output.</li><li>When mode is 2, the <code>r</code> mode is used. Only R(*, k, n) in the <code>reduced</code> mode is computed, where k is the minimum value of m and n, and the returned Q is an empty Tensor.</li></ul></td>
+      <td><ul><li>When mode is 0, the <code>reduced</code> mode is used. For input A(*, m, n), Q(*, m, k) and R(*, k, n) of reduced size are output, where k is the minimum value of m and n.</li><li>When mode is 1, the <code>complete</code> mode is used. For input A(*, m, n), Q(*, m, m) and R(*, m, n) of full size are output.</li><li>When mode is 2, the <code>r</code> mode is used. Only R(*, k, n) in the <code>reduced</code> mode is returned, where k is the minimum value of m and n. You must pass an empty Tensor of shape <code>[0]</code> for Q. Other Q shapes return error 161002, and Q must not be null.</li></ul></td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnLinalgQr(
       <td>Q (aclTensor*)</td>
       <td>Output</td>
       <td>Q in the formula. Orthogonal matrix output by the orthogonal decomposition.</td>
-      <td>The shape is Q(*, m, m), Q(*, m, k), or empty, where k is the minimum value of m and n, and the data format must be the same as those of <code>self</code> and R.</td>
+      <td>The shape is Q(*, m, m), Q(*, m, k), or [0], where k is the minimum value of m and n, and the data format must be the same as those of <code>self</code> and R.</td>
       <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>Derived from mode</td>

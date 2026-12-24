@@ -106,7 +106,7 @@ aclnnStatus aclnnLinalgQr(
       <td>mode（int64_t）</td>
       <td>输入</td>
       <td>控制公式中的Q、R输出形态的计算属性。</td>
-      <td><ul><li>当mode为0时，使用<code>reduced</code>模式，对于输入A(*, m, n)，输出简化大小的Q(*, m, k)、R(*, k, n)，其中k为m、n的最小值。</li><li>当mode为1时，使用<code>complete</code>模式，对于输入A(*, m, n)，输出完整大小的Q(*, m, m)、R(*, m, n)。</li><li>当mode为2时，使用<code>r</code>模式，仅计算<code>reduced</code>场景下的R(*, k, n)，其中k为m、n的最小值，返回Q为空Tensor。</li></ul></td>
+      <td><ul><li>当mode为0时，使用<code>reduced</code>模式，对于输入A(*, m, n)，输出简化大小的Q(*, m, k)、R(*, k, n)，其中k为m、n的最小值。</li><li>当mode为1时，使用<code>complete</code>模式，对于输入A(*, m, n)，输出完整大小的Q(*, m, m)、R(*, m, n)。</li><li>当mode为2时，使用<code>r</code>模式，仅返回<code>reduced</code>场景下的R(*, k, n)，其中k为m、n的最小值。调用方必须为Q传入shape为<code>[0]</code>的空Tensor，传入其他shape返回161002，且Q不能为NULL。</li></ul></td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnLinalgQr(
       <td>Q（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的Q，正交分解输出的正交矩阵。</td>
-      <td>shape为Q(*, m, m)或Q(*, m, k)或为空，其中k为m、n的最小值，且数据格式需要与<code>self</code>、R一致。</td>
+      <td>shape为Q(*, m, m)或Q(*, m, k)或为[0]，其中k为m、n的最小值，且数据格式需要与<code>self</code>、R一致。</td>
       <td>FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>由mode推导</td>
