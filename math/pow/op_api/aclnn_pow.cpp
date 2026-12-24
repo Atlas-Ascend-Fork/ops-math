@@ -212,6 +212,17 @@ static inline bool isFloatType(const DataType type)
            type == op::DataType::DT_BF16;
 }
 
+// Align with RegBase branch's GetScalarDefaultDtype: f16/bf16 scalar promotes to f32, so that
+// an integral tensor with a f16/bf16 scalar derives to f32 (see deduction_relationship table 2),
+// otherwise 100^3 would overflow in f16 domain and produce inf.
+static inline op::DataType PromoteScalarToDefaultDtype(const op::DataType scalarDtype)
+{
+    if (scalarDtype == op::DataType::DT_FLOAT16 || scalarDtype == op::DataType::DT_BF16) {
+        return op::DataType::DT_FLOAT;
+    }
+    return scalarDtype;
+}
+
 static inline op::DataType InferTensorScalarDtype(const aclTensor* self, const aclScalar* exponent,
                                                   const aclTensor* out)
 {
@@ -233,7 +244,7 @@ static inline op::DataType InferTensorScalarDtype(const aclTensor* self, const a
     return isFloatType(self->GetDataType()) ?
                self->GetDataType() :
                ((isFloatType(exponent->GetDataType()) || self->GetDataType() == op::DataType::DT_BOOL) ?
-                    PromoteType(self->GetDataType(), exponent->GetDataType()) :
+                    PromoteType(self->GetDataType(), PromoteScalarToDefaultDtype(exponent->GetDataType())) :
                     self->GetDataType());
 }
 
@@ -258,7 +269,7 @@ static inline op::DataType InferScalarTensorDtype(const aclScalar* self, const a
     return isFloatType(exponent->GetDataType()) ?
                exponent->GetDataType() :
                ((isFloatType(self->GetDataType()) || exponent->GetDataType() == op::DataType::DT_BOOL) ?
-                    PromoteType(exponent->GetDataType(), self->GetDataType()) :
+                    PromoteType(exponent->GetDataType(), PromoteScalarToDefaultDtype(self->GetDataType())) :
                     exponent->GetDataType());
 }
 

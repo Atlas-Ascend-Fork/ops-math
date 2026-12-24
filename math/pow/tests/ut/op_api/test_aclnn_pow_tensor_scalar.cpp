@@ -50,6 +50,28 @@ TEST_F(l2_pow_tensor_scalar_test, aclnnPowTensorScalar_null_0)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
+// Issue 6326: int8 tensor with fp16 scalar exponent should promote to fp32
+// (see deduction_relationship table 2 / RegBase branch), otherwise 100^3
+// overflows the fp16 range to inf and yields wrong output.
+TEST_F(l2_pow_tensor_scalar_test, aclnnPowTensorScalar_int8_tensor_fp16_scalar_promotes_fp32)
+{
+    const vector<int64_t>& selfShape = {4};
+    aclDataType selfDtype = ACL_INT8;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    const vector<int64_t>& outShape = {4};
+    aclDataType outDtype = ACL_FLOAT;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat).ValueRange(1, 100);
+    auto expScalarDesc = ScalarDesc(3.0f, ACL_FLOAT16);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnPowTensorScalar, INPUT(selfTensorDesc, expScalarDesc), OUTPUT(outTensorDesc));
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
 TEST_F(l2_pow_tensor_scalar_test, aclnnPowTensorScalar_null_1)
 {
     // input

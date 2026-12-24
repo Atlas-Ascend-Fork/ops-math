@@ -49,6 +49,27 @@ TEST_F(l2_pow_scalar_tensor_test, aclnnPowScalarTensor_null_0)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
+// Issue 6326 (symmetric ScalarTensor case): int8 exponent tensor with fp16 scalar self
+// should promote to fp32, otherwise 100^3 overflows the fp16 range to inf.
+TEST_F(l2_pow_scalar_tensor_test, aclnnPowScalarTensor_fp16_scalar_int8_tensor_promotes_fp32)
+{
+    const vector<int64_t>& expShape = {4};
+    aclDataType expDtype = ACL_INT8;
+    aclFormat expFormat = ACL_FORMAT_ND;
+    const vector<int64_t>& outShape = {4};
+    aclDataType outDtype = ACL_FLOAT;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto expTensorDesc = TensorDesc(expShape, expDtype, expFormat).ValueRange(1, 100);
+    auto selfScalarDesc = ScalarDesc(3.0f, ACL_FLOAT16);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnPowScalarTensor, INPUT(selfScalarDesc, expTensorDesc), OUTPUT(outTensorDesc));
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
 TEST_F(l2_pow_scalar_tensor_test, aclnnPowScalarTensor_nullptr2)
 {
     // input
