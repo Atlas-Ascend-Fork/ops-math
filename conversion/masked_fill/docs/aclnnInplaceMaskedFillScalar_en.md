@@ -230,7 +230,6 @@ aclnnStatus aclnnInplaceMaskedFillScalar(
 
 - Deterministic computation:
   - aclnnInplaceMaskedFillScalar defaults to a deterministic implementation.
-- When the data type of selfRef is FLOAT8_E4M3FN or FLOAT8_E5M2, the operator performs byte-level bitwise selection: positions where mask is True are written with the bit pattern of value (already converted to the data type of selfRef), and positions where mask is False retain the original bit pattern of selfRef. No numerical computation is performed.
 
 ## Example
 
