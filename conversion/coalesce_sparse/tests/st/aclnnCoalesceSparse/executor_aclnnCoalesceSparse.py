@@ -122,4 +122,8 @@ class AclnnCoalesceSparseExecutor(AclnnBaseApi):
 
     def init_by_input_data(self, input_data: InputDataset):
         _apply_synthetic(input_data.kwargs)
-        return super().init_by_input_data(input_data)
+        input_args, output_packages = super().init_by_input_data(input_data)
+        # Kernel accumulates new_values with atomic add, so outputs must start at zero.
+        for item in output_packages:
+            item.pytensor.zero_()
+        return input_args, output_packages

@@ -75,7 +75,6 @@ private:
     uint64_t taskLen{0};
     uint64_t coreTaskTimes{0};
     uint64_t coreTaskTail{0};
-    uint64_t unquieBlockPreSize{0};
     uint64_t idBlockPreSize{0};
     uint32_t indicesUbStride{0};
     uint64_t mByte{0};
@@ -111,11 +110,11 @@ __aicore__ inline void KernelCoalesceSparse<uIdxType, idxType, dataType>::Init(
     this->newValueGm.SetGlobalBuffer((__gm__ dataType*)newValue);
     indicesUbStride = (uint32_t)(CeilDiv(m * sizeof(idxType), blockSize));
     // //block_pre_size
-    unquieBlockPreSize = blockSize / sizeof(uIdxType);
     idBlockPreSize = blockSize / sizeof(idxType);
     indicesAlign32 = indicesUbStride * idBlockPreSize;
     // //InitBuffer Need Align32
-    this->pipe.InitBuffer(this->uniqueIndicesQueue, BUFFER_NUM, moveOneSize * sizeof(uIdxType));
+    const uint64_t groupBytes = CeilDiv(moveOneSize * sizeof(uIdxType), blockSize) * blockSize;
+    this->pipe.InitBuffer(this->uniqueIndicesQueue, BUFFER_NUM, groupBytes);
     this->pipe.InitBuffer(this->indicesQueue, BUFFER_NUM, moveOneSize * indicesUbStride * blockSize);
     // moveValueLen is align 32
     uint64_t moveValueLenAlign32 = CeilDiv(moveValueLen * sizeof(dataType), blockSize) * blockSize;
@@ -172,9 +171,9 @@ __aicore__ inline void KernelCoalesceSparse<uIdxType, idxType, dataType>::CopyIn
     LocalTensor<uIdxType> uniqueIndicesLocal = uniqueIndicesQueue.AllocTensor<uIdxType>();
     LocalTensor<idxType> indicesLocal = indicesQueue.AllocTensor<idxType>();
 
-    uint64_t unquieIndicesAlign32 = CeilDiv(moveLen, unquieBlockPreSize) * unquieBlockPreSize;
-
-    DataCopy(uniqueIndicesLocal, uniqueIndicesGm[uniqueIndicesOffset], unquieIndicesAlign32);
+    DataCopyExtParams groupCopy{1, static_cast<uint32_t>(moveLen * sizeof(uIdxType)), 0, 0, 0};
+    DataCopyPadExtParams<uIdxType> groupPad{false, 0, 0, 0};
+    DataCopyPad(uniqueIndicesLocal, uniqueIndicesGm[uniqueIndicesOffset], groupCopy, groupPad);
     DataCopyPad(indicesLocal, indicesGm[indicesOffset], copyParams_indices, indices_padParams);
     uniqueIndicesQueue.EnQue<uIdxType>(uniqueIndicesLocal);
     indicesQueue.EnQue<idxType>(indicesLocal);
@@ -195,7 +194,7 @@ __aicore__ inline void KernelCoalesceSparse<uIdxType, idxType, dataType>::Comput
         int64_t gmValueOffset = uniqueIndicesId * valueSize;
         PipeSync<AscendC::HardEvent::S_MTE3>();
         PipeSync<AscendC::HardEvent::MTE2_MTE3>();
-        DataCopyParams copyParams_indices{1, (uint16_t)(mByte), 0, 0};
+        DataCopyExtParams copyParams_indices{1, (uint32_t)(mByte), 0, 0, 0};
         DataCopyPad(newIndicesGm[gmIndicesOffset], indicesLocal[i * indicesAlign32], copyParams_indices);
         for (int j = 0; j < moveValueTimes; j++) {
             PipeSync<AscendC::HardEvent::MTE3_S>();

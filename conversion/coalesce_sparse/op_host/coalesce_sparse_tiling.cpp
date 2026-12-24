@@ -20,6 +20,8 @@
 #include "coalesce_sparse_tiling.h"
 #include "aclnn/opdev/platform.h"
 
+#include <string>
+
 namespace {
 constexpr uint64_t INT64_ID = 0;
 constexpr uint64_t INT32_ID = 1;
@@ -112,6 +114,10 @@ ge::graphStatus CoalesceSparseTiling::TilingDataCalcu(ge::DataType uniqueIndices
     uint64_t indiceTypeSize = GetSizeByDataType(indicesDtype);
     uint64_t valueTypeSize = GetSizeByDataType(valuesDtype);
     auto ret = TilingContext->GetDeterministic();
+    const std::string actualIndicesDim = std::to_string(indicesShape.GetDimNum()) + "D";
+    OP_CHECK_IF(indicesShape.GetDimNum() != 2,
+                OP_LOGE_FOR_INVALID_SHAPEDIM(TilingContext->GetNodeName(), "indices", actualIndicesDim.c_str(), "2D"),
+                return ge::GRAPH_FAILED);
     n = indicesShape.GetDim(0);
     m = indicesShape.GetDim(1);
     OP_LOGD(TilingContext, "Calculate valueSize.");
@@ -119,6 +125,11 @@ ge::graphStatus CoalesceSparseTiling::TilingDataCalcu(ge::DataType uniqueIndices
     uint64_t valueShapeSize = valueShape.GetDimNum();
     for (uint64_t i = 1; i < valueShapeSize; i++) {
         valueSize *= valueShape.GetDim(i);
+    }
+    if (n == 0) {
+        // No work. Do not evaluate n - 1 or divide by an empty tile.
+        usedCoreNum = 1;
+        return ge::GRAPH_SUCCESS;
     }
     OP_LOGD(TilingContext, "Init coreNum.");
     uint32_t coreNum = platformInfo->GetCoreNum();
@@ -184,7 +195,10 @@ ge::graphStatus CoalesceSparseTiling::CalcMoveOneSize(uint64_t indexUb, uint64_t
                 return ge::GRAPH_FAILED);
     uint64_t indicesSizeAlign32 = ((m - 1) / (AILGN32 / indiceTypeSize) + 1) * AILGN32;
     moveOneSize = (indexUb / (indicesSizeAlign32 + uniqueIndiceTypeSize)) / AILGN32 * AILGN32;
-    if (moveOneSize >= MAXRPTIME) {
+    // A wide row may leave room for fewer than 32 rows.
+    if (moveOneSize == 0) {
+        moveOneSize = 1;
+    } else if (moveOneSize >= MAXRPTIME) {
         moveOneSize = MAXRPTIME - AILGN32;
     }
     return ge::GRAPH_SUCCESS;
@@ -257,7 +271,9 @@ void CoalesceSparseTiling::TilingDataPrint()
 static ge::graphStatus TilingCoalesceSparse(gert::TilingContext* context)
 {
     CoalesceSparseTiling tilingObject(context);
-    tilingObject.Init();
+    if (tilingObject.Init() != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
     return tilingObject.RunKernelTiling();
 }
 
