@@ -31,21 +31,133 @@ Decodes the compressed input tensor based on pdf and recombines it with mantissa
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnHansDecodeGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call the "aclnnHansDecode" API to perform the computation.
 
-- `aclnnStatus aclnnHansDecodeGetWorkspaceSize(const aclTensor *mantissa, const aclTensor *fixed, const aclTensor *var, const aclTensor *pdf, bool reshuff, const aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor);`
-- `aclnnStatus aclnnHansDecode(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```cpp
+aclnnStatus aclnnHansDecodeGetWorkspaceSize(
+  const aclTensor*   mantissa,
+  const aclTensor*   fixed,
+  const aclTensor*   var,
+  const aclTensor*   pdf,
+  bool               reshuff,
+  const aclTensor*   out,
+  uint64_t*          workspaceSize,
+  aclOpExecutor**    executor)
+```
+
+```cpp
+aclnnStatus aclnnHansDecode(
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
+```
 
 ## aclnnHansDecodeGetWorkspaceSize
 
 - **Parameters:**
 
-  - mantissa(aclTensor*, computation input): Indicates the mantissa part of the input tensor to be decompressed. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32 and must match the original tensor used for encoding. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported, and the [data format](../../../docs/en/context/data_format.md) supports ND.
-  - fixed(aclTensor*, computation input): Indicates the first-segment output of compression. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32 and must match mantissa. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
-  - var(aclTensor*, computation input): Indicates the part that exceeds the fixed space during compression. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32 and must match mantissa. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
-  - pdf(aclTensor*, computation input): Indicates the probability density distribution of the bytes containing the exponent bits used during compression. It is a device-side aclTensor. The data type supports INT32. The required shape is (1, 256). [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported, and the [data format](../../../docs/en/context/data_format.md) supports ND.
-  - reshuff(bool, computation input): Indicates whether the encoded result was reshuffled in memory. true selects the compact reshuffled layout, and false selects the unreshuffled per-core layout. The value must match reshuff used during encoding.
-  - out(aclTensor*, computation output): Indicates the original tensor restored after decompression. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32 and must match mantissa. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
-  - workspaceSize(uint64_t*, output parameter): Returns the size of the workspace to be allocated on the device.
-  - executor(aclOpExecutor**, output parameter): Returns the op executor, which contains the computation process of the operator.
+  <table style="table-layout: fixed; width: 1550px"><colgroup>
+    <col style="width: 220px">
+    <col style="width: 120px">
+    <col style="width: 350px">
+    <col style="width: 300px">
+    <col style="width: 200px">
+    <col style="width: 100px">
+    <col style="width: 120px">
+    <col style="width: 140px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Parameter</th>
+        <th>Input/Output</th>
+        <th>Description</th>
+        <th>Instruction</th>
+        <th>Data Type</th>
+        <th>Data Format</th>
+        <th>Shape</th>
+        <th>Non-contiguous Tensor</th>
+      </tr></thead>
+    <tbody>
+      <tr>
+        <td>mantissa (const aclTensor*)</td>
+        <td>Input</td>
+        <td>Indicates the mantissa part of the input tensor to be decompressed.</td>
+        <td>The data type must match that of fixed, var, and out, and must be the same as the original tensor used for encoding. Empty tensors are not supported.</td>
+        <td>FLOAT16, BFLOAT16, FLOAT32</td>
+        <td>ND</td>
+        <td>The number of elements must satisfy the mantissa length requirement in Constraints.</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>fixed (const aclTensor*)</td>
+        <td>Input</td>
+        <td>Indicates the first-segment output of compression.</td>
+        <td>Empty tensors are not supported.</td>
+        <td>Same as mantissa.</td>
+        <td>ND</td>
+        <td>Same as the fixed output produced during encoding.</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>var (const aclTensor*)</td>
+        <td>Input</td>
+        <td>Indicates the part that exceeds the fixed space during compression.</td>
+        <td>Empty tensors are not supported.</td>
+        <td>Same as mantissa.</td>
+        <td>ND</td>
+        <td>Same as the var output produced during encoding.</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>pdf (const aclTensor*)</td>
+        <td>Input</td>
+        <td>Indicates the probability density distribution of the bytes containing the exponent bits used during compression.</td>
+        <td>Empty tensors are not supported. The number of elements must be 256.</td>
+        <td>INT32</td>
+        <td>ND</td>
+        <td>(1, 256)</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>reshuff (bool)</td>
+        <td>Input</td>
+        <td>Indicates whether the encoded result was reshuffled in memory. true selects the compact reshuffled layout, and false selects the unreshuffled per-core layout.</td>
+        <td>Must match the value used during encoding.</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>out (const aclTensor*)</td>
+        <td>Output</td>
+        <td>Indicates the original tensor restored after decompression.</td>
+        <td>Empty tensors are not supported.</td>
+        <td>Same as mantissa.</td>
+        <td>ND</td>
+        <td>The number of elements must be the same as the original tensor used for encoding.</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>workspaceSize (uint64_t*)</td>
+        <td>Output</td>
+        <td>Returns the size of the workspace to be allocated on the device.</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>executor (aclOpExecutor**)</td>
+        <td>Output</td>
+        <td>Returns the operator executor, which contains the computation process of the operator.</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+    </tbody></table>
 
 - **Return value**
 
@@ -114,7 +226,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation flow.</td>
+      <td>Operator executor that contains the computation process of the operator.</td>
     </tr>
     <tr>
       <td>stream</td>

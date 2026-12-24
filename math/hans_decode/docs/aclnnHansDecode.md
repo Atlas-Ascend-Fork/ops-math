@@ -29,21 +29,133 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnHansDecodeGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnHansDecode”接口执行计算。
 
-- `aclnnStatus aclnnHansDecodeGetWorkspaceSize(const aclTensor *mantissa, const aclTensor *fixed, const aclTensor *var, const aclTensor *pdf, bool reshuff, const aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor);`
-- `aclnnStatus aclnnHansDecode(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```cpp
+aclnnStatus aclnnHansDecodeGetWorkspaceSize(
+  const aclTensor*   mantissa,
+  const aclTensor*   fixed,
+  const aclTensor*   var,
+  const aclTensor*   pdf,
+  bool               reshuff,
+  const aclTensor*   out,
+  uint64_t*          workspaceSize,
+  aclOpExecutor**    executor)
+```
+
+```cpp
+aclnnStatus aclnnHansDecode(
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
+```
 
 ## aclnnHansDecodeGetWorkspaceSize
 
 - **参数说明：**
 
-  - mantissa(aclTensor*,计算输入): 表示输入的待解压张量的尾数部分，Device侧的aclTensor，数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与编码时的原始张量保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND。
-  - fixed(aclTensor*,计算输入)：表示压缩的第一段输出，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与mantissa保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
-  - var(aclTensor*,计算输入)：表示压缩时超过fixed空间后的部分，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与mantissa保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
-  - pdf(aclTensor*,计算输入)：表示压缩时采用的指数位所在字节的概率密度分布，Device侧的aclTensor，数据类型支持INT32，shape要求为(1, 256)，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND。
-  - reshuff(bool，计算输入)：表示编码结果是否经过内存重整。true表示按重整后的紧凑布局解码，false表示按未重整的分核布局解码，必须与编码时的reshuff取值一致。
-  - out(aclTensor*，计算输出)：表示解压恢复后的完整张量，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与mantissa保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
-  - workspaceSize(uint64_t*，出参): 返回需要在Device侧申请的workspace大小。
-  - executor(aclOpExecutor**，出参): 返回op执行器，包含了算子计算流程。
+  <table style="table-layout: fixed; width: 1550px"><colgroup>
+    <col style="width: 220px">
+    <col style="width: 120px">
+    <col style="width: 350px">
+    <col style="width: 300px">
+    <col style="width: 200px">
+    <col style="width: 100px">
+    <col style="width: 120px">
+    <col style="width: 140px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>参数名</th>
+        <th>输入/输出</th>
+        <th>描述</th>
+        <th>使用说明</th>
+        <th>数据类型</th>
+        <th>数据格式</th>
+        <th>维度(shape)</th>
+        <th>非连续Tensor</th>
+      </tr></thead>
+    <tbody>
+      <tr>
+        <td>mantissa（const aclTensor*）</td>
+        <td>输入</td>
+        <td>表示输入的待解压张量的尾数部分。</td>
+        <td>数据类型需与fixed、var、out保持一致，且需与编码时的原始张量一致。不支持空Tensor。</td>
+        <td>FLOAT16、BFLOAT16、FLOAT32</td>
+        <td>ND</td>
+        <td>元素个数须满足约束说明中的mantissa长度要求。</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>fixed（const aclTensor*）</td>
+        <td>输入</td>
+        <td>表示压缩的第一段输出。</td>
+        <td>不支持空Tensor。</td>
+        <td>与mantissa保持一致</td>
+        <td>ND</td>
+        <td>与编码时的fixed输出一致。</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>var（const aclTensor*）</td>
+        <td>输入</td>
+        <td>表示压缩时超过fixed空间后的部分。</td>
+        <td>不支持空Tensor。</td>
+        <td>与mantissa保持一致</td>
+        <td>ND</td>
+        <td>与编码时的var输出一致。</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>pdf（const aclTensor*）</td>
+        <td>输入</td>
+        <td>表示压缩时采用的指数位所在字节的概率密度分布。</td>
+        <td>不支持空Tensor。元素个数须为256。</td>
+        <td>INT32</td>
+        <td>ND</td>
+        <td>(1, 256)</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>reshuff（bool）</td>
+        <td>输入</td>
+        <td>表示编码结果是否经过内存重整。true表示按重整后的紧凑布局解码，false表示按未重整的分核布局解码。</td>
+        <td>必须与编码时的reshuff取值一致。</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>out（const aclTensor*）</td>
+        <td>输出</td>
+        <td>表示解压恢复后的完整张量。</td>
+        <td>不支持空Tensor。</td>
+        <td>与mantissa保持一致</td>
+        <td>ND</td>
+        <td>元素个数须与编码时的原始张量相同。</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>workspaceSize（uint64_t*）</td>
+        <td>输出</td>
+        <td>返回需要在Device侧申请的workspace大小。</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>executor（aclOpExecutor**）</td>
+        <td>输出</td>
+        <td>返回算子执行器，包含了算子计算流程。</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+    </tbody></table>
 
 - **返回值：**
 
@@ -112,7 +224,7 @@
     <tr>
       <td>executor</td>
       <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
+      <td>算子执行器，包含了算子计算流程。</td>
     </tr>
     <tr>
       <td>stream</td>
