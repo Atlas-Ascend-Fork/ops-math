@@ -109,7 +109,7 @@ aclnnStatus aclnnSilentCheck(
     <tr>
       <td>sfdaRef</td>
       <td>输入</td>
-      <td>上一次判断数值。</td>
+      <td>由上一次检测的val、历史最小val与历史最大val构成的三元组，即[pre_val, min_val, max_val]。</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>ND</td>
@@ -179,8 +179,8 @@ aclnnStatus aclnnSilentCheck(
     <tr>
       <td>npuAsdDetect</td>
       <td>输入</td>
-      <td>环境变量。</td>
-      <td>可选取值1、2、3</td>
+      <td>环境变量，用于控制故障时的处理行为。</td>
+      <td>可选取值1、2、3，默认取值为1。取值为1时，L1故障下打印日志并更新sfdaRef与stepRef后正常返回；取值不为1时（如取值为2），L1故障下打印日志、将inputGradRef置零并触发断点续训；取值为3时在正常路径下额外打印特征值；正常路径与L2告警路径均会更新sfdaRef与stepRef。</td>
       <td>INT32</td>
       <td>-</td>
       <td>-</td>

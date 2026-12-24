@@ -35,7 +35,7 @@
   \left | self_{i}-other_{i}\right | \le atol + rtol\times \left | other_{i} \right |
   $$
 
-  当self和other都是有限值时，以上公式成立。当self和other都是非有限值时，且仅当它们相等时，结果为True。当equal_nan为True，NaNs被认为是close的；当equal_nan为False，NaNs被认为是不close。
+  当self和other都是有限值时，以上公式成立。当self和other都是非有限值时，且仅当它们相等时，结果为True。当equalNan为True，NaNs被认为是close的；当equalNan为False，NaNs被认为是不close。
 
 ## 函数原型
 
@@ -361,7 +361,7 @@ int main() {
   std::vector<uint8_t> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
   double rtol = 1.0;
   double atol = 1.0;
-  bool equal_nan = false;
+  bool equalNan = false;
   // 创建gradOutput aclTensor
   ret = CreateAclTensor(otherHostData, otherShape, &otherDeviceAddr, aclDataType::ACL_FLOAT, &other);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -376,7 +376,7 @@ int main() {
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnIsClose第一段接口
-  ret = aclnnIsCloseGetWorkspaceSize(self, other, rtol, atol, equal_nan, out, &workspaceSize, &executor);
+  ret = aclnnIsCloseGetWorkspaceSize(self, other, rtol, atol, equalNan, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnIsCloseGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // 根据第一段接口计算出的workspaceSize申请device内存
   void* workspaceAddr = nullptr;

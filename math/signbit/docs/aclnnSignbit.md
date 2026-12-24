@@ -31,7 +31,7 @@
 - 计算公式：
 
 $$
-out_i = (self_i < 0) ? [True] : [False]  (当self_i为-0时,返回True)
+out_i = (self_i < 0) ? [True] : [False] (当self_i为-0时,返回True)
 $$
 
 ## 函数原型

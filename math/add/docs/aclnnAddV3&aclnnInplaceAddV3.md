@@ -346,10 +346,6 @@
   </tbody>
   </table>
 
-  <!-- npu="910,310p" id7 -->
-  - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：不支持BFLOAT16数据类型。
-  <!-- end id7 -->
-
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。

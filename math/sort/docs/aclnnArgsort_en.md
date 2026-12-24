@@ -182,7 +182,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
       <td>The data type or data format of self and out is not within the supported range, or the shapes do not match.</td>
     </tr>
     <tr>
-      <td>The value of dim is not in the range [-N, N-1].</td>
+      <td>The value of dim is not in the range [-self.dim(), self.dim()-1].</td>
     </tr>
     <tr>
       <td>The data type of self is BFLOAT16 and the sorting axis is 1.</td>

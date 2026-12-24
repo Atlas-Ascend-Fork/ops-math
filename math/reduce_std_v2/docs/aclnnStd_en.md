@@ -109,8 +109,8 @@ aclnnStatus aclnnStd(
     <tr>
       <td>correction (int64_t)</td>
       <td>Input</td>
-      <td>Correction value, that is, the δN value in the formula.</td>
-      <td>-</td>
+      <td>Correction value, that is, the δN value in the formula, used for Bessel's correction.</td>
+      <td>int64_t integer, which may be negative: when correction is 0, the population standard deviation is computed (denominator N); when correction is 1, the sample standard deviation is computed (denominator N-1); for other values, the denominator is max(0, N-correction). N is the number of elements in the reduced dimensions (the total number of elements in self when dim is nullptr or []). When N == 1 and correction >= 1, the output is NaN; when N > 1 and correction >= N, the output is +Inf; when self is an empty tensor, the output is NaN.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

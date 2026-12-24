@@ -147,10 +147,10 @@ aclnnStatus aclnnGlobalMaxPool(
       <td>The data types of self and out are unsupported or inconsistent.</td>
     </tr>
     <tr>
-      <td>The data formats of self and out do not meet the following conditions:<br>1) self and out have the same data format;<br>2) self and out support ND, NCHW, and NCDHW.</td>
+      <td>The data formats of self and out do not meet the following conditions:<br>(1) self and out have the same data format;<br>(2) self and out support ND, NCHW, and NCDHW.</td>
     </tr>
     <tr>
-      <td>The shapes of self and out do not meet the following conditions:<br>1) The maximum number of dimensions of self and out is 8;<br>2) The minimum number of dimensions of self and out is 4;<br>3) self and out have the same number of dimensions;<br>4) The first two dimensions of out are the same as those of self, and the other dimensions are 1.</td>
+      <td>The shapes of self and out do not meet the following conditions:<br>(1) The maximum number of dimensions of self and out is 8;<br>(2) The minimum number of dimensions of self and out is 4;<br>(3) self and out have the same number of dimensions;<br>(4) The first two dimensions of out are the same as those of self, and the other dimensions are 1.</td>
     </tr>
   </tbody>
   </table>

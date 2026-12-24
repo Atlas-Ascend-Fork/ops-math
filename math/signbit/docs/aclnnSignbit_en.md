@@ -30,7 +30,7 @@
 - Formula:
 
 $$
-out_i = (self_i < 0)  ?  [True] : [False]  (returns True when self_i is -0)
+out_i = (self_i < 0) ? [True] : [False] (returns True when self_i is -0)
 $$
 
 ## Function Prototype

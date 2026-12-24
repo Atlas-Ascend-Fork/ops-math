@@ -106,7 +106,7 @@ aclnnStatus aclnnMaskedScale(
     <tr>
       <td>scale</td>
       <td>Input</td>
-      <td>The scale in the formula.</td>
+      <td>Scalar scaling coefficient, scale in the formula. The output is the element-wise product of self and mask multiplied by this coefficient. There are no additional value constraints; the value can be 0 or negative.</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>-</td>

@@ -33,7 +33,7 @@
   (1) When the optional input groupIdxOptional is provided:
 
   $$
-  out(G,H) = \begin{cases} \sum_{i=groupIdxOptional(j-1)}^{groupIdxOptional(j)-1}  gradY(i, H), & 1 \leq j \leq G-1 \\  \sum_{i=0}^{groupIdxOptional(0)-1}  gradY(i, H), & j = 0 \end{cases}
+  out(G,H) = \begin{cases} \sum_{i=groupIdxOptional(j-1)}^{groupIdxOptional(j)-1} gradY(i, H), & 1 \leq j \leq G-1 \\ \sum_{i=0}^{groupIdxOptional(0)-1} gradY(i, H), & j = 0 \end{cases}
   $$
 
   Where gradY is a 2D tensor, H indicates the dimension size of the last dimension of gradY, and G indicates the dimension size of dimension 0 of groupIdxOptional, that is, groupIdxOptional has G numbers. groupIdxOptional(j) denotes the exclusive end position of group j. After computation, out is a 2D tensor with shape (G, H).<br>
@@ -122,7 +122,7 @@ aclnnStatus aclnnGroupedBiasAddGrad(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Gradient of bias, the out in the formula.</td>
-      <td>The data type must be the same as that of gradY. Only 2D shapes are supported.<br> If the input is 3D (G, C, H), the output shape is (G, H);<br>If the input is 2D (GB, H) and group_idx is (G), the output shape is (G, H).</td>
+      <td>The data type must be the same as that of gradY. Only 2D shapes are supported.<br> If the input is 3D (G, C, H), the output shape is (G, H);<br>If the input is 2D (GB, H) and groupIdxOptional is (G), the output shape is (G, H).</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>2</td>

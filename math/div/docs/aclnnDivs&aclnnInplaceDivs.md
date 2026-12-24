@@ -157,11 +157,11 @@ aclnnStatus aclnnInplaceDivs(
   <!-- npu="910" id7 -->
   - <term>Atlas训练系列产品</term>：
     - self、out数据类型不支持BFLOAT16。
-    - self数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
+    - self数据类型与other的数据类型需满足数据类型推导规则（参见[TensorScalar互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
-    - self数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
+    - self数据类型与other的数据类型需满足数据类型推导规则（参见[TensorScalar互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
   <!-- end id8 -->
   <!-- npu="950,960" id9 -->
   - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
@@ -280,8 +280,8 @@ aclnnStatus aclnnInplaceDivs(
   <tbody>
     <tr>
       <td>selfRef</td>
-      <td>输入</td>
-      <td>公式中的输入selfRef。</td>
+      <td>输入/输出</td>
+      <td>公式中的输入self/输出out。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
@@ -324,11 +324,11 @@ aclnnStatus aclnnInplaceDivs(
   <!-- npu="910" id10 -->
   - <term>Atlas训练系列产品</term>：
     - selfRef数据类型不支持BFLOAT16。
-    - selfRef数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
+    - selfRef数据类型与other的数据类型需满足数据类型推导规则（参见[TensorScalar互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
   <!-- end id10 -->
   <!-- npu="A3,910b" id11 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
-    - selfRef数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
+    - selfRef数据类型与other的数据类型需满足数据类型推导规则（参见[TensorScalar互推导关系](../../../docs/zh/context/deduction_relationship.md)）。
   <!-- end id11 -->
   <!-- npu="950,960" id12 -->
   - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：

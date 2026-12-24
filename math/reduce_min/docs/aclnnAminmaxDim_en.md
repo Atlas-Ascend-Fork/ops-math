@@ -103,7 +103,7 @@ aclnnStatus aclnnAminmaxDim(
         <td>keepDim</td>
         <td>Input</td>
         <td>Whether the dimension of the reduce axis is retained.</td>
-        <td>-</td>
+        <td>true: the dimension of the reduce axis is retained, and the output has the same number of dimensions as self; false: the dimension of the reduce axis is not retained, and the number of output dimensions decreases.</td>
         <td>BOOL</td>
         <td>-</td>
         <td>-</td>

@@ -29,7 +29,7 @@
 - Formula:
 
   $$
-  out = (self_i > other_i)  ?  [True] : [False]
+  out = (self_i > other_i) ? [True] : [False]
   $$
 
 ## Function Prototype
@@ -184,7 +184,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>The dimension of self, other, or out is greater than 8.</td>
     </tr>
     <tr>
-      <td>The data types of self and other cannot perform <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction</a>.</td>
+      <td>The data types of self and other do not satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type deduction rules</a>.</td>
     </tr>
     <tr>
       <td>The shapes of self and other cannot perform broadcast.</td>
@@ -278,7 +278,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>other (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor that participates in the greater size comparison computation, corresponding to other in the formula.</td>
-      <td>Tensor. The data type must satisfy the data type deduction rules with the data type of selfRef.</td>
+      <td>Tensor. The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type deduction rules</a> with the data type of selfRef.</td>
       <td>DOUBLE, FLOAT16, FLOAT32, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, BOOL, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -340,7 +340,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>The data types of selfRef and other are not supported.</td>
     </tr>
     <tr>
-      <td>The data types of selfRef and other cannot be deduced.</td>
+      <td>The data types of selfRef and other do not satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type deduction rules</a>.</td>
     </tr>
     <tr>
       <td>The shapes of selfRef and other cannot be <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a>.</td>

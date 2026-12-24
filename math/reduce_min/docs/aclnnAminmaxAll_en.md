@@ -225,6 +225,7 @@ aclrtStream    stream)
 - Deterministic computation:
   - aclnnAminmaxAll defaults to a deterministic implementation.
 - Empty reduction: aclnnAminmaxAll does not support reducing an empty tensor. When self is an empty tensor, the first-phase API returns ACLNN_ERR_PARAM_INVALID (161002), and minOut and maxOut are left unwritten. A 0-D scalar self contains one element and is not an empty tensor; in that case minOut and maxOut are written with the value of self.
+- Shape and output constraints: The shapes of self, minOut, and maxOut must not exceed 8 dimensions, and the number of elements in minOut and maxOut must match the reduction result (the same shape as the reduction result (0-D) or one element); otherwise, the first-phase API returns ACLNN_ERR_PARAM_INVALID (161002).
 - Version difference: earlier versions do not reject empty self, return success, and leave minOut and maxOut unwritten; with such versions, check the number of elements in self before calling.
 
 ## Example

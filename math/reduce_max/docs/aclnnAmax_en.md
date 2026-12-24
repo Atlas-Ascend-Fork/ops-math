@@ -81,7 +81,7 @@ aclrtStream    stream)
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>-</td>
+      <td>Input tensor whose maximum value is computed along the dimensions specified by dim.</td>
       <td>Empty tensors are supported, but the reduction axes must not be 0 in length; otherwise, ACLNN_ERR_PARAM_INVALID is returned. When self is an empty tensor and the reduction axes are non-zero in length, the API returns success and does not write to out.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
       <td>ND</td>
@@ -91,7 +91,7 @@ aclrtStream    stream)
     <tr>
       <td>dim (aclIntArray*)</td>
       <td>Input</td>
-      <td>-</td>
+      <td>Dimensions along which the maximum value is computed.</td>
       <td>Range: [-self.dim(), self.dim() - 1]. Elements in dim cannot be duplicated. If dim is an empty array, the maximum value is computed over all axes.</td>
       <td>INT32, INT64</td>
       <td>-</td>

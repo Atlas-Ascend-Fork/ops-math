@@ -37,7 +37,7 @@
 
   **Input**:
 
-  - cost(R, C): 2D cost matrix
+  - cost(R, C): 2D cost matrix, where R is the number of rows and C is the number of columns
   - tol: convergence tolerance
 
   **Initialization**:
@@ -71,6 +71,13 @@
   $$
   p = d1 * cost * d0.unsqueeze(1)
   $$
+
+  **Symbols**:
+
+  - $R$, $C$: number of rows and columns of the cost matrix.
+  - $d0$: row normalization vector of length $R$; $d1$: column normalization vector of length $C$.
+  - $eps$: small constant that prevents division by zero, with a value of 0.00000001.
+  - $error$: mean absolute error of $d1$ between two consecutive iterations. The iteration terminates when $error \le tol$.
 
 ## Function Prototype
 

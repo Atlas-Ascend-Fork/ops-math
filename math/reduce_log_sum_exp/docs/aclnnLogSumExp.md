@@ -119,10 +119,10 @@ aclnnStatus aclnnLogSumExp(
       <td>-</td>
     </tr>
     <tr>
-      <td>keepDim</td>
+      <td>keepDim（bool）</td>
       <td>输入</td>
       <td>决定reduce轴的维度是否保留。</td>
-      <td>true：保留reduce轴的维度，输出与self的维度数相同；false：不保留reduce轴的维度，输出维度数减少。</td>
+      <td>true：保留reduce轴的维度，输出与self的维度数相同；false：不保留reduce轴的维度，输出维度数减少。该参数为必填参数，无默认值。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>

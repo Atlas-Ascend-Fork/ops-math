@@ -185,7 +185,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>self、other或out的维度大于8。</td>
     </tr>
     <tr>
-      <td>self和other的数据类型无法进行<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">推导</a>。</td>
+      <td>self和other的数据类型不满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。</td>
     </tr>
     <tr>
       <td>self和other的shape无法进行Broadcast。</td>
@@ -279,7 +279,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>参与Greater大小比较计算的输入张量，公式中的other。</td>
-      <td><ul><li>支持空Tensor。</li><li>Tensor类型，数据类型需要与selfRef的数据类型满足数据类型推导规则。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>Tensor类型，数据类型需要与selfRef满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -341,7 +341,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>selfRef和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>selfRef和other的数据类型无法进行推导。</td>
+      <td>selfRef和other的数据类型不满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。</td>
     </tr>
     <tr>
       <td>selfRef和other的shape无法做<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>

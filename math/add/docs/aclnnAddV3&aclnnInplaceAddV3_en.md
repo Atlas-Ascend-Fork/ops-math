@@ -341,10 +341,6 @@
   </tbody>
   </table>
 
-  <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
-  <!-- end id7 -->
-
 - **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).

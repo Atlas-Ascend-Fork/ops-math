@@ -51,7 +51,7 @@
      $$
      out\_cumsum_{i} = out\_flip_{1} + out\_flip_{2} + out\_flip_{3} + ...... + out\_flip_{i}
      $$
-  6. Reverse the -2 dimension of $out\_cumsum$ to generate out_flip2.
+  6. Reverse the penultimate dimension of $out\_cumsum$ to generate out_flip2.
   7. Generate a triangular matrix B of shape (N4, N4) with bool type, where the upper triangle is True, the lower triangle is False, and the diagonal is True.
   8. Fill the elements in $out\_flip2$ corresponding to the positions where the value is True in matrix B with 0.
 

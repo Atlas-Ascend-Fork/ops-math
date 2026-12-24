@@ -341,7 +341,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>

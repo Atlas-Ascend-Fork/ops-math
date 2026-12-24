@@ -30,7 +30,7 @@
 
 - Description: Computes the sample standard deviation and mean.
 - Formula:
-  Assume dim is $i$, then calculation is performed on this dimension. $N$ is the shape of this dimension. Take $self_{i}$ and calculate the mean on this dimension $\bar{x_{i}}$.
+  Assume dim specifies a set of dimensions, then the computation is performed jointly over these dimensions. $N$ is the product of the shapes of all specified dimensions (when dim is nullptr or [], $N$ is the total number of elements in self). Take $self_{i}$ and calculate the mean over these dimensions $\bar{x_{i}}$.
 
   $$
   \left\{
@@ -117,7 +117,7 @@ aclnnStatus aclnnStdMeanCorrection(
       <td>correction (int64_t)</td>
       <td>Input</td>
       <td>Value of δN in the formula, the correction value.</td>
-      <td>-</td>
+      <td>Non-negative integer (0 = population standard deviation, 1 = sample standard deviation, Bessel correction factor).<br>For the output behavior when N≤correction, see Constraints.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -265,6 +265,7 @@ aclnnStatus aclnnStdMeanCorrection(
 
 - Deterministic computation:
   - aclnnStdMeanCorrection defaults to a deterministic implementation.
+- When N≤correction (that is, the denominator max(0, N-correction) in the formula is 0, covering both correction>N and correction=N), the API returns success without reporting an error, stdOut outputs +Inf or NaN (generally +Inf for inputs, and 0×Inf=NaN for all-equal inputs), and meanOut is output normally.
 
 ## Example
 

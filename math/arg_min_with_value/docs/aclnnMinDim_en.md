@@ -92,7 +92,7 @@ aclnnStatus aclnnMinDim(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Target tensor to convert.</td>
+      <td>Target tensor for which the minimum value is to be computed.</td>
       <td>Data type is consistent with out. When self is an empty tensor and the dimension specified by dim has a length of 0, the API returns ACLNN_ERR_PARAM_INVALID; in other empty-tensor cases, the API returns success directly without writing out or indices.</td>
       <td>FLOAT, FLOAT16, INT64, BOOL, BFLOAT16, INT32</td>
       <td>ND</td>
@@ -103,7 +103,7 @@ aclnnStatus aclnnMinDim(
       <td>dim (int64_t)</td>
       <td>Input</td>
       <td>Specified dimension.</td>
-      <td>Value range: [-self.dim(), self.dim())</td>
+      <td>Value range: [-self.dim(), self.dim() - 1]</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>

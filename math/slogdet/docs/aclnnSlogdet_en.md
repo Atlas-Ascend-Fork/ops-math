@@ -29,7 +29,7 @@
 - Formula:
 
   $$
-  signOut = sign(det(self))     \\
+  signOut = sign(det(self)) \\
   logOut = log(abs(det(self)))
   $$
 

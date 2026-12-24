@@ -93,7 +93,7 @@ aclnnStatus aclnnHistc(
     <tr>
       <td>bins (int64_t)</td>
       <td>Input</td>
-      <td>Number of histogram bins.</td>
+      <td>Number of histogram statistical intervals, that is, the number of elements in the output tensor out.</td>
       <td>The value range must be greater than 0 and no greater than 2147483647.</td>
       <td>-</td>
       <td>-</td>

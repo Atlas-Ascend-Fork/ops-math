@@ -38,9 +38,10 @@
   Here, $b_r$ and $e_r$ are the start and end positions specified by beginOptional and endOptional, defaulting to 0 and N respectively, and truncated to [0, N]. Each row selects elements from the left-closed right-open range $[b_r, e_r)$, writes the results into the first $valid_r$ entries, and fills the remaining positions with valueFill and indexFill.
 
   A valid index is the original sort axis coordinate plus indicesOffset. Fill indices use indexFill directly without adding the offset. The output shape is the shape of self with dimension d replaced with k.
+
 - Example:
 
-  Input `self = [9, 2, 7, 1, 5]`, `begin=1`, `end=4`, `k=4`, `largest=true`, `order=ACLNN_SELECT_TOP_K_ORDER_VALUE`, `indicesOffset=10`, `valueFill=-99`, `indexFill=-1`:
+  Input `self = [9, 2, 7, 1, 5]`, `beginOptional=1`, `endOptional=4`, `k=4`, `largest=true`, `order=ACLNN_SELECT_TOP_K_ORDER_VALUE`, `indicesOffset=10`, `valueFill=-99`, `indexFill=-1`:
 
   - values: `[7, 2, 1, -99]`
   - indices: `[12, 11, 13, -1]`
@@ -155,7 +156,7 @@ aclnnStatus aclnnSelectTopK(
     </tr>
     <tr>
       <td>endOptional (const aclTensor*)</td><td>Input</td><td>End of each row range, excluding this position.</td>
-      <td><ul><li>Can be nullptr, indicating it ends at N.</li><li>Other requirements are the same as beginOptional.</li><li>After truncation, end≤begin indicates an empty range.</li></ul></td>
+      <td><ul><li>Can be nullptr, indicating it ends at N.</li><li>Other requirements are the same as beginOptional.</li><li>After truncation, endOptional≤beginOptional indicates an empty range.</li></ul></td>
       <td>INT32</td><td>ND and other public formats</td><td>Number of elements is rows or 1</td><td>√</td>
     </tr>
     <tr>
@@ -240,7 +241,7 @@ aclnnStatus aclnnSelectTopK(
 
 ## RadixTopK Call Path
 
-Within the currently supported axis length range `N≤INT32_MAX`, full-axis (both begin/end null), values-and-indices output, `indicesOffset=0`, and `0<k≤N` FP16/BF16 requests adopt the following gating:
+Within the currently supported axis length range `N≤INT32_MAX`, full-axis (both beginOptional and endOptional null), values-and-indices output, `indicesOffset=0`, and `0<k≤N` FP16/BF16 requests adopt the following gating:
 
 - `8≤k`
 - When `12000000≤N<100000000`, `N>100*k` is required; when `N≥100000000`, `N>50*k` is required.

@@ -26,17 +26,20 @@
 ## Function
 
 - Operator function:
-  aclnnSilentCheckV2 is newly added. The computation logic in this version differs from that of the [aclnnSilentCheck](../../silent_check/docs/aclnnSilentCheck_en.md) API. Based on the stepRef parameter, val is compared with and verified against the newly added Markov inequality threshold.
+  aclnnSilentCheckV2 is newly added. The computation logic in this version differs from that of the [aclnnSilentCheck](../../silent_check/docs/aclnnSilentCheck_en.md) API. Based on the stepRef parameter, val is compared with and verified against the newly added Markov inequality threshold. The parameter list is incompatible with that of aclnnSilentCheck. When migrating, replace the API name and adjust the calling code based on the following differences:
+  - Added parameters: max, avgRef, dstSize, dstStride, dstOffset, beta1.
+  - Removed parameters: sfdaRef, cMinSteps, cCoeffL1, cCoeffL2. The determination logic no longer uses the minimum steps or the jump threshold. When stepRef is greater than 0, val is compared with the Markov inequality threshold (avgRef / (1 - beta1^stepRef)) × cThreshL1/cThreshL2.
+  - cThreshL1 and cThreshL2 change from absolute thresholds to coefficients of the above thresholds. Reconfirm their values based on the actual scenario.
 - Formula:
 
   - If stepRef==0:
     - If the current input `val` is inf/-inf/nan, or `val` exceeds `avgRef` * `cThreshL1`, it is identified as an L1 Level Fault, and an ERROR log is printed. If the environment variable `npuAsdDetect` is 1, `avgRef` and `stepRef` are updated and the function returns normally; otherwise, inputGradRef is set to zero and checkpoint-based training recovery is triggered.
     - If the current input `val` exceeds `avgRef` * `cThreshL2`, it is identified as an L2 Level Alarm; a WARNING log is printed, and `avgRef` and `stepRef` are updated before returning normally.
   - If stepRef > 0:
-    - If the current input `val` is inf/-inf/nan, or `val` exceeds the Markov inequality threshold (avgRef/(1-beta1)^stepRef) * cThreshL1, it is identified as an L1 Level Fault, and an ERROR log is printed. If the environment variable `npuAsdDetect` is 2, checkpoint-based training recovery is triggered; if the environment variable `npuAsdDetect` is 1, `avgRef` and `stepRef` are updated and the function returns normally.
-    - If the current input `val` exceeds the Markov inequality threshold (avgRef/(1-beta1)^stepRef) * cThreshL2, it is identified as an L2 Level Alarm; a WARNING log is printed, and `avgRef` and `stepRef` are updated before returning normally.
+    - If the current input `val` is inf/-inf/nan, or `val` exceeds the Markov inequality threshold (avgRef / (1 - beta1^stepRef)) * cThreshL1, it is identified as an L1 Level Fault, and an ERROR log is printed. If the environment variable `npuAsdDetect` is 2, checkpoint-based training recovery is triggered; if the environment variable `npuAsdDetect` is 1, `avgRef` and `stepRef` are updated and the function returns normally.
+    - If the current input `val` exceeds the Markov inequality threshold (avgRef / (1 - beta1^stepRef)) * cThreshL2, it is identified as an L2 Level Alarm; a WARNING log is printed, and `avgRef` and `stepRef` are updated before returning normally.
     - If no L1 Level Fault or L2 Level Alarm is triggered, under normal conditions: if `npuAsdDetect` is 3, the characteristic values of `val` are printed; otherwise, `avgRef` and `stepRef` are updated and the function returns normally.
-  - `stepRef` indicates the detection count.
+  - `stepRef` indicates the detection count. `max` is the maximum input value. On each update, if `stepRef` is 0, `avgRef` = (1-beta1) × `max`; otherwise, `avgRef` = beta1 × `avgRef` + (1-beta1) × `max`. `stepRef` is then incremented by 1.
 
 ## Function Prototype
 
@@ -108,8 +111,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>max</td>
       <td>Input</td>
-      <td>-</td>
-      <td>-</td>
+      <td>Maximum input value, used to update the average reference avgRef.</td>
+      <td>The shape is 1-D. It participates in the avgRef computation on each update, as described in the formula.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>1</td>
@@ -118,8 +121,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>avgRef</td>
       <td>Input</td>
-      <td>-</td>
-      <td>-</td>
+      <td>Reference to the historical average, used to compute the Markov inequality threshold and updated in place.</td>
+      <td>The shape is 1-D. On each update, avgRef = (1-beta1) × max (stepRef is 0) or avgRef = beta1 × avgRef + (1-beta1) × max (stepRef is greater than 0).</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>1</td>
@@ -148,8 +151,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>dstSize</td>
       <td>Input</td>
-      <td>-</td>
-      <td>-</td>
+      <td>Shape (size of each dimension) of inputGradRef, used to set inputGradRef to zero when an L1 fault occurs.</td>
+      <td>The number of elements is not 0 and is the same as that of dstStride. It must be consistent with the shape of inputGradRef.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -158,8 +161,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>dstStride</td>
       <td>Input</td>
-      <td>-</td>
-      <td>-</td>
+      <td>Strides of each dimension of inputGradRef, used to set inputGradRef to zero when an L1 fault occurs.</td>
+      <td>The number of elements is not 0 and is the same as that of dstSize. It must be consistent with the strides of inputGradRef.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -168,8 +171,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>dstOffset</td>
       <td>Input</td>
-      <td>-</td>
-      <td>-</td>
+      <td>Start offset of inputGradRef in storage, used to set inputGradRef to zero when an L1 fault occurs.</td>
+      <td>Should contain at least one element. The 0th element is used as the offset, which is usually 0.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -178,7 +181,7 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>cThreshL1</td>
       <td>Input</td>
-      <td>Absolute value threshold that triggers an L1 fault.</td>
+      <td>Coefficient of the Markov inequality threshold for an L1 fault. The threshold (avgRef / (1 - beta1^stepRef)) is multiplied by this coefficient to determine whether an L1 fault occurs.</td>
       <td>Current recommended value: 1000000.</td>
       <td>FLOAT</td>
       <td>-</td>
@@ -188,7 +191,7 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>cThreshL2</td>
       <td>Input</td>
-      <td>Threshold of the absolute value that triggers an L2 fault.</td>
+      <td>Coefficient of the Markov inequality threshold for an L2 alarm. The threshold (avgRef / (1 - beta1^stepRef)) is multiplied by this coefficient to determine whether an L2 alarm occurs.</td>
       <td>Currently, the recommended value is 10000 and cThreshL1>cThreshL2.</td>
       <td>FLOAT</td>
       <td>-</td>
@@ -208,8 +211,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>npuAsdDetect</td>
       <td>Input</td>
-      <td>Environment variable.</td>
-      <td>-</td>
+      <td>Environment variable that controls how an L1 fault is handled and whether the characteristic values of val are printed.</td>
+      <td>Available values are 1, 2, and 3. The default value is 1. When set to 1, an L1 fault prints a log, updates avgRef and stepRef, and returns normally; when set to a value other than 1 (for example, 2), an L1 fault prints a log, sets inputGradRef to zero, and triggers checkpoint-based training recovery; when set to 3, the characteristic values of val are additionally printed in the normal path; both the normal path and the L2 alarm path update avgRef and stepRef.</td>
       <td>INT32</td>
       <td>-</td>
       <td>-</td>
@@ -218,7 +221,7 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>result</td>
       <td>Output</td>
-      <td>Returns the silent check result.</td>
+      <td>Returns the silent check result: 0 indicates normal, 1 indicates an L1 Level Fault, and 2 indicates an L2 Level Alarm.</td>
       <td>-</td>
       <td>INT32</td>
       <td>ND</td>

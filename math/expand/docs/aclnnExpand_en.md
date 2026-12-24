@@ -39,7 +39,10 @@ Y_{i_1,\dots,i_k,\dots,i_n}
 X_{i_1,\dots,\lfloor i_k / m \rfloor,\dots,i_n}
 $$
 Formula description:
-Y: tensor after expand.
+Y: tensor after expand;
+X: original tensor;
+k: dimension index (1 ≤ k ≤ n);
+n: number of dimensions of the tensor;
 m: expansion multiple of the kth dimension.
 
 ## Function Prototype
@@ -92,7 +95,7 @@ aclnnStatus aclnnExpand(
       <tr>
         <td>self</td>
         <td>Input</td>
-        <td>Target tensor to be broadcast, which is self in the formula.</td>
+        <td>Target tensor to be broadcast, which is X in the formula.</td>
         <td>The shape and size satisfy the broadcast relationship.</td>
         <td>FLOAT16, FLOAT, UINT8, INT8, INT32, INT64, BOOL, BF16.</td>
         <td>ND</td>
@@ -102,8 +105,8 @@ aclnnStatus aclnnExpand(
       <tr>
         <td>size</td>
         <td>Input</td>
-        <td>Size specified during broadcast.</td>
-        <td>-</td>
+        <td>Target shape specified for broadcast. Each dimension indicates the size of the corresponding dimension of the expanded tensor.</td>
+        <td>Elements must be non-negative integers, and the torch-style -1 placeholder is not supported (passing -1 returns 161002); the length of size must not be less than the number of dimensions of self; after size and self are right-aligned, each dimension of self must equal the corresponding value in size or be 1.</td>
         <td>INT</td>
         <td>-</td>
         <td>-</td>
@@ -231,6 +234,7 @@ aclnnStatus aclnnExpand(
 ## Constraints
 
 - Deterministic computation: aclnnExpand defaults to a deterministic implementation.
+- Value range of size: elements must be non-negative integers, and the torch-style -1 placeholder is not supported (passing -1 returns 161002); the length of size must not be less than the number of dimensions of self, and any extra leading dimensions are directly used as the dimensions of the broadcast result; after size and self are right-aligned, each dimension of self must equal the corresponding value in size or be 1.
 
 ## Example
 

@@ -177,22 +177,22 @@ aclnnStatus aclnnReal(
     </tr></thead>
   <tbody>
     <tr>
-      <td>workspace</td>
+      <td>workspace (void*)</td>
       <td>Input</td>
       <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize (uint64_t)</td>
       <td>Input</td>
       <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnRealGetWorkspaceSize.</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor (aclOpExecutor*)</td>
       <td>Input</td>
       <td>Executor of the op, which contains the operator computation flow.</td>
     </tr>
     <tr>
-      <td>stream</td>
+      <td>stream (aclrtStream)</td>
       <td>Input</td>
       <td>Stream used to execute the task.</td>
     </tr>

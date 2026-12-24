@@ -28,7 +28,7 @@
 
 ## Function
 
-- Operator function: Converts the polar coordinates corresponding to the absolute value input and angle into Cartesian coordinates, producing a complex tensor out.
+- Operator function: Uses the input `input` as the magnitude of the polar coordinates (that is, `abs` in the formula) and `angle` as the polar angle, computes the corresponding Cartesian coordinates, and produces a complex tensor out.
 
 - Formula:
 

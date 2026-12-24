@@ -104,7 +104,7 @@ aclnnStatus aclnnInplaceExpm1(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input self in the formula.</td>
+      <td>Input tensor, used as the exponent of the natural constant e in the computation.</td>
       <td>The shape must be the same as that of out.</td>
       <td>INT64, BOOL, FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
@@ -114,7 +114,7 @@ aclnnStatus aclnnInplaceExpm1(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Input out in the formula.</td>
+      <td>Output out in the formula.</td>
       <td>shape must be the same as that of self.</td>
       <td>FLOAT, FLOAT16, FLOAT64, BFLOAT16</td>
       <td>ND</td>

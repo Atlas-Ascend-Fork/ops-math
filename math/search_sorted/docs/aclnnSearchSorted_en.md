@@ -115,8 +115,8 @@ aclnnStatus aclnnSearchSorted(
     <tr>
       <td>outInt32(bool)</td>
       <td>Input</td>
-      <td>Specifies whether to output INT32 results.</td>
-      <td>Specifies the data type of output indexes.</td>
+      <td>Specifies whether to output the index results as INT32.</td>
+      <td><ul><li>When set to <code>true</code>, the data type of <code>out</code> must be INT32.</li><li>When set to <code>false</code>, the data type of <code>out</code> must be INT64.</li><li>This parameter is required and has no default value; it must be explicitly passed.</li></ul></td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>

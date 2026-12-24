@@ -101,7 +101,7 @@ aclnnStatus aclnnProdDim(
       <td>dim (int64_t)</td>
       <td>Input</td>
       <td>Specifies the dimension to reduce.</td>
-      <td>-</td>
+      <td>Value range: [-self.dim(), self.dim()-1]. If the value is out of range, the API returns ACLNN_ERR_PARAM_INVALID.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>

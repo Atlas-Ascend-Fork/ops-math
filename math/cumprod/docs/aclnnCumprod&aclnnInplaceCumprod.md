@@ -34,7 +34,7 @@
       $y_2=x_1 \times x_2$
       $y_3=x_1 \times x_2\times x_3$
       ...
-      $y_n=x_1\times x_2\times x_3\times x_n$
+      $y_n=x_1\times x_2\times ...\times x_n$
 
       用数学公式表示$y_i=\prod_{j=1}^ix_j，其中i=1,2...,n$。
 
@@ -64,7 +64,7 @@
     $$
 
   - **高维张量情况（以二维张量为例，dim=1沿列方向）**
-    所以对于任意列j，也有类似规律即：
+    所以对于任意行i，也有类似规律即：
 
     $$
     y_{ij}=\prod_{k=1}^{j} x_{ik}

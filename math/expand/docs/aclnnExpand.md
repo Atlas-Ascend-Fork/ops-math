@@ -37,7 +37,10 @@ Y_{i_1,\dots,i_k,\dots,i_n}
 X_{i_1,\dots,\lfloor i_k / m \rfloor,\dots,i_n}
 $$
 公式说明：
-Y：expand后的张量。
+Y：expand后的张量；
+X：原始张量；
+k：维度序号（1≤k≤n）；
+n：张量的维度数；
 m：第k维的扩展倍数。
 
 ## 函数原型
@@ -100,7 +103,7 @@ aclnnStatus aclnnExpand(
       <tr>
         <td>size</td>
         <td>输入</td>
-        <td>广播时指定的size</td>
+        <td>广播时指定的目标形状（各维度为扩展后张量对应维度的大小）。</td>
         <td>元素必须为非负整数，不支持torch风格的-1占位（传入-1返回161002）；size长度不得小于self的维度数；size与self右对齐后，self的每一维必须等于size对应值或为1。</td>
         <td>INT</td>
         <td>-</td>

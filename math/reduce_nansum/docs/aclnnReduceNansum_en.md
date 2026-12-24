@@ -113,7 +113,7 @@ aclnnStatus aclnnReduceNansum(
       <td>dtype (aclDataType)</td>
       <td>Input</td>
       <td>Required data type of the returned tensor.</td>
-      <td>-</td>
+      <td>Must be the same as the data type of out, and the data type of self must be convertible to dtype (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>). For the supported value range, see the product support information below.</td>
       <td>FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
       <td>-</td>
       <td>-</td>

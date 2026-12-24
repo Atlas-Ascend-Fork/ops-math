@@ -28,7 +28,7 @@
 
 ## Function
 
-- Description: Obtains values from start to end at the interval specified by step and saves the values to the output 1D tensor. The data range is [start, end).
+- Description: Obtains values from start to end at the interval specified by step and saves the values to the output 1D tensor. When step is greater than 0, the data range satisfies start ≤ value < end; when step is less than 0, the data range satisfies end < value ≤ start.
 
 - Formula:
 

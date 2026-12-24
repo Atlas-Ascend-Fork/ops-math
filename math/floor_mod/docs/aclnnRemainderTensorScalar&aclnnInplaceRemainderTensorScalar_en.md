@@ -121,7 +121,7 @@
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input self in the formula.</td>
-      <td>Empty tensors are supported.<br>The data type and the data type of other must conform to the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>/<a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).<br>When self is BOOL, other must be an integer or floating-point type (self and other cannot be BOOL at the same time).</td>
+      <td>Empty tensors are supported.<br>The data type and the data type of other must conform to the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>).<br>When self is BOOL, other must be an integer or floating-point type (self and other cannot be BOOL at the same time).</td>
       <td>BOOL, INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -131,7 +131,7 @@
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>Input other in the formula.</td>
-      <td>The data type and the data type of self must satisfy the data type derivation rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>/<a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
+      <td>The data type and the data type of self must satisfy the data type derivation rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>).</td>
       <td>INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -289,7 +289,7 @@
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
       <td>Input/output tensor.</td>
-      <td>Supports empty tensors.<br>The data type and the data type of other must satisfy the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>/<a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and must be convertible after deduction.<br>When selfRef is INT32 or INT64, other must have an integer type. Passing a floating-point scalar returns 161002.</td>
+      <td>Supports empty tensors.<br>The data type and the data type of other must satisfy the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>), and must be convertible after deduction.<br>When selfRef is INT32 or INT64, other must have an integer type. Passing a floating-point scalar returns 161002.</td>
       <td>INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -299,7 +299,7 @@
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>Input other in the formula.</td>
-      <td>The data type must satisfy the data type derivation rule with the data type of selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>/<a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
+      <td>The data type must satisfy the data type derivation rule with the data type of selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>).</td>
       <td>INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>-</td>
       <td>-</td>

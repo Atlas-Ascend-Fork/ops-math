@@ -30,13 +30,13 @@
   valuesOut：
 
   $$
-  valuesOut{i} = max(self_{1}, self_{2}, self_{3}, ......, self_{i})
+  valuesOut_{i} = max(self_{1}, self_{2}, self_{3}, ......, self_{i})
   $$
 
   indicesOut：
 
   $$
-  indicesOut{i} = argmax(self_{1}, self_{2}, self_{3}, ......, self_{i})
+  indicesOut_{i} = argmax(self_{1}, self_{2}, self_{3}, ......, self_{i})
   $$
 
 ## 函数原型

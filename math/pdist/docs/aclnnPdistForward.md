@@ -30,12 +30,12 @@
   设输入self的shape为[N, M]，$self_{in}$表示self第i行下标为n的元素，第i行和第j行的范数距离公式如下：
 
   $$
-  out_{ij} = \sum_{k=0}^{M-1}||self_{in}-self_{jn}||_p = (\sum_{k=0}^{M-1}|self_{in}-self_{jn}|^p)^\frac{1}{p}
+  out_{ij} = \sum_{n=0}^{M-1}||self_{in}-self_{jn}||_p = (\sum_{n=0}^{M-1}|self_{in}-self_{jn}|^p)^\frac{1}{p}
   $$
 
-  out的shape为[$\frac{1}{2}N(N-1)$]，其中元素的排列顺序为$out_{01}$, ..., $out_{0,N-1}$,$out_{1,2}$, ... $out_{1,N-1}$, ..., $out_{N-2,N-1}$
+  out的shape为[$\frac{1}{2}N(N-1)$]，其中元素的排列顺序为$out_{0,1}$, ..., $out_{0,N-1}$,$out_{1,2}$, ... $out_{1,N-1}$, ..., $out_{N-2,N-1}$
 
-- p=0时的语义：$out_{ij}$为self第i行与第j行对应位置元素不相等的个数，即$out_{ij}=\sum_{k=0}^{M-1}(self_{in} \ne self_{jn})$；输入中任一元素为NaN时，NaN与任意值（包括NaN）均判定为不相等并计入个数，相同±inf视为相等，输出中不含NaN。
+- p=0时的语义：$out_{ij}$为self第i行与第j行对应位置元素不相等的个数，即$out_{ij}=\sum_{n=0}^{M-1}(self_{in} \ne self_{jn})$；输入中任一元素为NaN时，NaN与任意值（包括NaN）均判定为不相等并计入个数，相同±inf视为相等，输出中不含NaN。
 
 ## 函数原型
 

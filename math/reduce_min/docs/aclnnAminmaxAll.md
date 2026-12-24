@@ -223,6 +223,7 @@ aclrtStream    stream)
 - 确定性计算：
   - aclnnAminmaxAll默认确定性实现。
 - 空归约：aclnnAminmaxAll不支持对空Tensor做归约。self为空Tensor时，第一段接口返回ACLNN_ERR_PARAM_INVALID（161002），minOut、maxOut不会被写入。0维标量的self包含一个元素，不属于空Tensor，此时minOut、maxOut直接写入self的值。
+- 维度与输出约束：self、minOut、maxOut的shape不超过8维；minOut、maxOut的元素数须与归约结果一致（与归约结果同形（0维）或元素数为1），否则第一段接口返回ACLNN_ERR_PARAM_INVALID（161002）。
 - 版本差异：早期版本未拦截空输入，返回成功但minOut、maxOut不写入；使用这些版本时，需在调用前检查self的元素数。
 
 ## 调用示例

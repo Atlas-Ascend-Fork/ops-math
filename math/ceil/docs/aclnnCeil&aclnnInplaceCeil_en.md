@@ -261,7 +261,7 @@ aclnnStatus aclnnInplaceCeil(
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
       <td>Input/output tensor, which is the tensor for ceil computation, with the result stored in selfRef.</td>
-      <td>The shape and data type must be the same as those of selfRef.</td>
+      <td>The computation result is written back to selfRef in place. The data format must be ND, the number of dimensions must not exceed 8, and the data type must be within the supported range.</td>
       <td>FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>At most 8 dimensions</td>

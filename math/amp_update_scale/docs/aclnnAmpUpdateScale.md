@@ -45,12 +45,12 @@
     \end{cases}
     $$
 
-    说明：
+说明：
 
-    - 当found_inf不为0时，scale乘以backoff_factor回退，growth_tracker重置为0
-    - 当found_inf为0且growth_tracker + 1等于growth_interval时，scale乘以growth_factor增长
-    - 如果增长后的new_scale溢出（inf/nan），则保持当前scale不变，growth_tracker重置为0
-    - 其他情况下，scale保持不变，growth_tracker递增1
+- 当found_inf不为0时，scale乘以backoff_factor回退，growth_tracker重置为0
+- 当found_inf为0且growth_tracker + 1等于growth_interval时，scale乘以growth_factor增长
+- 如果增长后的new_scale溢出（inf/nan），则保持当前scale不变，growth_tracker重置为0
+- 其他情况下，scale保持不变，growth_tracker递增1
 
 - 使用场景：AMP训练中的动态损失缩放（Dynamic Loss Scaling），用于在FP16/BF16混合精度训练中防止梯度下溢。
 

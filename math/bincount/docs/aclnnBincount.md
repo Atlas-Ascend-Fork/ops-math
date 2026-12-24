@@ -107,7 +107,7 @@ aclnnStatus aclnnBincount(
       <td>输入</td>
       <td>self每个值的权重，可为空指针。</td>
       <td>shape必须与self一致。</td>
-      <td>FLOAT、FLOAT16、FLOAT64、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>1维ND</td>
       <td>-</td>
       <td>√</td>

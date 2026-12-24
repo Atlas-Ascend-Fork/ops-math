@@ -367,7 +367,7 @@ aclnnStatus aclnnInplaceLog(
 - Deterministic computation:
   - aclnnLog&aclnnInplaceLog default to a deterministic implementation.
 
-If the input shape exceeds 1000000, operator execution may time out (aicore error, errorStr: timeout or trap error). This occurs when the product of the last 2 dimensions is less than 16 and the product of the preceding dimensions is too large.
+When the input shape exceeds 1000000 and the product of the last 2 dimensions is less than 16 while the product of the preceding dimensions is too large, operator execution may time out (AI Core error, errorStr: timeout or trap error).
 
 ## Example
 

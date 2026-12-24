@@ -79,7 +79,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>element (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor, which is element in the formula.</td>
+      <td>Input tensor.</td>
       <td>-</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT8, INT16, INT32, INT64, UINT8</td>
       <td>ND</td>
@@ -89,7 +89,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>testElement (aclScalar*)</td>
       <td>Input</td>
-      <td>Input scalar, which is testElement in the formula.</td>
+      <td>Input scalar, used as the reference value for comparison with element.</td>
       <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type deduction rules</a> with the data type of element.</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT8, INT16, INT32, INT64, UINT8</td>
       <td>-</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>assumeUnique (bool)</td>
       <td>Input</td>
-      <td>Whether to assume element is unique, which is assumeUnique in the formula.</td>
+      <td>Whether to assume that the elements being compared are unique. In this API, testElement is a single scalar, so the output out is not affected whether the value is true or false.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>invert (bool)</td>
       <td>Input</td>
-      <td>Whether to invert, which is invert in the formula.</td>
+      <td>Whether to invert the comparison result. If false, the corresponding position in out is true when an element in element equals testElement; if true, the corresponding position in out is true when an element in element does not equal testElement.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -119,7 +119,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor, which is out in the formula.</td>
+      <td>Output tensor that stores the comparison result.</td>
       <td>The data type is BOOL. The shape is the same as element.</td>
       <td>BOOL</td>
       <td>ND</td>

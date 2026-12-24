@@ -102,7 +102,7 @@ aclnnStatus aclnnInplaceExpm1(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>公式中输入self。</td>
+      <td>输入张量，作为自然常数e的指数项参与计算。</td>
       <td>shape需要与out一致。</td>
       <td>INT64、BOOL、FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>

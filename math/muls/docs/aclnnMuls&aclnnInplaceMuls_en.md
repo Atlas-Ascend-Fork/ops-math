@@ -217,22 +217,22 @@ aclnnStatus aclnnInplaceMuls(
     </tr></thead>
   <tbody>
     <tr>
-      <td>workspace</td>
+      <td>workspace (void*)</td>
       <td>Input</td>
       <td>Workspace memory address allocated on the Device.</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize (uint64_t)</td>
       <td>Input</td>
       <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnMulsGetWorkspaceSize.</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor (aclOpExecutor*)</td>
       <td>Input</td>
       <td>op executor. Contains the operator computation flow.</td>
     </tr>
     <tr>
-      <td>stream</td>
+      <td>stream (aclrtStream)</td>
       <td>Input</td>
       <td>Stream for task execution.</td>
     </tr>
@@ -283,7 +283,7 @@ aclnnStatus aclnnInplaceMuls(
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>Input `other` in the formula.</td>
-      <td>Satisfies the data type deduction relationship with selfRef.</td>
+      <td>Satisfies the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type deduction rules</a> with selfRef.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -366,22 +366,22 @@ aclnnStatus aclnnInplaceMuls(
     </tr></thead>
   <tbody>
     <tr>
-      <td>workspace</td>
+      <td>workspace (void*)</td>
       <td>Input</td>
       <td>Workspace memory address allocated on the device side.</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize (uint64_t)</td>
       <td>Input</td>
       <td>Workspace size allocated on the device side, obtained by the first-phase API aclnnInplaceMulsGetWorkspaceSize.</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor (aclOpExecutor*)</td>
       <td>Input</td>
       <td>Executor of the op. It contains the operator computation process.</td>
     </tr>
     <tr>
-      <td>stream</td>
+      <td>stream (aclrtStream)</td>
       <td>Input</td>
       <td>Stream for executing tasks.</td>
     </tr>

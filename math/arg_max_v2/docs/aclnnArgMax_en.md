@@ -104,7 +104,7 @@ aclnnStatus aclnnArgMax(
         <td>keepdim</td>
         <td>Input</td>
         <td>Specifies whether to retain the dimensions of the input tensor in the output tensor.</td>
-        <td>-</td>
+        <td>If keepdim is false, the corresponding axis is not retained and the output dimension is the self dimension minus 1 (if self is a 0-dimensional scalar, the output remains a 0-dimensional scalar); if keepdim is true, the specified axis is retained with a dimension value of 1 and the output dimension equals the self dimension.</td>
         <td>BOOL</td>
         <td>-</td>
         <td>-</td>

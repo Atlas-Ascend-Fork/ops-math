@@ -103,7 +103,7 @@ aclnnStatus aclnnLogSpace(
     <tr>
       <td>steps (int64_t)</td>
       <td>输入</td>
-      <td>序列中的元素数量。</td>
+      <td>序列中的元素数量，取值范围为大于等于0的整数。</td>
       <td>-</td>
       <td>int64_t</td>
       <td>-</td>
@@ -173,12 +173,12 @@ aclnnStatus aclnnLogSpace(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的start、end、steps或out是空指针。</td>
+      <td>传入的start、end、result是空指针。</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>out的数据类型不在支持的范围之内。</td>
+      <td>result的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>steps小于0。</td>
@@ -302,10 +302,10 @@ int main() {
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
   // 2. 构造输入与输出，需要根据API的接口自定义构造
-  void* outDeviceAddr = nullptr;
+  void* resultDeviceAddr = nullptr;
   aclScalar* start = nullptr;
   aclScalar* end = nullptr;
-  aclTensor* out = nullptr;
+  aclTensor* result = nullptr;
 
   float startValue = 0.0f;  //起始指数
   float endValue = 2.0f;    //结束指数
@@ -320,14 +320,14 @@ int main() {
   // 创建end aclScalar
   end = aclCreateScalar(&endValue, aclDataType::ACL_FLOAT);
   CHECK_RET(end != nullptr, LOG_PRINT("create end scalar failed\n"); return -1);
-  // 创建out aclTensor
-  ret = CreateOutputAclTensor<float>(shape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
+  // 创建result aclTensor
+  ret = CreateOutputAclTensor<float>(shape, &resultDeviceAddr, aclDataType::ACL_FLOAT, &result);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("create output tensor failed\n"); return ret);
   // 3. 调用CANN算子库API
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnLogSpace第一段接口
-  ret = aclnnLogSpaceGetWorkspaceSize(start, end, steps, base, out, &workspaceSize, &executor);
+  ret = aclnnLogSpaceGetWorkspaceSize(start, end, steps, base, result, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLogSpaceGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // 根据第一段接口计算出的workspaceSize申请device内存
   void* workspaceAddr = nullptr;
@@ -346,7 +346,7 @@ int main() {
   // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧
   auto size = GetShapeSize(shape);
   std::vector<float> resultData(size, 0);
-  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
+  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), resultDeviceAddr,
                     size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
   for (int64_t i = 0; i < size; i++) {
@@ -356,10 +356,10 @@ int main() {
   // 6. 释放aclTensor和aclScalar
   aclDestroyScalar(start);
   aclDestroyScalar(end);
-  aclDestroyTensor(out);
+  aclDestroyTensor(result);
 
   // 7. 释放Device资源，需要根据具体API的接口定义修改
-  aclrtFree(outDeviceAddr);
+  aclrtFree(resultDeviceAddr);
   if (workspaceSize > static_cast<uint64_t>(0)) {
     aclrtFree(workspaceAddr);
   }

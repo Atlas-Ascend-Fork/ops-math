@@ -279,7 +279,7 @@ aclnnStatus aclnnInplaceNeg(
   </tbody></table>
 
   <!-- npu="910,310b" id8 -->
-  - <term>Atlas 200I/500 A2推理产品</term>、<term>Atlas训练系列产品</term>：self和out不支持BFLOAT16类型。
+  - <term>Atlas 200I/500 A2推理产品</term>、<term>Atlas训练系列产品</term>：selfRef不支持BFLOAT16类型。
   <!-- end id8 -->
 
 - **返回值：**

@@ -103,7 +103,7 @@ aclnnStatus aclnnTopkV2(
       <td>dim (int64_t)</td>
       <td>Input</td>
       <td>Dimension along which the computation is performed.</td>
-      <td>Value range: [-self.dim(), self.dim()).</td>
+      <td>Value range: [-self.dim(), self.dim()-1].</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

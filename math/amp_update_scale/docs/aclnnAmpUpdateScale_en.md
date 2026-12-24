@@ -47,12 +47,12 @@
     \end{cases}
     $$
 
-    Description:
+Description:
 
-    - If found_inf is not 0, the scale is multiplied by backoff_factor to decrease, and growth_tracker is reset to 0
-    - If found_inf is 0 and growth_tracker + 1 equals growth_interval, the scale is multiplied by growth_factor to increase
-    - If the increased new_scale overflows (inf/nan), the current scale remains unchanged, and growth_tracker is reset to 0
-    - In other cases, the scale remains unchanged, and growth_tracker increments by 1
+- If found_inf is not 0, the scale is multiplied by backoff_factor to decrease, and growth_tracker is reset to 0
+- If found_inf is 0 and growth_tracker + 1 equals growth_interval, the scale is multiplied by growth_factor to increase
+- If the increased new_scale overflows (inf/nan), the current scale remains unchanged, and growth_tracker is reset to 0
+- In other cases, the scale remains unchanged, and growth_tracker increments by 1
 
 - Use case: dynamic loss scaling (Dynamic Loss Scaling) in AMP training, to prevent gradient underflow in FP16/BF16 mixed-precision training.
 

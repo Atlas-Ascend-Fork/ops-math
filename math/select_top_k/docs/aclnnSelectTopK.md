@@ -39,7 +39,7 @@
 
 - 示例：
 
-  输入`self = [9, 2, 7, 1, 5]`，`begin=1`，`end=4`，`k=4`，`largest=true`，`order=ACLNN_SELECT_TOP_K_ORDER_VALUE`，`indicesOffset=10`，`valueFill=-99`，`indexFill=-1`：
+  输入`self = [9, 2, 7, 1, 5]`，`beginOptional=1`，`endOptional=4`，`k=4`，`largest=true`，`order=ACLNN_SELECT_TOP_K_ORDER_VALUE`，`indicesOffset=10`，`valueFill=-99`，`indexFill=-1`：
 
   - values：`[7, 2, 1, -99]`
   - indices：`[12, 11, 13, -1]`
@@ -154,7 +154,7 @@ aclnnStatus aclnnSelectTopK(
     </tr>
     <tr>
       <td>endOptional（const aclTensor*）</td><td>输入</td><td>每行区间的终点，不包含该位置。</td>
-      <td><ul><li>可为nullptr，表示到N结束。</li><li>其他要求同beginOptional。</li><li>截断后end≤begin表示空区间。</li></ul></td>
+      <td><ul><li>可为nullptr，表示到N结束。</li><li>其他要求同beginOptional。</li><li>截断后endOptional≤beginOptional表示空区间。</li></ul></td>
       <td>INT32</td><td>ND等公开格式</td><td>元素数为rows或1</td><td>√</td>
     </tr>
     <tr>
@@ -239,7 +239,7 @@ aclnnStatus aclnnSelectTopK(
 
 ## RadixTopK调用路径
 
-在当前支持的轴长范围 `N≤INT32_MAX` 内，全轴（begin/end均为空）、同时输出值与索引、`indicesOffset=0`、`0<k≤N`，且为FLOAT16/BFLOAT16的请求采用以下门控：
+在当前支持的轴长范围 `N≤INT32_MAX` 内，全轴（beginOptional、endOptional均为空）、同时输出值与索引、`indicesOffset=0`、`0<k≤N`，且为FLOAT16/BFLOAT16的请求采用以下门控：
 
 - `8≤k`
 - `12000000≤N<100000000`时要求`N>100*k`，`N≥100000000`时要求`N>50*k`

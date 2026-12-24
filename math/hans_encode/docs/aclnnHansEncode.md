@@ -38,7 +38,7 @@
 
   - inputTensor(aclTensor*，计算输入)：表示输入的待压缩张量，Device侧的aclTensor，数据类型支持FLOAT16、BFLOAT16、FLOAT32，数据元素个数仅支持64的倍数且大于等于32768，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND。
   - pdfRef(aclTensor*，计算输入/计算输出)：表示inputTensor的指数位所在字节的概率密度分布，Device侧的aclTensor，数据类型支持INT32，shape要求为(1, 256)，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND。
-  - statistic(bool，计算输入)：表示是否进行pdf统计。true表示根据inputTensor重新统计并写回pdfRef，false表示使用传入的pdfRef。
+  - statistic(bool，计算输入)：表示是否进行pdf统计，该参数为必填参数，无默认值。true表示根据inputTensor重新统计并写回pdfRef，false表示使用传入的pdfRef。
   - reshuff(bool，计算输入)：表示是否对各核编码后的结果进行内存重整。true表示将各核结果重整为紧凑布局，false表示保留分核布局。解码时必须使用相同的reshuff取值。
   - mantissaOut(aclTensor*，计算输出)：表示输出的尾数部分，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与inputTensor保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。
   - fixedOut(aclTensor*，计算输出)：表示压缩的第一段输出，Device侧的aclTensor。数据类型支持FLOAT16、BFLOAT16、FLOAT32，需与inputTensor保持一致，支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)。[数据格式](../../../docs/zh/context/data_format.md)支持ND。

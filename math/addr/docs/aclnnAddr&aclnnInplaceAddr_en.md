@@ -140,7 +140,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>betaOptional (aclScalar*)</td>
         <td>Input</td>
-        <td>Scale factor of the outer product extension matrix, that is, β in the formula.</td>
+        <td>Scale factor of the outer product extension matrix, that is, β in the formula. This is an optional parameter. If nullptr is passed, the default value is 1. There are no additional value range restrictions.</td>
         <td>If betaOptional is of the bool type, the data type of self/vec1/vec2 can only be bool. If self/vec1/vec2 is an integer, betaOptional and alphaOptional cannot be floating-point.</td>
         <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
@@ -150,7 +150,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>alphaOptional (aclScalar*)</td>
         <td>Input</td>
-        <td>Outer product scaling factor, that is, α in the formula.</td>
+        <td>Outer product scaling factor, that is, α in the formula. This is an optional parameter. If nullptr is passed, the default value is 1. There are no additional value range restrictions.</td>
         <td>If alphaOptional is of the bool data type, the data type of self/vec1/vec2 can only be bool; if self/vec1/vec2 is of an integer type, betaOptional and alphaOptional cannot be of floating-point types.</td>
         <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
@@ -334,7 +334,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>betaOptional (aclScalar*)</td>
         <td>Input</td>
-        <td>Scale factor of the outer product extension matrix, that is, β in the formula.</td>
+        <td>Scale factor of the outer product extension matrix, that is, β in the formula. This is an optional parameter. If nullptr is passed, the default value is 1. There are no additional value range restrictions.</td>
         <td>If betaOptional is of the bool type, the data type of self/vec1/vec2 can only be bool; if self/vec1/vec2 are of integer types, betaOptional and alphaOptional cannot be of floating-point types.</td>
         <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>
@@ -344,7 +344,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>alphaOptional (aclScalar*)</td>
         <td>Input</td>
-        <td>Scale factor of the outer product, that is, α in the formula.</td>
+        <td>Scale factor of the outer product, that is, α in the formula. This is an optional parameter. If nullptr is passed, the default value is 1. There are no additional value range restrictions.</td>
         <td>If alphaOptional is of bool type, the data type of self/vec1/vec2 can only be bool. If self/vec1/vec2 is of integer type, betaOptional and alphaOptional cannot be of floating-point type.</td>
         <td>FLOAT, FLOAT16, BFLOAT16, INT8, UINT8, BOOL</td>
         <td>ND</td>

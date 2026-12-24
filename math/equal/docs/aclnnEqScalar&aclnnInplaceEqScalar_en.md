@@ -29,7 +29,7 @@
 - Formula:
 
   $$
-  out_i = (self_i == \mathit{other} )  ?  [True] : [False]
+  out_i = (self_i == \mathit{other} ) ? [True] : [False]
   $$
 
 ## Function Prototype

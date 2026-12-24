@@ -102,7 +102,7 @@ aclnnStatus aclnnTopk(
       <td>dim (int64_t)</td>
       <td>Input</td>
       <td>Specifies the dimension for the calculation.</td>
-      <td>Value range: [-self.dim(), self.dim()).</td>
+      <td>Value range: [-self.dim(), self.dim()-1].</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

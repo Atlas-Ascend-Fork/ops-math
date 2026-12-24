@@ -206,22 +206,22 @@ aclnnStatus aclnnLinspace(
     </tr></thead>
   <tbody>
     <tr>
-      <td>workspace</td>
+      <td>workspace (void*)</td>
       <td>Input</td>
       <td>Memory address of the workspace allocated on the Device side.</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize (uint64_t)</td>
       <td>Input</td>
       <td>Size of the workspace allocated on the Device side, obtained by calling the first-phase API aclnnLinspaceGetWorkspaceSize.</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor (aclOpExecutor*)</td>
       <td>Input</td>
       <td>op executor that contains the operator computation flow.</td>
     </tr>
     <tr>
-      <td>stream</td>
+      <td>stream (aclrtStream)</td>
       <td>Input</td>
       <td>Specifies the Stream for task execution.</td>
     </tr>

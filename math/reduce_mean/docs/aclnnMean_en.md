@@ -101,8 +101,8 @@ aclnnStatus aclnnMean(
     <tr>
       <td class="tg-0pky">dim (aclIntArray*)</td>
       <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input array.</td>
-      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">Dimensions along which the mean is computed.</td>
+      <td class="tg-0pky">Value range: [-self.dim(), self.dim()-1]. Elements in dim cannot be duplicated. If dim is an empty array, the mean is computed over all dimensions.</td>
       <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>

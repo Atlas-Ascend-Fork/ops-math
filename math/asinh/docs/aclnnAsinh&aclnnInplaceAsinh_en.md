@@ -260,9 +260,9 @@ aclnnStatus aclnnInplaceAsinh(
     <tbody>
       <tr>
         <td>inputRef (aclTensor*)</td>
-        <td>Input</td>
-        <td>-</td>
-        <td>-</td>
+        <td>Input/Output</td>
+        <td>Input/output tensor. It serves as both the input tensor and the storage for the computation result, which directly overwrites the original tensor memory.</td>
+        <td>The computation result is written back to inputRef in place. The number of dimensions must not exceed 8, and the data type must be within the supported range.</td>
         <td>FLOAT, FLOAT16, DOUBLE</td>
         <td>ND</td>
         <td>0 to 8 dimensions</td>

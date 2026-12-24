@@ -116,7 +116,7 @@ aclnnStatus aclnnInplaceBitwiseXorScalar(
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>Input scalar that performs the bitwise XOR operation with self.</td>
-      <td>The data type must satisfy the data type deduction rules with self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
+      <td>The data type must satisfy the data type deduction rules with self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>).</td>
       <td>BOOL, INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64</td>
       <td>-</td>
       <td>-</td>
@@ -293,7 +293,7 @@ aclnnStatus aclnnInplaceBitwiseXorScalar(
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>Input scalar that performs a bitwise XOR operation with selfRef.</td>
-       <td>The data type must satisfy the data type deduction rules with selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
+       <td>The data type must satisfy the data type deduction rules with selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>).</td>
       <td>BOOL, INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64</td>
       <td>-</td>
       <td>-</td>

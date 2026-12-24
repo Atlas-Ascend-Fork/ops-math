@@ -100,8 +100,8 @@ aclnnStatus aclnnMean(
     <tr>
       <td>dim（aclIntArray*）</td>
       <td>输入</td>
-      <td>输入array。</td>
-      <td>-</td>
+      <td>指定参与求均值的维度。</td>
+      <td>取值范围为[-self.dim(), self.dim()-1]，且dim中的元素不能重复；dim为空数组时，对所有维度求均值。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>

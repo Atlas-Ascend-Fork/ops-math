@@ -88,8 +88,8 @@ aclnnStatus aclnnSignBitsUnpack(
     <tr>
       <td>size (int64_t)</td>
       <td>Input</td>
-      <td>Dimension handling. The first dimension of the output tensor after reshape.</td>
-      <td>-</td>
+      <td>The first dimension of the output tensor after reshape.</td>
+      <td><ul><li>Value range: size>0, and (number of elements in self) × 8 must be divisible by size; otherwise, ACLNN_ERR_PARAM_INVALID (161002) is returned.</li><li>The first dimension of out must equal size, and the second dimension must equal (number of elements in self) × 8 / size.</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

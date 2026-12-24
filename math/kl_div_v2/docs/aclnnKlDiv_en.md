@@ -103,7 +103,7 @@ aclnnStatus aclnnKlDiv(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>self in the formula.</td>
+      <td>Input tensor in the KL divergence computation, representing the log-probability distribution.</td>
       <td>The data type must satisfy data type inference rules with target (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual inference relationship</a>). The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with target.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
@@ -113,7 +113,7 @@ aclnnStatus aclnnKlDiv(
     <tr>
       <td>target (aclTensor*)</td>
       <td>Input</td>
-      <td>target in the formula.</td>
+      <td>Target tensor in the KL divergence computation, representing the probability distribution; when logTarget is True, it represents the log-probability distribution.</td>
       <td>The data type satisfies the data type inference rules with self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual inference relationship</a>). The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnKlDiv(
     <tr>
       <td>reduction (int64_t)</td>
       <td>Input</td>
-      <td>Reduction in the formula.</td>
+      <td>Specifies the reduction mode. The value range is [0, 3]. For details, see Instruction.</td>
       <td><ul><li>0: none, indicating no reduction operation.</li><li>1: mean, indicating that the mean of loss_pointwise is computed.</li><li>2: sum, indicating that loss_pointwise is summed.</li><li>3: batchmean, indicating that the average batch loss is computed, consistent with the mathematical definition of Kullback_Leibler divergence.</li></ul></td>
       <td>-</td>
       <td>-</td>
@@ -143,7 +143,7 @@ aclnnStatus aclnnKlDiv(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>out in the formula.</td>
+      <td>Output tensor that stores the KL divergence computation result.</td>
       <td>The data type needs to satisfy the data type inference rule with self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual inference relationship</a>). When `reduction` is 0, the shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self and target. When `reduction` is not 0, the shape is fixed to (1,).</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>

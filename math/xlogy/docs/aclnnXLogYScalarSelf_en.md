@@ -184,34 +184,40 @@ aclnnStatus aclnnXLogYScalarSelf(
   <table style="table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 167px">
   <col style="width: 134px">
-  <col style="width: 848px">
+  <col style="width: 728px">
+  <col style="width: 120px">
   </colgroup>
   <thead>
     <tr>
       <th>Parameter</th>
       <th>Input/Output</th>
       <th>Description</th>
+      <th>Data Type</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>workspace</td>
       <td>Input</td>
       <td>Address of the workspace memory allocated on the device.</td>
+      <td>void*</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
       <td>Size of the workspace memory allocated on the device, obtained by calling the first-phase API aclnnXLogYScalarSelfGetWorkspaceSize.</td>
+      <td>uint64_t</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
       <td>Executor of the op, containing the operator computation flow.</td>
+      <td>aclOpExecutor*</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
       <td>Stream for executing the task.</td>
+      <td>aclrtStream</td>
     </tr>
   </tbody>
   </table>

@@ -111,7 +111,7 @@ aclnnStatus aclnnSilentCheck(
     <tr>
       <td>sfdaRef</td>
       <td>Input</td>
-      <td>Numerical value from the last check.</td>
+      <td>A triple of the last detected val, historical minimum val, and historical maximum val, i.e., [pre_val, min_val, max_val].</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>ND</td>
@@ -181,8 +181,8 @@ aclnnStatus aclnnSilentCheck(
     <tr>
       <td>npuAsdDetect</td>
       <td>Input</td>
-      <td>Environment variable.</td>
-      <td>Available values: 1, 2, or 3</td>
+      <td>Environment variable that controls the fault handling behavior.</td>
+      <td>Available values are 1, 2, and 3. The default value is 1. When set to 1, an L1 fault prints a log, updates sfdaRef and stepRef, and returns normally; when set to a value other than 1 (for example, 2), an L1 fault prints a log, sets inputGradRef to zero, and triggers checkpoint-based training resumption; when set to 3, feature values are additionally printed in the normal path; both the normal path and the L2 alarm path update sfdaRef and stepRef.</td>
       <td>INT32</td>
       <td>-</td>
       <td>-</td>

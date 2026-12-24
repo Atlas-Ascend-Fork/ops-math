@@ -104,7 +104,7 @@ aclnnStatus aclnnMaskedScale(
     <tr>
       <td>scale</td>
       <td>输入</td>
-      <td>公式中的scale。</td>
+      <td>标量缩放系数，公式中的scale。输出为self与mask的逐元素乘积再乘以该系数，取值无额外约束，可以为0或负数。</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>-</td>

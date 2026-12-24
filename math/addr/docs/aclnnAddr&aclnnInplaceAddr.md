@@ -138,7 +138,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>betaOptional (aclScalar*)</td>
         <td>输入</td>
-        <td>外积扩展矩阵比例因子，即公式中的β。</td>
+        <td>外积扩展矩阵比例因子，即公式中的β。可选参数，传入nullptr时默认取值为1。取值无额外数值范围约束。</td>
         <td>如果betaOptional为bool类型，则self/vec1/vec2的数据类型只能是bool；如果self/vec1/vec2为整型，则betaOptional、alphaOptional不能为浮点型。</td>
         <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
@@ -148,7 +148,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>alphaOptional (aclScalar*)</td>
         <td>输入</td>
-        <td>外积比例因子，即公式中的α。</td>
+        <td>外积比例因子，即公式中的α。可选参数，传入nullptr时默认取值为1。取值无额外数值范围约束。</td>
         <td>如果alphaOptional为bool类型，则self/vec1/vec2的数据类型只能是bool；如果self/vec1/vec2为整型，则betaOptional、alphaOptional不能为浮点型。</td>
         <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
@@ -332,7 +332,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>betaOptional (aclScalar*)</td>
         <td>输入</td>
-        <td>外积扩展矩阵比例因子，即公式中的β。</td>
+        <td>外积扩展矩阵比例因子，即公式中的β。可选参数，传入nullptr时默认取值为1。取值无额外数值范围约束。</td>
         <td>如果betaOptional为bool类型，则self/vec1/vec2的数据类型只能是bool；如果self/vec1/vec2为整型，则betaOptional、alphaOptional不能为浮点型。</td>
         <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>
@@ -342,7 +342,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>alphaOptional (aclScalar*)</td>
         <td>输入</td>
-        <td>外积比例因子，即公式中的α。</td>
+        <td>外积比例因子，即公式中的α。可选参数，传入nullptr时默认取值为1。取值无额外数值范围约束。</td>
         <td>如果alphaOptional为bool类型，则self/vec1/vec2的数据类型只能是bool；如果self/vec1/vec2为整型，则betaOptional、alphaOptional不能为浮点型。</td>
         <td>FLOAT、FLOAT16、BFLOAT16、INT8、UINT8、BOOL</td>
         <td>ND</td>

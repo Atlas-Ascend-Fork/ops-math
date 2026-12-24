@@ -258,9 +258,9 @@ aclnnStatus aclnnInplaceAsinh(
     <tbody>
       <tr>
         <td>inputRef (aclTensor*)</td>
-        <td>输入</td>
-        <td>-</td>
-        <td>支持空Tensor。</td>
+        <td>输入/输出</td>
+        <td>输入输出张量，既是输入张量，又用于存放计算结果，结果直接覆盖原张量内存。</td>
+        <td>支持空Tensor。<br>计算结果原地写回inputRef；维度不超过8维，数据类型需在支持范围内。</td>
         <td>FLOAT、FLOAT16、DOUBLE</td>
         <td>ND</td>
         <td>0~8维</td>

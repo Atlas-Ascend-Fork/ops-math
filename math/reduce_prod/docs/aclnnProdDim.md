@@ -99,7 +99,7 @@ aclnnStatus aclnnProdDim(
       <td>dim（int64_t）</td>
       <td>输入</td>
       <td>指定要缩减的维度。</td>
-      <td>-</td>
+      <td>取值范围为[-self.dim(), self.dim()-1]，超出该范围时接口返回ACLNN_ERR_PARAM_INVALID。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>

@@ -121,10 +121,10 @@ aclnnStatus aclnnLogSumExp(
       <td class="tg-0pky">-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">keepDim</td>
+      <td class="tg-0pky">keepDim (bool)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Determines whether the dimension of the reduce axis is retained.</td>
-      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">true: the dimension of the reduce axis is retained, and the output has the same number of dimensions as self; false: the dimension of the reduce axis is not retained, and the number of output dimensions decreases. This parameter is mandatory and has no default value.</td>
       <td class="tg-0pky">BOOL</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>

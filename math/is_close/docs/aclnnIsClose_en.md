@@ -34,10 +34,10 @@
   Closeness is defined as:
 
   $$
-  \left | self_{i}-other_{i}\right | \le  atol + rtol\times \left | other_{i} \right |
+  \left | self_{i}-other_{i}\right | \le atol + rtol\times \left | other_{i} \right |
   $$
 
-  The above formula holds when both self and other are finite values. When both self and other are non-finite, the result is True only if they are equal. When equal_nan is True, NaNs are considered close; when equal_nan is False, NaNs are considered not close.
+  The above formula holds when both self and other are finite values. When both self and other are non-finite, the result is True only if they are equal. When equalNan is True, NaNs are considered close; when equalNan is False, NaNs are considered not close.
 
 ## Function Prototype
 
@@ -361,7 +361,7 @@ int main() {
   std::vector<uint8_t> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
   double rtol = 1.0;
   double atol = 1.0;
-  bool equal_nan = false;
+  bool equalNan = false;
   // Create gradOutput aclTensor.
   ret = CreateAclTensor(otherHostData, otherShape, &otherDeviceAddr, aclDataType::ACL_FLOAT, &other);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -376,7 +376,7 @@ int main() {
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnIsClose.
-  ret = aclnnIsCloseGetWorkspaceSize(self, other, rtol, atol, equal_nan, out, &workspaceSize, &executor);
+  ret = aclnnIsCloseGetWorkspaceSize(self, other, rtol, atol, equalNan, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnIsCloseGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // Allocate device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;

@@ -35,7 +35,7 @@ z_i =
 \begin{cases}
 y_i, & \operatorname{isnan}(y_i) \\
 0, & x_i = 0 \text{ and } \neg\operatorname{isnan}(y_i) \\
-x_i \cdot \log(1 + y_i),          & x_i \neq 0 \text{ and } \neg\operatorname{isnan}(y_i)
+x_i \cdot \log(1 + y_i), & x_i \neq 0 \text{ and } \neg\operatorname{isnan}(y_i)
 \end{cases}
 $$
 

@@ -101,7 +101,7 @@ aclnnStatus aclnnKlDiv(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>公式中的self。</td>
+      <td>KL散度计算中的输入张量，表示对数概率分布。</td>
       <td>数据类型与target满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。shape需要与target满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
@@ -111,7 +111,7 @@ aclnnStatus aclnnKlDiv(
     <tr>
       <td>target（aclTensor*）</td>
       <td>输入</td>
-      <td>公式中的target。</td>
+      <td>KL散度计算中的目标张量，表示概率分布；当logTarget为True时表示对数概率分布。</td>
       <td>数据类型与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
@@ -121,7 +121,7 @@ aclnnStatus aclnnKlDiv(
     <tr>
       <td>reduction（int64_t）</td>
       <td>输入</td>
-      <td>公式中的reduction。</td>
+      <td>指定归约计算方式，取值范围为[0, 3]，具体含义见使用说明。</td>
       <td><ul><li>0：none，表示不做reduction操作。</li><li>1：mean，表示计算loss_pointwise的均值。</li><li>2：sum，表示对loss_pointwise求和。</li><li>3：batchmean，表示计算批次的平均损失，与Kullback-Leibler散度的数学定义一致。</li></ul></td>
       <td>-</td>
       <td>-</td>
@@ -141,7 +141,7 @@ aclnnStatus aclnnKlDiv(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>公式中的out。</td>
+      <td>输出张量，存储KL散度的计算结果。</td>
       <td>数据类型与self满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。当`reduction`为0时，shape需要与self和target满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。当`reduction`不为0时，shape固定为(1,)。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>

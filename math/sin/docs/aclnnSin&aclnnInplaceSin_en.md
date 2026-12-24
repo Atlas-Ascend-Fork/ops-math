@@ -257,8 +257,8 @@ aclnnStatus aclnnInplaceSin(
     <tr>
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
-      <td>-</td>
-      <td>-</td>
+      <td>Input/output tensor. The computation result of aclnnInplaceSin is written directly to this tensor.</td>
+      <td>No separate output tensor needs to be created. The data type must be within the supported range in this table, and the number of dimensions must not be greater than 8.</td>
       <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>Not greater than 8</td>

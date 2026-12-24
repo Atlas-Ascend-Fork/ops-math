@@ -36,18 +36,18 @@
   3. Generate a triangular matrix A of shape (N4, N4) with bool type, where the upper triangle is True, the lower triangle is False, and the diagonal is True.
   4. Fill the elements in self that correspond to positions where the value in matrix A is True with 0.
 
-      $$
-      self_i=
-      \begin{cases}self_i,\quad A_i==False
-      \\0, \quad A_i==True
-      \end{cases}
-      $$
+     $$
+     self_i=
+     \begin{cases}self_i,\quad A_i==False
+     \\0, \quad A_i==True
+     \end{cases}
+     $$
 
   5. Perform cumsum accumulation along the second-to-last dimension of self. For an element from the dimensional perspective (with other dimension indices unchanged and the current dimension index increasing sequentially), $selfTemp_{i}$ is the element at the corresponding position in the output tensor.
 
-      $$
-      selfTemp_{i} = self_{1} + self_{2} + self_{3} + ...... + self_{i}
-      $$
+     $$
+     selfTemp_{i} = self_{1} + self_{2} + self_{3} + ...... + self_{i}
+     $$
 
   6. Generate a triangular matrix B of shape (N4, N4) with bool type, where the upper triangle is True, the lower triangle is False, and the diagonal is False.
   7. Fill the elements in selfTemp that correspond to positions where the value in matrix B is True with -inf.

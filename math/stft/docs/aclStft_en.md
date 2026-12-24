@@ -168,7 +168,7 @@ aclnnStatus aclStft(
       <tr>
       <td>normalized</td>
       <td>Input</td>
-      <td>Denotes whether to normalize the Fourier transform result.</td>
+      <td>Indicates whether to normalize the Fourier transform result. True means the result is normalized by 1/sqrt(nFft); False means no normalization is performed.</td>
       <td>-</td>
       <td>BOOL</td>
       <td>-</td>
@@ -178,7 +178,7 @@ aclnnStatus aclStft(
     <tr>
       <td>onesided</td>
       <td>Input</td>
-      <td>Denotes whether to return the full result or half of the result.</td>
+      <td>Indicates whether to return only half of the frequency points. True means only nFft // 2 + 1 frequency points are returned; False means all nFft frequency points are returned.</td>
       <td>If the data type of the input `self` is COMPLEX64 or COMPLEX128, only False is supported.</td>
       <td>BOOL</td>
       <td>-</td>
@@ -188,7 +188,7 @@ aclnnStatus aclStft(
     <tr>
       <td>returnComplex</td>
       <td>Input</td>
-      <td>Denotes whether the return value is a complex Tensor or a Tensor with the real and imaginary parts separated.</td>
+      <td>Indicates whether the return value is a complex Tensor or a Tensor with the real and imaginary parts separated. True means a complex Tensor is returned; False means a real Tensor with the real and imaginary parts separated is returned.</td>
       <td>-</td>
       <td>BOOL</td>
       <td>-</td>

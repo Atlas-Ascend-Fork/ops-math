@@ -36,7 +36,7 @@
       $y_2=x_1 \times x_2$
       $y_3=x_1 \times x_2\times x_3$
       ...
-      $y_n=x_1\times x_2\times x_3\times x_n$
+      $y_n=x_1\times x_2\times ...\times x_n$
 
       Expressed in mathematical formula $y_i=\prod_{j=1}^ix_j, where i=1,2...,n$.
 
@@ -66,7 +66,7 @@
     $$
 
   - **High-dimensional tensor (taking a two-dimensional tensor as an example, with dim=1 along the column direction)**
-    Therefore, for any column j, a similar pattern also applies:
+    Therefore, for any row i, a similar pattern also applies:
 
     $$
     y_{ij}=\prod_{k=1}^{j} x_{ik}

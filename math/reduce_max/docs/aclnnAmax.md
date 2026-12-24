@@ -79,7 +79,7 @@ aclrtStream    stream)
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>-</td>
+      <td>输入张量，即需要沿dim指定维度求最大值的源数据。</td>
       <td>支持空Tensor，但被归约轴的长度不能为0，否则接口返回ACLNN_ERR_PARAM_INVALID。self为空Tensor且被归约轴长度非0时，接口返回成功，不写入out。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
@@ -89,7 +89,7 @@ aclrtStream    stream)
     <tr>
       <td>dim（aclIntArray*）</td>
       <td>输入</td>
-      <td>-</td>
+      <td>指定求最大值的维度。</td>
       <td>范围[-self.dim(), self.dim() - 1]，且dim中的元素不能重复。dim为空数组时，表示对所有轴求最大值。</td>
       <td>INT32、INT64</td>
       <td>-</td>

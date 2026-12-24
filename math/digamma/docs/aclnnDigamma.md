@@ -61,7 +61,7 @@ aclnnStatus aclnnDigamma(
   | --- | --- | --- |
   | self | 输入 | Device侧的aclTensor，数据类型支持FLOAT、FLOAT16、DOUBLE，支持[非连续的Tensor](./../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](./../../../docs/zh/context/data_format.md)支持ND。 |
   | out | 输出 | Device侧的aclTensor，数据类型支持FLOAT、FLOAT16、DOUBLE，支持[非连续的Tensor](./../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](./../../../docs/zh/context/data_format.md)支持ND。 |
-  | workspaceSize | 输出 | 返回需要在Device侧申请的workspace大小。 |
+  | workspaceSize | 输出 | 返回需要在Device侧申请的workspace大小，单位为字节（Byte），数据类型为uint64_t。 |
   | executor | 输出 | 返回op执行器，包含了算子计算流程。 |
 
 - **返回值：**
@@ -84,7 +84,7 @@ aclnnStatus aclnnDigamma(
   | 参数名 | 输入/输出 | 描述 |
   | --- | --- | --- |
   | workspace | 输入 | 在Device侧申请的workspace内存地址。 |
-  | workspaceSize | 输入 | 在Device侧申请的workspace大小，由第一段接口aclnnDigammaGetWorkspaceSize获取。 |
+  | workspaceSize | 输入 | 在Device侧申请的workspace大小，单位为字节（Byte），由第一段接口aclnnDigammaGetWorkspaceSize获取。 |
   | executor | 输入 | op执行器，包含了算子计算流程。 |
   | stream | 输入 | 指定执行任务的Stream。 |
 

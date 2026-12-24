@@ -32,12 +32,12 @@
   Assume the shape of the input self is [N, M], where $self_{in}$ denotes the element at column n of the i-th row of self. The p-norm distance between the i-th row and the j-th row is given by the following formula:
 
   $$
-  out_{ij} = \sum_{k=0}^{M-1}||self_{in}-self_{jn}||_p =  (\sum_{k=0}^{M-1}|self_{in}-self_{jn}|^p)^\frac{1}{p}
+  out_{ij} = \sum_{n=0}^{M-1}||self_{in}-self_{jn}||_p = (\sum_{n=0}^{M-1}|self_{in}-self_{jn}|^p)^\frac{1}{p}
   $$
 
-  The shape of out is [$\frac{1}{2}N(N-1)$], where the elements are arranged in the order of $out_{01}$, ..., $out_{0,N-1}$,$out_{1,2}$, ... $out_{1,N-1}$, ..., $out_{N-2,N-1}$
+  The shape of out is [$\frac{1}{2}N(N-1)$], where the elements are arranged in the order of $out_{0,1}$, ..., $out_{0,N-1}$,$out_{1,2}$, ... $out_{1,N-1}$, ..., $out_{N-2,N-1}$
 
-- When p is 0, $out_{ij}$ is the number of positions where the i-th row and the j-th row differ, that is, $out_{ij}=\sum_{k=0}^{M-1}(self_{in} \ne self_{jn})$. If any element is NaN, NaN is treated as unequal to any value (including NaN) and is counted; identical ±inf values are treated as equal, so the output does not contain NaN.
+- When p is 0, $out_{ij}$ is the number of positions where the i-th row and the j-th row differ, that is, $out_{ij}=\sum_{n=0}^{M-1}(self_{in} \ne self_{jn})$. If any element is NaN, NaN is treated as unequal to any value (including NaN) and is counted; identical ±inf values are treated as equal, so the output does not contain NaN.
 
 ## Function Prototype
 

@@ -183,7 +183,7 @@ $$
       <td>self、out的数据类型或数据格式不在支持的范围之内或shape不相互匹配。</td>
     </tr>
     <tr>
-      <td>dim的取值不在 [-N, N-1]的范围中。</td>
+      <td>dim的取值不在 [-self.dim(), self.dim()-1]的范围中。</td>
     </tr>
     <tr>
       <td>dim指定的排序轴长度超出支持范围。</td>

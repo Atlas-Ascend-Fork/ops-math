@@ -101,7 +101,7 @@ aclnnStatus aclnnMinDim(
       <td>dim（int64_t）</td>
       <td>输入</td>
       <td>指定的维度。</td>
-      <td>取值范围在[-self.dim(), self.dim())</td>
+      <td>取值范围在[-self.dim(), self.dim() - 1]</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>

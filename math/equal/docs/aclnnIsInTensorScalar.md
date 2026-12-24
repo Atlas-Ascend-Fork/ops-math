@@ -80,7 +80,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>element（aclTensor*）</td>
       <td>输入</td>
-      <td>输入张量，公式中的element。</td>
+      <td>输入张量。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8</td>
       <td>ND</td>
@@ -90,7 +90,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>testElement（aclScalar*）</td>
       <td>输入</td>
-      <td>输入标量，公式中的testElement。</td>
+      <td>输入标量，作为与element比较的基准值。</td>
       <td>数据类型需要与element的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8</td>
       <td>-</td>
@@ -100,7 +100,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>assumeUnique（bool）</td>
       <td>输入</td>
-      <td>是否假设element唯一，公式中的assumeUnique。</td>
+      <td>是否假设参与比较的元素唯一。本接口中testElement为单个标量，取true或false对输出out无影响。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -110,7 +110,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>invert（bool）</td>
       <td>输入</td>
-      <td>是否取反，公式中的invert。</td>
+      <td>是否对比较结果取反。false表示element中的元素等于testElement时out对应位置为true；true表示element中的元素不等于testElement时out对应位置为true。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -120,7 +120,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出张量，公式中的out。</td>
+      <td>输出张量，存放比较结果。</td>
       <td>数据类型为BOOL，shape与element相同。</td>
       <td>BOOL</td>
       <td>ND</td>

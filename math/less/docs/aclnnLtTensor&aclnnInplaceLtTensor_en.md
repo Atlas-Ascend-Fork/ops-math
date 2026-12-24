@@ -30,7 +30,7 @@
 - Formula:
 
   $$
-  out_i = (self_i < other_i)  ?  [True] : [False]
+  out_i = (self_i < other_i) ? [True] : [False]
   $$
 
 ## Function Prototype

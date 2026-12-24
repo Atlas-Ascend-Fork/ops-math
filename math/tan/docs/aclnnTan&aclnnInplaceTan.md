@@ -385,7 +385,7 @@ aclnnStatus aclnnInplaceTan(
 - aclnnInplaceTan的selfRef数据类型需为FLOAT16、FLOAT、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16（整型输入不支持原地写回）。
 
 <!-- npu="A3" id9 -->
-- <term>Atlas A3系列产品</term>：FLOAT、BFLOAT16、FLOAT16、INT32、INT64数据类型的输入数据范围为[-65504,65504]时满足精度要求，超过数值范围无法保证，请使用CPU进行计算。如果计算量过大可能会导致算子执行超时（aicore error类型报错，errorStr为：timeout or trap error），场景为最后2轴合轴小于16，前面的轴合轴超大。
+- <term>Atlas A3系列产品</term>：FLOAT、BFLOAT16、FLOAT16、INT32、INT64数据类型的输入数据范围为[-65504,65504]时满足精度要求，超过数值范围无法保证，请使用CPU进行计算。如果计算量过大可能会导致算子执行超时（AI Core error类型报错，errorStr为：timeout or trap error），场景为最后2轴合轴小于16，前面的轴合轴超大。
 <!-- end id9 -->
 
 ## 调用示例

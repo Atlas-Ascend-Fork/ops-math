@@ -286,7 +286,7 @@ aclnnStatus aclnnInplaceEqTensor(
       <td><ul><li>The data type must satisfy the data type deduction rules with the data type of other (see also <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li><li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</li></ul></td>
       <td>DOUBLE, FLOAT16, FLOAT, BFLOAT16, INT64, INT32, INT8, UINT8, BOOL, INT16, COMPLEX64, COMPLEX128, UINT32, UINT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>No more than 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
@@ -296,7 +296,7 @@ aclnnStatus aclnnInplaceEqTensor(
       <td><ul><li>The data type must comply with the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>) together with the data type of selfRef.</li><li>The shape must comply with the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> of selfRef.</li></ul></td>
       <td>DOUBLE, FLOAT16, FLOAT, BFLOAT16, INT64, INT32, INT8, UINT8, BOOL, INT16, COMPLEX64, COMPLEX128, UINT32, UINT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>No more than 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>

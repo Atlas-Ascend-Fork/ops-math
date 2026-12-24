@@ -102,7 +102,7 @@ aclnnStatus aclnnArgMax(
         <td>keepdim</td>
         <td>输入</td>
         <td>是否在输出张量中保留输入张量的维度。</td>
-        <td>-</td>
+        <td>如果keepdim为false，则不保留对应的轴，输出维度为self维度减1（self为0维标量时，输出仍为0维标量）；如果keepdim为true，则保留指定轴的维度值为1，输出维度等于self维度。</td>
         <td>BOOL</td>
         <td>-</td>
         <td>-</td>

@@ -387,7 +387,7 @@ aclnnStatus aclnnInplaceTan(
 - The data type of selfRef of aclnnInplaceTan must be FLOAT16, FLOAT, DOUBLE, COMPLEX64, COMPLEX128, or BFLOAT16 (integer inputs do not support in-place write-back).
 
 <!-- npu="A3" id9 -->
-- <term>Atlas A3 products</term>: When the input data of FLOAT, BFLOAT16, FLOAT16, INT32, or INT64 type falls within the range of [-65504, 65504], the precision requirement is met. If the value exceeds this range, precision cannot be guaranteed, and CPU computation is recommended. If the computation volume is too large, the operator execution may time out (aicore error, with errorStr: timeout or trap error). This occurs when the last two axes are combined into an axis with a size less than 16, while the preceding axes are combined into an extremely large axis.
+- <term>Atlas A3 products</term>: When the input data of FLOAT, BFLOAT16, FLOAT16, INT32, or INT64 type falls within the range of [-65504, 65504], the precision requirement is met. If the value exceeds this range, precision cannot be guaranteed, and CPU computation is recommended. If the computation volume is too large, the operator execution may time out (AI Core error, with errorStr: timeout or trap error). This occurs when the last two axes are combined into an axis with a size less than 16, while the preceding axes are combined into an extremely large axis.
 <!-- end id9 -->
 
 ## Example

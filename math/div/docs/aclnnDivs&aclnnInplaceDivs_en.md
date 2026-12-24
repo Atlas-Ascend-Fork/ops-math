@@ -29,7 +29,7 @@
 - Formula:
 
     $$
-    out_i = \frac{input_i}{other}
+    out_i = \frac{self_i}{other}
     $$
 
 - Note: When complex number computation is involved and the modulus of the denominator is 0, the general complex number calculation formula is still used without special handling. This behavior differs from that on CPU/GPU.
@@ -156,11 +156,11 @@ aclnnStatus aclnnInplaceDivs(
   <!-- npu="910" id7 -->
   - <term>Atlas training products</term>:
     - The self and out data types do not support BFLOAT16.
-    - The data types of self and other must satisfy the data type derivation rule (see also [deduction relationship](../../../docs/en/context/deduction_relationship.md)).
+    - The data types of self and other must satisfy the data type derivation rule (see also [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md)).
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>:
-    - The data types of self and other must satisfy the data type derivation rule (see also [deduction relationship](../../../docs/en/context/deduction_relationship.md)).
+    - The data types of self and other must satisfy the data type derivation rule (see also [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md)).
   <!-- end id8 -->
   <!-- npu="950" id9 -->
   - <term>Ascend 950PR&950DT products</term>:
@@ -279,8 +279,8 @@ aclnnStatus aclnnInplaceDivs(
   <tbody>
     <tr>
       <td>selfRef</td>
-      <td>Input</td>
-      <td>Input selfRef in the formula.</td>
+      <td>Input/Output</td>
+      <td>The input self and output out in the formula.</td>
       <td>-</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td>ND</td>
@@ -323,11 +323,11 @@ aclnnStatus aclnnInplaceDivs(
   <!-- npu="910" id10 -->
   - <term>Atlas training products</term>:
     - The data type of selfRef does not support BFLOAT16.
-    - The data types of selfRef and other must comply with the data type derivation rule (see also [deduction relationship](../../../docs/en/context/deduction_relationship.md)).
+    - The data types of selfRef and other must comply with the data type derivation rule (see also [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md)).
   <!-- end id10 -->
   <!-- npu="A3,910b" id11 -->
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>:
-    - The data types of selfRef and other must comply with the data type derivation rule (see also [deduction relationship](../../../docs/en/context/deduction_relationship.md)).
+    - The data types of selfRef and other must comply with the data type derivation rule (see also [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md)).
   <!-- end id11 -->
   <!-- npu="950" id12 -->
   - <term>Ascend 950PR&950DT products</term>:

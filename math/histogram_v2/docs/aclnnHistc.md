@@ -91,7 +91,7 @@ aclnnStatus aclnnHistc(
     <tr>
       <td>bins（int64_t）</td>
       <td>输入</td>
-      <td>直方图bins的数量。</td>
+      <td>直方图统计区间的数量，即输出张量out的元素个数。</td>
       <td>取值范围需大于0且不超过2147483647。</td>
       <td>-</td>
       <td>-</td>

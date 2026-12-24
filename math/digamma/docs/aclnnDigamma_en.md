@@ -63,7 +63,7 @@ aclnnStatus aclnnDigamma(
   | --- | --- | --- |
   | self | Input | aclTensor on the device, with supported data types FLOAT, FLOAT16, and DOUBLE. Supports [non-contiguous tensors](./../../../docs/en/context/non_contiguous_tensor.md). Supported [data format](./../../../docs/en/context/data_format.md) is ND. |
   | out | Output | aclTensor on the device, with supported data types FLOAT, FLOAT16, and DOUBLE. Supports [non-contiguous tensors](./../../../docs/en/context/non_contiguous_tensor.md). Supported [data format](./../../../docs/en/context/data_format.md) is ND. |
-  | workspaceSize | Output | Returns the workspace size to be applied on the Device side. |
+  | workspaceSize | Output | Returns the workspace size to be applied on the Device side, in bytes (Byte). The data type is uint64_t. |
   | executor | Output | Returns the op executor, which contains the operator computation flow. |
 
 - **Return value**
@@ -86,7 +86,7 @@ The first-phase API validates input parameters and reports errors in the followi
   | Name | Input/Output | Description |
   | --- | --- | --- |
   | workspace | Input | Device-side allocated workspace memory address. |
-  | workspaceSize | Input | Size of the workspace requested on the Device, obtained by the first-phase API aclnnDigammaGetWorkspaceSize. |
+  | workspaceSize | Input | Size of the workspace requested on the Device, in bytes (Byte), obtained by the first-phase API aclnnDigammaGetWorkspaceSize. |
   | executor | Input | Op executor that contains the operator computation flow. |
   | stream | Input | Stream on which the task is executed. |
 

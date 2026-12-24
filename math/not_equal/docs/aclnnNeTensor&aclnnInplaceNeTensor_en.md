@@ -275,20 +275,20 @@ aclnnStatus aclnnInplaceNeTensor(
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
       <td>selfRef in the formula.</td>
+      <td><ul><li>Empty tensors are supported.</li></ul></td>
       <td>DOUBLE, FLOAT16, FLOAT, BFLOAT16, INT64, INT32, INT8, UINT8, BOOL, INT16, COMPLEX64, COMPLEX128, UINT64</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>√</td>
       <td>√</td>
     </tr>
     <tr>
       <td>other (aclTensor*)</td>
       <td>Input</td>
       <td>other in the formula.</td>
+      <td><ul><li>Empty tensors are supported.</li></ul></td>
       <td>DOUBLE, FLOAT16, FLOAT, BFLOAT16, INT64, INT32, INT8, UINT8, BOOL, INT16, COMPLEX64, COMPLEX128, UINT64</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>√</td>
       <td>√</td>
     </tr>
     <tr>

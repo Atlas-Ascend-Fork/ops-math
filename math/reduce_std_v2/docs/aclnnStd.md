@@ -107,8 +107,8 @@ aclnnStatus aclnnStd(
     <tr>
       <td>correction（int64_t）</td>
       <td>输入</td>
-      <td>修正值，计算公式中的δN值。</td>
-      <td>-</td>
+      <td>修正值，计算公式中的δN值，用于Bessel校正。</td>
+      <td>取值范围为int64_t整数，可为负：correction为0时按总体标准差计算（分母为N），为1时按样本标准差计算（分母为N-1），其他取值时分母为max(0, N-correction)。N为被归约维度的元素总数（dim为nullptr或[]时为self的所有元素个数）。当N==1且correction≥1时输出NaN；当N>1且correction≥N时输出+Inf；当self为空Tensor时输出NaN。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

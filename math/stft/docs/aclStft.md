@@ -168,7 +168,7 @@ aclnnStatus aclStft(
       <tr>
       <td>normalized</td>
       <td>输入</td>
-      <td>表示是否对傅里叶变换结果进行标准化。</td>
+      <td>表示是否对傅里叶变换结果进行标准化。True表示按1/sqrt(nFft)对结果进行标准化，False表示不进行标准化。</td>
       <td>-</td>
       <td>BOOL</td>
       <td>-</td>
@@ -178,7 +178,7 @@ aclnnStatus aclStft(
     <tr>
       <td>onesided</td>
       <td>输入</td>
-      <td>表示是否返回全部的结果或者一半结果。</td>
+      <td>表示是否只返回一半频点的结果。True表示仅返回nFft // 2 + 1个频点，False表示返回全部nFft个频点。</td>
       <td>当输入`self`的数据类型为COMPLEX64、COMPLEX128时，只支持配置为False。</td>
       <td>BOOL</td>
       <td>-</td>
@@ -188,7 +188,7 @@ aclnnStatus aclStft(
     <tr>
       <td>returnComplex</td>
       <td>输入</td>
-      <td>表示返回值是complex Tensor或者是实、虚部分开的Tensor。</td>
+      <td>表示返回值是复数Tensor或者是实、虚部分开的Tensor。True表示返回复数Tensor，False表示返回实、虚部分开的实数Tensor。</td>
       <td>-</td>
       <td>BOOL</td>
       <td>-</td>

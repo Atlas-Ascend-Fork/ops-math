@@ -281,7 +281,7 @@ aclnnStatus aclnnInplaceNeg(
   </tbody></table>
 
   <!-- npu="910,310b" id8 -->
-  - <term>Atlas 200I/500 A2 inference products</term> and <term>Atlas training products</term>: self and out do not support the BFLOAT16 data type.
+  - <term>Atlas 200I/500 A2 inference products</term> and <term>Atlas training products</term>: selfRef does not support the BFLOAT16 data type.
   <!-- end id8 -->
 
 - **Return value**

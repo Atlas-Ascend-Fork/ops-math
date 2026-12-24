@@ -111,7 +111,7 @@ aclnnStatus aclnnReduceNansum(
       <td>dtype（aclDataType）</td>
       <td>输入</td>
       <td>返回Tensor所需的数据类型。</td>
-      <td>-</td>
+      <td>需与out的数据类型一致，且self的数据类型需可转换为dtype（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。支持的取值范围见下文产品支持情况说明。</td>
       <td>FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16</td>
       <td>-</td>
       <td>-</td>

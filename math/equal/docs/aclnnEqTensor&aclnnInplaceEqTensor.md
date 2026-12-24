@@ -300,7 +300,7 @@ aclnnStatus aclnnInplaceEqTensor(
       <td><ul><li>支持空Tensor；selfRef或other为空Tensor且shape校验通过时，算子返回成功，workspaceSize为0，selfRef不会被写入；shape校验不通过时返回161002。</li><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape必须等于selfRef与other广播之后的shape（参见<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>），不满足时返回161002。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT32、UINT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>不高于8维</td>
       <td>√</td>
     </tr>
     <tr>
@@ -310,7 +310,7 @@ aclnnStatus aclnnInplaceEqTensor(
       <td><ul><li>支持空Tensor；selfRef或other为空Tensor且shape校验通过时，算子返回成功，workspaceSize为0，selfRef不会被写入；shape校验不通过时返回161002。</li><li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li><li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT32、UINT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>不高于8维</td>
       <td>√</td>
     </tr>
     <tr>

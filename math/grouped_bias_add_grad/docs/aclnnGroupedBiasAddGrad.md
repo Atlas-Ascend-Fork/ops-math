@@ -31,7 +31,7 @@
   (1)有可选输入groupIdxOptional时：
 
   $$
-  out(G,H) = \begin{cases} \sum_{i=groupIdxOptional(j-1)}^{groupIdxOptional(j)-1} gradY(i, H), & 1 \leq j \leq G-1 \\  \sum_{i=0}^{groupIdxOptional(0)-1}  gradY(i, H), & j = 0 \end{cases}
+  out(G,H) = \begin{cases} \sum_{i=groupIdxOptional(j-1)}^{groupIdxOptional(j)-1} gradY(i, H), & 1 \leq j \leq G-1 \\ \sum_{i=0}^{groupIdxOptional(0)-1} gradY(i, H), & j = 0 \end{cases}
   $$
 
   其中，gradY共2维，H表示gradY最后一维的大小，G表示groupIdxOptional第0维的大小，即groupIdxOptional有G个数，groupIdxOptional(j)表示第j组的结束位置（不包含），计算后out为2维，shape为(G, H)。<br>
@@ -120,7 +120,7 @@ aclnnStatus aclnnGroupedBiasAddGrad(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>偏置的梯度，公式中的out。</td>
-      <td>数据类型必须与gradY的数据类型一致，shape仅支持2维。<br> 如果输入为三维(G, C, H)，则输出shape为(G, H)；<br>如果输入为二维(GB, H)，group_idx为(G)，则输出shape为(G, H)。</td>
+      <td>数据类型必须与gradY的数据类型一致，shape仅支持2维。<br> 如果输入为三维(G, C, H)，则输出shape为(G, H)；<br>如果输入为二维(GB, H)，groupIdxOptional为(G)，则输出shape为(G, H)。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>2</td>

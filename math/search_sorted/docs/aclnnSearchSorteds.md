@@ -113,8 +113,8 @@ aclnnStatus aclnnSearchSorteds(
     <tr>
       <td>outInt32（bool）</td>
       <td>输入</td>
-      <td>是否输出INT32结果。</td>
-      <td>用于指定输出索引的数据类型。</td>
+      <td>是否以INT32类型输出索引结果。</td>
+      <td><ul><li><code>true</code>时，<code>out</code>的数据类型必须为INT32。</li><li><code>false</code>时，<code>out</code>的数据类型必须为INT64。</li><li>该参数为必填参数，无默认取值，须显式传入。</li></ul></td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>

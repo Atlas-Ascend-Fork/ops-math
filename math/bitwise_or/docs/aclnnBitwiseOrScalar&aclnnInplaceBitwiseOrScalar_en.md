@@ -116,7 +116,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>Input scalar that performs a bitwise OR operation with self.</td>
-      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">tensor-tensor deduction relationship</a> with self.</td>
+      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a> with self.</td>
       <td>BOOL, INT8, INT16, UINT16, INT32, INT64, UINT8, UINT32, UINT64</td>
       <td>-</td>
       <td>-</td>
@@ -294,7 +294,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>Input scalar that performs a bitwise OR operation with selfRef.</td>
-      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">tensor-tensor deduction relationship</a> with selfRef.</td>
+      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a> with selfRef.</td>
       <td>BOOL, INT8, INT16, UINT16, INT32, INT64, UINT8, UINT32, UINT64</td>
       <td>-</td>
       <td>-</td>

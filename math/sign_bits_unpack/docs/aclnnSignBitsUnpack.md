@@ -87,7 +87,7 @@ aclnnStatus aclnnSignBitsUnpack(
       <td>size（int64_t）</td>
       <td>输入</td>
       <td>表示reshape时输出张量的第一个维度。</td>
-      <td>-</td>
+      <td><ul><li>取值范围：size>0，且（self的元素个数）×8必须能被size整除，否则返回ACLNN_ERR_PARAM_INVALID（161002）。</li><li>out的第一维度须等于size，第二维度须等于（self的元素个数）×8/size。</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

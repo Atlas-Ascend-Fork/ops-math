@@ -105,7 +105,7 @@ aclnnStatus aclnnLogSpace(
     <tr>
       <td>steps (int64_t)</td>
       <td>Input</td>
-      <td>Number of elements in the sequence.</td>
+      <td>Number of elements in the sequence. The value must be an integer greater than or equal to 0.</td>
       <td>-</td>
       <td>int64_t</td>
       <td>-</td>
@@ -175,12 +175,12 @@ aclnnStatus aclnnLogSpace(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The passed start, end, steps, or out is a null pointer.</td>
+      <td>The passed start, end, or result is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The data type of out is not within the supported range.</td>
+      <td>The data type of result is not within the supported range.</td>
     </tr>
     <tr>
       <td>steps is less than 0.</td>
@@ -304,10 +304,10 @@ int main() {
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
   // 2. Construct the input and output. Customize them as required by the API.
-  void* outDeviceAddr = nullptr;
+  void* resultDeviceAddr = nullptr;
   aclScalar* start = nullptr;
   aclScalar* end = nullptr;
-  aclTensor* out = nullptr;
+  aclTensor* result = nullptr;
 
   float startValue = 0.0f;  //Start exponent
   float endValue = 2.0f;    //End exponent
@@ -322,14 +322,14 @@ int main() {
   // Create end aclScalar.
   end = aclCreateScalar(&endValue, aclDataType::ACL_FLOAT);
   CHECK_RET(end != nullptr, LOG_PRINT("create end scalar failed\n"); return -1);
-  // Create out aclTensor.
-  ret = CreateOutputAclTensor<float>(shape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
+  // Create result aclTensor.
+  ret = CreateOutputAclTensor<float>(shape, &resultDeviceAddr, aclDataType::ACL_FLOAT, &result);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("create output tensor failed\n"); return ret);
   // 3. Call a CANN operator library API
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the aclnnLogSpace first-phase API
-  ret = aclnnLogSpaceGetWorkspaceSize(start, end, steps, base, out, &workspaceSize, &executor);
+  ret = aclnnLogSpaceGetWorkspaceSize(start, end, steps, base, result, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLogSpaceGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // Allocate device memory based on the workspaceSize calculated by the first-phase API
   void* workspaceAddr = nullptr;
@@ -348,7 +348,7 @@ int main() {
   // 5. Obtain the output value and copy the result on device memory to the host
   auto size = GetShapeSize(shape);
   std::vector<float> resultData(size, 0);
-  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
+  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), resultDeviceAddr,
                     size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
   for (int64_t i = 0; i < size; i++) {
@@ -358,10 +358,10 @@ int main() {
   // 6. Release aclTensor and aclScalar
   aclDestroyScalar(start);
   aclDestroyScalar(end);
-  aclDestroyTensor(out);
+  aclDestroyTensor(result);
 
   // 7. Release device resources. Modify as required by the specific API definition
-  aclrtFree(outDeviceAddr);
+  aclrtFree(resultDeviceAddr);
   if (workspaceSize > static_cast<uint64_t>(0)) {
     aclrtFree(workspaceAddr);
   }

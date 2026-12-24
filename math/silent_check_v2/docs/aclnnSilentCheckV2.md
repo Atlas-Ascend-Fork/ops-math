@@ -24,17 +24,20 @@
 ## 功能说明
 
 - 算子功能：
-  新增aclnnSilentCheckV2接口，该版本与[aclnnSilentCheck](../../silent_check/docs/aclnnSilentCheck.md)接口的计算逻辑做了改变，根据stepRef参数将val与新增马尔可夫不等式阈值进行对比校验。
+  新增aclnnSilentCheckV2接口，该版本与[aclnnSilentCheck](../../silent_check/docs/aclnnSilentCheck.md)接口的计算逻辑做了改变，根据stepRef参数将val与新增马尔可夫不等式阈值进行对比校验。该接口与aclnnSilentCheck接口的参数列表不兼容，迁移时需替换接口名并按以下差异调整调用代码：
+  - 新增参数：max、avgRef、dstSize、dstStride、dstOffset、beta1。
+  - 删除参数：sfdaRef、cMinSteps、cCoeffL1、cCoeffL2。判定逻辑不再使用最小步数与跳变阈值，stepRef大于0时改为将val与马尔可夫不等式阈值(avgRef / (1 - beta1^stepRef)) × cThreshL1/cThreshL2比较。
+  - cThreshL1、cThreshL2由绝对阈值变为上述阈值的系数，需结合实际场景重新确认取值。
 - 计算公式：
 
   - 如果stepRef == 0:
     - 如果当前输入`val`为inf/-inf/nan，或`val`超过`avgRef` * `cThreshL1`，则识别为L1级故障，打印ERROR日志，若环境变量`npuAsdDetect`为1，则更新`avgRef`与`stepRef`后正常返回，否则将`inputGradRef`置零、触发断点续训。
     - 如果当前输入`val`超过`avgRef` * `cThreshL2`，则识别为L2级告警；打印WARNING日志，并更新`avgRef`与`stepRef`后正常返回。
   - 如果stepRef>0:
-    - 如果当前输入`val`为inf/-inf/nan，或`val`超过马尔可夫不等式阈值(avgRef/(1-beta1)^stepRef) * cThreshL1，则识别为L1级故障，打印ERROR日志。若环境变量`npuAsdDetect`为2，触发断点续训；若环境变量`npuAsdDetect`为1，则更新`avgRef`与`stepRef`后正常返回。
-    - 如果当前输入`val`超过马尔可夫不等式阈值(avgRef/(1-beta1)^stepRef) * cThreshL2，则识别为L2级告警；打印WARNING日志，并更新`avgRef`与`stepRef`后正常返回。
+    - 如果当前输入`val`为inf/-inf/nan，或`val`超过马尔可夫不等式阈值(avgRef / (1 - beta1^stepRef)) * cThreshL1，则识别为L1级故障，打印ERROR日志。若环境变量`npuAsdDetect`为2，触发断点续训；若环境变量`npuAsdDetect`为1，则更新`avgRef`与`stepRef`后正常返回。
+    - 如果当前输入`val`超过马尔可夫不等式阈值(avgRef / (1 - beta1^stepRef)) * cThreshL2，则识别为L2级告警；打印WARNING日志，并更新`avgRef`与`stepRef`后正常返回。
     - 如果没有触发L1级故障、L2级告警，正常情况下：若`npuAsdDetect`为3，则打印`val`特征值；否则更新`avgRef`与`stepRef`后正常返回。
-  - 其中`stepRef`为检测次数。
+  - 其中`stepRef`为检测次数；`max`为输入最大值，每次更新时若`stepRef`为0则`avgRef` = (1-beta1) × `max`，否则`avgRef` = beta1 × `avgRef` + (1-beta1) × `max`，更新后`stepRef`加1。
 
 ## 函数原型
 
@@ -106,8 +109,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>max</td>
       <td>输入</td>
-      <td>-</td>
-      <td>-</td>
+      <td>输入的最大值，用于更新平均值引用avgRef。</td>
+      <td>shape为1维；每次更新时参与avgRef的计算，见功能说明中的计算公式。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>1</td>
@@ -116,8 +119,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>avgRef</td>
       <td>输入</td>
-      <td>-</td>
-      <td>-</td>
+      <td>历史平均值的引用，用于计算马尔可夫不等式阈值，并在更新时被原地改写。</td>
+      <td>shape为1维；每次更新时按avgRef = (1-beta1) × max（stepRef为0）或avgRef = beta1 × avgRef + (1-beta1) × max（stepRef大于0）更新。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>1</td>
@@ -146,8 +149,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>dstSize</td>
       <td>输入</td>
-      <td>-</td>
-      <td>-</td>
+      <td>inputGradRef的shape（各维度大小），用于L1级故障时将inputGradRef置零。</td>
+      <td>元素个数不为0，且与dstStride的元素个数一致；需与inputGradRef的shape一致。</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -156,8 +159,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>dstStride</td>
       <td>输入</td>
-      <td>-</td>
-      <td>-</td>
+      <td>inputGradRef各维度的步长，用于L1级故障时将inputGradRef置零。</td>
+      <td>元素个数不为0，且与dstSize的元素个数一致；需与inputGradRef的stride一致。</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -166,8 +169,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>dstOffset</td>
       <td>输入</td>
-      <td>-</td>
-      <td>-</td>
+      <td>inputGradRef在存储空间中的起始偏移，用于L1级故障时将inputGradRef置零。</td>
+      <td>应至少包含1个元素；取第0个元素作为偏移值，通常为0。</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -176,7 +179,7 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>cThreshL1</td>
       <td>输入</td>
-      <td>绝对数值触发L1级故障阈值。</td>
+      <td>马尔可夫不等式阈值的L1级故障系数，阈值(avgRef / (1 - beta1^stepRef))与该系数相乘后用于判定L1级故障。</td>
       <td>当前建议取值1000000</td>
       <td>FLOAT</td>
       <td>-</td>
@@ -186,7 +189,7 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>cThreshL2</td>
       <td>输入</td>
-      <td>绝对数值触发L2级告警阈值。</td>
+      <td>马尔可夫不等式阈值的L2级告警系数，阈值(avgRef / (1 - beta1^stepRef))与该系数相乘后用于判定L2级告警。</td>
       <td>当前建议取值10000且cThreshL1>cThreshL2</td>
       <td>FLOAT</td>
       <td>-</td>
@@ -206,8 +209,8 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>npuAsdDetect</td>
       <td>输入</td>
-      <td>环境变量。</td>
-      <td>-</td>
+      <td>环境变量，用于控制L1级故障的处理行为及是否打印val特征值。</td>
+      <td>可选取值1、2、3，默认取值为1。取值为1时，L1级故障下打印日志并更新avgRef与stepRef后正常返回；取值不为1时（如取值为2），L1级故障下打印日志、将inputGradRef置零并触发断点续训；取值为3时在正常路径下额外打印val特征值；正常路径与L2告警路径均会更新avgRef与stepRef。</td>
       <td>INT32</td>
       <td>-</td>
       <td>-</td>
@@ -216,7 +219,7 @@ aclnnStatus aclnnSilentCheckV2(
     <tr>
       <td>result</td>
       <td>输出</td>
-      <td>返回静默检测结果。</td>
+      <td>返回静默检测结果：0表示正常，1表示L1级故障，2表示L2级告警。</td>
       <td>-</td>
       <td>INT32</td>
       <td>ND</td>

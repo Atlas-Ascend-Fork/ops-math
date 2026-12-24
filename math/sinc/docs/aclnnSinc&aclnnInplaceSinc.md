@@ -259,8 +259,8 @@ aclnnStatus aclnnInplaceSinc(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>-</td>
-      <td>支持空Tensor。</td>
+      <td>输入/输出Tensor，aclnnInplaceSinc的计算结果直接写入该Tensor。</td>
+      <td>支持空Tensor。<br>无需新建输出Tensor对象；数据类型需在本表支持范围内，维度不大于8。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>

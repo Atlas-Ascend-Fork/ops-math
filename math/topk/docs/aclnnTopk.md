@@ -103,7 +103,7 @@ aclnnStatus aclnnTopk(
       <td>dim（int64_t）</td>
       <td>输入</td>
       <td>表示计算维度。</td>
-      <td>取值范围[-self.dim(), self.dim())。</td>
+      <td>取值范围[-self.dim(), self.dim()-1]。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

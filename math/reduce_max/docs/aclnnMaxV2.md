@@ -106,7 +106,7 @@ aclnnStatus aclnnMaxV2(
       <td>keepDims（bool）</td>
       <td>输入</td>
       <td>是否保留reduce轴的维度。</td>
-      <td>-</td>
+      <td>true：保留reduce轴的维度，输出与self的维度数相同；false：不保留reduce轴的维度，输出维度数减少。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>

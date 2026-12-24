@@ -108,7 +108,7 @@ aclnnStatus aclnnMaxV2(
       <td class="tg-0pky">keepDims (bool)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Whether to keep the dimension of the reduce axis.</td>
-      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">true: the dimension of the reduce axis is retained, and the output has the same number of dimensions as self; false: the dimension of the reduce axis is not retained, and the number of output dimensions decreases.</td>
       <td class="tg-0pky">BOOL</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
