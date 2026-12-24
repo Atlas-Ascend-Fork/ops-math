@@ -51,4 +51,6 @@ def aclnn_abs_golden(self, out=None, **kwargs):
     kwargs may contain: tensor_dtypes, tensor_formats, scalar_dtypes,
                         use_torch, short_soc_version, testcase_name.
     """
+    if self.dtype == torch.bool:
+        return self.clone()
     return torch.abs(self)
