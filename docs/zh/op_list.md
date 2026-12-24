@@ -3568,6 +3568,26 @@
   </tr>
   <tr>
     <td>random</td>
+    <td><a href="../../random/multinomial_alias_draw/README.md">multinomial_alias_draw</a></td>
+    <td>√</td>
+    <td> </td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>基于别名表从多项分布中采样类别下标。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/multinomial_alias_setup/README.md">multinomial_alias_setup</a></td>
+    <td>√</td>
+    <td> </td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>为MultinomialAliasDraw准备别名表与概率表。</td>
+  </tr>
+  <tr>
+    <td>random</td>
     <td><a href="../../random/random_standard_normal_v2/README.md">random_standard_normal_v2</a></td>
     <td>√</td>
     <td>√</td>

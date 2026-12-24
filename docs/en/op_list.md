@@ -3550,6 +3550,26 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>random</td>
+    <td><a href="../../random/multinomial_alias_draw/README_en.md">multinomial_alias_draw</a></td>
+    <td>√</td>
+    <td> </td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>Samples class indices from a multinomial distribution based on an alias table.</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/multinomial_alias_setup/README_en.md">multinomial_alias_setup</a></td>
+    <td>√</td>
+    <td> </td>
+    <td> </td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>Prepares the alias table and the probability table for MultinomialAliasDraw.</td>
+  </tr>
+  <tr>
+    <td>random</td>
     <td><a href="../../random/random_standard_normal_v2/README_en.md">random_standard_normal_v2</a></td>
     <td>√</td>
     <td>√</td>
