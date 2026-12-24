@@ -55,14 +55,14 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtCleanVf(__gm__ T
 
 // Accumulate VF, single copy for all load modes. MODE == TPL_SCH_ID_UB_FULL (0):
 // UB histogram, no window filter; MODE == TPL_SCH_ID_UB_WINDOW (1): UB histogram
-// for the [ubLoop * ubNumCanUse, (ubLoop + 1) * ubNumCanUse) bin window;
+// for the [ubLoop * winStep, (ubLoop + 1) * winStep) bin window;
 // MODE == TPL_SCH_ID_GM_ATOMIC (2): direct GM atomic add (yLocalAddr unused).
 // Caller guarantees the core actually participates (blockIdx < needXCoreNum).
 template <typename X_TYPE, typename COMPUTE_TYPE, typename ACCUM_TYPE, uint64_t MODE>
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtAccumulateVf(
     __gm__ X_TYPE* xGmAddr, __ubuf__ ACCUM_TYPE* yLocalAddr, __gm__ ACCUM_TYPE* yGmAddr, const int64_t xIndexBase,
     const int64_t coreDataLength, const COMPUTE_TYPE minValue, const COMPUTE_TYPE maxValue,
-    const COMPUTE_TYPE minMaxLength, const int64_t bins, const int64_t ubLoop, const int64_t ubNumCanUse)
+    const COMPUTE_TYPE minMaxLength, const int64_t bins, const int64_t ubLoop, const int64_t winStep)
 {
     for (int32_t index = static_cast<int32_t>(threadIdx.x); index < coreDataLength;
          index += static_cast<int32_t>(blockDim.x)) {
@@ -73,10 +73,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtAccumulateVf(
             continue;
         }
         if constexpr (MODE == TPL_SCH_ID_UB_WINDOW) {
-            if (indexBin < ubLoop * ubNumCanUse || indexBin >= (ubLoop + 1) * ubNumCanUse) {
+            if (indexBin < ubLoop * winStep || indexBin >= (ubLoop + 1) * winStep) {
                 continue;
             }
-            indexBin -= static_cast<int32_t>(ubLoop * ubNumCanUse);
+            indexBin -= static_cast<int32_t>(ubLoop * winStep);
         }
         if constexpr (MODE == TPL_SCH_ID_GM_ATOMIC) {
             asc_atomic_add(yGmAddr + indexBin, static_cast<ACCUM_TYPE>(1));
@@ -253,10 +253,11 @@ private:
             return;
         }
         __gm__ X_TYPE* xGmAddr = (__gm__ X_TYPE*)this->xGm_.GetPhyAddr();
+        // Balanced window width so windows split bins evenly (winStep <= ubNumCanUse_).
+        const int64_t winStep = (this->bins_ + this->ubLoopNum_ - 1) / this->ubLoopNum_;
         for (int64_t ubLoop = 0; ubLoop < this->ubLoopNum_; ubLoop++) {
-            int64_t yLocalNum = (ubLoop == this->ubLoopNum_ - 1) ?
-                                    (this->bins_ - (this->ubLoopNum_ - 1) * this->ubNumCanUse_) :
-                                    this->ubNumCanUse_;
+            const int64_t winBase = ubLoop * winStep;
+            int64_t yLocalNum = (this->bins_ - winBase < winStep) ? (this->bins_ - winBase) : winStep;
             yLocal_ = this->yQue_.template AllocTensor<ACCUM_TYPE>();
             Duplicate(yLocal_, static_cast<ACCUM_TYPE>(0), yLocalNum);
             this->yQue_.EnQue(yLocal_);
@@ -264,9 +265,9 @@ private:
             __ubuf__ ACCUM_TYPE* yLocalAddr = (__ubuf__ ACCUM_TYPE*)yLocal_.GetPhyAddr();
             asc_vf_call<SimtAccumulateVf<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE, TPL_SCH_ID_UB_WINDOW>>(
                 dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, nullptr, this->XIndexBase(), this->CoreDataLength(),
-                this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_, ubLoop, this->ubNumCanUse_);
+                this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_, ubLoop, winStep);
             WaitSimdCompute();
-            WritebackUbToGm(ubLoop * this->ubNumCanUse_, yLocalNum);
+            WritebackUbToGm(winBase, yLocalNum);
             this->yQue_.template FreeTensor<ACCUM_TYPE>(yLocal_);
         }
     }
