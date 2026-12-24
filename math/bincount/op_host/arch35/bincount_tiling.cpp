@@ -170,6 +170,12 @@ ge::graphStatus BincountTiling::CheckInputParams()
         isWeight_ = WEIGHT;
     }
     OP_LOGI(context_->GetNodeName(), "weightsShapeSize_ is %ld, isWeight_ is %ld", weightsShapeSize_, isWeight_);
+    if (isWeight_ == WEIGHT && weightsShapeSize_ != arrayShapeSize_) {
+        const std::string shapeSizeMsg = std::to_string(weightsShapeSize_) + " and " + std::to_string(arrayShapeSize_);
+        OP_LOGE_FOR_INVALID_SHAPESIZES_WITH_REASON(context_->GetNodeName(), "weights and array", shapeSizeMsg.c_str(),
+                                                   "Non-empty weights must have the same number of elements as array");
+        return ge::GRAPH_FAILED;
+    }
 
     auto outputShape = context_->GetOutputShape(OUTPUT_IDX_BINS);
     OP_CHECK_NULL_WITH_CONTEXT(context_, outputShape);
@@ -213,7 +219,14 @@ ge::graphStatus BincountTiling::ComputeTilingStrategy()
             return ge::GRAPH_FAILED;
     }
 
-    if (isDetermine_) {
+    if (binsShapeSize_ == 0) {
+        // Launch one GM core without UB allocation; zeroed core counts skip reset and compute.
+        schId_ = SCH_ID_SIMT_NOT_FULL_LOAD;
+        needCoreNum_ = 1;
+        return ge::GRAPH_SUCCESS;
+    }
+
+    if (isDetermine_ && binsDataType_ == ge::DT_FLOAT) {
         schId_ = SCH_ID_SIMT_DETERMIN;
         return ComputeTilingSimtDetermine();
     }
@@ -243,16 +256,17 @@ ge::graphStatus BincountTiling::ComputeTilingSimtNotDetermine()
 {
     OP_LOGD(context_->GetNodeName(), "ComputeTilingSimtNotDetermine enter.");
     ubLoopNum_ = Ops::Base::CeilDiv(binsShapeSize_, ubNumCanUse_);
-    formerLength_ = Ops::Base::CeilDiv(arrayShapeSize_, coreNum_); // split core by input array
-    if (formerLength_ == 0) {
-        return ReportTilingFailure(
-            context_->GetNodeName(),
-            ("The array shape size is " + std::to_string(arrayShapeSize_) +
-             ", must be greater than 0 to split the input across " + std::to_string(coreNum_) + " cores")
-                .c_str());
+    if (arrayShapeSize_ == 0) {
+        // Empty array is legal: there is no input element to accumulate, only bins need to be cleared.
+        // Skip the split by input array, otherwise needXCoreNum_ would divide by a zero formerLength_.
+        formerLength_ = 0;
+        needXCoreNum_ = 0;
+        tailLength_ = 0;
+    } else {
+        formerLength_ = Ops::Base::CeilDiv(arrayShapeSize_, coreNum_);       // split core by input array
+        needXCoreNum_ = Ops::Base::CeilDiv(arrayShapeSize_, formerLength_);  // we need X core number to process input
+        tailLength_ = arrayShapeSize_ - (needXCoreNum_ - 1) * formerLength_; // remained data
     }
-    needXCoreNum_ = Ops::Base::CeilDiv(arrayShapeSize_, formerLength_);  // we need X core number to process input
-    tailLength_ = arrayShapeSize_ - (needXCoreNum_ - 1) * formerLength_; // remained data
 
     clearYFactor_ = Ops::Base::CeilDiv(binsShapeSize_, coreNum_);
     OP_CHECK_IF(clearYFactor_ == 0, OP_LOGE(context_->GetNodeName(), "clearYFactor_ must not be 0."),

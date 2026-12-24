@@ -23,8 +23,8 @@
 三个入口的契约**不同**，不能互相套用：
 
 kernel / geir（op_host/bincount_def.cpp）
-    输入 array(int32, 1D) / size(int32, ValueDepend 标量) / weights(float32, 1D)，
-    输出 bins(float32)。输出长度固定为 size 的值，与有无权重无关；
+    输入 array(int32, 1D) / size(int32, ValueDepend 标量)；weights/bins
+    支持 float32/int32，输出长度固定为 size 的值；
     array 的每个元素必须满足 0 <= array[i] < size，由调用方保证。
 
 aclnn（op_api/aclnn_bincount.h）
@@ -156,7 +156,7 @@ def bincount_golden(array, size, weights, **kwargs):
                   full_soc_version, short_soc_version, testcase_name
 
     Returns:
-        bins: numpy.ndarray，长度 = size，dtype 跟随声明的输出 dtype（float32）
+        bins: numpy.ndarray，长度 = size，dtype 跟随声明的输出 dtype
     """
     import torch
 
@@ -235,7 +235,7 @@ class _KernelThirdParty:
 
     参数名取自 op_host/bincount_def.cpp 的输入名（array/size/weights），由框架按名绑定。
     kernel 的输出长度固定为 size，所以用 minlength=size 对齐，并按 bins 的声明 dtype
-    返回 float32。
+    返回结果。
     """
 
     def __call__(self, array, size, weights, **kwargs):
@@ -252,7 +252,7 @@ class _KernelThirdParty:
             array.to(torch.int64), weights=w, minlength=out_length or 0
         )
         res = _align_to_length(res, out_length)
-        return [res.to(torch.float32)]
+        return [res.to(dtype=_to_torch_dtype(_first_output_dtype(kwargs)))]
 
 
 def _aclnn_third_party(self, weights, minlength, out, **kwargs):
@@ -290,8 +290,11 @@ class BincountKernelSpec:
 
     golden = bincount_golden
     third_party = {"torch": _KernelThirdParty}
-    # bins 是 float32 累加结果，CPU 与 NPU 的累加顺序不同会有微小差异，走统计相对误差。
-    tolerance = {"float32": {"standard": "stat_rel_err"}}
+    # 直接 INT32 计数逐位相等；FLOAT 无权重及有权重累加保留统计相对误差。
+    tolerance = {
+        "int32": {"standard": "binary_equal"},
+        "float32": {"standard": "stat_rel_err"},
+    }
 
 
 class AclnnBincountSpec:

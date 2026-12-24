@@ -37,9 +37,28 @@ using namespace AscendC;
 #define TPL_EMPTY_WEIGHT 0
 #define TPL_HAS_WEIGHT 1
 
+template <uint64_t schId, typename T>
+__aicore__ inline void BincountSimtProcess(GM_ADDR array, GM_ADDR size, GM_ADDR weights, GM_ADDR bins,
+                                           const BincountTilingData* tilingData, TPipe* tPipe, bool isWeightEmpty)
+{
+    if constexpr (schId == TPL_SCH_ID_FULL_LOAD) {
+        BincountSimt::BincountSimtFullLoad<T> op;
+        op.Init(array, size, weights, bins, tilingData, tPipe, isWeightEmpty);
+        op.Process();
+    } else if constexpr (schId == TPL_SCH_ID_BATCH_LOAD) {
+        BincountSimt::BincountSimtNotFullLoadUb<T> op;
+        op.Init(array, size, weights, bins, tilingData, tPipe, isWeightEmpty);
+        op.Process();
+    } else if constexpr (schId == TPL_SCH_ID_NOT_FULL_LOAD) {
+        BincountSimt::BincountSimtNotFullLoadGm<T> op;
+        op.Init(array, size, weights, bins, tilingData, tPipe, isWeightEmpty);
+        op.Process();
+    }
+}
+
 template <uint64_t schId, uint64_t outputDtype, uint64_t isWeight>
-__global__ __aicore__ void bincount(
-    GM_ADDR array, GM_ADDR size, GM_ADDR weights, GM_ADDR bins, GM_ADDR workspace, GM_ADDR tiling)
+__global__ __aicore__ void bincount(GM_ADDR array, GM_ADDR size, GM_ADDR weights, GM_ADDR bins, GM_ADDR workspace,
+                                    GM_ADDR tiling)
 {
     if (g_coreType == AscendC::AIC) {
         return;
@@ -60,23 +79,12 @@ __global__ __aicore__ void bincount(
 
     bool isWeightEmpty = isWeight == TPL_EMPTY_WEIGHT ? true : false;
 
-    // The weight is not empty and type is float and the input can be loaded in UB.
-    if (schId == TPL_SCH_ID_FULL_LOAD && outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
-        BincountSimt::BincountSimtFullLoad<float> op;
-        op.Init(array, size, weights, bins, tilingData, &tPipe, isWeightEmpty);
-        op.Process();
-    }
-    // The weight is not empty and type is float and the input can not be loaded in UB.
-    if (schId == TPL_SCH_ID_BATCH_LOAD && outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
-        BincountSimt::BincountSimtNotFullLoadUb<float> op;
-        op.Init(array, size, weights, bins, tilingData, &tPipe, isWeightEmpty);
-        op.Process();
-    }
-    // The weight is not empty and type is float and the input will be loaded in GM.
-    if (schId == TPL_SCH_ID_NOT_FULL_LOAD && outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
-        BincountSimt::BincountSimtNotFullLoadGm<float> op;
-        op.Init(array, size, weights, bins, tilingData, &tPipe, isWeightEmpty);
-        op.Process();
+    if (schId != TPL_SCH_ID_DETERMIN) {
+        if (outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
+            BincountSimtProcess<schId, float>(array, size, weights, bins, tilingData, &tPipe, isWeightEmpty);
+        } else if (outputDtype == TPL_OUTPUT_DTYPE_INT32) {
+            BincountSimtProcess<schId, int32_t>(array, size, weights, bins, tilingData, &tPipe, isWeightEmpty);
+        }
     }
     // determine realiztion
     if (schId == TPL_SCH_ID_DETERMIN && outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {

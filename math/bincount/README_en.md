@@ -68,14 +68,14 @@ English | [简体中文](./README.md)
       <td>weights</td>
       <td>Input</td>
       <td>Weight of the input tensor, which is weights_i in the formula.</td>
-      <td>FLOAT</td>
+      <td>FLOAT, INT32</td>
       <td>ND</td>
      </tr>
      <tr>
       <td>bins</td>
       <td>Output</td>
       <td>Output tensor, which is out_i in the formula.</td>
-      <td>FLOAT</td>
+      <td>Same as weights</td>
       <td>ND</td>
     </tr>
   </tbody></table>
@@ -84,6 +84,8 @@ English | [简体中文](./README.md)
 
 - The value of the input size must be greater than or equal to the maximum value of the input array plus 1
 - The length of the output bins must be equal to the value of size
+- The length of the output bins must not exceed 2147483647
+- Empty tensor: when array is empty and bins is not empty, all elements of bins are set to 0; when both array and bins are empty, no computation is performed
 
 ## Invocation Description
 

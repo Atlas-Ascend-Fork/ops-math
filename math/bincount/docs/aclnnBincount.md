@@ -98,8 +98,8 @@ aclnnStatus aclnnBincount(
       <td>输入Tensor。</td>
       <td>必须是非负整数。</td>
       <td>INT8、INT16、INT32、INT64、UINT8</td>
-      <td>1维ND</td>
-      <td>-</td>
+      <td>ND</td>
+      <td>1</td>
       <td>√</td>
     </tr>
     <tr>
@@ -108,8 +108,8 @@ aclnnStatus aclnnBincount(
       <td>self每个值的权重，可为空指针。</td>
       <td>shape必须与self一致。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
-      <td>1维ND</td>
-      <td>-</td>
+      <td>ND</td>
+      <td>1</td>
       <td>√</td>
     </tr>
     <tr>
@@ -128,8 +128,8 @@ aclnnStatus aclnnBincount(
       <td>输出Tensor。</td>
       <td>out的长度为self的最大值加1和minlength二者取最大，且不得超过2147483647。</td>
       <td>INT32、INT64、FLOAT、DOUBLE</td>
-      <td>1维ND</td>
-      <td>-</td>
+      <td>ND</td>
+      <td>1</td>
       <td>√</td>
     </tr>
     <tr>

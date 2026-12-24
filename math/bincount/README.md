@@ -66,38 +66,25 @@
       <td>weights</td>
       <td>输入</td>
       <td>输入tensor的权重，公式中的weights_i。</td>
-      <td>FLOAT</td>
+      <td>FLOAT、INT32</td>
       <td>ND</td>
      </tr>
      <tr>
       <td>bins</td>
       <td>输出</td>
       <td>输出tensor，公式中的out_i。</td>
-      <td>FLOAT</td>
+      <td>与weights一致</td>
       <td>ND</td>
     </tr>
   </tbody></table>
-
-- 上表为算子IR（GE图模式）当前注册并可执行的数据类型。
-- aclnn API方式调用时支持更宽的数据类型范围，详见[aclnnBincount](./docs/aclnnBincount.md)。
-- 算子各层声明的weights、bins数据类型域存在差异：算子IR原型声明为FLOAT、INT32、INT64、DOUBLE，算子信息库注册为FLOAT，tiling校验接受FLOAT、INT32、INT64。数据类型域的统一口径以上表为当前可执行范围。
 
 ## 约束说明
 
 - 输入size的值必须大于或等于输入array的最大值+1
 - 输出bins的长度与size的值必须相等
 - 输入array的每个元素取值必须落在[0, 输出长度)区间内，该约束由调用方保证
-- 输出长度（GE图模式下为size的值，aclnn API方式下为max(self的最大值+1, minlength)）不得超过2147483647
-- 空Tensor：aclnn API方式下，当self为空Tensor且minlength大于0时，out各元素置0；当self为空Tensor且minlength小于或等于0时，不执行计算
-- 动态shape：aclnn API方式要求self、weights、out均为具体shape，不接受-1、-2动态维；GE图模式下算子注册支持动态shape，但输入size为ValueDepend输入，图编译期必须能够取到其常量值，否则tiling以失败返回
-- 各产品的确定性计算约束详见[aclnnBincount](./docs/aclnnBincount.md)的约束说明章节
-
-## 错误码与拒绝行为
-
-- aclnn API方式：返回码含义参见[aclnn返回码](../../docs/zh/context/aclnn_return_code.md)，各场景见[aclnnBincount](./docs/aclnnBincount.md)返回值章节。
-  - ACLNN_ERR_PARAM_NULLPTR（161001）：self或out为空指针。
-  - ACLNN_ERR_PARAM_INVALID（161002）：self、weights、out的数据类型或数据格式不在支持范围内；self不是1维；weights与self的数据格式或shape不一致；输出长度超过2147483647。
-- GE图模式/内核方式：算子不定义专有错误码，所有校验失败统一以ge::GRAPH_FAILED返回，由GE框架上报通用错误码。校验失败场景包括：array、weights、bins任一不是1维；array或size的数据类型不是INT32；weights或bins的数据类型不在FLOAT、INT32、INT64范围内；weights与bins的数据类型不一致；输入size的常量值在编译期不可获取；size的值为负数；bins的长度与size的值不相等。
+- 输出bins的长度不得超过2147483647
+- 空Tensor：array为空且bins非空时，bins各元素置0；array和bins均为空时，不执行计算
 
 ## 调用说明
 
@@ -108,6 +95,3 @@
 
 另提供TensorFlow图解析插件（[bincount_tf_plugin](./framework/bincount_tf_plugin.cpp)），
 用于将TensorFlow图中的Bincount节点映射为本算子IR。
-
-本算子未提供TensorFlow、PyTorch的端到端调用接口与绑定，也未提供对应的参考实现资产。
-PyTorch场景下使用的bincount为torch_npu内建实现，不属于本算子交付范围。

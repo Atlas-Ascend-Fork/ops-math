@@ -100,8 +100,8 @@ aclnnStatus aclnnBincount(
       <td>Input tensor.</td>
       <td>Must be a non-negative integer.</td>
       <td>INT8, INT16, INT32, INT64, UINT8</td>
-      <td>1D ND</td>
-      <td>-</td>
+      <td>ND</td>
+      <td>1</td>
       <td>√</td>
     </tr>
     <tr>
@@ -110,8 +110,8 @@ aclnnStatus aclnnBincount(
       <td>Weight of each value in self. Can be a null pointer.</td>
       <td>The shape must be consistent with self.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
-      <td>1D ND</td>
-      <td>-</td>
+      <td>ND</td>
+      <td>1</td>
       <td>√</td>
     </tr>
     <tr>
@@ -130,8 +130,8 @@ aclnnStatus aclnnBincount(
       <td>Output tensor.</td>
       <td>The length of out is the maximum of (the maximum value of self + 1) and minlength, and must not exceed 2147483647.</td>
       <td>INT32, INT64, FLOAT, DOUBLE</td>
-      <td>1D ND</td>
-      <td>-</td>
+      <td>ND</td>
+      <td>1</td>
       <td>√</td>
     </tr>
     <tr>

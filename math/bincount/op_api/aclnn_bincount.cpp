@@ -146,7 +146,7 @@ static const aclTensor* dealWeightsTensor_950(const aclTensor* self, const aclTe
     if (!weights) {
         if (IsRegBase()) {
             op::Shape weightShape = {0};
-            weightsTensor = executor->AllocTensor(weightShape, op::DataType::DT_FLOAT);
+            weightsTensor = executor->AllocTensor(weightShape, op::DataType::DT_INT32);
             CHECK_RET(weightsTensor != nullptr, nullptr);
         } else {
             aclScalar* value = executor->AllocScalar(1);
