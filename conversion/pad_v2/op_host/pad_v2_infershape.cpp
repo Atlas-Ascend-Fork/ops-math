@@ -31,19 +31,16 @@ static constexpr int64_t UNKNOWN_DIM_VALUE_ = -1L;
 
 std::string Int128ToString(__int128 value)
 {
-    if (value == 0) {
-        return "0";
-    }
     const bool negative = value < 0;
     unsigned __int128 absValue = static_cast<unsigned __int128>(value);
     if (negative) {
         absValue = -absValue;
     }
     std::string digits;
-    while (absValue > 0) {
+    do {
         digits.push_back(static_cast<char>('0' + (absValue % 10)));
         absValue /= 10;
-    }
+    } while (absValue > 0);
     if (negative) {
         digits.push_back('-');
     }

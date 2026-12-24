@@ -798,3 +798,20 @@ TEST_F(PadV3InfershapeTest, pad_v3_infershape_with_paddings_values_overflow)
     std::vector<std::vector<int64_t>> expectOutputShape = {};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
 }
+
+// Test scenario: first add succeeds but second add overflows, expect GRAPH_FAILED
+TEST_F(PadV3InfershapeTest, pad_v3_infershape_second_add_overflow)
+{
+    gert::StorageShape xShape = {{2, 3}, {2, 3}};
+    std::vector<int64_t> padValues = {3, std::numeric_limits<int64_t>::max(), 0, 0};
+    gert::StorageShape padShape = {{2, 2}, {2, 2}};
+
+    gert::InfershapeContextPara infershapeContextPara("PadV3",
+                                                      {{xShape, ge::DT_INT32, ge::FORMAT_ND},
+                                                       {padShape, ge::DT_INT64, ge::FORMAT_ND, true, padValues.data()},
+                                                       {padShape, ge::DT_INT64, ge::FORMAT_ND}},
+                                                      {{{{-1}, {-1}}, ge::DT_INT32, ge::FORMAT_ND}});
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
+}
