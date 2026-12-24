@@ -44,6 +44,8 @@ namespace ge {
 *@par Third-party framework compatibility
 *@li compatible with torch _multinomial_alias_draw operator.
 */
+#ifndef OPS_PROTO_DEF_MULTINOMIALALIASDRAW
+#define OPS_PROTO_DEF_MULTINOMIALALIASDRAW
 REG_OP(MultinomialAliasDraw)
     .INPUT(q, TensorType({DT_FLOAT, DT_DOUBLE}))
     .INPUT(j, TensorType({DT_INT64}))
@@ -51,6 +53,7 @@ REG_OP(MultinomialAliasDraw)
     .REQUIRED_ATTR(num_samples, Int)
     .ATTR(seed, Int, 0)
     .OP_END_FACTORY_REG(MultinomialAliasDraw)
+#endif
 } // namespace ge
 
 #endif // OPS_MATH_OP_GRAPH_MULTINOMIAL_ALIAS_DRAW_PROTO_H_

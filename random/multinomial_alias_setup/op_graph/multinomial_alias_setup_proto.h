@@ -39,11 +39,14 @@ namespace ge {
 *@par Third-party framework compatibility
 *@li compatible with torch _multinomial_alias_setup operator.
 */
+#ifndef OPS_PROTO_DEF_MULTINOMIALALIASSETUP
+#define OPS_PROTO_DEF_MULTINOMIALALIASSETUP
 REG_OP(MultinomialAliasSetup)
     .INPUT(probs, TensorType({DT_FLOAT, DT_DOUBLE}))
     .OUTPUT(j, TensorType({DT_INT64}))
     .OUTPUT(q, TensorType({DT_FLOAT, DT_DOUBLE}))
     .OP_END_FACTORY_REG(MultinomialAliasSetup)
+#endif
 } // namespace ge
 
 #endif // OPS_MATH_OP_GRAPH_MULTINOMIAL_ALIAS_SETUP_PROTO_H_
