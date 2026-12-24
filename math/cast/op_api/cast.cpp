@@ -281,7 +281,13 @@ static const std::initializer_list<std::pair<op::DataType, op::DataType>> REGBAS
     {op::DataType::DT_HIFLOAT4, op::DataType::DT_FLOAT8_E4M3FN},
     {op::DataType::DT_HIFLOAT4, op::DataType::DT_FLOAT16},
     {op::DataType::DT_HIFLOAT4, op::DataType::DT_FLOAT},
-    {op::DataType::DT_HIFLOAT4, op::DataType::DT_BF16}};
+    {op::DataType::DT_HIFLOAT4, op::DataType::DT_BF16},
+    {op::DataType::DT_FLOAT8_E4M3FN, op::DataType::DT_INT32},
+    {op::DataType::DT_FLOAT8_E5M2, op::DataType::DT_INT32},
+    {op::DataType::DT_FLOAT8_E4M3FN, op::DataType::DT_BOOL},
+    {op::DataType::DT_FLOAT8_E5M2, op::DataType::DT_BOOL},
+    {op::DataType::DT_FLOAT8_E4M3FN, op::DataType::DT_UINT8},
+    {op::DataType::DT_FLOAT8_E5M2, op::DataType::DT_UINT8}};
 
 static const std::initializer_list<std::pair<op::DataType, op::DataType>> ASCEND310P_SUPPORT_910_NOT_SUPPORT_LIST = {
     {op::DataType::DT_FLOAT, op::DataType::DT_INT16},
@@ -438,6 +444,7 @@ const aclTensor* Cast(const aclTensor* self, op::DataType dstDtype, aclOpExecuto
     }
     auto outTensor = executor->AllocTensor(self->GetViewShape(), dstDtype, self->GetStorageFormat());
     CHECK_RET(outTensor != nullptr, nullptr);
+
     if (IsAiCoreSupport(self, dstDtype)) {
         return CastAiCore(self, dstDtype, outTensor, executor);
     } else {

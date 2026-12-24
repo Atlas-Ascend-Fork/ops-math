@@ -220,7 +220,7 @@ aclnnStatus aclnnInplaceCopy(
 - 确定性计算：
   - aclnnInplaceCopy默认确定性实现。
 
-当src和selfRef的数据类型不一致时，HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN浮点类型转换规则：
+当src和selfRef的数据类型不一致时，HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN浮点类型之间的转换规则如下（该列表仅描述浮点类型之间的转换路径）：
 
 - HIFLOAT8 -> FLOAT32、BFLOAT16、FLOAT16
 - FLOAT8_E5M2 -> FLOAT32、BFLOAT16、FLOAT16
@@ -255,6 +255,7 @@ aclnnStatus aclnnInplaceCopy(
     | ------------ | ---------------- |
     | FLOAT32/FLOAT16/BFLOAT16 | HIFLOAT8/FLOAT8_E5M2/FLOAT8_E4M3FN |
     | HIFLOAT8/FLOAT8_E5M2/FLOAT8_E4M3FN | FLOAT32/FLOAT16/BFLOAT16 |
+    | FLOAT8_E5M2/FLOAT8_E4M3FN | BOOL/INT32/UINT8 |
 
 <!-- end id10 -->
 

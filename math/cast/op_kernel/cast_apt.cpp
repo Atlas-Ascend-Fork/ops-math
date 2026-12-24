@@ -90,73 +90,85 @@ __global__ __aicore__ void cast(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR
     GET_TILING_DATA_PTR_WITH_STRUCT(CastTilingData, tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     AscendC::TPipe pipe;
-    if constexpr (!(GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::isValid_)) {
-        return;
-    }
-    constexpr int templateId = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::id_;
-    constexpr int mapDtypeX = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::srcMapType_;
-    constexpr int mapDtypeMid = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::midType_;
-    constexpr int mapDtypeY = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::dstMapType_;
-    constexpr int castMode1 = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::castMode1_;
-    constexpr int castMode2 = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::castMode2_;
-    constexpr int regCopyInMode = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::regCopyInMode_;
-    constexpr int regCopyOutMode = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::regCopyOutMode_;
-    using dTypeX = typename GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::srcType;
-    using dTypeY = typename GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::dstType;
+    if constexpr (GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::isValid_) {
+        constexpr int templateId = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::id_;
+        constexpr int mapDtypeX = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::srcMapType_;
+        constexpr int mapDtypeMid = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::midType_;
+        constexpr int mapDtypeY = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::dstMapType_;
+        constexpr int castMode1 = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::castMode1_;
+        constexpr int castMode2 = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::castMode2_;
+        constexpr int regCopyInMode = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::regCopyInMode_;
+        constexpr int regCopyOutMode = GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::regCopyOutMode_;
+        using dTypeX = typename GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::srcType;
+        using dTypeY = typename GetCastPolicy<ORIG_DTYPE_X, ORIG_DTYPE_Y>::dstType;
 
-    using mapInType = typename AscendcCast::TypeGetTool<mapDtypeX>::type;
-    using mapMidType = typename AscendcCast::TypeGetTool<mapDtypeMid>::type;
-    using mapOutType = typename AscendcCast::TypeGetTool<mapDtypeY>::type;
-    if constexpr (templateId == CAST_TEMPLATE_DIRECT_CAST) {
-        AscendcCast::CastDirect<mapInType, mapOutType> op;
-        constexpr AscendC::RoundMode rMode1 = AscendcCast::ToRoundMode<castMode1>();
-        op.Init(x, y, rMode1, tilingData, &pipe);
-        op.Process();
-    } else if constexpr (templateId == CAST_TEMPLATE_DST_BOOL) {
+        using mapInType = typename AscendcCast::TypeGetTool<mapDtypeX>::type;
+        using mapMidType = typename AscendcCast::TypeGetTool<mapDtypeMid>::type;
+        using mapOutType = typename AscendcCast::TypeGetTool<mapDtypeY>::type;
+        if constexpr (templateId == CAST_TEMPLATE_DIRECT_CAST) {
+            AscendcCast::CastDirect<mapInType, mapOutType> op;
+            constexpr AscendC::RoundMode rMode1 = AscendcCast::ToRoundMode<castMode1>();
+            op.Init(x, y, rMode1, tilingData, &pipe);
+            op.Process();
+        } else if constexpr (templateId == CAST_TEMPLATE_DST_BOOL) {
 #if ORIG_DTYPE_Y == DT_BOOL
-        AscendcCast::CastDstBool<dTypeX> op;
-        op.Init(x, y, tilingData, &pipe);
-        op.Process();
+            AscendcCast::CastDstBool<dTypeX> op;
+            op.Init(x, y, tilingData, &pipe);
+            op.Process();
 #endif
-    } else if constexpr (templateId == CAST_TEMPLATE_THROUGH) {
-        AscendcCast::CastThrough<dTypeY> op;
-        op.Init(x, y, tilingData, &pipe);
-        op.Process();
-    } else if constexpr (templateId == CAST_TEMPLATE_SRC_UINT1) {
-        AscendcCast::CastUint1<dTypeY> op;
-        op.Init(x, y, tilingData, &pipe);
-        op.Process();
-    } else if constexpr (templateId == CAST_TEMPLATE_TWO_CAST) {
-        AscendcCast::CastTwo<mapInType, mapMidType, mapOutType> op;
-        constexpr AscendC::RoundMode rMode1 = AscendcCast::ToRoundMode<castMode1>();
-        constexpr AscendC::RoundMode rMode2 = AscendcCast::ToRoundMode<castMode2>();
-        op.Init(x, y, rMode1, rMode2, tilingData, &pipe);
-        op.Process();
-    } else if constexpr (templateId == CAST_TEMPLATE_MIRCRO_INOUT || templateId == CAST_TEMPLATE_MIRCRO_CAST ||
-                         templateId == CAST_TEMPLATE_MIRCRO_CAST_INTER ||
-                         templateId == CAST_TEMPLATE_MIRCRO_CAST_DEINTER ||
-                         templateId == CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER ||
-                         templateId == CAST_TEMPLATE_MIRCRO_CAST_CAST ||
-                         templateId == CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST ||
-                         templateId == CAST_TEMPLATE_MIRCRO_CAST_DEINTER_CAST ||
-                         templateId == CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER_CAST ||
-                         templateId == CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST_CAST ||
-                         templateId == CAST_TEMPLATE_MIRCRO_DEINTER_SHIFT) {
-        constexpr AscendC::Reg::LoadDist ldDist = AscendcCast::ToLoadDist<regCopyInMode>();
-        constexpr AscendC::Reg::StoreDist stDist = AscendcCast::ToStoreDist<regCopyOutMode>();
-        constexpr AscendC::RoundMode rMode1 = AscendcCast::ToRoundMode<castMode1>();
-        constexpr AscendC::RoundMode rMode2 = AscendcCast::ToRoundMode<castMode2>();
-        constexpr auto copyInResult = AscendcCast::GetUbCopyInStep(regCopyInMode, mapDtypeX);
-        constexpr int32_t regCopyInStep = static_cast<int32_t>(copyInResult.step);
-        constexpr int64_t oneLoopCopyInBitSize = copyInResult.oneLoopCopyInBitSize;
-        constexpr int32_t regCopyOutStep = static_cast<int32_t>(
-            AscendcCast::GetUbCopyOutStep(regCopyOutMode, mapDtypeY));
-        constexpr int64_t inputTypeBitSize = AscendcCast::GetGeBitSize(ORIG_DTYPE_X);
-        AscendcCast::CastMicro<templateId, dTypeX, dTypeY, mapInType, mapMidType, mapOutType, ldDist, stDist, rMode1,
-                               rMode2, regCopyInStep, regCopyOutStep, oneLoopCopyInBitSize, inputTypeBitSize>
-            op;
-        op.Init(x, y, tilingData, &pipe);
-        op.Process();
+        } else if constexpr (templateId == CAST_TEMPLATE_DST_BOOL_CAST) {
+#if ORIG_DTYPE_Y == DT_BOOL
+            AscendcCast::CastDstBoolCast<dTypeX> op;
+            op.Init(x, y, tilingData, &pipe);
+            op.Process();
+#endif
+        } else if constexpr (templateId == CAST_TEMPLATE_FP8_TO_UINT8) {
+#if ORIG_DTYPE_Y == DT_UINT8
+            AscendcCast::CastFp8ToUint8<dTypeX> op;
+            op.Init(x, y, tilingData, &pipe);
+            op.Process();
+#endif
+        } else if constexpr (templateId == CAST_TEMPLATE_THROUGH) {
+            AscendcCast::CastThrough<dTypeY> op;
+            op.Init(x, y, tilingData, &pipe);
+            op.Process();
+        } else if constexpr (templateId == CAST_TEMPLATE_SRC_UINT1) {
+            AscendcCast::CastUint1<dTypeY> op;
+            op.Init(x, y, tilingData, &pipe);
+            op.Process();
+        } else if constexpr (templateId == CAST_TEMPLATE_TWO_CAST) {
+            AscendcCast::CastTwo<mapInType, mapMidType, mapOutType> op;
+            constexpr AscendC::RoundMode rMode1 = AscendcCast::ToRoundMode<castMode1>();
+            constexpr AscendC::RoundMode rMode2 = AscendcCast::ToRoundMode<castMode2>();
+            op.Init(x, y, rMode1, rMode2, tilingData, &pipe);
+            op.Process();
+        } else if constexpr (templateId == CAST_TEMPLATE_MIRCRO_INOUT || templateId == CAST_TEMPLATE_MIRCRO_CAST ||
+                             templateId == CAST_TEMPLATE_MIRCRO_CAST_INTER ||
+                             templateId == CAST_TEMPLATE_MIRCRO_CAST_DEINTER ||
+                             templateId == CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER ||
+                             templateId == CAST_TEMPLATE_MIRCRO_CAST_CAST ||
+                             templateId == CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST ||
+                             templateId == CAST_TEMPLATE_MIRCRO_CAST_DEINTER_CAST ||
+                             templateId == CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER_CAST ||
+                             templateId == CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST_CAST ||
+                             templateId == CAST_TEMPLATE_MIRCRO_DEINTER_SHIFT) {
+            constexpr AscendC::Reg::LoadDist ldDist = AscendcCast::ToLoadDist<regCopyInMode>();
+            constexpr AscendC::Reg::StoreDist stDist = AscendcCast::ToStoreDist<regCopyOutMode>();
+            constexpr AscendC::RoundMode rMode1 = AscendcCast::ToRoundMode<castMode1>();
+            constexpr AscendC::RoundMode rMode2 = AscendcCast::ToRoundMode<castMode2>();
+            constexpr auto copyInResult = AscendcCast::GetUbCopyInStep(regCopyInMode, mapDtypeX);
+            constexpr int32_t regCopyInStep = static_cast<int32_t>(copyInResult.step);
+            constexpr int64_t oneLoopCopyInBitSize = copyInResult.oneLoopCopyInBitSize;
+            constexpr int32_t regCopyOutStep = static_cast<int32_t>(
+                AscendcCast::GetUbCopyOutStep(regCopyOutMode, mapDtypeY));
+            constexpr int64_t inputTypeBitSize = AscendcCast::GetGeBitSize(ORIG_DTYPE_X);
+            AscendcCast::CastMicro<templateId, dTypeX, dTypeY, mapInType, mapMidType, mapOutType, ldDist, stDist,
+                                   rMode1, rMode2, regCopyInStep, regCopyOutStep, oneLoopCopyInBitSize,
+                                   inputTypeBitSize>
+                op;
+            op.Init(x, y, tilingData, &pipe);
+            op.Process();
+        }
     }
     return;
 }

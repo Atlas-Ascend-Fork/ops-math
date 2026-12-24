@@ -33,6 +33,8 @@
 #define CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER_CAST 14 // f8 -> f4
 #define CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST_CAST 15   // f4 -> f8
 #define CAST_TEMPLATE_MIRCRO_DEINTER_SHIFT 16          // int32 -> int4
+#define CAST_TEMPLATE_DST_BOOL_CAST 17                 // fp8 -> bool (cast to float then compare)
+#define CAST_TEMPLATE_FP8_TO_UINT8 18                  // fp8 -> uint8 (float -> int32 -> uint8)
 
 // kernel会映射到 LoadDist/StoreDist
 #define CAST_MODE_REG_COPYIN_NORM 0
@@ -92,6 +94,18 @@ ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(id, ASCENDC_TPL_UI_LIS
 template <int ST, int DT>
 struct GetCastPolicy {
     static constexpr bool isValid_ = false;
+    // 未支持的 dtype 组合也提供占位成员，避免 kernel 编译期硬报错；
+    // 实际是否执行由 cast_apt.cpp 的 if constexpr (isValid_) 与 host tiling 共同拦截。
+    static constexpr int id_ = 0;
+    static constexpr int srcMapType_ = CAST_TPL_MAX;
+    static constexpr int midType_ = CAST_TPL_MAX;
+    static constexpr int dstMapType_ = CAST_TPL_MAX;
+    static constexpr int castMode1_ = CAST_ROUND_MODE_NONE;
+    static constexpr int castMode2_ = CAST_ROUND_MODE_NONE;
+    static constexpr int regCopyInMode_ = CAST_MODE_BUTT;
+    static constexpr int regCopyOutMode_ = CAST_MODE_BUTT;
+    using srcType = int8_t;
+    using dstType = int8_t;
 };
 #endif
 
@@ -457,6 +471,23 @@ const optiling::CastMapSt castMap[] = {
                                     CAST_POLICY_DEFINE(uint32_t, bool, DT_UINT32, DT_BOOL, CAST_TEMPLATE_DST_BOOL,
                                                        CAST_TPL_MAX, CAST_TPL_MAX, CAST_TPL_MAX, CAST_ROUND_MODE_NONE,
                                                        CAST_ROUND_MODE_NONE, CAST_MODE_BUTT, CAST_MODE_BUTT)
+                                        CAST_POLICY_DEFINE(fp8_e4m3fn_t, bool, DT_FLOAT8_E4M3FN, DT_BOOL,
+                                                           CAST_TEMPLATE_DST_BOOL_CAST, CAST_TPL_MAX, CAST_TPL_MAX,
+                                                           CAST_TPL_MAX, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_NONE,
+                                                           CAST_MODE_BUTT, CAST_MODE_BUTT)
+                                            CAST_POLICY_DEFINE(fp8_e5m2_t, bool, DT_FLOAT8_E5M2, DT_BOOL,
+                                                               CAST_TEMPLATE_DST_BOOL_CAST, CAST_TPL_MAX, CAST_TPL_MAX,
+                                                               CAST_TPL_MAX, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_NONE,
+                                                               CAST_MODE_BUTT, CAST_MODE_BUTT)
+                                                CAST_POLICY_DEFINE(fp8_e4m3fn_t, uint8_t, DT_FLOAT8_E4M3FN, DT_UINT8,
+                                                                   CAST_TEMPLATE_FP8_TO_UINT8, CAST_TPL_MAX,
+                                                                   CAST_TPL_MAX, CAST_TPL_MAX, CAST_ROUND_MODE_NONE,
+                                                                   CAST_ROUND_MODE_NONE, CAST_MODE_BUTT, CAST_MODE_BUTT)
+                                                    CAST_POLICY_DEFINE(fp8_e5m2_t, uint8_t, DT_FLOAT8_E5M2, DT_UINT8,
+                                                                       CAST_TEMPLATE_FP8_TO_UINT8, CAST_TPL_MAX,
+                                                                       CAST_TPL_MAX, CAST_TPL_MAX, CAST_ROUND_MODE_NONE,
+                                                                       CAST_ROUND_MODE_NONE, CAST_MODE_BUTT,
+                                                                       CAST_MODE_BUTT)
     // CAST_TEMPLATE_THROUGH
     CAST_POLICY_DEFINE(bool, uint8_t, DT_BOOL, DT_UINT8, CAST_TEMPLATE_THROUGH, CAST_TPL_MAX, CAST_TPL_MAX,
                        CAST_TPL_MAX, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_NONE, CAST_MODE_BUTT, CAST_MODE_BUTT)
@@ -489,143 +520,180 @@ const optiling::CastMapSt castMap[] = {
                                                           CAST_TEMPLATE_TWO_CAST, CAST_TPL_BF16, CAST_TPL_FLOAT8_E4M3FN,
                                                           CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_RINT,
                                                           CAST_MODE_BUTT, CAST_MODE_BUTT)
-        CAST_POLICY_DEFINE(
-            bfloat16_t, fp8_e5m2_t, DT_BF16, DT_FLOAT8_E5M2, CAST_TEMPLATE_TWO_CAST, CAST_TPL_BF16,
-            CAST_TPL_FLOAT8_E5M2, CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_RINT, CAST_MODE_BUTT,
-            CAST_MODE_BUTT) CAST_POLICY_DEFINE(half, fp8_e4m3fn_t, DT_FLOAT16, DT_FLOAT8_E4M3FN, CAST_TEMPLATE_TWO_CAST,
-                                               CAST_TPL_FLOAT16, CAST_TPL_FLOAT8_E4M3FN,
-                                               CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_RINT,
-                                               CAST_MODE_BUTT, CAST_MODE_BUTT)
-            CAST_POLICY_DEFINE(
-                half, fp8_e5m2_t, DT_FLOAT16, DT_FLOAT8_E5M2, CAST_TEMPLATE_TWO_CAST, CAST_TPL_FLOAT16,
-                CAST_TPL_FLOAT8_E5M2, CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_RINT, CAST_MODE_BUTT,
-                CAST_MODE_BUTT) CAST_POLICY_DEFINE(hifloat8_t, bfloat16_t, DT_HIFLOAT8, DT_BF16, CAST_TEMPLATE_TWO_CAST,
-                                                   CAST_TPL_HIFLOAT8, CAST_TPL_BF16, CAST_TPL_FLOAT16,
-                                                   CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_RINT,
-                                                   CAST_MODE_BUTT, CAST_MODE_BUTT)
-                CAST_POLICY_DEFINE(fp8_e5m2_t, bfloat16_t, DT_FLOAT8_E5M2, DT_BF16, CAST_TEMPLATE_TWO_CAST,
-                                   CAST_TPL_FLOAT8_E5M2, CAST_TPL_BF16, CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE,
-                                   CAST_ROUND_MODE_RINT, CAST_MODE_BUTT, CAST_MODE_BUTT)
-                    CAST_POLICY_DEFINE(fp8_e5m2_t, half, DT_FLOAT8_E5M2, DT_FLOAT16, CAST_TEMPLATE_TWO_CAST,
-                                       CAST_TPL_FLOAT8_E5M2, CAST_TPL_FLOAT16, CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE,
+        CAST_POLICY_DEFINE(bfloat16_t, fp8_e5m2_t, DT_BF16, DT_FLOAT8_E5M2, CAST_TEMPLATE_TWO_CAST, CAST_TPL_BF16,
+                           CAST_TPL_FLOAT8_E5M2, CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_RINT,
+                           CAST_MODE_BUTT, CAST_MODE_BUTT)
+            CAST_POLICY_DEFINE(half, fp8_e4m3fn_t, DT_FLOAT16, DT_FLOAT8_E4M3FN, CAST_TEMPLATE_TWO_CAST,
+                               CAST_TPL_FLOAT16, CAST_TPL_FLOAT8_E4M3FN, CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE,
+                               CAST_ROUND_MODE_RINT, CAST_MODE_BUTT, CAST_MODE_BUTT)
+                CAST_POLICY_DEFINE(
+                    half, fp8_e5m2_t, DT_FLOAT16, DT_FLOAT8_E5M2, CAST_TEMPLATE_TWO_CAST, CAST_TPL_FLOAT16,
+                    CAST_TPL_FLOAT8_E5M2, CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_RINT, CAST_MODE_BUTT,
+                    CAST_MODE_BUTT) CAST_POLICY_DEFINE(hifloat8_t, bfloat16_t, DT_HIFLOAT8, DT_BF16,
+                                                       CAST_TEMPLATE_TWO_CAST, CAST_TPL_HIFLOAT8, CAST_TPL_BF16,
+                                                       CAST_TPL_FLOAT16, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_RINT,
+                                                       CAST_MODE_BUTT, CAST_MODE_BUTT)
+                    CAST_POLICY_DEFINE(fp8_e5m2_t, bfloat16_t, DT_FLOAT8_E5M2, DT_BF16, CAST_TEMPLATE_TWO_CAST,
+                                       CAST_TPL_FLOAT8_E5M2, CAST_TPL_BF16, CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE,
                                        CAST_ROUND_MODE_RINT, CAST_MODE_BUTT, CAST_MODE_BUTT)
-                        CAST_POLICY_DEFINE(
-                            fp8_e4m3fn_t, bfloat16_t, DT_FLOAT8_E4M3FN, DT_BF16,
-                            CAST_TEMPLATE_TWO_CAST, CAST_TPL_FLOAT8_E4M3FN, CAST_TPL_BF16, CAST_TPL_FLOAT,
-                            CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_RINT, CAST_MODE_BUTT,
-                            CAST_MODE_BUTT) CAST_POLICY_DEFINE(fp8_e4m3fn_t, half,
-                                                               DT_FLOAT8_E4M3FN, DT_FLOAT16, CAST_TEMPLATE_TWO_CAST,
-                                                               CAST_TPL_FLOAT8_E4M3FN, CAST_TPL_FLOAT16,
-                                                               CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE,
-                                                               CAST_ROUND_MODE_RINT, CAST_MODE_BUTT, CAST_MODE_BUTT)
-                            CAST_POLICY_DEFINE(int8_t, float, DT_INT8, DT_FLOAT, CAST_TEMPLATE_TWO_CAST,
-                                               CAST_TPL_INT8, CAST_TPL_FLOAT, CAST_TPL_FLOAT16, CAST_ROUND_MODE_NONE,
-                                               CAST_ROUND_MODE_NONE, CAST_MODE_BUTT, CAST_MODE_BUTT)
-                                CAST_POLICY_DEFINE(int8_t, bfloat16_t, DT_INT8, DT_BF16, CAST_TEMPLATE_TWO_CAST,
-                                                   CAST_TPL_INT8, CAST_TPL_BF16, CAST_TPL_FLOAT16, CAST_ROUND_MODE_NONE,
-                                                   CAST_ROUND_MODE_RINT, CAST_MODE_BUTT, CAST_MODE_BUTT)
-                                    CAST_POLICY_DEFINE(int8_t, int64_t, DT_INT8, DT_INT64, CAST_TEMPLATE_TWO_CAST,
-                                                       CAST_TPL_INT8, CAST_TPL_INT64, CAST_TPL_INT32,
-                                                       CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_NONE, CAST_MODE_BUTT,
-                                                       CAST_MODE_BUTT)
+                        CAST_POLICY_DEFINE(fp8_e5m2_t, half, DT_FLOAT8_E5M2, DT_FLOAT16, CAST_TEMPLATE_TWO_CAST,
+                                           CAST_TPL_FLOAT8_E5M2, CAST_TPL_FLOAT16, CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE,
+                                           CAST_ROUND_MODE_RINT, CAST_MODE_BUTT, CAST_MODE_BUTT)
+                            CAST_POLICY_DEFINE(
+                                fp8_e4m3fn_t, bfloat16_t, DT_FLOAT8_E4M3FN, DT_BF16, CAST_TEMPLATE_TWO_CAST,
+                                CAST_TPL_FLOAT8_E4M3FN, CAST_TPL_BF16, CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE,
+                                CAST_ROUND_MODE_RINT, CAST_MODE_BUTT,
+                                CAST_MODE_BUTT) CAST_POLICY_DEFINE(fp8_e4m3fn_t, half, DT_FLOAT8_E4M3FN,
+                                                                   DT_FLOAT16, CAST_TEMPLATE_TWO_CAST,
+                                                                   CAST_TPL_FLOAT8_E4M3FN, CAST_TPL_FLOAT16,
+                                                                   CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE,
+                                                                   CAST_ROUND_MODE_RINT, CAST_MODE_BUTT, CAST_MODE_BUTT)
+                                CAST_POLICY_DEFINE(int8_t, float, DT_INT8, DT_FLOAT, CAST_TEMPLATE_TWO_CAST,
+                                                   CAST_TPL_INT8, CAST_TPL_FLOAT, CAST_TPL_FLOAT16,
+                                                   CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_NONE, CAST_MODE_BUTT,
+                                                   CAST_MODE_BUTT)
+                                    CAST_POLICY_DEFINE(fp8_e4m3fn_t, int32_t, DT_FLOAT8_E4M3FN, DT_INT32,
+                                                       CAST_TEMPLATE_TWO_CAST, CAST_TPL_FLOAT8_E4M3FN, CAST_TPL_INT32,
+                                                       CAST_TPL_FLOAT, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_TRUNC,
+                                                       CAST_MODE_BUTT, CAST_MODE_BUTT)
                                         CAST_POLICY_DEFINE(
-                                            bool, float, DT_BOOL, DT_FLOAT, CAST_TEMPLATE_TWO_CAST, CAST_TPL_INT8,
-                                            CAST_TPL_FLOAT, CAST_TPL_FLOAT16, CAST_ROUND_MODE_NONE,
-                                            CAST_ROUND_MODE_NONE, CAST_MODE_BUTT,
-                                            CAST_MODE_BUTT) CAST_POLICY_DEFINE(bool, bfloat16_t, DT_BOOL, DT_BF16,
+                                            fp8_e5m2_t, int32_t, DT_FLOAT8_E5M2, DT_INT32, CAST_TEMPLATE_TWO_CAST,
+                                            CAST_TPL_FLOAT8_E5M2, CAST_TPL_INT32, CAST_TPL_FLOAT,
+                                            CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_TRUNC, CAST_MODE_BUTT,
+                                            CAST_MODE_BUTT) CAST_POLICY_DEFINE(int8_t, bfloat16_t, DT_INT8, DT_BF16,
                                                                                CAST_TEMPLATE_TWO_CAST, CAST_TPL_INT8,
                                                                                CAST_TPL_BF16, CAST_TPL_FLOAT16,
                                                                                CAST_ROUND_MODE_NONE,
                                                                                CAST_ROUND_MODE_RINT,
                                                                                CAST_MODE_BUTT, CAST_MODE_BUTT)
-                                            CAST_POLICY_DEFINE(bool, int64_t, DT_BOOL, DT_INT64, CAST_TEMPLATE_TWO_CAST,
-                                                               CAST_TPL_INT8, CAST_TPL_INT64, CAST_TPL_INT32,
-                                                               CAST_ROUND_MODE_NONE,
+                                            CAST_POLICY_DEFINE(int8_t, int64_t, DT_INT8,
+                                                               DT_INT64, CAST_TEMPLATE_TWO_CAST, CAST_TPL_INT8,
+                                                               CAST_TPL_INT64, CAST_TPL_INT32, CAST_ROUND_MODE_NONE,
                                                                CAST_ROUND_MODE_NONE, CAST_MODE_BUTT, CAST_MODE_BUTT)
-                                                CAST_POLICY_DEFINE(int16_t, int64_t, DT_INT16, DT_INT64,
-                                                                   CAST_TEMPLATE_TWO_CAST, CAST_TPL_INT16,
-                                                                   CAST_TPL_INT64, CAST_TPL_INT32, CAST_ROUND_MODE_NONE,
-                                                                   CAST_ROUND_MODE_NONE, CAST_MODE_BUTT, CAST_MODE_BUTT)
-                                                    CAST_POLICY_DEFINE(int32_t, bfloat16_t, DT_INT32, DT_BF16,
-                                                                       CAST_TEMPLATE_TWO_CAST, CAST_TPL_INT32,
-                                                                       CAST_TPL_BF16, CAST_TPL_FLOAT,
-                                                                       CAST_ROUND_MODE_RINT, CAST_ROUND_MODE_RINT,
-                                                                       CAST_MODE_BUTT, CAST_MODE_BUTT)
-                                                        CAST_POLICY_DEFINE(int64_t, half, DT_INT64, DT_FLOAT16,
-                                                                           CAST_TEMPLATE_TWO_CAST, CAST_TPL_INT64,
-                                                                           CAST_TPL_FLOAT16, CAST_TPL_FLOAT,
-                                                                           CAST_ROUND_MODE_RINT, CAST_ROUND_MODE_RINT,
-                                                                           CAST_MODE_BUTT, CAST_MODE_BUTT)
-                                                            CAST_POLICY_DEFINE(
-                                                                int64_t, bfloat16_t, DT_INT64, DT_BF16,
-                                                                CAST_TEMPLATE_TWO_CAST, CAST_TPL_INT64, CAST_TPL_BF16,
-                                                                CAST_TPL_FLOAT, CAST_ROUND_MODE_RINT,
-                                                                CAST_ROUND_MODE_RINT, CAST_MODE_BUTT, CAST_MODE_BUTT)
-                                                                CAST_POLICY_DEFINE(
-                                                                    uint8_t, float, DT_UINT8, DT_FLOAT,
-                                                                    CAST_TEMPLATE_TWO_CAST, CAST_TPL_UINT8,
-                                                                    CAST_TPL_FLOAT, CAST_TPL_FLOAT16,
-                                                                    CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_NONE,
-                                                                    CAST_MODE_BUTT, CAST_MODE_BUTT)
-                                                                    CAST_POLICY_DEFINE(
-                                                                        uint8_t, bfloat16_t, DT_UINT8, DT_BF16,
-                                                                        CAST_TEMPLATE_TWO_CAST,
-                                                                        CAST_TPL_UINT8, CAST_TPL_BF16, CAST_TPL_FLOAT16,
-                                                                        CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_RINT,
-                                                                        CAST_MODE_BUTT, CAST_MODE_BUTT)
+                                                CAST_POLICY_DEFINE(
+                                                    bool, float, DT_BOOL,
+                                                    DT_FLOAT, CAST_TEMPLATE_TWO_CAST, CAST_TPL_INT8, CAST_TPL_FLOAT,
+                                                    CAST_TPL_FLOAT16, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_NONE,
+                                                    CAST_MODE_BUTT,
+                                                    CAST_MODE_BUTT) CAST_POLICY_DEFINE(bool, bfloat16_t, DT_BOOL, DT_BF16,
+                                                                                       CAST_TEMPLATE_TWO_CAST,
+                                                                                       CAST_TPL_INT8, CAST_TPL_BF16, CAST_TPL_FLOAT16,
+                                                                                       CAST_ROUND_MODE_NONE,
+                                                                                       CAST_ROUND_MODE_RINT,
+                                                                                       CAST_MODE_BUTT, CAST_MODE_BUTT)
+                                                    CAST_POLICY_DEFINE(bool, int64_t, DT_BOOL, DT_INT64,
+                                                                       CAST_TEMPLATE_TWO_CAST,
+                                                                       CAST_TPL_INT8, CAST_TPL_INT64, CAST_TPL_INT32,
+                                                                       CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_NONE,
+                                                                       CAST_MODE_BUTT,
+                                                                       CAST_MODE_BUTT)
+                                                        CAST_POLICY_DEFINE(
+                                                            int16_t, int64_t, DT_INT16, DT_INT64,
+                                                            CAST_TEMPLATE_TWO_CAST, CAST_TPL_INT16, CAST_TPL_INT64,
+                                                            CAST_TPL_INT32,
+                                                            CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_NONE, CAST_MODE_BUTT,
+                                                            CAST_MODE_BUTT)
+                                                            CAST_POLICY_DEFINE(int32_t, bfloat16_t, DT_INT32, DT_BF16,
+                                                                               CAST_TEMPLATE_TWO_CAST, CAST_TPL_INT32,
+                                                                               CAST_TPL_BF16, CAST_TPL_FLOAT,
+                                                                               CAST_ROUND_MODE_RINT,
+                                                                               CAST_ROUND_MODE_RINT, CAST_MODE_BUTT,
+                                                                               CAST_MODE_BUTT)
+                                                                CAST_POLICY_DEFINE(int64_t, half, DT_INT64, DT_FLOAT16,
+                                                                                   CAST_TEMPLATE_TWO_CAST,
+                                                                                   CAST_TPL_INT64,
+                                                                                   CAST_TPL_FLOAT16, CAST_TPL_FLOAT,
+                                                                                   CAST_ROUND_MODE_RINT,
+                                                                                   CAST_ROUND_MODE_RINT, CAST_MODE_BUTT,
+                                                                                   CAST_MODE_BUTT)
+                                                                    CAST_POLICY_DEFINE(int64_t, bfloat16_t, DT_INT64,
+                                                                                       DT_BF16, CAST_TEMPLATE_TWO_CAST,
+                                                                                       CAST_TPL_INT64, CAST_TPL_BF16,
+                                                                                       CAST_TPL_FLOAT,
+                                                                                       CAST_ROUND_MODE_RINT,
+                                                                                       CAST_ROUND_MODE_RINT,
+                                                                                       CAST_MODE_BUTT, CAST_MODE_BUTT)
                                                                         CAST_POLICY_DEFINE(
-                                                                            bfloat16_t, int64_t, DT_BF16, DT_INT64,
-                                                                            CAST_TEMPLATE_TWO_CAST, CAST_TPL_BF16,
-                                                                            CAST_TPL_INT64, CAST_TPL_FLOAT,
-                                                                            CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_TRUNC,
-                                                                            CAST_MODE_BUTT, CAST_MODE_BUTT)
+                                                                            uint8_t, float,
+                                                                            DT_UINT8, DT_FLOAT, CAST_TEMPLATE_TWO_CAST,
+                                                                            CAST_TPL_UINT8,
+                                                                            CAST_TPL_FLOAT,
+                                                                            CAST_TPL_FLOAT16, CAST_ROUND_MODE_NONE,
+                                                                            CAST_ROUND_MODE_NONE, CAST_MODE_BUTT,
+                                                                            CAST_MODE_BUTT)
                                                                             CAST_POLICY_DEFINE(
-                                                                                bool, int16_t,
-                                                                                DT_BOOL, DT_INT16,
-                                                                                CAST_TEMPLATE_TWO_CAST, CAST_TPL_INT8,
-                                                                                CAST_TPL_INT16, CAST_TPL_INT32,
+                                                                                uint8_t, bfloat16_t, DT_UINT8,
+                                                                                DT_BF16, CAST_TEMPLATE_TWO_CAST,
+                                                                                CAST_TPL_UINT8,
+                                                                                CAST_TPL_BF16, CAST_TPL_FLOAT16,
                                                                                 CAST_ROUND_MODE_NONE,
-                                                                                CAST_ROUND_MODE_NONE, CAST_MODE_BUTT,
+                                                                                CAST_ROUND_MODE_RINT, CAST_MODE_BUTT,
                                                                                 CAST_MODE_BUTT)
                                                                                 CAST_POLICY_DEFINE(
-                                                                                    half, int64_t,
-                                                                                    DT_FLOAT16, DT_INT64,
+                                                                                    bfloat16_t,
+                                                                                    int64_t, DT_BF16, DT_INT64,
                                                                                     CAST_TEMPLATE_TWO_CAST,
-                                                                                    CAST_TPL_FLOAT16, CAST_TPL_INT64,
+                                                                                    CAST_TPL_BF16, CAST_TPL_INT64,
                                                                                     CAST_TPL_FLOAT,
                                                                                     CAST_ROUND_MODE_NONE,
                                                                                     CAST_ROUND_MODE_TRUNC,
-                                                                                    CAST_MODE_BUTT, CAST_MODE_BUTT)
+                                                                                    CAST_MODE_BUTT,
+                                                                                    CAST_MODE_BUTT)
                                                                                     CAST_POLICY_DEFINE(
-                                                                                        int16_t, bfloat16_t, DT_INT16,
-                                                                                        DT_BF16, CAST_TEMPLATE_TWO_CAST,
-                                                                                        CAST_TPL_INT16, CAST_TPL_BF16,
-                                                                                        CAST_TPL_FLOAT,
+                                                                                        bool, int16_t,
+                                                                                        DT_BOOL, DT_INT16,
+                                                                                        CAST_TEMPLATE_TWO_CAST,
+                                                                                        CAST_TPL_INT8, CAST_TPL_INT16,
+                                                                                        CAST_TPL_INT32,
                                                                                         CAST_ROUND_MODE_NONE,
-                                                                                        CAST_ROUND_MODE_RINT,
+                                                                                        CAST_ROUND_MODE_NONE,
                                                                                         CAST_MODE_BUTT, CAST_MODE_BUTT)
                                                                                         CAST_POLICY_DEFINE(
-                                                                                            uint16_t, half, DT_UINT16,
-                                                                                            DT_FLOAT16,
+                                                                                            half, int64_t, DT_FLOAT16,
+                                                                                            DT_INT64,
                                                                                             CAST_TEMPLATE_TWO_CAST,
-                                                                                            CAST_TPL_UINT16,
                                                                                             CAST_TPL_FLOAT16,
-                                                                                            CAST_TPL_UINT32,
+                                                                                            CAST_TPL_INT64,
+                                                                                            CAST_TPL_FLOAT,
                                                                                             CAST_ROUND_MODE_NONE,
-                                                                                            CAST_ROUND_MODE_RINT,
+                                                                                            CAST_ROUND_MODE_TRUNC,
                                                                                             CAST_MODE_BUTT,
                                                                                             CAST_MODE_BUTT)
                                                                                             CAST_POLICY_DEFINE(
-                                                                                                uint16_t, float,
-                                                                                                DT_UINT16, DT_FLOAT,
+                                                                                                int16_t, bfloat16_t,
+                                                                                                DT_INT16, DT_BF16,
                                                                                                 CAST_TEMPLATE_TWO_CAST,
-                                                                                                CAST_TPL_UINT16,
+                                                                                                CAST_TPL_INT16,
+                                                                                                CAST_TPL_BF16,
                                                                                                 CAST_TPL_FLOAT,
-                                                                                                CAST_TPL_UINT32,
                                                                                                 CAST_ROUND_MODE_NONE,
                                                                                                 CAST_ROUND_MODE_RINT,
                                                                                                 CAST_MODE_BUTT,
                                                                                                 CAST_MODE_BUTT)
+                                                                                                CAST_POLICY_DEFINE(
+                                                                                                    uint16_t, half,
+                                                                                                    DT_UINT16,
+                                                                                                    DT_FLOAT16,
+                                                                                                    CAST_TEMPLATE_TWO_CAST,
+                                                                                                    CAST_TPL_UINT16,
+                                                                                                    CAST_TPL_FLOAT16,
+                                                                                                    CAST_TPL_UINT32,
+                                                                                                    CAST_ROUND_MODE_NONE,
+                                                                                                    CAST_ROUND_MODE_RINT,
+                                                                                                    CAST_MODE_BUTT,
+                                                                                                    CAST_MODE_BUTT)
+                                                                                                    CAST_POLICY_DEFINE(
+                                                                                                        uint16_t, float,
+                                                                                                        DT_UINT16,
+                                                                                                        DT_FLOAT,
+                                                                                                        CAST_TEMPLATE_TWO_CAST,
+                                                                                                        CAST_TPL_UINT16,
+                                                                                                        CAST_TPL_FLOAT,
+                                                                                                        CAST_TPL_UINT32,
+                                                                                                        CAST_ROUND_MODE_NONE,
+                                                                                                        CAST_ROUND_MODE_RINT,
+                                                                                                        CAST_MODE_BUTT,
+                                                                                                        CAST_MODE_BUTT)
     // 针对该转换，中间类型uint32会做特殊处理，转为int32，然后再转为目的类型 int64
     CAST_POLICY_DEFINE(uint8_t, int64_t, DT_UINT8, DT_INT64, CAST_TEMPLATE_TWO_CAST, CAST_TPL_UINT8, CAST_TPL_INT64,
                        CAST_TPL_UINT32, CAST_ROUND_MODE_NONE, CAST_ROUND_MODE_NONE, CAST_MODE_BUTT, CAST_MODE_BUTT)

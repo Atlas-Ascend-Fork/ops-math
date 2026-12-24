@@ -244,6 +244,21 @@ int64_t CastTiling::GetUbFormer(int64_t inputTypeBitSize, int64_t outputTypeBitS
                     return 0);
         int64_t ubCap = ((ubSize_ - UB_ALIGN_RESERVE_TYPE1) * B4_BITS) / (inputTypeBitSize + B13_BITS);
         return ubCap / alignInputNum * alignInputNum;
+    } else if (policy_.id_ == CAST_TEMPLATE_DST_BOOL_CAST) {
+        OP_CHECK_IF(ubSize_ <= UB_ALIGN_RESERVE_TYPE1,
+                    OP_LOGE_FOR_INVALID_VALUE(context_->GetNodeName(), "ubSize", std::to_string(ubSize_),
+                                              "greater than UB_ALIGN_RESERVE_TYPE1"),
+                    return 0);
+        int64_t ubCap = ((ubSize_ - UB_ALIGN_RESERVE_TYPE1) * B4_BITS) / (inputTypeBitSize + B32_BITS + B13_BITS);
+        return ubCap / alignInputNum * alignInputNum;
+    } else if (policy_.id_ == CAST_TEMPLATE_FP8_TO_UINT8) {
+        OP_CHECK_IF(ubSize_ <= UB_ALIGN_RESERVE_TYPE3,
+                    OP_LOGE_FOR_INVALID_VALUE(context_->GetNodeName(), "ubSize", std::to_string(ubSize_),
+                                              "greater than UB_ALIGN_RESERVE_TYPE3"),
+                    return 0);
+        int64_t ubCap = ((ubSize_ - UB_ALIGN_RESERVE_TYPE3) * B4_BITS) /
+                        (inputTypeBitSize + B32_BITS + B32_BITS + outputTypeBitSize);
+        return ubCap / alignInputNum * alignInputNum;
     } else if (policy_.id_ == CAST_TEMPLATE_SRC_UINT1) {
         OP_CHECK_IF(ubSize_ <= UB_ALIGN_RESERVE_TYPE2,
                     OP_LOGE_FOR_INVALID_VALUE(context_->GetNodeName(), "ubSize", std::to_string(ubSize_),

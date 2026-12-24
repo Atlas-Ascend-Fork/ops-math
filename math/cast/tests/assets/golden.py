@@ -83,6 +83,35 @@ _SPECIAL_DTYPES = (
     "hifloat4",
 )
 
+# Cast 精度标准 2.1（非计算类）：与单标杆二进制一致。
+# 浮点源转整型目标按标准 golden 语义执行：转 float32 后向零截断，
+# NaN 转为 0，超出目标整型范围时饱和裁剪到上下界；转 bool 时非 0 为 True。
+# 同时覆盖新增的 fp8 -> INT32/UINT8/BOOL 与既有浮点 -> 整型路径。
+_FLOAT_SOURCE_DTYPES = (
+    "float16",
+    "float32",
+    "float64",
+    "bfloat16",
+    "float8_e5m2",
+    "float8_e4m3fn",
+    "float8_e8m0",
+    "hifloat8",
+    "hifloat4",
+    "float4_e2m1",
+    "float4_e1m2",
+)
+
+_INT_TARGET_DTYPES = (
+    "int8",
+    "int16",
+    "int32",
+    "int64",
+    "uint8",
+    "uint16",
+    "uint32",
+    "uint64",
+)
+
 # 判据声明: 覆盖 cast_def.cpp 注册的全部 dtype。
 # 浮点默认 cross_check —— 只有 cross_check 才会让 TTK 取三方(GPU)输出并开 golden_mode=Promote;
 # bfloat16 例外走 binary_equal: cast 是精确类型转换，而 cross_check 会触发 golden
@@ -176,6 +205,64 @@ def _bf16_to_e8m0(x, e8m0_dtype):
     return code.astype(np.uint8).view(e8m0_dtype)
 
 
+def _float32_to_int_golden(xf, np_dtype):
+    """float32 -> 整型，按 Cast 2.1 测试规范：截断、NaN->0、越界饱和。"""
+    int_info = np.iinfo(np_dtype)
+    vals = xf.astype(np.float64)
+    vals[np.isnan(vals)] = 0.0
+    np.trunc(vals, out=vals)
+    lo = vals <= float(int_info.min)
+    hi = vals >= float(int_info.max)
+    np.clip(vals, float(int_info.min), float(int_info.max), out=vals)
+    out = vals.astype(np_dtype)
+    out[lo] = int_info.min
+    out[hi] = int_info.max
+    return out
+
+
+def _float_cast_golden(x, dst_type_str):
+    xf = x.astype(np.float32)
+    if dst_type_str == "bool":
+        return np.not_equal(xf, np.float32(0.0))
+    return _float32_to_int_golden(xf, getattr(np, dst_type_str))
+
+
+_CHUNK_SIZE = 4_000_000
+
+
+def _torch_float_to_int_golden(tensor, target_name):
+    """分块执行 float8/浮点 -> bool/整型，避免超大 shape 构建整块中间数组。"""
+    import torch
+
+    out_dtype = np.bool_ if target_name == "bool" else getattr(np, target_name)
+    out = np.empty(tuple(tensor.shape), dtype=out_dtype)
+    if out.size == 0:
+        return torch.from_numpy(out)
+    flat = tensor.detach().cpu().reshape(-1)
+    flat_out = out.reshape(-1)
+    total = flat.numel()
+    for start in range(0, total, _CHUNK_SIZE):
+        end = min(start + _CHUNK_SIZE, total)
+        arr = flat[start:end].to(dtype=torch.float32).numpy()
+        if target_name == "bool":
+            flat_out[start:end] = np.not_equal(arr, np.float32(0.0))
+        else:
+            flat_out[start:end] = _float32_to_int_golden(arr, getattr(np, target_name))
+    return torch.from_numpy(out)
+
+
+def _torch_cast_golden(tensor, dtype):
+    """torch.Tensor 路径的 Cast golden，与 cast_golden 保持相同浮点转换语义。"""
+    target = _torch_dtype(dtype)
+    if not tensor.is_floating_point():
+        return tensor.to(dtype=target)
+
+    target_name = str(target).replace("torch.", "")
+    if target_name == "bool" or target_name in _INT_TARGET_DTYPES:
+        return _torch_float_to_int_golden(tensor, target_name)
+    return tensor.to(dtype=target)
+
+
 def cast_golden(x, dst_type: int, **kwargs):
     """
     Kernel golden for cast.
@@ -186,6 +273,10 @@ def cast_golden(x, dst_type: int, **kwargs):
               input_dtypes, output_dtypes.
     """
     dst_type_str = _DATA_TYPE_INT_TO_STR.get(dst_type, str(dst_type))
+    if x.dtype.name in _FLOAT_SOURCE_DTYPES and dst_type_str in (
+        ("bool",) + _INT_TARGET_DTYPES
+    ):
+        return _float_cast_golden(x, dst_type_str)
     if (x.dtype.name == "bfloat16" and dst_type_str == "hifloat8") or (
         x.dtype.name == "hifloat8" and dst_type_str == "bfloat16"
     ):
@@ -226,7 +317,7 @@ def aclnn_cast_golden(self, dtype=0, out=None, **kwargs):
     import torch
 
     if isinstance(self, torch.Tensor):
-        return self.to(dtype=_torch_dtype(dtype))
+        return _torch_cast_golden(self, dtype)
     return cast_golden(self, dtype, **kwargs)
 
 
@@ -323,7 +414,7 @@ class _CastCompose:
         import torch
 
         if isinstance(tensor, torch.Tensor):
-            return [tensor.to(dtype=_torch_dtype(dtype))]
+            return [_torch_cast_golden(tensor, dtype)]
         return [cast_golden(tensor, dtype, **kwargs)]
 
 
@@ -395,7 +486,7 @@ class _CastE2eCompose:
             )
         if isinstance(dtype, str):
             dtype = getattr(torch, dtype.rsplit(".", 1)[-1])
-        return [tensor.to(dtype=dtype)]
+        return [_torch_cast_golden(tensor, dtype)]
 
 
 if torch is not None:
@@ -426,6 +517,43 @@ class CastE2eSpec:
     third_party is a compose class so the XPU dispatch runs in spec mode
     (server instantiates and binds params by name) instead of api mode.
     """
+
+    @staticmethod
+    def golden(*args, **kwargs):
+        import torch
+
+        tensor = None
+        for v in list(args) + list(kwargs.values()):
+            if isinstance(v, (torch.Tensor, np.ndarray)):
+                tensor = v
+                break
+        dtype = kwargs.get("dtype")
+        if dtype is None:
+            dtype = kwargs.get("dst_type")
+        if dtype is None:
+            for v in args:
+                if v is not None and not isinstance(
+                    v, (torch.Tensor, np.ndarray, list, tuple)
+                ):
+                    dtype = v
+                    break
+        if dtype is None:
+            td = kwargs.get("tensor_dtypes")
+            if td:
+                dtype = td[-1]
+        if tensor is None or dtype is None:
+            raise ValueError(
+                "cast e2e golden expects one input tensor and a target dtype"
+            )
+
+        if isinstance(tensor, torch.Tensor):
+            return [_torch_cast_golden(tensor, dtype)]
+        if not isinstance(dtype, int):
+            dtype = str(dtype).replace("torch.", "")
+        clean_kwargs = {
+            k: v for k, v in kwargs.items() if k not in ("dtype", "dst_type")
+        }
+        return [cast_golden(tensor, dtype, **clean_kwargs)]
 
     third_party = {"torch": _CastE2eCompose}
     torch_graph = _CastE2eTorchGraph if torch is not None else None

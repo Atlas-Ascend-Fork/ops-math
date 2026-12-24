@@ -369,7 +369,7 @@ public:
     __aicore__ inline void Process();
 
     constexpr static int32_t bufferNum_ = 2;
-    constexpr static ST inZero_ = 0;
+    constexpr static ST inZero_ = static_cast<ST>(0);
 
 protected:
     __aicore__ inline void CopyIn(const int64_t& gmOffset);
@@ -481,6 +481,256 @@ __aicore__ inline void CastDstBool<ST>::Process()
 
     dataCopyInParams_.blockLen = tailNum * sizeof(ST);
     dataCopyOutParams_.blockLen = tailNum * sizeof(int8_t);
+    CopyIn(gmOffset);
+    Compute(tailNum);
+    CopyOut(gmOffset);
+}
+
+// CAST_TEMPLATE_DST_BOOL_CAST (fp8 -> bool: cast to float first, then compare)
+template <typename ST>
+class CastDstBoolCast {
+public:
+    __aicore__ inline CastDstBoolCast(){};
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, __tiling_data_ptr__ CastTilingData* tilingData, TPipe* pipePtr);
+    __aicore__ inline void Process();
+
+    constexpr static int32_t bufferNum_ = 2;
+
+protected:
+    __aicore__ inline void CopyIn(const int64_t& gmOffset);
+    __aicore__ inline void Compute(int64_t len);
+    __aicore__ inline void CopyOut(const int64_t& gmOffset);
+
+protected:
+    __tiling_data_ptr__ CastTilingData* tilingData_{nullptr};
+    TPipe* pipe_{nullptr};
+    TQue<QuePosition::VECIN, 1> inQueueX_;
+    TQue<QuePosition::VECOUT, 1> outQueue_;
+    TBuf<> maskBuf_;
+    TBuf<> boolZeroBuf_;
+    TBuf<> fp32Buf_;
+    GlobalTensor<ST> xGm_;
+    GlobalTensor<int8_t> yGm_;
+    DataCopyExtParams dataCopyInParams_;
+    DataCopyPadExtParams<ST> padParams_;
+    DataCopyExtParams dataCopyOutParams_;
+    int64_t blockIdx_{0};
+    LocalTensor<int8_t> boolZeroTensor_;
+    CastDerivedTiling derived_{};
+};
+
+template <typename ST>
+__aicore__ inline void CastDstBoolCast<ST>::Init(GM_ADDR x, GM_ADDR y, __tiling_data_ptr__ CastTilingData* tilingData,
+                                                 TPipe* pipePtr)
+{
+    tilingData_ = tilingData;
+    pipe_ = pipePtr;
+    blockIdx_ = GetBlockIdx();
+
+    derived_ = ComputeCastDerivedTiling(tilingData_->shapeSize, tilingData_->coreNum, tilingData_->ubFormer);
+
+    int64_t gmBlockOffset = blockIdx_ * derived_.blockFormer;
+    xGm_.SetGlobalBuffer((__gm__ ST*)x + gmBlockOffset);
+    yGm_.SetGlobalBuffer((__gm__ int8_t*)y + gmBlockOffset);
+
+    pipe_->InitBuffer(inQueueX_, bufferNum_, tilingData_->ubFormer * sizeof(ST));
+    pipe_->InitBuffer(outQueue_, bufferNum_, tilingData_->ubFormer * sizeof(int8_t));
+    pipe_->InitBuffer(fp32Buf_, tilingData_->ubFormer * sizeof(float));
+
+    pipe_->InitBuffer(maskBuf_, (((tilingData_->ubFormer + B7_BITS) / B8_BITS) + UB_BLOCK_ALIGN_MINUS_ONE) /
+                                    UB_BLOCK_ALIGN * UB_BLOCK_ALIGN);
+    pipe_->InitBuffer(boolZeroBuf_, tilingData_->ubFormer * sizeof(int8_t));
+    boolZeroTensor_ = boolZeroBuf_.Get<int8_t>();
+    int8_t boolZero = 0;
+    int32_t ubFormer = tilingData_->ubFormer;
+    Duplicate(boolZeroTensor_, boolZero, ubFormer);
+
+    dataCopyInParams_.blockCount = 1;
+    dataCopyInParams_.blockLen = 0;
+    dataCopyInParams_.srcStride = 0;
+    dataCopyInParams_.dstStride = 0;
+
+    dataCopyOutParams_.blockCount = 1;
+    dataCopyOutParams_.blockLen = 0;
+    dataCopyOutParams_.srcStride = 0;
+    dataCopyOutParams_.dstStride = 0;
+
+    padParams_.isPad = false;
+    padParams_.leftPadding = 0;
+    padParams_.rightPadding = 0;
+}
+
+template <typename ST>
+__aicore__ inline void CastDstBoolCast<ST>::CopyIn(const int64_t& gmOffset)
+{
+    auto xLocalIn = inQueueX_.template AllocTensor<ST>();
+    DataCopyPad(xLocalIn, xGm_[gmOffset], dataCopyInParams_, padParams_);
+    inQueueX_.EnQue(xLocalIn);
+}
+
+template <typename ST>
+__aicore__ inline void CastDstBoolCast<ST>::Compute(int64_t len)
+{
+    auto xLocal = inQueueX_.template DeQue<ST>();
+    auto floatLocal = fp32Buf_.Get<float>();
+    Cast<float, ST>(floatLocal, xLocal, RoundMode::CAST_NONE, len);
+    inQueueX_.FreeTensor(xLocal);
+    auto maskTensor = maskBuf_.Get<uint8_t>();
+    Compares(maskTensor, floatLocal, 0.0f, CMPMODE::EQ, len);
+    int8_t trueValue = 1;
+    auto yLocal = outQueue_.template AllocTensor<int8_t>();
+    Select(yLocal, maskTensor, boolZeroTensor_, trueValue, SELMODE::VSEL_TENSOR_SCALAR_MODE, len);
+    outQueue_.EnQue(yLocal);
+}
+
+template <typename ST>
+__aicore__ inline void CastDstBoolCast<ST>::CopyOut(const int64_t& gmOffset)
+{
+    auto yLocalOut = outQueue_.template DeQue<int8_t>();
+    DataCopyPad(yGm_[gmOffset], yLocalOut, dataCopyOutParams_);
+    outQueue_.FreeTensor(yLocalOut);
+}
+
+template <typename ST>
+__aicore__ inline void CastDstBoolCast<ST>::Process()
+{
+    bool isLastBlockFlag = (blockIdx_ == derived_.blockNum - 1);
+    int64_t loopNum = isLastBlockFlag ? derived_.ubLoopOfTailBlock : derived_.ubLoopOfFormerBlock;
+    int64_t tailNum = isLastBlockFlag ? derived_.ubTailOfTailBlock : derived_.ubTailOfFormerBlock;
+
+    int64_t gmOffset = 0;
+    dataCopyInParams_.blockLen = tilingData_->ubFormer * sizeof(ST);
+    dataCopyOutParams_.blockLen = tilingData_->ubFormer * sizeof(int8_t);
+    for (int64_t i = 0; i < loopNum - 1; ++i) {
+        CopyIn(gmOffset);
+        Compute(tilingData_->ubFormer);
+        CopyOut(gmOffset);
+        gmOffset += tilingData_->ubFormer;
+    }
+
+    dataCopyInParams_.blockLen = tailNum * sizeof(ST);
+    dataCopyOutParams_.blockLen = tailNum * sizeof(int8_t);
+    CopyIn(gmOffset);
+    Compute(tailNum);
+    CopyOut(gmOffset);
+}
+
+// CAST_TEMPLATE_FP8_TO_UINT8 (fp8 -> float -> int32 -> uint8)
+template <typename ST>
+class CastFp8ToUint8 {
+public:
+    __aicore__ inline CastFp8ToUint8(){};
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, __tiling_data_ptr__ CastTilingData* tilingData, TPipe* pipePtr);
+    __aicore__ inline void Process();
+
+    constexpr static int32_t bufferNum_ = 2;
+
+protected:
+    __aicore__ inline void CopyIn(const int64_t& gmOffset);
+    __aicore__ inline void Compute(int64_t len);
+    __aicore__ inline void CopyOut(const int64_t& gmOffset);
+
+protected:
+    __tiling_data_ptr__ CastTilingData* tilingData_{nullptr};
+    TPipe* pipe_{nullptr};
+    TQue<QuePosition::VECIN, 1> inQueueX_;
+    TQue<QuePosition::VECOUT, 1> outQueue_;
+    TBuf<> fp32Buf_;
+    TBuf<> int32Buf_;
+    GlobalTensor<ST> xGm_;
+    GlobalTensor<uint8_t> yGm_;
+    DataCopyExtParams dataCopyInParams_;
+    DataCopyPadExtParams<ST> padParams_;
+    DataCopyExtParams dataCopyOutParams_;
+    int64_t blockIdx_{0};
+    CastDerivedTiling derived_{};
+};
+
+template <typename ST>
+__aicore__ inline void CastFp8ToUint8<ST>::Init(GM_ADDR x, GM_ADDR y, __tiling_data_ptr__ CastTilingData* tilingData,
+                                                TPipe* pipePtr)
+{
+    tilingData_ = tilingData;
+    pipe_ = pipePtr;
+    blockIdx_ = GetBlockIdx();
+
+    derived_ = ComputeCastDerivedTiling(tilingData_->shapeSize, tilingData_->coreNum, tilingData_->ubFormer);
+
+    int64_t gmBlockOffset = blockIdx_ * derived_.blockFormer;
+    xGm_.SetGlobalBuffer((__gm__ ST*)x + gmBlockOffset);
+    yGm_.SetGlobalBuffer((__gm__ uint8_t*)y + gmBlockOffset);
+
+    pipe_->InitBuffer(inQueueX_, bufferNum_, tilingData_->ubFormer * sizeof(ST));
+    pipe_->InitBuffer(outQueue_, bufferNum_, tilingData_->ubFormer * sizeof(uint8_t));
+    pipe_->InitBuffer(fp32Buf_, tilingData_->ubFormer * sizeof(float));
+    pipe_->InitBuffer(int32Buf_, tilingData_->ubFormer * sizeof(int32_t));
+
+    dataCopyInParams_.blockCount = 1;
+    dataCopyInParams_.blockLen = 0;
+    dataCopyInParams_.srcStride = 0;
+    dataCopyInParams_.dstStride = 0;
+
+    dataCopyOutParams_.blockCount = 1;
+    dataCopyOutParams_.blockLen = 0;
+    dataCopyOutParams_.srcStride = 0;
+    dataCopyOutParams_.dstStride = 0;
+
+    padParams_.isPad = false;
+    padParams_.leftPadding = 0;
+    padParams_.rightPadding = 0;
+}
+
+template <typename ST>
+__aicore__ inline void CastFp8ToUint8<ST>::CopyIn(const int64_t& gmOffset)
+{
+    auto xLocalIn = inQueueX_.template AllocTensor<ST>();
+    DataCopyPad(xLocalIn, xGm_[gmOffset], dataCopyInParams_, padParams_);
+    inQueueX_.EnQue(xLocalIn);
+}
+
+template <typename ST>
+__aicore__ inline void CastFp8ToUint8<ST>::Compute(int64_t len)
+{
+    auto xLocal = inQueueX_.template DeQue<ST>();
+    auto floatLocal = fp32Buf_.Get<float>();
+    Cast<float, ST>(floatLocal, xLocal, RoundMode::CAST_NONE, len);
+    inQueueX_.FreeTensor(xLocal);
+
+    auto int32Local = int32Buf_.Get<int32_t>();
+    Cast<int32_t, float>(int32Local, floatLocal, RoundMode::CAST_TRUNC, len);
+
+    auto yLocal = outQueue_.template AllocTensor<uint8_t>();
+    Cast<uint8_t, int32_t>(yLocal, int32Local, RoundMode::CAST_NONE, len);
+    outQueue_.EnQue(yLocal);
+}
+
+template <typename ST>
+__aicore__ inline void CastFp8ToUint8<ST>::CopyOut(const int64_t& gmOffset)
+{
+    auto yLocalOut = outQueue_.template DeQue<uint8_t>();
+    DataCopyPad(yGm_[gmOffset], yLocalOut, dataCopyOutParams_);
+    outQueue_.FreeTensor(yLocalOut);
+}
+
+template <typename ST>
+__aicore__ inline void CastFp8ToUint8<ST>::Process()
+{
+    bool isLastBlockFlag = (blockIdx_ == derived_.blockNum - 1);
+    int64_t loopNum = isLastBlockFlag ? derived_.ubLoopOfTailBlock : derived_.ubLoopOfFormerBlock;
+    int64_t tailNum = isLastBlockFlag ? derived_.ubTailOfTailBlock : derived_.ubTailOfFormerBlock;
+
+    int64_t gmOffset = 0;
+    dataCopyInParams_.blockLen = tilingData_->ubFormer * sizeof(ST);
+    dataCopyOutParams_.blockLen = tilingData_->ubFormer * sizeof(uint8_t);
+    for (int64_t i = 0; i < loopNum - 1; ++i) {
+        CopyIn(gmOffset);
+        Compute(tilingData_->ubFormer);
+        CopyOut(gmOffset);
+        gmOffset += tilingData_->ubFormer;
+    }
+
+    dataCopyInParams_.blockLen = tailNum * sizeof(ST);
+    dataCopyOutParams_.blockLen = tailNum * sizeof(uint8_t);
     CopyIn(gmOffset);
     Compute(tailNum);
     CopyOut(gmOffset);
