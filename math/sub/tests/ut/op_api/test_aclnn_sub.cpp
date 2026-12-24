@@ -240,6 +240,23 @@ TEST_F(l2_sub_test, normal_other_scalar)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
+// Issue 6225: int8 self with int32 scalar other should promote to int32
+// (golden _sub_promoted uses torch.promote_types), otherwise the scalar
+// wraps modulo int8 range (1000 -> -24) and yields wrong results.
+TEST_F(l2_sub_test, normal_other_scalar_int8_self_int32_other)
+{
+    auto selfDesc = TensorDesc({4}, ACL_INT8, ACL_FORMAT_ND).ValueRange(1, 100);
+    auto otherDesc = ScalarDesc(int32_t(1000));
+    auto scalarDesc = ScalarDesc(int64_t(1));
+    auto outDesc = TensorDesc({4}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSubs, INPUT(selfDesc, otherDesc, scalarDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
 // Other为scalar立即数输入
 // TEST_F(l2_sub_test, normal_othercomplex_scalar)
 // {
