@@ -294,6 +294,19 @@ static aclnnStatus CheckWeightTrans(const QuantContext& ctx)
             (std::string("last two dims stride [1, ") + std::to_string(viewShape.GetDim(secondLastIdx)) + "]").c_str()),
         return ACLNN_ERR_PARAM_INVALID);
 
+    // ND 转 NZ 会重建连续的 [G, N, K] 视图，单个 group 无需使用首维 stride。
+    if (dimNum == DIMS_3 && viewShape.GetDim(IDX_0) > 1) {
+        const int64_t k = viewShape.GetDim(IDX_1);
+        const int64_t n = viewShape.GetDim(IDX_2);
+        const int64_t groupStride = viewStrides[IDX_0];
+        OP_CHECK(k > 0 && groupStride / k == n && groupStride % k == 0,
+                 OP_LOGE_FOR_INVALID_VALUE_WITH_REASON("aclnnWeightQuantPreprocessGetWorkspaceSize", "weight.stride[0]",
+                                                       std::to_string(groupStride).c_str(),
+                                                       (std::string("the group stride must equal K * N, where K is ") +
+                                                        std::to_string(k) + " and N is " + std::to_string(n))
+                                                           .c_str()),
+                 return ACLNN_ERR_PARAM_INVALID);
+    }
     return ACLNN_SUCCESS;
 }
 
@@ -411,6 +424,21 @@ static aclnnStatus CheckOutWeightNzStorageDim(const QuantContext& ctx)
              OP_LOGE_FOR_INVALID_SHAPEDIM("aclnnWeightQuantPreprocessGetWorkspaceSize", "outWeight",
                                           (std::to_string(outStorageShape.GetDimNum()) + "D").c_str(),
                                           (std::to_string(weightViewShape.GetDimNum() + 2) + "D").c_str()),
+             return ACLNN_ERR_PARAM_INVALID);
+    return ACLNN_SUCCESS;
+}
+
+// GMM 专用：在 storage 秩校验后，检查输出 NZ 的前导 G 轴与输入一致。
+static aclnnStatus CheckOutWeightGmmNzGroup(const QuantContext& ctx)
+{
+    auto weightViewShape = ctx.weight->GetViewShape();
+    auto outStorageShape = ctx.outWeight->GetStorageShape();
+    OP_CHECK(outStorageShape.GetDim(IDX_0) == weightViewShape.GetDim(IDX_0),
+             OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON("aclnnWeightQuantPreprocessGetWorkspaceSize", "outWeight, weight",
+                                                    (op::ToString(outStorageShape).GetString() + std::string(", ") +
+                                                     op::ToString(weightViewShape).GetString())
+                                                        .c_str(),
+                                                    "outWeight storage shape first dim must equal the G dim of weight"),
              return ACLNN_ERR_PARAM_INVALID);
     return ACLNN_SUCCESS;
 }
@@ -665,6 +693,26 @@ static aclnnStatus CheckWeightScaleTrans(const QuantContext& ctx)
                   " must equal the stride at the preceding dimension multiplied by its view-shape dimension")
                      .c_str()),
              return ACLNN_ERR_PARAM_INVALID);
+
+    // 补全校验：转置对(targetIdx, targetIdx+1)之外的后继维须按连续排布，且被换到前位的stride
+    // 须等于其后继维的连续跨度，否则"伪转置"布局（如 [4,4G,1]）会通过上述单一关系校验后
+    // 被process按典型转置布局错误搬运（强制连续化Transpose取错元素）
+    int64_t innerSize = 1;
+    const int64_t dimNum = static_cast<int64_t>(viewShape.GetDimNum());
+    for (int64_t j = dimNum - IDX_1; j >= static_cast<int64_t>(targetIdx + IDX_2); j--) {
+        OP_CHECK(viewStrides[j] == innerSize,
+                 OP_LOGE_FOR_INVALID_STRIDE("aclnnWeightQuantPreprocessGetWorkspaceSize",
+                                            (std::string("weightScale.stride[") + std::to_string(j) + "]").c_str(),
+                                            std::to_string(viewStrides[j]).c_str(), std::to_string(innerSize).c_str()),
+                 return ACLNN_ERR_PARAM_INVALID);
+        innerSize *= viewShape.GetDim(j);
+    }
+    OP_CHECK(
+        viewStrides[targetIdx] == innerSize,
+        OP_LOGE_FOR_INVALID_STRIDE("aclnnWeightQuantPreprocessGetWorkspaceSize",
+                                   (std::string("weightScale.stride[") + std::to_string(targetIdx) + "]").c_str(),
+                                   std::to_string(viewStrides[targetIdx]).c_str(), std::to_string(innerSize).c_str()),
+        return ACLNN_ERR_PARAM_INVALID);
 
     return ACLNN_SUCCESS;
 }

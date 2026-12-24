@@ -23,9 +23,9 @@
 
 ## 功能说明
 
-- 接口功能：在Convolution算子NCHW格式输入下，计算需要申请的weight的大小，仅支持Float16数据类型，该接口仅仅用于判断对weight Tensor进行预处理需要使用多少size才可使Convolution算子执行性能最优。
+- 接口功能：在Convolution算子NCHW格式输入下，计算预处理后的weight需要分配的元素个数，仅支持Float16数据类型。结果通过weightTensorSize返回，分配内存时需将元素个数乘以每个Float16元素的字节数（2字节）。
 
-- 例如：输入[2, 4, 8, 8]，该函数从性能角度考虑，会将shape变换为[64, 1, 16, 16]，因此函数会将输入修改为16384。
+- 例如：输入shape为[2, 4, 8, 8]，预处理后的weight需要按[64, 1, 16, 16]分配空间，函数通过weightTensorSize返回16384。输入tensorShape保持不变。
 
 ## 函数原型
 
@@ -57,7 +57,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
   <td>tensorShape（aclIntArray*）</td>
   <td>输入</td>
   <td>用于表达该次Convolution载入weight的shape。</td>
-  <td>仅支持NCHW格式的4维shape，且各维度需&gt;=0。支持空Tensor，返回weightTensorSize为0。</td>
+  <td>仅支持NCHW格式的4维shape，且各维度需&gt;=0。支持空Tensor，详见约束说明。</td>
   <td>INT64</td>
   <td>NCHW</td>
   <td>-</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
   <td>输出</td>
   <td>根据Convolution内部处理逻辑，计算该输入下weight需要多少个元素的数据量。</td>
   <td>-</td>
-  <td>INT64</td>
+  <td>UINT64</td>
   <td>-</td>
   <td>-</td>
   <td>-</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
 
   `aclnnStatus`：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
-  第一段接口完成入参校验，出现以下场景时报错：
+  本接口为单段式同步查询接口，在本次调用内完成入参校验并返回元素个数，出现以下场景时报错：
 
   <table style="table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 291px">
@@ -143,7 +143,9 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
 
 - 仅支持正向Conv2D场景。
 - 不支持转置卷积。
-- 支持空Tensor：返回weightTensorSize为0。
+<!-- npu="310p" id7 -->
+- <term>Atlas推理系列产品</term>：支持本接口，其他平台返回ACLNN_ERR_PARAM_INVALID。在其他入参校验通过时，任一维度为0则返回weightTensorSize为0。
+<!-- end id7 -->
 
 ## 调用示例
 
@@ -218,6 +220,9 @@ int CreateWeightAclTensor(const std::vector<T> &hostData, const std::vector<int6
     // 调用transweight host接口 计算实际elements数量
     const aclIntArray* weightSize = aclCreateIntArray(shape.data(), shape.size());
     auto ret = aclnnCalculateConvolutionWeightSize(weightSize, false, 1, aclDataType::ACL_FLOAT16, &TransWeightSize);
+    aclDestroyIntArray(weightSize);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCalculateConvolutionWeightSize failed. ERROR: %d\n", ret);
+              return ret);
     // 调用aclrtMalloc申请device侧内存
     ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret);
@@ -260,10 +265,10 @@ int main() {
   aclTensor* bias = nullptr;
   aclTensor* out = nullptr;
   // aclTensor* transWeight = nullptr;
-  std::vector<float> inputHostData(1024, 1);
-  std::vector<float> weightHostData(512, 1);
-  std::vector<float> biasHostData(2, 1);
-  std::vector<float> outHostData(162, 0);
+  std::vector<aclFloat16> inputHostData(1024, aclFloatToFloat16(1.0f));
+  std::vector<aclFloat16> weightHostData(512, aclFloatToFloat16(1.0f));
+  std::vector<aclFloat16> biasHostData(2, aclFloatToFloat16(1.0f));
+  std::vector<aclFloat16> outHostData(162, aclFloatToFloat16(0.0f));
   uint64_t transWeightSize = 0;
 
   // 创建self aclTensor
@@ -282,12 +287,11 @@ int main() {
 
   // 创建Transweight acltensor
   void* transWeightDeviceAddr = nullptr;
-  uint64_t size = transWeightSize * sizeof(float) / 2;
+  uint64_t size = transWeightSize * sizeof(aclFloat16);
   ret = aclrtMalloc(&transWeightDeviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret);return ret);
 
-  std::vector<float> transData;
-  transData.resize(transWeightSize * 2);
+  std::vector<aclFloat16> transData(transWeightSize, aclFloatToFloat16(0.0f));
 
   // 调用aclrtMemcpy将Host侧数据拷贝到device侧内存上transData.data()
   ret = aclrtMemcpy(transWeightDeviceAddr, size, transData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
@@ -357,12 +361,12 @@ int main() {
 
   // 5.获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
   size = GetShapeSize(outShape);
-  std::vector<float> resultData(size, 0);
+  std::vector<aclFloat16> resultData(size, aclFloatToFloat16(0.0f));
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
-                    size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
+                    size * sizeof(aclFloat16), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
   for (int64_t i = 0; i < size; i++) {
-    LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
+    LOG_PRINT("result[%ld] is: %f\n", i, aclFloat16ToFloat(resultData[i]));
   }
 
   // 6.释放aclTensor和aclScalar，需要根据具体API的接口定义修改

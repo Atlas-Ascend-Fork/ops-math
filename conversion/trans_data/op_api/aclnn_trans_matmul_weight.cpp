@@ -300,6 +300,8 @@ aclnnStatus aclnnTransMatmulWeightGetWorkspaceSize(aclTensor* mmWeightRef, uint6
     mmWeightRef->SetOriginalShape(PrivateFormatResult->GetOriginalShape());
     mmWeightRef->SetStorageShape(PrivateFormatResult->GetStorageShape());
     mmWeightRef->SetStorageFormat(Format::FORMAT_FRACTAL_NZ);
+    // 同步 TransData 输入的连续 ND 步长，供下游 matmul 判断转置状态。
+    mmWeightRef->SetViewStrides(weightContiguous->GetViewStrides());
     auto viewCopyResult = l0op::TensorMove(PrivateFormatResult, mmWeightRef, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 

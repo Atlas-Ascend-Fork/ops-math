@@ -551,6 +551,7 @@ const std::unordered_map<NpuArch, std::vector<DataFlowEntry>> NPU_DATA_FLOW_REGI
                   CheckOutWeightSameBase,        // out 与 input 的 nullptr/empty/viewShape 一致
                   CheckOutWeightDtypeSame,       // NZ 出 dtype 与输入一致
                   CheckOutWeightNzStorageDim,    // 输出 weight 为 NZ 格式，校验 storageShape 维度是否正确
+                  CheckOutWeightGmmNzGroup,      // GMM 输出 storageShape 的 G 轴须与输入一致
                   // 校验输出 weight storageShape 符合 C0_32（转置 -> K 块在前）
                   CheckOutWeightNz<NZ_C0_32, op::Format::FORMAT_FRACTAL_NZ_C0_32, true>, CheckOutWeightScaleSameAsInput,
                   CheckOutBiasOptionalSameAsInput},

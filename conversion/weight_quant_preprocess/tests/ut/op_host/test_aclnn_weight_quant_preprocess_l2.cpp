@@ -74,6 +74,9 @@ struct WeightQuantPreprocessTestParam {
     int64_t weightViewOffset = 0;          // weight 的 viewOffset（默认 0；用于构造 4-bit 奇偏移负例）
     aclFormat outScaleFormat = ACL_FORMAT_UNDEFINED;
     vector<int64_t> outScaleStorageShape;
+    vector<int64_t> outScaleStrides;
+    void* scaleAddr = nullptr;
+    void* outScaleAddr = nullptr;
 };
 
 class l2_weight_quant_preprocess_test : public testing::TestWithParam<WeightQuantPreprocessTestParam> {
@@ -98,9 +101,9 @@ static void TestOneParamCase(const WeightQuantPreprocessTestParam& param)
 {
     std::cout << "run case start: " << param.caseName << std::endl;
     void* weightDeviceAddr = nullptr;
-    void* scaleDeviceAddr = nullptr;
+    void* scaleDeviceAddr = param.scaleAddr;
     void* outWeightDeviceAddr = nullptr;
-    void* outScaleDeviceAddr = nullptr;
+    void* outScaleDeviceAddr = param.outScaleAddr;
     void* biasDeviceAddr = nullptr;
 
     int64_t weightStorageSize = 1;
@@ -207,8 +210,9 @@ static void TestOneParamCase(const WeightQuantPreprocessTestParam& param)
     if (!param.outWeightScaleIsNull && !outScaleViewShape.empty()) {
         aclDataType outScaleDtype = param.outWeightScaleDtype != ACL_DT_UNDEFINED ? param.outWeightScaleDtype :
                                                                                     param.scaleDtype;
+        const auto& strides = param.outScaleStrides.empty() ? param.scaleStrides : param.outScaleStrides;
         outWeightScale = aclCreateTensor(outScaleViewShape.data(), outScaleViewShape.size(), outScaleDtype,
-                                         param.scaleStrides.data(), 0, outScaleFormat, outScaleStorageShape.data(),
+                                         strides.data(), 0, outScaleFormat, outScaleStorageShape.data(),
                                          outScaleStorageShape.size(), outScaleDeviceAddr);
     }
 
@@ -1244,6 +1248,79 @@ static WeightQuantPreprocessTestParam mmNormalCases[] = {
      ACL_DT_UNDEFINED,
      ACL_DT_UNDEFINED},
 };
+
+TEST(WeightQuantPreprocessLayout, GmmWeightGroupStride)
+{
+    auto param = gmmNormalCases[0];
+    TestOneParamCaseInSubprocess(param);
+    param.expectRet = ACLNN_ERR_PARAM_INVALID;
+    // 单个矩阵保持严格转置，但相邻 group 的存储间存在空洞。
+    param.weightStorageShape[0] *= 2;
+    param.weightStrides[0] *= 2;
+    TestOneParamCaseInSubprocess(param);
+    param.weightStrides[0] = 0;
+    TestOneParamCaseInSubprocess(param);
+}
+
+TEST(WeightQuantPreprocessLayout, E8M0DirectCopy)
+{
+    WeightQuantPreprocessTestParam param = {"ascend950_MM_A16MXF4_scale_layout",
+                                            {256, 64},
+                                            {64, 256},
+                                            {1, 256},
+                                            {8, 64},
+                                            {64, 16},
+                                            {1, 8},
+                                            ACL_FLOAT4_E2M1,
+                                            ACL_FLOAT8_E8M0,
+                                            ACL_FORMAT_ND,
+                                            ACL_FORMAT_ND,
+                                            ACL_FLOAT16,
+                                            ACL_DT_UNDEFINED,
+                                            32,
+                                            false,
+                                            ACLNN_ERR_PARAM_INVALID,
+                                            false,
+                                            false,
+                                            false,
+                                            false,
+                                            false,
+                                            false,
+                                            {},
+                                            {},
+                                            ACL_DT_UNDEFINED,
+                                            ACL_FORMAT_ND,
+                                            ACL_FORMAT_ND,
+                                            ACL_DT_UNDEFINED,
+                                            ACL_DT_UNDEFINED};
+    // 相同 storageShape，输出跨步有洞。两个空地址不能视作同一视图。
+    param.outScaleStrides = {2, 16};
+    TestOneParamCaseInSubprocess(param);
+    // span == numel，但 (7, 0) 与 (0, 10) 重叠。
+    param.scaleStrides = {10, 7};
+    param.outScaleStrides.clear();
+    TestOneParamCaseInSubprocess(param);
+    // 缓冲区长度覆盖跨步负例的存储跨度。
+    constexpr size_t SCALE_SCRATCH_BYTES = 1024;
+    uint8_t src[SCALE_SCRATCH_BYTES] = {};
+    uint8_t dst[SCALE_SCRATCH_BYTES] = {};
+    param.scaleAddr = src;
+    param.outScaleAddr = dst;
+    TestOneParamCaseInSubprocess(param);
+    param.scaleStrides = {1, 8};
+    param.outScaleStrides = {2, 16};
+    TestOneParamCaseInSubprocess(param);
+    param.outScaleAddr = src;
+    TestOneParamCaseInSubprocess(param);
+    param.expectRet = ACLNN_SUCCESS;
+    param.scaleStrides = {2, 16};
+    TestOneParamCaseInSubprocess(param);
+    param.scaleStrides = {1, 8};
+    param.outScaleStrides.clear();
+    param.scaleAddr = nullptr;
+    param.outScaleAddr = nullptr;
+    TestOneParamCaseInSubprocess(param);
+}
 
 static WeightQuantPreprocessTestParam casesParams[] = {
 

@@ -13,6 +13,7 @@
 
 #include "weight_quant_preprocess_registry.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "common/inc/op_host/op_const_def_math.h"
@@ -93,6 +94,27 @@ static aclnnStatus ProcessWeightScaleDirectCopy(QuantContext& ctx)
     auto dstScale = ctx.outWeightScale;
 
     if (srcScale->GetDataType() == op::DataType::DT_FLOAT8_E8M0) {
+        // CreateView 会重置步长。仅完全相同的视图可跳过拷贝，两个空地址不能证明别名。
+        if (srcScale->GetStorageAddr() != nullptr && srcScale->GetStorageAddr() == dstScale->GetStorageAddr() &&
+            srcScale->GetViewOffset() == dstScale->GetViewOffset()) {
+            const auto& srcStrides = srcScale->GetViewStrides();
+            const auto& dstStrides = dstScale->GetViewStrides();
+            OP_CHECK(
+                std::equal(srcStrides.begin(), srcStrides.end(), dstStrides.begin(), dstStrides.end()),
+                OP_LOGE_FOR_INVALID_STRIDE("aclnnWeightQuantPreprocessGetWorkspaceSize", "outWeightScale",
+                                           op::ToString(dstStrides).GetString(), op::ToString(srcStrides).GetString()),
+                return ACLNN_ERR_PARAM_INVALID);
+            return ACLNN_SUCCESS;
+        }
+        // 物理直拷要求两侧布局一致且稠密，单靠跨度无法排除重叠与空洞并存的视图。
+        OP_CHECK(op::CanPickViewAsContiguous({srcScale, dstScale}),
+                 OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(
+                     "aclnnWeightQuantPreprocessGetWorkspaceSize", "weightScale.strides, outWeightScale.strides",
+                     (std::string(op::ToString(srcScale->GetViewStrides()).GetString()) + ", " +
+                      op::ToString(dstScale->GetViewStrides()).GetString())
+                         .c_str(),
+                     "FLOAT8_E8M0 scales must have matching dense layouts for direct copy"),
+                 return ACLNN_ERR_PARAM_INVALID);
         auto srcView = ctx.executor->CreateView(srcScale, srcScale->GetViewShape(), srcScale->GetViewOffset());
         OP_CHECK(srcView != nullptr, LOGE_WITH_SCENARIO(ACLNN_ERR_INNER_NULLPTR, "CreateView weightScale failed."),
                  return ACLNN_ERR_INNER_NULLPTR);

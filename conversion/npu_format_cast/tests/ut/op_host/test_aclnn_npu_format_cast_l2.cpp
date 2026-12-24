@@ -139,6 +139,22 @@ static void TestOneParamCase(const NpuFormatCastTestParam& param)
     }
 }
 
+TEST_F(l2_npu_format_cast_test_950, RejectStridedNdViewsInBothDirections)
+{
+    const vector<int64_t> shape = {64, 128};
+    auto sliced = TensorDesc(shape, ACL_FLOAT16, ACL_FORMAT_ND, {256, 2}, 1, {64, 256}).ToAclType();
+    auto transposed = TensorDesc(shape, ACL_FLOAT16, ACL_FORMAT_ND, {1, 64}, 0, {128, 64}).ToAclType();
+    auto nz = TensorDesc(shape, ACL_FLOAT16, ACL_FORMAT_FRACTAL_NZ, {128, 1}, 0, {8, 4, 16, 16}).ToAclType();
+    uint64_t workspaceSize = 0;
+    aclOpExecutor* executor = nullptr;
+    EXPECT_EQ(aclnnNpuFormatCastGetWorkspaceSize(sliced.get(), nz.get(), &workspaceSize, &executor),
+              ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(aclnnNpuFormatCastGetWorkspaceSize(nz.get(), sliced.get(), &workspaceSize, &executor),
+              ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(aclnnNpuFormatCastGetWorkspaceSize(nz.get(), transposed.get(), &workspaceSize, &executor),
+              ACLNN_ERR_PARAM_INVALID);
+}
+
 TEST_P(l2_npu_format_cast_test_950, ascend950_generalTest)
 {
     NpuFormatCastTestParam param = GetParam();

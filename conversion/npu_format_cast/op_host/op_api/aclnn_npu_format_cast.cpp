@@ -479,15 +479,6 @@ static aclnnStatus CheckGetWorkSpaceSizeInputs(const aclTensor* srcTensor, aclTe
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     OP_CHECK(IsRegBase() || socVersion == SocVersion::ASCEND910_93 || socVersion == SocVersion::ASCEND910B,
              OP_LOGW("Only support Ascend950/Ascend960/ASCEND910_93/ASCEND910B"), return ACLNN_ERR_RUNTIME_ERROR);
-    OP_CHECK(IsContiguous(srcTensor),
-             OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(ACLNN_NAME, "srcTensor", "non-contiguous",
-                                                   "srcTensor must be contiguous."),
-             return ACLNN_ERR_PARAM_INVALID);
-    OP_CHECK(IsContiguous(dstTensor),
-             OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(ACLNN_NAME, "dstTensor", "non-contiguous",
-                                                   "dstTensor must be contiguous."),
-             return ACLNN_ERR_PARAM_INVALID);
-
     OP_CHECK_DTYPE_NOT_SUPPORT_WITH_REASON(ACLNN_NAME, srcTensor, WEIGHT_DTYPE_SUPPORT_LIST,
                                            return ACLNN_ERR_PARAM_INVALID);
     OP_CHECK_DTYPE_NOT_SUPPORT_WITH_REASON(ACLNN_NAME, dstTensor, WEIGHT_DTYPE_SUPPORT_LIST,
@@ -1405,6 +1396,18 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(const aclTensor* srcTensor, aclTe
 
     CHECK_RET(srcTensor != nullptr, ACLNN_ERR_PARAM_NULLPTR);
     CHECK_RET(dstTensor != nullptr, ACLNN_ERR_PARAM_NULLPTR);
+    // 在 RegBase 的专用校验前检查张量布局。
+    OP_CHECK(IsContiguous(srcTensor),
+             OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(ACLNN_NAME, "srcTensor.strides",
+                                                   op::ToString(srcTensor->GetViewStrides()).GetString(),
+                                                   "srcTensor must be contiguous"),
+             return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK(IsContiguous(dstTensor),
+             OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(ACLNN_NAME, "dstTensor.strides",
+                                                   op::ToString(dstTensor->GetViewStrides()).GetString(),
+                                                   "dstTensor must be contiguous"),
+             return ACLNN_ERR_PARAM_INVALID);
+
     auto ret = CheckGetWorkSpaceSizeInputs(srcTensor, dstTensor);
     op::Format srcFormat = srcTensor->GetStorageFormat();
     op::Format dstFormat = dstTensor->GetStorageFormat();

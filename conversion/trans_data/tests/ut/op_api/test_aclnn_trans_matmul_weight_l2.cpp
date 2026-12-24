@@ -16,6 +16,7 @@
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
+#include "opdev/common_types.h"
 #include "opdev/platform.h"
 
 using namespace op;
@@ -26,6 +27,23 @@ protected:
     static void SetUpTestCase() { cout << "l2_trans_matmul_weight_test SetUp" << endl; }
     static void TearDownTestCase() { cout << "l2_trans_matmul_weight_test TearDown" << endl; }
 };
+
+TEST_F(l2_trans_matmul_weight_test, ascend950_transpose_materialized_before_nz_conversion)
+{
+    auto prevSoc = GetCurrentPlatformInfo().GetSocVersion();
+    SetPlatformNpuArch(NpuArch::DAV_3510);
+    auto weight = TensorDesc({256, 96}, ACL_INT8, ACL_FORMAT_ND, {1, 256}, 0, {96, 256}).ToAclType();
+    uint64_t workspaceSize = 0;
+    aclOpExecutor* executor = nullptr;
+    auto ret = aclnnTransMatmulWeightGetWorkspaceSize(weight.get(), &workspaceSize, &executor);
+    SetPlatformSocVersion(prevSoc);
+    ASSERT_EQ(ret, ACLNN_SUCCESS);
+    EXPECT_EQ(weight->GetStorageFormat(), Format::FORMAT_FRACTAL_NZ);
+    // The NZ consumer infers transpose from these two strides.
+    ASSERT_EQ(weight->GetViewStrides().size(), 2U);
+    EXPECT_EQ(weight->GetViewStrides()[0], 96);
+    EXPECT_EQ(weight->GetViewStrides()[1], 1);
+}
 
 TEST_F(l2_trans_matmul_weight_test, ascend910B2_test_normal_dim2_input)
 {
