@@ -16,14 +16,14 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: returns the remainder of self divided by other.
+- Operator function: returns the remainder of x1 divided by x2.
 
 - Computation formula:
 
-  After the tensor self and the scalar or tensor other are broadcast into tensors of the same shape, Mod can be expressed by the following mathematical formula:
+  After x1 and x2 are broadcast into tensors of the same shape, Mod can be expressed by the following mathematical formula:
 
   $$
-  out_{i} = self_{i} - trunc \left(\frac{self_{i}}{other_{i}}\right) * other_{i}
+  y_{i} = x1_{i} - \mathrm{trunc}\left(\frac{x1_{i}}{x2_{i}}\right) \times x2_{i}
   $$
 
 ## Parameter Description
@@ -45,32 +45,34 @@ English | [简体中文](./README.md)
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>x1</td>
       <td>Input</td>
-      <td>Input parameter for the mod computation, which is self_i in the formula.</td>
+      <td>Input parameter for the mod computation, which is x1_i in the formula.</td>
       <td>DOUBLE, BFLOAT16, FLOAT16, FLOAT32, INT32, INT64, INT8, UINT8</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>x2</td>
       <td>Input</td>
-      <td>Input parameter for the mod computation, which is other_i in the formula.</td>
+      <td>Input parameter for the mod computation, which is x2_i in the formula.</td>
       <td>DOUBLE, BFLOAT16, FLOAT16, FLOAT32, INT32, INT64, INT8, UINT8</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>Output</td>
-      <td>Output parameter for the mod computation, which is out_i in the formula.</td>
+      <td>Output parameter for the mod computation, which is y_i in the formula.</td>
       <td>DOUBLE, BFLOAT16, FLOAT16, FLOAT32, INT32, INT64, INT8, UINT8</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
+- In GE graph mode, `-1` represents an unknown dimension and `[-2]` represents an unknown rank.
+- In GE graph mode, x1, x2 and y must have the same data type. Each element of x2 must be nonzero.
+
 ## Constraint Description
 
-- The data types must satisfy the data type inference rules. The inferred data type must be within the range of supported data types.
-- The shapes of self and other must satisfy the [broadcast rules](../../docs/en/context/broadcast_relationship.md#broadcast-rules).
+- The shapes of x1 and x2 must satisfy the [broadcast rules](../../docs/en/context/broadcast_relationship.md).
 - Data with more than 8 dimensions is not supported.
 
 ## Invocation Description

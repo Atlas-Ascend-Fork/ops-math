@@ -66,14 +66,21 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
-  - <term>Atlas training products</term>, <term>Atlas inference products</term>, and <term>Atlas 200I/500 A2 inference products</term>: BFLOAT16 is not supported.
+- <term>Atlas training products</term>, <term>Atlas inference products</term>, and <term>Atlas 200I/500 A2 inference products</term>: BFLOAT16 is not supported.
+
+- In GE graph mode, `-1` represents an unknown dimension and `[-2]` represents an unknown rank.
 
 ## Constraint Description
 
-None
+- The shapes of x1 and x2 must satisfy the [broadcast rules](../../docs/en/context/broadcast_relationship.md).
+- The data types of x1, x2 and y must be the same.
 
 ## Invocation Description
 
 | Invocation Method   | Sample Code                                                     | Description                                                         |
 | ---------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
 | Graph mode | [test_geir_div_no_nan](examples/test_geir_div_no_nan.cpp) | Invokes the DivNoNan operator by building a graph through the [operator IR](op_graph/div_no_nan_proto.h). |
+
+## Third-Party Framework Compatibility
+
+- This operator corresponds to TensorFlow `tf.math.divide_no_nan(x, y, name=None)`. Inputs x and y map to x1 and x2 of DivNoNan, respectively. Their data types and formats must satisfy the requirements in the parameter table.

@@ -64,14 +64,20 @@
     </tr>
   </tbody></table>
 
-  - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>：不支持BFLOAT16。
+- <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>：不支持BFLOAT16。
+- GE图模式下支持动态shape，`-1`表示未知维度，`[-2]`表示未知rank。
 
 ## 约束说明
 
-无
+- x1和x2的shape需满足[广播规则](../../docs/zh/context/broadcast_relationship.md)。
+- x1、x2和y的数据类型必须一致。
 
 ## 调用说明
 
 | 调用方式   | 样例代码                                                     | 说明                                                         |
 | ---------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
 | 图模式 | [test_geir_div_no_nan](examples/test_geir_div_no_nan.cpp) | 通过[算子IR](op_graph/div_no_nan_proto.h)构图方式调用DivNoNan算子。 |
+
+## 第三方框架兼容性
+
+- 对应TensorFlow的`tf.math.divide_no_nan(x, y, name=None)`。输入x、y分别对应DivNoNan的x1、x2，数据类型和格式需满足上表要求。

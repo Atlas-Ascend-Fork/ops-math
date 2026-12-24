@@ -20,9 +20,11 @@ English | [简体中文](./README.md)
 
 - Computation formula:
 
-$out = self + value × (input_1 / input_2)$
+$y = \mathrm{input\_data} + value \times (x1 / x2)$
 
 ## Parameter Description
+
+The table lists AICore parameters for <term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term>. For aclnn data types, see the corresponding API documentation.
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -41,47 +43,50 @@ $out = self + value × (input_1 / input_2)$
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>input_data</td>
       <td>Input</td>
-      <td>Input parameter for the addcdiv computation, which is self in the formula.</td>
+      <td>Input parameter for the addcdiv computation, which is input_data in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>input_1</td>
+      <td>x1</td>
       <td>Input</td>
-      <td>Input parameter for the addcdiv computation, which is input_1 in the formula.</td>
+      <td>Input parameter for the addcdiv computation, which is x1 in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>input_2</td>
+      <td>x2</td>
       <td>Input</td>
-      <td>Input parameter for the addcdiv computation, which is input_2 in the formula.</td>
+      <td>Input parameter for the addcdiv computation, which is x2 in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>value</td>
       <td>Input</td>
-      <td>Input parameter for the addcdiv computation, which is value in the formula.</td>
+      <td>Scaling factor value in the formula. It contains one element.</td>
       <td>FLOAT16, BFLOAT16, FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>Output</td>
-      <td>Output parameter for the addcdiv computation, which is out in the formula.</td>
+      <td>Output parameter for the addcdiv computation, which is y in the formula.</td>
       <td>FLOAT16, BFLOAT16, FLOAT</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
-- Atlas training products and Atlas inference products: BFLOAT16 is not supported.
+- For other products, see the [operator IR](./op_graph/addcdiv_proto.h) and the corresponding API documentation.
+- <term>Atlas training products</term>: BFLOAT16 is not supported.
+- In GE graph mode, input_data, x1, x2 and y must have the same data type.
 
 ## Constraint Description
 
-None
+- On <term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term>, value must have the same data type as input_data or be of type FLOAT.
+- The shapes of input_data, x1, and x2 must satisfy the [broadcast rules](../../docs/en/context/broadcast_relationship.md).
 
 ## Invocation Description
 

@@ -21,7 +21,7 @@ English | [简体中文](./README.md)
 - Computation formula:
 
   $$
-  y = x_1 / x_2
+  y = x1 / x2
   $$
 
 ## Parameter Description
@@ -45,7 +45,7 @@ English | [简体中文](./README.md)
     <tr>
       <td>x1</td>
       <td>Input</td>
-      <td>Input tensor x_1 in the formula</td>
+      <td>Input tensor x1 in the formula.</td>
       <td>FLOAT, FLOAT16, BF16, DOUBLE, UINT8, INT8,
                            UINT16, INT16, INT32, INT64, BOOL,
                            COMPLEX64, COMPLEX128</td>
@@ -54,14 +54,14 @@ English | [简体中文](./README.md)
     <tr>
       <td>x2</td>
       <td>Input</td>
-      <td>Input tensor x2 in the formula</td>
+      <td>Input tensor x2 in the formula.</td>
       <td>Same as x1</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>Output</td>
-      <td>Output tensor y in the formula</td>
+      <td>Output tensor y in the formula.</td>
       <td>In graph mode, if x1 is BOOL, y is FLOAT. Otherwise, y has the same data type as x1.</td>
       <td>ND</td>
     </tr>
@@ -84,9 +84,12 @@ In the current [OpDef](./op_host/real_div_def.cpp), input and output types for D
 
 In graph mode, the framework selects an implementation for the target product and installed operator package. Do not infer execution support beyond these AICore combinations from the IR type sets alone. This description does not change type support for other products or APIs. Refer to the corresponding ACLNN API documentation for its type conversion and support rules.
 
+- In GE graph mode, `-1` represents an unknown dimension and `[-2]` represents an unknown rank.
+
 ## Constraints
 
-<term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term>: For two INT32 inputs, the RealDiv AICore kernel supports both INT32 and FLOAT outputs. In graph mode, type inference selects INT32 for this input combination.
+- <term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term>: For two INT32 inputs, the RealDiv AICore kernel supports both INT32 and FLOAT outputs. In graph mode, type inference selects INT32 for this input combination.
+- The shapes of x1 and x2 must satisfy the [broadcast rules](../../docs/en/context/broadcast_relationship.md).
 
 ## Invocation Description
 

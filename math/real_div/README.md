@@ -19,7 +19,7 @@
 - 计算公式：
 
   $$
-  y = x_1 / x_2
+  y = x1 / x2
   $$
 
 ## 参数说明
@@ -43,7 +43,7 @@
     <tr>
       <td>x1</td>
       <td>输入</td>
-      <td>公式中的输入张量x_1</td>
+      <td>公式中的输入张量x1。</td>
       <td>FLOAT, FLOAT16, BF16, DOUBLE, UINT8, INT8,
                            UINT16, INT16, INT32, INT64, BOOL,
                            COMPLEX64, COMPLEX128</td>
@@ -52,14 +52,14 @@
     <tr>
       <td>x2</td>
       <td>输入</td>
-      <td>公式中的输入张量x2</td>
+      <td>公式中的输入张量x2。</td>
       <td>同x1</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
-      <td>公式中的输出张量y</td>
+      <td>公式中的输出张量y。</td>
       <td>图模式下，若x1为BOOL，则y为FLOAT；否则，y与x1的数据类型相同。</td>
       <td>ND</td>
     </tr>
@@ -82,9 +82,12 @@
 
 图模式由框架依据目标产品及已安装算子包选择实现；构图时不能仅凭IR类型集合推断上述AICore组合之外的执行能力。本说明不改变其他产品或接口的类型支持范围。ACLNN接口的类型转换与支持范围请查阅对应接口文档。
 
+- GE图模式下支持动态shape，`-1`表示未知维度，`[-2]`表示未知rank。
+
 ## 约束说明
 
-<term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：当两个输入均为INT32时，RealDiv AICore内核支持INT32和FLOAT两种输出类型。对于这组输入，图模式自动推导的输出类型为INT32。
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：当两个输入均为INT32时，RealDiv AICore内核支持INT32和FLOAT两种输出类型。对于这组输入，图模式自动推导的输出类型为INT32。
+- x1和x2的shape需满足[广播规则](../../docs/zh/context/broadcast_relationship.md)。
 
 ## 调用说明
 

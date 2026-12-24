@@ -16,30 +16,25 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: broadcasts the scalar self into a tensor with the same shape as the tensor other, and then converts each element into the remainder obtained by dividing it by the corresponding element of other. The result has the same sign as the divisor other, and the absolute value of the result is less than the absolute value of other.
-  The actual computation of remainder(self, other) is equivalent to the following formula:
+- Operator function: broadcasts x1 and x2 to the same shape and computes the element-wise remainder using floor division.
+
+- Computation formula:
 
   $$
-  out_i = self - floor(self / other_i) * other_i
+  y_i = x1_i - \mathrm{floor}(x1_i / x2_i) \times x2_i
   $$
 
 - Example:
 
 ```text
-self = 5.0   # float
-other = tensor([[-1, -2],
-                [-3, -4]]).type(int32)
-result = remainder(self, other)
-
-# Value of result
-# tensor([[ 0., -1.],
-#         [-1., -3.]])  float
-
-# For the element -4 in other, the computation result is 5 - floor(5 / -4) * -4 = -3
-# It can be seen that the absolute value of the final result -3 is less than the absolute value of the original -4.
+x1 = [[5, 5], [5, 5]]
+x2 = [[-1, -2], [-3, -4]]
+y = [[0, -1], [-1, -3]]
 ```
 
 ## Parameter Description
+
+The table lists AICore parameters for <term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term>. For aclnn data types, see the corresponding API documentation.
 
 <table style="table-layout: fixed; width: 820px"><colgroup>
   <col style="width: 100px">
@@ -60,32 +55,41 @@ result = remainder(self, other)
     <tr>
       <td>x1</td>
       <td>Input</td>
-      <td>Input tensor self_i in the formula</td>
+      <td>Dividend x1.</td>
       <td>FLOAT16, BFLOAT16, FLOAT, INT32, INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>x2</td>
       <td>Input</td>
-      <td>Input tensor other_i in the formula</td>
+      <td>Divisor x2.</td>
       <td>FLOAT16, BFLOAT16, FLOAT, INT32, INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>Output</td>
-      <td>Output tensor out_i in the formula</td>
+      <td>Remainder y.</td>
       <td>FLOAT16, BFLOAT16, FLOAT, INT32, INT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
+- In GE graph mode, `-1` represents an unknown dimension and `[-2]` represents an unknown rank.
+- In GE graph mode, x1, x2 and y must have the same data type.
+- For other products, see the [operator IR](./op_graph/floor_mod_proto.h) and the corresponding API documentation.
+
+## Constraint Description
+
+- The shapes of x1 and x2 must satisfy the [broadcast rules](../../docs/en/context/broadcast_relationship.md).
+
 ## Invocation Description
 
 | Invocation Method | Sample Code                                             | Description                                                                                         |
 |---------|----------------------------------------------------|----------------------------------------------------------------------------------------------|
-| aclnn invocation | [test_aclnn_remainder_scalar_tensor](./examples/test_aclnn_remainder_scalar_tensor.cpp) | Invokes the FloorMod operator through the [aclnnRemainderScalarTensor](./docs/aclnnRemainderScalarTensor_en.md) API  |
-| aclnn invocation | [test\_aclnn\_inplace\_remainder\_tensor\_scalar](./examples/test_aclnn_inplace_remainder_tensor_scalar.cpp) | Invokes the floor_mod operator through the [aclnnRemainderTensorScalar&aclnnInplaceRemainderTensorScalar](./docs/aclnnRemainderTensorScalar&aclnnInplaceRemainderTensorScalar_en.md) APIs |
-| aclnn invocation | [test\_aclnn\_inplace\_remainder\_tensor\_tensor](./examples/test_aclnn_inplace_remainder_tensor_tensor.cpp) | Invokes the floor_mod operator through the [aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor](./docs/aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor_en.md) APIs |
-| aclnn invocation | [test\_aclnn\_remainder\_tensor\_scalar](./examples/test_aclnn_remainder_tensor_scalar.cpp) | Invokes the floor_mod operator through the [aclnnRemainderTensorScalar&aclnnInplaceRemainderTensorScalar](./docs/aclnnRemainderTensorScalar&aclnnInplaceRemainderTensorScalar_en.md#aclnnremaindertensorscalar) APIs |
-| aclnn invocation | [test\_aclnn\_remainder\_tensor\_tensor](./examples/test_aclnn_remainder_tensor_tensor.cpp) | Invokes the floor_mod operator through the [aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor](./docs/aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor_en.md#aclnnremaindertensortensor) APIs |
+| aclnn API | [test_aclnn_remainder_scalar_tensor](./examples/test_aclnn_remainder_scalar_tensor.cpp) | Invokes the FloorMod operator through the [aclnnRemainderScalarTensor](./docs/aclnnRemainderScalarTensor_en.md) API. |
+| aclnn API | [test_aclnn_inplace_remainder_tensor_scalar](./examples/test_aclnn_inplace_remainder_tensor_scalar.cpp) | Invokes the FloorMod operator through the [aclnnRemainderTensorScalar&aclnnInplaceRemainderTensorScalar](./docs/aclnnRemainderTensorScalar&aclnnInplaceRemainderTensorScalar_en.md) APIs. |
+| aclnn API | [test_aclnn_inplace_remainder_tensor_tensor](./examples/test_aclnn_inplace_remainder_tensor_tensor.cpp) | Invokes the FloorMod operator through the [aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor](./docs/aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor_en.md) APIs. |
+| aclnn API | [test_aclnn_remainder_tensor_scalar](./examples/test_aclnn_remainder_tensor_scalar.cpp) | Invokes the FloorMod operator through the [aclnnRemainderTensorScalar&aclnnInplaceRemainderTensorScalar](./docs/aclnnRemainderTensorScalar&aclnnInplaceRemainderTensorScalar_en.md#aclnnremaindertensorscalar) APIs. |
+| aclnn API | [test_aclnn_remainder_tensor_tensor](./examples/test_aclnn_remainder_tensor_tensor.cpp) | Invokes the FloorMod operator through the [aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor](./docs/aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor_en.md#aclnnremaindertensortensor) APIs. |
+| GE graph mode | - | Builds a graph using the [FloorMod operator IR](./op_graph/floor_mod_proto.h). |

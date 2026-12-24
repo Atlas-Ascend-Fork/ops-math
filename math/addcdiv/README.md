@@ -18,9 +18,11 @@
 
 - 计算公式：
 
-$out = self + value × (input_1 / input_2)$
+$y = \mathrm{input\_data} + value \times (x1 / x2)$
 
 ## 参数说明
+
+下表列出<term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>的AICore参数。aclnn接口支持的数据类型见对应的接口文档。
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -39,47 +41,50 @@ $out = self + value × (input_1 / input_2)$
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>input_data</td>
       <td>输入</td>
-      <td>待进行addcdiv计算的入参，公式中的self。</td>
+      <td>待进行addcdiv计算的入参，公式中的input_data。</td>
       <td>FLOAT16、BFLOAT16、FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>input_1</td>
+      <td>x1</td>
       <td>输入</td>
-      <td>待进行addcdiv计算的入参，公式中的input_1。</td>
+      <td>待进行addcdiv计算的入参，公式中的x1。</td>
       <td>FLOAT16、BFLOAT16、FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>input_2</td>
+      <td>x2</td>
       <td>输入</td>
-      <td>待进行addcdiv计算的入参，公式中的input_2。</td>
+      <td>待进行addcdiv计算的入参，公式中的x2。</td>
       <td>FLOAT16、BFLOAT16、FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>value</td>
       <td>输入</td>
-      <td>待进行addcdiv计算的入参，公式中的value。</td>
+      <td>公式中的缩放系数value，仅包含一个元素。</td>
       <td>FLOAT16、BFLOAT16、FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>输出</td>
-      <td>待进行addcdiv计算的出参，公式中的out。</td>
+      <td>待进行addcdiv计算的出参，公式中的y。</td>
       <td>FLOAT16、BFLOAT16、FLOAT</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
-- Atlas训练系列产品、Atlas推理系列产品：不支持BFLOAT16。
+- 其他产品的参数类型请参见[算子IR](./op_graph/addcdiv_proto.h)和对应接口文档。
+- <term>Atlas训练系列产品</term>：不支持BFLOAT16。
+- GE图模式下，input_data、x1、x2和y的数据类型必须一致。
 
 ## 约束说明
 
-无
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：value的数据类型与input_data相同或为FLOAT。
+- input_data、x1和x2的shape需满足[广播规则](../../docs/zh/context/broadcast_relationship.md)。
 
 ## 调用说明
 
