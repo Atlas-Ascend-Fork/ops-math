@@ -203,8 +203,8 @@ aclnnStatus aclnnInplaceLogicalOr(
       <td>传入的self、other、out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>self、other、out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -212,6 +212,9 @@ aclnnStatus aclnnInplaceLogicalOr(
     </tr>
     <tr>
       <td>self、other、out的维度大于8。</td>
+    </tr>
+    <tr>
+      <td>out的shape不是self和other Broadcast之后的shape。</td>
     </tr>
   </tbody>
   </table>
@@ -429,6 +432,7 @@ aclnnStatus aclnnInplaceLogicalOr(
 
 - 确定性计算：
   - aclnnLogicalOr&aclnnInplaceLogicalOr默认确定性实现。
+- self与other的数据类型可以不同，实现会将两者转换为相同数据类型后计算。
 
 ## 调用示例
 

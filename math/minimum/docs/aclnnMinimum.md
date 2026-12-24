@@ -161,8 +161,8 @@ aclnnStatus aclnnMinimum(
       <td>传入的self、other、out、workspaceSize或executor是空指针时。</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="8">161002</td>
       <td>self、other、out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -179,6 +179,12 @@ aclnnStatus aclnnMinimum(
     </tr>
     <tr>
       <td>self和other的shape的最大维度超过8。</td>
+    </tr>
+    <tr>
+      <td>out的shape不是self和other Broadcast之后的shape。</td>
+    </tr>
+    <tr>
+      <td>out的数据类型不在支持的范围之内。</td>
     </tr>
   </tbody>
   </table>
@@ -233,6 +239,16 @@ aclnnStatus aclnnMinimum(
 - 广播限制：
   - 当参与广播的数据类型（或推导后的数据类型）为COMPLEX64、COMPLEX128、DOUBLE、INT16、UINT16、UINT64时，除满足Broadcast关系外，还需将连续需要广播的轴与连续不需要广播的轴分别合并，合并后的段数需小于6，否则返回161002（ACLNN_ERR_PARAM_INVALID）。
   - 空Tensor：当self或other为空Tensor时，无论参与计算的dtype为何，均在通过dtype、shape与广播关系校验后、广播段数校验前早退返回成功（workspaceSize=0），不校验广播段数；前述校验不通过时仍返回161002。
+- 数据类型约束：
+  - self与other的数据类型可以不同，由接口层推导后统一转换计算，再转换为out的数据类型（推导规则参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>）。
+- 特殊值约束：self与other含NaN、±Inf时，输出语义见下表。下表适用于<term>Ascend 950PR&950DT系列产品</term>上的FLOAT、FLOAT16、BFLOAT16数据类型；其余产品与数据类型不适用本表。表中NaN与Inf行为与torch.minimum一致。
+
+  | self | other | 输出out | 说明 |
+  |----|----|-------|------|
+  | NaN | 任意值 | NaN | NaN向输出传播，与操作数顺序无关。 |
+  | 任意值 | NaN | NaN | 同上。 |
+  | -Inf | 任意非NaN值 | -Inf | 按IEEE 754比较。 |
+  | +Inf | 任意非NaN值 | other | 有限值优先于+Inf。 |
 
 ## 调用示例
 

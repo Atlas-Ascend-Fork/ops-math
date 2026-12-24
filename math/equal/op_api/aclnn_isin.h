@@ -26,7 +26,7 @@ extern "C" {
  * @param [in] testElements: host侧的aclTensor，数据类型支持整型，浮点类型。支持非连续的Tensor，数据格式支持ND
  * @param [in] assumeUnique: host侧的bool，表示testElements中的值是否唯一。
  * @param [in] invert: host侧的bool，表示输出结果是否反转。
- * @param [in] out: npu device侧的aclTensor，数据类型支持布尔。支持非连续的Tensor，数据格式支持ND。
+ * @param [out] out: npu device侧的aclTensor，数据类型支持布尔。支持非连续的Tensor，数据格式支持ND。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。

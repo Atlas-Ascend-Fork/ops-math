@@ -63,7 +63,9 @@ $$out[i] = min(x_1[i], x_2[i])$$
 
 ## 约束说明
 
-无
+- GE图模式下，x1、x2和y的数据类型必须一致。
+- 支持动态shape与动态rank。
+- 在<term>Ascend 950PR&950DT系列产品</term>上，当输入为FLOAT、FLOAT16、BFLOAT16时，特殊值约束如下：任一输入为NaN时输出NaN（与torch.minimum一致）；±Inf按IEEE 754比较。详见[aclnnMinimum](./docs/aclnnMinimum.md)。
 
 ## 调用说明
 

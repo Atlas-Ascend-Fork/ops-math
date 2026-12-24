@@ -34,6 +34,23 @@ TEST_F(BitwiseXorTest, bitwise_xor_infer_shape_0)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
+// 未知rank：x1/x2 rank未知（-2）→ 输出rank未知（-2）。
+TEST_F(BitwiseXorTest, bitwise_xor_infer_shape_unknown_rank)
+{
+    gert::InfershapeContextPara infershapeContextPara("BitwiseXor",
+                                                      {
+                                                          {{{-2}, {-2}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                          {{{-2}, {-2}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-2},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
 TEST_F(BitwiseXorTest, bitwise_xor_infer_shape_broadcast)
 {
     gert::StorageShape x1Shape = {{2, 100}, {2, 100}};

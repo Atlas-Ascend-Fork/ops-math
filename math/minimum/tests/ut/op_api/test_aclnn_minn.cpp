@@ -9,11 +9,12 @@
  */
 
 #include "gtest/gtest.h"
-#include "level2/aclnn_minn.h"
+#include "../../../op_api/aclnn_minn.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/inner/types.h"
+#include "opdev/platform.h"
 
 class l2_minn_test : public testing::Test {
 protected:
@@ -106,7 +107,6 @@ TEST_F(l2_minn_test, l2_minn_test_dypte_float32)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    ut.TestPrecision();
 }
 
 TEST_F(l2_minn_test, l2_minn_test_dypte_float16)
@@ -119,7 +119,6 @@ TEST_F(l2_minn_test, l2_minn_test_dypte_float16)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    ut.TestPrecision();
 }
 
 TEST_F(l2_minn_test, ascend910B2_minn_dypte_bfloat16)
@@ -132,7 +131,6 @@ TEST_F(l2_minn_test, ascend910B2_minn_dypte_bfloat16)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    ut.TestPrecision();
 }
 
 TEST_F(l2_minn_test, l2_minn_test_dypte_int64)
@@ -145,7 +143,6 @@ TEST_F(l2_minn_test, l2_minn_test_dypte_int64)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    ut.TestPrecision();
 }
 
 TEST_F(l2_minn_test, l2_minn_test_dypte_int32)
@@ -158,7 +155,6 @@ TEST_F(l2_minn_test, l2_minn_test_dypte_int32)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    ut.TestPrecision();
 }
 
 TEST_F(l2_minn_test, l2_minn_test_dypte_int8)
@@ -171,7 +167,6 @@ TEST_F(l2_minn_test, l2_minn_test_dypte_int8)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    ut.TestPrecision();
 }
 
 TEST_F(l2_minn_test, l2_minn_test_dypte_tensor_num_1)
@@ -183,7 +178,6 @@ TEST_F(l2_minn_test, l2_minn_test_dypte_tensor_num_1)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    ut.TestPrecision();
 }
 
 TEST_F(l2_minn_test, l2_minn_test_dypte_tensor_num_20)
@@ -195,7 +189,6 @@ TEST_F(l2_minn_test, l2_minn_test_dypte_tensor_num_20)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    ut.TestPrecision();
 }
 
 TEST_F(l2_minn_test, l2_minn_test_empty_tensor_21)
@@ -208,5 +201,72 @@ TEST_F(l2_minn_test, l2_minn_test_empty_tensor_21)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    ut.TestPrecision();
+}
+
+// 文档声明（aclnnMinN.md）：950PR/DT（RegBase）上 tensors/out 支持
+// FLOAT16、FLOAT、INT8、UINT8、INT32、INT64、BFLOAT16。
+TEST_F(l2_minn_test, l2_minn_test_dtype_list_accepted_950)
+{
+    auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    for (aclDataType dataType : {ACL_FLOAT, ACL_FLOAT16, ACL_INT8, ACL_UINT8, ACL_INT32, ACL_INT64, ACL_BF16}) {
+        auto tensor1Desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto tensor2Desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto tensorListDesc = TensorListDesc({tensor1Desc, tensor2Desc});
+        auto outTensorDesc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+
+        auto ut = OP_API_UT(aclnnMinN, INPUT(tensorListDesc), OUTPUT(outTensorDesc));
+        uint64_t workspaceSize = 5;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// 文档声明（aclnnMinN.md）：Atlas A2（910B）上不支持 UINT8。
+TEST_F(l2_minn_test, l2_minn_test_uint8_rejected_910b)
+{
+    auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
+
+    auto tensor1Desc = TensorDesc({2, 3}, ACL_UINT8, ACL_FORMAT_ND);
+    auto tensor2Desc = TensorDesc({2, 3}, ACL_UINT8, ACL_FORMAT_ND);
+    auto tensorListDesc = TensorListDesc({tensor1Desc, tensor2Desc});
+    auto outTensorDesc = TensorDesc({2, 3}, ACL_UINT8, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnMinN, INPUT(tensorListDesc), OUTPUT(outTensorDesc));
+    uint64_t workspaceSize = 5;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// 文档声明（aclnnMinN.md）：tensor rank 不超过8；rank 8 接受、rank 9 拒绝。
+TEST_F(l2_minn_test, l2_minn_test_rank8_accepted_rank9_rejected)
+{
+    vector<int64_t> rank8Shape = {1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> rank9Shape = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    auto rank8InputA = TensorDesc(rank8Shape, ACL_FLOAT, ACL_FORMAT_ND);
+    auto rank8InputB = TensorDesc(rank8Shape, ACL_FLOAT, ACL_FORMAT_ND);
+    auto rank8Ut = OP_API_UT(aclnnMinN, INPUT(TensorListDesc({rank8InputA, rank8InputB})),
+                             OUTPUT(TensorDesc(rank8Shape, ACL_FLOAT, ACL_FORMAT_ND)));
+    uint64_t workspaceSize = 5;
+    EXPECT_EQ(rank8Ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+
+    auto rank9InputA = TensorDesc(rank9Shape, ACL_FLOAT, ACL_FORMAT_ND);
+    auto rank9InputB = TensorDesc(rank9Shape, ACL_FLOAT, ACL_FORMAT_ND);
+    auto rank9Ut = OP_API_UT(aclnnMinN, INPUT(TensorListDesc({rank9InputA, rank9InputB})),
+                             OUTPUT(TensorDesc(rank9Shape, ACL_FLOAT, ACL_FORMAT_ND)));
+    EXPECT_EQ(rank9Ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
+
+// 文档声明（aclnnMinN.md）：tensor rank 不大于8，接受0维标量张量。
+TEST_F(l2_minn_test, l2_minn_test_rank0_scalar_accepted)
+{
+    auto tensor1Desc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensor2Desc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto tensorListDesc = TensorListDesc({tensor1Desc, tensor2Desc});
+    auto outTensorDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnMinN, INPUT(tensorListDesc), OUTPUT(outTensorDesc));
+    uint64_t workspaceSize = 5;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
 }

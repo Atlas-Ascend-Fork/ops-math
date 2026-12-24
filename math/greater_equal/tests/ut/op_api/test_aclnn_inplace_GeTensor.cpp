@@ -200,6 +200,21 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_self_dtype_invalid)
     EXPECT_EQ(workspace_size, 5u);
 }
 
+// 文档声明（aclnnGeTensor&aclnnInplaceGeTensor.md）：selfRef rank 为0-8；8 接受。
+TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_rank_8_accepted)
+{
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+    auto tensor_self = TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto tensor_other = TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+
+    auto ut = OP_API_UT(aclnnInplaceGeTensor, INPUT(tensor_self, tensor_other), OUTPUT());
+
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 5;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
 // 入参oter数据类型不支持的场景
 TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_other_dtype_invalid)
 {

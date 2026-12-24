@@ -158,3 +158,25 @@ TEST_F(l2_clamp_tensor_test, ascend910pr_9589_case_min_9dim)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+// Doc claim (docs/aclnnClampTensor.md): rank is 1-8; rank 8 is accepted and rank 9 is rejected.
+TEST_F(l2_clamp_tensor_test, case_rank_exceeds_8_rejected)
+{
+    vector<int64_t> shape9 = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+
+    auto ut9 = OP_API_UT(
+        aclnnClampTensor,
+        INPUT(TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND),
+              TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND)),
+        OUTPUT(TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND)));
+    uint64_t workspace_size = 5;
+    EXPECT_EQ(ut9.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    auto ut8 = OP_API_UT(
+        aclnnClampTensor,
+        INPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND),
+              TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND)),
+        OUTPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND)));
+    EXPECT_EQ(ut8.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}

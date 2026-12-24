@@ -1,0 +1,2 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,scalar_dtypes,attributes,output_tensor_indexes,output_inplace_indexes,input_data_ranges,precision_tolerances,absolute_precision
+bitwise_xor_aclnn_bool_logical_001,aclnnBitwiseXorTensor,"((4,),(4,),(4,))","('bool','bool','bool')","('ND','ND','ND',)",,"{'self': [1, 0, 1, 0], 'other': [0, 0, 1, 1]}","(2,)",(),"((0,1),(0,1),)","((0,0),)",1e-08

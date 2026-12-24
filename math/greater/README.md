@@ -14,10 +14,10 @@
 
 ## 功能说明
 
-- 算子功能：判断输入Tensor中的每个元素是否大于other Scalar的值，返回一个Bool类型的Tensor，对应输入Tensor中每个位置的大于判断是否成立。
+- 算子功能：判断输入x1中的每个元素是否大于输入x2的值，返回一个Bool类型的Tensor，对应输入Tensor中每个位置的大于判断是否成立。
 
 - 计算公式：
-  对于入参self，和比较标量other，gt可以用如下数学公式表示：
+  对于入参x1，和比较张量x2，gt可以用如下数学公式表示：
 
   $$
   y_{i}= (x1_i > x2_i) ? True : False
@@ -70,6 +70,10 @@
   - 针对x1/x2为FLOAT8_E4M3FN、FLOAT8_E5M2的场景：aclnnGtScalar/aclnnInplaceGtScalar与图模式均可使用；标量按x1的FP8类型量化后参与比较，NaN标量量化后参与比较（结果全false）；FLOAT8_E5M2支持±Inf标量，有限值绝对值超出57344时参数检查拒绝；FLOAT8_E4M3FN无Inf编码，标量为±Inf或绝对值超出448时参数检查拒绝。
   - 针对out为FLOAT8_E4M3FN、FLOAT8_E5M2的场景：结果经BOOL->FP16->FP8两段Cast转换。
 - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：不支持FLOAT8_E4M3FN、FLOAT8_E5M2。
+- x1、x2的shape需满足broadcast关系。
+- GE图模式下，x1、x2的数据类型必须一致。
+- 支持动态shape与动态rank。
+- x1、x2为INT32类型时，|x2 - x1|超过2^31的情况下精度不保证。
 
 ## 调用说明
 

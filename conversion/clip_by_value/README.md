@@ -14,11 +14,11 @@
 
 ## 功能说明
 
-- 算子功能: 将输入的所有元素限制在[clipValueMin,clipValueMax]范围内，若元素大于clipValueMax则限制为clipValueMax，若元素小于clipValueMin则限制为clipValueMin，否则等于元素本身。
+- 算子功能: 将输入的所有元素限制在[clip_value_min,clip_value_max]范围内，若元素大于clip_value_max则限制为clip_value_max，若元素小于clip_value_min则限制为clip_value_min，否则等于元素本身。
 - 计算公式：
 
 $$
-{y}_{i} = max(min({{x}_{i}},{max\_value}_{i}),{min\_value}_{i})
+{y}_{i} = max(min({{x}_{i}},{clip\_value\_max}_{i}),{clip\_value\_min}_{i})
 $$
 
 ## 参数说明
@@ -70,9 +70,11 @@ $$
     </tr>
   </tbody></table>
 
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：仅支持FLOAT16、BFLOAT16、FLOAT、INT32、INT64。
+
 ## 约束说明
 
-无
+- 支持动态shape与动态rank。
 
 ## 调用说明
 

@@ -36,13 +36,13 @@ extern "C" {
  * ```
  *
  * @param [in] self: npu device侧的aclTensor，
- * 数据类型支持float,int32,int8,uint8,int64,int16,double,kHalf,kBool数据类型，
+ * 数据类型支持DOUBLE、FLOAT、FLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、BFLOAT16（Atlas训练系列产品、Atlas推理系列产品不支持BFLOAT16），
  * shape需要与other满足broadcast关系，支持非连续的Tensor，数据格式支持ND。
  * @param [in] other: npu device侧的aclTensor，
- * 数据类型支持float,int32,int8,uint8,int64,int16,double,kHalf,kBool数据类型，
- * shape需要与other满足broadcast关系，支持非连续的Tensor，数据格式支持ND
- * @param [in] out: npu device侧的aclTensor，输出一个数据类型为BOOL类型的Tensor，数据格式支持ND。
- * @param [out] workspace_size: 返回用户需要在npu device侧申请的workspace大小。
+ * 数据类型支持DOUBLE、FLOAT、FLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、BFLOAT16（Atlas训练系列产品、Atlas推理系列产品不支持BFLOAT16）。
+ * shape需要与self满足broadcast关系，支持非连续的Tensor，数据格式支持ND。
+ * @param [out] out: npu device侧的aclTensor，数据类型为BOOL可转换的数据类型，数据格式支持ND。
+ * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。
  */
@@ -67,7 +67,7 @@ ACLNN_API aclnnStatus aclnnLtTensorGetWorkspaceSize(const aclTensor* self, const
  * ```
  *
  * @param [in] workspace: 在npu device侧申请的workspace内存起址。
- * @param [in] workspace_size: 在npu device侧申请的workspace大小，由第一段接口aclnnAddGetWorkspaceSize获取。
+ * @param [in] workspaceSize: 在npu device侧申请的workspace大小，由第一段接口aclnnLtTensorGetWorkspaceSize获取。
  * @param [in] stream: acl stream流。
  * @param [in] executor: op执行器，包含了算子计算流程。
  * @return aclnnStatus: 返回状态码。
@@ -94,13 +94,13 @@ ACLNN_API aclnnStatus aclnnLtTensor(void* workspace, uint64_t workspaceSize, acl
  * D -->F1([ViewCopy])--> J[(out)]
  * ```
  *
- * @param [in] self: npu device侧的aclTensor，
- * 数据类型支持float,int32,int8,uint8,int64,int16,double,kHalf,kBool数据类型，
+ * @param [in] selfRef: npu device侧的aclTensor，
+ * 数据类型支持DOUBLE、FLOAT、FLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、BFLOAT16（Atlas训练系列产品、Atlas推理系列产品不支持BFLOAT16），
  * shape需要与other满足broadcast关系，支持非连续的Tensor，数据格式支持ND。
  * @param [in] other: npu device侧的aclTensor，
- * 数据类型支持float,int32,int8,uint8,int64,int16,double,kHalf,kBool数据类型，
- * shape需要与other满足broadcast关系，支持非连续的Tensor，数据格式支持ND
- * @param [out] workspace_size: 返回用户需要在npu device侧申请的workspace大小。
+ * 数据类型支持DOUBLE、FLOAT、FLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、BFLOAT16（Atlas训练系列产品、Atlas推理系列产品不支持BFLOAT16）。
+ * shape需要与selfRef满足broadcast关系，支持非连续的Tensor，数据格式支持ND
+ * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。
  */
@@ -126,7 +126,7 @@ ACLNN_API aclnnStatus aclnnInplaceLtTensorGetWorkspaceSize(const aclTensor* self
  * ```
  *
  * @param [in] workspace: 在npu device侧申请的workspace内存起址。
- * @param [in] workspace_size: 在npu device侧申请的workspace大小，由第一段接口aclnnInplaceLtTensorGetWorkspaceSize获取。
+ * @param [in] workspaceSize: 在npu device侧申请的workspace大小，由第一段接口aclnnInplaceLtTensorGetWorkspaceSize获取。
  * @param [in] stream: acl stream流。
  * @param [in] executor: op执行器，包含了算子计算流程。
  * @return aclnnStatus: 返回状态码。

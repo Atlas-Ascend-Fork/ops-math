@@ -20,15 +20,6 @@ protected:
     static void TearDownTestCase() { std::cout << "logical_or Proto Test TearDown" << std::endl; }
 };
 
-// TEST_F(logical_or,logical_or_infershape_diff_test){
-//     gert::InfershapeContextPara infershapeContextPara("LogicalOr",
-//                                               {
-//                                                 {{64,31,31,16}, ge::DT_INT8, ge::FORMAT_ND},
-//                                                 {{64,31,1,1}, ge::DT_INT8, ge::FORMAT_ND},
-//                                               },
-//                                               {
-//                                                   {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-//                                               }
 //                                                      );
 //     std::vector<std::vector<int64_t>> expectOutputShape = {{-1, 8, 375},};
 //     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
@@ -46,6 +37,23 @@ TEST_F(logical_or, logical_or_infershape_diff_test)
                                                       });
     std::vector<std::vector<int64_t>> expectOutputShape = {
         {4, 3, 4},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// 未知rank：x1/x2 rank未知（-2）→ 输出rank未知（-2）。
+TEST_F(logical_or, logical_or_infer_shape_unknown_rank)
+{
+    gert::InfershapeContextPara infershapeContextPara("LogicalOr",
+                                                      {
+                                                          {{{-2}, {-2}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                                          {{{-2}, {-2}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-2},
     };
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }

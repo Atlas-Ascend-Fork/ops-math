@@ -16,6 +16,7 @@
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
+#include "opdev/platform.h"
 
 using namespace std;
 
@@ -171,6 +172,9 @@ TEST_F(l2_lt_scalar_test, ascend910B2_aclnnLtScalar_bf16)
 // 走AICPU
 TEST_F(l2_lt_scalar_test, aclnnLtScalar_009_bf16)
 {
+    // BF16 is not in the Ascend910 input dtype list; pin the SoC so the case does not follow the host toolkit.
+    auto curSocVersion = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910);
     auto tensor_self = TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(-1, 1);
     auto scalar_other = ScalarDesc(1.0f);
     auto out_tensor_desc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
@@ -181,6 +185,7 @@ TEST_F(l2_lt_scalar_test, aclnnLtScalar_009_bf16)
     uint64_t workspace_size = 5;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    op::SetPlatformSocVersion(curSocVersion);
 }
 
 // aclnnLtScalar_010:lt.Scalar_out输入支持DOUBLE

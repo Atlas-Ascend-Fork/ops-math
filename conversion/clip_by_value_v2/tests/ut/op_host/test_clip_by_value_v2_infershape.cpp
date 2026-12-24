@@ -139,3 +139,39 @@ TEST_F(ClipByValueV2Test, clip_by_value_verify_dtype_test_failed)
     };
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
+
+// 文档声明（README）：任一输入rank未知（-2）时，输出shape为-2。
+TEST_F(ClipByValueV2Test, clip_by_value_infershape_unknown_rank)
+{
+    gert::InfershapeContextPara infershapeContextPara("ClipByValueV2",
+                                                      {
+                                                          {{{-2}, {-2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{-2}, {-2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{-2}, {-2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-2},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// 文档声明（README）：x rank未知（-2）而 clip_value_min/max 为静态shape → 输出shape为-2。
+TEST_F(ClipByValueV2Test, clip_by_value_infershape_x_unknown_rank)
+{
+    gert::InfershapeContextPara infershapeContextPara("ClipByValueV2",
+                                                      {
+                                                          {{{-2}, {-2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{3, 1, 5}, {3, 1, 5}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                          {{{3, 1, 5}, {3, 1, 5}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-2},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}

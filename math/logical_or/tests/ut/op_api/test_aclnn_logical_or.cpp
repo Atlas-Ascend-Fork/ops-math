@@ -56,9 +56,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_223_32_17_17_float16_nchw_223_1_1_17_f
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision(); // comment bcz of timeout in model tests (104717 ms)
 }
 
 // 异常场景 bf16
@@ -115,9 +112,6 @@ TEST_F(l2_logical_or_test, ascend910B2_support_bf16_910B)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_1_5_1_16_129_int32_ndhwc_32_5_32_16_1_int32_ndhwc_testcase005)
@@ -145,9 +139,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_1_5_1_16_129_int32_ndhwc_32_5_32_16_1_
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();  // comment bcz of timeout in model tests (149086 ms)
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_23_71_16_5_1_int64_ncdhw_1_1_16_5_23_int64_ndhwc_testcase006)
@@ -174,9 +165,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_23_71_16_5_1_int64_ncdhw_1_1_16_5_23_i
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();  // comment bcz of timeout in model tests (147883 ms)
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_1_5_1_16_129_int16_ndhwc_32_5_32_16_1_int16_ndhwc_testcase007)
@@ -203,9 +191,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_1_5_1_16_129_int16_ndhwc_32_5_32_16_1_
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_1_1_16_129_int8_hwcn_32_32_16_1_int8_hwcn_testcase008)
@@ -232,9 +217,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_1_1_16_129_int8_hwcn_32_32_16_1_int8_h
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_64_31_31_16_uint8_nhwc_64_31_1_1_uint8_nhwc_testcase009)
@@ -261,9 +243,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_64_31_31_16_uint8_nhwc_64_31_1_1_uint8
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_23_71_16_5_1_bool_nd_1_1_16_5_23_bool_nd_testcase010)
@@ -290,9 +269,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_23_71_16_5_1_bool_nd_1_1_16_5_23_bool_
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision(); // comment bcz of timeout in model tests (64132 ms)
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_64_31_31_16_uint8_nhwc_64_31_1_1_uint8_nhwc_float16_testcase013)
@@ -319,9 +295,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_64_31_31_16_uint8_nhwc_64_31_1_1_uint8
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_1_1_16_129_int8_hwcn_32_32_16_1_int8_hwcn_int32_testcase014)
@@ -348,9 +321,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_1_1_16_129_int8_hwcn_32_32_16_1_int8_h
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_1_5_1_16_129_int16_ndhwc_32_5_32_16_1_int32_ndhwc_float32_testcase015)
@@ -377,9 +347,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_1_5_1_16_129_int16_ndhwc_32_5_32_16_1_
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_1_11_21_6_float_nd_12_1_1_1_float16_nchw_testcase016)
@@ -406,9 +373,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_1_11_21_6_float_nd_12_1_1_1_float16_nc
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_1_11_21_6_float_nd_12_1_1_1_int32_nchw_testcase018)
@@ -435,9 +399,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_1_11_21_6_float_nd_12_1_1_1_int32_nchw
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_223_32_17_17_float16_nchw_223_1_1_17_float16_ValueRange_testcase020)
@@ -464,9 +425,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_223_32_17_17_float16_nchw_223_1_1_17_f
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision(); // comment bcz of timeout in model tests (114518 ms)
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_0_2_float32_nd_1_2_float32_nd_empty_tensor_testcase021)
@@ -519,9 +477,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_100_int8_100_int8_in_overflow_testcase
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_100_int32_100_int32_out_overflow_testcase023)
@@ -548,9 +503,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_100_int32_100_int32_out_overflow_testc
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_1_2_float16_2_1_float16_boundary_value_testcase024)
@@ -577,9 +529,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_1_2_float16_2_1_float16_boundary_value
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
 
 // not contiguous
@@ -616,31 +565,7 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_5_4_float32_not_contiguous_testcase026
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
 }
-
-// TEST_F(l2_logical_or_test, aclnnLogicalOr_input_output_nullptr_testcase027)
-// {
-//     auto tensor_desc = TensorDesc({10, 5}, ACL_FLOAT, ACL_FORMAT_ND);
-
-//     auto ut_l = OP_API_UT(aclnnLogicalOr, INPUT((aclTensor*)nullptr, tensor_desc), OUTPUT(tensor_desc));
-//     // SAMPLE: only test GetWorkspaceSize
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus aclRet = ut_l.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
-
-//     auto ut_r = OP_API_UT(aclnnLogicalOr, INPUT(tensor_desc, (aclTensor*)nullptr), OUTPUT(tensor_desc));
-//     // SAMPLE: only test GetWorkspaceSize
-//     aclRet = ut_r.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
-
-//     auto ut_o = OP_API_UT(aclnnLogicalOr, INPUT(tensor_desc, tensor_desc), OUTPUT((aclTensor*)nullptr));
-//     // SAMPLE: only test GetWorkspaceSize
-//     aclRet = ut_o.TestGetWorkspaceSize(&workspaceSize);
-//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
-// }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_input_error_shape_testcase028)
 {
@@ -760,7 +685,6 @@ TEST_F(l2_logical_or_test, inplace_INT32)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
     // precision simulate
-    // ut.TestPrecision();
 }
 
 // complex 输入 truthiness 按 PyTorch 语义（real!=0 || imag!=0）：
@@ -792,7 +716,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_complex_pure_imaginary_truthiness)
     // 数值比对（第二阶段 complex 路径）由 harness 上板验证承担：
     // UT 的 AICPU mock 环境不支持 NotEqual(complex) 设备执行（TestPrecision 段错误），
     // 本用例断言第一阶段参数合法与执行图构建（含 NotEqual truthiness 节点入图成功）。
-    // ut.TestPrecision();
 }
 
 // Empty selfRef/other with consistent shapes: early-exit returns SUCCESS and workspaceSize is 0.
@@ -808,4 +731,60 @@ TEST_F(l2_logical_or_test, test_inplace_logical_or_empty_tensor)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
     EXPECT_EQ(workspace_size, 0u);
+}
+
+// 文档声明（aclnnLogicalOr&aclnnInplaceLogicalOr.md）：self/other 数据类型为
+// FLOAT/FLOAT16/DOUBLE/INT32/INT64/INT16/INT8/UINT8/BOOL/COMPLEX64/COMPLEX128/BF16。
+TEST_F(l2_logical_or_test, test_logical_or_doc_dtype_list_accepted)
+{
+    op::SetPlatformNpuArch(Ops::Base::DAV_3510);
+    for (aclDataType dataType : {ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE, ACL_INT32, ACL_INT64, ACL_INT16, ACL_INT8,
+                                 ACL_UINT8, ACL_BOOL, ACL_COMPLEX64, ACL_COMPLEX128, ACL_BF16}) {
+        auto selfTensorDesc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto otherTensorDesc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto outTensorDesc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+
+        auto ut = OP_API_UT(aclnnLogicalOr, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+        uint64_t workspace_size = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+    }
+}
+
+// 文档声明（aclnnLogicalOr&aclnnInplaceLogicalOr.md）：Ascend 950PR 上 out 额外增加 UINT16/UINT32/UINT64。
+TEST_F(l2_logical_or_test, test_logical_or_doc_out_dtype_list_accepted)
+{
+    op::SetPlatformNpuArch(Ops::Base::DAV_3510);
+    for (aclDataType dataType :
+         {ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE, ACL_INT32, ACL_INT64, ACL_INT16, ACL_INT8, ACL_UINT8, ACL_UINT16,
+          ACL_UINT32, ACL_UINT64, ACL_BOOL, ACL_COMPLEX64, ACL_COMPLEX128, ACL_BF16}) {
+        auto selfTensorDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto otherTensorDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto outTensorDesc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+
+        auto ut = OP_API_UT(aclnnLogicalOr, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+        uint64_t workspace_size = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+    }
+}
+
+// 文档声明（aclnnLogicalOr&aclnnInplaceLogicalOr.md）：self/other/out rank 为0-8，rank 8 接受。
+TEST_F(l2_logical_or_test, test_logical_or_rank_8_accepted)
+{
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+    auto ut = OP_API_UT(
+        aclnnLogicalOr,
+        INPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND)),
+        OUTPUT(TensorDesc(shape8, ACL_BOOL, ACL_FORMAT_ND)));
+    uint64_t workspace_size = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}
+
+// 文档声明（aclnnLogicalOr&aclnnInplaceLogicalOr.md）：self/other/out rank 为0-8，接受0维标量张量。
+TEST_F(l2_logical_or_test, test_logical_or_zero_dim_accepted)
+{
+    auto ut = OP_API_UT(aclnnLogicalOr,
+                        INPUT(TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND)),
+                        OUTPUT(TensorDesc({}, ACL_BOOL, ACL_FORMAT_ND)));
+    uint64_t workspace_size = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
 }

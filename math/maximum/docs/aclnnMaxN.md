@@ -30,9 +30,9 @@
 
 - 计算公式：
 
-$$
-out_i = max(input0_i, input1_i,...)
-$$
+  $$
+  out_i = max(input0_i, input1_i,...)
+  $$
 
 ## 函数原型
 
@@ -229,6 +229,7 @@ aclnnStatus aclnnMaxN(
 
 - 确定性计算：
   - aclnnMaxN默认确定性实现。
+- 特殊值约束：输入含NaN时输出NaN（与torch.maximum一致，NaN向输出传播，与输入顺序无关）。
 
 ## 调用示例
 
@@ -367,7 +368,6 @@ int main() {
   // 6.释放aclTensor和aclScalar，需要根据具体API的接口定义修改
   aclDestroyTensorList(tensorList);
   aclDestroyTensor(out);
-
 
   // 7.释放Device资源，需要根据具体API的接口定义修改
   aclrtFree(input1DeviceAddr);

@@ -176,3 +176,218 @@ TEST_F(l2_bitwise_xor_test, case_inplace_bitwise_xor_tensor_empty)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
     EXPECT_EQ(workspace_size, 0u);
 }
+
+// Doc claim (README): aclnnBitwiseXorTensor accepts BOOL and the 8 integer types on Ascend 950.
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_tensor_ascend950_all_declared_dtypes_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    for (aclDataType dataType :
+         {ACL_BOOL, ACL_INT8, ACL_INT16, ACL_INT32, ACL_INT64, ACL_UINT8, ACL_UINT16, ACL_UINT32, ACL_UINT64}) {
+        auto self_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+        auto other_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+        auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnBitwiseXorTensor, INPUT(self_desc, other_desc), OUTPUT(out_desc));
+        uint64_t workspace_size = 5;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// Doc claim (README): on Atlas A2/A3 aclnnBitwiseXorTensor accepts BOOL/INT8/INT16/INT32/INT64/UINT8.
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_tensor_ascend910b_default_dtypes_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto socVersion : {op::SocVersion::ASCEND910B, op::SocVersion::ASCEND910_93}) {
+        op::SetPlatformSocVersion(socVersion);
+        for (aclDataType dataType : {ACL_BOOL, ACL_INT8, ACL_INT16, ACL_INT32, ACL_INT64, ACL_UINT8}) {
+            auto self_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto other_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnBitwiseXorTensor, INPUT(self_desc, other_desc), OUTPUT(out_desc));
+            uint64_t workspace_size = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+        }
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// Doc claim (README): on Atlas A2/A3 aclnnBitwiseXorTensor rejects self/other of UINT16/UINT32/UINT64.
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_tensor_ascend910b_uint16_uint32_uint64_rejected)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto socVersion : {op::SocVersion::ASCEND910B, op::SocVersion::ASCEND910_93}) {
+        op::SetPlatformSocVersion(socVersion);
+        for (aclDataType dataType : {ACL_UINT16, ACL_UINT32, ACL_UINT64}) {
+            auto self_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto other_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnBitwiseXorTensor, INPUT(self_desc, other_desc), OUTPUT(out_desc));
+            uint64_t workspace_size = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+        }
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// Doc claim (README): aclnn out additionally supports FLOAT/FLOAT16/DOUBLE/BF16/COMPLEX64/COMPLEX128 beyond integer
+// types.
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_tensor_out_float_and_complex_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto socVersion : {op::SocVersion::ASCEND950, op::SocVersion::ASCEND910B}) {
+        op::SetPlatformSocVersion(socVersion);
+        for (aclDataType dataType : {ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE, ACL_BF16, ACL_COMPLEX64, ACL_COMPLEX128}) {
+            auto self_desc = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto other_desc = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnBitwiseXorTensor, INPUT(self_desc, other_desc), OUTPUT(out_desc));
+            uint64_t workspace_size = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+        }
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// Doc claim (README): on Ascend 950 the Scalar API accepts BOOL and the 8 integer types (incl. UINT32/UINT64).
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_scalar_ascend950_all_declared_dtypes_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    for (aclDataType dataType :
+         {ACL_BOOL, ACL_INT8, ACL_INT16, ACL_INT32, ACL_INT64, ACL_UINT8, ACL_UINT16, ACL_UINT32, ACL_UINT64}) {
+        auto self_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+        auto scalar_desc = dataType == ACL_BOOL ? ScalarDesc(bool(true)) : ScalarDesc(uint64_t(1));
+        auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnBitwiseXorScalar, INPUT(self_desc, scalar_desc), OUTPUT(out_desc));
+        uint64_t workspace_size = 5;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// Doc claim (README): on Atlas A2/A3 the Scalar API accepts BOOL/INT8/INT16/INT32/INT64/UINT8.
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_scalar_ascend910b_default_dtypes_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto socVersion : {op::SocVersion::ASCEND910B, op::SocVersion::ASCEND910_93}) {
+        op::SetPlatformSocVersion(socVersion);
+        for (aclDataType dataType : {ACL_BOOL, ACL_INT8, ACL_INT16, ACL_INT32, ACL_INT64, ACL_UINT8}) {
+            auto self_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto scalar_desc = dataType == ACL_BOOL ? ScalarDesc(bool(true)) : ScalarDesc(int64_t(1));
+            auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnBitwiseXorScalar, INPUT(self_desc, scalar_desc), OUTPUT(out_desc));
+            uint64_t workspace_size = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+        }
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// Doc claim (README): on Atlas A2/A3 the Scalar API rejects self/other of UINT16/UINT32/UINT64.
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_scalar_ascend910b_uint16_uint32_uint64_rejected)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto socVersion : {op::SocVersion::ASCEND910B, op::SocVersion::ASCEND910_93}) {
+        op::SetPlatformSocVersion(socVersion);
+        for (aclDataType dataType : {ACL_UINT16, ACL_UINT32, ACL_UINT64}) {
+            auto self_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto scalar_desc = ScalarDesc(uint64_t(1));
+            auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnBitwiseXorScalar, INPUT(self_desc, scalar_desc), OUTPUT(out_desc));
+            uint64_t workspace_size = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+        }
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// Doc claim (README): on Ascend 950 and Atlas A2/A3 the Scalar API out supports FLOAT/FLOAT16/DOUBLE/BF16.
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_scalar_out_float_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto socVersion : {op::SocVersion::ASCEND950, op::SocVersion::ASCEND910B}) {
+        op::SetPlatformSocVersion(socVersion);
+        for (aclDataType dataType : {ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE, ACL_BF16}) {
+            auto self_desc = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto scalar_desc = ScalarDesc(int64_t(1));
+            auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnBitwiseXorScalar, INPUT(self_desc, scalar_desc), OUTPUT(out_desc));
+            uint64_t workspace_size = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+        }
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// Doc claim (README): self/other/out rank does not exceed 8; rank 8 is accepted and rank 9 is rejected.
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_tensor_rank_8_accepted_9_rejected)
+{
+    vector<int64_t> shape9 = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+    auto out9 = TensorDesc(shape9, ACL_INT32, ACL_FORMAT_ND);
+    auto ut9 = OP_API_UT(
+        aclnnBitwiseXorTensor,
+        INPUT(TensorDesc(shape9, ACL_INT32, ACL_FORMAT_ND), TensorDesc(shape9, ACL_INT32, ACL_FORMAT_ND)),
+        OUTPUT(out9));
+    uint64_t workspace_size = 5;
+    EXPECT_EQ(ut9.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    auto out8 = TensorDesc(shape8, ACL_INT32, ACL_FORMAT_ND);
+    auto ut8 = OP_API_UT(
+        aclnnBitwiseXorTensor,
+        INPUT(TensorDesc(shape8, ACL_INT32, ACL_FORMAT_ND), TensorDesc(shape8, ACL_INT32, ACL_FORMAT_ND)),
+        OUTPUT(out8));
+    EXPECT_EQ(ut8.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}
+
+// Doc claim (docs/aclnnBitwiseXorTensor): out only needs to be convertible from the deduced data type; out is not
+// restricted per product.
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_tensor_ascend910_out_dtypes_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910);
+    for (aclDataType dataType : {ACL_BF16, ACL_UINT16, ACL_UINT32, ACL_UINT64, ACL_COMPLEX64, ACL_COMPLEX128}) {
+        auto self_desc = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND).ValueRange(0, 10);
+        auto other_desc = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND).ValueRange(0, 10);
+        auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnBitwiseXorTensor, INPUT(self_desc, other_desc), OUTPUT(out_desc));
+        uint64_t workspace_size = 5;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// Doc claim (docs/aclnnBitwiseXorScalar): out only needs to be convertible from the deduced data type; out is not
+// restricted per product.
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_scalar_ascend910_out_dtypes_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910);
+    for (aclDataType dataType : {ACL_BF16, ACL_UINT16, ACL_UINT32, ACL_UINT64, ACL_COMPLEX64, ACL_COMPLEX128}) {
+        auto self_desc = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND).ValueRange(0, 10);
+        auto scalar_desc = ScalarDesc(int8_t(1));
+        auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnBitwiseXorScalar, INPUT(self_desc, scalar_desc), OUTPUT(out_desc));
+        uint64_t workspace_size = 5;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// Doc claim (README): Scalar API self rank does not exceed 8; rank 8 is accepted and rank 9 is rejected.
+TEST_F(l2_bitwise_xor_test, case_bitwise_xor_scalar_rank_8_accepted_9_rejected)
+{
+    vector<int64_t> shape9 = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+    auto ut9 = OP_API_UT(aclnnBitwiseXorScalar,
+                         INPUT(TensorDesc(shape9, ACL_INT32, ACL_FORMAT_ND), ScalarDesc(int64_t(1))),
+                         OUTPUT(TensorDesc(shape9, ACL_INT32, ACL_FORMAT_ND)));
+    uint64_t workspace_size = 5;
+    EXPECT_EQ(ut9.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    auto ut8 = OP_API_UT(aclnnBitwiseXorScalar,
+                         INPUT(TensorDesc(shape8, ACL_INT32, ACL_FORMAT_ND), ScalarDesc(int64_t(1))),
+                         OUTPUT(TensorDesc(shape8, ACL_INT32, ACL_FORMAT_ND)));
+    EXPECT_EQ(ut8.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}

@@ -20,7 +20,7 @@ English | [简体中文](./README.md)
 - Computation formula:
 
 $$
-{y}_{i} = min(max({{x}_{i}},{min\_value}_{i}),{max\_value}_{i})
+{y}_{i} = min(max({{x}_{i}},{clip\_value\_min}_{i}),{clip\_value\_max}_{i})
 $$
 
 ## Parameter Description
@@ -46,7 +46,7 @@ $$
       <td>Input</td>
       <td>Input tensor.</td>
       <td>INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64 <br>
-      FLOAT16, FLOAT, DOUBLE, BOOL, BFLOAT16, COMPLEX64, COMPLEX128</td>
+      FLOAT16, FLOAT, DOUBLE, BFLOAT16, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -72,9 +72,13 @@ $$
     </tr>
   </tbody></table>
 
+- The table lists the data types supported by the operator kernel. For the data types and type conversion rules supported by the aclnn APIs, see [aclnnClamp](./docs/aclnnClamp_en.md).
+
 ## Constraint Description
 
-None
+- Dynamic shape and dynamic rank are supported.
+- Only FLOAT16, BFLOAT16, FLOAT, INT32, and INT64 support broadcasting between clip_value_min, clip_value_max, and x, which is completed inside the operator.
+- For the remaining data types, clip_value_min and clip_value_max must be scalars or have the same shape as x; otherwise the computation reports an error.
 
 ## Invocation Description
 

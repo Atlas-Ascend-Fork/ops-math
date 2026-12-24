@@ -66,13 +66,14 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-If the computation workload is too large, the operator execution may time out (an aicore error is reported, with errorStr: timeout or trap error). The scenario is that the combined size of the last 2 axes is less than 16, while the combined size of the preceding axes is extremely large.
+- Dynamic shape and dynamic rank are supported.
+- If the computation workload is too large, the operator execution may time out (an aicore error is reported, with errorStr: timeout or trap error). The scenario is that the combined size of the last 2 axes is less than 16, while the combined size of the preceding axes is extremely large.
 
 ## Invocation Description
 
 | Invocation Method | Sample Code                                                   | Description                                               |
 |--------------|--------------------------------------------------------|--------------------------------------------------|
-| aclnn API | [test_aclnn_eq_tensor.cpp](../equal/examples/test_aclnn_eq_tensor.cpp) | Invokes the Equal operator through the [aclnnEqTensor](../equal/docs/aclnnEqTensor&aclnnInplaceEqTensor_en.md) API. |
+| aclnn API | [test_aclnn_eq_tensor.cpp](./examples/test_aclnn_eq_tensor.cpp) | Invokes the Equal operator through the [aclnnEqTensor](./docs/aclnnEqTensor&aclnnInplaceEqTensor_en.md) API. |
 | GE graph mode | [test_geir_equal.cpp](examples/test_geir_equal.cpp) | Invokes the Equal operator by building a graph through the [operator IR](op_graph/equal_proto.h).   |
 | aclnn invocation | [test\_aclnn\_eq\_scalar](./examples/test_aclnn_eq_scalar.cpp) | Invokes the equal operator through the [aclnnEqScalar&aclnnInplaceEqScalar](./docs/aclnnEqScalar&aclnnInplaceEqScalar_en.md) APIs |
 | aclnn invocation | [test\_aclnn\_inplace\_eq\_scalar](./examples/test_aclnn_inplace_eq_scalar.cpp) | Invokes the equal operator through the [aclnnEqScalar&aclnnInplaceEqScalar](./docs/aclnnEqScalar&aclnnInplaceEqScalar_en.md#aclnninplaceeqscalar) APIs |

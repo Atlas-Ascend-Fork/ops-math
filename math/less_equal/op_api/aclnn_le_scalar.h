@@ -23,10 +23,10 @@ extern "C" {
  * @domain aclnn_math
  * 计算self中的元素的值是否小于等于other的值，将self每个元素与other的值的比较结果写入out中
  * @param [in] self: npu device侧的aclTensor，
- * 数据类型支持INT8,UINT8,INT16,UINT16,INT32,INT64,FLOAT16,FLOAT,DOUBLE。数据格式支持ND，支持非连续的Tensor。
- * @param [in] other: host侧的aclScalar，数据类型支持INT8,UINT8,INT16,UINT16,INT32,INT64,FLOAT16,FLOAT,DOUBLE
- * 数据类型需要能转换成self的数据类型
- * @param [in] out: npu device侧的aclTensor，数据类型支持INT8,UINT8,INT16,UINT16,INT32,INT64,FLOAT16,FLOAT,DOUBLE
+ * 数据类型支持INT8、UINT8、INT16、UINT16、INT32、INT64、FLOAT16、FLOAT、DOUBLE、BOOL、BFLOAT16（Atlas推理系列产品、Atlas训练系列产品不支持BFLOAT16），
+ * 在Ascend 950PR&950DT系列产品、Ascend 960DT系列产品上，该Tensor还支持UINT64。数据格式支持ND，支持非连续的Tensor。
+ * @param [in] other: host侧的aclScalar，数据类型需要能转换成self的数据类型
+ * @param [out] out: npu device侧的aclTensor，数据类型支持INT8,UINT8,INT16,UINT16,INT32,INT64,FLOAT16,FLOAT,DOUBLE
  * shape与self的shape一致，数据格式支持ND
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
@@ -52,10 +52,10 @@ ACLNN_API aclnnStatus aclnnLeScalar(void* workspace, uint64_t workspaceSize, acl
  * 算子功能：计算selfRef Tensor中的元素是否小于等于other
  * Scalar中的元素，返回修改后的selfRef，selfRef<=other的为True，否则为False
  * @param [in] selfRef: npu device侧的aclTensor，
- * 数据类型支持FLOAT16,FLOAT,INT64,INT32,UINT8,BOOL,UINT64,UINT32,DOUBLE,UINT16，BFLOAT16数据类型，
- * shape需要与other满足broadcast关系，支持非连续的Tensor，数据格式支持ND。
- * @param [in] other: host侧的aclScalar，shape需要与other满足broadcast关系。
- * @param [in] out: npu device侧的aclTensor，输出一个数据类型为BOOL类型的Tensor，数据格式支持ND。
+ * 数据类型支持INT8、UINT8、INT16、UINT16、INT32、INT64、FLOAT16、FLOAT、DOUBLE、BOOL、BFLOAT16（Atlas推理系列产品、Atlas训练系列产品不支持BFLOAT16），
+ * 在Ascend 950PR&950DT系列产品、Ascend 960DT系列产品上，该Tensor还支持UINT64。
+ * 支持非连续的Tensor，数据格式支持ND。
+ * @param [in] other: host侧的aclScalar，数据类型需可转换为selfRef数据类型。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。

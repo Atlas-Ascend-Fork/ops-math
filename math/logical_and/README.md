@@ -18,7 +18,9 @@
 
 - 计算公式：
 
-$out=input1∧input2$
+  $$
+  y = x1 ∧ x2
+  $$
 
 ## 参数说明
 
@@ -39,33 +41,34 @@ $out=input1∧input2$
     </tr></thead>
   <tbody>
     <tr>
-      <td>input_1</td>
+      <td>x1</td>
       <td>输入</td>
-      <td>待进行logical_and计算的入参，公式中的input_1。</td>
+      <td>待进行logical_and计算的入参，公式中的x1。</td>
       <td>BOOL</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>input_2</td>
+      <td>x2</td>
       <td>输入</td>
-      <td>待进行logical_and计算的入参，公式中的input_2。</td>
+      <td>待进行logical_and计算的入参，公式中的x2。</td>
       <td>BOOL</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>输出</td>
-      <td>待进行logical_and计算的出参，公式中的out。</td>
+      <td>待进行logical_and计算的出参，公式中的y。</td>
       <td>BOOL</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
-- Atlas训练系列产品、Atlas推理系列产品：不支持BFLOAT16。
+- 本表为算子内核支持的数据类型；aclnn接口支持的数据类型及类型转换规则见[aclnnLogicalAnd和aclnnInplaceLogicalAnd](./docs/aclnnLogicalAnd&aclnnInplaceLogicalAnd.md)。
+- <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：不支持BFLOAT16。
 
 ## 约束说明
 
-无
+- 支持动态shape与动态rank。
 
 ## 调用说明
 

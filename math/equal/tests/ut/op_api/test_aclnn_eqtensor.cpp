@@ -1467,3 +1467,24 @@ TEST_F(l2_eq_tensor_test, test_eq_tensor_regbase_bf16_tensor_bool_scalar)
         op::SetPlatformSocVersion(curSocVersion);
     }
 }
+
+// 文档声明（docs/aclnnEqTensor&aclnnInplaceEqTensor.md）：rank 不超过8；8 接受，9 拒绝。
+TEST_F(l2_eq_tensor_test, test_eq_tensor_rank_exceeds_8_rejected)
+{
+    vector<int64_t> shape9 = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+    auto out9 = TensorDesc(shape9, ACL_BOOL, ACL_FORMAT_ND);
+    auto ut9 = OP_API_UT(
+        aclnnEqTensor,
+        INPUT(TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND)),
+        OUTPUT(out9));
+    uint64_t workspace_size = 5;
+    EXPECT_EQ(ut9.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    auto out8 = TensorDesc(shape8, ACL_BOOL, ACL_FORMAT_ND);
+    auto ut8 = OP_API_UT(
+        aclnnEqTensor,
+        INPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND)),
+        OUTPUT(out8));
+    EXPECT_EQ(ut8.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}

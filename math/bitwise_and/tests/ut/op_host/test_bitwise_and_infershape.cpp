@@ -48,3 +48,37 @@ TEST_F(BitwiseAndTest, bitwise_and_infer_shape_broadcast)
     };
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
+
+// 动态shape：x1/x2 维度未知（-1）→ 输出维度保持未知（-1）。
+TEST_F(BitwiseAndTest, bitwise_and_infer_shape_dynamic)
+{
+    gert::InfershapeContextPara infershapeContextPara("BitwiseAnd",
+                                                      {
+                                                          {{{-1, -1}, {-1, -1}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                          {{{-1, -1}, {-1, -1}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-1, -1},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+// 未知rank：x1/x2 rank未知（-2）→ 输出rank未知（-2）。
+TEST_F(BitwiseAndTest, bitwise_and_infer_shape_unknown_rank)
+{
+    gert::InfershapeContextPara infershapeContextPara("BitwiseAnd",
+                                                      {
+                                                          {{{-2}, {-2}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                          {{{-2}, {-2}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-2},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}

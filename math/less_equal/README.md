@@ -62,11 +62,21 @@
     </tr>
   </tbody></table>
 
+- 本表为算子内核支持的数据类型；aclnn接口支持的数据类型及类型转换规则见[aclnnLeTensor和aclnnInplaceLeTensor](./docs/aclnnLeTensor&aclnnInplaceLeTensor.md)、[aclnnLeScalar和aclnnInplaceLeScalar](./docs/aclnnLeScalar&aclnnInplaceLeScalar.md)。
+
+## 约束说明
+
+- x1、x2的shape需满足broadcast关系。
+- GE图模式下，x1、x2的数据类型必须一致。
+- 支持动态shape与动态rank。
+- x1、x2为INT32类型时，|x2 - x1|超过2^31的情况下精度不保证。
+
 ## 调用说明
 
 | 调用方式 | 样例代码                                                                   | 说明                                                             |
 |--------------|------------------------------------------------------------------------|----------------------------------------------------------------|
 | aclnn API | [test_aclnn_le_scalar](./examples/test_aclnn_le_scalar.cpp) | 通过[aclnnLeScalar&aclnnInplaceLeScalar](./docs/aclnnLeScalar&aclnnInplaceLeScalar.md)接口方式调用LessEqual算子。    |
-| aclnn调用 | [test_aclnn_inplace_le_scalar.cpp](./examples/test_aclnn_inplace_le_scalar.cpp) | 通过[aclnnLeScalar&aclnnInplaceLeScalar](./docs/aclnnLeScalar&aclnnInplaceLeScalar.md#aclnninplacelescalar)接口方式调用less_equal算子。 |
-| aclnn调用 | [test_aclnn_inplace_le_tensor.cpp](./examples/test_aclnn_inplace_le_tensor.cpp) | 通过[aclnnLeTensor&aclnnInplaceLeTensor](./docs/aclnnLeTensor&aclnnInplaceLeTensor.md)接口方式调用less_equal算子。 |
-| aclnn调用 | [test_aclnn_le_tensor.cpp](./examples/test_aclnn_le_tensor.cpp) | 通过[aclnnLeTensor&aclnnInplaceLeTensor](./docs/aclnnLeTensor&aclnnInplaceLeTensor.md#aclnnletensor)接口方式调用less_equal算子。 |
+| GE图模式 | - | 通过[算子IR](./op_graph/less_equal_proto.h)构图方式调用LessEqual算子。 |
+| aclnn API | [test_aclnn_inplace_le_scalar.cpp](./examples/test_aclnn_inplace_le_scalar.cpp) | 通过[aclnnLeScalar&aclnnInplaceLeScalar](./docs/aclnnLeScalar&aclnnInplaceLeScalar.md#aclnninplacelescalar)接口方式调用less_equal算子。 |
+| aclnn API | [test_aclnn_inplace_le_tensor.cpp](./examples/test_aclnn_inplace_le_tensor.cpp) | 通过[aclnnLeTensor&aclnnInplaceLeTensor](./docs/aclnnLeTensor&aclnnInplaceLeTensor.md)接口方式调用less_equal算子。 |
+| aclnn API | [test_aclnn_le_tensor.cpp](./examples/test_aclnn_le_tensor.cpp) | 通过[aclnnLeTensor&aclnnInplaceLeTensor](./docs/aclnnLeTensor&aclnnInplaceLeTensor.md#aclnnletensor)接口方式调用less_equal算子。 |

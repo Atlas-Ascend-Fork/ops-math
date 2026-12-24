@@ -30,6 +30,18 @@ private:
     op::SocVersion origSocVersion_ = op::SocVersion::ASCEND910B;
 };
 
+// UINT8 condition is accepted at the aclnn entry and cast to BOOL internally (non-zero is true, zero is false).
+TEST_F(l2_s_where_test, uint8_condition_get_workspace_size_success)
+{
+    auto conditionDesc = TensorDesc({4, 1}, ACL_UINT8, ACL_FORMAT_ND).Value(vector<uint8_t>{0, 1, 2, 255});
+    auto selfDesc = TensorDesc({4, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto otherDesc = TensorDesc({4, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto outDesc = TensorDesc({4, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+}
+
 TEST_F(l2_s_where_test, unsupported_type_promotion_returns_param_invalid)
 {
     const aclDataType pairs[][2] = {{ACL_UINT16, ACL_FLOAT}, {ACL_FLOAT, ACL_UINT16}, {ACL_BF16, ACL_UINT64},
@@ -142,7 +154,6 @@ TEST_F(l2_s_where_test, l2_s_where_test_dtype_float32)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
-    // ut.TestPrecision();
 }
 
 // 正常路径，float16
@@ -158,7 +169,6 @@ TEST_F(l2_s_where_test, l2_s_where_test_dtype_float16)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
-    // ut.TestPrecision();
 }
 
 // 正常路径，int32
@@ -174,7 +184,6 @@ TEST_F(l2_s_where_test, l2_s_where_test_dtype_int32)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
-    // ut.TestPrecision();
 }
 
 // 正常路径，int64
@@ -190,7 +199,6 @@ TEST_F(l2_s_where_test, l2_s_where_test_dtype_int64)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
-    // ut.TestPrecision();
 }
 
 // 正常路径，3维输入
@@ -206,7 +214,6 @@ TEST_F(l2_s_where_test, l2_s_where_test_3d)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
-    // ut.TestPrecision();
 }
 
 // self为空tensor
@@ -381,4 +388,40 @@ TEST_F(l2_s_where_test, fp8_triplet_succeeds_on_350)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// 文档声明（docs/aclnnSWhere.md）：self (2,4) 与 other (1,4) 可广播，但 condition (2,3) 无法广播 → 返回161002。
+TEST_F(l2_s_where_test, condition_not_broadcastable_with_self_other_rejected)
+{
+    auto conditionDesc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+    auto selfDesc = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto otherDesc = TensorDesc({1, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto outDesc = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
+
+// 文档声明（docs/aclnnSWhere.md）：rank 不超过8；8 接受，9 拒绝。
+TEST_F(l2_s_where_test, rank_exceeds_8_rejected)
+{
+    vector<int64_t> shape9 = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+
+    auto ut9 = OP_API_UT(
+        aclnnSWhere,
+        INPUT(TensorDesc(shape9, ACL_BOOL, ACL_FORMAT_ND), TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND),
+              TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND)),
+        OUTPUT(TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND)));
+    uint64_t workspaceSize = 5;
+    EXPECT_EQ(ut9.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+
+    auto ut8 = OP_API_UT(
+        aclnnSWhere,
+        INPUT(TensorDesc(shape8, ACL_BOOL, ACL_FORMAT_ND), TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND),
+              TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND)),
+        OUTPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND)));
+    EXPECT_EQ(ut8.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
 }

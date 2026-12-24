@@ -46,9 +46,9 @@ $$
 ## aclnnSWhereGetWorkspaceSize
 
 - **参数说明：**
-  - condition（aclTensor*，计算输入）：公式中的输入`condition`，Device侧的aclTensor，支持空Tensor。数据类型支持UINT8、BOOL，shape需要与self和other满足[Broadcast关系](../../../docs/zh/context/broadcast_relationship.md)。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
+  - condition（aclTensor*，计算输入）：公式中的输入`condition`，Device侧的aclTensor，aclnn接口支持空Tensor，支持0维Tensor（标量）。数据类型支持UINT8、BOOL，数据类型为UINT8时非0值视为真、0视为假。shape需要与self和other满足[broadcast关系](../../../docs/zh/context/broadcast_relationship.md)。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
 
-  - self（aclTensor*，计算输入）：公式中的输入`self`，数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)），Device侧的aclTensor，支持空Tensor。shape需要与other和condition满足[Broadcast关系](../../../docs/zh/context/broadcast_relationship.md)。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
+  - self（aclTensor*，计算输入）：公式中的输入`self`，数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)），Device侧的aclTensor，aclnn接口支持空Tensor，支持0维Tensor（标量）。shape需要与other和condition满足[broadcast关系](../../../docs/zh/context/broadcast_relationship.md)。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
 
     <!-- npu="950,960" id14 -->
     - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16、FLOAT8_E4M3FN、FLOAT8_E5M2。
@@ -61,7 +61,7 @@ $$
     - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128。
     <!-- end id8 -->
 
-  - other（aclTensor*，计算输入）：公式中的输入`other`，数据类型与self的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)），Device侧的aclTensor，支持空Tensor。shape需要与self和condition满足[Broadcast关系](../../../docs/zh/context/broadcast_relationship.md)。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
+  - other（aclTensor*，计算输入）：公式中的输入`other`，数据类型与self的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/deduction_relationship.md)），Device侧的aclTensor，aclnn接口支持空Tensor，支持0维Tensor（标量）。shape需要与self和condition满足[broadcast关系](../../../docs/zh/context/broadcast_relationship.md)。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
 
     <!-- npu="950,960" id16 -->
     - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16、FLOAT8_E4M3FN、FLOAT8_E5M2。
@@ -74,7 +74,7 @@ $$
     - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128。
     <!-- end id10 -->
 
-  - out（aclTensor*，计算输出）：公式中的输出`out`，Device侧的aclTensor，支持空Tensor。shape需要是self、other和condition Broadcast之后的shape。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
+  - out（aclTensor*，计算输出）：公式中的输出`out`，Device侧的aclTensor，aclnn接口支持空Tensor，支持0维Tensor（标量）。shape为self与other和condition broadcast之后的shape。数据类型需要是self与other推导之后可转换的数据类型（参见[互转换关系](../../../docs/zh/context/conversion_relationship.md)）。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，数据维度不支持8维以上。
 
     <!-- npu="950,960" id18 -->
     - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：数据类型支持FLOAT、INT32、UINT64、INT64、UINT32、FLOAT16、UINT16、INT16、INT8、UINT8、DOUBLE、BOOL、COMPLEX64、COMPLEX128、BFLOAT16、FLOAT8_E4M3FN、FLOAT8_E5M2。
@@ -114,8 +114,8 @@ $$
       <td>传入的self或other或condition或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>self或other或condition的数据类型和维度不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -123,6 +123,9 @@ $$
     </tr>
     <tr>
       <td>self、other、condition Broadcast推导失败或Broadcast结果与out的shape不相同。</td>
+    </tr>
+    <tr>
+      <td>out的数据类型不在支持的范围之内。</td>
     </tr>
   </tbody>
   </table>
@@ -177,6 +180,7 @@ $$
 <!-- npu="950,960" id13 -->
 - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：数据类型为FLOAT8_E4M3FN、FLOAT8_E5M2时，self、other、out须为同一种FLOAT8，不支持与其他数据类型混合。
 <!-- end id13 -->
+- out的数据类型需要是BOOL或self与other推导之后可转换的数据类型（参见[互转换关系](../../../docs/zh/context/conversion_relationship.md)）。
 
 ## 调用示例
 
@@ -207,7 +211,6 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
   }
   return shape_size;
 }
-
 
 int Init(int32_t deviceId, aclrtStream* stream) {
   // 固定写法，资源初始化

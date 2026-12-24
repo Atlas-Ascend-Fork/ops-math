@@ -19,11 +19,6 @@
 
 using namespace std;
 
-namespace op {
-extern SocVersion g_socVersion;
-extern NpuArch g_npuArchOverride;
-} // namespace op
-
 class l2_minimum_test : public testing::Test {
 protected:
     static void SetUpTestCase() { cout << "minimum_test SetUp" << endl; }
@@ -100,6 +95,697 @@ TEST_F(l2_minimum_test, aclnnMinimum_029_aclnnMinimum_int16_broadcast_6_segments
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
+TEST_F(l2_minimum_test, aclnnMinimum_001_aclnnMinimum_1_4_3_2_1_6_5_1_float_nd_2_1_3_2_1_1_5_5_float_nd)
+{
+    // left input
+    const vector<int64_t>& selfShape = {1, 4, 3, 2, 1, 6, 5, 1};
+    aclDataType selfDtype = ACL_FLOAT;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    // right input
+    const vector<int64_t>& otherShape = {2, 1, 3, 2, 1, 1, 5, 5};
+    aclDataType otherDtype = ACL_FLOAT;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    // output
+    const vector<int64_t>& outShape = {2, 4, 3, 2, 1, 6, 5, 5};
+    aclDataType outDtype = ACL_FLOAT;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat).ValueRange(-1, 1);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat).ValueRange(-1, 1);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_002_aclnnMinimum_56_32_17_17_float16_nchw_56_1_1_17_float16_nchw)
+{
+    // left input
+    const vector<int64_t>& selfShape = {56, 32, 17, 17};
+    aclDataType selfDtype = ACL_FLOAT16;
+    aclFormat selfFormat = ACL_FORMAT_NCHW;
+    // right input
+    const vector<int64_t>& otherShape = {56, 1, 1, 17};
+    aclDataType otherDtype = ACL_FLOAT16;
+    aclFormat otherFormat = ACL_FORMAT_NCHW;
+    // output
+    const vector<int64_t>& outShape = {56, 32, 17, 17};
+    aclDataType outDtype = ACL_FLOAT16;
+    aclFormat outFormat = ACL_FORMAT_NCHW;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat).ValueRange(-1, 1);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat).ValueRange(-1, 1);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_003_aclnnMinimum_6_3_7_9_float64_nchw_6_3_7_9_float64_nhwc)
+{
+    // left input
+    const vector<int64_t>& selfShape = {6, 3, 7, 9};
+    aclDataType selfDtype = ACL_DOUBLE;
+    aclFormat selfFormat = ACL_FORMAT_NCHW;
+    // right input
+    const vector<int64_t>& otherShape = {6, 3, 7, 9};
+    aclDataType otherDtype = ACL_DOUBLE;
+    aclFormat otherFormat = ACL_FORMAT_NHWC;
+    // output
+    const vector<int64_t>& outShape = {6, 3, 7, 9};
+    aclDataType outDtype = ACL_DOUBLE;
+    aclFormat outFormat = ACL_FORMAT_NDHWC;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_004_aclnnMinimum_64_31_31_16_7_8_uint8_nhwc_64_31_1_1_7_8_uint8_nhwc_float16)
+{
+    // left input
+    const vector<int64_t>& selfShape = {64, 31, 31, 16, 7, 8};
+    aclDataType selfDtype = ACL_UINT8;
+    aclFormat selfFormat = ACL_FORMAT_NHWC;
+    // right input
+    const vector<int64_t>& otherShape = {64, 31, 1, 1, 7, 8};
+    aclDataType otherDtype = ACL_UINT8;
+    aclFormat otherFormat = ACL_FORMAT_NHWC;
+    // output
+    const vector<int64_t>& outShape = {64, 31, 31, 16, 7, 8};
+    aclDataType outDtype = ACL_FLOAT16;
+    aclFormat outFormat = ACL_FORMAT_NHWC;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_005_aclnnMinimum_1_1_16_29_int8_hwcn_32_32_16_1_int8_hwcn_int32)
+{
+    // left input
+    const vector<int64_t>& selfShape = {1, 1, 16, 29};
+    aclDataType selfDtype = ACL_INT8;
+    aclFormat selfFormat = ACL_FORMAT_HWCN;
+    // right input
+    const vector<int64_t>& otherShape = {32, 32, 16, 1};
+    aclDataType otherDtype = ACL_INT8;
+    aclFormat otherFormat = ACL_FORMAT_HWCN;
+    // output
+    const vector<int64_t>& outShape = {32, 32, 16, 29};
+    aclDataType outDtype = ACL_INT32;
+    aclFormat outFormat = ACL_FORMAT_HWCN;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_006_aclnnMinimum_1_5_1_16_45_int16_ndhwc_32_5_32_16_1_int16_ndhwc_float32)
+{
+    // left input
+    const vector<int64_t>& selfShape = {1, 5, 1, 16, 45};
+    aclDataType selfDtype = ACL_INT16;
+    aclFormat selfFormat = ACL_FORMAT_NDHWC;
+    // right input
+    const vector<int64_t>& otherShape = {32, 5, 32, 16, 1};
+    aclDataType otherDtype = ACL_INT16;
+    aclFormat otherFormat = ACL_FORMAT_NDHWC;
+    // output
+    const vector<int64_t>& outShape = {32, 5, 32, 16, 45};
+    aclDataType outDtype = ACL_FLOAT;
+    aclFormat outFormat = ACL_FORMAT_NDHWC;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_007_aclnnMinimum_32_16_int32_ndhwc_32_5_32_16_int32_ndhwc)
+{
+    // left input
+    const vector<int64_t>& selfShape = {32, 16};
+    aclDataType selfDtype = ACL_INT32;
+    aclFormat selfFormat = ACL_FORMAT_NDHWC;
+    // right input
+    const vector<int64_t>& otherShape = {32, 5, 32, 16};
+    aclDataType otherDtype = ACL_INT32;
+    aclFormat otherFormat = ACL_FORMAT_NDHWC;
+    // output
+    const vector<int64_t>& outShape = {32, 5, 32, 16};
+    aclDataType outDtype = ACL_INT32;
+    aclFormat outFormat = ACL_FORMAT_NDHWC;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_008_aclnnMinimum_23_71_16_5_1_int64_ncdhw_1_1_16_5_23_int64_ndhwc)
+{
+    // left input
+    const vector<int64_t>& selfShape = {23, 71, 16, 5, 1};
+    aclDataType selfDtype = ACL_INT64;
+    aclFormat selfFormat = ACL_FORMAT_NCDHW;
+    // right input
+    const vector<int64_t>& otherShape = {1, 1, 16, 5, 23};
+    aclDataType otherDtype = ACL_INT64;
+    aclFormat otherFormat = ACL_FORMAT_NCDHW;
+    // output
+    const vector<int64_t>& outShape = {23, 71, 16, 5, 23};
+    aclDataType outDtype = ACL_INT64;
+    aclFormat outFormat = ACL_FORMAT_NCDHW;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_009_aclnnMinimum_92_111_1_7_3_1_6_nd_92_111_1_7_3_1_6_bool_nd)
+{
+    // left input
+    const vector<int64_t>& selfShape = {92, 111, 1, 7, 3, 1, 6};
+    aclDataType selfDtype = ACL_BOOL;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    // right input
+    const vector<int64_t>& otherShape = {92, 111, 1, 7, 3, 1, 6};
+    aclDataType otherDtype = ACL_BOOL;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    // output
+    const vector<int64_t>& outShape = {92, 111, 1, 7, 3, 1, 6};
+    aclDataType outDtype = ACL_BOOL;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_013_aclnnMinimum_92_111_1_7_3_1_6_bool_nd_92_111_1_7_3_1_6_int32_nd_int64)
+{
+    // left input
+    const vector<int64_t>& selfShape = {92, 111, 1, 7, 3, 1, 6};
+    aclDataType selfDtype = ACL_BOOL;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    // right input
+    const vector<int64_t>& otherShape = {92, 111, 1, 7, 3, 1, 6};
+    aclDataType otherDtype = ACL_INT32;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    // output
+    const vector<int64_t>& outShape = {92, 111, 1, 7, 3, 1, 6};
+    aclDataType outDtype = ACL_INT64;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_014_aclnnMinimum_1_5_1_16_129_int16_ndhwc_32_5_32_16_1_int32_ndhwc_float32)
+{
+    // left input
+    const vector<int64_t>& selfShape = {1, 5, 1, 16, 129};
+    aclDataType selfDtype = ACL_INT16;
+    aclFormat selfFormat = ACL_FORMAT_NDHWC;
+    // right input
+    const vector<int64_t>& otherShape = {32, 5, 32, 16, 1};
+    aclDataType otherDtype = ACL_INT32;
+    aclFormat otherFormat = ACL_FORMAT_NDHWC;
+    // output
+    const vector<int64_t>& outShape = {32, 5, 32, 16, 129};
+    aclDataType outDtype = ACL_FLOAT;
+    aclFormat outFormat = ACL_FORMAT_NDHWC;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_015_aclnnMinimum_230_71_float32_nchw_230_1_float16_nchw_float64)
+{
+    // left input
+    const vector<int64_t>& selfShape = {230, 71};
+    aclDataType selfDtype = ACL_FLOAT;
+    aclFormat selfFormat = ACL_FORMAT_NCHW;
+    // right input
+    const vector<int64_t>& otherShape = {230, 1};
+    aclDataType otherDtype = ACL_FLOAT16;
+    aclFormat otherFormat = ACL_FORMAT_NCHW;
+    // output
+    const vector<int64_t>& outShape = {230, 71};
+    aclDataType outDtype = ACL_DOUBLE;
+    aclFormat outFormat = ACL_FORMAT_NCHW;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_016_aclnnMinimum_1_0_1_2_float32_nd_2_1_0_1_float32_nd_empty_tensor)
+{
+    // left input
+    const vector<int64_t>& selfShape = {1, 0, 1, 2};
+    aclDataType selfDtype = ACL_FLOAT;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    // right input
+    const vector<int64_t>& otherShape = {2, 1, 0, 1};
+    aclDataType otherDtype = ACL_FLOAT;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    // output
+    const vector<int64_t>& outShape = {2, 0, 0, 2};
+    aclDataType outDtype = ACL_FLOAT;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_017_aclnnMinimum_100_int8_100_int8_in_overflow)
+{
+    // left input
+    const vector<int64_t>& selfShape = {100};
+    aclDataType selfDtype = ACL_INT8;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    // right input
+    const vector<int64_t>& otherShape = {100};
+    aclDataType otherDtype = ACL_INT8;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    // output
+    const vector<int64_t>& outShape = {100};
+    aclDataType outDtype = ACL_INT8;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat).ValueRange(257, 300);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat).ValueRange(1, 1);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_018_aclnnMinimum_1_2_float16_2_1_float16_boundary_value)
+{
+    // left input
+    const vector<int64_t>& selfShape = {1, 2};
+    aclDataType selfDtype = ACL_FLOAT16;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    // right input
+    const vector<int64_t>& otherShape = {2, 1};
+    aclDataType otherDtype = ACL_FLOAT16;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    // output
+    const vector<int64_t>& outShape = {2, 2};
+    aclDataType outDtype = ACL_FLOAT16;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat).Value(vector<float>{65504.0, -65504.0});
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat).Value(vector<float>{1, -1});
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_020_aclnnMinimum_5_4_float32_input_not_contiguous)
+{
+    auto selfTensorDesc = TensorDesc({5, 4}, ACL_FLOAT, ACL_FORMAT_ND, {1, 5}, 0, {4, 5}).ValueRange(-2, 2);
+    auto otherTensorDesc = TensorDesc({5, 4}, ACL_FLOAT, ACL_FORMAT_ND, {1, 5}, 0, {4, 5}).ValueRange(-2, 2);
+    auto outTensorDesc = TensorDesc({5, 4}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_021_aclnnMinimum_5_4_float32_out_not_contiguous)
+{
+    auto selfTensorDesc = TensorDesc({5, 4}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
+    auto otherTensorDesc = TensorDesc({5, 4}, ACL_FLOAT, ACL_FORMAT_ND, {1, 5}, 0, {4, 5}).ValueRange(-2, 2);
+    auto outTensorDesc = TensorDesc({5, 4}, ACL_FLOAT, ACL_FORMAT_ND, {1, 5}, 0, {4, 5}).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_022_aclnnMinimum_input_out_nullptr)
+{
+    auto tensor_desc = TensorDesc({10, 5}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut_l = OP_API_UT(aclnnMinimum, INPUT(nullptr, tensor_desc), OUTPUT(tensor_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut_l.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+
+    auto ut_r = OP_API_UT(aclnnMinimum, INPUT(tensor_desc, nullptr), OUTPUT(tensor_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    aclRet = ut_r.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+
+    auto ut_o = OP_API_UT(aclnnMinimum, INPUT(tensor_desc, tensor_desc), OUTPUT(nullptr));
+    // SAMPLE: only test GetWorkspaceSize
+    aclRet = ut_o.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_023_aclnnMinimum_input_error_shape)
+{
+    // left input
+    const vector<int64_t>& selfShape = {123, 11, 2};
+    aclDataType selfDtype = ACL_FLOAT;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    // right input
+    const vector<int64_t>& otherShape = {123, 8, 2};
+    aclDataType otherDtype = ACL_FLOAT;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    // output
+    const vector<int64_t>& outShape = {123, 11, 2};
+    aclDataType outDtype = ACL_FLOAT;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_024_aclnnMinimum_input_error_shape_and_empty_tensor)
+{
+    // left input
+    const vector<int64_t>& selfShape = {123, 0, 2};
+    aclDataType selfDtype = ACL_FLOAT;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    // right input
+    const vector<int64_t>& otherShape = {1, 8, 2};
+    aclDataType otherDtype = ACL_FLOAT;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    // output
+    const vector<int64_t>& outShape = {123, 0, 2};
+    aclDataType outDtype = ACL_FLOAT;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_025_aclnnMinimum_input_out_diff_shape)
+{
+    // left input
+    const vector<int64_t>& selfShape = {123, 11, 2};
+    aclDataType selfDtype = ACL_FLOAT;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    // right input
+    const vector<int64_t>& otherShape = {123, 11, 2};
+    aclDataType otherDtype = ACL_FLOAT;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    // output
+    const vector<int64_t>& outShape = {123, 8, 2};
+    aclDataType outDtype = ACL_FLOAT;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_026_aclnnMinimum_out_error_cast_dtype)
+{
+    // left input
+    const vector<int64_t>& selfShape = {6, 12, 11, 1};
+    aclDataType selfDtype = ACL_FLOAT;
+    aclFormat selfFormat = ACL_FORMAT_NHWC;
+    // right input
+    const vector<int64_t>& otherShape = {6, 12, 11, 1};
+    aclDataType otherDtype = ACL_FLOAT;
+    aclFormat otherFormat = ACL_FORMAT_NHWC;
+    // output
+    const vector<int64_t>& outShape = {6, 12, 11, 1};
+    aclDataType outDtype = ACL_INT32;
+    aclFormat outFormat = ACL_FORMAT_NHWC;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_026_1_aclnnMinimum_ascend950_out_dtype_compute)
+{
+    // FLOAT->INT32 is a cross-class cast: aclnn_minimum.cpp CheckComputeDtype rejects it via
+    // OP_CHECK_RESULT_DTYPE_CAST_FAILED (float to int loses precision), independent of the
+    // same-dtype narrowing fix. Out dtype must be castable from the promoted input type.
+    auto curSocVersion = op::GetCurrentPlatformInfo().GetSocVersion();
+    if (curSocVersion != op::SocVersion::ASCEND950) {
+        op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    }
+
+    const vector<int64_t>& selfShape = {2, 3};
+    aclDataType selfDtype = ACL_FLOAT;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    const vector<int64_t>& otherShape = {2, 3};
+    aclDataType otherDtype = ACL_FLOAT;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    const vector<int64_t>& outShape = {2, 3};
+    aclDataType outDtype = ACL_INT32;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat)
+                              .Value(vector<float>{1.2, -3.4, 5.6, 7.8, -9.1, 2.3});
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat)
+                               .Value(vector<float>{0.5, -4.5, 6.1, 7.2, -8.8, 3.9});
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    if (curSocVersion != op::SocVersion::ASCEND950) {
+        op::SetPlatformSocVersion(curSocVersion);
+    }
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_027_aclnnMinimum_error_input_dtype)
+{
+    // left input
+    const vector<int64_t>& selfShape = {6, 12, 11, 16};
+    aclDataType selfDtype = ACL_UINT64;
+    aclFormat selfFormat = ACL_FORMAT_NHWC;
+    // right input
+    const vector<int64_t>& otherShape = {6, 12, 11, 1};
+    aclDataType otherDtype = ACL_UINT64;
+    aclFormat otherFormat = ACL_FORMAT_NHWC;
+    // output
+    const vector<int64_t>& outShape = {6, 12, 11, 16};
+    aclDataType outDtype = ACL_UINT64;
+    aclFormat outFormat = ACL_FORMAT_NHWC;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_028_aclnnMinimum_input_error_shape_len)
+{
+    // left input
+    const vector<int64_t>& selfShape = {2, 3, 4, 5, 6, 7, 8, 9, 10};
+    aclDataType selfDtype = ACL_FLOAT;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    // right input
+    const vector<int64_t>& otherShape = {2, 3, 4, 5, 6, 7, 8, 9, 1};
+    aclDataType otherDtype = ACL_FLOAT;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    // output
+    const vector<int64_t>& outShape = {2, 3, 4, 5, 6, 7, 8, 9, 10};
+    aclDataType outDtype = ACL_FLOAT;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_minimum_test, ascend910B2_aclnnMaximum_029_aclnnMaximum_2_3_4_bfloat16)
+{
+    // left input
+    const vector<int64_t>& selfShape = {2, 3, 4};
+    aclDataType selfDtype = ACL_BF16;
+    aclFormat selfFormat = ACL_FORMAT_ND;
+    // right input
+    const vector<int64_t>& otherShape = {2, 3, 4};
+    aclDataType otherDtype = ACL_BF16;
+    aclFormat otherFormat = ACL_FORMAT_ND;
+    // output
+    const vector<int64_t>& outShape = {2, 3, 4};
+    aclDataType outDtype = ACL_BF16;
+    aclFormat outFormat = ACL_FORMAT_ND;
+
+    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
+    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
+    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// 文档声明（aclnnMinimum.md）：self/other/out 支持
+// FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16。
+TEST_F(l2_minimum_test, test_minimum_dtype_list_accepted)
+{
+    auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
+    for (aclDataType dataType : {ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE, ACL_INT32, ACL_INT64, ACL_INT16, ACL_INT8,
+                                 ACL_UINT8, ACL_BOOL, ACL_BF16}) {
+        auto tensor_self = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto tensor_other = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto out_tensor_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+
+        auto ut = OP_API_UT(aclnnMinimum, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+        uint64_t workspace_size = 5;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+TEST_F(l2_minimum_test, aclnnMinimum_mixed_int8_tensor_int16_scalar_broadcast_6_segments_invalid)
+{
+    auto selfTensorDesc = TensorDesc({2, 1, 2, 1, 2, 2, 2, 1}, ACL_INT8, ACL_FORMAT_ND);
+    auto otherTensorDesc = TensorDesc({}, ACL_INT16, ACL_FORMAT_ND);
+    auto outTensorDesc = TensorDesc({2, 1, 2, 1, 2, 2, 2, 1}, ACL_INT16, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
+
+// 950 INT8 张量 x 0 维 INT16 输入、广播合并后 6 段：computeType 按张量侧取 INT8 不受限，与 master 一致放行
+namespace op {
+extern SocVersion g_socVersion;
+extern NpuArch g_npuArchOverride;
+} // namespace op
+
 // 保存/恢复平台 mock 字段（SocVersion、NpuArch 覆盖值）的守卫：
 // SetPlatformSocVersion 会复位 NpuArch 覆盖值、SetPlatformNpuArch 会连带改写 SocVersion，
 // 析构时直接写回两个全局量以精确保留「进入时是否存在 arch 覆盖」的状态，
@@ -121,19 +807,6 @@ private:
     NpuArch originArch_;
 };
 
-// INT8 张量 x 0 维 INT16 输入、广播合并后 6 段（默认平台）：推导 dtype 为 INT16，应返回参数错误
-TEST_F(l2_minimum_test, aclnnMinimum_mixed_int8_tensor_int16_scalar_broadcast_6_segments_invalid)
-{
-    auto selfTensorDesc = TensorDesc({2, 1, 2, 1, 2, 2, 2, 1}, ACL_INT8, ACL_FORMAT_ND);
-    auto otherTensorDesc = TensorDesc({}, ACL_INT16, ACL_FORMAT_ND);
-    auto outTensorDesc = TensorDesc({2, 1, 2, 1, 2, 2, 2, 1}, ACL_INT16, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-    uint64_t workspaceSize = 0;
-    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
-}
-
-// 950 INT8 张量 x 0 维 INT16 输入、广播合并后 6 段：computeType 按张量侧取 INT8 不受限，与 master 一致放行
 TEST_F(l2_minimum_test, aclnnMinimum_ascend950_mixed_int8_tensor_int16_scalar_broadcast_6_segments_success)
 {
     MaxMinSocGuard socGuard;
@@ -149,6 +822,7 @@ TEST_F(l2_minimum_test, aclnnMinimum_ascend950_mixed_int8_tensor_int16_scalar_br
 
 // 950 同 dtype INT16 输入、广播合并后 6 段：段数限制按输入 dtype 判定，不随 INT16->INT32
 // 计算类型变化而放宽，应返回参数错误
+
 TEST_F(l2_minimum_test, aclnnMinimum_ascend950_int16_broadcast_6_segments_invalid)
 {
     MaxMinSocGuard socGuard;
@@ -163,6 +837,7 @@ TEST_F(l2_minimum_test, aclnnMinimum_ascend950_int16_broadcast_6_segments_invali
 }
 
 // 950 同 dtype INT16 输入、广播合并后 5 段：未超限制，应正常放行
+
 TEST_F(l2_minimum_test, aclnnMinimum_ascend950_int16_broadcast_5_segments_success)
 {
     MaxMinSocGuard socGuard;
@@ -177,6 +852,7 @@ TEST_F(l2_minimum_test, aclnnMinimum_ascend950_int16_broadcast_5_segments_succes
 }
 
 // 950 混合 dtype INT8/INT16 推导为 INT16、广播合并后 6 段：按推导 dtype 判定，应返回参数错误
+
 TEST_F(l2_minimum_test, aclnnMinimum_ascend950_mixed_int8_int16_broadcast_6_segments_invalid)
 {
     MaxMinSocGuard socGuard;
@@ -192,6 +868,7 @@ TEST_F(l2_minimum_test, aclnnMinimum_ascend950_mixed_int8_int16_broadcast_6_segm
 
 // 950同dtype整型窄化组合：min-then-cast语义，INT32按输入类型计算后转换到INT16
 // 本层仅覆盖参数校验与GetWorkspaceSize链路；min-then-cast数值语义由ST上板用例验证
+
 TEST_F(l2_minimum_test, aclnnMinimum_ascend950_same_dtype_narrow_semantics)
 {
     MaxMinSocGuard socGuard;
@@ -218,6 +895,7 @@ TEST_F(l2_minimum_test, aclnnMinimum_ascend950_same_dtype_narrow_semantics)
 }
 
 // 950同dtype(INT16)输入+INT16输出：按输入INT16计算，结果不Cast
+
 TEST_F(l2_minimum_test, aclnnMinimum_ascend950_int16_same_dtype_aicore_route)
 {
     MaxMinSocGuard socGuard;
@@ -244,6 +922,7 @@ TEST_F(l2_minimum_test, aclnnMinimum_ascend950_int16_same_dtype_aicore_route)
 }
 
 // 混合dtype(INT8/INT16)输入+INT16输出：推导类型INT16，按INT16计算
+
 TEST_F(l2_minimum_test, aclnnMinimum_ascend950_int8_int16_mixed_dtype_aicore_route)
 {
     MaxMinSocGuard socGuard;
@@ -367,6 +1046,7 @@ INSTANTIATE_TEST_SUITE_P(
                         "UINT16 out not in support list"}));
 
 // 同 dtype · 0-dim 标量：self 与 other（标量）同为 INT16，走同 dtype 分支按 INT16 计算
+
 TEST_F(l2_minimum_test, aclnnMinimum_ascend950_int16_tensor_int16_scalar_same_dtype)
 {
     MaxMinSocGuard socGuard;
@@ -381,6 +1061,7 @@ TEST_F(l2_minimum_test, aclnnMinimum_ascend950_int16_tensor_int16_scalar_same_dt
 }
 
 // 混合 dtype · 0-dim 标量 + 窄化 out：标量 INT8 与张量 INT16 推导 INT16，结果 Cast 到 INT8
+
 TEST_F(l2_minimum_test, aclnnMinimum_ascend950_int16_tensor_int8_scalar_narrow)
 {
     MaxMinSocGuard socGuard;

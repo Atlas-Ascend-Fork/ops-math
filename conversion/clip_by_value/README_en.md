@@ -16,11 +16,11 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: limits all elements of the input to the range [clipValueMin,clipValueMax]. If an element is greater than clipValueMax, it is limited to clipValueMax. If an element is less than clipValueMin, it is limited to clipValueMin. Otherwise, it equals the element itself.
+- Operator function: limits all elements of the input to the range [clip_value_min,clip_value_max]. If an element is greater than clip_value_max, it is limited to clip_value_max. If an element is less than clip_value_min, it is limited to clip_value_min. Otherwise, it equals the element itself.
 - Computation formula:
 
 $$
-{y}_{i} = max(min({{x}_{i}},{max\_value}_{i}),{min\_value}_{i})
+{y}_{i} = max(min({{x}_{i}},{clip\_value\_max}_{i}),{clip\_value\_min}_{i})
 $$
 
 ## Parameter Description
@@ -72,9 +72,11 @@ $$
     </tr>
   </tbody></table>
 
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: only FLOAT16, BFLOAT16, FLOAT, INT32, and INT64 are supported.
+
 ## Constraint Description
 
-None
+- Dynamic shape and dynamic rank are supported.
 
 ## Invocation Description
 

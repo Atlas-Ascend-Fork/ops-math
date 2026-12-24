@@ -492,3 +492,29 @@ TEST_F(inplaceGtScalar_test, case_float8_e4m3fn_910b_not_support)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+// 文档声明（aclnnGtScalar&aclnnInplaceGtScalar.md）：selfRef rank 为0-8；8 接受。
+TEST_F(inplaceGtScalar_test, test_inplace_gt_scalar_rank_8_accepted)
+{
+    auto tensor_desc = TensorDesc({1, 1, 1, 1, 1, 1, 1, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto scalar_desc = ScalarDesc(0.5f);
+
+    auto ut = OP_API_UT(aclnnInplaceGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// 文档声明（aclnnGtScalar&aclnnInplaceGtScalar.md）：selfRef rank 为0-8，接受0维标量张量。
+TEST_F(inplaceGtScalar_test, test_inplace_gt_scalar_zero_dim_accepted)
+{
+    auto tensor_desc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto scalar_desc = ScalarDesc(0.5f);
+
+    auto ut = OP_API_UT(aclnnInplaceGtScalar, INPUT(tensor_desc, scalar_desc), OUTPUT());
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}

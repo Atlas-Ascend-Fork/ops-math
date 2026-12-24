@@ -80,3 +80,16 @@ TEST_F(Maximum, maximum_infershape_case_0)
     // 简化后的函数调用
     ExeTestCase({expectResult}, inputShapes, dtypes, outStorageShape, ge::GRAPH_SUCCESS);
 }
+
+// 文档声明（README）：支持动态rank（-2）；输入rank未知时推导出rank未知的输出。
+TEST_F(Maximum, maximum_infershape_unknown_rank)
+{
+    std::vector<gert::StorageShape> inputShapes = {{{-2}, {-2}}, {{-2}, {-2}}};
+    std::vector<ge::DataType> dtypes = {ge::DT_FLOAT16, // input1Dtype
+                                        ge::DT_FLOAT16};
+
+    std::vector<int64_t> expectResult = {-2};
+    gert::StorageShape outStorageShape = {};
+
+    ExeTestCase({expectResult}, inputShapes, dtypes, outStorageShape, ge::GRAPH_SUCCESS);
+}

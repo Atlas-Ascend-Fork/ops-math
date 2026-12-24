@@ -69,6 +69,12 @@ $$
 
   </tbody></table>
 
+## Constraint Description
+
+- The shapes of x1 and x2 must satisfy the broadcast relationship.
+- In GE graph mode, x1 and x2 must have the same data type.
+- Dynamic shape and dynamic rank are supported.
+
 ## Invocation Description
 
 | Invocation Method | Sample Code                                                                   | Description                                                             |

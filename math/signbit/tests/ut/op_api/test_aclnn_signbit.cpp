@@ -235,3 +235,102 @@ TEST_F(l2_signbit_test, ascend910B2_input_output_bf16)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
+
+// 文档声明（docs/aclnnSignbit.md）：Ascend 950 上 x 支持
+// FLOAT/FLOAT16/BF16/DOUBLE/INT8/INT16/INT32/INT64/UINT8/UINT16/UINT32/UINT64/BOOL。
+TEST_F(l2_signbit_test, ascend950_all_declared_dtypes_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+    for (aclDataType dataType : {ACL_FLOAT, ACL_FLOAT16, ACL_BF16, ACL_DOUBLE, ACL_INT8, ACL_INT16, ACL_INT32,
+                                 ACL_INT64, ACL_UINT8, ACL_UINT16, ACL_UINT32, ACL_UINT64, ACL_BOOL}) {
+        auto self_tensor_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(-1, 1);
+        auto out_tensor_desc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnSignbit, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
+        uint64_t workspaceSize = 5;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// 文档声明（docs/aclnnSignbit.md）：Atlas A2/A3 上接受同样13种数据类型。
+TEST_F(l2_signbit_test, ascend910b_all_declared_dtypes_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto socVersion : {op::SocVersion::ASCEND910B, op::SocVersion::ASCEND910_93}) {
+        op::SetPlatformSocVersion(socVersion);
+        for (aclDataType dataType : {ACL_FLOAT, ACL_FLOAT16, ACL_BF16, ACL_DOUBLE, ACL_INT8, ACL_INT16, ACL_INT32,
+                                     ACL_INT64, ACL_UINT8, ACL_UINT16, ACL_UINT32, ACL_UINT64, ACL_BOOL}) {
+            auto self_tensor_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(-1, 1);
+            auto out_tensor_desc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnSignbit, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
+            uint64_t workspaceSize = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+        }
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// 文档声明（README）：Atlas训练系列产品（Ascend 910）上不支持 BFLOAT16。
+TEST_F(l2_signbit_test, ascend910_bf16_rejected)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910);
+    auto self_tensor_desc = TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnSignbit, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
+    uint64_t workspaceSize = 5;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// 文档声明（docs/aclnnSignbit.md）：Ascend 910 上仍接受其余12种数据类型。
+TEST_F(l2_signbit_test, ascend910_non_bf16_dtypes_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910);
+    for (aclDataType dataType : {ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE, ACL_INT8, ACL_INT16, ACL_INT32, ACL_INT64,
+                                 ACL_UINT8, ACL_UINT16, ACL_UINT32, ACL_UINT64, ACL_BOOL}) {
+        auto self_tensor_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(-1, 1);
+        auto out_tensor_desc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnSignbit, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
+        uint64_t workspaceSize = 5;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// 文档声明（docs/aclnnSignbit.md）：y 为 BOOL 或 Cast 支持自 BOOL 转换的任一数据类型；int 输出接受，complex 输出拒绝。
+TEST_F(l2_signbit_test, out_dtype_cast_from_bool)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto socVersion : {op::SocVersion::ASCEND950, op::SocVersion::ASCEND910B}) {
+        op::SetPlatformSocVersion(socVersion);
+        for (aclDataType dataType : {ACL_INT32, ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE}) {
+            auto self_tensor_desc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
+            auto out_tensor_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnSignbit, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
+            uint64_t workspaceSize = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+        }
+        for (aclDataType dataType : {ACL_COMPLEX64, ACL_COMPLEX128}) {
+            auto self_tensor_desc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
+            auto out_tensor_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnSignbit, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
+            uint64_t workspaceSize = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+        }
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// 文档声明（docs/aclnnSignbit.md）：rank 8 接受，rank 9 拒绝（见 case_invalid_dim）。
+TEST_F(l2_signbit_test, case_rank8_accepted)
+{
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+    auto self_tensor_desc = TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto out_tensor_desc = TensorDesc(shape8, ACL_BOOL, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnSignbit, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
+    uint64_t workspaceSize = 5;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+}

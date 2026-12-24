@@ -64,13 +64,14 @@
 
 ## 约束说明
 
-如果计算量过大可能会导致算子执行超时（aicore error类型报错，errorStr为：timeout or trap error），场景为最后2轴合轴小于16，前面的轴合轴超大。
+- 支持动态shape与动态rank。
+- 如果计算量过大可能会导致算子执行超时（aicore error类型报错，errorStr为：timeout or trap error），场景为最后2轴合轴小于16，前面的轴合轴超大。
 
 ## 调用说明
 
 | 调用方式 | 样例代码                                                   | 说明                                               |
 |--------------|--------------------------------------------------------|--------------------------------------------------|
-| aclnn API | [test_aclnn_eq_tensor.cpp](../equal/examples/test_aclnn_eq_tensor.cpp) | 通过[aclnnEqTensor](../equal/docs/aclnnEqTensor&aclnnInplaceEqTensor.md)接口方式调用Equal算子。 |
+| aclnn API | [test_aclnn_eq_tensor.cpp](./examples/test_aclnn_eq_tensor.cpp) | 通过[aclnnEqTensor](./docs/aclnnEqTensor&aclnnInplaceEqTensor.md)接口方式调用Equal算子。 |
 | GE图模式 | [test_geir_equal.cpp](examples/test_geir_equal.cpp) | 通过[算子IR](op_graph/equal_proto.h)构图方式调用Equal算子。   |
 | aclnn调用 | [test_aclnn_eq_scalar.cpp](./examples/test_aclnn_eq_scalar.cpp) | 通过[aclnnEqScalar&aclnnInplaceEqScalar](./docs/aclnnEqScalar&aclnnInplaceEqScalar.md)接口方式调用equal算子。 |
 | aclnn调用 | [test_aclnn_inplace_eq_scalar.cpp](./examples/test_aclnn_inplace_eq_scalar.cpp) | 通过[aclnnEqScalar&aclnnInplaceEqScalar](./docs/aclnnEqScalar&aclnnInplaceEqScalar.md#aclnninplaceeqscalar)接口方式调用equal算子。 |

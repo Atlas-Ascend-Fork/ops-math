@@ -14,10 +14,10 @@
 
 ## 功能说明
 
-- 算子功能：判断输入Tensor中的每个元素是否大于等于other Scalar的值，返回一个Bool类型的Tensor，对应输入Tensor中每个位置的大于等于判断是否成立。
+- 算子功能：判断输入self中的每个元素是否大于等于输入other的值，返回一个Bool类型的Tensor。
 
 - 计算公式：
-  对于入参self，和比较标量other，ge可以用如下数学公式表示：
+  对于入参self（x1）和other（x2），ge可以用如下数学公式表示：
 
   $$
   y_{i}= (x1_i >= x2_i) ? True : False
@@ -64,9 +64,13 @@
     </tr>
   </tbody></table>
 
+- 本表为算子内核支持的数据类型；aclnn接口支持的数据类型及类型转换规则见[aclnnGeTensor和aclnnInplaceGeTensor](./docs/aclnnGeTensor&aclnnInplaceGeTensor.md)、[aclnnGeScalar和aclnnInplaceGeScalar](./docs/aclnnGeScalar&aclnnInplaceGeScalar.md)。
+
 ## 约束说明
 
-无
+- x1、x2的shape需满足broadcast关系。
+- GE图模式下，x1、x2的数据类型必须一致。
+- 支持动态shape与动态rank。
 
 ## 调用说明
 

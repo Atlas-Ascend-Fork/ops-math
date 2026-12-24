@@ -89,7 +89,7 @@ aclnnStatus aclnnClamp(
       <td><ul><li>支持空Tensor。</li></ul></td>
       <td>FLOAT16、FLOAT、FLOAT64、INT8、UINT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
-      <td>1-8</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>

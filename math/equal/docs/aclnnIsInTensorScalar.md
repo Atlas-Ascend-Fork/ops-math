@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-检查element中的元素是否等于testElement。
+检查输入张量element中的每个元素是否等于输入标量testElement，输出与element形状相同的布尔张量。
 
 ## 函数原型
 

@@ -45,7 +45,7 @@ extern "C" {
  * device侧的aclTensor，数据类型支持FLOAT、FLOAT16、BFLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、
  * BOOL、COMPLEX64、COMPLEX128,
  * shape需要与self满足broadcast关系。支持非连续的Tensor，数据格式支持ND，且数据格式需要与self一致。
- * @param [in] out: npu
+ * @param [out] out: npu
  * device侧的aclTensor，数据类型支持FLOAT、FLOAT16、BFLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、
  * BOOL、COMPLEX64、COMPLEX128，
  * shape为self与other两者broadcast之后的shape，数据格式支持ND，且数据格式需要与self一致。
@@ -106,7 +106,8 @@ ACLNN_API aclnnStatus aclnnInplaceLogicalAndGetWorkspaceSize(aclTensor* selfRef,
  * 算子功能：完成逻辑与计算
  *
  * @param [in] workspace: 在npu device侧申请的workspace内存起址。
- * @param [in] workspaceSize: 在npu device侧申请的workspace大小，由第一段接口aclnnLogicalAndGetWorkspaceSize获取。
+ * @param [in] workspaceSize: 在npu
+ * device侧申请的workspace大小，由第一段接口aclnnInplaceLogicalAndGetWorkspaceSize获取。
  * @param [in] executor: op执行器，包含了算子计算流程。
  * @param [in] stream: acl stream流。
  * @return aclnnStatus: 返回状态码。

@@ -227,3 +227,21 @@ TEST_F(l2_isin_scalar_tensor_test, case_promote_fp16_tensor_fp32_scalar_elems10_
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
+
+// 文档声明（docs/aclnnIsInScalarTensor.md）：testElements rank 不超过8；8 接受，9 拒绝。
+TEST_F(l2_isin_scalar_tensor_test, case_rank_exceeds_8_rejected)
+{
+    auto element = ScalarDesc(1.0f);
+    auto outDesc = TensorDesc({}, ACL_BOOL, ACL_FORMAT_ND);
+    vector<int64_t> shape9 = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+
+    auto ut9 = OP_API_UT(aclnnIsInScalarTensor,
+                         INPUT(element, TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND), false, false), OUTPUT(outDesc));
+    uint64_t workspaceSize = 5;
+    EXPECT_EQ(ut9.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+
+    auto ut8 = OP_API_UT(aclnnIsInScalarTensor,
+                         INPUT(element, TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND), false, false), OUTPUT(outDesc));
+    EXPECT_EQ(ut8.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+}

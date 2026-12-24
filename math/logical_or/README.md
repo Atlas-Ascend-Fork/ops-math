@@ -65,7 +65,8 @@
 
 ## 约束说明
 
-无
+- 参数对应关系：本文档参数表中的 self / other / out 对应算子IR（GE图模式）的 x1 / x2 / y。
+- 支持动态shape与动态rank。
 
 ## 调用说明
 
@@ -73,3 +74,4 @@
 |--------------|------------------------------------------------------------------------|----------------------------------------------------|
 | aclnn调用 | [test_aclnn_logical_or](./examples/test_aclnn_logical_or.cpp) | 通过[aclnnLogicalOr](./docs/aclnnLogicalOr&aclnnInplaceLogicalOr.md)接口方式调用LogicalOr算子。 |
 | aclnn调用 | [test_aclnn_inplace_logical_or](./examples/test_aclnn_inplace_logical_or.cpp) | 通过[aclnnInplaceLogicalOr](./docs/aclnnLogicalOr&aclnnInplaceLogicalOr.md)接口方式调用LogicalOr算子。       |
+| 图模式调用 | - | 通过[算子IR](./op_graph/logical_or_proto.h)构图方式调用LogicalOr算子。 |

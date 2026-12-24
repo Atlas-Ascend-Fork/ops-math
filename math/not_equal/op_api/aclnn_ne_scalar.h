@@ -26,7 +26,7 @@ extern "C" {
  * @param [in] other:
  * host侧的aclScalar，数据类型支持FLOAT16,FLOAT,INT64,UINT64,INT32,INT8,UINT8,BOOL,BFLOAT16,INT16,DOUBLE,COMPLEX64,COMPLEX128，
  * 数据类型需要能转换成self的数据类型
- * @param [in] out: npu
+ * @param [out] out: npu
  * device侧的aclTensor，数据类型支持FLOAT16,FLOAT,INT64,UINT64,INT32,INT8,UINT8,BOOL,BFLOAT16,INT16,
  * DOUBLE,COMPLEX64,COMPLEX128,UINT16,UINT32，shape与self的shape一致，数据格式支持ND
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。

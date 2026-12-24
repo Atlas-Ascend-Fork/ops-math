@@ -67,7 +67,8 @@ Operator function: performs a logical OR operation on the elements of the given 
 
 ## Constraint Description
 
-None
+- Dynamic shape and dynamic rank are supported.
+- Parameter correspondence: self / other / out in the parameter table of this document correspond to x1 / x2 / y in the operator IR (GE graph mode).
 
 ## Invocation Description
 
@@ -75,3 +76,4 @@ None
 |--------------|------------------------------------------------------------------------|----------------------------------------------------|
 | aclnn invocation | [test_aclnn_logical_or](./examples/test_aclnn_logical_or.cpp) | Invokes the LogicalOr operator through the [aclnnLogicalOr](./docs/aclnnLogicalOr&aclnnInplaceLogicalOr_en.md) API. |
 | aclnn invocation | [test_aclnn_inplace_logical_or](./examples/test_aclnn_inplace_logical_or.cpp) | Invokes the LogicalOr operator through the [aclnnInplaceLogicalOr](./docs/aclnnLogicalOr&aclnnInplaceLogicalOr_en.md) API.       |
+| Graph-mode invocation | - | Invokes the LogicalOr operator by building a graph through the [operator IR](./op_graph/logical_or_proto.h). |

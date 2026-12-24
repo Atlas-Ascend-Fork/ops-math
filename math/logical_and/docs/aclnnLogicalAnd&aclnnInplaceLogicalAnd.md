@@ -145,6 +145,7 @@ aclnnStatus aclnnInplaceLogicalAnd(
         <ul>
           <li>支持空Tensor。</li>
           <li>shape需要是self与other Broadcast之后的shape。</li>
+          <li>out可为表中任一BOOL可转换的数据类型，算子先将self/other转BOOL做逻辑与，再把bool结果Cast到out的数据类型写出。</li>
         </ul>
       </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
@@ -202,12 +203,15 @@ aclnnStatus aclnnInplaceLogicalAnd(
       <td>传入的self、other、out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>self和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>self和other的shape无法做Broadcast。</td>
+    </tr>
+    <tr>
+      <td>out的shape不是self和other Broadcast之后的shape。</td>
     </tr>
   </tbody>
   </table>
@@ -367,7 +371,7 @@ aclnnStatus aclnnInplaceLogicalAnd(
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>selfRef和other的数据类型和数据格式不在支持的范围之内。</td>
+      <td>selfRef和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>selfRef和other的shape无法做Broadcast。</td>

@@ -16,10 +16,10 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: checks whether each element in the input tensor is greater than or equal to the value of the other scalar, and returns a tensor of the Bool type, indicating whether the greater-than-or-equal-to check at each position in the input tensor holds.
+- Operator function: checks whether each element in the input self is greater than or equal to the value of the input other, and returns a tensor of the Bool type.
 
 - Computation formula:
-  For the input parameter self and the comparison scalar other, ge can be expressed by the following mathematical formula:
+  For the input parameters self (x1) and other (x2), ge can be expressed by the following mathematical formula:
 
   $$
   y_{i}= (x1_i >= x2_i) ? True : False
@@ -64,11 +64,15 @@ English | [简体中文](./README.md)
       <td>BOOL</td>
       <td>ND</td>
     </tr>
-  </tbody></table>
+</tbody></table>
+
+- The table lists the data types supported by the operator kernel. For the data types and type conversion rules supported by the aclnn APIs, see [aclnnGeTensor and aclnnInplaceGeTensor](docs/aclnnGeTensor&aclnnInplaceGeTensor.md) and [aclnnGeScalar and aclnnInplaceGeScalar](docs/aclnnGeScalar&aclnnInplaceGeScalar.md).
 
 ## Constraint Description
 
-None
+- The shapes of x1 and x2 must satisfy the broadcast relationship.
+- In GE graph mode, x1 and x2 must have the same data type.
+- Dynamic shape and dynamic rank are supported.
 
 ## Invocation Description
 

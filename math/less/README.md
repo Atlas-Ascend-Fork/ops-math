@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- 算子功能：判断输入self中的每个元素是否小于输入other的值，返回一个Bool类型的Tensor。
+- 算子功能：判断输入x1中的每个元素是否小于输入x2的值，返回一个Bool类型的Tensor。
 
 - 计算公式：
 
@@ -63,9 +63,14 @@
     </tr>
   </tbody></table>
 
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：INT16、UINT16、UINT32类型，只有aclnn调用支持。
+
 ## 约束说明
 
-无
+- x1、x2的shape需满足broadcast关系。
+- GE图模式下，x1、x2的数据类型必须一致。
+- 支持动态shape与动态rank。
+- x1、x2为INT32类型时，|x2 - x1|超过2^31的情况下精度不保证。
 
 ## 调用说明
 

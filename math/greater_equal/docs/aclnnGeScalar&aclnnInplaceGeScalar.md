@@ -186,7 +186,7 @@ aclnnStatus aclnnInplaceGeScalar(
       <td>self和out的维度大于8。</td>
     </tr>
     <tr>
-      <td>self和out的数据类型不满足数据类型推导规则。</td>
+      <td>self和other的数据类型不满足数据类型推导规则。</td>
     </tr>
     <tr>
       <td>self和out的shape不同。</td>

@@ -70,12 +70,13 @@
     </tr>
   </tbody></table>
 
-- Atlas A3系列产品、Atlas A2系列产品、Atlas推理系列产品、Atlas训练系列产品：self、other的数据类型不支持UINT32、UINT64；out的数据类型不支持UINT32、UINT64、COMPLEX64、COMPLEX128。
+- <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：self、other的数据类型不支持UINT32、UINT64；out的数据类型不支持UINT32、UINT64、COMPLEX64、COMPLEX128。
 
 ## 约束说明
 
 - 输入的数据类型需满足互推导规则（参见[互推导关系](../../docs/zh/context/deduction_relationship.md)），推导后的数据类型需在支持范围内。
 - 各接口默认确定性实现，具体约束参见对应 aclnn 接口文档。
+- 支持动态shape与动态rank。
 
 ## 调用说明
 
@@ -87,3 +88,4 @@
 | aclnn接口  | [test_aclnn_inplace_bitwise_and_tensor_out.cpp](examples/test_aclnn_inplace_bitwise_and_tensor_out.cpp) | 通过[aclnnInplaceBitwiseAndTensorOut](docs/aclnnBitwiseAndTensorOut&aclnnInplaceBitwiseAndTensorOut.md#aclnninplacebitwiseandtensorout)接口方式调用InplaceBitwiseAndTensorOut算子。 |
 | aclnn接口  | [test_aclnn_inplace_bitwise_and_scalar.cpp](examples/test_aclnn_inplace_bitwise_and_scalar.cpp) | 通过[aclnnInplaceBitwiseAndScalar](docs/aclnnInplaceBitwiseAndScalar.md)接口方式调用InplaceBitwiseAndScalar算子。 |
 | aclnn接口  | [test_aclnn_inplace_bitwise_and_tensor.cpp](examples/test_aclnn_inplace_bitwise_and_tensor.cpp) | 通过[aclnnInplaceBitwiseAndTensor](docs/aclnnInplaceBitwiseAndTensor.md)接口方式调用InplaceBitwiseAndTensor算子。 |
+| 图模式调用 | - | 通过[算子IR](./op_graph/bitwise_and_proto.h)构图方式调用BitwiseAnd算子。 |

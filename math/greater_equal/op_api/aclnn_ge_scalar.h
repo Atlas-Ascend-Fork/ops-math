@@ -31,7 +31,7 @@ extern "C" {
  * @param [in] other: 待进行ge计算的入参,aclScalar，
  * 数据类型支持FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8、DOUBLE、UINT16、UINT32、UINT64、BFLOAT16、
  * INT16、BOOL，数据格式支持ND，支持非连续的Tensor。
- * @param [in] out: ge计算的出参。npu device侧的aclTensor，
+ * @param [out] out: ge计算的出参。npu device侧的aclTensor，
  * 数据类型支持FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8、DOUBLE、UINT16、UINT32、UINT64、BFLOAT16、
  * INT16、BOOL、COMPLEX64、COMPLEX128，数据格式支持ND，支持非连续的Tensor。
  * @param [out] workspace_size: 返回用户需要在npu device侧申请的workspace大小。

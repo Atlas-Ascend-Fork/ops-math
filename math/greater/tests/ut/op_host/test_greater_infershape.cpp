@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 #include <iostream>
 #include "infershape_context_faker.h"
+#include "infershape_case_executor.h"
 #include "base/registry/op_impl_space_registry_v2.h"
 
 class Greater : public testing::Test {
@@ -30,7 +31,7 @@ static std::vector<int64_t> ToVector(const gert::Shape& shape)
     return shapeVec;
 }
 
-static void ExeTestCase(std::vector<std::vector<int64_t> > expectResults,
+static void ExeTestCase(std::vector<std::vector<int64_t>> expectResults,
                         const std::vector<gert::StorageShape>& inputShapes, // 存储所有输入StorageShape参数
                         const std::vector<ge::DataType>& dtypes,            // 存储所有DataType参数
                         gert::StorageShape& outStorageShape, ge::graphStatus testCaseResult = ge::GRAPH_SUCCESS)
@@ -79,4 +80,21 @@ TEST_F(Greater, Greater_infershape_case_0)
 
     // 简化后的函数调用
     ExeTestCase({expectResult}, inputShapes, dtypes, outStorageShape, ge::GRAPH_SUCCESS);
+}
+
+// 未知rank：x1/x2 rank未知（-2）→ 输出rank未知（-2）。
+TEST_F(Greater, greater_infer_shape_unknown_rank)
+{
+    gert::InfershapeContextPara infershapeContextPara("Greater",
+                                                      {
+                                                          {{{-2}, {-2}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                          {{{-2}, {-2}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-2},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }

@@ -400,6 +400,7 @@ aclnnStatus aclnnInplaceGtTensor(
 
 ## 约束说明
 
+- 支持动态shape与动态rank。
 - 确定性计算：
   - aclnnGtTensor&aclnnInplaceGtTensor默认确定性实现。
 
@@ -695,12 +696,12 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
   // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
   auto size = GetShapeSize(selfShape);
-  std::vector<char> resultData(size, 0);
+  std::vector<double> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr, size * sizeof(resultData[0]),
                     ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
   for (int64_t i = 0; i < size; i++) {
-    LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
+    LOG_PRINT("result[%ld] is: %lf\n", i, resultData[i]);
   }
 
   // 6. 释放aclTensor，需要根据具体API的接口定义修改

@@ -64,7 +64,7 @@ extern "C" {
  * shape需要与self满足broadcast关系，支持非连续的Tensor，数据格式支持ND。
  * @param [in] out: npu
  * device侧的aclTensor，数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other broadcast之后的shape，
- * 数据格式支持ND，且数据格式需要与self一致。
+ * 数据格式支持ND。
  * Atlas 训练系列产品，Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件，
  * Atlas A3 训练系列产品/Atlas A3 推理系列产品， Atlas 推理系列产品：
  * 数据类型支持BOOL，INT8，INT16，INT32，INT64，UINT8，UINT16，UINT32，UINT64。

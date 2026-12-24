@@ -20,7 +20,9 @@ English | [简体中文](./README.md)
 
 - Computation formula:
 
-$out=input1∧input2$
+  $$
+  y = x1 ∧ x2
+  $$
 
 ## Parameter Description
 
@@ -41,33 +43,34 @@ $out=input1∧input2$
     </tr></thead>
   <tbody>
     <tr>
-      <td>input_1</td>
+      <td>x1</td>
       <td>Input</td>
-      <td>Input parameter for the logical_and computation, which is input_1 in the formula.</td>
+      <td>Input parameter for the logical_and computation, which is x1 in the formula.</td>
       <td>BOOL</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>input_2</td>
+      <td>x2</td>
       <td>Input</td>
-      <td>Input parameter for the logical_and computation, which is input_2 in the formula.</td>
+      <td>Input parameter for the logical_and computation, which is x2 in the formula.</td>
       <td>BOOL</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>Output</td>
-      <td>Output parameter for the logical_and computation, which is out in the formula.</td>
+      <td>Output parameter for the logical_and computation, which is y in the formula.</td>
       <td>BOOL</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
-- Atlas training products and Atlas inference products: BFLOAT16 is not supported.
+- The table lists the data types supported by the operator kernel. For the data types and type conversion rules supported by the aclnn APIs, see [aclnnLogicalAnd and aclnnInplaceLogicalAnd](docs/aclnnLogicalAnd&aclnnInplaceLogicalAnd.md).
+- <term>Atlas training products</term> and <term>Atlas inference products</term>: BFLOAT16 is not supported.
 
 ## Constraint Description
 
-None
+- Dynamic shape and dynamic rank are supported.
 
 ## Invocation Description
 

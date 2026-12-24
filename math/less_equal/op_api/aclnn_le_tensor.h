@@ -23,13 +23,15 @@ extern "C" {
  * @domain aclnn_math
  * 算子功能：计算两个Tensor中的元素是否小于等于other的值，将self每个元素与other的值的比较结果写入out中
  * @param [in] self: npu device侧的aclTensor，
- * 数据类型支持INT8,UINT8,INT16,UINT16,INT32,INT64,FLOAT16,FLOAT,DOUBLE数据类型，
+ * 数据类型支持INT8、UINT8、INT16、UINT16、INT32、INT64、FLOAT16、FLOAT、DOUBLE、BOOL、BFLOAT16（Atlas推理系列产品、Atlas训练系列产品不支持BFLOAT16），
+ * 在Ascend 950PR&950DT系列产品、Ascend 960DT系列产品上，该Tensor还支持UINT64。
  * 数据类型需要与other构成相互推导关系，shape需要与other满足broadcast关系，支持非连续的Tensor，数据格式支持ND。
  * @param [in] other: npu device侧的aclTensor，
- * 数据类型支持INT8,UINT8,INT16,UINT16,INT32,INT64,FLOAT16,FLOAT,DOUBLE数据类型，
- * 数据类型需要与other构成相互推导关系，shape需要与other满足broadcast关系，支持非连续的Tensor，数据格式支持ND
- * @param [in] out: npu device侧的aclTensor，
- * 数据类型支持INT8,UINT8,INT16,UINT16,INT32,INT64,FLOAT16,FLOAT,DOUBLE数据类型，数据格式支持ND。
+ * 数据类型支持INT8、UINT8、INT16、UINT16、INT32、INT64、FLOAT16、FLOAT、DOUBLE、BOOL、BFLOAT16（Atlas推理系列产品、Atlas训练系列产品不支持BFLOAT16），
+ * 在Ascend 950PR&950DT系列产品、Ascend 960DT系列产品上，该Tensor还支持UINT64。
+ * 数据类型需要与self构成相互推导关系，shape需要与self满足broadcast关系，支持非连续的Tensor，数据格式支持ND
+ * @param [out] out: npu device侧的aclTensor，
+ * 数据类型为BOOL或self支持的数据类型，数据格式支持ND。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。
@@ -55,9 +57,11 @@ ACLNN_API aclnnStatus aclnnLeTensor(void* workspace, uint64_t workspaceSize, acl
  * 计算公式： $$ selfRef_{i} = (selfRef_{i} <= other_{i}) ? True : False $$
  *
  * @param [in] selfRef: 待进行le本地计算的入参,npu device侧的aclTensor，
- * 数据类型支持FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8、DOUBLE、UINT16、UINT32、UINT64、BOOL、BFLOAT16、BFLOAT16，数据格式支持ND，支持非连续的Tensor。
- * @param [in] other: 待进行ge计算的入参,aclTensor。
- * @param [out] workspace_size: 返回用户需要在npu device侧申请的workspace大小。
+ * 数据类型支持INT8、UINT8、INT16、UINT16、INT32、INT64、FLOAT16、FLOAT、DOUBLE、BOOL、BFLOAT16（Atlas推理系列产品、Atlas训练系列产品不支持BFLOAT16），
+ * 在Ascend 950PR&950DT系列产品、Ascend 960DT系列产品上，该Tensor还支持UINT64。
+ * 数据格式支持ND，支持非连续的Tensor。
+ * @param [in] other: 待进行le计算的入参,aclTensor。
+ * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。
  */

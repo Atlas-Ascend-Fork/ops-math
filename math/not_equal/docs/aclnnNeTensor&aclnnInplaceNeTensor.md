@@ -117,7 +117,7 @@ aclnnStatus aclnnInplaceNeTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的other。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要与self满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与self满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -274,9 +274,9 @@ aclnnStatus aclnnInplaceNeTensor(
   <tbody>
     <tr>
       <td>selfRef（aclTensor*）</td>
-      <td>输入输出</td>
+      <td>输入/输出</td>
       <td>公式中的selfRef。</td>
-      <td><ul><li>支持空Tensor。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与other满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与other满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，且broadcast后的shape需要与selfRef的shape一致。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -286,7 +286,7 @@ aclnnStatus aclnnInplaceNeTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的other。</td>
-      <td><ul><li>支持空Tensor。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与selfRef满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>，shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>，且broadcast后的shape需要与selfRef的shape一致。</li></ul></td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -402,6 +402,7 @@ aclnnStatus aclnnInplaceNeTensor(
 
 ## 约束说明
 
+- 支持动态shape与动态rank。
 - 确定性计算：
   - aclnnNeTensor&aclnnInplaceNeTensor默认确定性实现。
 

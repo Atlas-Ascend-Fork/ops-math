@@ -168,6 +168,9 @@ TEST_F(l2_lt_tensor_test, ascend910B2_aclnnLtTensor_009_bf16)
 
 TEST_F(l2_lt_tensor_test, aclnnLtTensor_009_bf16)
 {
+    // BF16 is not in the Ascend910 input dtype list; pin the SoC so the case does not follow the host toolkit.
+    auto curSocVersion = op::GetCurrentPlatformInfo().GetSocVersion();
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910);
     auto tensor_self = TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(-1, 1);
     auto tensor_other = TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(-1, 1);
     auto out_tensor_desc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
@@ -178,6 +181,7 @@ TEST_F(l2_lt_tensor_test, aclnnLtTensor_009_bf16)
     uint64_t workspace_size = 5;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    op::SetPlatformSocVersion(curSocVersion);
 }
 
 // aclnnLtTensor_010:lt.Tensor_out输入支持DOUBLE
@@ -581,4 +585,40 @@ TEST_F(l2_lt_tensor_test, test_lt_tensor_all_empty)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
     EXPECT_EQ(workspace_size, 0u);
+}
+
+// 文档声明（aclnn_lt_tensor.h）：910B 上输入数据类型列表含 UINT16/UINT32/UINT64。
+TEST_F(l2_lt_tensor_test, test_lt_tensor_uint16_uint32_uint64_accepted)
+{
+    for (aclDataType dataType : {ACL_UINT16, ACL_UINT32, ACL_UINT64}) {
+        auto tensor_self = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+        auto tensor_other = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+        auto out_tensor_desc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+
+        auto ut = OP_API_UT(aclnnLtTensor, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+        uint64_t workspace_size = 5;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+    }
+}
+
+// 文档声明（README）：rank 不超过8；8 接受，9 拒绝。
+TEST_F(l2_lt_tensor_test, test_lt_tensor_rank_exceeds_8_rejected)
+{
+    vector<int64_t> shape9 = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+    auto out9 = TensorDesc(shape9, ACL_BOOL, ACL_FORMAT_ND);
+    auto ut9 = OP_API_UT(
+        aclnnLtTensor,
+        INPUT(TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND)),
+        OUTPUT(out9));
+    uint64_t workspace_size = 5;
+    EXPECT_EQ(ut9.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    auto out8 = TensorDesc(shape8, ACL_BOOL, ACL_FORMAT_ND);
+    auto ut8 = OP_API_UT(
+        aclnnLtTensor,
+        INPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND)),
+        OUTPUT(out8));
+    EXPECT_EQ(ut8.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
 }

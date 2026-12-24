@@ -36,6 +36,23 @@ TEST_F(LogicalAndInfershape, logical_and_infershape_diff_test)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
+// 未知rank：x1/x2 rank未知（-2）→ 输出rank未知（-2）。
+TEST_F(LogicalAndInfershape, logical_and_infer_shape_unknown_rank)
+{
+    gert::InfershapeContextPara infershapeContextPara("LogicalAnd",
+                                                      {
+                                                          {{{-2}, {-2}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                                          {{{-2}, {-2}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-2},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
 TEST_F(LogicalAndInfershape, logical_and_infershape_same_test)
 {
     gert::InfershapeContextPara infershapeContextPara("LogicalAnd",

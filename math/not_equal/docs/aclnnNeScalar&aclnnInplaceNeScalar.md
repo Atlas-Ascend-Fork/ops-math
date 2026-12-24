@@ -117,7 +117,7 @@ aclnnStatus aclnnInplaceNeScalar(
       <td>other（aclScalar*）</td>
       <td>输入</td>
       <td>公式中的other。</td>
-      <td>-</td>
+      <td>scalar变量，数据类型需要与self的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。</td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT64</td>
       <td>-</td>
       <td>-</td>
@@ -277,7 +277,7 @@ aclnnStatus aclnnInplaceNeScalar(
   <tbody>
     <tr>
       <td>selfRef（aclTensor*）</td>
-      <td>输入输出</td>
+      <td>输入/输出</td>
       <td>公式中的selfRef。</td>
       <td><ul><li>支持空Tensor。</li><li>支持非连续。</li></ul></td>
       <td>DOUBLE、FLOAT16、BFLOAT16、FLOAT、INT32、INT64、UINT64、INT8、UINT8、INT16、BOOL、COMPLEX64、COMPLEX128</td>
@@ -289,7 +289,7 @@ aclnnStatus aclnnInplaceNeScalar(
       <td>other（aclScalar*）</td>
       <td>输入</td>
       <td>公式中的other。</td>
-      <td>-</td>
+      <td>scalar变量，数据类型需要与selfRef的数据类型满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">数据类型推导规则</a>。</td>
       <td>DOUBLE、FLOAT16、BFLOAT16、FLOAT、INT32、INT64、UINT64、INT8、UINT8、INT16、BOOL、COMPLEX64、COMPLEX128</td>
       <td>-</td>
       <td>-</td>
@@ -406,6 +406,7 @@ aclnnStatus aclnnInplaceNeScalar(
 
 ## 约束说明
 
+- 支持动态shape与动态rank。
 - 确定性计算：
   - aclnnNeScalar&aclnnInplaceNeScalar默认确定性实现。
 

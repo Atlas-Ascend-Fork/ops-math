@@ -16,10 +16,10 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: checks whether each element in the input tensor is greater than the value of the other scalar, and returns a tensor of the Bool type, indicating whether the greater-than check at each position in the input tensor holds.
+- Operator function: checks whether each element in the input x1 is greater than the value of the input x2, and returns a tensor of the Bool type, indicating whether the greater-than check at each position in the input tensor holds.
 
 - Computation formula:
-  For the input parameter self and the comparison scalar other, gt can be expressed by the following mathematical formula:
+  For the input parameter x1 and the comparison tensor x2, gt can be expressed by the following mathematical formula:
 
   $$
   y_{i}= (x1_i > x2_i) ? True : False
@@ -68,10 +68,14 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-- <term>Ascend 950PR&950DT series products</term>, <term>Ascend 960DT series products</term>:
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
   - For x1/x2 of FLOAT8_E4M3FN or FLOAT8_E5M2: available via aclnnGtScalar/aclnnInplaceGtScalar and the GE graph mode; the scalar is quantized to the FP8 type of x1 before comparison, and a NaN scalar is quantized and compared (all-false results); FLOAT8_E5M2 supports ±Inf scalars and rejects finite scalars with absolute value greater than 57344 at parameter check; FLOAT8_E4M3FN has no Inf encoding and rejects ±Inf or absolute values greater than 448 at parameter check.
   - For out of FLOAT8_E4M3FN or FLOAT8_E5M2: the result is converted via the BOOL->FP16->FP8 two-step cast.
 - <term>Atlas inference products</term>, <term>Atlas training products</term>, <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: FLOAT8_E4M3FN and FLOAT8_E5M2 are not supported.
+- The shapes of x1 and x2 must satisfy the broadcast relationship.
+- In GE graph mode, x1 and x2 must have the same data type.
+- Dynamic shape and dynamic rank are supported.
+- When x1 and x2 are of the INT32 type, accuracy is not guaranteed if |x2 - x1| exceeds 2^31.
 
 ## Invocation Description
 

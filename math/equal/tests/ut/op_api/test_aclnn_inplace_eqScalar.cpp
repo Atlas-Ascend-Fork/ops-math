@@ -201,3 +201,21 @@ TEST_F(l2_inplace_eq_scalar_test, test_inplace_eq_scalar_NC1HWC0)
         EXPECT_EQ(aclRet, ACLNN_SUCCESS);
     }
 }
+
+// 文档声明（docs/aclnnEqScalar&aclnnInplaceEqScalar.md）：rank 不超过8；8 接受，9 拒绝。
+TEST_F(l2_inplace_eq_scalar_test, test_inplace_eq_scalar_rank_exceeds_8_rejected)
+{
+    vector<int64_t> shape9 = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+    int64_t value = 10;
+    auto other_scalar_desc = ScalarDesc(value);
+
+    auto ut9 = OP_API_UT(aclnnInplaceEqScalar, INPUT(TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND), other_scalar_desc),
+                         OUTPUT());
+    uint64_t workspace_size = 5;
+    EXPECT_EQ(ut9.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    auto ut8 = OP_API_UT(aclnnInplaceEqScalar, INPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND), other_scalar_desc),
+                         OUTPUT());
+    EXPECT_EQ(ut8.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}

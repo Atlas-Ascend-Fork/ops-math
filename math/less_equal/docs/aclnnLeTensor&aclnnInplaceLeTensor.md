@@ -410,6 +410,7 @@ aclnnStatus aclnnInplaceLeTensor(
 
 ## 约束说明
 
+- 支持动态shape与动态rank。
 - 确定性计算：
   - aclnnLeTensor&aclnnInplaceLeTensor默认确定性实现。
 

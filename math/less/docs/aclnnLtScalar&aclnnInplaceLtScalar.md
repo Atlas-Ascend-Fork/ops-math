@@ -106,7 +106,7 @@ aclnnStatus aclnnInplaceLtScalar(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量。</td>
-      <td>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li></ul></td>
       <td>DOUBLE、FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -128,6 +128,7 @@ aclnnStatus aclnnInplaceLtScalar(
       <td>输出张量。</td>
       <td>
         <ul>
+          <li>支持空Tensor。</li>
           <li>shape与self一致。</li>
           <li>数据类型要求为BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li>
         </ul>
@@ -279,7 +280,7 @@ aclnnStatus aclnnInplaceLtScalar(
       <td>selfRef（aclTensor*）</td>
       <td>输入|输出</td>
       <td>输入|输出张量。</td>
-      <td>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li></ul></td>
       <td>DOUBLE、FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -405,6 +406,7 @@ aclnnStatus aclnnInplaceLtScalar(
 
 ## 约束说明
 
+- 支持动态shape与动态rank。
 - 确定性计算：
   - aclnnLtScalar&aclnnInplaceLtScalar默认确定性实现。
 

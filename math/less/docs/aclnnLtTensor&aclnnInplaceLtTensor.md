@@ -312,7 +312,7 @@ aclnnStatus aclnnInplaceLtTensor(
         <ul>
           <li>支持空Tensor。</li>
           <li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</li>
-          <li>shape需要与self满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
+          <li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
           <li>Broadcast后的shape需要与selfRef的shape一致。</li>
         </ul>
       </td>
@@ -435,6 +435,8 @@ aclnnStatus aclnnInplaceLtTensor(
 
 ## 约束说明
 
+- 支持动态shape与动态rank。
+
 - 确定性计算：
   - aclnnLtTensor&aclnnInplaceLtTensor默认确定性实现。
 
@@ -506,7 +508,6 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
-
 
 struct LtTensorData {
   std::vector<int64_t> selfShape = {4, 2};

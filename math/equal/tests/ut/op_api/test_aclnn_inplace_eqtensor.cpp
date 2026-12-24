@@ -757,3 +757,21 @@ TEST_F(l2_inplace_eq_tensor_test, test_inplace_eq_tensor_date_range_f1_1)
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 }
+
+// 文档声明（docs/aclnnEqTensor&aclnnInplaceEqTensor.md）：rank 不超过8；8 接受，9 拒绝。
+TEST_F(l2_inplace_eq_tensor_test, test_inplace_eq_tensor_rank_exceeds_8_rejected)
+{
+    vector<int64_t> shape9 = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+
+    auto ut9 = OP_API_UT(
+        aclnnInplaceEqTensor,
+        INPUT(TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND)), OUTPUT());
+    uint64_t workspace_size = 5;
+    EXPECT_EQ(ut9.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    auto ut8 = OP_API_UT(
+        aclnnInplaceEqTensor,
+        INPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND)), OUTPUT());
+    EXPECT_EQ(ut8.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}

@@ -459,3 +459,21 @@ TEST_F(l2_eq_scalar_test, test_eq_scalar_input_self_uint64)
 
     op::SetPlatformSocVersion(originalSoc);
 }
+
+// 文档声明（docs/aclnnEqScalar&aclnnInplaceEqScalar.md）：rank 不超过8；8 接受，9 拒绝。
+TEST_F(l2_eq_scalar_test, test_eq_scalar_rank_exceeds_8_rejected)
+{
+    vector<int64_t> shape9 = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+    float value = 1.0f;
+    auto scalar_desc = ScalarDesc(value);
+
+    auto out9 = TensorDesc(shape9, ACL_BOOL, ACL_FORMAT_ND);
+    auto ut9 = OP_API_UT(aclnnEqScalar, INPUT(TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND), scalar_desc), OUTPUT(out9));
+    uint64_t workspace_size = 5;
+    EXPECT_EQ(ut9.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    auto out8 = TensorDesc(shape8, ACL_BOOL, ACL_FORMAT_ND);
+    auto ut8 = OP_API_UT(aclnnEqScalar, INPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND), scalar_desc), OUTPUT(out8));
+    EXPECT_EQ(ut8.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}

@@ -18,7 +18,7 @@
 - 计算公式：
 
 $$
-{y}_{i} = min(max({{x}_{i}},{min\_value}_{i}),{max\_value}_{i})
+{y}_{i} = min(max({{x}_{i}},{clip\_value\_min}_{i}),{clip\_value\_max}_{i})
 $$
 
 ## 参数说明
@@ -44,7 +44,7 @@ $$
       <td>输入</td>
       <td>输入张量。</td>
       <td>INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64 <br>
-      FLOAT16、FLOAT、DOUBLE、BOOL、BFLOAT16、COMPLEX64、COMPLEX128</td>
+      FLOAT16、FLOAT、DOUBLE、BFLOAT16、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -70,9 +70,13 @@ $$
     </tr>
   </tbody></table>
 
+- 本表为算子内核支持的数据类型；aclnn接口支持的数据类型及类型转换规则见[aclnnClamp](./docs/aclnnClamp.md)。
+
 ## 约束说明
 
-无
+- 支持动态shape与动态rank。
+- 仅FLOAT16、BFLOAT16、FLOAT、INT32、INT64支持clip_value_min、clip_value_max与x广播，在算子内部完成。
+- 其余数据类型要求clip_value_min、clip_value_max为标量、或shape与x相同，否则计算报错。
 
 ## 调用说明
 

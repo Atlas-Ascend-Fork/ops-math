@@ -24,7 +24,7 @@ extern "C" {
  * @param [in] element: npu device侧的aclTensor，支持非连续的Tensor，数据格式支持ND
  * @param [in] testElement: npu device侧的aclScalar
  * @param [in] assumeUnique
- * @param [in] out: npu device侧的aclTensor，数据类型是self可转化的数据类型。数据格式支持ND
+ * @param [out] out: npu device侧的aclTensor，数据类型是self可转化的数据类型。数据格式支持ND
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。

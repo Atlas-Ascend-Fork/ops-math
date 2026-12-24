@@ -16,7 +16,7 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: determines whether each element in the input self is less than the value of the input other, and returns a Tensor of the Bool type.
+- Operator function: determines whether each element in the input x1 is less than the value of the input x2, and returns a Tensor of the Bool type.
 
 - Computation formula:
 
@@ -63,11 +63,16 @@ English | [简体中文](./README.md)
       <td>BOOL</td>
       <td>ND</td>
     </tr>
-  </tbody></table>
+</tbody></table>
+
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: INT16, UINT16, and UINT32 are supported only through aclnn invocation.
 
 ## Constraint Description
 
-None
+- The shapes of x1 and x2 must satisfy the broadcast relationship.
+- In GE graph mode, x1 and x2 must have the same data type.
+- Dynamic shape and dynamic rank are supported.
+- When x1 and x2 are of the INT32 type, accuracy is not guaranteed if |x2 - x1| exceeds 2^31.
 
 ## Invocation Description
 

@@ -41,3 +41,19 @@ TEST_F(SignbitInfershape, signbit_infer_shape_fp16)
     };
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
+
+// 未知rank：x rank未知（-2）→ 输出rank未知（-2）。
+TEST_F(SignbitInfershape, signbit_infer_shape_unknown_rank)
+{
+    gert::InfershapeContextPara infershapeContextPara("Signbit",
+                                                      {
+                                                          {{{-2}, {-2}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                      },
+                                                      {
+                                                          {{{}, {}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {-2},
+    };
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}

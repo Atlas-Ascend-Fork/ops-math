@@ -410,3 +410,60 @@ TEST_F(l2_bitwise_and_test, case_inplace_bitwise_and_tensor_empty)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
     EXPECT_EQ(workspace_size, 0u);
 }
+
+// 文档声明（README）：aclnn out 除整型外还支持 FLOAT/FLOAT16/DOUBLE/BF16/COMPLEX64/COMPLEX128。
+TEST_F(l2_bitwise_and_test, case_bitwise_and_tensor_out_float_and_complex_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto socVersion : {op::SocVersion::ASCEND950, op::SocVersion::ASCEND910B}) {
+        op::SetPlatformSocVersion(socVersion);
+        for (aclDataType dataType : {ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE, ACL_BF16, ACL_COMPLEX64, ACL_COMPLEX128}) {
+            auto self_desc = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto other_desc = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnBitwiseAndTensor, INPUT(self_desc, other_desc), OUTPUT(out_desc));
+            uint64_t workspace_size = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+        }
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// 文档声明（README）：Ascend 950 与 Atlas A2/A3 上 Scalar 接口 out 支持
+// FLOAT/FLOAT16/DOUBLE/BF16/COMPLEX64/COMPLEX128。
+TEST_F(l2_bitwise_and_test, case_bitwise_and_scalar_out_float_and_complex_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto socVersion : {op::SocVersion::ASCEND950, op::SocVersion::ASCEND910B}) {
+        op::SetPlatformSocVersion(socVersion);
+        for (aclDataType dataType : {ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE, ACL_BF16, ACL_COMPLEX64, ACL_COMPLEX128}) {
+            auto self_desc = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto scalar_desc = ScalarDesc(int64_t(1));
+            auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnBitwiseAndScalar, INPUT(self_desc, scalar_desc), OUTPUT(out_desc));
+            uint64_t workspace_size = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+        }
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}
+
+// 文档声明（README）：Atlas A2/A3 上 Scalar 接口仍接受 self/other 为 BOOL/INT8/INT16/UINT16/INT32/INT64/UINT8。
+TEST_F(l2_bitwise_and_test, case_bitwise_and_scalar_ascend910b_default_dtypes_accepted)
+{
+    const auto currentSoc = op::GetCurrentPlatformInfo().GetSocVersion();
+    for (auto socVersion : {op::SocVersion::ASCEND910B, op::SocVersion::ASCEND910_93}) {
+        op::SetPlatformSocVersion(socVersion);
+        for (aclDataType dataType : {ACL_BOOL, ACL_INT8, ACL_INT16, ACL_INT32, ACL_INT64, ACL_UINT8, ACL_UINT16}) {
+            auto self_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND).ValueRange(0, 10);
+            auto scalar_desc = dataType == ACL_BOOL   ? ScalarDesc(bool(true)) :
+                               dataType == ACL_UINT16 ? ScalarDesc(uint16_t(1)) :
+                                                        ScalarDesc(int64_t(1));
+            auto out_desc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+            auto ut = OP_API_UT(aclnnBitwiseAndScalar, INPUT(self_desc, scalar_desc), OUTPUT(out_desc));
+            uint64_t workspace_size = 5;
+            EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+        }
+    }
+    op::SetPlatformSocVersion(currentSoc);
+}

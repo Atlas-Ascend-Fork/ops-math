@@ -65,7 +65,9 @@ $$out[i] = min(x_1[i], x_2[i])$$
 
 ## Constraint Description
 
-None
+- In GE graph mode, x1, x2 and y must have the same data type.
+- Dynamic shape and dynamic rank are supported.
+- On <term>Ascend 950PR&950DT products</term>, when the input is FLOAT, FLOAT16, or BFLOAT16, the special value constraints are as follows: when either input is NaN, the output is NaN (consistent with torch.minimum); ±Inf is compared according to IEEE 754. For details, see [aclnnMinimum](./docs/aclnnMinimum_en.md).
 
 ## Invocation Description
 

@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-检查element中的元素是否等于testElements。
+检查输入标量element是否存在于输入张量testElements中，输出0维布尔张量。
 
 ## 函数原型
 
@@ -100,7 +100,7 @@ aclnnStatus aclnnIsInScalarTensor(
     <tr>
       <td>assumeUnique（bool）</td>
       <td>输入</td>
-      <td>是否假设element唯一，公式中的assumeUnique。</td>
+      <td>是否假设testElements中的元素唯一，公式中的assumeUnique。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

@@ -7,7 +7,6 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include <array>
 #include <vector>
 #include "gtest/gtest.h"
 
@@ -15,7 +14,6 @@
 #include "../../../op_api/aclnn_logical_and.h"
 
 #include "op_api_ut_common/op_api_ut.h"
-#include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_common/op_host/util/op_const_def.h"
 
@@ -693,4 +691,44 @@ TEST_F(l2_logical_and_test, test_inplace_logical_and_empty_tensor)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
     EXPECT_EQ(workspace_size, 0u);
+}
+
+// Doc claim (aclnnLogicalAnd&aclnnInplaceLogicalAnd.md): the x1/x2 data types are
+// FLOAT/FLOAT16/DOUBLE/INT32/INT64/INT16/INT8/UINT8/BOOL/COMPLEX64/COMPLEX128/BF16。
+TEST_F(l2_logical_and_test, test_logical_and_doc_dtype_list_accepted)
+{
+    op::SetPlatformNpuArch(Ops::Base::DAV_3510);
+    for (aclDataType dataType : {ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE, ACL_INT32, ACL_INT64, ACL_INT16, ACL_INT8,
+                                 ACL_UINT8, ACL_BOOL, ACL_COMPLEX64, ACL_COMPLEX128, ACL_BF16}) {
+        auto selfTensorDesc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto otherTensorDesc = TensorDesc({2, 3}, dataType, ACL_FORMAT_ND);
+        auto outTensorDesc = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+
+        auto ut = OP_API_UT(aclnnLogicalAnd, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+        uint64_t workspaceSize = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+    }
+    op::SetPlatformNpuArch(Ops::Base::DAV_2201);
+}
+
+// Doc claim (aclnnLogicalAnd&aclnnInplaceLogicalAnd.md): x1/x2/out rank is 0-8, and rank 8 is accepted.
+TEST_F(l2_logical_and_test, test_logical_and_rank_8_accepted)
+{
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+    auto ut = OP_API_UT(
+        aclnnLogicalAnd,
+        INPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND)),
+        OUTPUT(TensorDesc(shape8, ACL_BOOL, ACL_FORMAT_ND)));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+}
+
+// Doc claim (aclnnLogicalAnd&aclnnInplaceLogicalAnd.md): x1/x2/out rank is 0-8, so a 0-dim scalar tensor is accepted.
+TEST_F(l2_logical_and_test, test_logical_and_zero_dim_accepted)
+{
+    auto ut = OP_API_UT(aclnnLogicalAnd,
+                        INPUT(TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND), TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND)),
+                        OUTPUT(TensorDesc({}, ACL_BOOL, ACL_FORMAT_ND)));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
 }

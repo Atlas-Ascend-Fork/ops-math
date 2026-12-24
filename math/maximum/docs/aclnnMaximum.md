@@ -178,8 +178,8 @@ aclnnStatus aclnnMaximum(
       <td>传入的self、other或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>self和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -190,6 +190,12 @@ aclnnStatus aclnnMaximum(
     </tr>
     <tr>
       <td>self和other的shape无法做Broadcast。</td>
+    </tr>
+    <tr>
+      <td>out的shape不是self和other Broadcast之后的shape。</td>
+    </tr>
+    <tr>
+      <td>out的数据类型不在支持的范围之内。</td>
     </tr>
   </tbody>
   </table>
@@ -241,6 +247,16 @@ aclnnStatus aclnnMaximum(
 
 - 确定性计算：
   - aclnnMaximum默认确定性实现。
+- 数据类型约束：
+  - self与other的数据类型可以不同，由接口层推导后统一转换计算，再转换为out的数据类型（推导规则参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。
+- 特殊值约束：self与other含NaN、±Inf时，输出语义见下表。下表适用于<term>Ascend 950PR&950DT系列产品</term>上的FLOAT、FLOAT16、BFLOAT16数据类型；其余产品与数据类型不适用本表。表中NaN与Inf行为与torch.maximum一致。
+
+  | self | other | 输出out | 说明 |
+  |----|----|-------|------|
+  | NaN | 任意值 | NaN | NaN向输出传播，与操作数顺序无关。 |
+  | 任意值 | NaN | NaN | 同上。 |
+  | +Inf | 任意非NaN值 | +Inf | 按IEEE 754比较。 |
+  | -Inf | 任意非NaN值 | other | 有限值优先于-Inf。 |
 
 ## 调用示例
 

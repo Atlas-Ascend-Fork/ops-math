@@ -105,7 +105,7 @@ aclnnStatus aclnnInplaceLeScalar(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入self。</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>INT8、UINT8、INT16、INT32、INT64、FLOAT16、UINT16、BFLOAT16、FLOAT、DOUBLE、BOOL、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -125,7 +125,7 @@ aclnnStatus aclnnInplaceLeScalar(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>数据类型需要是BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。数据shape与self一致。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要是BOOL可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。数据shape与self一致。</li></ul></td>
       <td>FLOAT、INT32、INT64、FLOAT16、INT16、INT8、UINT8、DOUBLE、UINT32、UINT64、BOOL、UINT16、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -273,7 +273,7 @@ aclnnStatus aclnnInplaceLeScalar(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入输出Tensor，即公式中的self与out。</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>INT8、UINT8、INT16、INT32、INT64、FLOAT16、UINT16、BFLOAT16、FLOAT、DOUBLE、BOOL、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -400,6 +400,7 @@ aclnnStatus aclnnInplaceLeScalar(
 
 ## 约束说明
 
+- 支持动态shape与动态rank。
 - 确定性计算：
   - aclnnLeScalar&aclnnInplaceLeScalar默认确定性实现。
 

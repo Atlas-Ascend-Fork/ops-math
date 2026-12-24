@@ -112,3 +112,36 @@ TEST_F(l2_clamp_test, case_empty_tensor)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
     EXPECT_EQ(workspace_size, 0u);
 }
+
+// Doc claim (docs/aclnnClamp.md): rank is 1-8; rank 8 is accepted and rank 9 is rejected.
+TEST_F(l2_clamp_test, case_rank_exceeds_8_rejected)
+{
+    vector<int64_t> shape9 = {1, 1, 1, 1, 1, 1, 1, 1, 2};
+    vector<int64_t> shape8 = {1, 1, 1, 1, 1, 1, 1, 2};
+    auto clip_value_min = ScalarDesc(-1.0f);
+    auto clip_value_max = ScalarDesc(2.0f);
+
+    auto ut9 = OP_API_UT(aclnnClamp,
+                         INPUT(TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND), clip_value_min, clip_value_max),
+                         OUTPUT(TensorDesc(shape9, ACL_FLOAT, ACL_FORMAT_ND)));
+    uint64_t workspace_size = 5;
+    EXPECT_EQ(ut9.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+
+    auto ut8 = OP_API_UT(aclnnClamp,
+                         INPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND), clip_value_min, clip_value_max),
+                         OUTPUT(TensorDesc(shape8, ACL_FLOAT, ACL_FORMAT_ND)));
+    EXPECT_EQ(ut8.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}
+
+// Doc claim (docs/aclnnClampTensor.md): rank is 0-8, so a 0-dim (scalar) self is accepted.
+TEST_F(l2_clamp_test, case_zero_dim_self_accepted)
+{
+    auto self_desc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{0.5f});
+    auto clip_value_min = ScalarDesc(-1.0f);
+    auto clip_value_max = ScalarDesc(2.0f);
+    auto out_desc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnClamp, INPUT(self_desc, clip_value_min, clip_value_max), OUTPUT(out_desc));
+    uint64_t workspace_size = 5;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACL_SUCCESS);
+}

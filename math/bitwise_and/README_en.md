@@ -72,12 +72,13 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
-- Atlas A3 products, Atlas A2 products, Atlas inference products, and Atlas training products: the data types of self and other do not support UINT32 or UINT64; the data type of out does not support UINT32, UINT64, COMPLEX64, or COMPLEX128.
+- <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, and <term>Atlas training products</term>: the data types of self and other do not support UINT32 or UINT64; the data type of out does not support UINT32, UINT64, COMPLEX64, or COMPLEX128.
 
 ## Constraint Description
 
 - The data types of the inputs must satisfy the data type deduction rules (see [deduction relationship](../../docs/en/context/deduction_relationship.md)), and the deduced data types must be within the supported range.
 - Each API is deterministic by default. For specific constraints, refer to the corresponding aclnn API documentation.
+- Dynamic shape and dynamic rank are supported.
 
 ## Invocation Description
 
@@ -89,3 +90,4 @@ English | [简体中文](./README.md)
 | aclnn API  | [test_aclnn_inplace_bitwise_and_tensor_out.cpp](examples/test_aclnn_inplace_bitwise_and_tensor_out.cpp) | Invokes the InplaceBitwiseAndTensorOut operator through the [aclnnInplaceBitwiseAndTensorOut](docs/aclnnBitwiseAndTensorOut&aclnnInplaceBitwiseAndTensorOut_en.md#aclnninplacebitwiseandtensorout) API. |
 | aclnn API  | [test_aclnn_inplace_bitwise_and_scalar.cpp](examples/test_aclnn_inplace_bitwise_and_scalar.cpp) | Invokes the InplaceBitwiseAndScalar operator through the [aclnnInplaceBitwiseAndScalar](docs/aclnnInplaceBitwiseAndScalar_en.md) API. |
 | aclnn API  | [test_aclnn_inplace_bitwise_and_tensor.cpp](examples/test_aclnn_inplace_bitwise_and_tensor.cpp) | Invokes the InplaceBitwiseAndTensor operator through the [aclnnInplaceBitwiseAndTensor](docs/aclnnInplaceBitwiseAndTensor_en.md) API. |
+| Graph-mode invocation | - | Invokes the BitwiseAnd operator by building a graph through the [operator IR](./op_graph/bitwise_and_proto.h). |
