@@ -16,7 +16,8 @@
                 用 torch.eq 计算，再回转 numpy；
   aclnn       : aclnnEqScalar / aclnnInplaceEqScalar /
                 aclnnEqTensor / aclnnInplaceEqTensor / aclnnIsInTensorScalar / aclnnIsInScalarTensor（torch 入/出）；
-  e2e         : torch.eq（torch 入/出）——真值 torch.eq(input, other)。
+  e2e         : torch.eq / torch.isin（torch 入/出）——真值 torch.eq(input, other) /
+                torch.isin(elements, test_elements)。
 
 三方标杆：各 Spec 均声明 third_party={"torch": ...}，以 torch 独立实现做交叉校验。
 所有场景真值均由 torch 计算（无符号整型经等价位映射规避 torch 混合类型 promote 限制）。
@@ -33,6 +34,7 @@ __spec__ = {
     "aclnnIsInTensorScalar": "AclnnIsInTensorScalarTestSpec",
     "aclnnIsInScalarTensor": "AclnnIsInScalarTensorTestSpec",
     "torch.eq": "TorchEqTestSpec",
+    "torch.isin": "TorchIsInTestSpec",
 }
 
 
@@ -84,13 +86,17 @@ def _third_party_inputs(args, kwargs):
 _UNSIGNED_ALL = (torch.uint16, torch.uint32, torch.uint64)
 
 
-def _equal(lhs, rhs):
-    """torch 等值比较；无符号宽整型先按位等价映射到 int64（等值逐 bit 保持）。"""
-    lhs = _to_torch(lhs)
-    rhs = _to_torch(rhs)
+def _map_unsigned(lhs, rhs):
+    """任一侧为无符号宽整型时，两侧按位等价映射到 int64（等值逐 bit 保持），否则原样返回。"""
     if isinstance(lhs, torch.Tensor) and isinstance(rhs, torch.Tensor):
         if {lhs.dtype, rhs.dtype} & set(_UNSIGNED_ALL):
-            lhs, rhs = lhs.to(torch.int64), rhs.to(torch.int64)
+            return lhs.to(torch.int64), rhs.to(torch.int64)
+    return lhs, rhs
+
+
+def _equal(lhs, rhs):
+    """torch 等值比较；无符号宽整型先经 _map_unsigned 按位映射到 int64。"""
+    lhs, rhs = _map_unsigned(_to_torch(lhs), _to_torch(rhs))
     return torch.eq(lhs, rhs)
 
 
@@ -149,16 +155,6 @@ class TorchEqTestSpec:
         return [_cast_to_out(_equal(input, other), out)]
 
     third_party = {"torch": ThirdPartyImpl}
-
-
-def _is_in_tensor_scalar(element, testElement):
-    """aclnnIsInTensorScalar 语义：逐元素判断 element 是否等于 testElement。"""
-    return _equal(element, testElement)
-
-
-def _is_in_scalar_tensor(element, testElements):
-    """aclnnIsInScalarTensor 语义：判断标量 element 是否出现在 testElements 中。"""
-    return _equal(testElements, element).any()
 
 
 class IsInTensorScalarThirdPartyImpl:
@@ -220,3 +216,108 @@ class AclnnIsInScalarTensorTestSpec:
         return [_cast_to_out(result, out)]
 
     third_party = {"torch": IsInScalarTensorThirdPartyImpl}
+
+
+def _to_scalar(value):
+    """Python 标量 → 保留 dtype 的 0 维张量；张量与其余类型原样返回。
+
+    aclnn 侧 aclScalar 按 DT_DOUBLE / DT_INT64 承载 Python float / int 并参与 PromoteType，
+    element 与 testElements 统一 cast 到推导类型后比较；torch.isin 把 Python 标量当弱类型，
+    float 16777216.5 对 int32/float32 张量按 float32 比较，舍成 16777216.0 后与 16777217 相等，
+    与真机结果相反。这里按 aclnn 行为把 float 固定为 float64、int 固定为 int64。
+    """
+    if isinstance(value, bool):
+        return torch.tensor(value, dtype=torch.bool)
+    if isinstance(value, int):
+        return torch.tensor(value, dtype=torch.int64)
+    if isinstance(value, float):
+        return torch.tensor(value, dtype=torch.float64)
+    return value
+
+
+def _promote_dtype(lhs, rhs):
+    """CANN PromoteType 的 torch 等价实现：数值类型 torch.promote_types 与 CANN 推导表一致，
+
+    直接复用；唯一差异是 bool：CANN 把 bool 并入另一侧的非 bool 类型（bool+f32→f32 等），
+    而 torch 拒绝 bool 参与数值提升，故显式处理。
+    """
+    if lhs == torch.bool and rhs == torch.bool:
+        return torch.bool
+    if lhs == torch.bool:
+        return rhs
+    if rhs == torch.bool:
+        return lhs
+    return torch.promote_types(lhs, rhs)
+
+
+def _promote_element_pair(element, tensor):
+    """标量 element 与张量 tensor 按 aclnn PromoteType 统一 cast 到同一 dtype。
+
+    标量侧经 _to_scalar 固定 dtype（float→float64、int→int64、bool→bool），对齐 aclnn
+    aclScalar 的 DT_DOUBLE / DT_INT64；再与张量统一 cast 到 PromoteType，使 CPU golden
+    与真机在同一比较类型下逐元素比较。
+    """
+    element = _to_scalar(element)
+    tensor = _to_torch(tensor)
+    if isinstance(element, torch.Tensor) and isinstance(tensor, torch.Tensor):
+        element, tensor = _map_unsigned(element, tensor)
+        dtype = _promote_dtype(tensor.dtype, element.dtype)
+        element, tensor = element.to(dtype), tensor.to(dtype)
+    return element, tensor
+
+
+def _is_in_tensor_scalar(element, testElement):
+    """aclnnIsInTensorScalar 语义：逐元素判断 element 是否等于 testElement。"""
+    testElement, element = _promote_element_pair(testElement, element)
+    return torch.eq(element, testElement)
+
+
+def _is_in_scalar_tensor(element, testElements):
+    """aclnnIsInScalarTensor 语义：判断标量 element 是否出现在 testElements 中（0 维 bool）。"""
+    element, testElements = _promote_element_pair(element, testElements)
+    return torch.eq(testElements, element).any()
+
+
+def _is_in(element, testElements):
+    """torch.isin(element, testElements) 标量-张量重载语义：判断标量 element 是否
+    出现在 testElements 中，输出 0 维 bool（与 aclnnIsInScalarTensor 一致）。
+    标量侧按 aclnn 标量规则转 0 维张量，与 testElements 统一 cast 到 PromoteType 后比较。"""
+    element, testElements = _promote_element_pair(element, testElements)
+    return torch.isin(element, testElements)
+
+
+def _isin_invert(kwargs, default=False):
+    """读取 invert 属性（e2e 通路属性名已转 snake_case，invert 无驼峰差异）。"""
+    return bool(kwargs.get("invert", default))
+
+
+class TorchIsInThirdPartyImpl:
+    """torch.isin（标量-张量重载）的 torch 三方标杆：element 标量、testElements 张量。"""
+
+    def __call__(self, element, test_elements, *args, **kwargs):
+        result = _is_in(element, test_elements)
+        if _isin_invert(kwargs):
+            result = torch.logical_not(result)
+        return [result]
+
+
+class TorchIsInTestSpec:
+    """e2e 流程（torch 入/出）：标量-张量重载 out = torch.isin(element, testElements)（0 维 bool）。
+
+    ST 表 ttk_torch_isin_scalar_tensor_st.csv 以 1 个张量（testElements）+ 属性
+    element（标量）/ assumeUnique / invert 描述用例，对应 TTK 注册的 torch.isin
+    重载 (element: Number, test_elements: Tensor)，参数顺序与 aclnnIsInScalarTensor
+    一致；真值取 CPU torch.isin（输出 0 维 bool），标量侧按 aclnn PromoteTypeScalar
+    保留 dtype 并与 testElements 统一 cast 到 PromoteType 后比较。
+    """
+
+    @staticmethod
+    def golden(element, test_elements, *args, **kwargs):
+        """参数跟随 torch.isin 标量-张量重载：element 标量、test_elements 张量，assume_unique/invert 属性。"""
+        del args
+        result = _is_in(element, test_elements)
+        if _isin_invert(kwargs):
+            result = torch.logical_not(result)
+        return [result]
+
+    third_party = {"torch": TorchIsInThirdPartyImpl}

@@ -163,6 +163,21 @@ def _zero_semantics_pair(value):
     return value
 
 
+class LogicalXorThirdPartyImpl(ThirdPartyImpl):
+    """aclnnLogicalXor 的 torch 三方标杆：非 bool 输入按非 0 判真后逐元素逻辑异或。
+
+    与通用 ThirdPartyImpl（torch.ne）区分：aclnnLogicalXor 的 dtype 支持列表含
+    整型/浮点，两输入均非 0 时 ne 为 True 而 logical_xor 为 False。
+    """
+
+    def __call__(self, *args, **kwargs):
+        lhs, rhs = _third_party_inputs(args, kwargs)
+        out = kwargs.get("out")
+        if out is None and len(args) > 2 and isinstance(args[2], torch.Tensor):
+            out = args[2]
+        return [_cast_to_out(_logical_xor(lhs, rhs), out)]
+
+
 class AclnnLogicalXorTestSpec:
     """aclnnLogicalXor：out = logical_xor(self, other)。"""
 
@@ -171,4 +186,4 @@ class AclnnLogicalXorTestSpec:
         """参数跟随 aclnn_logical_xor.h：self、other 张量，out 张量。"""
         return [_cast_to_out(_logical_xor(self, other), out)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party = {"torch": LogicalXorThirdPartyImpl}
