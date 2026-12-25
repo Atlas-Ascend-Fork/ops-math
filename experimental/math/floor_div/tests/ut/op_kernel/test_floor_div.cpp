@@ -14,6 +14,7 @@
  */
 
 #include <array>
+#include <cmath>
 #include <vector>
 #include <iostream>
 #include <string>
@@ -155,4 +156,58 @@ TEST_F(FloorDivTest, test_case_float32_1)
 
     int ret = system("cd ./floor_div_data/ && python3 compare_data.py 'float32'");
     EXPECT_EQ(ret, 0);
+}
+
+TEST_F(FloorDivTest, multi_tile_int8_and_empty_tensor_noop)
+{
+    constexpr uint32_t totalElems = 256U;
+    constexpr uint32_t tileElems = 64U;
+    auto* x1 = static_cast<int8_t*>(AscendC::GmAlloc(totalElems));
+    auto* x2 = static_cast<int8_t*>(AscendC::GmAlloc(totalElems));
+    auto* y = static_cast<int8_t*>(AscendC::GmAlloc(totalElems));
+    auto* ws = static_cast<uint8_t*>(AscendC::GmAlloc(32U));
+    auto* tl = static_cast<FloorDivTilingData*>(AscendC::GmAlloc(sizeof(FloorDivTilingData)));
+
+    for (uint32_t i = 0; i < totalElems; ++i) {
+        x1[i] = static_cast<int8_t>(-40 + static_cast<int32_t>(i % 81U));
+        x2[i] = static_cast<int8_t>((i % 2U == 0U) ? 3 : -5);
+        y[i] = 127;
+    }
+    x1[0] = -128;
+    x2[0] = -1;
+    x1[1] = 0;
+    x2[1] = 0;
+    x1[2] = -5;
+    x2[2] = 0;
+    *tl = FloorDivTilingData{};
+    tl->bigCoreDataNum = totalElems;
+    tl->finalBigTileNum = 4;
+    tl->tileDataNum = tileElems;
+    tl->bigTailDataNum = tileElems;
+    tl->tailBlockNum = 1;
+
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    auto int8Func = floor_div<ELEMENTWISE_TPL_SCH_MODE_2>;
+    ICPU_RUN_KF(int8Func, 2, reinterpret_cast<uint8_t*>(x1), reinterpret_cast<uint8_t*>(x2),
+                reinterpret_cast<uint8_t*>(y), ws, reinterpret_cast<uint8_t*>(tl));
+    EXPECT_EQ(static_cast<int32_t>(y[0]), 127);
+    EXPECT_EQ(static_cast<int32_t>(y[1]), 0);
+    EXPECT_EQ(static_cast<int32_t>(y[2]), 0);
+    for (uint32_t i = 3; i < totalElems; ++i) {
+        const float q = std::floor(static_cast<float>(x1[i]) / static_cast<float>(x2[i]));
+        EXPECT_EQ(static_cast<int32_t>(y[i]), static_cast<int32_t>(q)) << "idx=" << i;
+    }
+
+    *tl = FloorDivTilingData{};
+    y[0] = 42;
+    auto fp32Func = floor_div<ELEMENTWISE_TPL_SCH_MODE_0>;
+    ICPU_RUN_KF(fp32Func, 1, reinterpret_cast<uint8_t*>(x1), reinterpret_cast<uint8_t*>(x2),
+                reinterpret_cast<uint8_t*>(y), ws, reinterpret_cast<uint8_t*>(tl));
+    EXPECT_EQ(y[0], 42);
+
+    AscendC::GmFree(x1);
+    AscendC::GmFree(x2);
+    AscendC::GmFree(y);
+    AscendC::GmFree(ws);
+    AscendC::GmFree(tl);
 }

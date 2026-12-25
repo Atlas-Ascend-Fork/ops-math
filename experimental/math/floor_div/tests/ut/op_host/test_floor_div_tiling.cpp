@@ -29,16 +29,15 @@ protected:
 TEST_F(FloorDivTiling, ascend9101_test_tiling_fp16_001)
 {
     optiling::FloorDivCompileInfo compileInfo = {64, 262144, true};
-    gert::TilingContextPara tilingContextPara(
-        "FloorDiv",
-        {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("FloorDiv",
+                                              {
+                                                  {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                  {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 3;
     string expectTilingData = "8192 8208 1 1 13088 8192 8208 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
@@ -48,18 +47,44 @@ TEST_F(FloorDivTiling, ascend9101_test_tiling_fp16_001)
 TEST_F(FloorDivTiling, ascend9101_test_tiling_fp32_001)
 {
     optiling::FloorDivCompileInfo compileInfo = {64, 262144, true};
-    gert::TilingContextPara tilingContextPara(
-        "FloorDiv",
-        {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("FloorDiv",
+                                              {
+                                                  {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 0;
     string expectTilingData = "8192 8200 1 1 10912 8192 8200 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(FloorDivTiling, rejects_negative_and_overflow_dims)
+{
+    optiling::FloorDivCompileInfo compileInfo = {64, 262144, true};
+    gert::TilingContextPara negShape("FloorDiv",
+                                     {
+                                         {{{-1, 64}, {-1, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                         {{{-1, 64}, {-1, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                     },
+                                     {
+                                         {{{-1, 64}, {-1, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                     },
+                                     &compileInfo);
+    constexpr int64_t hugeDim = (1LL << 32);
+    gert::TilingContextPara ovfShape("FloorDiv",
+                                     {
+                                         {{{hugeDim, hugeDim}, {hugeDim, hugeDim}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                         {{{hugeDim, hugeDim}, {hugeDim, hugeDim}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                     },
+                                     {
+                                         {{{hugeDim, hugeDim}, {hugeDim, hugeDim}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                     },
+                                     &compileInfo);
+    TilingInfo tilingInfo;
+    EXPECT_FALSE(ExecuteTiling(negShape, tilingInfo));
+    EXPECT_FALSE(ExecuteTiling(ovfShape, tilingInfo));
 }

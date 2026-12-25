@@ -12,6 +12,7 @@
  * \file floor_div_tiling.cpp
  * \brief
  */
+#include <limits>
 #include "log/log.h"
 #include "util/math_util.h"
 #include "op_host/tiling_base_util.h"
@@ -64,13 +65,21 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     auto outShapeZ = Ops::Base::EnsureNotScalar(outZ->GetStorageShape());
 
     // shape校验
-    OP_CHECK_IF(
-        inputShapeX.GetDimNum() != inputShapeY.GetDimNum() || inputShapeY.GetDimNum() != outShapeZ.GetDimNum(),
-        OP_LOGE(context, "FloorDiv: inputx,inputy,outputz shape should equal"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(inputShapeX.GetDimNum() != inputShapeY.GetDimNum() || inputShapeY.GetDimNum() != outShapeZ.GetDimNum(),
+                OP_LOGE(context, "FloorDiv: inputx,inputy,outputz shape should equal"), return ge::GRAPH_FAILED);
 
     totalIdx = 1;
     for (uint32_t i = 0; i < inputShapeX.GetDimNum(); i++) {
-        totalIdx *= inputShapeX.GetDim(i);
+        const int64_t dimVal = inputShapeX.GetDim(i);
+        OP_CHECK_IF(dimVal < 0, OP_LOGE(context, "FloorDiv: input dimensions must be non-negative"),
+                    return ge::GRAPH_FAILED);
+        if (dimVal == 0) {
+            totalIdx = 0;
+        } else if (totalIdx > 0) {
+            OP_CHECK_IF(totalIdx > std::numeric_limits<int64_t>::max() / dimVal,
+                        OP_LOGE(context, "FloorDiv: total element count overflows int64_t"), return ge::GRAPH_FAILED);
+            totalIdx *= dimVal;
+        }
     }
 
     // dtype校验
@@ -99,19 +108,18 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
 {
     uint32_t BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
+    OP_CHECK_IF(BLOCK_SIZE == 0U, OP_LOGE(context, "BLOCK_SIZE is 0"), return ge::GRAPH_FAILED);
     // 1. platform
     uint64_t ubSize = 0;
     int64_t coreNum = 0;
-    OP_CHECK_IF(
-        GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
 
     // 2. shapes & dtype
     int64_t totalIdx = 0;
     ge::DataType dataType;
-    OP_CHECK_IF(
-        GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
     // handle empty input
     if (totalIdx <= 0) {
@@ -124,16 +132,14 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
     }
 
     // 3. workspace
-    OP_CHECK_IF(
-        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
+                return ge::GRAPH_FAILED);
 
     // 4. tiling data
     FloorDivTilingData* tiling = context->GetTilingData<FloorDivTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(
-        memset_s(tiling, sizeof(FloorDivTilingData), 0, sizeof(FloorDivTilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(memset_s(tiling, sizeof(FloorDivTilingData), 0, sizeof(FloorDivTilingData)) != EOK,
+                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
     // --- safer numeric types ---
     uint32_t typeLength = 0;
@@ -143,6 +149,8 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
         return ge::GRAPH_FAILED;
     }
     uint64_t inputBytes = static_cast<uint64_t>(typeLength);
+    OP_CHECK_IF(static_cast<uint64_t>(totalIdx) > (std::numeric_limits<uint64_t>::max() - BLOCK_SIZE) / inputBytes,
+                OP_LOGE(context, "FloorDiv: total byte size overflows uint64_t"), return ge::GRAPH_FAILED);
     uint64_t inputLengthBytes = static_cast<uint64_t>(totalIdx) * inputBytes;
 
     // ub-based tileBlockNum guard (避免为0)
@@ -152,9 +160,8 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
         ubDataNumber = UBDataNumberForBf16AndHalf;
     } else if (context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) {
         ubDataNumber = UBDataNumberForFloat;
-    } else if (
-        context->GetInputDesc(0)->GetDataType() == ge::DT_INT8 ||
-        context->GetInputDesc(0)->GetDataType() == ge::DT_UINT8) {
+    } else if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT8 ||
+               context->GetInputDesc(0)->GetDataType() == ge::DT_UINT8) {
         ubDataNumber = UBDataNumberForInt8AndUint8;
     } else if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT32) {
         ubDataNumber = UBDataNumberForInt32;
@@ -170,7 +177,11 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
     }
 
     // 每个 tile 包含的元素数（至少 1）
-    uint32_t tileDataNum = static_cast<uint32_t>((static_cast<uint64_t>(tileBlockNum) * BLOCK_SIZE) / inputBytes);
+    constexpr uint64_t maxU32 = static_cast<uint64_t>(std::numeric_limits<uint32_t>::max());
+    const uint64_t tileDataNum_u = (static_cast<uint64_t>(tileBlockNum) * BLOCK_SIZE) / inputBytes;
+    OP_CHECK_IF(tileDataNum_u == 0ULL || tileDataNum_u > maxU32,
+                OP_LOGE(context, "FloorDiv: tileDataNum out of uint32 range"), return ge::GRAPH_FAILED);
+    uint32_t tileDataNum = static_cast<uint32_t>(tileDataNum_u);
 
     // 总 block 数（向上取整）
     uint64_t blocksTotal = (inputLengthBytes + BLOCK_SIZE - 1ULL) / BLOCK_SIZE;
@@ -187,24 +198,33 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
     uint64_t everyCoreInputBlockNum = blocksTotal / coreNum64;              // 基本块数
     uint32_t tailBlockNum = static_cast<uint32_t>(blocksTotal % coreNum64); // 前 tailBlockNum 个核是 big-core
 
-    // small-core 数量（元素）
-    uint64_t smallCoreDataNum_u = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
-    uint32_t smallCoreDataNum = static_cast<uint32_t>(smallCoreDataNum_u);
+    // small-core & big-core uint32 bounds check (kernel FloorDiv fields are uint32_t)
+    const uint64_t bigEveryCoreBlockNum = everyCoreInputBlockNum + 1ULL;
+    OP_CHECK_IF(bigEveryCoreBlockNum > std::numeric_limits<uint64_t>::max() / BLOCK_SIZE,
+                OP_LOGE(context, "FloorDiv: per-core byte size overflows uint64_t"), return ge::GRAPH_FAILED);
+    const uint64_t smallCoreDataNum_u = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
+    const uint64_t bigCoreDataNum_u = bigEveryCoreBlockNum * BLOCK_SIZE / inputBytes;
+    const uint64_t smallTileNum_u = everyCoreInputBlockNum / static_cast<uint64_t>(tileBlockNum);
+    const uint64_t finalSmallTileNum_u = ((everyCoreInputBlockNum % tileBlockNum) == 0) ? smallTileNum_u :
+                                                                                          (smallTileNum_u + 1ULL);
+    const uint64_t bigTileNum_u = bigEveryCoreBlockNum / static_cast<uint64_t>(tileBlockNum);
+    const uint64_t finalBigTileNum_u = ((bigEveryCoreBlockNum % tileBlockNum) == 0) ? bigTileNum_u :
+                                                                                      (bigTileNum_u + 1ULL);
+    OP_CHECK_IF(bigCoreDataNum_u > maxU32 || finalBigTileNum_u > maxU32 || finalSmallTileNum_u > maxU32,
+                OP_LOGE(context, "FloorDiv: per-core tiling fields exceed uint32 range"), return ge::GRAPH_FAILED);
 
-    uint32_t smallTileNum = static_cast<uint32_t>(everyCoreInputBlockNum / static_cast<uint64_t>(tileBlockNum));
-    uint32_t finalSmallTileNum = ((everyCoreInputBlockNum % tileBlockNum) == 0) ? smallTileNum : (smallTileNum + 1);
-    int64_t smallTailDataNum_i =
-        static_cast<int64_t>(smallCoreDataNum) - static_cast<int64_t>(tileDataNum) * static_cast<int64_t>(smallTileNum);
+    uint32_t smallCoreDataNum = static_cast<uint32_t>(smallCoreDataNum_u);
+    uint32_t smallTileNum = static_cast<uint32_t>(smallTileNum_u);
+    uint32_t finalSmallTileNum = static_cast<uint32_t>(finalSmallTileNum_u);
+    int64_t smallTailDataNum_i = static_cast<int64_t>(smallCoreDataNum) -
+                                 static_cast<int64_t>(tileDataNum) * static_cast<int64_t>(smallTileNum);
     uint32_t smallTailDataNum = (smallTailDataNum_i <= 0) ? tileDataNum : static_cast<uint32_t>(smallTailDataNum_i);
 
-    // big-core（每个多一个 block）
-    uint64_t bigEveryCoreBlockNum = everyCoreInputBlockNum + 1ULL;
-    uint64_t bigCoreDataNum_u = bigEveryCoreBlockNum * BLOCK_SIZE / inputBytes;
     uint32_t bigCoreDataNum = static_cast<uint32_t>(bigCoreDataNum_u);
-    uint32_t bigTileNum = static_cast<uint32_t>(bigEveryCoreBlockNum / static_cast<uint64_t>(tileBlockNum));
-    uint32_t finalBigTileNum = ((bigEveryCoreBlockNum % tileBlockNum) == 0) ? bigTileNum : (bigTileNum + 1);
-    int64_t bigTailDataNum_i =
-        static_cast<int64_t>(bigCoreDataNum) - static_cast<int64_t>(tileDataNum) * static_cast<int64_t>(bigTileNum);
+    uint32_t bigTileNum = static_cast<uint32_t>(bigTileNum_u);
+    uint32_t finalBigTileNum = static_cast<uint32_t>(finalBigTileNum_u);
+    int64_t bigTailDataNum_i = static_cast<int64_t>(bigCoreDataNum) -
+                               static_cast<int64_t>(tileDataNum) * static_cast<int64_t>(bigTileNum);
     uint32_t bigTailDataNum = (bigTailDataNum_i <= 0) ? tileDataNum : static_cast<uint32_t>(bigTailDataNum_i);
 
     // write back
