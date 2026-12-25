@@ -7,6 +7,10 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <cmath>
+#include <string>
+
+#include "log/log.h"
 #include "aclnn_uniform.h"
 #include "random/stateless_random_uniform_v2/op_api/stateless_random_uniform_v2.h"
 #include "random/stateless_random_uniform_v3/op_api/stateless_random_uniform_v3.h"
@@ -73,6 +77,12 @@ static aclnnStatus CheckParams(const aclTensor* self, double from, double to)
     CHECK_RET(CheckNotNull(self), ACLNN_ERR_PARAM_NULLPTR);
     CHECK_RET(CheckDtypeValid(self), ACLNN_ERR_PARAM_INVALID);
     CHECK_RET(CheckShape(self), ACLNN_ERR_PARAM_INVALID);
+    if (!std::isfinite(from) || !std::isfinite(to)) {
+        OP_LOGE_FOR_INVALID_VALUES_WITH_REASON("aclnnInplaceUniform", "from, to",
+                                               (std::to_string(from) + ", " + std::to_string(to)).c_str(),
+                                               "from and to must be finite (not NaN or Inf)");
+        return ACLNN_ERR_PARAM_INVALID;
+    }
     if (from > to) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "from cannot be greater than to, from is %lf and to is %lf.", from, to);
         return ACLNN_ERR_PARAM_INVALID;

@@ -90,7 +90,7 @@ aclnnStatus aclnnInplaceUniform(
       <td class="tg-0pky">from (double)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Left boundary of the uniform distribution.</td>
-      <td class="tg-0pky">The value of from must be within the value range of the data type of selfRef, and from must be less than or equal to to.</td>
+      <td class="tg-0pky">from must be finite (not NaN or Inf); the value of from must be within the value range of the data type of selfRef, and from must be less than or equal to to.</td>
       <td class="tg-0pky">DOUBLE</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -100,7 +100,7 @@ aclnnStatus aclnnInplaceUniform(
       <td class="tg-0lax">to (double)</td>
       <td class="tg-0lax">Input</td>
       <td class="tg-0lax">Right boundary for sampling values in the uniform distribution.</td>
-      <td class="tg-0lax">The value of to must be within the value range of the data type of selfRef.</td>
+      <td class="tg-0lax">to must be finite (not NaN or Inf); the value of to must be within the value range of the data type of selfRef.</td>
       <td class="tg-0lax">DOUBLE</td>
       <td class="tg-0lax">-</td>
       <td class="tg-0lax">-</td>
@@ -176,8 +176,8 @@ aclnnStatus aclnnInplaceUniform(
       <td>The input selfRef is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>The data type of selfRef is not in the supported range.</td>
     </tr>
     <tr>
@@ -185,6 +185,9 @@ aclnnStatus aclnnInplaceUniform(
     </tr>
     <tr>
       <td>from is greater than to.</td>
+    </tr>
+    <tr>
+      <td>from or to is NaN or Inf.</td>
     </tr>
   </tbody>
   </table>
@@ -239,7 +242,7 @@ aclnnStatus aclnnInplaceUniform(
 <!-- npu="950" id8 -->
 - <term>Ascend 950PR&950DT products</term>:
   - When the PyTorch-aligned mode is set through aclnnSetPyTorchRandom, offset must be a multiple of 4.
-  - The values of from and to cannot exceed the representable range of the selfRef data type.
+  - from and to must be finite (not NaN or Inf) and cannot exceed the representable range of the selfRef data type.
   - The value of to - from cannot exceed the representable range of the selfRef data type.
 
 <!-- end id8 -->

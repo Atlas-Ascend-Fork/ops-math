@@ -9,6 +9,7 @@
  */
 #include <vector>
 #include <array>
+#include <limits>
 #include "gtest/gtest.h"
 
 #include "../../../../op_host/op_api/aclnn_uniform.h"
@@ -81,6 +82,70 @@ TEST_F(l2_uniform_test, aclnnUniform_5_4_6_invaild_from_to)
     uint64_t workspace_size = 0;
     aclnnStatus acl_ret = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(acl_ret, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_uniform_test, aclnnUniform_5_4_6_from_nan)
+{
+    double from = std::numeric_limits<double>::quiet_NaN();
+    double to = 4;
+    uint64_t seed = 0;
+    uint64_t offset = 0;
+
+    auto selfTensorDesc = TensorDesc({5, 4, 6}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceUniform, INPUT(selfTensorDesc, from, to, seed, offset), OUTPUT());
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_uniform_test, aclnnUniform_5_4_6_to_nan)
+{
+    double from = 2;
+    double to = std::numeric_limits<double>::quiet_NaN();
+    uint64_t seed = 0;
+    uint64_t offset = 0;
+
+    auto selfTensorDesc = TensorDesc({5, 4, 6}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceUniform, INPUT(selfTensorDesc, from, to, seed, offset), OUTPUT());
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_uniform_test, aclnnUniform_5_4_6_from_inf)
+{
+    double from = std::numeric_limits<double>::infinity();
+    double to = 4;
+    uint64_t seed = 0;
+    uint64_t offset = 0;
+
+    auto selfTensorDesc = TensorDesc({5, 4, 6}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceUniform, INPUT(selfTensorDesc, from, to, seed, offset), OUTPUT());
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_uniform_test, aclnnUniform_5_4_6_to_neg_inf)
+{
+    double from = 2;
+    double to = -std::numeric_limits<double>::infinity();
+    uint64_t seed = 0;
+    uint64_t offset = 0;
+
+    auto selfTensorDesc = TensorDesc({5, 4, 6}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceUniform, INPUT(selfTensorDesc, from, to, seed, offset), OUTPUT());
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 TEST_F(l2_uniform_test, aclnnUniform_5_4_6_input_nullptr)
@@ -392,6 +457,82 @@ TEST_F(l2_uniform_test, aclnnUniformTensor_5_4_6_invalid_from_to)
     uint64_t workspace_size = 0;
     aclnnStatus acl_ret = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(acl_ret, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 异常场景：from为NaN
+TEST_F(l2_uniform_test, aclnnUniformTensor_5_4_6_from_nan)
+{
+    double from = std::numeric_limits<double>::quiet_NaN();
+    double to = 4;
+    uint64_t offset = 0;
+
+    auto selfTensorDesc = TensorDesc({5, 4, 6}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto seedTensorDesc = TensorDesc({1}, ACL_UINT64, ACL_FORMAT_ND);
+    auto offsetTensorDesc = TensorDesc({1}, ACL_UINT64, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceUniformTensor,
+                        INPUT(selfTensorDesc, from, to, seedTensorDesc, offsetTensorDesc, offset), OUTPUT());
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 异常场景：to为NaN
+TEST_F(l2_uniform_test, aclnnUniformTensor_5_4_6_to_nan)
+{
+    double from = 2;
+    double to = std::numeric_limits<double>::quiet_NaN();
+    uint64_t offset = 0;
+
+    auto selfTensorDesc = TensorDesc({5, 4, 6}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto seedTensorDesc = TensorDesc({1}, ACL_UINT64, ACL_FORMAT_ND);
+    auto offsetTensorDesc = TensorDesc({1}, ACL_UINT64, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceUniformTensor,
+                        INPUT(selfTensorDesc, from, to, seedTensorDesc, offsetTensorDesc, offset), OUTPUT());
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 异常场景：from为+Inf
+TEST_F(l2_uniform_test, aclnnUniformTensor_5_4_6_from_inf)
+{
+    double from = std::numeric_limits<double>::infinity();
+    double to = 4;
+    uint64_t offset = 0;
+
+    auto selfTensorDesc = TensorDesc({5, 4, 6}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto seedTensorDesc = TensorDesc({1}, ACL_UINT64, ACL_FORMAT_ND);
+    auto offsetTensorDesc = TensorDesc({1}, ACL_UINT64, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceUniformTensor,
+                        INPUT(selfTensorDesc, from, to, seedTensorDesc, offsetTensorDesc, offset), OUTPUT());
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 异常场景：to为-Inf
+TEST_F(l2_uniform_test, aclnnUniformTensor_5_4_6_to_neg_inf)
+{
+    double from = 2;
+    double to = -std::numeric_limits<double>::infinity();
+    uint64_t offset = 0;
+
+    auto selfTensorDesc = TensorDesc({5, 4, 6}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto seedTensorDesc = TensorDesc({1}, ACL_UINT64, ACL_FORMAT_ND);
+    auto offsetTensorDesc = TensorDesc({1}, ACL_UINT64, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceUniformTensor,
+                        INPUT(selfTensorDesc, from, to, seedTensorDesc, offsetTensorDesc, offset), OUTPUT());
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 // 异常场景：self为nullptr

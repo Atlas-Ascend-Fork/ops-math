@@ -91,7 +91,7 @@ aclnnStatus aclnnInplaceUniformTensor(
       <td>from</td>
       <td>Input</td>
       <td>Left boundary for sampling from the uniform distribution.</td>
-      <td>The value of from must be within the value range of the selfRef data type, and from must be less than or equal to to.</td>
+      <td>from must be finite (not NaN or Inf); the value of from must be within the value range of the selfRef data type, and from must be less than or equal to to.</td>
       <td>DOUBLE</td>
       <td>-</td>
       <td>-</td>
@@ -101,7 +101,7 @@ aclnnStatus aclnnInplaceUniformTensor(
       <td>to</td>
       <td>Input</td>
       <td>Right boundary for sampling values in a uniform distribution.</td>
-      <td>The value of to must be within the value range of the selfRef data type.</td>
+      <td>to must be finite (not NaN or Inf); the value of to must be within the value range of the selfRef data type.</td>
       <td>DOUBLE</td>
       <td>-</td>
       <td>-</td>
@@ -183,8 +183,8 @@ aclnnStatus aclnnInplaceUniformTensor(
       <td>The input selfRef is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>The data type of selfRef is out of the supported range.</td>
     </tr>
     <tr>
@@ -192,6 +192,9 @@ aclnnStatus aclnnInplaceUniformTensor(
     </tr>
     <tr>
       <td>from is greater than to.</td>
+    </tr>
+    <tr>
+      <td>from or to is NaN or Inf.</td>
     </tr>
   </tbody>
   </table>
@@ -246,7 +249,7 @@ aclnnStatus aclnnInplaceUniformTensor(
 <!-- npu="950" id7 -->
 - <term>Ascend 950PR&950DT products</term>:
   - When the PyTorch-aligned mode is set through aclnnSetPyTorchRandom, the values of offset and offsetTensor must be multiples of 4.
-  - The values of from and to must not exceed the value range of the selfRef data type.
+  - from and to must be finite (not NaN or Inf) and must not exceed the value range of the selfRef data type.
   - The value of to - from must not exceed the value range of the selfRef data type.
 
 <!-- end id7 -->

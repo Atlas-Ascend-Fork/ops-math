@@ -89,7 +89,7 @@ aclnnStatus aclnnInplaceUniformTensor(
       <td>from</td>
       <td>输入</td>
       <td>进行均匀分布取值的左边界。</td>
-      <td>from的值需要在selfRef的数据类型取值范围内，from的取值需要小于等于to。</td>
+      <td>from必须是有限值（不能为NaN或Inf）；from的值需要在selfRef的数据类型取值范围内，from的取值需要小于等于to。</td>
       <td>DOUBLE</td>
       <td>-</td>
       <td>-</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnInplaceUniformTensor(
       <td>to</td>
       <td>输入</td>
       <td>进行均匀分布取值的右边界。</td>
-      <td>to的值需要在selfRef的数据类型取值范围内。</td>
+      <td>to必须是有限值（不能为NaN或Inf）；to的值需要在selfRef的数据类型取值范围内。</td>
       <td>DOUBLE</td>
       <td>-</td>
       <td>-</td>
@@ -181,8 +181,8 @@ aclnnStatus aclnnInplaceUniformTensor(
       <td>传入的selfRef是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>selfRef的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -190,6 +190,9 @@ aclnnStatus aclnnInplaceUniformTensor(
     </tr>
     <tr>
       <td>from大于to。</td>
+    </tr>
+    <tr>
+      <td>from或to为NaN或Inf。</td>
     </tr>
   </tbody>
   </table>
@@ -244,7 +247,7 @@ aclnnStatus aclnnInplaceUniformTensor(
 <!-- npu="950" id7 -->
 - <term>Ascend 950PR&950DT系列产品</term>：
   - 通过aclnnSetPyTorchRandom设置对标PyTorch模式时，offset和offsetTensor的值必须为4的倍数。
-  - from和to的值不能超出selfRef数据类型的表示范围。
+  - from和to必须是有限值（不能为NaN或Inf），且不能超出selfRef数据类型的表示范围。
   - to - from的值不能超出selfRef数据类型的表示范围。
 
 <!-- end id7 -->
