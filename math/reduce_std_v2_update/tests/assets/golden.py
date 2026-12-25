@@ -107,6 +107,12 @@ def reduce_std_v2_update_golden(
                 x_tensor, dim=axis_d, correction=correction, keepdim=keepdim
             )
 
+    reduce_numel = 1
+    for a in axis_d:
+        reduce_numel *= x_tensor.shape[a]
+    if 0 < reduce_numel <= correction:
+        result = torch.full_like(result, float("nan"))
+
     if "bfloat16" in str(x_dtype).lower():
         return result.numpy().astype(x_dtype, copy=False)
     return result.numpy().astype(x_dtype, copy=False)
