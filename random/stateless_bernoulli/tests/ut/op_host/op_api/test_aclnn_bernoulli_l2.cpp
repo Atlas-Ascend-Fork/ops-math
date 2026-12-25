@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <array>
+#include <limits>
 #include <vector>
 #include "gtest/gtest.h"
 
@@ -432,6 +433,45 @@ TEST_F(l2_bernoulli_test, test_prob_tensor)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_bernoulli_test, rejects_non_finite_scalar_prob)
+{
+    const std::array<double, 3> invalidProbs = {
+        std::numeric_limits<double>::quiet_NaN(),
+        std::numeric_limits<double>::infinity(),
+        -std::numeric_limits<double>::infinity(),
+    };
+    for (double invalidProb : invalidProbs) {
+        auto self = TensorDesc({4, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto out = TensorDesc({4, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto prob = ScalarDesc(invalidProb);
+        uint64_t workspaceSize = 0;
+
+        auto ut = OP_API_UT(aclnnBernoulli, INPUT(self, prob, 0, 0), OUTPUT(out));
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+
+        auto inplaceUt = OP_API_UT(aclnnInplaceBernoulli, INPUT(self, prob, 0, 0), OUTPUT());
+        EXPECT_EQ(inplaceUt.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+
+        auto emptySelf = TensorDesc({0}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto emptyOut = TensorDesc({0}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto emptyUt = OP_API_UT(aclnnBernoulli, INPUT(emptySelf, prob, 0, 0), OUTPUT(emptyOut));
+        EXPECT_EQ(emptyUt.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+    }
+}
+
+TEST_F(l2_bernoulli_test, accepts_boundary_scalar_prob_zero_and_one)
+{
+    for (float validProb : {0.0f, 1.0f}) {
+        auto self = TensorDesc({4, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto out = TensorDesc({4, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+        auto prob = ScalarDesc(validProb);
+        uint64_t workspaceSize = 0;
+
+        auto ut = OP_API_UT(aclnnBernoulli, INPUT(self, prob, 0, 0), OUTPUT(out));
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+    }
 }
 
 // Test 910D

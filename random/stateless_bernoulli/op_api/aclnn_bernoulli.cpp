@@ -13,6 +13,7 @@
  * \brief
  */
 
+#include <cmath>
 #include "aclnn_bernoulli.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
@@ -169,8 +170,9 @@ static bool CheckDtypeValid(const aclTensor* self, const aclScalar* prob, const 
 static bool CheckProb(const aclScalar* prob)
 {
     // 检查y的数据类型是否在支持列表内
-    if (prob->ToDouble() > 1 || prob->ToDouble() < 0) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "prob should be in range [0, 1], but got %f.", prob->ToDouble());
+    double probValue = prob->ToDouble();
+    if (!std::isfinite(probValue) || probValue > 1 || probValue < 0) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "prob should be finite and in range [0, 1], but got %f.", probValue);
         return false;
     }
 
