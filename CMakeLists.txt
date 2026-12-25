@@ -167,65 +167,6 @@ if(ENABLE_TEST)
   add_subdirectory(tests/ut)
 endif()
 
-# OPS_ONLY：收集交付算子的 OpType 公开名单（ES 公开面/注册面过滤用）
-if(OPS_ONLY)
-  collect_requested_op_types()
-endif()
-
-# OPS_ONLY：自定义 run 包只交付 --ops 显式指定的算子，DEPENDENCIES 依赖由基础环境提供
-if(OPS_ONLY)
-  if(NOT ENABLE_CUSTOM OR NOT ENABLE_PACKAGE OR NOT ASCEND_OP_NAME
-     OR ENABLE_TEST OR ENABLE_STATIC OR ENABLE_EXPERIMENTAL
-     OR (PACKAGE_TYPE AND NOT PACKAGE_TYPE STREQUAL "run"))
-    message(FATAL_ERROR "--ops_only requires a custom run package with explicit --ops; UT/static/experimental are unsupported")
-  endif()
-
-  # 依赖算子的 kernel 资源精选：从交付算子的 kernel 源码出发解析 include 闭包，
-  # 只把被引用到的依赖方文件就位到 staging 区（不整目录拷贝，不参与任何编译/注册）
-  get_property(_dep_only_ops GLOBAL PROPERTY OPS_MATH_DEP_ONLY_OPS)
-  if(_dep_only_ops)
-    set(_sel_args "")
-    foreach(_dir ${COMPILED_OP_DIRS})
-      if(EXISTS "${_dir}/op_kernel")
-        list(APPEND _sel_args "--root=${_dir}/op_kernel")
-      endif()
-    endforeach()
-    foreach(_dep ${_dep_only_ops})
-      set(_dep_path "")
-      foreach(_cat ${OPS_CATEGORY_LIST})
-        if(EXISTS "${PROJECT_SOURCE_DIR}/${_cat}/${_dep}/op_kernel")
-          set(_dep_path "${PROJECT_SOURCE_DIR}/${_cat}/${_dep}")
-        endif()
-      endforeach()
-      if(_dep_path)
-        list(APPEND _sel_args "--root=${_dep_path}/op_kernel" "--private=${_dep}")
-      endif()
-    endforeach()
-    execute_process(COMMAND "${ASCEND_PYTHON_EXECUTABLE}"
-                    "${PROJECT_SOURCE_DIR}/scripts/ops_only/select_kernel_resources.py" ${_sel_args}
-                    RESULT_VARIABLE _sel_rc OUTPUT_VARIABLE _resources ERROR_VARIABLE _sel_err)
-    if(NOT _sel_rc EQUAL 0)
-      message(FATAL_ERROR "kernel resource selection failed: ${_sel_err}")
-    endif()
-    string(REPLACE "\n" ";" _resources "${_resources}")
-    foreach(_entry ${_resources})
-      string(REPLACE "|" ";" _fields "${_entry}")
-      list(GET _fields 0 _orig)
-      list(GET _fields 1 _rel)
-      get_filename_component(_rel_dir "${_rel}" DIRECTORY)
-      file(COPY "${_orig}" DESTINATION "${ASCEND_KERNEL_SRC_DST}/${_rel_dir}")
-    endforeach()
-    # dep 精选 kernel 资源必须随包交付：目标算子 kernel 的相对 include（如
-    # tile 的 ../broadcast_to/arch35/broadcast_to.h）在 DYN 编译时才解析，
-    # 仅 staging 不落包会在用户侧编译断链
-    foreach(_dep ${_dep_only_ops})
-      if(EXISTS "${ASCEND_KERNEL_SRC_DST}/${_dep}")
-        install(DIRECTORY "${ASCEND_KERNEL_SRC_DST}/${_dep}/" DESTINATION ${IMPL_INSTALL_DIR}/${_dep})
-      endif()
-    endforeach()
-  endif()
-endif()
-
 check_compiled_ops()
 
 if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG AND NOT ENABLE_TEST)

@@ -70,30 +70,13 @@ endfunction()
 # ######################################################################################################################
 function(merge_graph_headers)
   set(oneValueArgs TARGET OUT_DIR)
-  cmake_parse_arguments(MGPROTO "ES_CODEGEN" "${oneValueArgs}" "" ${ARGN})
-  file(MAKE_DIRECTORY "${MGPROTO_OUT_DIR}")
+  cmake_parse_arguments(MGPROTO "" "${oneValueArgs}" "" ${ARGN})
   get_target_property(proto_headers ${GRAPH_PLUGIN_NAME}_proto_headers INTERFACE_SOURCES)
-  if(NOT proto_headers)
-    set(proto_headers "")
-  endif()
   set(proto_headers ${proto_headers} ${CMAKE_SOURCE_DIR}/common/inc/op_graph/op_math_proto_extend.h)
-  # OPS_ONLY：GE proto 注册面只含交付算子；ES 代码生成需要依赖算子的 schema（融合 pass 会引用）
-  set(proto_filter_args "")
-  if(OPS_ONLY AND NOT MGPROTO_ES_CODEGEN)
-    get_property(public_types GLOBAL PROPERTY OPS_MATH_PUBLIC_OP_TYPES)
-    if(public_types)
-      get_property(_cpp_args GLOBAL PROPERTY OPS_MATH_PROTO_CPP_ARGS)
-      list(APPEND proto_filter_args --filter-ops ${_cpp_args})
-      foreach(type IN LISTS public_types)
-        list(APPEND proto_filter_args "--allow-op=${type}")
-      endforeach()
-    endif()
-  endif()
-  list(REMOVE_DUPLICATES proto_headers)
   add_custom_command(
     OUTPUT ${MGPROTO_OUT_DIR}/ops_proto_math.h
     COMMAND
-      ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/util/merge_proto.py ${proto_headers} ${proto_filter_args} --output-file
+      ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/util/merge_proto.py ${proto_headers} --output-file
       ${MGPROTO_OUT_DIR}/ops_proto_math.h
     )
   add_custom_command(
@@ -155,24 +138,12 @@ function(gen_es_math_lib_ready)
 endfunction()
 
 function(gen_es_math_lib_ready_cust)
-  if(OPS_ONLY AND NOT ENABLE_OP_KERNEL)
-    # cust_proto 的 GE 注册面只含交付算子（merge_graph_headers 里按公开名单过滤）
-    merge_graph_headers(TARGET merge_ops_proto_${PKG_NAME}_cust OUT_DIR ${ASCEND_GRAPH_CONF_DST})
-    # ES 代码生成需要依赖算子的 schema（融合 pass 会引用其 ge::es:: 构造器），
-    # 单独做一份不过滤的合并喂给 ES 生成器
-    set(es_proto_dir "${ASCEND_GRAPH_CONF_DST}/es_codegen")
-    set(es_proto_target merge_ops_proto_${PKG_NAME}_cust_es)
-    merge_graph_headers(TARGET ${es_proto_target} OUT_DIR "${es_proto_dir}" ES_CODEGEN)
-  else()
-    set(es_proto_dir "${ASCEND_GRAPH_CONF_DST}")
-    set(es_proto_target merge_ops_proto_${PKG_NAME}_cust)
-    merge_graph_headers(TARGET ${es_proto_target} OUT_DIR "${es_proto_dir}")
-  endif()
+  merge_graph_headers(TARGET merge_ops_proto_${PKG_NAME}_cust OUT_DIR ${ASCEND_GRAPH_CONF_DST})
   add_library(
     proto_${PKG_NAME}_cust SHARED
-    ${es_proto_dir}/ops_proto_math.cpp
+    ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.cpp
     )
-  add_dependencies(proto_${PKG_NAME}_cust ${es_proto_target})
+  add_dependencies(proto_${PKG_NAME}_cust merge_ops_proto_${PKG_NAME}_cust)
   target_link_libraries(
     proto_${PKG_NAME}_cust
     PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
@@ -192,48 +163,16 @@ function(gen_es_math_lib_ready_cust)
     OPP_PROTO_TARGET proto_${PKG_NAME}_cust
     OUTPUT_PATH ${CMAKE_BINARY_DIR}/es_packages
     )
-  set(es_include_dir "${CMAKE_BINARY_DIR}/es_packages/include/es_${PKG_NAME}")
-  if(OPS_ONLY)
-    get_property(public_types GLOBAL PROPERTY OPS_MATH_PUBLIC_OP_TYPES)
-  endif()
-  if(OPS_ONLY AND public_types)
-    # 图插件（融合 pass）链接完整内部 ES（含依赖算子构造器）；
-    # 交付的公开 ES 库只包交付算子
-    set(es_wrapper "${CMAKE_CURRENT_BINARY_DIR}/public_es_${PKG_NAME}.cpp")
-    set(es_sources "")
-    foreach(type IN LISTS public_types)
-      string(APPEND es_sources "#if __has_include(\"es_${type}.cpp\")\n#include \"es_${type}.cpp\"\n#endif\n")
-    endforeach()
-    file(GENERATE OUTPUT "${es_wrapper}" CONTENT "${es_sources}")
-    add_library(public_es_${PKG_NAME} SHARED "${es_wrapper}")
-    add_dependencies(public_es_${PKG_NAME} build_es_${PKG_NAME})
-    target_include_directories(public_es_${PKG_NAME} PRIVATE
-      "${CMAKE_BINARY_DIR}/es_${PKG_NAME}_build/generated_code"
-      "$<TARGET_PROPERTY:es_${PKG_NAME}_obj,INCLUDE_DIRECTORIES>")
-    target_compile_options(public_es_${PKG_NAME} PRIVATE "$<TARGET_PROPERTY:es_${PKG_NAME}_obj,COMPILE_OPTIONS>")
-    target_compile_definitions(public_es_${PKG_NAME} PRIVATE "$<TARGET_PROPERTY:es_${PKG_NAME}_obj,COMPILE_DEFINITIONS>")
-    target_link_directories(public_es_${PKG_NAME} PRIVATE "${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64")
-    target_link_libraries(public_es_${PKG_NAME} PRIVATE eager_style_graph_builder_base c_sec)
-    set_target_properties(public_es_${PKG_NAME} PROPERTIES OUTPUT_NAME es_${PKG_NAME}
-      LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/public_es")
-    install(TARGETS public_es_${PKG_NAME} LIBRARY DESTINATION ${ES_LIB_INSTALL_DIR})
-    set(public_headers "${es_include_dir}/es_log.h")
-    foreach(type IN LISTS public_types)
-      list(APPEND public_headers "${es_include_dir}/es_${type}.h" "${es_include_dir}/es_${type}_c.h")
-    endforeach()
-    install(FILES ${public_headers} DESTINATION ${ES_INC_INSTALL_DIR} OPTIONAL)
-  else()
-    install(
-      DIRECTORY ${es_include_dir}/
-      DESTINATION ${ES_INC_INSTALL_DIR}
-      OPTIONAL
-      )
-    install(
-      FILES ${CMAKE_BINARY_DIR}/es_packages/lib64/libes_${PKG_NAME}.so
-      DESTINATION ${ES_LIB_INSTALL_DIR}
-      OPTIONAL
-      )
-  endif()
+  install(
+    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/include/es_${PKG_NAME}/
+    DESTINATION ${ES_INC_INSTALL_DIR}
+    OPTIONAL
+    )
+  install(
+    FILES ${CMAKE_BINARY_DIR}/es_packages/lib64/libes_${PKG_NAME}.so
+    DESTINATION ${ES_LIB_INSTALL_DIR}
+    OPTIONAL
+    )
   endif()
 endfunction()
 
@@ -350,26 +289,11 @@ function(gen_cust_opapi_symbol)
            $<$<TARGET_EXISTS:opbuild_gen_aclnn_all>:$<TARGET_OBJECTS:opbuild_gen_aclnn_all>>
            $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>>
     )
-  # 自定义包导出收敛：仅 aclnn/acl 入口可见，其余符号（l0op、内部工具）本地化
-  set(CUST_OPAPI_MAP ${CMAKE_CURRENT_BINARY_DIR}/cust_opapi_exports.map)
-  file(WRITE ${CUST_OPAPI_MAP} "{\n  global:\n    aclnn*;\n    acl*;\n  local:\n    *;\n};\n")
-  target_link_directories(cust_opapi PRIVATE ${ASCEND_DIR}/lib64 ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
   target_link_libraries(
     cust_opapi
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
     PRIVATE $<TARGET_NAME_IF_EXISTS:${OPHOST_NAME}_cannbotdsl_opapi_obj>
-            "-Wl,--version-script=${CUST_OPAPI_MAP}"
-            "-Wl,-Bsymbolic"
-            "-Wl,-z,defs"
-            graph graph_base metadef mmpa register platform runtime unified_dlog c_sec acl_rt
     )
-  # 部分编译（--ops 不带 --ops_only）时未选中算子的 L0 由基础环境 libopapi_math.so
-  # 动态提供：编译期只编入选中算子及其声明闭包，其余跨算子 l0op 引用经
-  # DT_NEEDED 解析；toolkit 缺该库时 OPS_MATH_L0_FULL 已回退全量编入。
-  # OPS_ONLY 保持闭包自包含，不加动态兜底以守住 -z defs 闸门
-  if(NOT OPS_ONLY AND NEED_COMPILE_OPS AND OPS_MATH_BASE_OPAPI_LIB)
-    target_link_libraries(cust_opapi PRIVATE ${OPS_MATH_BASE_OPAPI_LIB})
-  endif()
 endfunction()
 
 function(gen_cust_optiling_symbol)
@@ -387,17 +311,11 @@ function(gen_cust_optiling_symbol)
            $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>>
            $<$<TARGET_EXISTS:opbase_tiling_objs>:$<TARGET_OBJECTS:opbase_tiling_objs>>
     )
-  target_link_directories(cust_opmaster PRIVATE ${ASCEND_DIR}/lib64 ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
   target_link_libraries(
     cust_opmaster
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
     unified_dlog
     acl_rt
-    # 链接期符号闭合：漏声明的依赖（如实现件没编入）当场报错，不流到装包/运行期
-    PRIVATE "-Wl,-z,defs"
-            graph graph_base metadef mmpa register platform runtime c_sec
-            # libtiling_api.a 内 dlopen/dlsym 在 aarch64 glibc 需 -ldl，须在传播链中排其后
-            ${CMAKE_DL_LIBS}
     )
   # DSL Native 归档链入 cust_opmaster
   cannbotdsl_link_host(cust_opmaster)
@@ -455,15 +373,10 @@ function(gen_cust_proto_symbol)
            $<$<TARGET_EXISTS:opbase_infer_objs>:$<TARGET_OBJECTS:opbase_infer_objs>>
     )
 
-  target_link_directories(cust_proto PRIVATE ${ASCEND_DIR}/lib64 ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
   target_link_libraries(
     cust_proto
     PUBLIC  $<BUILD_INTERFACE:intf_pub_cxx17>
             ge_compiler
-    # 链接期符号闭合：漏声明的依赖当场报错
-    PRIVATE "-Wl,-z,defs"
-            graph graph_base metadef mmpa register platform runtime unified_dlog c_sec acl_rt
-            fusion_pass ge_common
   )
   # 生成的 ops_proto_math.cpp 会引用 op_const_def_math.h，需补充其所在目录
   target_include_directories(cust_proto PRIVATE ${PROJECT_SOURCE_DIR}/common/inc/op_host)
