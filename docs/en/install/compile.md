@@ -184,7 +184,7 @@ If compilation is performed in an environment with internet access, third-party 
     Enter the project root directory and execute the one-click script:
 
     ```bash
-    source prepare_cann_env.sh "cann-ops-math@{cann_version} +pkg soc=${soc_version} [vendor_name=${vendor_name}] [ops=${op_list}] [j=${n}]"
+    source prepare_cann_env.sh "cann-ops-math@${cann_version} +pkg soc=${soc_version} [vendor_name=${vendor_name}] [ops=${op_list}] [j=${n}]"
     # Use the Abs operator compilation as an example
     # source prepare_cann_env.sh "cann-ops-math@master +pkg soc=ascend910b ops=abs j=16"
     # Compile user operators under the experimental contrib directory (use the Abs operator as an example; when compiling, refer to the actual contributed operators)
@@ -231,7 +231,7 @@ If compilation is performed in an environment with internet access, third-party 
 
     ```bash
     # Compile all operators except those in the experimental directory
-    source prepare_cann_env.sh "cann-ops-math@{cann_version} +pkg soc=${soc_version} [j=${n}]"
+    source prepare_cann_env.sh "cann-ops-math@${cann_version} +pkg soc=${soc_version} [j=${n}]"
     # Compile all operators in the experimental directory
     # source prepare_cann_env.sh "cann-ops-math@master +pkg +experimental soc=ascend910b j=16"
     ```
@@ -272,7 +272,7 @@ If compilation is performed in an environment with internet access, third-party 
     Enter the project root directory and execute the following compile command:
 
     ```bash
-    source prepare_cann_env.sh "cann-ops-math@{cann_version} +pkg +static soc=${soc_version} [j=${n}]"
+    source prepare_cann_env.sh "cann-ops-math@${cann_version} +pkg +static soc=${soc_version} [j=${n}]"
     ```
 
     - soc: \$\{soc\_version\} indicates the NPU model. Atlas A2 products use "ascend910b" (default), and Atlas A3 products use "ascend910_93".

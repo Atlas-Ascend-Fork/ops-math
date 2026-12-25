@@ -182,7 +182,7 @@
     进入项目根目录，执行一键式脚本：
 
     ```bash
-    source prepare_cann_env.sh "cann-ops-math@{cann_version} +pkg soc=${soc_version} [vendor_name=${vendor_name}] [ops=${op_list}] [j=${n}]"
+    source prepare_cann_env.sh "cann-ops-math@${cann_version} +pkg soc=${soc_version} [vendor_name=${vendor_name}] [ops=${op_list}] [j=${n}]"
     # 以Abs算子编译为例
     # source prepare_cann_env.sh "cann-ops-math@master +pkg soc=ascend910b ops=abs j=16"
     # 编译experimental贡献目录下的用户算子（以Abs算子为例，编译时请以实际贡献算子为准）
@@ -229,7 +229,7 @@
 
     ```bash
     # 编译除experimental目录外的所有算子
-    source prepare_cann_env.sh "cann-ops-math@{cann_version} +pkg soc=${soc_version} [j=${n}]"
+    source prepare_cann_env.sh "cann-ops-math@${cann_version} +pkg soc=${soc_version} [j=${n}]"
     # 编译experimental目录下的所有算子
     # source prepare_cann_env.sh "cann-ops-math@master +pkg +experimental soc=ascend910b j=16"
     ```
@@ -270,7 +270,7 @@
     进入项目根目录，执行如下编译命令：
 
     ```bash
-    source prepare_cann_env.sh "cann-ops-math@{cann_version} +pkg +static soc=${soc_version} [j=${n}]"
+    source prepare_cann_env.sh "cann-ops-math@${cann_version} +pkg +static soc=${soc_version} [j=${n}]"
     ```
 
     - soc：\$\{soc\_version\}表示NPU型号。Atlas A2系列产品使用"ascend910b"（默认），Atlas A3系列产品使用"ascend910_93"。
