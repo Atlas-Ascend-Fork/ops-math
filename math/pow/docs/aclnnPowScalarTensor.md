@@ -333,7 +333,7 @@ int main() {
   float selfValue = 1.2f;
   // 创建self aclScalar
   self = aclCreateScalar(&selfValue, aclDataType::ACL_FLOAT);
-  CHECK_RET(self != nullptr, return ret);
+  CHECK_RET(self != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
   // 创建exponent aclTensor
   ret = CreateAclTensor(exponentHostData, exponentShape, &exponentDeviceAddr, aclDataType::ACL_FLOAT, &exponent);
   CHECK_RET(ret == ACL_SUCCESS, return ret);

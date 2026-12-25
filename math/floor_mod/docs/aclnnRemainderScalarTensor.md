@@ -342,7 +342,7 @@ int main() {
 
   // 创建self aclScalar
   self = aclCreateScalar(&selfValue, aclDataType::ACL_INT64);
-  CHECK_RET(self != nullptr, return ret);
+  CHECK_RET(self != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
   // 创建other aclTensor
   ret = CreateAclTensor(otherHostData, otherShape, &otherDeviceAddr, aclDataType::ACL_INT64, &other);
   CHECK_RET(ret == ACL_SUCCESS, return ret);

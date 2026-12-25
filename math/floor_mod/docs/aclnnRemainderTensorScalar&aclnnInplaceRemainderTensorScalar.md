@@ -527,7 +527,7 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建other aclScalar
   other = aclCreateScalar(&Other, aclDataType::ACL_INT64);
-  CHECK_RET(other != nullptr, return ret);
+  CHECK_RET(other != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT64, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -666,7 +666,7 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建other aclScalar
   other = aclCreateScalar(&Other, aclDataType::ACL_INT64);
-  CHECK_RET(other != nullptr, return ret);
+  CHECK_RET(other != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
 
   // 3. 调用CANN算子库API，需要修改为具体的API名称
   uint64_t workspaceSize = 0;
