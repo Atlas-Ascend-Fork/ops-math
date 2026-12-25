@@ -26,8 +26,9 @@ namespace ge {
 * @par Inputs
 * @li x1: An ND tensor of type float16, bfloat16, float32, int32, int64, uint8, int8, bool.
 * @li x2: An ND tensor of type float16, bfloat16, float32, int32, int64, uint8, int8, bool.
-* The shapes of "x1", "x2" must comply with the broadcast rule.
-* @li alpha: A scalar tensor of type float16, bfloat16, float32, int32, int64, uint8, int8, bool. Shape must be [1]. \n
+* The shapes of "x1", "x2" must comply with the broadcast rule; "y" is the broadcast result of "x1" and "x2".
+* @li alpha: An ND tensor of type float16, bfloat16, float32, int32, int64, uint8, int8, bool.
+* The shape of "alpha" must be broadcastable to "y" without changing the shape of "y". \n
 
 * @par Outputs
 * y: An ND tensor whose type is the type promotion result of 'x1', 'x2' and 'alpha',

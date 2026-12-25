@@ -192,3 +192,90 @@ TEST_F(AxpyV2Tiling, axpy_v2_test_not_support_dtype)
                                               &compileInfo);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }
+
+TEST_F(AxpyV2Tiling, axpy_v2_alpha_scalar_shape_supported)
+{
+    optiling::AxpyV2CompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara("AxpyV2",
+                                              {
+                                                  {{{16, 1, 4, 4, 8}, {16, 1, 4, 4, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                  {{{16, 1, 4, 4, 8}, {16, 1, 4, 4, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                  {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{16, 1, 4, 4, 8}, {16, 1, 4, 4, 8}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    uint64_t expectTilingKey = 9;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(AxpyV2Tiling, axpy_v2_alpha_not_broadcastable_rejected)
+{
+    optiling::AxpyV2CompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara("AxpyV2",
+                                              {
+                                                  {{{4, 1, 4}, {4, 1, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1, 3, 4}, {1, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{4, 2, 4}, {4, 2, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{4, 3, 4}, {4, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, uint64_t(0), "", expectWorkspaces);
+}
+
+TEST_F(AxpyV2Tiling, axpy_v2_alpha_shape_not_preserving_y_rejected)
+{
+    optiling::AxpyV2CompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara("AxpyV2",
+                                              {
+                                                  {{{4, 1, 4}, {4, 1, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1, 3, 4}, {1, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1, 4, 3, 4}, {1, 4, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{4, 3, 4}, {4, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, uint64_t(0), "", expectWorkspaces);
+}
+
+TEST_F(AxpyV2Tiling, axpy_v2_alpha_shape_with_leading_one_rejected)
+{
+    optiling::AxpyV2CompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara("AxpyV2",
+                                              {
+                                                  {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{4, 1, 3}, {4, 1, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1, 4, 1, 3}, {1, 4, 1, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{4, 2, 3}, {4, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, uint64_t(0), "", expectWorkspaces);
+}
+
+TEST_F(AxpyV2Tiling, axpy_v2_alpha_shape_broadcast_supported)
+{
+    optiling::AxpyV2CompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara("AxpyV2",
+                                              {
+                                                  {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{3}, {3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                  {{{1, 1}, {1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    TilingInfo tilingInfo;
+    EXPECT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    EXPECT_GT(tilingInfo.blockNum, 0U);
+}

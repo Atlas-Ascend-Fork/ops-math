@@ -21,6 +21,7 @@
 $out_i=self_i + alpha_i × other_i$
 
 - 支持广播（broadcast），规则参见[broadcast关系](../../docs/zh/context/broadcast_relationship.md)。
+- 数据类型为BOOL时按位计算：$y = x1 | (x2 \& alpha)$。
 
 ## 参数说明
 
@@ -72,7 +73,8 @@ $out_i=self_i + alpha_i × other_i$
 
 ## 约束说明
 
-- x1、x2、alpha、y 的数据类型必须一致。
+- x1、x2、alpha、y的数据类型必须一致。
+- x1、x2的shape必须符合[广播规则](../../docs/zh/context/broadcast_relationship.md)，y的shape为x1、x2广播后的结果；alpha的shape必须能够广播到y，且不改变y的shape。
 
 ## 调用说明
 

@@ -23,8 +23,12 @@ public:
 
     aclTensor* CreateAclTensor(std::vector<int64_t> shape, aclDataType dtype)
     {
-        return aclCreateTensor(shape.data(), shape.size(), dtype, nullptr, 0, ACL_FORMAT_ND, shape.data(), shape.size(),
-                               data);
+        auto tensor = aclCreateTensor(shape.data(), shape.size(), dtype, nullptr, 0, ACL_FORMAT_ND, shape.data(),
+                                      shape.size(), data);
+        if (tensor != nullptr) {
+            tensors_.push_back(tensor);
+        }
+        return tensor;
     }
 
     void SetUp() override
@@ -34,11 +38,19 @@ public:
         unique_executor.ReleaseTo(executor);
     }
 
-    void TearDown() override { delete exe; }
+    void TearDown() override
+    {
+        delete exe;
+        for (auto* tensor : tensors_) {
+            aclDestroyTensor(tensor);
+        }
+        tensors_.clear();
+    }
 
 public:
     aclOpExecutor* exe;
     int64_t data[DATA_SIZE] = {1};
+    std::vector<aclTensor*> tensors_;
 };
 
 TEST_F(AxpyV2Test, AxpyV2_SUCC_FLOAT)
@@ -90,4 +102,36 @@ TEST_F(AxpyV2Test, AxpyV2_ERR_NULL_EXECUTOR)
     auto other = CreateAclTensor({3, 4, 5}, ACL_FLOAT);
     auto alpha = CreateAclTensor({1}, ACL_FLOAT);
     ASSERT_EQ(l0op::AxpyV2(self, other, alpha, nullptr), nullptr);
+}
+
+TEST_F(AxpyV2Test, AxpyV2_ERR_DTYPE_MISMATCH_OTHER)
+{
+    auto self = CreateAclTensor({3, 4, 5}, ACL_FLOAT);
+    auto other = CreateAclTensor({3, 4, 5}, ACL_FLOAT16);
+    auto alpha = CreateAclTensor({1}, ACL_FLOAT);
+    ASSERT_EQ(l0op::AxpyV2(self, other, alpha, exe), nullptr);
+}
+
+TEST_F(AxpyV2Test, AxpyV2_ERR_DTYPE_MISMATCH_ALPHA)
+{
+    auto self = CreateAclTensor({3, 4, 5}, ACL_FLOAT);
+    auto other = CreateAclTensor({3, 4, 5}, ACL_FLOAT);
+    auto alpha = CreateAclTensor({1}, ACL_FLOAT16);
+    ASSERT_EQ(l0op::AxpyV2(self, other, alpha, exe), nullptr);
+}
+
+TEST_F(AxpyV2Test, AxpyV2_ERR_DTYPE_UNSUPPORTED)
+{
+    auto self = CreateAclTensor({3, 4, 5}, ACL_INT16);
+    auto other = CreateAclTensor({3, 4, 5}, ACL_INT16);
+    auto alpha = CreateAclTensor({1}, ACL_INT16);
+    ASSERT_EQ(l0op::AxpyV2(self, other, alpha, exe), nullptr);
+}
+
+TEST_F(AxpyV2Test, AxpyV2_ERR_INFERSHAPE_FAILED)
+{
+    auto self = CreateAclTensor({3, 4}, ACL_FLOAT);
+    auto other = CreateAclTensor({2, 5}, ACL_FLOAT);
+    auto alpha = CreateAclTensor({1}, ACL_FLOAT);
+    ASSERT_EQ(l0op::AxpyV2(self, other, alpha, exe), nullptr);
 }

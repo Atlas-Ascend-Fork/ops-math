@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include "log/log.h"
 #include "axpy_v2.h"
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/data_type_utils.h"
@@ -64,7 +65,12 @@ static const aclTensor* AxpyV2AiCore(const aclTensor* self, const aclTensor* oth
     OP_CHECK_NULL(out, return nullptr);
     if (!(self->GetDataType() == other->GetDataType() && self->GetDataType() == alpha->GetDataType() &&
           self->GetDataType() == out->GetDataType())) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "self, other, alpha, out dtype should all be same.");
+        std::string dtypeMsg = std::string(op::ToString(self->GetDataType()).GetString()) + ", " +
+                               op::ToString(other->GetDataType()).GetString() + ", " +
+                               op::ToString(alpha->GetDataType()).GetString() + " and " +
+                               op::ToString(out->GetDataType()).GetString();
+        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON("AxpyV2", "self, other, alpha and out", dtypeMsg.c_str(),
+                                               "The dtypes of self, other, alpha and out must be the same");
         return nullptr;
     }
     // 使用框架宏ADD_TO_KERNEL_OBJ_LIST，将AxpyV2算子加入任务队列
@@ -81,12 +87,15 @@ const aclTensor* AxpyV2(const aclTensor* self, const aclTensor* other, const acl
     auto out = executor->AllocTensor(self->GetDataType(), op::Format::FORMAT_ND, op::Format::FORMAT_ND);
     auto ret = INFER_SHAPE(AxpyV2, OP_INPUT(self, other, alpha), OP_OUTPUT(out), OP_EMPTY_ARG);
     if (ret != ACLNN_SUCCESS) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "InferShape failed.");
+        OP_LOGE_WITHOUT_REPORT(ret, "InferShape failed, ret=%d, self=%s, other=%s, alpha=%s.",
+                               static_cast<int32_t>(ret), op::ToString(self->GetViewShape()).GetString(),
+                               op::ToString(other->GetViewShape()).GetString(),
+                               op::ToString(alpha->GetViewShape()).GetString());
         return nullptr;
     }
     if (!IsAiCoreSupport(self)) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "self dtype %s should be in dtype support list [%s].",
-                op::ToString(self->GetDataType()).GetString(), op::ToString(AICORE_DTYPE_SUPPORT_LIST).GetString());
+        OP_LOGE_FOR_INVALID_DTYPE("AxpyV2", "self", op::ToString(self->GetDataType()).GetString(),
+                                  op::ToString(AICORE_DTYPE_SUPPORT_LIST).GetString());
         return nullptr;
     }
 

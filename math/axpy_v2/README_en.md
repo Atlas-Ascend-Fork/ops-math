@@ -23,6 +23,7 @@ English | [简体中文](./README.md)
 $out_i=self_i + alpha_i × other_i$
 
 - Broadcasting is supported. For the rules, see [broadcast relationship](../../docs/en/context/broadcast_relationship.md).
+- When the data type is BOOL, bitwise computation is used: $y = x1 | (x2 \& alpha)$.
 
 ## Parameter Description
 
@@ -75,6 +76,7 @@ $out_i=self_i + alpha_i × other_i$
 ## Constraint Description
 
 - The data types of x1, x2, alpha and y must be identical.
+- The shapes of x1 and x2 must comply with the [broadcast rules](../../docs/en/context/broadcast_relationship.md); y has the broadcast shape of x1 and x2. The shape of alpha must be broadcastable to y without changing the shape of y.
 
 ## Invocation Description
 
