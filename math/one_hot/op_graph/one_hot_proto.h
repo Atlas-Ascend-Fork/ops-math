@@ -25,8 +25,10 @@ namespace ge {
 
 * @par Inputs:
 * Four inputs, including:
-* @li x: A 1-7D tensor of indices, format supports ND, and data type must be one of the following types: int32, uint8, int64.
-* @li depth: A scalar which is the depth of the one hot dimension, format supports ND, and data type must be int32 or int64
+* @li x: A 1-7D tensor of indices, format supports ND, and data type must be one of the following types: int32, uint8,
+int64.
+* @li depth: A scalar which is the depth of the one hot dimension, format supports ND, and data type must be int32 or
+int64
 *     Its shape can be 1-8D, but only the first element make sense.
 * @li on_value: A scalar. The value to fill in output when indices[j] = i, format supports ND.
 *     Must be one of the following types: float16, float32, int64, int32, int8, uint8.
@@ -50,6 +52,7 @@ REG_OP(OneHot)
     .INPUT(off_value, TensorType::BasicType())
     .OUTPUT(y, TensorType::BasicType())
     .ATTR(axis, Int, -1)
+    .ATTR(index_mode, Int, 0)
     .OP_END_FACTORY_REG(OneHot)
 } // namespace ge
 
