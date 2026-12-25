@@ -254,7 +254,7 @@ export ASCEND_CUSTOM_OPP_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_mat
 
 - **UT Verification**
 
-  During operator development, quick verification can be performed through UT verification (such as Kernel). For details about the implementation, see [Kernel UT](../../../examples/add_example/tests/ut/op_kernel/test_add_example.cpp).
+  During operator development, quick verification can be performed through UT verification (such as Kernel). For details about the implementation, see [Kernel UT](../../../examples/add_example_aicpu/tests/ut/op_kernel_aicpu/test_add_example_aicpu.cpp).
 
 - **aclnn Call Verification**
 
