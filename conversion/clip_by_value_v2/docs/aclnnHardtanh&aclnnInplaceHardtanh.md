@@ -80,6 +80,8 @@ aclnnStatus aclnnInplaceHardtanh(
 
 ## aclnnHardtanhGetWorkspaceSize
 
+当 `self` 为整数类型时，`clipValueMin` 和 `clipValueMax` 均须在[输入数据类型的取值范围](#约束说明)内。
+
 - **参数说明**：
   <table style="table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 211px">
@@ -248,6 +250,8 @@ aclnnStatus aclnnInplaceHardtanh(
 
 ## aclnnInplaceHardtanhGetWorkspaceSize
 
+当 `selfRef` 为整数类型时，`clipValueMin` 和 `clipValueMax` 均须在[输入数据类型的取值范围](#约束说明)内。
+
 - **参数说明**：
   <table style="table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 211px">
@@ -400,6 +404,16 @@ aclnnStatus aclnnInplaceHardtanh(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
+
+当 `self` 或 `selfRef` 为整数类型时，调用方须确保 `clipValueMin` 和 `clipValueMax` 在类型转换前均为有限值，且在下表所列的闭区间内。不支持 `NaN`、`-Inf` 和 `+Inf`。
+
+| `self` 或 `selfRef` 的数据类型 | `clipValueMin` 和 `clipValueMax` 的取值范围 |
+| --- | --- |
+| INT8 | `[-128, 127]` |
+| UINT8 | `[0, 255]` |
+| INT16 | `[-32768, 32767]` |
+| INT32 | `[-2147483648, 2147483647]` |
+| INT64 | `[-9223372036854775808, 9223372036854775807]` |
 
 - 确定性计算：
   - aclnnHardtanh&aclnnInplaceHardtanh默认确定性实现。

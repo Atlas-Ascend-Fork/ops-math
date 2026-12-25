@@ -79,6 +79,8 @@ aclnnStatus aclnnInplaceHardtanh(
 
 ## aclnnHardtanhGetWorkspaceSize
 
+For integer `self`, both `clipValueMin` and `clipValueMax` must be within the [range of the input data type](#constraints).
+
 - **Parameters**:
   <table style="table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 211px">
@@ -247,6 +249,8 @@ aclnnStatus aclnnInplaceHardtanh(
 
 ## aclnnInplaceHardtanhGetWorkspaceSize
 
+For integer `selfRef`, both `clipValueMin` and `clipValueMax` must be within the [range of the input data type](#constraints).
+
 - **Parameters**:
   <table style="table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 211px">
@@ -400,6 +404,16 @@ aclnnStatus aclnnInplaceHardtanh(
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
+
+For integer `self` or `selfRef`, the caller must ensure that both clipping bounds are finite and within the inclusive range below before conversion. `NaN`, `-Inf`, and `+Inf` are not supported.
+
+| Data type of `self` or `selfRef` | Valid range for `clipValueMin` and `clipValueMax` |
+| --- | --- |
+| INT8 | `[-128, 127]` |
+| UINT8 | `[0, 255]` |
+| INT16 | `[-32768, 32767]` |
+| INT32 | `[-2147483648, 2147483647]` |
+| INT64 | `[-9223372036854775808, 9223372036854775807]` |
 
 - Deterministic computation:
   - aclnnHardtanh and aclnnInplaceHardtanh default to a deterministic implementation.
