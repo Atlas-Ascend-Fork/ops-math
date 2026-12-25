@@ -44,6 +44,8 @@ public:
             .PrecisionReduceFlag(false)
             .ExtendCfgInfo("opFile.value", "acosh_apt");
         opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_3510, aiCoreConfig);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9201, aiCoreConfig);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9202, aiCoreConfig);
     }
 };
 OP_ADD(Acosh);

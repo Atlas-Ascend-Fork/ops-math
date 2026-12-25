@@ -9,9 +9,9 @@
 # ----------------------------------------------------------------------------
 
 # 支持的芯片类型
-set(SUPPORT_COMPUTE_UNIT "dav_3510")
+set(SUPPORT_COMPUTE_UNIT "dav_3510" "dav_9201" "dav_9202")
 # tiling 文件目录
-set(SUPPORT_TILING_DIR "arch35")
+set(SUPPORT_TILING_DIR "arch35" "arch35" "arch35")
 add_all_modules_sources(OPTYPE tensor_redirect ACLNNTYPE aclnn_exclude
     COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT}
     TILING_DIR ${SUPPORT_TILING_DIR} DISABLE_IN_OPP TRUE)
@@ -22,5 +22,5 @@ endif()
 
 add_kernel_sources(
     KERNEL_SRC tensor_redirect.cpp
-    COMPUTE_UNITS dav_3510
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
 )
