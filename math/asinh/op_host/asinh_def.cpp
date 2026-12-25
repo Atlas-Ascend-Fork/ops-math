@@ -23,6 +23,7 @@
  * DataType 列表声明 3 个 dtype 保证 TilingKey 接口稳定。
  */
 #include "register/op_def_registry.h"
+#include "op_common/op_host/util/op_arch_helper.h"
 
 namespace ops {
 class Asinh : public OpDef {
@@ -50,8 +51,9 @@ public:
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(false) // 19 步内部已 Cast 升精，无需框架降精度
             .ExtendCfgInfo("opFile.value", "asinh_apt");
-        this->AICore().AddConfig("ascend950", aicoreConfig950);
-        this->AICore().AddConfig("ascend350", aicoreConfig950);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_3510, aicoreConfig950);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9201, aicoreConfig950);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9202, aicoreConfig950);
     }
 };
 OP_ADD(Asinh);

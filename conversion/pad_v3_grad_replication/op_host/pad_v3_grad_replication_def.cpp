@@ -15,6 +15,7 @@
 
 #include <cstdint>
 #include "register/op_def_registry.h"
+#include "op_common/op_host/util/op_arch_helper.h"
 
 namespace ops {
 
@@ -56,10 +57,9 @@ public:
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "pad_v3_grad_replication_apt");
-        this->AICore().AddConfig("ascend950", aicore_config950);
-        this->AICore().AddConfig("ascend350", aicore_config950);
-        this->AICore().AddConfig("ascend960dt", aicore_config950);
-        this->AICore().AddConfig("ascend960pr", aicore_config950);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_3510, aicore_config950);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9201, aicore_config950);
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9202, aicore_config950);
     }
 };
 OP_ADD(PadV3GradReplication);

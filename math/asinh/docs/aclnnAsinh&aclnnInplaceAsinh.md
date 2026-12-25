@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id13 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id13 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -143,8 +146,8 @@ aclnnStatus aclnnInplaceAsinh(
   <!-- npu="910b" id11 -->
   - <term>Atlas A2系列产品</term>：input数据类型额外支持BFLOAT16。
   <!-- end id11 -->
-  <!-- npu="950" id9 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：input和out数据类型额外支持BFLOAT16、COMPLEX64、COMPLEX128。
+  <!-- npu="950,960" id9 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：input和out数据类型额外支持BFLOAT16、COMPLEX64、COMPLEX128。
   <!-- end id9 -->
 
 - **返回值：**
@@ -294,8 +297,8 @@ aclnnStatus aclnnInplaceAsinh(
   <!-- npu="910b" id12 -->
   - <term>Atlas A2系列产品</term>：inputRef数据类型额外支持BFLOAT16。
   <!-- end id12 -->
-  <!-- npu="950" id10 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：inputRef数据类型额外支持BFLOAT16、COMPLEX64、COMPLEX128。
+  <!-- npu="950,960" id10 -->
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：inputRef数据类型额外支持BFLOAT16、COMPLEX64、COMPLEX128。
   <!-- end id10 -->
 
 - **返回值：**

@@ -19,6 +19,7 @@
 #include "aclnn_kernels/cast.h"
 #include "opdev/op_dfx.h"
 #include "opdev/shape_utils.h"
+#include "op_common/op_host/util/op_const_def.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -49,7 +50,7 @@ inline static bool NeedExpandTo5D(const aclTensor* gradOutput, int64_t dimCp, co
     if (dimCp != 4) {
         return false;
     }
-    if (GetCurrentPlatformInfo().GetCurNpuArch() < NpuArch::DAV_3510) {
+    if (GetCurrentPlatformInfo().GetCurNpuArch() < Ops::Base::DAV_3510) {
         return true;
     }
     static const std::initializer_list<op::DataType> aicoreDtypeSupportList = {

@@ -137,8 +137,7 @@ ge::graphStatus SpaceToBatchNDTiling::GetSocInfo()
     OP_CHECK_NULL_WITH_CONTEXT(context_, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     coreNum_ = ascendcPlatform.GetCoreNumAiv();
-    supportsSimt_ = ascendcPlatform.GetCurNpuArch() == Ops::Base::DAV_3510 &&
-                    Ops::Math::OpTiling::IsSimtSupported(context_);
+    supportsSimt_ = Ops::Math::OpTiling::IsSimtSupported(context_);
     OP_CHECK_IF((coreNum_ == 0U), OP_LOGE(context_, "coreNum is 0"), return ge::GRAPH_FAILED);
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
