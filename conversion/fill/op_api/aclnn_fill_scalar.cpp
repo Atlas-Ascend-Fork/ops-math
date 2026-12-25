@@ -22,6 +22,7 @@
 #include "opdev/shape_utils.h"
 #include "opdev/platform.h"
 #include "op_api/aclnn_check.h"
+#include <cmath>
 
 /**
  * 实现说明：
@@ -149,7 +150,7 @@ aclnnStatus aclnnInplaceFillScalarGetWorkspaceSize(aclTensor* selfRef, const acl
     // 按 PyTorch 语义转换为 BOOL，NaN 和极小非零 DOUBLE 都应为 true。
     if (selfRef->GetDataType() == op::DataType::DT_BOOL &&
         (IsRegBase() || value->GetDataType() == op::DataType::DT_DOUBLE)) {
-        value = executorP->AllocScalar(value->ToDouble() != 0.0);
+        value = executorP->AllocScalar(std::fpclassify(value->ToDouble()) != FP_ZERO);
         CHECK_RET(value != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
     const aclTensor* castTensor = executorP->ConvertToTensor(value, selfRef->GetDataType());
