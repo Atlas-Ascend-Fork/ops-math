@@ -162,3 +162,47 @@ TEST_F(CrossTest, test_case_float32_1)
     int ret = system("cd ./cross_data/ && python3 compare_data.py 'float32'");
     EXPECT_EQ(ret, 0);
 }
+
+TEST_F(CrossTest, multi_tile_double_buffer_group_and_non_group_fp32)
+{
+    constexpr uint32_t loopTimes = 16U;
+    constexpr uint32_t count = loopTimes * 3U;
+    const size_t bytes = CeilAlign(count * sizeof(float), 32U);
+    auto* x1 = static_cast<float*>(AscendC::GmAlloc(bytes));
+    auto* x2 = static_cast<float*>(AscendC::GmAlloc(bytes));
+    auto* y = static_cast<float*>(AscendC::GmAlloc(bytes));
+    auto* workspace = static_cast<uint8_t*>(AscendC::GmAlloc(32U));
+    auto* tilingData = static_cast<CrossTilingData*>(AscendC::GmAlloc(sizeof(CrossTilingData)));
+    for (uint32_t g = 0; g < loopTimes; ++g) {
+        x1[g * 3U + 0U] = static_cast<float>(g + 1U);
+        x1[g * 3U + 1U] = -2.0f;
+        x1[g * 3U + 2U] = 0.5f;
+        x2[g * 3U + 0U] = 1.0f;
+        x2[g * 3U + 1U] = static_cast<float>(g);
+        x2[g * 3U + 2U] = -1.5f;
+    }
+    *tilingData = CrossTilingData{};
+    tilingData->intervalNum = 1;
+    tilingData->loopTimes = loopTimes;
+    tilingData->tileDataNum = 4;
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    auto func = cross<ELEMENTWISE_TPL_SCH_MODE_0>;
+    ICPU_RUN_KF(func, 1, reinterpret_cast<uint8_t*>(x1), reinterpret_cast<uint8_t*>(x2), reinterpret_cast<uint8_t*>(y),
+                workspace, reinterpret_cast<uint8_t*>(tilingData));
+    for (uint32_t g = 0; g < loopTimes; ++g) {
+        const float x1Val0 = x1[g * 3U + 0U];
+        const float x1Val1 = x1[g * 3U + 1U];
+        const float x1Val2 = x1[g * 3U + 2U];
+        const float x2Val0 = x2[g * 3U + 0U];
+        const float x2Val1 = x2[g * 3U + 1U];
+        const float x2Val2 = x2[g * 3U + 2U];
+        EXPECT_NEAR(y[g * 3U + 0U], x1Val1 * x2Val2 - x1Val2 * x2Val1, 1e-4f);
+        EXPECT_NEAR(y[g * 3U + 1U], x1Val2 * x2Val0 - x1Val0 * x2Val2, 1e-4f);
+        EXPECT_NEAR(y[g * 3U + 2U], x1Val0 * x2Val1 - x1Val1 * x2Val0, 1e-4f);
+    }
+    AscendC::GmFree(x1);
+    AscendC::GmFree(x2);
+    AscendC::GmFree(y);
+    AscendC::GmFree(workspace);
+    AscendC::GmFree(tilingData);
+}

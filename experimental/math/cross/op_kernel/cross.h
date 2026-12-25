@@ -25,7 +25,7 @@ namespace NsCross {
 
 using namespace AscendC;
 
-constexpr int32_t QUEUE_DEPTH = 1;
+constexpr int32_t QUEUE_DEPTH = 2;
 constexpr int32_t BUFFER_NUM = 2;
 
 template <typename T>
@@ -42,6 +42,14 @@ private:
     __aicore__ inline void CopyIn(int64_t baseIdx, int64_t count);
     __aicore__ inline void Compute(int64_t count);
     __aicore__ inline void CopyOut(int64_t baseIdx, int64_t count);
+    template <HardEvent EVENT>
+    __aicore__ inline void SyncHardEvent()
+    {
+        event_t eventId = static_cast<event_t>(pipe.AllocEventID<EVENT>());
+        SetFlag<EVENT>(eventId);
+        WaitFlag<EVENT>(eventId);
+        pipe.ReleaseEventID<EVENT>(eventId);
+    }
 
 private:
     TPipe pipe;
@@ -193,8 +201,8 @@ __aicore__ inline void Cross<T>::CopyIn(int64_t baseIdx, int64_t count)
         }
 
         if (tailCount > 0) {
-            DataCopyExtParams copyInParams{
-                1, static_cast<uint32_t>(tailCount * static_cast<int64_t>(sizeof(T))), 0, 0, 0};
+            DataCopyExtParams copyInParams{1, static_cast<uint32_t>(tailCount * static_cast<int64_t>(sizeof(T))), 0, 0,
+                                           0};
             DataCopyPadExtParams<T> padInParams{false, 0, 0, 0};
             DataCopyPad(xLocal[alignedCount], inputGMX[baseIdx + alignedCount], copyInParams, padInParams);
             DataCopyPad(yLocal[alignedCount], inputGMY[baseIdx + alignedCount], copyInParams, padInParams);
@@ -230,15 +238,15 @@ __aicore__ inline void Cross<T>::CopyIn(int64_t baseIdx, int64_t count)
         DataCopyExtParams copyInParams{1, static_cast<uint32_t>(tailCount * static_cast<int64_t>(sizeof(T))), 0, 0, 0};
         DataCopyPadExtParams<T> padInParams{false, 0, 0, 0};
         DataCopyPad(x0Local[alignedCount], inputGMX[baseIdx + alignedCount], copyInParams, padInParams);
-        DataCopyPad(
-            x1Local[alignedCount], inputGMX[baseIdx + this->intervalNum + alignedCount], copyInParams, padInParams);
-        DataCopyPad(
-            x2Local[alignedCount], inputGMX[baseIdx + 2 * this->intervalNum + alignedCount], copyInParams, padInParams);
+        DataCopyPad(x1Local[alignedCount], inputGMX[baseIdx + this->intervalNum + alignedCount], copyInParams,
+                    padInParams);
+        DataCopyPad(x2Local[alignedCount], inputGMX[baseIdx + 2 * this->intervalNum + alignedCount], copyInParams,
+                    padInParams);
         DataCopyPad(y0Local[alignedCount], inputGMY[baseIdx + alignedCount], copyInParams, padInParams);
-        DataCopyPad(
-            y1Local[alignedCount], inputGMY[baseIdx + this->intervalNum + alignedCount], copyInParams, padInParams);
-        DataCopyPad(
-            y2Local[alignedCount], inputGMY[baseIdx + 2 * this->intervalNum + alignedCount], copyInParams, padInParams);
+        DataCopyPad(y1Local[alignedCount], inputGMY[baseIdx + this->intervalNum + alignedCount], copyInParams,
+                    padInParams);
+        DataCopyPad(y2Local[alignedCount], inputGMY[baseIdx + 2 * this->intervalNum + alignedCount], copyInParams,
+                    padInParams);
     }
     x0Queue.EnQue(x0Local);
     x1Queue.EnQue(x1Local);
@@ -255,6 +263,7 @@ __aicore__ inline void Cross<T>::Compute(int64_t count)
         LocalTensor<T> xLocal = x0Queue.DeQue<T>();
         LocalTensor<T> yLocal = y0Queue.DeQue<T>();
         LocalTensor<T> zLocal = z0Queue.AllocTensor<T>();
+        SyncHardEvent<HardEvent::MTE2_S>();
 
         for (int64_t groupIdx = 0; groupIdx < count; ++groupIdx) {
             int64_t idx = groupIdx * 3;
@@ -291,6 +300,7 @@ __aicore__ inline void Cross<T>::Compute(int64_t count)
             }
         }
 
+        SyncHardEvent<HardEvent::S_MTE3>();
         z0Queue.EnQue(zLocal);
         x0Queue.FreeTensor(xLocal);
         y0Queue.FreeTensor(yLocal);
@@ -351,6 +361,7 @@ __aicore__ inline void Cross<T>::Compute(int64_t count)
         AscendC::Sub(tmpA, tmpA, tmpB, count);
         PipeBarrier<PIPE_V>();
         AscendC::Cast(z0Local, tmpA, AscendC::RoundMode::CAST_ROUND, count);
+        PipeBarrier<PIPE_V>();
 
         AscendC::Mul(tmpA, x2Fp32, y0Fp32, count);
         AscendC::Mul(tmpB, x0Fp32, y2Fp32, count);
@@ -358,6 +369,7 @@ __aicore__ inline void Cross<T>::Compute(int64_t count)
         AscendC::Sub(tmpA, tmpA, tmpB, count);
         PipeBarrier<PIPE_V>();
         AscendC::Cast(z1Local, tmpA, AscendC::RoundMode::CAST_ROUND, count);
+        PipeBarrier<PIPE_V>();
 
         AscendC::Mul(tmpA, x0Fp32, y1Fp32, count);
         AscendC::Mul(tmpB, x1Fp32, y0Fp32, count);
@@ -365,7 +377,9 @@ __aicore__ inline void Cross<T>::Compute(int64_t count)
         AscendC::Sub(tmpA, tmpA, tmpB, count);
         PipeBarrier<PIPE_V>();
         AscendC::Cast(z2Local, tmpA, AscendC::RoundMode::CAST_ROUND, count);
+        PipeBarrier<PIPE_V>();
     } else {
+        SyncHardEvent<HardEvent::MTE2_S>();
         for (int64_t idx = 0; idx < count; ++idx) {
             if constexpr (std::is_same_v<T, int8_t> || std::is_same_v<T, uint8_t>) {
                 int32_t x0 = x0Local.GetValue(idx);
@@ -389,6 +403,7 @@ __aicore__ inline void Cross<T>::Compute(int64_t count)
                 z2Local.SetValue(idx, x0 * y1 - x1 * y0);
             }
         }
+        SyncHardEvent<HardEvent::S_MTE3>();
     }
 
     z0Queue.EnQue(z0Local);
@@ -420,8 +435,8 @@ __aicore__ inline void Cross<T>::CopyOut(int64_t baseIdx, int64_t count)
         }
 
         if (tailCount > 0) {
-            DataCopyExtParams copyOutParams{
-                1, static_cast<uint32_t>(tailCount * static_cast<int64_t>(sizeof(T))), 0, 0, 0};
+            DataCopyExtParams copyOutParams{1, static_cast<uint32_t>(tailCount * static_cast<int64_t>(sizeof(T))), 0, 0,
+                                            0};
             DataCopyPad(outputGMZ[baseIdx + alignedCount], zLocal[alignedCount], copyOutParams);
         }
 

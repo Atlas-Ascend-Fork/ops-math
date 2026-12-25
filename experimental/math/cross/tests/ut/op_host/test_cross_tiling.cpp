@@ -32,11 +32,11 @@ TEST_F(CrossTiling, ascend9101_test_tiling_fp16_001)
     gert::TilingContextPara tilingContextPara(
         "Cross",
         {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            {{{21, 3, 2, 64}, {21, 3, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            {{{21, 3, 2, 64}, {21, 3, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
         {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            {{{21, 3, 2, 64}, {21, 3, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
         {gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(1))}, &compileInfo);
     uint64_t expectTilingKey = 3;
@@ -51,15 +51,78 @@ TEST_F(CrossTiling, ascend9101_test_tiling_fp32_001)
     gert::TilingContextPara tilingContextPara(
         "Cross",
         {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{21, 3, 2, 64}, {21, 3, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{21, 3, 2, 64}, {21, 3, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{21, 3, 2, 64}, {21, 3, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(1))}, &compileInfo);
     uint64_t expectTilingKey = 0;
     string expectTilingData = "0 0 0 0 128 0 0 0 128 21 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(CrossTiling, empty_input_succeeds_without_divzero)
+{
+    optiling::CrossCompileInfo compileInfo = {64, 262144, true};
+    gert::TilingContextPara tilingContextPara(
+        "Cross",
+        {
+            {{{0, 3}, {0, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{0, 3}, {0, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{0, 3}, {0, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(1))}, &compileInfo);
+    TilingInfo tilingInfo;
+    EXPECT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+}
+
+TEST_F(CrossTiling, rejects_out_of_range_dim)
+{
+    optiling::CrossCompileInfo compileInfo = {64, 262144, true};
+    gert::TilingContextPara badHigh(
+        "Cross",
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(2))}, &compileInfo);
+    gert::TilingContextPara badLow(
+        "Cross",
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(-1))}, &compileInfo);
+    TilingInfo tilingInfo;
+    gert::TilingContextPara mismatchY(
+        "Cross",
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1, 3}, {1, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {{{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(1))}, &compileInfo);
+    gert::TilingContextPara badAxisLen(
+        "Cross",
+        {
+            {{{6, 1}, {6, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{6, 1}, {6, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {{{{6, 1}, {6, 1}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(1))}, &compileInfo);
+    EXPECT_FALSE(ExecuteTiling(badHigh, tilingInfo));
+    EXPECT_FALSE(ExecuteTiling(badLow, tilingInfo));
+    EXPECT_FALSE(ExecuteTiling(mismatchY, tilingInfo));
+    EXPECT_FALSE(ExecuteTiling(badAxisLen, tilingInfo));
 }

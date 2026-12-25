@@ -12,6 +12,7 @@
  * \file cross_tiling.cpp
  * \brief
  */
+#include <limits>
 #include "log/log.h"
 #include "util/math_util.h"
 #include "op_host/tiling_base_util.h"
@@ -47,8 +48,8 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
 }
 
 // 获取属性，shape信息
-static ge::graphStatus GetShapeAttrsInfo(
-    gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType, int64_t& intervalNum, int64_t& loopTimes)
+static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType,
+                                         int64_t& intervalNum, int64_t& loopTimes)
 {
     // 获取输入shape信息
     auto inputX = context->GetInputShape(0);
@@ -63,13 +64,27 @@ static ge::graphStatus GetShapeAttrsInfo(
     auto outShapeZ = Ops::Base::EnsureNotScalar(outZ->GetStorageShape());
 
     // shape校验
-    OP_CHECK_IF(
-        inputShapeX.GetDimNum() != inputShapeY.GetDimNum() || inputShapeY.GetDimNum() != outShapeZ.GetDimNum(),
-        OP_LOGE(context, "Cross: inputx,inputy,outputz shape should equal"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(inputShapeX.GetDimNum() != inputShapeY.GetDimNum() || inputShapeY.GetDimNum() != outShapeZ.GetDimNum(),
+                OP_LOGE(context, "Cross: inputx,inputy,outputz shape should equal"), return ge::GRAPH_FAILED);
 
     totalIdx = 1;
     for (uint32_t i = 0; i < inputShapeX.GetDimNum(); i++) {
-        totalIdx *= inputShapeX.GetDim(i);
+        const int64_t dimVal = inputShapeX.GetDim(i);
+        const int64_t yDimVal = inputShapeY.GetDim(i);
+        const int64_t zDimVal = outShapeZ.GetDim(i);
+        OP_CHECK_IF(dimVal != yDimVal || dimVal != zDimVal,
+                    OP_LOGE(context, "Cross: dim %u mismatch (x=%ld, y=%ld, z=%ld)", i, dimVal, yDimVal, zDimVal),
+                    return ge::GRAPH_FAILED);
+        OP_CHECK_IF(dimVal < 0, OP_LOGE(context, "Cross: input x dim %u is negative (%ld)", i, dimVal),
+                    return ge::GRAPH_FAILED);
+        if (dimVal == 0) {
+            totalIdx = 0;
+        } else if (totalIdx > 0) {
+            OP_CHECK_IF(totalIdx > std::numeric_limits<int64_t>::max() / dimVal,
+                        OP_LOGE(context, "Cross: totalIdx=%ld overflows int64_t on dim %u (%ld)", totalIdx, i, dimVal),
+                        return ge::GRAPH_FAILED);
+            totalIdx *= dimVal;
+        }
     }
 
     // dtype校验
@@ -89,9 +104,22 @@ static ge::graphStatus GetShapeAttrsInfo(
     const int64_t* dimPtr = attrs->GetAttrPointer<int64_t>(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, dimPtr);
     int64_t dim = *dimPtr;
-
-    // 计算intervalNum和loopTimes（kernel需要）
+    const int64_t rank = static_cast<int64_t>(inputShapeX.GetDimNum());
+    OP_CHECK_IF(dim < 0 || dim >= rank, OP_LOGE(context, "Cross: dim %ld out of range [0, %ld)", dim, rank),
+                return ge::GRAPH_FAILED);
     constexpr int64_t kCrossAxisSize = 3;
+    const int64_t axisSize = inputShapeX.GetDim(static_cast<uint32_t>(dim));
+    OP_CHECK_IF(axisSize != kCrossAxisSize,
+                OP_LOGE(context, "Cross: size along dim %ld is %ld, expected 3", dim, axisSize),
+                return ge::GRAPH_FAILED);
+
+    if (totalIdx == 0) {
+        intervalNum = 0;
+        loopTimes = 0;
+        return ge::GRAPH_SUCCESS;
+    }
+
+    // 计算intervalNum和loopTimes（kernel需要）；前置非负/非零/axisSize==3校验保证除数与结果恒为正。
     int64_t dimProduct = 1;
     for (int64_t i = 0; i <= dim; ++i) {
         dimProduct *= inputShapeX.GetDim(static_cast<uint32_t>(i));
@@ -143,9 +171,8 @@ static ge::graphStatus CrossTilingFunc(gert::TilingContext* context)
     // 1. platform
     uint64_t ubSize = 0;
     int64_t coreNum = 0;
-    OP_CHECK_IF(
-        GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
     (void)ubSize;
     (void)coreNum;
 
@@ -154,31 +181,29 @@ static ge::graphStatus CrossTilingFunc(gert::TilingContext* context)
     ge::DataType dataType;
     int64_t intervalNum = 0;
     int64_t loopTimes = 0;
-    OP_CHECK_IF(
-        GetShapeAttrsInfo(context, totalIdx, dataType, intervalNum, loopTimes) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx, dataType, intervalNum, loopTimes) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
     // handle empty input
     if (totalIdx <= 0) {
         CrossTilingData* tiling = context->GetTilingData<CrossTilingData>();
         OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-        memset_s(tiling, sizeof(CrossTilingData), 0, sizeof(CrossTilingData));
+        OP_CHECK_IF(memset_s(tiling, sizeof(CrossTilingData), 0, sizeof(CrossTilingData)) != EOK,
+                    OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
         context->SetBlockDim(1);
         context->SetTilingKey(GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0));
         return ge::GRAPH_SUCCESS;
     }
 
     // 3. workspace
-    OP_CHECK_IF(
-        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
+                return ge::GRAPH_FAILED);
 
     // 4. tiling data
     CrossTilingData* tiling = context->GetTilingData<CrossTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(
-        memset_s(tiling, sizeof(CrossTilingData), 0, sizeof(CrossTilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(memset_s(tiling, sizeof(CrossTilingData), 0, sizeof(CrossTilingData)) != EOK,
+                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
     uint32_t typeLength = 0;
     ge::TypeUtils::GetDataTypeLength(dataType, typeLength);
