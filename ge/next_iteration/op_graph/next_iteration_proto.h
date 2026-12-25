@@ -32,11 +32,14 @@ namespace ge {
  *@par Third-party framework compatibility
  *Compatible with the TensorFlow operator NextIteration.
  */
+#ifndef OPS_PROTO_DEF_NEXTITERATION
+#define OPS_PROTO_DEF_NEXTITERATION
 REG_OP(NextIteration)
     .INPUT(x, TensorType({DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_UINT8, DT_UINT16,
                           DT_UINT32, DT_UINT64, DT_BOOL}))
     .OUTPUT(y, TensorType({DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_UINT8, DT_UINT16,
                            DT_UINT32, DT_UINT64, DT_BOOL}))
     .OP_END_FACTORY_REG(NextIteration)
+#endif
 } // namespace ge
 #endif // NEXT_ITERATION_PROTO_H_

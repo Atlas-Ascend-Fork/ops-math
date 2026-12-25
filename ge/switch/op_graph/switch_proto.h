@@ -40,11 +40,14 @@ namespace ge {
  *@par Third-party framework compatibility
  *Compatible with the TensorFlow operator Switch.
  */
+#ifndef OPS_PROTO_DEF_SWITCH
+#define OPS_PROTO_DEF_SWITCH
 REG_OP(Switch)
     .INPUT(data, TensorType::ALL())
     .INPUT(pred, TensorType({DT_BOOL}))
     .OUTPUT(output_false, TensorType::ALL())
     .OUTPUT(output_true, TensorType::ALL())
     .OP_END_FACTORY_REG(Switch)
+#endif
 } // namespace ge
 #endif // SWITCH_PROTO_H_

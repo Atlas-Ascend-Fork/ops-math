@@ -40,10 +40,13 @@ namespace ge {
  *@par Third-party framework compatibility
  *Compatible with the TensorFlow operator RefMerge.
  */
+#ifndef OPS_PROTO_DEF_REFMERGE
+#define OPS_PROTO_DEF_REFMERGE
 REG_OP(RefMerge)
     .DYNAMIC_INPUT(x, TensorType::ALL())
     .OUTPUT(y, TensorType::ALL())
     .OUTPUT(value_index, TensorType({DT_INT32}))
     .OP_END_FACTORY_REG(RefMerge)
+#endif
 } // namespace ge
 #endif // REF_MERGE_PROTO_H_

@@ -31,11 +31,14 @@ namespace ge {
  *@par Outputs:
  *shape: The shape of tensor shape after gathershapes. Must be one of the following types: int32、int64. \n
  */
+#ifndef OPS_PROTO_DEF_GATHERSHAPES
+#define OPS_PROTO_DEF_GATHERSHAPES
 REG_OP(GatherShapes)
     .DYNAMIC_INPUT(x, TensorType::ALL())
     .OUTPUT(shape, TensorType({DT_INT32, DT_INT64}))
     .REQUIRED_ATTR(axes, ListListInt)
     .ATTR(dtype, Int, DT_INT32)
     .OP_END_FACTORY_REG(GatherShapes)
+#endif
 } // namespace ge
 #endif // GATHER_SHAPES_PROTO_H_

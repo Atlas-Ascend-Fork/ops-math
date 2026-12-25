@@ -31,6 +31,8 @@ namespace ge {
  *output: The output tensors, one of which will become available.
  *        Has the same type as "data". It's a dynamic output.
  */
+#ifndef OPS_PROTO_DEF_SWITCHN
+#define OPS_PROTO_DEF_SWITCHN
 REG_OP(SwitchN)
     .INPUT(data, TensorType({DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_UINT8,
                              DT_UINT16, DT_UINT32, DT_UINT64, DT_BOOL}))
@@ -38,5 +40,6 @@ REG_OP(SwitchN)
     .DYNAMIC_OUTPUT(output, TensorType({DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_INT8, DT_INT16, DT_INT32, DT_INT64,
                                         DT_UINT8, DT_UINT16, DT_UINT32, DT_UINT64, DT_BOOL}))
     .OP_END_FACTORY_REG(SwitchN)
+#endif
 } // namespace ge
 #endif // SWITCH_N_PROTO_H_

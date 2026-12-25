@@ -43,6 +43,8 @@ namespace ge {
  *@par Third-party framework compatibility
  *Compatible with the TensorFlow operator Enter.
  */
+#ifndef OPS_PROTO_DEF_ENTER
+#define OPS_PROTO_DEF_ENTER
 REG_OP(Enter)
     .INPUT(x, TensorType({DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_INT8, DT_INT16, DT_INT32, DT_INT64, DT_UINT8, DT_UINT16,
                           DT_UINT32, DT_UINT64, DT_BOOL}))
@@ -51,5 +53,6 @@ REG_OP(Enter)
     .REQUIRED_ATTR(frame_name, String)
     .REQUIRED_ATTR(is_constant, Bool)
     .OP_END_FACTORY_REG(Enter)
+#endif
 } // namespace ge
 #endif // ENTER_PROTO_H_
