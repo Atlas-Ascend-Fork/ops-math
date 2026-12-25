@@ -14,6 +14,11 @@ set(SUPPORT_COMPUTE_UNIT "dav_3510" "mc62" "dav_9201" "dav_9202" "ascend5162")
 set(SUPPORT_TILING_DIR "arch35" "arch35" "arch35" "arch35" "arch35")
 add_all_modules_sources(OPTYPE strided_slice_v2 ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR} HOSTCPU TRUE DEPENDENCIES strided_slice)
 
+get_npu_arch_by_soc_version("${ASCEND_COMPUTE_UNIT}" STRIDED_SLICE_V2_UT_NPU_ARCH)
+if("${STRIDED_SLICE_V2_UT_NPU_ARCH}" STREQUAL "dav_3510" AND TARGET ${OP_TILING_MODULE_NAME}_cases_obj)
+    target_compile_definitions(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE BUILD_NPU_ARCH=${STRIDED_SLICE_V2_UT_NPU_ARCH})
+endif()
+
 add_kernel_sources(
     KERNEL_SRC strided_slice_v2_apt.cpp
     COMPUTE_UNITS dav_3510 dav_9201 dav_9202

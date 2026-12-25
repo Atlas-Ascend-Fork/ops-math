@@ -70,6 +70,9 @@ ge::graphStatus StrideSliceTiling::Init(int64_t coreNum, int64_t ubSize, int64_t
     }
     sliceParam_ = sliceParam;
     dtype_ = dtype;
+    auto platformInfo = tilingContext_->GetPlatformInfo();
+    isDav3510_ = platformInfo != nullptr &&
+                 platform_ascendc::PlatformAscendC(platformInfo).GetCurNpuArch() == Ops::Base::DAV_3510;
     xDtypeSize_ = GetSizeByDataType(dtype);
     ubElementNum_ = (ubSize_ - UB_RESERVE_SIZE) / xDtypeSize_ / DOUBLE_BUFFER; // 负Stride会在ub切分时重新赋值
     dimNum_ = sliceParam.inputShape.GetDimNum();
@@ -222,6 +225,20 @@ void StrideSliceTiling::CalcBlockSplitInfo()
     if (dimNum_ == NUMBER_TWO && ((lastOneOutputDim_ - 1) * std::abs(lastOneStride_) + 1) * xDtypeSize_ <=
                                      LAST_DIM_MIN_DATA_SIZE * NUMBER_FOUR) {
         rightDiv = std::min(rightDiv, outputShape.GetDim(0));
+    }
+    // block 数过多时调度开销占比上升，小 shape 需收敛 block 数并保证每核最小搬运量；
+    // NDDMA 等小块稀疏搬运场景减少 block 数反而劣化，因此要求输出密度不低于 1/4。
+    bool isMoveAlignSplit = (maxSplitDim_ == MAX_MOV_ALIGN_V2_UB_SPLIT_AXIS_NUM);
+    bool isDenseEnough = totalOutputSize_ * SMALL_OUTPUT_MIN_DENSITY_DEN >=
+                         inputShapeProd_[0] * xDtypeSize_ * SMALL_OUTPUT_MIN_DENSITY_NUM;
+    if (IsDav3510() && dimNum_ <= NUMBER_TWO && totalOutputSize_ <= SMALL_OUTPUT_MAX_BYTES &&
+        (isMoveAlignSplit || isDenseEnough)) {
+        int64_t smallShapeCoreNum = Ops::Base::CeilDiv(totalOutputSize_, SMALL_OUTPUT_MIN_BYTES_PER_CORE);
+        smallShapeCoreNum = std::max(smallShapeCoreNum, SMALL_OUTPUT_MIN_CORE_NUM);
+        smallShapeCoreNum = std::min(smallShapeCoreNum, SMALL_OUTPUT_MAX_CORE_NUM);
+        if (rightDiv >= smallShapeCoreNum * NUMBER_TWO) {
+            rightDiv = smallShapeCoreNum;
+        }
     }
     for (int32_t i = 0; i < dimNum_; i++) {
         int64_t curDim = outputShape.GetDim(i);
@@ -620,7 +637,7 @@ void StrideSliceTiling::CalMaxSplitDim()
         }
     }
 
-    if (isShapeExceedUint32_ || isShapeBelowThreshold_) {
+    if (isShapeExceedUint32_ || (isShapeBelowThreshold_ && !IsSimtAdaptiveEnabled())) {
         maxSplitDim_ = MAX_NDDMA_UB_SPLIT_AXIS_NUM;
         return;
     }
@@ -981,6 +998,11 @@ void StrideSliceTiling::SetSIMTTilingMode()
         isSimtPackSupport = (curArch == Ops::Base::DAV_9201 || curArch == Ops::Base::DAV_9202);
     }
     if (!isSimtPackSupport) {
+        if (IsSimtAdaptiveEnabled()) {
+            SetSimtAdaptiveTiling();
+            return;
+        }
+        threadNum_ = static_cast<uint16_t>(GetMaxThread(isShapeExceedUint32_, dimNum_));
         tilingKey_ = base;
         return;
     }
@@ -1018,6 +1040,66 @@ void StrideSliceTiling::SetSIMTTilingMode()
     }
     tilingKey_ = base + offset;
 }
+
+bool StrideSliceTiling::CanUseSimtAdaptive() const
+{
+    if (isEmptyTensor_ || isShapeExceedUint32_) {
+        return false;
+    }
+    const int64_t maxOutputElems = SIMT_ADAPTIVE_MAX_BASELINE_ITERS * coreNum_ * SIMT_THREAD_MAX;
+    return outputShapeProd_[0] > 0 && outputShapeProd_[0] <= maxOutputElems;
+}
+
+bool StrideSliceTiling::IsSimtAdaptiveEnabled() const { return IsDav3510() && CanUseSimtAdaptive(); }
+
+double StrideSliceTiling::CalSimtScatterFactor() const
+{
+    const auto& outputShape = sliceParam_.outputShape;
+    int64_t axis = dimNum_ - 1;
+    int64_t count = outputShape.GetDim(axis);
+    int64_t innerElems = 1;
+    while (count == 1 && axis > 0) {
+        innerElems *= sliceParam_.inputShape.GetDim(axis);
+        axis--;
+        count = outputShape.GetDim(axis);
+    }
+    const int64_t stepBytes = std::abs(sliceParam_.strideList[axis]) * innerElems * xDtypeSize_;
+    const int64_t group = std::min(count, SIMT_WARP_THREADS);
+    const int64_t lines = std::min(group, Ops::Base::CeilDiv((group - 1) * stepBytes + 1, SIMT_CACHE_LINE_BYTES));
+    return static_cast<double>(lines) / static_cast<double>(group);
+}
+
+void StrideSliceTiling::SetSimtAdaptiveTiling()
+{
+    const double scatter = CalSimtScatterFactor();
+    const int64_t outElems = outputShapeProd_[0];
+    const int64_t maxBlocks = std::min(coreNum_, outElems);
+    const int64_t maxThreads = GetMaxThread(false, dimNum_);
+    double bestCost = std::numeric_limits<double>::max();
+    int64_t bestBlocks = 1;
+    int64_t bestThreads = SIMT_ADAPTIVE_MIN_THREADS;
+    for (int64_t blocks = 1; blocks <= maxBlocks; blocks++) {
+        const int64_t perCoreElems = Ops::Base::CeilDiv(outElems, blocks);
+        int64_t threads = Ops::Base::CeilAlign(perCoreElems, SIMT_WARP_THREADS);
+        threads = std::max(threads, SIMT_ADAPTIVE_MIN_THREADS);
+        threads = std::min(threads, maxThreads);
+        const int64_t iters = Ops::Base::CeilDiv(perCoreElems, threads);
+        const int64_t warps = Ops::Base::CeilDiv(threads, SIMT_WARP_THREADS);
+        const double launchCost = SIMT_LAUNCH_BASE_COST_US +
+                                  SIMT_BLOCK_SCHEDULE_COST_US * std::max<int64_t>(0, blocks - SIMT_LAUNCH_FREE_BLOCKS);
+        const double cost = launchCost + iters * (SIMT_VF_ITER_COST_US + warps * SIMT_SCATTER_WARP_COST_US * scatter);
+        if (cost < bestCost) {
+            bestCost = cost;
+            bestBlocks = blocks;
+            bestThreads = threads;
+        }
+    }
+    realCoreNum_ = bestBlocks;
+    threadNum_ = static_cast<uint16_t>(bestThreads);
+    tilingKey_ = STRIDED_SLICE_KEY_SIMT_ADAPTIVE;
+}
+
+bool StrideSliceTiling::IsDav3510() const { return isDav3510_; }
 
 void StrideSliceTiling::MovAlignV2UbSplitLastOneDim()
 {
@@ -1598,6 +1680,7 @@ void StrideSliceTiling::FillTilingData()
         case STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_4B:
         case STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_8B:
         case STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_16B:
+        case STRIDED_SLICE_KEY_SIMT_ADAPTIVE:
             FillStridedSliceTilingDataSIMT();
             break;
         case STRIDED_SLICE_KEY_MOVE_ALIGN_GATHER:
@@ -1640,6 +1723,7 @@ void StrideSliceTiling::PrintTilingData()
         case STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_4B:
         case STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_8B:
         case STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_16B:
+        case STRIDED_SLICE_KEY_SIMT_ADAPTIVE:
             PrintStridedSliceTilingDataSIMT();
             break;
         case STRIDED_SLICE_KEY_MOVE_ALIGN_GATHER:
@@ -1826,7 +1910,8 @@ void StrideSliceTiling::SetBlockDimAndTilingKey()
         case STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_2B:
         case STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_4B:
         case STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_8B:
-        case STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_16B: {
+        case STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_16B:
+        case STRIDED_SLICE_KEY_SIMT_ADAPTIVE: {
             auto* data = tilingContext_->GetTilingData<StridedSliceSIMTTilingData>();
             *data = simtTilingData_;
             break;

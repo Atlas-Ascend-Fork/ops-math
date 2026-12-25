@@ -22,6 +22,11 @@ if(TARGET ${OP_FRAMEWORK_MODULE_NAME}_cases_obj)
         PRIVATE ${OPS_MATH_DIR}/common/inc/op_host)
 endif()
 
+get_npu_arch_by_soc_version("${ASCEND_COMPUTE_UNIT}" STRIDED_SLICE_UT_NPU_ARCH)
+if("${STRIDED_SLICE_UT_NPU_ARCH}" STREQUAL "dav_3510" AND TARGET ${OP_TILING_MODULE_NAME}_cases_obj)
+    target_compile_definitions(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE BUILD_NPU_ARCH=${STRIDED_SLICE_UT_NPU_ARCH})
+endif()
+
 add_kernel_sources(
     KERNEL_SRC strided_slice_apt.cpp
     COMPUTE_UNITS dav_3510 dav_9201 dav_9202

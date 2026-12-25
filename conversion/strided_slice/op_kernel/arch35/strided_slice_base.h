@@ -39,12 +39,12 @@ constexpr int32_t QUARTER_THREAD_DIM = 512;
 constexpr int32_t AN_EIGHTH_THREAD_DIM = 256;
 #endif
 
-// 960系列 上 SIMT 启动线程数由 tiling 运行期下发（tilingData->threadNum，随合并因子变化）；
-// 其余芯片沿用编译期线程常量，行为与历史版本保持一致。
-#if defined(__DAV_920R1__) || defined(__DAV_920R2__)
-#define STRIDED_SLICE_SIMT_LAUNCH_THREADS(dimConst, tilingData) Simt::Dim3((tilingData)->threadNum)
-#else
+// SIMT 启动线程数由 tiling 运行期下发（tilingData->threadNum）：960系列随合并因子变化；其余芯片在原有路径上下发的
+// 是原编译期线程常量，仅 Ascend 950 小shape自适应路径（tiling key 230）按工作量下发；FPGA仿真沿用编译期线程常量。
+#if defined(__DAV_FPGA__)
 #define STRIDED_SLICE_SIMT_LAUNCH_THREADS(dimConst, tilingData) dim3(dimConst)
+#else
+#define STRIDED_SLICE_SIMT_LAUNCH_THREADS(dimConst, tilingData) dim3((tilingData)->threadNum)
 #endif
 
 constexpr int64_t STRIDED_SLICE_MAX_AXIS_NUM = 8;

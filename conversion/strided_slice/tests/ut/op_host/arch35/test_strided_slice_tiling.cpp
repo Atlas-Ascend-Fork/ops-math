@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
- /*!
+/*!
  * \file test_strided_slice_tiling.cpp
  * \brief
  */
@@ -18,19 +18,17 @@
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 #include "../../../../op_host/arch35/strided_slice_tiling_arch35.h"
+#define UT_ARCH_STR_IMPL(x) #x
+#define UT_ARCH_STR(x) UT_ARCH_STR_IMPL(x)
 
 using namespace std;
 using namespace ge;
 
 class StridedSliceTiling : public testing::Test {
- protected:
-  static void SetUpTestCase() {
-    std::cout << "StridedSliceTiling SetUp" << std::endl;
-  }
+protected:
+    static void SetUpTestCase() { std::cout << "StridedSliceTiling SetUp" << std::endl; }
 
-  static void TearDownTestCase() {
-    std::cout << "StridedSliceTiling TearDown" << std::endl;
-  }
+    static void TearDownTestCase() { std::cout << "StridedSliceTiling TearDown" << std::endl; }
 };
 
 TEST_F(StridedSliceTiling, StridedSlice_test_tiling_001)
@@ -57,11 +55,15 @@ TEST_F(StridedSliceTiling, StridedSlice_test_tiling_001)
             gert::TilingContextPara::OpAttr("new_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(1)),
             gert::TilingContextPara::OpAttr("shrink_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(1)),
         },
-         &compileInfo);
+        &compileInfo);
     uint64_t expectTilingKey = 103;
     string expectTilingData = "1 0 1 1 4295221248 0 65537 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1"
-                     " 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 ";
+                              " 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 ";
 
+    if (string(UT_ARCH_STR(BUILD_NPU_ARCH)) == "dav_3510") {
+        expectTilingKey = 230;
+        expectTilingData = "549755879424 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 ";
+    }
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

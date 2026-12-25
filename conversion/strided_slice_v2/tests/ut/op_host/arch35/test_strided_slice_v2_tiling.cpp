@@ -13,23 +13,17 @@
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 #include "../../../../op_host/arch35/strided_slice_v2_tiling_arch35.h"
+#define UT_ARCH_STR_IMPL(x) #x
+#define UT_ARCH_STR(x) UT_ARCH_STR_IMPL(x)
 
 using namespace ge;
 
-class StridedSliceV2TilingTest : public testing::Test
-{
+class StridedSliceV2TilingTest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "StridedSliceV2TilingTest SetUp" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "StridedSliceV2TilingTest SetUp" << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout << "StridedSliceV2TilingTest TearDown" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "StridedSliceV2TilingTest TearDown" << std::endl; }
 };
-
 
 TEST_F(StridedSliceV2TilingTest, StridedSlice_test_tiling_001)
 {
@@ -58,8 +52,12 @@ TEST_F(StridedSliceV2TilingTest, StridedSlice_test_tiling_001)
         &compileInfo);
     uint64_t expectTilingKey = 103;
     string expectTilingData = "1 0 1 1 4295221248 0 65537 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1"
-        " 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 ";
+                              " 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 ";
 
+    if (string(UT_ARCH_STR(BUILD_NPU_ARCH)) == "dav_3510") {
+        expectTilingKey = 230;
+        expectTilingData = "549755879424 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 ";
+    }
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

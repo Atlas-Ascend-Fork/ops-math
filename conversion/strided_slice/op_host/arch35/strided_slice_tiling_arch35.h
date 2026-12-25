@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <iostream>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 #include "register/op_impl_registry.h"
@@ -67,11 +68,28 @@ constexpr int64_t STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_2B = 211;
 constexpr int64_t STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_4B = 212;
 constexpr int64_t STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_8B = 213;
 constexpr int64_t STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_16B = 214;
+constexpr int64_t STRIDED_SLICE_KEY_SIMT_ADAPTIVE = 230;
 constexpr int64_t RESERVE_LAST_DIM_SIZE = 64;
 constexpr int64_t RESERVE_HALF_LAST_DIM_SIZE = 32;
 constexpr int64_t LAST_DIM_MIN_DATA_SIZE = 1024;
 constexpr int64_t SIMT_MIN_OUTPUT_SIZE = 1024;
 constexpr int64_t TWO_DIM_MIN_OUTPUT_SIZE = 4096; // 4 * 1024
+
+constexpr int64_t SIMT_ADAPTIVE_MAX_BASELINE_ITERS = 2;
+constexpr int64_t SIMT_WARP_THREADS = 128;
+constexpr int64_t SIMT_ADAPTIVE_MIN_THREADS = 128;
+constexpr int64_t SIMT_CACHE_LINE_BYTES = 128;
+constexpr int64_t SIMT_LAUNCH_FREE_BLOCKS = 12;
+constexpr double SIMT_LAUNCH_BASE_COST_US = 2.1;
+constexpr double SIMT_BLOCK_SCHEDULE_COST_US = 0.038;
+constexpr double SIMT_VF_ITER_COST_US = 0.4;
+constexpr double SIMT_SCATTER_WARP_COST_US = 0.27;
+constexpr int64_t SMALL_OUTPUT_MAX_BYTES = 1048576;
+constexpr int64_t SMALL_OUTPUT_MIN_BYTES_PER_CORE = 16384;
+constexpr int64_t SMALL_OUTPUT_MIN_CORE_NUM = 8;
+constexpr int64_t SMALL_OUTPUT_MAX_CORE_NUM = 32;
+constexpr int64_t SMALL_OUTPUT_MIN_DENSITY_NUM = 1;
+constexpr int64_t SMALL_OUTPUT_MIN_DENSITY_DEN = 4;
 
 struct StridedSliceCompileInfo {
     int32_t numBlocks{-1};
@@ -192,6 +210,11 @@ private:
     void MovAlignV2UbSplitLastThreeDim();
     void MovAlignV2UbSplitLastFourDim();
     void SetSIMTTilingMode();
+    void SetSimtAdaptiveTiling();
+    bool CanUseSimtAdaptive() const;
+    bool IsSimtAdaptiveEnabled() const;
+    double CalSimtScatterFactor() const;
+    bool IsDav3510() const;
     void CalSimtPackFactor();
     void CalcThreadNum();
     void ResetMovAlignV2Para(int64_t newUbfactor);
@@ -262,6 +285,7 @@ protected:
     bool useGather_ = false;
     bool isNddma_ = false;
     bool isSliceGather_ = false;
+    bool isDav3510_ = false;
 
     // insr parameter
     MoveAlignV2Info mainMoveAlignV2Info_;

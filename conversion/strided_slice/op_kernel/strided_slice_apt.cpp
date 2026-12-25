@@ -33,6 +33,7 @@ using namespace StridedSlice;
 #define STRIDED_SLICE_KEY_SIMT_PACK_16B 204
 #endif
 #define STRIDED_SLICE_KEY_SIMT_BIG_SHAPE 210
+#define STRIDED_SLICE_KEY_SIMT_ADAPTIVE 230
 #if defined(__DAV_920R1__) || defined(__DAV_920R2__)
 #define STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_2B 211
 #define STRIDED_SLICE_KEY_SIMT_BIG_SHAPE_PACK_4B 212
@@ -88,6 +89,9 @@ extern "C" __global__ __aicore__ void strided_slice(GM_ADDR x, GM_ADDR begin, GM
         GET_TILING_DATA_WITH_STRUCT(StridedSliceSIMTTilingData, tilingData, tiling);
         StridedSliceSIMTPack16BProcess(x, begin, end, strides, y, tiling, &tilingData);
 #endif
+    } else if (TILING_KEY_IS(STRIDED_SLICE_KEY_SIMT_ADAPTIVE)) {
+        GET_TILING_DATA_WITH_STRUCT(StridedSliceSIMTTilingData, tilingData, tiling);
+        StridedSliceSIMTProcess(x, begin, end, strides, y, tiling, &tilingData);
     } else if (TILING_KEY_IS(STRIDED_SLICE_KEY_SIMT_BIG_SHAPE)) {
         GET_TILING_DATA_WITH_STRUCT(StridedSliceSIMTTilingData, tilingData, tiling);
         StridedSliceSIMTBigShapeProcess(x, begin, end, strides, y, tiling, &tilingData);
