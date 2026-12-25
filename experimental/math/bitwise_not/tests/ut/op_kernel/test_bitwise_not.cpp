@@ -39,10 +39,7 @@ protected:
         system(cmd.c_str());
         system("chmod -R 755 ./bitwise_not_data/");
     }
-    static void TearDownTestCase()
-    {
-        std::cout << "bitwise_not_test TearDown" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "bitwise_not_test TearDown" << std::endl; }
 
 private:
     const static std::string rootPath;
@@ -112,20 +109,86 @@ static void RunInt16SingleCore(const std::string& shapeStr, uint32_t dataCount)
 }
 
 // 整型 bitwise-not 主路径：32B 对齐大 tile（标准 elementwise 正确性）。
-TEST_F(BitwiseNotTest, test_case_int16)
-{
-    RunInt16SingleCore("(1024)", 1024);
-}
+TEST_F(BitwiseNotTest, test_case_int16) { RunInt16SingleCore("(1024)", 1024); }
 
 // 非 32B 对齐尾块（int16 一块=16 元素，17 非对齐）：单核单 tile，lastCoreTailDataNum=17，
 // 走 DataCopyPad（blockLen=17*2 Byte）安全写回，验证尾块路径无回归。
-TEST_F(BitwiseNotTest, test_case_int16_tail_17)
-{
-    RunInt16SingleCore("(17)", 17);
-}
+TEST_F(BitwiseNotTest, test_case_int16_tail_17) { RunInt16SingleCore("(17)", 17); }
 
 // 另一非对齐尾块（33 = 2*16+1）。
-TEST_F(BitwiseNotTest, test_case_int16_tail_33)
+TEST_F(BitwiseNotTest, test_case_int16_tail_33) { RunInt16SingleCore("(33)", 33); }
+
+TEST_F(BitwiseNotTest, test_case_empty_tensor_zero_init_guard)
 {
-    RunInt16SingleCore("(33)", 33);
+    constexpr uint32_t count = 32;
+    uint8_t* x = (uint8_t*)AscendC::GmAlloc(count * sizeof(int16_t));
+    uint8_t* y = (uint8_t*)AscendC::GmAlloc(count * sizeof(int16_t));
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(32);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(BitwiseNotTilingData));
+    ASSERT_NE(x, nullptr);
+    ASSERT_NE(y, nullptr);
+    ASSERT_NE(workspace, nullptr);
+    ASSERT_NE(tiling, nullptr);
+    auto* yI16 = reinterpret_cast<int16_t*>(y);
+    for (uint32_t i = 0; i < count; ++i) {
+        yI16[i] = 1234;
+    }
+    auto* td = reinterpret_cast<BitwiseNotTilingData*>(tiling);
+    *td = {};
+
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    auto func = bitwise_not<ELEMENTWISE_TPL_SCH_MODE_0>;
+    ICPU_RUN_KF(func, 1, x, y, workspace, tiling);
+
+    for (uint32_t i = 0; i < count; ++i) {
+        EXPECT_EQ(yI16[i], 1234) << "idx=" << i;
+    }
+
+    AscendC::GmFree(x);
+    AscendC::GmFree(y);
+    AscendC::GmFree(workspace);
+    AscendC::GmFree(tiling);
+}
+
+TEST_F(BitwiseNotTest, test_case_bool_logical_not_golden)
+{
+    constexpr uint32_t count = 64;
+    uint8_t* x = (uint8_t*)AscendC::GmAlloc(count);
+    uint8_t* y = (uint8_t*)AscendC::GmAlloc(count);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(BitwiseNotTilingData));
+    ASSERT_NE(x, nullptr);
+    ASSERT_NE(y, nullptr);
+    ASSERT_NE(tiling, nullptr);
+    for (uint32_t i = 0; i < count; ++i) {
+        x[i] = (i % 3 == 0) ? 0U : 1U;
+        y[i] = 9U;
+    }
+    auto* td = reinterpret_cast<BitwiseNotTilingData*>(tiling);
+    *td = {};
+    FillSingleCoreTiling(td, count, 1);
+
+    auto kernelI8 = [](GM_ADDR xIn, GM_ADDR yOut, GM_ADDR tl) {
+        const auto* d = reinterpret_cast<const BitwiseNotTilingData*>(tl);
+        NsBitwiseNot::BitwiseNot<int8_t, false> op;
+        op.Init(xIn, yOut, d->smallCoreDataNum, d->bigCoreDataNum, d->bigCoreLoopNum, d->smallCoreLoopNum,
+                d->ubPartDataNum, d->smallCoreTailDataNum, d->bigCoreTailDataNum, d->tailBlockNum, d->isBool,
+                d->lastCoreId, d->lastCoreTailDataNum);
+        op.Process();
+    };
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_RUN_KF(kernelI8, 1, x, y, tiling);
+
+    for (uint32_t i = 0; i < count; ++i) {
+        EXPECT_EQ(y[i], (i % 3 == 0) ? 1U : 0U) << "bool idx=" << i;
+    }
+
+    FillSingleCoreTiling(td, count, 0);
+    ICPU_RUN_KF(kernelI8, 1, x, y, tiling);
+    for (uint32_t i = 0; i < count; ++i) {
+        EXPECT_EQ(y[i], static_cast<uint8_t>(~x[i])) << "int8 idx=" << i;
+    }
+
+    AscendC::GmFree(x);
+    AscendC::GmFree(y);
+    AscendC::GmFree(tiling);
 }

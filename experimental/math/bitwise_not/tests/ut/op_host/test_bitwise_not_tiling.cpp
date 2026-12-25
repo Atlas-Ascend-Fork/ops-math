@@ -40,14 +40,8 @@ static std::ostream& operator<<(std::ostream& os, const BitwiseNotTilingData& t)
 
 class BitwiseNotTiling : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "BitwiseNotTiling SetUp" << std::endl;
-    }
-    static void TearDownTestCase()
-    {
-        std::cout << "BitwiseNotTiling TearDown" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "BitwiseNotTiling SetUp" << std::endl; }
+    static void TearDownTestCase() { std::cout << "BitwiseNotTiling TearDown" << std::endl; }
 };
 
 // 从运行时 vector 构造 gert::StorageShape（StorageShape 仅提供 initializer_list 构造，故用 AppendDim）。
@@ -62,22 +56,20 @@ static gert::StorageShape MakeStorageShape(const std::vector<int64_t>& shape)
 }
 
 // 通用执行：跑 tiling，校验 GRAPH 状态 / tilingKey / workspace / 全字段 tilingData。
-static void RunTilingCase(
-    const std::vector<int64_t>& shape, ge::DataType dtype, uint64_t expectTilingKey,
-    const BitwiseNotTilingData& expectTilingData, size_t expectBlockDim)
+static void RunTilingCase(const std::vector<int64_t>& shape, ge::DataType dtype, uint64_t expectTilingKey,
+                          const BitwiseNotTilingData& expectTilingData, size_t expectBlockDim)
 {
     struct BitwiseNotCompileInfo {
     } compileInfo;
     gert::StorageShape storageShape = MakeStorageShape(shape);
-    gert::TilingContextPara tilingContextPara(
-        "BitwiseNot",
-        {
-            {storageShape, dtype, ge::FORMAT_ND},
-        },
-        {
-            {storageShape, dtype, ge::FORMAT_ND},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("BitwiseNot",
+                                              {
+                                                  {storageShape, dtype, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {storageShape, dtype, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
 
     TilingInfo tilingInfo;
     bool ok = ExecuteTiling(tilingContextPara, tilingInfo);
@@ -95,10 +87,10 @@ static void RunTilingCase(
 }
 
 // 构造期望 TilingData 的便捷工具。
-static BitwiseNotTilingData MakeTiling(
-    uint32_t smallCoreDataNum, uint32_t bigCoreDataNum, uint32_t bigCoreLoopNum, uint32_t smallCoreLoopNum,
-    uint32_t ubPartDataNum, uint32_t smallCoreTailDataNum, uint32_t bigCoreTailDataNum, uint32_t tailBlockNum,
-    uint32_t isBool, uint32_t lastCoreId, uint32_t lastCoreTailDataNum)
+static BitwiseNotTilingData MakeTiling(uint32_t smallCoreDataNum, uint32_t bigCoreDataNum, uint32_t bigCoreLoopNum,
+                                       uint32_t smallCoreLoopNum, uint32_t ubPartDataNum, uint32_t smallCoreTailDataNum,
+                                       uint32_t bigCoreTailDataNum, uint32_t tailBlockNum, uint32_t isBool,
+                                       uint32_t lastCoreId, uint32_t lastCoreTailDataNum)
 {
     BitwiseNotTilingData t{};
     t.smallCoreDataNum = smallCoreDataNum;
@@ -280,4 +272,19 @@ TEST_F(BitwiseNotTiling, ascend910b_rank2_int16_2x3)
 TEST_F(BitwiseNotTiling, ascend910b_rank0_scalar_int16)
 {
     RunTilingCase({}, ge::DT_INT16, 0, MakeTiling(16, 0, 0, 1, 21824, 16, 0, 0, 0, 0, 1), 1);
+}
+
+TEST_F(BitwiseNotTiling, ascend910b_rejects_negative_shape)
+{
+    struct BitwiseNotCompileInfo {
+    } compileInfo;
+    gert::StorageShape negShape = MakeStorageShape({-1, 8});
+    gert::TilingContextPara para("BitwiseNot", {{negShape, ge::DT_INT16, ge::FORMAT_ND}},
+                                 {{negShape, ge::DT_INT16, ge::FORMAT_ND}}, &compileInfo);
+    TilingInfo tilingInfo;
+    gert::StorageShape evenNegShape = MakeStorageShape({-1, -8});
+    gert::TilingContextPara evenNegPara("BitwiseNot", {{evenNegShape, ge::DT_INT16, ge::FORMAT_ND}},
+                                        {{evenNegShape, ge::DT_INT16, ge::FORMAT_ND}}, &compileInfo);
+    EXPECT_FALSE(ExecuteTiling(para, tilingInfo));
+    EXPECT_FALSE(ExecuteTiling(evenNegPara, tilingInfo));
 }
