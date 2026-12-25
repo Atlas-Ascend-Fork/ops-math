@@ -59,8 +59,8 @@ public:
     }
 
     // 中间逐元素计算（cast 域算）。fp16 与 bf16 编译期分发到各自路径。
-    __aicore__ inline void ComputeImpl(
-        const LocalTensor<T>& x1Local, const LocalTensor<T>& x2Local, const LocalTensor<T>& yLocal, int64_t curNum)
+    __aicore__ inline void ComputeImpl(const LocalTensor<T>& x1Local, const LocalTensor<T>& x2Local,
+                                       const LocalTensor<T>& yLocal, int64_t curNum)
     {
         int32_t count = static_cast<int32_t>(curNum);
         if constexpr (std::is_same<T, bfloat16_t>::value) {
@@ -69,15 +69,22 @@ public:
             LocalTensor<float> x2F = tmpBufX2F_.template Get<float>();
             Cast(x1F, x1Local, RoundMode::CAST_NONE, count); // bf16 -> fp32
             Cast(x2F, x2Local, RoundMode::CAST_NONE, count);
-            Muls(x1F, x1F, x3ValueF_, count);                // fp32: x1F = x1F * x3[0]
-            Add(x1F, x1F, x2F, count);                       // fp32: x1F = x1F + x2F
-            Cast(yLocal, x1F, RoundMode::CAST_RINT, count);  // fp32 -> bf16
+            PipeBarrier<PIPE_V>();
+            Muls(x1F, x1F, x3ValueF_, count); // fp32: x1F = x1F * x3[0]
+            PipeBarrier<PIPE_V>();
+            Add(x1F, x1F, x2F, count); // fp32: x1F = x1F + x2F
+            PipeBarrier<PIPE_V>();
+            Cast(yLocal, x1F, RoundMode::CAST_RINT, count); // fp32 -> bf16
+            PipeBarrier<PIPE_V>();
         } else { // half — Axpy 融合：3 op + 1 块 fp32 scratch。
             LocalTensor<float> x2F = tmpBufX2F_.template Get<float>();
             Cast(x2F, x2Local, RoundMode::CAST_NONE, count); // half -> fp32 (x2F = x2)
+            PipeBarrier<PIPE_V>();
             // Axpy: dst = src*scalar + dst => x2F = x1*x3 + x2（fp32 累加，src 为 half 输入）。
             Axpy<float, half>(x2F, x1Local, static_cast<half>(x3ValueF_), count);
-            Cast(yLocal, x2F, RoundMode::CAST_RINT, count);  // fp32 -> half
+            PipeBarrier<PIPE_V>();
+            Cast(yLocal, x2F, RoundMode::CAST_RINT, count); // fp32 -> half
+            PipeBarrier<PIPE_V>();
         }
     }
 

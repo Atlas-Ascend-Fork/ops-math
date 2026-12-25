@@ -37,21 +37,21 @@ constexpr int64_t TILING_KEY_INT16 = 3;
 constexpr int64_t TILING_KEY_BF16 = 4;
 constexpr int64_t TILING_KEY_INVALID = -1;
 
-constexpr int64_t BLOCK_BYTES = 32;           // 32B 对齐粒度
-constexpr int64_t WORKSPACE_SIZE = 32;        // 逐元素无需大 workspace
+constexpr int64_t BLOCK_BYTES = 32;    // 32B 对齐粒度
+constexpr int64_t WORKSPACE_SIZE = 32; // 逐元素无需大 workspace
 // 保守系统保留 UB（参考 mul_addn REMAINED_UB），从实测可用 UB 中扣减
 constexpr int64_t REMAINED_UB = 16 * 1024;
 // 核数 cap（min-bytes-per-core）：每核至少处理 48KB（3 路 IO：x1 读 + x2 读 + y 写），
 // 否则小 shape 把琐碎工作摊到全部核，固定开销（scalar / 跨核同步 / 启动 / 低效 DMA）摊不薄。
 // 大/中 shape 每核负载远超阈值 → 仍用满核（饱和点不退化）。
 constexpr int64_t MIN_BYTES_PER_CORE = 48 * 1024;
-constexpr int64_t IO_PATHS_PER_ELEM = 3;      // x1 读 + x2 读 + y 写
+constexpr int64_t IO_PATHS_PER_ELEM = 3; // x1 读 + x2 读 + y 写
 
 // UB buffer 系数：直算 3 块 T × DB(2) = 6×sizeof(T)；Cast 域算因路径不同分两档。
 //   直算：6 × sizeof(T)
 //   bf16 Cast 域算（5 op，2 块 fp32 scratch）：3×2×2 + 2×4×1 = 12 + 8 = 20，即每元素 20 字节
 //   fp16 Cast 域算（Axpy 融合，3 op，仅 1 块 fp32 scratch）：3×2×2 + 1×4×1 = 12 + 4 = 16
-constexpr int64_t BUFFER_COEF_DIRECT = 6;     // ×sizeof(T)
+constexpr int64_t BUFFER_COEF_DIRECT = 6;      // ×sizeof(T)
 constexpr int64_t BUFFER_BYTES_CAST_BF16 = 20; // bf16：2 块 fp32 scratch
 constexpr int64_t BUFFER_BYTES_CAST_FP16 = 16; // fp16：Axpy 融合后仅 1 块 fp32 scratch
 
@@ -77,14 +77,14 @@ static int64_t GetTilingKeyByDtype(ge::DataType dtype)
 static int64_t GetBytesPerElem(ge::DataType dtype)
 {
     switch (dtype) {
-        case ge::DT_FLOAT:  // fp32 直算
-        case ge::DT_INT32:  // int32 直算
-            return BUFFER_COEF_DIRECT * static_cast<int64_t>(sizeof(float)); // 24
-        case ge::DT_INT16:  // int16 直算
+        case ge::DT_FLOAT:                                                     // fp32 直算
+        case ge::DT_INT32:                                                     // int32 直算
+            return BUFFER_COEF_DIRECT * static_cast<int64_t>(sizeof(float));   // 24
+        case ge::DT_INT16:                                                     // int16 直算
             return BUFFER_COEF_DIRECT * static_cast<int64_t>(sizeof(int16_t)); // 12
-        case ge::DT_FLOAT16: // fp16 cast 域算（Axpy 融合，1 块 fp32 scratch）
+        case ge::DT_FLOAT16:               // fp16 cast 域算（Axpy 融合，1 块 fp32 scratch）
             return BUFFER_BYTES_CAST_FP16; // 16
-        case ge::DT_BF16:    // bf16 cast 域算（5 op，2 块 fp32 scratch）
+        case ge::DT_BF16:                  // bf16 cast 域算（5 op，2 块 fp32 scratch）
             return BUFFER_BYTES_CAST_BF16; // 20
         default:
             return BUFFER_COEF_DIRECT * static_cast<int64_t>(sizeof(float));
@@ -125,10 +125,9 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, int64_t& co
         coreNum = compileInfo->coreNum;
         ubSize = compileInfo->ubSize;
     }
-    OP_CHECK_IF(
-        (coreNum <= 0 || ubSize <= 0),
-        OP_LOGE(context, "FusedMulAddN get platform failed, coreNum:%ld, ubSize:%ld", coreNum, ubSize),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((coreNum <= 0 || ubSize <= 0),
+                OP_LOGE(context, "FusedMulAddN get platform failed, coreNum:%ld, ubSize:%ld", coreNum, ubSize),
+                return ge::GRAPH_FAILED);
     // 兜底：保证 coreNum >= 1，消除除零数据流告警（上面校验已确保 >0，此处显式收敛）
     if (coreNum <= 0) {
         coreNum = 1;
@@ -137,8 +136,8 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, int64_t& co
 }
 
 // ---- dtype / shape 校验（5 元同 dtype；x1==x2；x3 单元素）----
-static ge::graphStatus CheckDtypeAndShape(
-    gert::TilingContext* context, ge::DataType& dtypeX1, int64_t& tilingKey, int64_t& totalNum)
+static ge::graphStatus CheckDtypeAndShape(gert::TilingContext* context, ge::DataType& dtypeX1, int64_t& tilingKey,
+                                          int64_t& totalNum)
 {
     auto inputX1 = context->GetInputDesc(INDEX_X1);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX1);
@@ -153,17 +152,14 @@ static ge::graphStatus CheckDtypeAndShape(
     auto dtypeX2 = inputX2->GetDataType();
     auto dtypeX3 = inputX3->GetDataType();
     auto dtypeY = outputY->GetDataType();
-    OP_CHECK_IF(
-        (dtypeX1 != dtypeX2 || dtypeX1 != dtypeX3 || dtypeX1 != dtypeY),
-        OP_LOGE(context, "FusedMulAddN: x1/x2/x3/y dtype must be the same"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((dtypeX1 != dtypeX2 || dtypeX1 != dtypeX3 || dtypeX1 != dtypeY),
+                OP_LOGE(context, "FusedMulAddN: x1/x2/x3/y dtype must be the same"), return ge::GRAPH_FAILED);
 
     tilingKey = GetTilingKeyByDtype(dtypeX1);
-    OP_CHECK_IF(
-        (tilingKey == TILING_KEY_INVALID),
-        OP_LOGE(context, "FusedMulAddN: unsupported dtype %d (expect FLOAT/FLOAT16/INT32/INT16/BF16)",
-                static_cast<int>(dtypeX1)),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((tilingKey == TILING_KEY_INVALID),
+                OP_LOGE(context, "FusedMulAddN: unsupported dtype %d (expect FLOAT/FLOAT16/INT32/INT16/BF16)",
+                        static_cast<int>(dtypeX1)),
+                return ge::GRAPH_FAILED);
 
     auto inputX1Shape = context->GetInputShape(INDEX_X1);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX1Shape);
@@ -174,17 +170,21 @@ static ge::graphStatus CheckDtypeAndShape(
     auto shapeX1 = inputX1Shape->GetStorageShape();
     auto shapeX2 = inputX2Shape->GetStorageShape();
     auto shapeX3 = inputX3Shape->GetStorageShape();
-    OP_CHECK_IF(
-        (shapeX1 != shapeX2),
-        OP_LOGE(context, "FusedMulAddN: shapes of x1 and x2 must be the same"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((shapeX1 != shapeX2), OP_LOGE(context, "FusedMulAddN: shapes of x1 and x2 must be the same"),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         (shapeX3.GetShapeSize() != 1),
-        OP_LOGE(context, "FusedMulAddN: x3 must be a single-element scalar, got shapeSize %ld",
-                shapeX3.GetShapeSize()),
+        OP_LOGE(context, "FusedMulAddN: x3 must be a single-element scalar, got shapeSize %ld", shapeX3.GetShapeSize()),
         return ge::GRAPH_FAILED);
 
+    for (size_t i = 0; i < shapeX1.GetDimNum(); ++i) {
+        OP_CHECK_IF((shapeX1.GetDim(i) < 0),
+                    OP_LOGE(context, "FusedMulAddN: negative dim %ld at axis %zu", shapeX1.GetDim(i), i),
+                    return ge::GRAPH_FAILED);
+    }
     totalNum = shapeX1.GetShapeSize();
+    OP_CHECK_IF((totalNum < 0), OP_LOGE(context, "FusedMulAddN: negative shape size %ld", totalNum),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -217,7 +217,7 @@ static int64_t CalcEffectiveCoreNum(int64_t totalNum, int64_t coreNum, int64_t e
 // 前置：coreNum >= 1（由 GetPlatformInfo 兜底）、elemPerBlockAlign > 0、totalNum > 0、elemByteSize > 0。
 // 先按 min-bytes-per-core cap 封顶有效核数（小 shape 降核），再用 effCoreNum 参与 perCore/blockFormer 计算。
 static void CalcBlockTiling(int64_t totalNum, int64_t coreNum, int64_t elemPerBlockAlign, int64_t elemByteSize,
-    int64_t& blockNum, int64_t& blockFormer, int64_t& blockTail)
+                            int64_t& blockNum, int64_t& blockFormer, int64_t& blockTail)
 {
     // 用 min-bytes-per-core cap 取代「用满 coreNum」，得到参与切分的有效核数。
     const int64_t effCoreNum = CalcEffectiveCoreNum(totalNum, coreNum, elemByteSize);
@@ -241,8 +241,8 @@ static void CalcBlockTiling(int64_t totalNum, int64_t coreNum, int64_t elemPerBl
 // ---- UB 切分：单 tile 元素数由可用 UB 反推，并对齐 ----
 // 前置：bytesPerElem > 0、elemPerBlockAlign > 0（均由 dtype 派生，调用方已校验）。
 static void CalcUbTiling(int64_t blockFormer, int64_t blockTail, int64_t ubSize, int64_t bytesPerElem,
-    int64_t elemPerBlockAlign, int64_t& ubFormer, int64_t& ubLoopOfFormerBlock, int64_t& ubTailOfFormerBlock,
-    int64_t& ubLoopOfTailBlock, int64_t& ubTailOfTailBlock)
+                         int64_t elemPerBlockAlign, int64_t& ubFormer, int64_t& ubLoopOfFormerBlock,
+                         int64_t& ubTailOfFormerBlock, int64_t& ubLoopOfTailBlock, int64_t& ubTailOfTailBlock)
 {
     // 除数表达式本身在语法上可证非零（三目守卫），与运行时恒 >0 等价，不改变计算结果。
     const int64_t bytesPerElemNz = (bytesPerElem > 0) ? bytesPerElem : 1;
@@ -251,7 +251,7 @@ static void CalcUbTiling(int64_t blockFormer, int64_t blockTail, int64_t ubSize,
     if (usableUb < 0) {
         usableUb = 0;
     }
-    int64_t ubFormerMax = usableUb / bytesPerElemNz;          // 满足 buffer 预算
+    int64_t ubFormerMax = usableUb / bytesPerElemNz;                       // 满足 buffer 预算
     ubFormerMax = ubFormerMax / elemPerBlockAlignNz * elemPerBlockAlignNz; // 32B 对齐
     if (ubFormerMax < elemPerBlockAlignNz) {
         ubFormerMax = elemPerBlockAlignNz;
@@ -276,8 +276,8 @@ static void CalcUbTiling(int64_t blockFormer, int64_t blockTail, int64_t ubSize,
 //   bytesPerElem：UB 预算字节/元素（含 cast scratch + DB），用于 UB 切分；
 //   elemByteSize：该 dtype 元素真实字节数（4/2），用于核数 cap。
 // 直接写入 plain-struct TilingData（实验态约定：host 通过 context->GetTilingData<T>() 取得后赋值）。
-static void ComputeTiling(int64_t totalNum, int64_t coreNum, int64_t ubSize, int64_t bytesPerElem,
-    int64_t elemByteSize, int64_t elemPerBlockAlign, FusedMulAddNTilingData& tilingData)
+static void ComputeTiling(int64_t totalNum, int64_t coreNum, int64_t ubSize, int64_t bytesPerElem, int64_t elemByteSize,
+                          int64_t elemPerBlockAlign, FusedMulAddNTilingData& tilingData)
 {
     int64_t blockNum = 1;
     int64_t blockFormer = 0;
@@ -290,8 +290,8 @@ static void ComputeTiling(int64_t totalNum, int64_t coreNum, int64_t ubSize, int
 
     if (totalNum > 0) {
         CalcBlockTiling(totalNum, coreNum, elemPerBlockAlign, elemByteSize, blockNum, blockFormer, blockTail);
-        CalcUbTiling(blockFormer, blockTail, ubSize, bytesPerElem, elemPerBlockAlign, ubFormer,
-            ubLoopOfFormerBlock, ubTailOfFormerBlock, ubLoopOfTailBlock, ubTailOfTailBlock);
+        CalcUbTiling(blockFormer, blockTail, ubSize, bytesPerElem, elemPerBlockAlign, ubFormer, ubLoopOfFormerBlock,
+                     ubTailOfFormerBlock, ubLoopOfTailBlock, ubTailOfTailBlock);
     }
     // else 空 tensor / 0 元素：保持上面的默认值（1 核、0 循环、ubFormer=elemPerBlockAlign），kernel 直接返回
 
@@ -308,10 +308,12 @@ static void ComputeTiling(int64_t totalNum, int64_t coreNum, int64_t ubSize, int
 
 // 填充 TilingData 并写回 context（含 blockDim / tilingKey / workspace / 日志）
 static ge::graphStatus FillAndSaveTiling(gert::TilingContext* context, const FusedMulAddNTilingData& tilingData,
-    int64_t tilingKey, int64_t totalNum)
+                                         int64_t tilingKey, int64_t totalNum)
 {
-    context->SetBlockDim(static_cast<uint32_t>(tilingData.blockNum));
-    context->SetTilingKey(static_cast<uint64_t>(tilingKey));
+    OP_CHECK_IF(context->SetBlockDim(static_cast<uint32_t>(tilingData.blockNum)) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "FusedMulAddN: SetBlockDim failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(context->SetTilingKey(static_cast<uint64_t>(tilingKey)) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "FusedMulAddN: SetTilingKey failed"), return ge::GRAPH_FAILED);
 
     size_t* workspaces = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, workspaces);
@@ -320,9 +322,8 @@ static ge::graphStatus FillAndSaveTiling(gert::TilingContext* context, const Fus
     OP_LOGI(context,
             "FusedMulAddN tiling: key=%ld totalNum=%ld blockNum=%ld blockFormer=%ld blockTail=%ld "
             "ubFormer=%ld ubLoopFormer=%ld ubLoopTail=%ld ubTailFormer=%ld ubTailTail=%ld",
-            tilingKey, totalNum, tilingData.blockNum, tilingData.blockFormer,
-            tilingData.blockTail, tilingData.ubFormer, tilingData.ubLoopOfFormerBlock,
-            tilingData.ubLoopOfTailBlock, tilingData.ubTailOfFormerBlock,
+            tilingKey, totalNum, tilingData.blockNum, tilingData.blockFormer, tilingData.blockTail, tilingData.ubFormer,
+            tilingData.ubLoopOfFormerBlock, tilingData.ubLoopOfTailBlock, tilingData.ubTailOfFormerBlock,
             tilingData.ubTailOfTailBlock);
 
     return ge::GRAPH_SUCCESS;
@@ -330,35 +331,27 @@ static ge::graphStatus FillAndSaveTiling(gert::TilingContext* context, const Fus
 
 static ge::graphStatus FusedMulAddNTilingFunc(gert::TilingContext* context)
 {
-    OP_CHECK_NULL_WITH_CONTEXT(context, context);
+    OP_CHECK_IF(context == nullptr, OP_LOGE("FusedMulAddN", "context is nullptr"), return ge::GRAPH_FAILED);
 
     int64_t coreNum = 0;
     int64_t ubSize = 0;
-    OP_CHECK_IF(
-        (GetPlatformInfo(context, coreNum, ubSize) != ge::GRAPH_SUCCESS),
-        OP_LOGE(context, "FusedMulAddN: get platform info failed"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((GetPlatformInfo(context, coreNum, ubSize) != ge::GRAPH_SUCCESS),
+                OP_LOGE(context, "FusedMulAddN: get platform info failed"), return ge::GRAPH_FAILED);
 
     ge::DataType dtypeX1 = ge::DT_FLOAT;
     int64_t tilingKey = TILING_KEY_INVALID;
     int64_t totalNum = 0;
-    OP_CHECK_IF(
-        (CheckDtypeAndShape(context, dtypeX1, tilingKey, totalNum) != ge::GRAPH_SUCCESS),
-        OP_LOGE(context, "FusedMulAddN: dtype/shape check failed"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((CheckDtypeAndShape(context, dtypeX1, tilingKey, totalNum) != ge::GRAPH_SUCCESS),
+                OP_LOGE(context, "FusedMulAddN: dtype/shape check failed"), return ge::GRAPH_FAILED);
 
     // elemSize / bytesPerElem 均由 dtype 派生，dtype 已校验为受支持类型，理论恒 > 0；
     // 显式校验既是防御，也消除除零静态告警（守卫支配后续除法语句）。
     int64_t elemSize = GetElemSize(dtypeX1);
-    OP_CHECK_IF(
-        (elemSize <= 0),
-        OP_LOGE(context, "FusedMulAddN: invalid elemSize %ld", elemSize),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((elemSize <= 0), OP_LOGE(context, "FusedMulAddN: invalid elemSize %ld", elemSize),
+                return ge::GRAPH_FAILED);
     int64_t bytesPerElem = GetBytesPerElem(dtypeX1);
-    OP_CHECK_IF(
-        (bytesPerElem <= 0),
-        OP_LOGE(context, "FusedMulAddN: invalid bytesPerElem %ld", bytesPerElem),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((bytesPerElem <= 0), OP_LOGE(context, "FusedMulAddN: invalid bytesPerElem %ld", bytesPerElem),
+                return ge::GRAPH_FAILED);
     // 除数表达式本身在语法上可证非零（三目守卫），elemSize 已校验 >0，三目为 no-op，不改变计算结果。
     const int64_t elemSizeNz = (elemSize > 0) ? elemSize : 1;
     int64_t elemPerBlockAlign = BLOCK_BYTES / elemSizeNz; // fp32/int32=8, fp16/bf16/int16=16
@@ -366,10 +359,8 @@ static ge::graphStatus FusedMulAddNTilingFunc(gert::TilingContext* context)
     // 实验态约定：通过 context->GetTilingData<T>() 取得 plain-struct 缓冲并直接写字段。
     FusedMulAddNTilingData* tilingData = context->GetTilingData<FusedMulAddNTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tilingData);
-    OP_CHECK_IF(
-        (memset_s(tilingData, sizeof(FusedMulAddNTilingData), 0, sizeof(FusedMulAddNTilingData)) != EOK),
-        OP_LOGE(context, "FusedMulAddN: memset tiling data failed"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((memset_s(tilingData, sizeof(FusedMulAddNTilingData), 0, sizeof(FusedMulAddNTilingData)) != EOK),
+                OP_LOGE(context, "FusedMulAddN: memset tiling data failed"), return ge::GRAPH_FAILED);
 
     // elemSize 即 dtype 元素真实字节数（4/2），用于核数 cap；bytesPerElem（24/20/16/12）用于 UB 切分。
     ComputeTiling(totalNum, coreNum, ubSize, bytesPerElem, elemSize, elemPerBlockAlign, *tilingData);
@@ -379,6 +370,7 @@ static ge::graphStatus FusedMulAddNTilingFunc(gert::TilingContext* context)
 
 static ge::graphStatus FusedMulAddNTilingPrepare(gert::TilingParseContext* context)
 {
+    OP_CHECK_IF(context == nullptr, OP_LOGE("FusedMulAddN", "context is nullptr"), return ge::GRAPH_FAILED);
     auto compileInfo = context->GetCompiledInfo<FusedMulAddNCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
@@ -388,11 +380,10 @@ static ge::graphStatus FusedMulAddNTilingPrepare(gert::TilingParseContext* conte
     uint64_t ubSizePlatform = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatform);
     compileInfo->ubSize = static_cast<int64_t>(ubSizePlatform);
-    OP_CHECK_IF(
-        (compileInfo->coreNum <= 0 || compileInfo->ubSize <= 0),
-        OP_LOGE(context, "FusedMulAddN prepare failed, coreNum:%ld, ubSize:%ld", compileInfo->coreNum,
-                compileInfo->ubSize),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((compileInfo->coreNum <= 0 || compileInfo->ubSize <= 0),
+                OP_LOGE(context, "FusedMulAddN prepare failed, coreNum:%ld, ubSize:%ld", compileInfo->coreNum,
+                        compileInfo->ubSize),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 

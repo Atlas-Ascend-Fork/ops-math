@@ -39,10 +39,14 @@ class FusedMulAddNAlignBase {
 public:
     __aicore__ inline FusedMulAddNAlignBase() {}
 
-    __aicore__ inline void Init(
-        GM_ADDR x1, GM_ADDR x2, GM_ADDR x3, GM_ADDR y, const FusedMulAddNTilingData* tilingData, TPipe* pipe)
+    __aicore__ inline void Init(GM_ADDR x1, GM_ADDR x2, GM_ADDR x3, GM_ADDR y, const FusedMulAddNTilingData* tilingData,
+                                TPipe* pipe)
     {
         pipe_ = pipe;
+        if (tilingData == nullptr || pipe_ == nullptr) {
+            ubLoop_ = 0;
+            return;
+        }
         int64_t blockIdx = static_cast<int64_t>(GetBlockIdx());
         int64_t blockNum = tilingData->blockNum;
         blockFormer_ = tilingData->blockFormer;
@@ -63,11 +67,15 @@ public:
             ubTail_ = 0;
         }
 
+        if (blockLength_ <= 0 || ubLoop_ <= 0 || ubFormer_ <= 0) {
+            ubLoop_ = 0;
+            return;
+        }
+
         int64_t gmOffset = blockFormer_ * blockIdx;
-        int64_t gmLen = (blockLength_ > 0) ? blockLength_ : 1;
-        inputGmX1_.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(x1) + gmOffset, gmLen);
-        inputGmX2_.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(x2) + gmOffset, gmLen);
-        outputGmY_.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(y) + gmOffset, gmLen);
+        inputGmX1_.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(x1) + gmOffset, blockLength_);
+        inputGmX2_.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(x2) + gmOffset, blockLength_);
+        outputGmY_.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(y) + gmOffset, blockLength_);
         inputGmX3_.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(x3), 1);
 
         pipe_->InitBuffer(inQueueX1_, FMAN_BUFFER_NUM, ubFormer_ * sizeof(T));
@@ -80,6 +88,9 @@ public:
 
     __aicore__ inline void Process()
     {
+        if (blockLength_ <= 0 || ubLoop_ <= 0 || ubFormer_ <= 0) {
+            return;
+        }
         for (int64_t i = 0; i < ubLoop_; i++) {
             int64_t curNum = (i == (ubLoop_ - 1)) ? ubTail_ : ubFormer_;
             if (curNum <= 0) {

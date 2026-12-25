@@ -1047,3 +1047,10 @@ TEST_F(FusedMulAddNTiling, core_cap_depends_on_elem_byte_size)
     EXPECT_EQ(Field(infoFp32, IDX_BLOCK_FORMER) * (bnFp32 - 1) + Field(infoFp32, IDX_BLOCK_TAIL), total);
     EXPECT_EQ(Field(infoFp16, IDX_BLOCK_FORMER) * (bnFp16 - 1) + Field(infoFp16, IDX_BLOCK_TAIL), total);
 }
+
+TEST_F(FusedMulAddNTiling, rejects_negative_shape)
+{
+    TilingInfo info;
+    EXPECT_FALSE(ExecuteTiling(MakeFp32Para({{-2, 8}, {-2, 8}}), info));
+    EXPECT_FALSE(ExecuteTiling(MakeFp32Para({{-2, -8}, {-2, -8}}), info));
+}

@@ -70,7 +70,8 @@
 // GET_TILING_DATA_WITH_STRUCT 已被本目录 fused_mul_add_n_tiling.h（cmake -include 注入）
 // 重定义为从扁平 tiling 缓冲反序列化，故 UT 完全自包含。
 // 必须在 `using namespace std;` 之前 include，避免 AscendC 的 dec 与 std::dec 二义冲突。
-#include "../../../op_kernel/fused_mul_add_n.cpp"
+extern "C" __global__ __aicore__ void fused_mul_add_n(GM_ADDR x1, GM_ADDR x2, GM_ADDR x3, GM_ADDR y, GM_ADDR workspace,
+                                                      GM_ADDR tiling);
 
 using namespace std;
 // bfloat16_t（= bfloat16::Bf16T）与 half 由 tikicpulib（kernel_bf16.h / kernel_fp16.h）
@@ -998,6 +999,37 @@ TEST_F(FusedMulAddN, B1_empty_tensor_fp32)
 
     std::cout << "[B1-empty-fp32] totalNum=0 kernel returned without crash => PASS" << std::endl;
     SUCCEED() << "empty tensor (totalNum=0) handled gracefully";
+
+    AscendC::GmFree((void*)x1);
+    AscendC::GmFree((void*)x2);
+    AscendC::GmFree((void*)x3);
+    AscendC::GmFree((void*)y);
+    AscendC::GmFree((void*)workspace);
+    AscendC::GmFree((void*)tiling);
+}
+
+TEST_F(FusedMulAddN, B1_zero_ub_former_guard_fp32_and_bf16)
+{
+    constexpr size_t oneBlock = 32;
+    uint8_t* x1 = (uint8_t*)AscendC::GmAlloc(oneBlock);
+    uint8_t* x2 = (uint8_t*)AscendC::GmAlloc(oneBlock);
+    uint8_t* x3 = (uint8_t*)AscendC::GmAlloc(oneBlock);
+    uint8_t* y = (uint8_t*)AscendC::GmAlloc(oneBlock);
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(oneBlock);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(FusedMulAddNTilingDataUT));
+    std::memset(y, 0x5A, oneBlock);
+    FusedMulAddNTilingDataUT zeroTd = {};
+    zeroTd.blockNum = 1;
+    std::memcpy(tiling, &zeroTd, sizeof(zeroTd));
+
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_SET_TILING_KEY(DTypeTilingKey(DType::FP32));
+    ICPU_RUN_KF(fused_mul_add_n, 1, x1, x2, x3, y, workspace, tiling);
+    ICPU_SET_TILING_KEY(DTypeTilingKey(DType::BF16));
+    ICPU_RUN_KF(fused_mul_add_n, 1, x1, x2, x3, y, workspace, tiling);
+    for (size_t i = 0; i < oneBlock; ++i) {
+        EXPECT_EQ(y[i], 0x5Au) << "byte=" << i;
+    }
 
     AscendC::GmFree((void*)x1);
     AscendC::GmFree((void*)x2);

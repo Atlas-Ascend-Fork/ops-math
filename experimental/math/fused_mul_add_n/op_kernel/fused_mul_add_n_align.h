@@ -40,10 +40,11 @@ public:
     }
 
     // 中间逐元素计算（原生 dtype 直算）：y = x1 * x3[0]; y = y + x2 (in-place)。
-    __aicore__ inline void ComputeImpl(
-        const LocalTensor<T>& x1Local, const LocalTensor<T>& x2Local, const LocalTensor<T>& yLocal, int64_t curNum)
+    __aicore__ inline void ComputeImpl(const LocalTensor<T>& x1Local, const LocalTensor<T>& x2Local,
+                                       const LocalTensor<T>& yLocal, int64_t curNum)
     {
         Muls(yLocal, x1Local, x3Value_, static_cast<int32_t>(curNum));
+        PipeBarrier<PIPE_V>();
         Add(yLocal, yLocal, x2Local, static_cast<int32_t>(curNum));
     }
 
