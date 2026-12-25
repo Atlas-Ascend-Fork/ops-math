@@ -177,25 +177,33 @@ static ge::graphStatus ArangeTilingFunc(gert::TilingContext* context)
                 return ge::GRAPH_FAILED);
     // GetShapeSize() 返回 int64，直接以 int64 承接消截断（N>2³² 不丢高位）
     int64_t totalLength = outShape->GetOriginShape().GetShapeSize();
+    OP_CHECK_IF(totalLength < 0, OP_LOGE("Arange", "ArangeTilingFunc: totalLength < 0"), return ge::GRAPH_FAILED);
     auto outputDesc = context->GetOutputDesc(0);
     OP_CHECK_IF(outputDesc == nullptr, OP_LOGE("Arange", "ArangeTilingFunc: output desc is nullptr"),
                 return ge::GRAPH_FAILED);
     ge::DataType dtype_out = outputDesc->GetDataType();
     uint64_t tilingkey = 0;
     uint32_t dtype_size = DecideDtypeSizeAndTilingKey(dtype_out, tilingkey);
-    context->SetTilingKey(tilingkey);
+    OP_CHECK_IF(context->SetTilingKey(tilingkey) != ge::GRAPH_SUCCESS,
+                OP_LOGE("Arange", "ArangeTilingFunc: SetTilingKey failed"), return ge::GRAPH_FAILED);
 
-    uint64_t ub_size;
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_IF(platformInfo == nullptr, OP_LOGE("Arange", "ArangeTilingFunc: platform info is nullptr"),
+                return ge::GRAPH_FAILED);
+    uint64_t ub_size = 0;
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ub_size);
     const uint32_t blockSize = Ops::Base::GetUbBlockSize(context); // UB 对齐块大小（32B）
-    int64_t maxCoreNum = ascendcPlatform.GetCoreNum();             // 平台可用核数（禁止写死）
+    OP_CHECK_IF(ub_size == 0 || blockSize == 0, OP_LOGE("Arange", "ArangeTilingFunc: invalid ub_size or blockSize"),
+                return ge::GRAPH_FAILED);
+    int64_t maxCoreNum = ascendcPlatform.GetCoreNum(); // 平台可用核数（禁止写死）
     if (maxCoreNum <= 0) {
         maxCoreNum = 1;
     }
 
     int64_t totalNum = totalLength; // 元素计数链放宽 int64
     uint32_t unitNum = CalcUnitNum(ub_size, dtype_size, blockSize);
+    OP_CHECK_IF(unitNum == 0, OP_LOGE("Arange", "ArangeTilingFunc: unitNum is 0"), return ge::GRAPH_FAILED);
     uint32_t coreNum = CalcCoreSplitAndFillTiling(totalNum, dtype_size, maxCoreNum, unitNum, blockSize, tiling);
 
     tiling->dtypeSize = dtype_size;
@@ -203,8 +211,11 @@ static ge::graphStatus ArangeTilingFunc(gert::TilingContext* context)
     tiling->unitNum = unitNum;
     tiling->coreNum = coreNum;
 
-    context->SetBlockDim(coreNum);
+    OP_CHECK_IF(context->SetBlockDim(coreNum) != ge::GRAPH_SUCCESS,
+                OP_LOGE("Arange", "ArangeTilingFunc: SetBlockDim failed"), return ge::GRAPH_FAILED);
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
+    OP_CHECK_IF(currentWorkspace == nullptr, OP_LOGE("Arange", "ArangeTilingFunc: workspace pointer is nullptr"),
+                return ge::GRAPH_FAILED);
     currentWorkspace[0] = 0;
     return ge::GRAPH_SUCCESS;
 }

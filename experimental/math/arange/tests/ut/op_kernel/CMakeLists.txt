@@ -22,5 +22,5 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
     #         test_arange_kernel.cpp 内直接实例化（fp32/int8/int16 三类薄包装核），
     #         不依赖 -DDTYPE_OUT 单 dtype 宏，故此处留空。
     # param4：该算子依赖的所有 tiling 源码文件
-    AddOpTestCase(arange "ascend910b" "" "${arange_tiling_files}")
+    AddOpTestCase(arange "ascend910b" "-DDTYPE_START=int16_t -DDTYPE_STEP=int16_t -DDTYPE_OUT=int16_t" "${arange_tiling_files}")
 endif()

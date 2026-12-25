@@ -303,3 +303,28 @@ TEST_F(ArangeKernel, fp32_n1_single_element_no_oob)
 {
     RunAndCheck<float>(arange_ut_fp32, 1, 4, 256, 3.14f, 1.0f, true);
 }
+
+TEST_F(ArangeKernel, fp32_multi_ub_loop_golden_and_zero_unit_guard)
+{
+    RunAndCheck<float>(arange_ut_fp32, 195, 4, 64, -2.5f, 0.5f, true);
+    uint8_t* start = (uint8_t*)AscendC::GmAlloc(BLOCK_SIZE);
+    uint8_t* endg = (uint8_t*)AscendC::GmAlloc(BLOCK_SIZE);
+    uint8_t* step = (uint8_t*)AscendC::GmAlloc(BLOCK_SIZE);
+    uint8_t* out = (uint8_t*)AscendC::GmAlloc(BLOCK_SIZE);
+    uint8_t* ws = (uint8_t*)AscendC::GmAlloc(BLOCK_SIZE);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(ArangeTilingData));
+    std::memset(out, GUARD_BYTE, BLOCK_SIZE);
+    *reinterpret_cast<ArangeTilingData*>(tiling) = {};
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_RUN_KF(arange_ut_fp32, 1, start, endg, step, out, ws, tiling);
+    ICPU_RUN_KF(arange_ut_int8, 1, start, endg, step, out, ws, tiling);
+    for (uint32_t i = 0; i < BLOCK_SIZE; ++i) {
+        EXPECT_EQ(out[i], GUARD_BYTE) << "byte=" << i;
+    }
+    AscendC::GmFree(start);
+    AscendC::GmFree(endg);
+    AscendC::GmFree(step);
+    AscendC::GmFree(out);
+    AscendC::GmFree(ws);
+    AscendC::GmFree(tiling);
+}

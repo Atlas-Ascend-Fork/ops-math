@@ -784,3 +784,15 @@ TEST_F(ArangeTiling, multicore_int8_extreme_large_n)
     EXPECT_GT(t->tailUnitLoops, 1u);
     CheckMulticoreInvariants(info, N, ge::DT_INT8);
 }
+
+TEST_F(ArangeTiling, rejects_negative_output_shape)
+{
+    ArangeCompileInfo compileInfo;
+    gert::TilingContextPara para("Arange",
+                                 {{{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                  {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                  {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                 {{{{-4}, {-4}}, ge::DT_FLOAT, ge::FORMAT_ND}}, &compileInfo, 24);
+    TilingInfo info;
+    EXPECT_FALSE(ExecuteTiling(para, info));
+}

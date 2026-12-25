@@ -118,8 +118,12 @@ public:
     __aicore__ inline void Init(GM_ADDR start, GM_ADDR end, GM_ADDR step, GM_ADDR out,
                                 const ArangeTilingData& tilingData)
     {
+        (void)end;
         ArangeInitCoreParams(tilingData, this->unitNum, this->totalNum, this->unitLoops, this->tailNum,
                              this->coreOffset, this->coreLen);
+        if (this->coreLen <= 0 || this->unitNum == 0 || this->unitLoops == 0) {
+            return;
+        }
 
         startGm.SetGlobalBuffer((__gm__ float*)start);
         stepGm.SetGlobalBuffer((__gm__ float*)step);
@@ -161,17 +165,18 @@ public:
         AscendC::Duplicate(calc_temp, static_cast<float>(0.0), setupNum);
         this->offset_step_base = this->unitNum * step;
         AscendC::Duplicate(blockStep, this->offset_step_base, setupNum);
+        AscendC::PipeBarrier<PIPE_V>();
     }
 
     __aicore__ inline void Process()
     {
-        if (this->coreLen == 0) {
+        if (this->coreLen <= 0 || this->unitNum == 0 || this->unitLoops == 0) {
             return; // 空核（小 shape 退化 / tail 段为 0）直接返回
         }
         /*初始化第一个UNIT序列值*/
         work_init();
 
-        for (int32_t i = 0; i < this->unitLoops; i++) {
+        for (uint32_t i = 0; i < this->unitLoops; i++) {
             if (i == this->unitLoops - 1 && this->tailNum > 0) {
                 Compute(i, this->tailNum);
                 CopyOut(i, this->tailNum);
@@ -183,24 +188,26 @@ public:
     }
 
 private:
-    __aicore__ inline void Compute(int32_t iter, int32_t num)
+    __aicore__ inline void Compute(uint32_t iter, uint32_t num)
     {
+        (void)iter;
         uint32_t calc_num = ALIGN_UP_32B_ELEMENTS(num, float);
         AscendC::LocalTensor<float> outLocal = outQueue.AllocTensor<float>();
         AscendC::Add(outLocal, this->calc_init, this->calc_temp, calc_num);
+        AscendC::PipeBarrier<PIPE_V>();
         AscendC::Add(this->calc_temp, this->calc_temp, this->blockStep, calc_num);
+        AscendC::PipeBarrier<PIPE_V>();
         outQueue.EnQue<float>(outLocal);
     }
 
-    __aicore__ inline void CopyOut(int32_t iter, int32_t num)
+    __aicore__ inline void CopyOut(uint32_t iter, uint32_t num)
     {
         AscendC::LocalTensor<float> outLocal = outQueue.DeQue<float>();
         // globalOffset 用 int64 计算，防大 N 下 uint32 溢出
         int64_t globalOffset = this->coreOffset + static_cast<int64_t>(iter) * this->unitNum;
         // localOffset 保持 uint32：本核内偏移可证 <2³²，直接作 GlobalTensor 下标
-        uint32_t localOffset = static_cast<uint32_t>(iter) * this->unitNum;
-        ArangeCopyOutImpl<float>(outGm, outLocal, globalOffset, localOffset, static_cast<uint32_t>(num),
-                                 this->totalNum);
+        uint32_t localOffset = iter * this->unitNum;
+        ArangeCopyOutImpl<float>(outGm, outLocal, globalOffset, localOffset, num, this->totalNum);
         outQueue.FreeTensor(outLocal);
     }
     AscendC::TPipe pipe;
@@ -230,8 +237,12 @@ public:
     __aicore__ inline void Init(GM_ADDR start, GM_ADDR end, GM_ADDR step, GM_ADDR out,
                                 const ArangeTilingData& tilingData)
     {
+        (void)end;
         ArangeInitCoreParams(tilingData, this->unitNum, this->totalNum, this->unitLoops, this->tailNum,
                              this->coreOffset, this->coreLen);
+        if (this->coreLen <= 0 || this->unitNum == 0 || this->unitLoops == 0) {
+            return;
+        }
 
         startGm.SetGlobalBuffer((__gm__ TYPE_START*)start);
         stepGm.SetGlobalBuffer((__gm__ TYPE_STEP*)step);
@@ -263,7 +274,8 @@ public:
     {
         if constexpr (std::is_same_v<TYPE_OUT, int8_t> || std::is_same_v<TYPE_OUT, uint8_t>) {
             AscendC::LocalTensor<half> halfLocal = tempOutHalf.Get<half>();
-            AscendC::Cast(halfLocal, srcFp32, AscendC::RoundMode::CAST_ROUND, count);  // float→half 就近取整
+            AscendC::Cast(halfLocal, srcFp32, AscendC::RoundMode::CAST_ROUND, count); // float→half 就近取整
+            AscendC::PipeBarrier<PIPE_V>();
             AscendC::Cast(outLocal, halfLocal, AscendC::RoundMode::CAST_ROUND, count); // half→int8/uint8 取整+饱和
         } else {
             AscendC::Cast(outLocal, srcFp32, AscendC::RoundMode::CAST_ROUND,
@@ -284,7 +296,9 @@ public:
             constexpr uint32_t BLOCK_2B_ELEMS = BLOCK_SIZE / sizeof(TYPE_IN); // 16
             AscendC::LocalTensor<float> tmp = tempCastIn.Get<float>();        // ≥16 float
             AscendC::Cast(tmp, src, AscendC::RoundMode::CAST_NONE, BLOCK_2B_ELEMS);
-            AscendC::PipeBarrier<PIPE_ALL>(); // 向量 Cast 写后，标量读前同步
+            const event_t eventVToS = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
+            SetFlag<HardEvent::V_S>(eventVToS);
+            WaitFlag<HardEvent::V_S>(eventVToS);
             return tmp.GetValue(0);
         } else {
             // 整型：标量域直读 + C++ 转换，先转 int64 再转 float，规避无符号/位宽问题。
@@ -310,7 +324,7 @@ public:
             inQueue.EnQue<TYPE_IN>(local_in);
             AscendC::LocalTensor<TYPE_IN> local_out = inQueue.DeQue<TYPE_IN>();
             float v = ReadScalarAsFloat<TYPE_IN>(local_out);
-            inQueue.FreeTensor(local_in);
+            inQueue.FreeTensor(local_out);
             return v;
         }
     }
@@ -356,6 +370,7 @@ public:
         int32_t blockStepVal = static_cast<int32_t>(static_cast<int64_t>(this->unitNum) *
                                                     static_cast<int64_t>(int_step));
         AscendC::Duplicate(blockStep_i, blockStepVal, setupNum);
+        AscendC::PipeBarrier<PIPE_V>();
     }
 
     __aicore__ inline void work_init()
@@ -393,17 +408,18 @@ public:
         AscendC::Duplicate(calc_temp, static_cast<float>(0.0), setupNum);
         this->offset_step_base = this->unitNum * float_step;
         AscendC::Duplicate(blockStep, this->offset_step_base, setupNum);
+        AscendC::PipeBarrier<PIPE_V>();
     }
 
     __aicore__ inline void Process()
     {
-        if (this->coreLen == 0) {
+        if (this->coreLen <= 0 || this->unitNum == 0 || this->unitLoops == 0) {
             return; // 空核（小 shape 退化 / tail 段为 0）直接返回
         }
         /*初始化第一个UNIT序列值*/
         work_init();
 
-        for (int32_t i = 0; i < this->unitLoops; i++) {
+        for (uint32_t i = 0; i < this->unitLoops; i++) {
             if (i == this->unitLoops - 1 && this->tailNum > 0) {
                 Compute(i, this->tailNum);
                 CopyOut(i, this->tailNum);
@@ -415,8 +431,9 @@ public:
     }
 
 private:
-    __aicore__ inline void Compute(int32_t iter, int32_t num)
+    __aicore__ inline void Compute(uint32_t iter, uint32_t num)
     {
+        (void)iter;
         uint32_t calc_num = ALIGN_UP_32B_ELEMENTS(num, float); // sizeof(int32_t)==sizeof(float)==4，对齐元素数一致
 
         AscendC::LocalTensor<TYPE_OUT> outLocal = outQueue.AllocTensor<TYPE_OUT>();
@@ -424,24 +441,27 @@ private:
             // int32 全程整数域：outLocal(int32) = calc_init_i + calc_temp_i；
             //   块递推 calc_temp_i += blockStep_i。无 FP32 中转、无出口 Cast。
             AscendC::Add(outLocal, this->calc_init_i, this->calc_temp_i, calc_num);
+            AscendC::PipeBarrier<PIPE_V>();
             AscendC::Add(this->calc_temp_i, this->calc_temp_i, this->blockStep_i, calc_num);
+            AscendC::PipeBarrier<PIPE_V>();
         } else {
             AscendC::Add(this->calc_out, this->calc_init, this->calc_temp, calc_num);
+            AscendC::PipeBarrier<PIPE_V>();
             AscendC::Add(this->calc_temp, this->calc_temp, this->blockStep, calc_num);
             CastFloatToOut(outLocal, this->calc_out, calc_num); // 出口 Cast（int8/uint8 两段式经 half）
+            AscendC::PipeBarrier<PIPE_V>();
         }
         outQueue.EnQue<TYPE_OUT>(outLocal);
     }
 
-    __aicore__ inline void CopyOut(int32_t iter, int32_t num)
+    __aicore__ inline void CopyOut(uint32_t iter, uint32_t num)
     {
         AscendC::LocalTensor<TYPE_OUT> outLocal = outQueue.DeQue<TYPE_OUT>();
         // globalOffset 用 int64 计算，防大 N 下 uint32 溢出
         int64_t globalOffset = this->coreOffset + static_cast<int64_t>(iter) * this->unitNum;
         // localOffset 保持 uint32：本核内偏移可证 <2³²，直接作 GlobalTensor 下标
-        uint32_t localOffset = static_cast<uint32_t>(iter) * this->unitNum;
-        ArangeCopyOutImpl<TYPE_OUT>(outGm, outLocal, globalOffset, localOffset, static_cast<uint32_t>(num),
-                                    this->totalNum);
+        uint32_t localOffset = iter * this->unitNum;
+        ArangeCopyOutImpl<TYPE_OUT>(outGm, outLocal, globalOffset, localOffset, num, this->totalNum);
         outQueue.FreeTensor(outLocal);
     }
 
