@@ -51,7 +51,7 @@ public:
 
         this->Attr("num_samples").AttrType(REQUIRED).Int(0);
 
-        this->AICore().AddConfig("ascend950");
+        opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_3510);
         opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9201);
         opbase::ArchConfigHelper::AddConfigByArch(this->AICore(), Ops::Base::DAV_9202);
     }

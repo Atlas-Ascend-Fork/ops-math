@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-set(SUPPORT_COMPUTE_UNIT "ascend950" "ascend960dt" "ascend960pr")
+set(SUPPORT_COMPUTE_UNIT "dav_3510" "dav_9201" "dav_9202")
 set(SUPPORT_TILING_DIR "arch35" "arch35" "arch35")
 add_all_modules_sources(OPTYPE stateless_sample_multinomial
                         ACLNNTYPE aclnn_exclude
@@ -19,5 +19,5 @@ add_all_modules_sources(OPTYPE stateless_sample_multinomial
 
 add_kernel_sources(
     KERNEL_SRC stateless_sample_multinomial.cpp
-    COMPUTE_UNITS ascend950 ascend960dt ascend960pr
+    COMPUTE_UNITS dav_3510 dav_9201 dav_9202
 )
