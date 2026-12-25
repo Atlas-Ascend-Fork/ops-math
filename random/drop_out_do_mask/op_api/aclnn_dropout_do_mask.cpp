@@ -166,6 +166,15 @@ aclnnStatus aclnnDropoutDoMaskGetWorkspaceSize(const aclTensor* self, const aclT
     CHECK_RET(inputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
     auto maskContiguous = l0op::Contiguous(mask, uniqueExecutor.get());
     CHECK_RET(maskContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    // DoMask 返回输入数据类型，在转换为更宽范围的输出类型前避免FP16溢出
+    if (self->GetDataType() == DataType::DT_FLOAT16 &&
+        (out->GetDataType() == DataType::DT_BF16 || out->GetDataType() == DataType::DT_FLOAT) && prob > 0.0 &&
+        prob < 1.0) {
+        inputContiguous = l0op::Cast(inputContiguous, DataType::DT_FLOAT, uniqueExecutor.get());
+        CHECK_RET(inputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    }
+
     // 进行do mask
     auto doMaskOut = DoMask(inputContiguous, maskContiguous, prob, uniqueExecutor.get());
     CHECK_RET(doMaskOut != nullptr, ACLNN_ERR_INNER_NULLPTR);

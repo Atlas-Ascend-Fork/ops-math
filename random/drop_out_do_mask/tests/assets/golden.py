@@ -13,10 +13,23 @@
 import numpy as np
 
 __golden__ = {
-    "kernel": {
-        "drop_out_do_mask": "drop_out_do_mask_golden"
-    }
+    "aclnn": {"aclnnDropoutDoMask": "aclnn_dropout_do_mask_golden"},
+    "kernel": {"drop_out_do_mask": "drop_out_do_mask_golden"},
 }
+
+
+def aclnn_dropout_do_mask_golden(self, mask, prob, out, **kwargs):
+    import torch
+
+    if prob == 0:
+        return self.to(out.dtype)
+    if prob == 1:
+        return torch.zeros_like(self, dtype=out.dtype)
+
+    bits = np.unpackbits(mask.numpy().reshape(-1), bitorder="little")
+    keep = torch.from_numpy(bits[: self.numel()]).reshape(self.shape).bool()
+    scaled = self.float() / (1.0 - prob)
+    return torch.where(keep, scaled, 0.0).to(out.dtype)
 
 
 def revert_bit(n):
@@ -36,7 +49,7 @@ def revert_array_bit(arr):
 
 
 def drop_out_do_mask_golden(x, mask, keep_prob, **kwargs):
-    '''
+    """
     Golden function for drop_out_do_mask.
     All the parameters (names and order) follow @drop_out_do_mask_def.cpp without outputs.
     All the input Tensors are numpy.ndarray.
@@ -47,8 +60,8 @@ def drop_out_do_mask_golden(x, mask, keep_prob, **kwargs):
 
     Returns:
         Output tensor
-    '''
-    short_soc_version = kwargs.get('short_soc_version', '')
+    """
+    short_soc_version = kwargs.get("short_soc_version", "")
     dtype = str(x.dtype)
 
     if short_soc_version in ("Ascend950",):

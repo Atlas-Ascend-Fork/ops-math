@@ -1,0 +1,6 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,attributes,input_data_ranges,output_tensor_indexes,precision_tolerances,absolute_precision
+aclnnDropoutDoMask_fp16_max_to_bf16,aclnnDropoutDoMask,"((129,), (32,), (129,))","('float16', 'uint8', 'bfloat16')","('ND', 'ND', 'ND')",{'prob': 0.07839908828872322},"((65504.0, 65504.0), (1, 2))","(2,)","((0.005, 0.001),)",2.5e-05
+aclnnDropoutDoMask_fp16_min_to_fp32,aclnnDropoutDoMask,"((129,), (32,), (129,))","('float16', 'uint8', 'float32')","('ND', 'ND', 'ND')",{'prob': 0.5},"((-65504.0, -65504.0), (1, 2))","(2,)","((0.005, 0.001),)",2.5e-05
+aclnnDropoutDoMask_fp16_same_fp16,aclnnDropoutDoMask,"((129,), (32,), (129,))","('float16', 'uint8', 'float16')","('ND', 'ND', 'ND')",{'prob': 0.5},"((1024.0, 1024.0), (1, 2))","(2,)","((0.005, 0.001),)",2.5e-05
+aclnnDropoutDoMask_fp16_prob_zero,aclnnDropoutDoMask,"((129,), (32,), (129,))","('float16', 'uint8', 'bfloat16')","('ND', 'ND', 'ND')",{'prob': 0.0},"((65504.0, 65504.0), (1, 2))","(2,)","((0.005, 0.001),)",2.5e-05
+aclnnDropoutDoMask_fp16_prob_one,aclnnDropoutDoMask,"((129,), (32,), (129,))","('float16', 'uint8', 'float32')","('ND', 'ND', 'ND')",{'prob': 1.0},"((-65504.0, -65504.0), (1, 2))","(2,)","((0.005, 0.001),)",2.5e-05
