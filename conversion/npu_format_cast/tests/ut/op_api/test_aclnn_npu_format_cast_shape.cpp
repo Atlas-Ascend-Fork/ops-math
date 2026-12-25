@@ -105,3 +105,55 @@ TEST_F(NpuFormatCastShapeTest, NzToNdRejectsZeroN0)
               ACLNN_ERR_PARAM_INVALID);
     EXPECT_EQ(executor, nullptr);
 }
+
+TEST_F(NpuFormatCastShapeTest, NdToNzRejectsMismatchedStorageShape)
+{
+    SetPlatformSocVersion(SocVersion::ASCEND950);
+    const std::vector<int64_t> viewShape = {32, 64};
+    auto src = TensorDesc(viewShape, ACL_FLOAT16, ACL_FORMAT_ND).ToAclType();
+    // Expected [4, 2, 16, 16]. Also reject layouts with the correct element count.
+    const std::vector<std::vector<int64_t>> invalidShapes = {
+        {1, 1, 16, 16}, {2, 4, 16, 16}, {4, 4, 8, 16}, {2, 2, 16, 32}};
+    for (const auto& shape : invalidShapes) {
+        SCOPED_TRACE(testing::PrintToString(shape));
+        auto dst = TensorDesc(viewShape, ACL_FLOAT16, ACL_FORMAT_FRACTAL_NZ, {}, 0, shape).ToAclType();
+        uint64_t workspaceSize = 0;
+        aclOpExecutor* executor = nullptr;
+        EXPECT_EQ(aclnnNpuFormatCastGetWorkspaceSize(src.get(), dst.get(), &workspaceSize, &executor),
+                  ACLNN_ERR_PARAM_INVALID);
+        EXPECT_EQ(executor, nullptr);
+    }
+}
+
+TEST_F(NpuFormatCastShapeTest, NdToNzChecksBatchedStorageShape)
+{
+    SetPlatformSocVersion(SocVersion::ASCEND950);
+    const std::vector<int64_t> viewShape = {3, 17, 31};
+    const struct {
+        aclFormat format;
+        aclDataType dtype;
+        std::vector<int64_t> storageShape;
+    } cases[] = {
+        {ACL_FORMAT_FRACTAL_NZ, ACL_FLOAT16, {3, 2, 2, 16, 16}},
+        {ACL_FORMAT_FRACTAL_NZ_C0_16, ACL_INT8, {3, 2, 2, 16, 16}},
+        {ACL_FORMAT_FRACTAL_NZ_C0_32, ACL_INT8, {3, 1, 2, 16, 32}},
+    };
+    for (const auto& testCase : cases) {
+        SCOPED_TRACE(testCase.format);
+        auto src = TensorDesc(viewShape, testCase.dtype, ACL_FORMAT_ND).ToAclType();
+        auto shape = testCase.storageShape;
+        auto dst = TensorDesc(viewShape, testCase.dtype, testCase.format, {}, 0, shape).ToAclType();
+        uint64_t workspaceSize = 0;
+        aclOpExecutor* executor = nullptr;
+        ASSERT_EQ(aclnnNpuFormatCastGetWorkspaceSize(src.get(), dst.get(), &workspaceSize, &executor), ACLNN_SUCCESS);
+        ASSERT_NE(executor, nullptr);
+        aclDestroyAclOpExecutor(executor);
+
+        --shape[0];
+        auto invalidDst = TensorDesc(viewShape, testCase.dtype, testCase.format, {}, 0, shape).ToAclType();
+        executor = nullptr;
+        EXPECT_EQ(aclnnNpuFormatCastGetWorkspaceSize(src.get(), invalidDst.get(), &workspaceSize, &executor),
+                  ACLNN_ERR_PARAM_INVALID);
+        EXPECT_EQ(executor, nullptr);
+    }
+}

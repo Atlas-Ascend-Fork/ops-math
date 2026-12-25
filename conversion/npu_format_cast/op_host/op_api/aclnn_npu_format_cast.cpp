@@ -487,6 +487,8 @@ static aclnnStatus CheckGetWorkSpaceSizeInputs(const aclTensor* srcTensor, aclTe
     return ACLNN_SUCCESS;
 }
 
+static aclnnStatus CheckNdToNzStorageShape(const aclTensor* srcTensor, const aclTensor* dstTensor);
+
 static aclnnStatus CheckRegBaseNdToNzGetWorkSpaceSizeInputs(const aclTensor* srcTensor, const aclTensor* dstTensor)
 {
     // check dtype
@@ -540,7 +542,7 @@ static aclnnStatus CheckRegBaseNdToNzGetWorkSpaceSizeInputs(const aclTensor* src
                 "when srcDtype is not equal to dstDtype"),
             return ACLNN_ERR_PARAM_INVALID);
     }
-    return ACLNN_SUCCESS;
+    return CheckNdToNzStorageShape(srcTensor, dstTensor);
 }
 
 static bool IsNzFormat(op::Format srcFormat)
@@ -568,43 +570,43 @@ static int64_t GetNzC0ByDtype(DataType dtype)
     return BLOCK_SIZE / ge::GetSizeByDataType(dtype);
 }
 
-static bool ValidNzShape(const aclTensor* srcTensor)
+static bool ValidNzShape(const aclTensor* nzTensor)
 {
-    auto srcStorageShape = srcTensor->GetStorageShape();
-    auto srcStorageShapeDim = srcStorageShape.GetDimNum();
-    // 仅支持输入Nz格式tensor的storageShape维度在4到8之间
-    OP_CHECK(srcStorageShapeDim >= DIMS_FOUR && srcStorageShapeDim <= DIMS_EIGHT,
-             OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
-                 ACLNN_NAME, "srcTensor", std::to_string(srcStorageShapeDim).c_str(),
-                 "The StorageShape dim of srcTensor must be between 4 and 8 for input tensor in Nz format"),
-             return false);
+    auto nzStorageShape = nzTensor->GetStorageShape();
+    auto nzStorageShapeDim = nzStorageShape.GetDimNum();
+    // NZ tensor的storageShape维度必须在4到8之间
+    OP_CHECK(
+        nzStorageShapeDim >= DIMS_FOUR && nzStorageShapeDim <= DIMS_EIGHT,
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(ACLNN_NAME, "NZ tensor", std::to_string(nzStorageShapeDim).c_str(),
+                                                 "The StorageShape dim of the NZ tensor must be between 4 and 8"),
+        return false);
     // 非空tensor的NZ storageShape不允许含0；空tensor保留由逻辑shape推导出的0维
-    if (!srcTensor->IsEmpty()) {
-        for (uint64_t i = 0; i < srcStorageShapeDim; ++i) {
-            OP_CHECK(srcStorageShape[i] != 0,
+    if (!nzTensor->IsEmpty()) {
+        for (uint64_t i = 0; i < nzStorageShapeDim; ++i) {
+            OP_CHECK(nzStorageShape[i] != 0,
                      OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
-                         ACLNN_NAME, "srcTensor", op::ToString(srcStorageShape).GetString(),
-                         "Each axis of storageShape must not be 0 when srcTensor is not empty"),
+                         ACLNN_NAME, "NZ tensor", op::ToString(nzStorageShape).GetString(),
+                         "Each axis of storageShape must not be 0 when the NZ tensor is not empty"),
                      return false);
         }
     }
     // c0需要和shape匹配
-    int64_t c0 = static_cast<int64_t>(srcStorageShape.GetDim(srcStorageShapeDim - 1)); // 倒数第1维为Nz shape的C0轴
+    int64_t c0 = static_cast<int64_t>(nzStorageShape.GetDim(nzStorageShapeDim - 1)); // 倒数第1维为Nz shape的C0轴
     int64_t expectedC0 = -1;
-    op::Format srcFormat = srcTensor->GetStorageFormat();
-    if (srcFormat == op::Format::FORMAT_FRACTAL_NZ) {
-        expectedC0 = GetNzC0ByDtype(srcTensor->GetDataType());
-    } else if (srcFormat == op::Format::FORMAT_FRACTAL_NZ_C0_2) {
+    op::Format nzFormat = nzTensor->GetStorageFormat();
+    if (nzFormat == op::Format::FORMAT_FRACTAL_NZ) {
+        expectedC0 = GetNzC0ByDtype(nzTensor->GetDataType());
+    } else if (nzFormat == op::Format::FORMAT_FRACTAL_NZ_C0_2) {
         expectedC0 = 2; // c0 should be 2
-    } else if (srcFormat == op::Format::FORMAT_FRACTAL_NZ_C0_4) {
+    } else if (nzFormat == op::Format::FORMAT_FRACTAL_NZ_C0_4) {
         expectedC0 = 4; // c0 should be 4
-    } else if (srcFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16) {
+    } else if (nzFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16) {
         expectedC0 = 16; // c0 should be 16
-    } else if (srcFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32) {
+    } else if (nzFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32) {
         expectedC0 = 32; // c0 should be 32
     } else {
         OP_LOGE_FOR_INVALID_FORMAT(
-            ACLNN_NAME, "srcTensor", op::ToString(srcFormat).GetString(),
+            ACLNN_NAME, "NZ tensor", op::ToString(nzFormat).GetString(),
             "[FORMAT_FRACTAL_NZ, FORMAT_FRACTAL_NZ_C0_2, FORMAT_FRACTAL_NZ_C0_4, FORMAT_FRACTAL_NZ_C0_16, "
             "FORMAT_FRACTAL_NZ_C0_32]");
         return false;
@@ -615,7 +617,9 @@ static bool ValidNzShape(const aclTensor* srcTensor)
     return true;
 }
 
-static bool ValidNz2NdShape(const aclTensor* srcTensor, const aclTensor* dstTensor)
+// 校验 NZ 的 storageShape 与 ND 的 viewShape 是否匹配，包括维数、前导维和分块维度。
+// 两个转换方向均按 NZ、ND 的顺序传参，ND 转 NZ 时 srcTensor 为输出，dstTensor 为输入。
+static bool ValidNzAndNdShape(const aclTensor* srcTensor, const aclTensor* dstTensor)
 {
     auto srcStorageShape = srcTensor->GetStorageShape();
     auto dstViewShape = dstTensor->GetViewShape();
@@ -624,19 +628,19 @@ static bool ValidNz2NdShape(const aclTensor* srcTensor, const aclTensor* dstTens
     // Nz维度比ND维度多2
     OP_CHECK(dstViewShapeDim + DIMS_TWO == srcStorageShapeDim,
              OP_LOGE_FOR_INVALID_SHAPEDIMS_WITH_REASON(
-                 ACLNN_NAME, "srcTensor, dstTensor",
+                 ACLNN_NAME, "NZ tensor, ND tensor",
                  std::to_string(srcStorageShapeDim) + ", " + std::to_string(dstViewShapeDim),
                  "Nz-dimensions must be equal to ND-dimensions plus 2"),
              return false);
     OP_CHECK(dstViewShapeDim >= 2,
-             OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(ACLNN_NAME, "dstTensor", std::to_string(dstViewShapeDim).c_str(),
+             OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(ACLNN_NAME, "ND tensor", std::to_string(dstViewShapeDim).c_str(),
                                                       "The ViewShape dim of ND must be larger than or equal to 2"),
              return false);
     // 需要Nz shape[0:-4] == ND shape[0:-2]
     for (uint64_t i = 0; i < dstViewShapeDim - DIMS_TWO; ++i) {
         if (srcStorageShape.GetDim(i) != dstViewShape.GetDim(i)) {
             OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
-                ACLNN_NAME, "srcTensor, dstTensor",
+                ACLNN_NAME, "NZ tensor, ND tensor",
                 std::string(op::ToString(srcStorageShape).GetString()) + ", " + op::ToString(dstViewShape).GetString(),
                 "ND dimensions except last 2 must match Nz dimensions except last 4");
             return false;
@@ -654,16 +658,31 @@ static bool ValidNz2NdShape(const aclTensor* srcTensor, const aclTensor* dstTens
     CHECK_RET(expectedN1 >= 0 && expectedC1 >= 0, false);
     OP_CHECK(n1 == expectedN1 && c1 == expectedC1,
              OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
-                 ACLNN_NAME, "dstTensor, srcTensor",
+                 ACLNN_NAME, "ND tensor, NZ tensor",
                  "(n, c) = (" + std::to_string(n) + ", " + std::to_string(c) +
                      "), "
                      "(c1, n1, n0, c0) = (" +
                      std::to_string(c1) + ", " + std::to_string(n1) + ", " + std::to_string(n0) + ", " +
                      std::to_string(c0) + ")",
-                 "n1 must be equal to ceil(n/n0) and c1 must be equal to ceil(c/c0) when converting Nz to ND"),
+                 "n1 must be equal to ceil(n/n0) and c1 must be equal to ceil(c/c0) for the NZ storage shape"),
              return false);
 
     return true;
+}
+
+static aclnnStatus CheckNdToNzStorageShape(const aclTensor* srcTensor, const aclTensor* dstTensor)
+{
+    if (srcTensor->IsEmpty()) {
+        return ACLNN_SUCCESS;
+    }
+    const auto& nzStorageShape = dstTensor->GetStorageShape();
+    OP_CHECK(ValidNzShape(dstTensor) && nzStorageShape.GetDim(nzStorageShape.GetDimNum() - DIMS_TWO) == N0_SIZE &&
+                 ValidNzAndNdShape(dstTensor, srcTensor),
+             OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                 ACLNN_NAME, "dstTensor", op::ToString(nzStorageShape).GetString(),
+                 "The NZ storage shape must match the shape returned by aclnnNpuFormatCastCalculateSizeAndFormat"),
+             return ACLNN_ERR_PARAM_INVALID);
+    return ACLNN_SUCCESS;
 }
 
 static bool ValidDtypeFormatForNz2Nd(const aclTensor* srcTensor)
@@ -690,7 +709,7 @@ static aclnnStatus CheckRegBaseNzToNdGetWorkSpaceSizeInputs(const aclTensor* src
     OP_CHECK(ValidNzShape(srcTensor), OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The shape of input Nz tensor is invalid."),
              return ACLNN_ERR_PARAM_INVALID);
     // check the shape of output ND tensor matches the input Nz tensor
-    OP_CHECK(ValidNz2NdShape(srcTensor, dstTensor),
+    OP_CHECK(ValidNzAndNdShape(srcTensor, dstTensor),
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The shape of ND output does not match the shape of Nz input."),
              return ACLNN_ERR_PARAM_INVALID);
     // check the dtype and format of input
@@ -1413,6 +1432,10 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(const aclTensor* srcTensor, aclTe
     op::Format dstFormat = dstTensor->GetStorageFormat();
     bool isFloat8E8m0Nn = IsFloat8E8m0NdToNn(srcTensor->GetDataType(), static_cast<int>(dstTensor->GetDataType()),
                                              srcFormat, dstFormat);
+    const bool isNdToNz = IsNzFormat(dstFormat) &&
+                          ((srcFormat == op::Format::FORMAT_ND || srcFormat == op::Format::FORMAT_NCL) ||
+                           (srcTensor->GetDataType() == dstTensor->GetDataType() &&
+                            CheckInputFormatSupportedToNz(srcFormat)));
     // ASCEND950/960校验特殊场景
     if (IsRegBase()) {
         if (dstFormat == op::Format::FORMAT_FRACTAL_NZ &&
@@ -1421,6 +1444,8 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(const aclTensor* srcTensor, aclTe
             ret = CheckRegBaseNdToNzGetWorkSpaceSizeInputs(srcTensor, dstTensor);
         } else if (IsNz2Nd(srcFormat, dstFormat)) {
             ret = CheckRegBaseNzToNdGetWorkSpaceSizeInputs(srcTensor, dstTensor);
+        } else if (isNdToNz && ret == ACLNN_SUCCESS) {
+            ret = CheckNdToNzStorageShape(srcTensor, dstTensor);
         }
     } else {
         // check输入参数合法性 910B场景
@@ -1430,10 +1455,6 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(const aclTensor* srcTensor, aclTe
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Failed to check aclnnNpuFormatCastGetWorkSpaceSizeInputs."),
              return ACLNN_ERR_PARAM_INVALID);
 
-    const bool isNdToNz = IsNzFormat(dstFormat) &&
-                          ((srcFormat == op::Format::FORMAT_ND || srcFormat == op::Format::FORMAT_NCL) ||
-                           (srcTensor->GetDataType() == dstTensor->GetDataType() &&
-                            CheckInputFormatSupportedToNz(srcFormat)));
     const bool isNzToNd = IsNz2Nd(srcFormat, dstFormat);
     if (IsRegBase() && srcTensor->IsEmpty() && (isNdToNz || isNzToNd)) {
         OP_CHECK(dstTensor->IsEmpty(),
@@ -1453,7 +1474,7 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(const aclTensor* srcTensor, aclTe
         OP_CHECK(ValidNzShape(nzTensor),
                  OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The storage shape of empty Nz tensor is invalid."),
                  return ACLNN_ERR_PARAM_INVALID);
-        OP_CHECK(ValidNz2NdShape(nzTensor, ndTensor),
+        OP_CHECK(ValidNzAndNdShape(nzTensor, ndTensor),
                  OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                          "The storage shape of empty Nz tensor does not match the view shape of empty ND tensor."),
                  return ACLNN_ERR_PARAM_INVALID);
