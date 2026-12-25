@@ -12,9 +12,10 @@
 
 PyTorch ``torch.topk`` is the native GPU competitor where its dtype support
 permits.  The CPU golden reproduces CUDA's threshold gather and
-SmallBitonicSort for ``sorted=True`` and ``k<=32``.  For larger ``k``, equal
-value tie indices are checked semantically; for ``sorted=False``, output order
-is handled the same way.  ACLNN and E2E (torch.topk) pathways are covered by the Aclnn/Torch spec
+SmallBitonicSort for ``sort_policy=1``, ``sorted=True`` and ``2<=k<=32``.
+Sorted Top-1 retains the first matching index for either policy.
+Other ties are checked semantically when inputs are available.
+ACLNN and E2E (torch.topk) pathways are covered by the Aclnn/Torch spec
     classes below; the repository does not deliver an ONNX pathway.
 """
 
@@ -409,6 +410,11 @@ def _topk(x, k, dim, largest, sorted_output):
     return values.narrow(axis, 0, k), indices.narrow(axis, 0, k)
 
 
+def _use_exact_topk_reference(k, sorted_output, sort_policy):
+    # Top-1 only gathers the first match; it needs no Bitonic reordering.
+    return bool(sorted_output) and (k == 1 or (2 <= k <= 32 and int(sort_policy) == 1))
+
+
 def top_k_v2_golden(
     x,
     k,
@@ -417,13 +423,14 @@ def top_k_v2_golden(
     dim=-1,
     largest=True,
     indices_dtype=3,
+    sort_policy=0,
     output_dtypes=(),
     **kwargs,
 ):
     tensor = _as_tensor(x)
     k_value = _k_value(k)
     index_dtype = _index_dtype(indices_dtype, output_dtypes)
-    if bool(sorted) and 0 < k_value <= 32:
+    if _use_exact_topk_reference(k_value, sorted, sort_policy):
         values, indices = _cuda_small_topk(tensor, k_value, dim, largest, index_dtype)
     else:
         values, indices = _topk(tensor, k_value, dim, largest, sorted)
@@ -457,8 +464,13 @@ def top_k_v2_input(x, k, *, dim=-1, testcase_name="", **kwargs):
         shape[axis] = length
         tensor.copy_(axis_values.to(tensor.dtype).reshape(shape).expand(tensor.shape))
         return [_to_array(tensor), k]
-    if name.endswith("_sparse_threshold"):
-        # Place strictly better values across tiles, the remaining selected values tie.
+    boundary_offsets = {"_better_km1": -1, "_better_k": 0, "_better_kp1": 1}
+    offset = next(
+        (delta for suffix, delta in boundary_offsets.items() if name.endswith(suffix)),
+        None,
+    )
+    if name.endswith("_sparse_threshold") or offset is not None:
+        # Spread the better values across tiles to exercise ties on either side of K.
         import numpy as np
 
         signed = tensor.is_floating_point() or tensor.dtype in (
@@ -471,9 +483,10 @@ def top_k_v2_input(x, k, *, dim=-1, testcase_name="", **kwargs):
         largest = bool(kwargs.get("largest", True))
         better = threshold + 6 if largest else threshold - 2
         data = np.full(tuple(tensor.shape), threshold, dtype=_to_array(tensor).dtype)
-        positions = np.linspace(
-            0, tensor.shape[axis] - 1, min(16, tensor.shape[axis]), dtype=np.int64
-        )
+        count = min(16, tensor.shape[axis]) if offset is None else _k_value(k) + offset
+        if not 0 <= count <= tensor.shape[axis]:
+            raise ValueError("TopKV2 boundary count must fit the selected axis")
+        positions = np.linspace(0, tensor.shape[axis] - 1, count, dtype=np.int64)
         np.moveaxis(data, axis, -1)[..., positions] = better
         return [data, k]
     if (
@@ -731,7 +744,9 @@ def top_k_v2_compare(
     if index_size_bad:
         golden_index_bad = 0
         index_bad = max(indices.numel(), expected_indices.numel())
-    elif sorted_output and 0 < k_value <= 32 and _exact_indices(compare_context):
+    elif _use_exact_topk_reference(
+        k_value, sorted_output, attrs.get("sort_policy", 0)
+    ) and _exact_indices(compare_context):
         golden_index_bad = int(torch.count_nonzero(indices != expected_indices).item())
         index_bad = golden_index_bad
     else:
