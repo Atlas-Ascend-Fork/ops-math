@@ -24,6 +24,38 @@ namespace optiling {
 
 constexpr uint64_t TILING_KEY_WITHOUT_UB = 1000L;
 constexpr uint64_t TILING_KEY_WITH_UB = 1001L;
+constexpr uint64_t TILING_KEY_WRITE_ONCE = 1003L;
+constexpr uint64_t TILING_KEY_DIRECT = 1002L;
+// Direct SIMT write is routed for small outputs only; above this the DMA Write-Once paths
+// win because they move the output through MTE3 at memory bandwidth.
+constexpr int64_t DIRECT_MAX_BYTES = 512 * 1024;
+constexpr int64_t ALIGN_BYTES = 32;
+constexpr int64_t ALIGN_MASK = ALIGN_BYTES - 1;
+constexpr int32_t MAX_CHUNK_FIT_ITERS = 8;
+constexpr int64_t UB_ROW_MARGIN_BYTES = 64;
+constexpr int64_t WIDE_AXIS0_SUFFIX_MIN = 4096;
+constexpr int32_t WIDE_AXIS0_DEPTH_MIN = 32;
+constexpr int64_t PAIR_MAX_OUTPUT_BYTES = 4;
+constexpr int64_t DIRECT_MIN_ALIGN_BYTES = 32;
+constexpr int64_t DIRECT_VECTOR_ALIGN_BYTES = 128;
+constexpr int64_t DIRECT_MIN_SPAN = 512;
+constexpr int64_t DIRECT_MIN_SPAN_PAIR = 32;
+constexpr int64_t PAIR_STRIDE = 2;
+constexpr uint32_t PACK_SHIFT_BITS = 32;
+
+inline int64_t AlignUp32(int64_t value) { return (value + ALIGN_MASK) & ~ALIGN_MASK; }
+
+// Magic-number divisor for 32-bit unsigned division:
+//   q / divisor == (__umulhi(q, low32(pack)) + q) >> high32(pack)
+static uint64_t PackDivisor(uint64_t divisor)
+{
+    uint32_t shift = 0;
+    while ((1ULL << shift) < divisor) {
+        ++shift;
+    }
+    uint32_t magic = static_cast<uint32_t>((((1ULL << shift) - divisor) << PACK_SHIFT_BITS) / divisor + 1);
+    return (static_cast<uint64_t>(shift) << PACK_SHIFT_BITS) | magic;
+}
 constexpr int64_t SIMT_DCACHE_SIZE = static_cast<int64_t>(58 * 1024);
 constexpr uint32_t MAX_DIM_CNT = 8;
 constexpr uint32_t X_MAX_DIM_CNT = 7;
@@ -42,6 +74,10 @@ ge::graphStatus OneHotTilingBase::GetPlatformInfo()
         uint64_t ubSizePlatform;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatform);
         ubSize_ = static_cast<int64_t>(ubSizePlatform);
+    }
+    if (aivNum_ <= 0 || ubSize_ <= 0) {
+        OP_LOGE(context_, "invalid platform params: aivNum=%d, ubSize=%ld", aivNum_, ubSize_);
+        return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;
 }
@@ -67,6 +103,195 @@ ge::graphStatus OneHotTilingBase::CalUbTilingData(void)
         tilingData_.set_offValuePerCoreCalSize(singleCoreCalSize);
         tilingData_.set_offValueHasTail(totalNeedSize % aivNum_ != 0);
     }
+    return ge::GRAPH_SUCCESS;
+}
+int64_t OneHotTilingBase::UbBytes() const { return ubSize_ - SIMT_DCACHE_SIZE; }
+
+bool OneHotTilingBase::GetTilingArgs(TilingArgs& args, bool requiresUb)
+{
+    args.prefix = tilingData_.get_prefixDim();
+    args.suffix = tilingData_.get_suffixDim();
+    args.depth = depth_;
+    args.indexElemSize = ge::GetSizeByDataType(indicesType);
+    args.outputElemSize = ge::GetSizeByDataType(outputType);
+    args.ubBytes = UbBytes();
+    return args.prefix > 0 && args.suffix > 0 && args.depth > 0 && args.indexElemSize > 0 && args.outputElemSize > 0 &&
+           (!requiresUb || args.ubBytes > 0);
+}
+
+// Axis-last Write-Once tiling (key 1003): depth>0 and one depth row fits UB.
+// The fit check includes 32B alignment and the input buffer so borderline row widths
+// cannot fail tiling.
+ge::graphStatus OneHotTilingBase::CalTiledTilingData(void)
+{
+    TilingArgs args;
+    if (!GetTilingArgs(args, true)) {
+        OP_LOGE(context_->GetNodeName(),
+                "invalid tiled tiling input: prefix=%ld, suffix=%ld, depth=%ld, indexElemSize=%ld, "
+                "outputElemSize=%ld, ubBytes=%ld",
+                args.prefix, args.suffix, args.depth, args.indexElemSize, args.outputElemSize, args.ubBytes);
+        return ge::GRAPH_FAILED;
+    }
+    const int64_t outputElemSize = args.outputElemSize;
+    const int64_t indexElemSize = args.indexElemSize;
+    const int64_t ubBytes = args.ubBytes;
+    const int64_t depth = args.depth;
+    if (args.prefix > INT64_MAX / args.suffix) {
+        OP_LOGE(context_->GetNodeName(), "tiled tiling row count overflow: prefix=%ld, suffix=%ld", args.prefix,
+                args.suffix);
+        return ge::GRAPH_FAILED;
+    }
+    int64_t rowNum = args.prefix * args.suffix;
+    if (rowNum <= 0) {
+        OP_LOGE(context_->GetNodeName(), "invalid tiled tiling input: rowNum=%ld, prefix=%ld, suffix=%ld", rowNum,
+                args.prefix, args.suffix);
+        return ge::GRAPH_FAILED;
+    }
+    if (depth > INT64_MAX / outputElemSize) {
+        OP_LOGE(context_->GetNodeName(), "depth row overflow: depth=%ld, outputElemSize=%ld", depth, outputElemSize);
+        return ge::GRAPH_FAILED;
+    }
+    const int64_t rowOutputBytes = depth * outputElemSize;
+    if (rowOutputBytes > ubBytes) {
+        OP_LOGE(context_->GetNodeName(),
+                "depth row exceeds UB: depth=%ld, outputElemSize=%ld, requiredBytes=%ld, availableBytes=%ld", depth,
+                outputElemSize, rowOutputBytes, ubBytes);
+        return ge::GRAPH_FAILED;
+    }
+    if (rowNum > INT64_MAX / depth) {
+        OP_LOGE(context_->GetNodeName(), "output element count overflow: rowNum=%ld, depth=%ld", rowNum, depth);
+        return ge::GRAPH_FAILED;
+    }
+    int64_t usedCoreNum = std::min<int64_t>(static_cast<int64_t>(aivNum_), rowNum);
+    if (usedCoreNum < 1) {
+        OP_LOGE(context_->GetNodeName(), "no available core for tiled tiling: aivNum=%d, rowNum=%ld", aivNum_, rowNum);
+        return ge::GRAPH_FAILED;
+    }
+    int64_t perCoreRows = rowNum / usedCoreNum + (rowNum % usedCoreNum != 0 ? 1 : 0);
+    int64_t maxChunkRows = ubBytes / (rowOutputBytes + indexElemSize);
+    if (maxChunkRows < 1) {
+        maxChunkRows = 1;
+    }
+    int64_t tileBytes = 0;
+    int64_t inBytes = 0;
+    bool fits = false;
+    for (int32_t iter = 0; iter < MAX_CHUNK_FIT_ITERS && maxChunkRows >= 1; ++iter) {
+        tileBytes = AlignUp32(maxChunkRows * rowOutputBytes);
+        inBytes = AlignUp32(maxChunkRows * indexElemSize);
+        if (tileBytes + inBytes <= ubBytes) {
+            fits = true;
+            break;
+        }
+        int64_t avail = ubBytes - inBytes;
+        if (avail < rowOutputBytes) {
+            break;
+        }
+        int64_t next = avail / rowOutputBytes;
+        if (next >= maxChunkRows) {
+            next = maxChunkRows - 1;
+        }
+        if (next < 1) {
+            break;
+        }
+        maxChunkRows = next;
+    }
+    if (!fits) {
+        OP_LOGE(context_->GetNodeName(),
+                "no UB chunk fits: rowOutputBytes=%ld, indexElemSize=%ld, ubBytes=%ld, maxChunkRows=%ld",
+                rowOutputBytes, indexElemSize, ubBytes, maxChunkRows);
+        return ge::GRAPH_FAILED;
+    }
+    int64_t chunkRows = std::min<int64_t>(maxChunkRows, perCoreRows);
+    tileBytes = AlignUp32(chunkRows * rowOutputBytes);
+    inBytes = AlignUp32(chunkRows * indexElemSize);
+    if (tileBytes + inBytes > ubBytes) {
+        OP_LOGE(context_->GetNodeName(),
+                "UB chunk exceeds capacity: chunkRows=%ld, tileBytes=%ld, inBytes=%ld, ubBytes=%ld", chunkRows,
+                tileBytes, inBytes, ubBytes);
+        return ge::GRAPH_FAILED;
+    }
+    tilingData_.set_usedCoreNum(static_cast<int16_t>(usedCoreNum));
+    tilingData_.set_runtimeDepth(depth);
+    tilingData_.set_tiledChunkRows(chunkRows);
+    tilingData_.set_tiledPerCoreRows(perCoreRows);
+    tilingData_.set_tiledTileBytes(tileBytes);
+    tilingData_.set_tiledInBytes(inBytes);
+    return ge::GRAPH_SUCCESS;
+}
+
+// Direct SIMT compute-and-write tiling for key 1002. The output is split into `span`
+// contiguous elements per core (span aligned so every core gets a whole number of aligned
+// blocks), and each SIMT thread computes one element (or an adjacent pair when depth is even
+// and the output is 32 bit or narrower).
+ge::graphStatus OneHotTilingBase::CalDirectTiling(void)
+{
+    if (aivNum_ <= 0) {
+        OP_LOGE(context_->GetNodeName(), "invalid aivNum for direct tiling: aivNum=%d", aivNum_);
+        return ge::GRAPH_FAILED;
+    }
+    TilingArgs args;
+    if (!GetTilingArgs(args, false)) {
+        OP_LOGE(context_->GetNodeName(),
+                "invalid direct tiling input: prefix=%ld, suffix=%ld, depth=%ld, indexElemSize=%ld, "
+                "outputElemSize=%ld",
+                args.prefix, args.suffix, args.depth, args.indexElemSize, args.outputElemSize);
+        return ge::GRAPH_FAILED;
+    }
+    const int64_t indexElemSize = args.indexElemSize;
+    const int64_t outputElemSize = args.outputElemSize;
+    const int64_t prefix = args.prefix;
+    const int64_t suffix = args.suffix;
+    const int64_t depth = args.depth;
+    if (prefix > INT32_MAX / suffix) {
+        OP_LOGE(context_->GetNodeName(), "direct tiling row count overflow: prefix=%ld, suffix=%ld", prefix, suffix);
+        return ge::GRAPH_FAILED;
+    }
+    int64_t prefixSuffixProduct = prefix * suffix;
+    if (depth > INT32_MAX || prefixSuffixProduct > INT32_MAX / depth) {
+        OP_LOGE(context_->GetNodeName(), "direct tiling element count overflow: prefix=%ld, suffix=%ld, depth=%ld",
+                prefix, suffix, depth);
+        return ge::GRAPH_FAILED;
+    }
+    int64_t elements = prefixSuffixProduct * depth;
+    int64_t limit = INT32_MAX / std::max(indexElemSize, outputElemSize);
+    if (elements <= 0 || elements > limit) {
+        OP_LOGE(context_->GetNodeName(), "direct tiling element count out of range: elements=%ld, limit=%ld", elements,
+                limit);
+        return ge::GRAPH_FAILED;
+    }
+    bool pair = (suffix == 1) && ((depth % PAIR_STRIDE) == 0) && (outputElemSize <= PAIR_MAX_OUTPUT_BYTES);
+    int64_t align = std::max<int64_t>(DIRECT_MIN_ALIGN_BYTES, DIRECT_VECTOR_ALIGN_BYTES / outputElemSize);
+    int64_t spanFull = ((elements + static_cast<int64_t>(aivNum_) * align - 1) /
+                        (static_cast<int64_t>(aivNum_) * align)) *
+                       align;
+    if (spanFull < DIRECT_MIN_SPAN) {
+        spanFull = DIRECT_MIN_SPAN;
+    }
+    // Pair mode halves the task count (one task writes two adjacent outputs) and halves the
+    // span as well, keeping the core count at the full grid instead of halving parallelism.
+    int64_t tasks = pair ? (elements / PAIR_STRIDE) : elements;
+    int64_t span = pair ? (spanFull / PAIR_STRIDE) : spanFull;
+    if (span < DIRECT_MIN_SPAN_PAIR) {
+        span = DIRECT_MIN_SPAN_PAIR;
+    }
+    int64_t blocks = (tasks + span - 1) / span;
+    if (blocks > static_cast<int64_t>(aivNum_)) {
+        // Keep the block count inside the grid (span rounding can push it just over).
+        span = (tasks + static_cast<int64_t>(aivNum_) - 1) / static_cast<int64_t>(aivNum_);
+        blocks = (tasks + span - 1) / span;
+    }
+    if (blocks < 1 || blocks > static_cast<int64_t>(aivNum_) || blocks > INT16_MAX) {
+        OP_LOGE(context_->GetNodeName(), "invalid direct tiling block count: blocks=%ld, aivNum=%d, tasks=%ld", blocks,
+                aivNum_, tasks);
+        return ge::GRAPH_FAILED;
+    }
+    tilingData_.set_usedCoreNum(static_cast<int16_t>(blocks));
+    tilingData_.set_runtimeDepth(depth);
+    tilingData_.set_dirSpan(span);
+    tilingData_.set_dirTotal(tasks);
+    tilingData_.set_dirPair(pair ? 1 : 0);
+    tilingData_.set_dirDepthMagic(static_cast<int64_t>(PackDivisor(static_cast<uint64_t>(depth))));
+    tilingData_.set_dirSuffixMagic(static_cast<int64_t>(PackDivisor(static_cast<uint64_t>(suffix))));
     return ge::GRAPH_SUCCESS;
 }
 
@@ -118,16 +343,36 @@ ge::graphStatus OneHotTilingBase::MergeDims()
     int64_t suffixDim = 1;
     int32_t idx = 0;
     while (idx < tmpAbsAxis) {
-        if (inputOriginShape[idx] != 0) {
-            prefixDim *= inputOriginShape[idx];
+        int64_t dim = inputOriginShape[idx];
+        if (dim != 0) {
+            if (prefixDim > INT64_MAX / dim) {
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context_->GetNodeName(), "x",
+                                                      Ops::Base::ToString(inputOriginShape).c_str(),
+                                                      "merged prefix shape size overflows int64");
+                return ge::GRAPH_FAILED;
+            }
+            prefixDim *= dim;
         }
         idx++;
     }
     while (idx < dimNum) {
-        if (inputOriginShape[idx] != 0) {
-            suffixDim *= inputOriginShape[idx];
+        int64_t dim = inputOriginShape[idx];
+        if (dim != 0) {
+            if (suffixDim > INT64_MAX / dim) {
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context_->GetNodeName(), "x",
+                                                      Ops::Base::ToString(inputOriginShape).c_str(),
+                                                      "merged suffix shape size overflows int64");
+                return ge::GRAPH_FAILED;
+            }
+            suffixDim *= dim;
         }
         idx++;
+    }
+    if (prefixDim > INT64_MAX / suffixDim) {
+        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(context_->GetNodeName(), "x",
+                                              Ops::Base::ToString(inputOriginShape).c_str(),
+                                              "merged shape size overflows int64");
+        return ge::GRAPH_FAILED;
     }
     tilingData_.set_prefixDim(prefixDim);
     tilingData_.set_suffixDim(suffixDim);
@@ -135,12 +380,31 @@ ge::graphStatus OneHotTilingBase::MergeDims()
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus OneHotTilingBase::DoOpTiling()
+// Routing table (first applicable key wins):
+//   1002 Direct    : output <= 512KB, not a wide axis-0 slab
+//   1003 WriteOnce : axis-last, depth > 0, depth row fits UB
+//   1001 WithUb    : fallback, depth > 3 and output > 1024 elements
+//   1000 WithoutUb : otherwise
+bool OneHotTilingBase::CanUseDirect(bool isWideAxis0, uint64_t outputBytes, int64_t outputElemSize) const
 {
-    if (MergeDims() != ge::GRAPH_SUCCESS) {
-        OP_LOGE(context_->GetNodeName(), "MergeDims failed.");
-        return ge::GRAPH_FAILED;
+    return !isWideAxis0 && depth_ > 0 && outputElemSize > 0 && outputBytes > 0 &&
+           outputBytes <= static_cast<uint64_t>(DIRECT_MAX_BYTES);
+}
+
+bool OneHotTilingBase::CanUseAxisLastWriteOnce(bool isAxisLast, int64_t outputElemSize, uint64_t totalElements) const
+{
+    const int64_t ubBytes = UbBytes();
+    if (!isAxisLast || depth_ <= 0 || outputElemSize <= 0 || ubBytes <= UB_ROW_MARGIN_BYTES) {
+        return false;
     }
+    return depth_ <= (ubBytes - UB_ROW_MARGIN_BYTES) / outputElemSize && inputTotalDimNum_ > 0 &&
+           totalElements > TOTALSIZE_THRESHHOLD;
+}
+
+// Fallback to the original kernels: 1001 (UB fill + sparse patch) when the output is large
+// enough to benefit from UB initialization, otherwise 1000 (plain SIMT without UB).
+ge::graphStatus OneHotTilingBase::RouteLegacy()
+{
     if (depth_ > DEPTH_THRESHHOLD && inputTotalDimNum_ * static_cast<uint64_t>(depth_) > TOTALSIZE_THRESHHOLD) {
         if (CalUbTilingData() != ge::GRAPH_SUCCESS) {
             OP_LOGE(context_->GetNodeName(), "CalUbTiling failed.");
@@ -155,16 +419,81 @@ ge::graphStatus OneHotTilingBase::DoOpTiling()
         OP_LOGE(context_->GetNodeName(), "Get TilingParam failed!.");
         return ge::GRAPH_FAILED;
     }
-    tilingData_.set_ubSize(ubSize_ - SIMT_DCACHE_SIZE);
+    tilingData_.set_ubSize(UbBytes());
     return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus OneHotTilingBase::DoOpTiling()
+{
+    if (MergeDims() != ge::GRAPH_SUCCESS) {
+        OP_LOGE_WITHOUT_REPORT(context_->GetNodeName(), "MergeDims failed, keep original rc.");
+        return ge::GRAPH_FAILED;
+    }
+    int64_t outputElemSize = ge::GetSizeByDataType(outputType);
+    int32_t dimNum = static_cast<int32_t>(inputOriginShape.GetDimNum());
+    // axis == rank has the same merged shape as axis == -1 (prefixDim = N, suffixDim = 1).
+    // A middle axis whose trailing dims are all 1 also merges to suffixDim == 1 and has the
+    // same contiguous [P, D] layout, so treat it as axis-last as well.
+    bool isAxisLast = (axis_ == -1) || (axis_ == dimNum) || (tilingData_.get_suffixDim() == 1);
+    bool isAxisMiddle = !isAxisLast;
+    uint64_t totalElements = 0;
+    if (depth_ <= 0) {
+        totalElements = 0;
+    } else if (inputTotalDimNum_ > static_cast<uint64_t>(INT64_MAX) / static_cast<uint64_t>(depth_)) {
+        std::string actualShapes = Ops::Base::ToString(inputOriginShape) + ", " + std::to_string(depth_);
+        OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(context_->GetNodeName(), "x, depth", actualShapes.c_str(),
+                                               "output element count overflows int64");
+        return ge::GRAPH_FAILED;
+    } else {
+        totalElements = inputTotalDimNum_ * static_cast<uint64_t>(depth_);
+    }
+    uint64_t outputBytes = (outputElemSize > 0 && totalElements <= UINT64_MAX / static_cast<uint64_t>(outputElemSize)) ?
+                               totalElements * static_cast<uint64_t>(outputElemSize) :
+                               UINT64_MAX;
+    // Wide axis-0 slabs (one prefix row, long suffix, depth >= 32) would re-read the label
+    // for every output element in a direct write, so keep them on the original dense-fill path.
+    bool isWideAxis0 = isAxisMiddle && tilingData_.get_prefixDim() == 1 &&
+                       tilingData_.get_suffixDim() >= WIDE_AXIS0_SUFFIX_MIN && depth_ >= WIDE_AXIS0_DEPTH_MIN;
+
+    if (CanUseDirect(isWideAxis0, outputBytes, outputElemSize) && CalDirectTiling() == ge::GRAPH_SUCCESS) {
+        isDirect_ = true;
+        tilingData_.set_ubSize(UbBytes());
+        return ge::GRAPH_SUCCESS;
+    }
+    if (CanUseAxisLastWriteOnce(isAxisLast, outputElemSize, totalElements) &&
+        CalTiledTilingData() == ge::GRAPH_SUCCESS) {
+        isWriteOnce_ = true;
+        tilingData_.set_ubSize(UbBytes());
+        return ge::GRAPH_SUCCESS;
+    }
+    return RouteLegacy();
 }
 ge::graphStatus OneHotTilingBase::PostTiling()
 {
-    context_->SetBlockDim(std::max(tilingData_.get_usedCoreNum(), tilingData_.get_offValueUsedCoreNum()));
-    context_->SetTilingKey(GetTilingKey());
-    if (GetTilingKey() == TILING_KEY_WITH_UB) {
-        context_->SetLocalMemorySize(ubSize_ - SIMT_DCACHE_SIZE);
-        context_->SetScheduleMode(1); // 设置为batch mode模式，所有核同时启动
+    uint64_t tilingKey = GetTilingKey();
+    int32_t blockDim = std::max(tilingData_.get_usedCoreNum(), tilingData_.get_offValueUsedCoreNum());
+    if (context_->SetBlockDim(blockDim) != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context_->GetNodeName(), "Failed to set block dim: blockDim=%d", blockDim);
+        return ge::GRAPH_FAILED;
+    }
+    if (context_->SetTilingKey(tilingKey) != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context_->GetNodeName(), "Failed to set tiling key: tilingKey=%lu", tilingKey);
+        return ge::GRAPH_FAILED;
+    }
+    if (tilingKey == TILING_KEY_WRITE_ONCE) {
+        if (context_->SetLocalMemorySize(static_cast<uint32_t>(UbBytes())) != ge::GRAPH_SUCCESS) {
+            OP_LOGE(context_->GetNodeName(), "Failed to set local memory size for WriteOnce: ubBytes=%ld", UbBytes());
+            return ge::GRAPH_FAILED;
+        }
+    } else if (tilingKey == TILING_KEY_WITH_UB) {
+        if (context_->SetLocalMemorySize(static_cast<uint32_t>(UbBytes())) != ge::GRAPH_SUCCESS) {
+            OP_LOGE(context_->GetNodeName(), "Failed to set local memory size for WithUb: ubBytes=%ld", UbBytes());
+            return ge::GRAPH_FAILED;
+        }
+        if (context_->SetScheduleMode(1) != ge::GRAPH_SUCCESS) { // 设置为batch mode模式，所有核同时启动
+            OP_LOGE(context_->GetNodeName(), "Failed to set schedule mode: mode=1");
+            return ge::GRAPH_FAILED;
+        }
     }
     OP_LOGD(context_->GetNodeName(), "Get TilingParam TilingKey:%ld.", GetTilingKey());
     size_t* workspaces = context_->GetWorkspaceSizes(1); // set workspace
@@ -180,7 +509,16 @@ ge::graphStatus OneHotTilingBase::GetWorkspaceSize()
     workspaceSize_ = DEFAULT_WORKSPACE_SIZE;
     return ge::GRAPH_SUCCESS;
 }
-uint64_t OneHotTilingBase::GetTilingKey() const { return isUsedUbInit_ ? TILING_KEY_WITH_UB : TILING_KEY_WITHOUT_UB; }
+uint64_t OneHotTilingBase::GetTilingKey() const
+{
+    if (isDirect_) {
+        return TILING_KEY_DIRECT;
+    }
+    if (isWriteOnce_) {
+        return TILING_KEY_WRITE_ONCE;
+    }
+    return isUsedUbInit_ ? TILING_KEY_WITH_UB : TILING_KEY_WITHOUT_UB;
+}
 bool OneHotTilingBase::AnalyzeDtypeAndFormat()
 {
     auto indicesTypePtr = context_->GetInputDesc(INPUT_X_IDX);

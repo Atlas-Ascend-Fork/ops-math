@@ -15,25 +15,46 @@
 
 #define TILING_KEY_WITHOUT_UB 1000
 #define TILING_KEY_WITH_UB 1001
+#define TILING_KEY_WRITE_ONCE 1003
+#define TILING_KEY_DIRECT 1002
 
 #include "kernel_operator.h"
 #include "arch35/one_hot.h"
 #include "arch35/one_hot_mix.h"
+#include "arch35/one_hot_write_once.h"
+#include "arch35/one_hot_direct.h"
 using namespace AscendC;
 
 extern "C" __global__ __aicore__ void one_hot(GM_ADDR x, GM_ADDR depth, GM_ADDR on_value, GM_ADDR off_value, GM_ADDR y,
                                               GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
-    TPipe TPipe;
+    // AIV-only task type for the specialized keys: these paths never touch the cube-side
+    // pipeline, so avoid the mix-task scheduling overhead (matters for short kernels where
+    // launch/scheduling is a large part of the measured time).
+    KERNEL_TASK_TYPE(TILING_KEY_DIRECT, KERNEL_TYPE_AIV_ONLY);
+    KERNEL_TASK_TYPE(TILING_KEY_WRITE_ONCE, KERNEL_TYPE_AIV_ONLY);
+    TPipe pipe;
     GET_TILING_DATA(tilingData, tiling);
+    if (TILING_KEY_IS(TILING_KEY_DIRECT)) {
+        OneHot::OneHotDirect<DTYPE_X, DTYPE_DEPTH, DTYPE_Y> op;
+        op.Init(x, on_value, off_value, y, &tilingData);
+        op.Process();
+        return;
+    }
+    if (TILING_KEY_IS(TILING_KEY_WRITE_ONCE)) {
+        OneHot::OneHotWriteOnce<DTYPE_X, DTYPE_DEPTH, DTYPE_Y> op;
+        op.Init(x, on_value, off_value, y, workspace, &pipe, &tilingData);
+        op.Process();
+        return;
+    }
     if (TILING_KEY_IS(TILING_KEY_WITHOUT_UB)) {
         OneHot::OneHot<DTYPE_X, DTYPE_DEPTH, DTYPE_Y> op;
         op.Init(x, depth, on_value, off_value, y, workspace, &tilingData);
         op.Process();
     } else if (TILING_KEY_IS(TILING_KEY_WITH_UB)) {
         OneHot::OneHotMix<DTYPE_X, DTYPE_DEPTH, DTYPE_Y> op;
-        op.Init(x, depth, on_value, off_value, y, workspace, &TPipe, &tilingData);
+        op.Init(x, depth, on_value, off_value, y, workspace, &pipe, &tilingData);
         op.Process();
     }
 }

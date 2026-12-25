@@ -34,6 +34,8 @@ const static int32_t ONEHOT_INPUT_DEPENDENCY_IDX = 1;
 ge::graphStatus OneHotTilingForAscendC(gert::TilingContext* context);
 
 BEGIN_TILING_DATA_DEF(OneHotTilingData)
+// Keep the original key 1000/1001 field order and offsets unchanged for compatibility
+// with previously built kernel binaries; new fields are appended at the end.
 TILING_DATA_FIELD_DEF(int16_t, hasTail);
 TILING_DATA_FIELD_DEF(int16_t, usedCoreNum); // 实际使用的核数
 TILING_DATA_FIELD_DEF(int16_t, offValueHasTail);
@@ -46,6 +48,17 @@ TILING_DATA_FIELD_DEF(int64_t, prefixDim);
 TILING_DATA_FIELD_DEF(int64_t, suffixDim);
 TILING_DATA_FIELD_DEF(int64_t, coreNum);
 TILING_DATA_FIELD_DEF(int64_t, ubSize);
+// Appended fields shared by keys 1002/1003.
+TILING_DATA_FIELD_DEF(int64_t, runtimeDepth);
+TILING_DATA_FIELD_DEF(int64_t, dirSpan);
+TILING_DATA_FIELD_DEF(int64_t, dirTotal);
+TILING_DATA_FIELD_DEF(int64_t, dirPair);
+TILING_DATA_FIELD_DEF(int64_t, dirDepthMagic);
+TILING_DATA_FIELD_DEF(int64_t, dirSuffixMagic);
+TILING_DATA_FIELD_DEF(int64_t, tiledChunkRows);
+TILING_DATA_FIELD_DEF(int64_t, tiledPerCoreRows);
+TILING_DATA_FIELD_DEF(int64_t, tiledTileBytes);
+TILING_DATA_FIELD_DEF(int64_t, tiledInBytes);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(OneHot, OneHotTilingData)
@@ -66,7 +79,26 @@ protected:
     uint64_t GetTilingKey() const override;
     ge::graphStatus GetTilingParam(void);
     ge::graphStatus CalUbTilingData(void);
+    ge::graphStatus CalTiledTilingData(void);
+    ge::graphStatus CalDirectTiling(void);
+    // Routing helpers: DoOpTiling evaluates keys in order Direct -> WriteOnce -> Legacy.
+    // Each predicate holds only that key's trigger conditions.
+    bool CanUseDirect(bool isWideAxis0, uint64_t outputBytes, int64_t outputElemSize) const;
+    bool CanUseAxisLastWriteOnce(bool isAxisLast, int64_t outputElemSize, uint64_t totalElements) const;
+    ge::graphStatus RouteLegacy(void);
     ge::graphStatus MergeDims(void);
+    // Common inputs (merged prefix/suffix, depth, element sizes, usable UB) shared by the
+    // per-key tiling calculators. Returns false if any required value is non-positive.
+    struct TilingArgs {
+        int64_t prefix;
+        int64_t suffix;
+        int64_t depth;
+        int64_t indexElemSize;
+        int64_t outputElemSize;
+        int64_t ubBytes;
+    };
+    bool GetTilingArgs(TilingArgs& args, bool requiresUb);
+    int64_t UbBytes() const;
     bool AnalyzeInputs(void);
     bool AnalyzeDtypeAndFormat(void);
     bool AnalyzeAttrs(void);
@@ -77,9 +109,11 @@ private:
     int32_t aivNum_;
     int64_t ubSize_;
     int32_t axis_;
-    int32_t depth_;
+    int64_t depth_;
     uint64_t inputTotalDimNum_;
     bool isUsedUbInit_;
+    bool isWriteOnce_ = false;
+    bool isDirect_ = false;
     const char* opName_;
 
     static constexpr int32_t RESERVED_SIZE = 1024 * 5;

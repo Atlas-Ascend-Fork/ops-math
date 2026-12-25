@@ -62,8 +62,8 @@ TEST_F(OneHotTilingTest, test_tiling_basic)
                                               },
                                               &compileInfo);
 
-    uint64_t expectTilingKey = 1000;
-    string expectTilingData = "65536 48 0 0 0 48 1 64 202752 ";
+    uint64_t expectTilingKey = 1002;
+    string expectTilingData = "65536 0 0 0 0 48 1 0 202752 10 256 240 1 19756849562 1 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -94,8 +94,8 @@ TEST_F(OneHotTilingTest, test0_tiling)
         },
         &compileInfo);
 
-    uint64_t expectTilingKey = 1001;
-    string expectTilingData = "18014398510530560 1024 2560 0 0 16384 1 64 202752 ";
+    uint64_t expectTilingKey = 1003;
+    string expectTilingData = "4194304 0 0 0 0 16384 1 0 202752 10 0 0 0 0 0 256 256 10240 1024 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -107,7 +107,7 @@ TEST_F(OneHotTilingTest, test1_tiling)
     compileInfo.ub_size = 262144;
     compileInfo.is_regbase_soc_version = false;
 
-    int32_t depth = 10;
+    int64_t depth = 10;
 
     // Use the test framework's ExecuteTiling function
     gert::TilingContextPara tilingContextPara(
@@ -126,8 +126,8 @@ TEST_F(OneHotTilingTest, test1_tiling)
         },
         &compileInfo);
 
-    uint64_t expectTilingKey = 1001;
-    string expectTilingData = "18014398510530560 1024 2560 0 0 16384 1 64 202752 ";
+    uint64_t expectTilingKey = 1003;
+    string expectTilingData = "4194304 0 0 0 0 16384 1 0 202752 10 0 0 0 0 0 256 256 10240 2048 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -139,7 +139,7 @@ TEST_F(OneHotTilingTest, test2_tiling)
     compileInfo.ub_size = 262144;
     compileInfo.is_regbase_soc_version = false;
 
-    int32_t depth = 1;
+    int64_t depth = 1;
 
     // Use the test framework's ExecuteTiling function
     gert::TilingContextPara tilingContextPara("OneHot",
@@ -157,8 +157,8 @@ TEST_F(OneHotTilingTest, test2_tiling)
                                               },
                                               &compileInfo);
 
-    uint64_t expectTilingKey = 1000;
-    string expectTilingData = "65536 7 0 0 0 7 1 64 202752 ";
+    uint64_t expectTilingKey = 1002;
+    string expectTilingData = "65536 0 0 0 0 7 1 0 202752 1 512 7 0 1 1 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -168,7 +168,7 @@ TEST_F(OneHotTilingTest, test3_tiling)
     optiling::OneHotCompileInfo compileInfo = {64, 262144, true};
     compileInfo.is_regbase_soc_version = false;
 
-    int32_t depth = 1;
+    int64_t depth = 1;
 
     // Use the test framework's ExecuteTiling function
     gert::TilingContextPara tilingContextPara("OneHot",
@@ -186,8 +186,8 @@ TEST_F(OneHotTilingTest, test3_tiling)
                                               },
                                               &compileInfo);
 
-    uint64_t expectTilingKey = 1000;
-    string expectTilingData = "65536 7 0 0 0 7 1 64 202752 ";
+    uint64_t expectTilingKey = 1002;
+    string expectTilingData = "65536 0 0 0 0 7 1 0 202752 1 512 7 0 1 1 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -197,7 +197,7 @@ TEST_F(OneHotTilingTest, test4_tiling)
     optiling::OneHotCompileInfo compileInfo = {64, 262144, true};
     compileInfo.is_regbase_soc_version = false;
 
-    int32_t depth = 4;
+    int64_t depth = 4;
 
     // Use the test framework's ExecuteTiling function
     gert::TilingContextPara tilingContextPara(
@@ -217,7 +217,7 @@ TEST_F(OneHotTilingTest, test4_tiling)
         &compileInfo);
 
     uint64_t expectTilingKey = 1001;
-    string expectTilingData = "18014402808643585 33554432 134217728 0 0 1 2147483649 64 202752 ";
+    string expectTilingData = "18014402808643585 33554432 134217728 0 0 1 2147483649 64 202752 0 0 0 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -245,4 +245,93 @@ TEST_F(OneHotTilingTest, test_tiling_missing_axis_attr)
                                               {}, &compileInfo);
 
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(OneHotTilingTest, test_direct_depth_non_power_of_two)
+{
+    optiling::OneHotCompileInfo compileInfo;
+    compileInfo.core_num = 8;
+    compileInfo.ub_size = 262144;
+    compileInfo.is_regbase_soc_version = false;
+
+    int32_t depth = 6;
+
+    gert::TilingContextPara tilingContextPara("OneHot",
+                                              {
+                                                  {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, nullptr},
+                                                  {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &depth},
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, nullptr},
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, nullptr},
+                                              },
+                                              {
+                                                  {{{1, 6}, {1, 6}}, ge::DT_INT64, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  MakeAxisAttr(-1),
+                                              },
+                                              &compileInfo);
+
+    uint64_t expectTilingKey = 1002;
+    string expectTilingData = "65536 0 0 0 0 1 1 0 202752 6 512 6 0 14316557654 1 0 0 0 0 ";
+    std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(OneHotTilingTest, test_direct_suffix_non_power_of_two)
+{
+    optiling::OneHotCompileInfo compileInfo;
+    compileInfo.core_num = 8;
+    compileInfo.ub_size = 262144;
+    compileInfo.is_regbase_soc_version = false;
+
+    int32_t depth = 5;
+
+    gert::TilingContextPara tilingContextPara("OneHot",
+                                              {
+                                                  {{{2, 3}, {2, 3}}, ge::DT_INT32, ge::FORMAT_ND, true, nullptr},
+                                                  {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &depth},
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, nullptr},
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, nullptr},
+                                              },
+                                              {
+                                                  {{{2, 5, 3}, {2, 5, 3}}, ge::DT_INT64, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  MakeAxisAttr(1),
+                                              },
+                                              &compileInfo);
+
+    uint64_t expectTilingKey = 1002;
+    string expectTilingData = "65536 0 0 0 0 2 3 0 202752 5 512 30 0 15461882266 10021590358 0 0 0 0 ";
+    std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(OneHotTilingTest, test_tiling_int64_depth_large_routes_legacy)
+{
+    optiling::OneHotCompileInfo compileInfo;
+    compileInfo.core_num = 8;
+    compileInfo.ub_size = 262144;
+    compileInfo.is_regbase_soc_version = false;
+
+    int64_t depth = 4294967300LL;
+
+    gert::TilingContextPara tilingContextPara("OneHot",
+                                              {
+                                                  {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, nullptr},
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, &depth},
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, nullptr},
+                                                  {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, nullptr},
+                                              },
+                                              {
+                                                  {{{1, 4294967300}, {1, 4294967300}}, ge::DT_INT64, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  MakeAxisAttr(-1),
+                                              },
+                                              &compileInfo);
+
+    uint64_t expectTilingKey = 1001;
+    std::vector<size_t> expectWorkspaces = {optiling::DEFAULT_WORKSPACE_SIZE};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
