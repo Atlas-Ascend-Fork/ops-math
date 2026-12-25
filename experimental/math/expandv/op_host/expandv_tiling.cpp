@@ -34,6 +34,9 @@ namespace optiling {
 constexpr uint64_t BUFFER_NUM = 2;
 constexpr uint64_t WS_SYS_SIZE = 0U;
 constexpr uint64_t UB_DATA_NUMBER_DEFAULT = 4;
+// Must match the inShapeArr/outShapeArr/inStrideArr/outStrideArr array sizes in
+// ExpandvTilingData and the kernel-side ExpandvComputeInfo; dims beyond this limit
+// cannot be represented in tiling data.
 constexpr uint64_t MAX_DIMS_DEFAULT = 10;
 struct ExpandvCompileInfo {};
 struct ExpandvCompileInfoShapeInfo {
@@ -84,12 +87,11 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 // 形状属性
-static ge::graphStatus GetShapeAttrsInfo(
-    gert::TilingContext* context, uint64_t ubSize, ExpandvCompileInfoShapeInfo& info)
+static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t ubSize,
+                                         ExpandvCompileInfoShapeInfo& info)
 {
-    OP_CHECK_IF(
-        context == nullptr || context->GetInputShape(0) == nullptr, OP_LOGE(context, "context is nullptr"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(context == nullptr || context->GetInputShape(0) == nullptr, OP_LOGE(context, "context is nullptr"),
+                return ge::GRAPH_FAILED);
     info.inputNum = context->GetOutputShape(0)->GetStorageShape().GetShapeSize();
     uint32_t typeLength = 0;
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
@@ -109,6 +111,9 @@ static ge::graphStatus GetShapeAttrsInfo(
 
     const gert::Shape x1ShapeObj = context->GetInputShape(0)->GetStorageShape();
     uint64_t dimNum1 = static_cast<uint64_t>(x1ShapeObj.GetDimNum());
+    OP_CHECK_IF(dimNum1 > MAX_DIMS_DEFAULT,
+                OP_LOGE(context, "input rank %lu exceeds the supported limit %lu.", dimNum1, MAX_DIMS_DEFAULT),
+                return ge::GRAPH_FAILED);
     info.in_rank = static_cast<uint64_t>(dimNum1);
 
     const gert::TypedContinuousVector<int64_t>* shape_list = nullptr;
@@ -122,6 +127,9 @@ static ge::graphStatus GetShapeAttrsInfo(
     }
     const int64_t* shape = shape_list->GetData();
     uint64_t dims = static_cast<uint64_t>(shape_list->GetSize());
+    OP_CHECK_IF(dims > MAX_DIMS_DEFAULT,
+                OP_LOGE(context, "target shape rank %lu exceeds the supported limit %lu.", dims, MAX_DIMS_DEFAULT),
+                return ge::GRAPH_FAILED);
     info.out_rank = static_cast<uint64_t>(dims);
 
     for (uint64_t i = 0; i < dims; ++i) {
@@ -173,9 +181,8 @@ static ge::graphStatus ExpandvTilingFunc(gert::TilingContext* context)
 {
     ExpandvTilingData* tiling = context->GetTilingData<ExpandvTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(
-        memset_s(tiling, sizeof(ExpandvTilingData), 0, sizeof(ExpandvTilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(memset_s(tiling, sizeof(ExpandvTilingData), 0, sizeof(ExpandvTilingData)) != EOK,
+                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
     // 获取平台运行信息
     uint64_t ubSize;
     int64_t coreNum;
@@ -221,9 +228,8 @@ static ge::graphStatus ExpandvTilingFunc(gert::TilingContext* context)
     }
 
     // 计算workspace大小
-    OP_CHECK_IF(
-        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
+                return ge::GRAPH_FAILED);
     context->SetBlockDim(coreNum);
     // 设置tilingKey.
     uint64_t tilingKey = 0;

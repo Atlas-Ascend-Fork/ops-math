@@ -28,6 +28,9 @@ using namespace ge;
 namespace ops {
 
 constexpr size_t IDX_0 = 0;
+// tiling data and the kernel-side ExpandvComputeInfo store at most 10 dims;
+// reject longer shapes here so they never reach tiling's fixed-size arrays.
+constexpr size_t MAX_DIMS_DEFAULT = 10;
 
 static ge::graphStatus InferShapeExpandv(gert::InferShapeContext* context)
 {
@@ -47,17 +50,25 @@ static ge::graphStatus InferShapeExpandv(gert::InferShapeContext* context)
         return GRAPH_FAILED;
     }
     const int64_t* shape = shape_list->GetData();
+    const size_t inRank = xShape->GetDimNum();
+    const size_t outRank = shape_list->GetSize();
+    OP_CHECK_IF(
+        inRank > MAX_DIMS_DEFAULT,
+        OP_LOGE(context->GetNodeName(), "input rank %zu exceeds the supported limit %zu.", inRank, MAX_DIMS_DEFAULT),
+        return GRAPH_FAILED);
+    OP_CHECK_IF(outRank > MAX_DIMS_DEFAULT,
+                OP_LOGE(context->GetNodeName(), "target shape rank %zu exceeds the supported limit %zu.", outRank,
+                        MAX_DIMS_DEFAULT),
+                return GRAPH_FAILED);
     // 设置输出 shape
-    yShape->SetDimNum(shape_list->GetSize());
-    for (size_t i = 0; i < shape_list->GetSize(); ++i) {
+    yShape->SetDimNum(outRank);
+    for (size_t i = 0; i < outRank; ++i) {
         yShape->SetDim(i, shape[i]);
     }
     // ====== 合法性检查：是否满足 numpy.broadcast_to 的规则 ======
-    const int64_t inRank = xShape->GetDimNum();
-    const int64_t outRank = shape_list->GetSize();
     // 从后往前对齐广播
-    int64_t inIdx = inRank - 1;
-    int64_t outIdx = outRank - 1;
+    int64_t inIdx = static_cast<int64_t>(inRank) - 1;
+    int64_t outIdx = static_cast<int64_t>(outRank) - 1;
 
     while (inIdx >= 0 && outIdx >= 0) {
         int64_t in_dim = xShape->GetDim(inIdx);

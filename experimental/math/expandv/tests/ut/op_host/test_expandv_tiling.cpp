@@ -72,3 +72,46 @@ TEST_F(ExpandvTiling, expandv_example_1)
     std::vector<size_t> expectWorkspaces = {1024 * 1024 * 16};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+
+TEST_F(ExpandvTiling, expandv_rejects_target_rank_above_tiling_capacity)
+{
+    // tiling data / kernel arrays hold MAX_DIMS_DEFAULT(10) dims. An 11-element target
+    // shape previously wrote outShapeArr[10] and corrupted the following stride arrays.
+    struct ExpandvCompileInfo {
+    } compileInfo;
+    std::vector<int64_t> targetShape(11, 1);
+    gert::TilingContextPara tilingContextPara(
+        "Expandv",
+        {
+            {{{4, 1, 3}, {4, 1, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{4, 1, 3}, {4, 1, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {"shape", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>(targetShape)},
+        },
+        &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(ExpandvTiling, expandv_rejects_far_above_limit_target_rank)
+{
+    // A long shape attr used to run the fixed-size loops far past the stack struct.
+    struct ExpandvCompileInfo {
+    } compileInfo;
+    std::vector<int64_t> targetShape(64, 1);
+    gert::TilingContextPara tilingContextPara(
+        "Expandv",
+        {
+            {{{4, 1, 3}, {4, 1, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{4, 1, 3}, {4, 1, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {"shape", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>(targetShape)},
+        },
+        &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
