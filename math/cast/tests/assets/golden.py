@@ -77,10 +77,7 @@ _SPECIAL_DTYPES = (
     "int4",
     "float8_e5m2",
     "float8_e4m3fn",
-    "float4_e2m1",
-    "float4_e1m2",
     "hifloat8",
-    "hifloat4",
 )
 
 # Cast 精度标准 2.1（非计算类）：与单标杆二进制一致。
@@ -273,6 +270,8 @@ def cast_golden(x, dst_type: int, **kwargs):
               input_dtypes, output_dtypes.
     """
     dst_type_str = _DATA_TYPE_INT_TO_STR.get(dst_type, str(dst_type))
+    if "float4" in getattr(x.dtype, "name", ""):
+        x = x.astype(np.float32)
     if x.dtype.name in _FLOAT_SOURCE_DTYPES and dst_type_str in (
         ("bool",) + _INT_TARGET_DTYPES
     ):
@@ -282,6 +281,16 @@ def cast_golden(x, dst_type: int, **kwargs):
     ):
         np_dtype = _resolve_custom_numpy_dtype(dst_type_str)
         return x.astype(np.float32).astype(np_dtype)
+    elif dst_type_str == "hifloat4":
+        from en_dtypes import hifloat4
+        from ml_dtypes import bfloat16
+
+        return x.astype(np.float32).astype(bfloat16).astype(np.float32).astype(hifloat4)
+    elif dst_type_str in ("float4_e2m1", "float4_e1m2"):
+        from ml_dtypes import bfloat16
+
+        np_dtype = _resolve_custom_numpy_dtype(dst_type_str)
+        return x.astype(np.float32).astype(bfloat16).astype(np.float32).astype(np_dtype)
     elif dst_type_str == "float8_e8m0":
         # cast_def.cpp 仅注册 BF16 -> FLOAT8_E8M0。
         return _bf16_to_e8m0(x, _resolve_custom_numpy_dtype(dst_type_str))
