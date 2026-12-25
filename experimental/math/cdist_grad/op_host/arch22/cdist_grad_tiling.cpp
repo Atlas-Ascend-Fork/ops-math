@@ -24,10 +24,13 @@
  * R_tile computed based on UB budget; multi-core split along B*P.
  */
 
+#include <cmath>
+#include <limits>
 #include "register/op_def_registry.h"
 #include "op_common/log/log.h"
 #include "op_common/op_host/util/math_util.h"
 #include "op_common/op_host/util/platform_util.h"
+#include "../cdist_grad_utils.h"
 #include "../../op_kernel/common/cdist_grad_tiling_data.h"
 #include "../../op_kernel/common/cdist_grad_tiling_key.h"
 
@@ -83,10 +86,11 @@ static ge::graphStatus CdistGradTilingFunc(gert::TilingContext* context)
     const auto* attrs = context->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
     const float* pAttrPtr = attrs->GetFloat(0);
-    double pValue = 2.0;
-    if (pAttrPtr != nullptr) {
-        pValue = static_cast<double>(*pAttrPtr);
-    }
+    const float p = pAttrPtr == nullptr ? 2.0f : *pAttrPtr;
+    OP_CHECK_IF(!cdist_grad::IsValidP(p),
+                OP_LOGE(context, "Expected non-negative p or -1 for the infinity norm, got %.9g.", p),
+                return ge::GRAPH_FAILED);
+    const double pValue = cdist_grad::IsInfNormAlias(p) ? std::numeric_limits<double>::infinity() : p;
 
     // Determine P_MODE
     uint32_t pModeInt = 1; // default p=2
