@@ -53,6 +53,7 @@ ge::graphStatus TilingPrepareForHistogramV2(gert::TilingParseContext* context)
     }
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
+    OP_LOGD(context->GetNodeName(), "total_core_num is %d.", compileInfo->totalCoreNum);
     uint64_t ubSizePlatForm;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     compileInfo->ubSizePlatForm = static_cast<int64_t>(ubSizePlatForm);
@@ -62,6 +63,7 @@ ge::graphStatus TilingPrepareForHistogramV2(gert::TilingParseContext* context)
     compileInfo->sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     OP_LOGD(context->GetNodeName(), "sysWorkspaceSize is %ld.", compileInfo->sysWorkspaceSize);
     compileInfo->npuArch = ascendcPlatform.GetCurNpuArch();
+    OP_LOGD(context->GetNodeName(), "npu_arch is %d.", static_cast<int32_t>(compileInfo->npuArch));
     uint64_t totalUbSize = 0;
     platformInfo->GetLocalMemSize(fe::LocalMemType::UB, totalUbSize);
     OP_LOGD(context->GetNodeName(), "total_ub_size is %lu.", totalUbSize);

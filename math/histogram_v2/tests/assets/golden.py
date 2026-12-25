@@ -43,6 +43,15 @@ __spec__ = {
 }
 
 
+def _is_arch35_soc(soc_version):
+    """arch35 SIMT 家族判定: ascend350/950/960(dt/pr 等)均走 arch35 分支。
+    short_soc_version 形如 Ascend950PR_957b, 按代际子串匹配;
+    后续新 arch35 芯片只需向元组补充代际。
+    """
+    soc = str(soc_version or "").lower()
+    return any(tag in soc for tag in ("350", "950", "960"))
+
+
 class HistogramV2KernelSpec:
     """kernel 通路 histogram_v2 的 tolerance 声明(golden 仍走 __golden__ 函数约定)。"""
 
@@ -143,10 +152,14 @@ class HistcTorchTestSpec:
             # 1) 大值域: CPU linspace 边界与 kernel 的 mul/div 序在 fp32 中间舍入
             #    上不同(wide ±1e30 实测边界差 1 桶);
             # 2) 大计数: CPU 对 fp32 输出逐 +1 累计, 单桶过 2^24 后舍入卡死;
-            # 3) max-min fp32 溢出(bf16 M3a 对称超值域): linspace 退化。与 kernel
-            #    同口径: (v-min)*bins 上溢为 ±inf 时回退"半尺度先除后乘"——
-            #    各乘 0.5 相减保证 max-min 在 fp32 域有限(如 [-2e38, 2e38]),
-            #    比值落在 [0,1] 附近、桶号有限; 否则保持乘后除以对齐普通值桶号。
+            # 3) max-min fp32 溢出(bf16 M3a 对称超值域): linspace 退化。按芯片分流:
+            #    arch35(950) SIMT 与 CUDA getBin 同口径——(v-min)*bins 与 max-min 均
+            #    溢出后 inf/inf=NaN, fp32->int 归 0(实测 NPU 与 CUDA 均全落 bin0),
+            #    不做半尺度回退; legacy(910 等)按上游 #6267 修复口径, (v-min)*bins
+            #    上溢为 ±inf 时回退"半尺度先除后乘"——各乘 0.5 相减保证 max-min
+            #    在 fp32 域有限(如 [-2e38, 2e38]), 比值落在 [0,1] 附近、桶号有限;
+            #    否则保持乘后除以对齐普通值桶号。
+            is_arch35_simt = _is_arch35_soc(kwargs.get("short_soc_version"))
             v32 = x.float().cpu().numpy().reshape(-1)  # bf16/fp16->fp32 位级精确
             mn = numpy.float32(min_f)
             mx = numpy.float32(max_f)
@@ -155,18 +168,24 @@ class HistcTorchTestSpec:
                 in_range = v32[(v32 >= mn) & (v32 <= mx)]
                 if in_range.size:
                     scaled = (in_range - mn) * numpy.float32(int(bins))
-                    overflow = (scaled > numpy.finfo(numpy.float32).max) | (
-                        scaled < -numpy.finfo(numpy.float32).max
-                    )
-                    half_mn = mn * numpy.float32(0.5)
-                    half_range = mx * numpy.float32(0.5) - half_mn
-                    idx_f = numpy.where(
-                        overflow,
-                        (in_range * numpy.float32(0.5) - half_mn)
-                        / half_range
-                        * numpy.float32(int(bins)),
-                        scaled / length32,
-                    )
+                    if is_arch35_simt:
+                        idx_f = scaled / length32
+                        idx_f = numpy.where(
+                            numpy.isfinite(idx_f), idx_f, numpy.float32(0.0)
+                        )
+                    else:
+                        overflow = (scaled > numpy.finfo(numpy.float32).max) | (
+                            scaled < -numpy.finfo(numpy.float32).max
+                        )
+                        half_mn = mn * numpy.float32(0.5)
+                        half_range = mx * numpy.float32(0.5) - half_mn
+                        idx_f = numpy.where(
+                            overflow,
+                            (in_range * numpy.float32(0.5) - half_mn)
+                            / half_range
+                            * numpy.float32(int(bins)),
+                            scaled / length32,
+                        )
                     idx = numpy.clip(idx_f.astype(numpy.int64), 0, int(bins) - 1)
                     res = numpy.bincount(idx, minlength=int(bins)).astype(numpy.int64)
             return [torch.from_numpy(res).to(out_dtype)]
@@ -351,6 +370,7 @@ def histogram_v2_golden(x, min, max, *, bins=100, y_dtype=3, **kwargs):
     # 计数一律 int64 累计: res 若直接用 out_dtype(float32)逐 +1, 单桶计数过
     # 2^24 后舍入卡死(实测停在 16777216), 大计数标杆失真
     res = numpy.zeros((bins,), dtype=numpy.int64)
+    is_arch35_simt = _is_arch35_soc(kwargs.get("short_soc_version"))
     for value in x.reshape(-1):
         if min_data <= value <= max_data:
             with numpy.errstate(over="ignore", invalid="ignore", divide="ignore"):
@@ -360,10 +380,15 @@ def histogram_v2_golden(x, min, max, *, bins=100, y_dtype=3, **kwargs):
                 "float32",
                 "bfloat16",
             ):
-                # Reference-only overflow recovery; do not infer device behavior from it.
-                low = numpy.float64(min_data)
-                high = numpy.float64(max_data)
-                position = (numpy.float64(value) - low) * bins / (high - low)
+                if is_arch35_simt:
+                    # arch35(950) SIMT 与 CUDA getBin 同口径: fp32->int 对 NaN/±inf
+                    # 归 0(实测 NPU 与 CUDA 均全落 bin0), 不做 float64 回退。
+                    position = 0.0
+                else:
+                    # Reference-only overflow recovery; do not infer device behavior from it.
+                    low = numpy.float64(min_data)
+                    high = numpy.float64(max_data)
+                    position = (numpy.float64(value) - low) * bins / (high - low)
             index = int(position)
             if index == bins:
                 index -= 1

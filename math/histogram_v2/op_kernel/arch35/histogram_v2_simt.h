@@ -30,6 +30,7 @@
 #ifndef HISTOGRAM_V2_SIMT_H
 #define HISTOGRAM_V2_SIMT_H
 
+#include "simt_api/device_warp_functions.h"
 #include "histogram_v2_tiling_key.h"
 #include "histogram_v2_simt_base.h"
 
@@ -86,6 +87,168 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtAccumulateVf(
     }
 }
 
+// UB_WINDOW accumulate VF (3+ windows only): vectorized float4 loads (for fp32 input,
+// with scalar head alignment to 16B and scalar tail) plus a conservative value-range
+// prefilter [winLoVal, winHiVal]. The prefilter only skips values provably outside the
+// window; every surviving value still goes through ComputeBinIndex and the exact bin
+// window filter, so counts are identical to the scalar UB_WINDOW loop.
+template <typename X_TYPE, typename COMPUTE_TYPE, typename ACCUM_TYPE>
+__simt_callee__ __aicore__ inline void WindowAccumOne(__ubuf__ ACCUM_TYPE* yLocalAddr, const X_TYPE rawValue,
+                                                      const COMPUTE_TYPE minValue, const COMPUTE_TYPE maxValue,
+                                                      const COMPUTE_TYPE minMaxLength, const int64_t bins,
+                                                      const COMPUTE_TYPE winLoVal, const COMPUTE_TYPE winHiVal,
+                                                      const int32_t winLoBin, const int32_t winHiBin)
+{
+    COMPUTE_TYPE value = HistogramV2Common::SimtCastTo<COMPUTE_TYPE>(rawValue);
+    if (!(value >= winLoVal && value <= winHiVal)) {
+        return;
+    }
+    int32_t indexBin = 0;
+    if (HistogramV2Common::ComputeBinIndex(value, minValue, maxValue, minMaxLength, bins, indexBin) &&
+        indexBin >= winLoBin && indexBin < winHiBin) {
+        asc_atomic_add(yLocalAddr + (indexBin - winLoBin), static_cast<ACCUM_TYPE>(1));
+    }
+}
+
+template <typename X_TYPE, typename COMPUTE_TYPE, typename ACCUM_TYPE>
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtAccumulateWindowVf(
+    __gm__ X_TYPE* xGmAddr, __ubuf__ ACCUM_TYPE* yLocalAddr, const int64_t xIndexBase, const int64_t coreDataLength,
+    const COMPUTE_TYPE minValue, const COMPUTE_TYPE maxValue, const COMPUTE_TYPE minMaxLength, const int64_t bins,
+    const int64_t winBase, const int64_t winEnd, const COMPUTE_TYPE winLoVal, const COMPUTE_TYPE winHiVal)
+{
+    __gm__ X_TYPE* xCore = xGmAddr + xIndexBase;
+    const int32_t tid = static_cast<int32_t>(threadIdx.x);
+    const int32_t nthreads = static_cast<int32_t>(blockDim.x);
+    const int32_t winLoBin = static_cast<int32_t>(winBase);
+    const int32_t winHiBin = static_cast<int32_t>(winEnd);
+
+    if constexpr (IsSameType<X_TYPE, float>::value) {
+        __gm__ float* xFloat = reinterpret_cast<__gm__ float*>(xCore);
+        const uint64_t addr = reinterpret_cast<uint64_t>(xFloat);
+        int32_t headCount = static_cast<int32_t>((16 - (addr & 15)) & 15) / 4;
+        if (headCount > coreDataLength) {
+            headCount = static_cast<int32_t>(coreDataLength);
+        }
+        for (int32_t index = tid; index < headCount; index += nthreads) {
+            WindowAccumOne<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE>(yLocalAddr, xFloat[index], minValue, maxValue,
+                                                             minMaxLength, bins, winLoVal, winHiVal, winLoBin,
+                                                             winHiBin);
+        }
+        const int32_t vecCount = static_cast<int32_t>((coreDataLength - headCount) / 4);
+        __gm__ float4* xFloat4 = reinterpret_cast<__gm__ float4*>(xFloat + headCount);
+        for (int32_t v = tid; v < vecCount; v += nthreads) {
+            float4 vecVal = xFloat4[v];
+            WindowAccumOne<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE>(yLocalAddr, vecVal.x, minValue, maxValue, minMaxLength,
+                                                             bins, winLoVal, winHiVal, winLoBin, winHiBin);
+            WindowAccumOne<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE>(yLocalAddr, vecVal.y, minValue, maxValue, minMaxLength,
+                                                             bins, winLoVal, winHiVal, winLoBin, winHiBin);
+            WindowAccumOne<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE>(yLocalAddr, vecVal.z, minValue, maxValue, minMaxLength,
+                                                             bins, winLoVal, winHiVal, winLoBin, winHiBin);
+            WindowAccumOne<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE>(yLocalAddr, vecVal.w, minValue, maxValue, minMaxLength,
+                                                             bins, winLoVal, winHiVal, winLoBin, winHiBin);
+        }
+        const int32_t tailStart = headCount + vecCount * 4;
+        for (int32_t index = tailStart + tid; index < coreDataLength; index += nthreads) {
+            WindowAccumOne<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE>(yLocalAddr, xFloat[index], minValue, maxValue,
+                                                             minMaxLength, bins, winLoVal, winHiVal, winLoBin,
+                                                             winHiBin);
+        }
+    } else {
+        for (int64_t index = tid; index < coreDataLength; index += nthreads) {
+            WindowAccumOne<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE>(yLocalAddr, xCore[index], minValue, maxValue, minMaxLength,
+                                                             bins, winLoVal, winHiVal, winLoBin, winHiBin);
+        }
+    }
+}
+
+// Per-thread private UB sub-histogram accumulate (small bins UB_FULL): each thread
+// owns a private int32 bin column (row stride = blockDim.x, bin-major layout), so
+// updates are plain non-atomic UB reads/writes with no cross-lane races. Warps then
+// reduce the columns cooperatively via asc_reduce_add and atomically add each bin
+// total to GM. Uses exact integer counts, so bit-identical to integer UB atomics.
+template <typename X_TYPE, typename COMPUTE_TYPE>
+__simt_callee__ __aicore__ inline void PrivUbAccumOne(__ubuf__ int32_t* privHist, const int32_t rowStride,
+                                                      const int32_t tid, const X_TYPE rawValue,
+                                                      const COMPUTE_TYPE minValue, const COMPUTE_TYPE maxValue,
+                                                      const COMPUTE_TYPE minMaxLength, const int64_t bins)
+{
+    COMPUTE_TYPE value = HistogramV2Common::SimtCastTo<COMPUTE_TYPE>(rawValue);
+    int32_t indexBin = 0;
+    if (HistogramV2Common::ComputeBinIndex(value, minValue, maxValue, minMaxLength, bins, indexBin)) {
+        __ubuf__ int32_t* cell = privHist + indexBin * rowStride + tid;
+        *cell = *cell + 1;
+    }
+}
+
+template <typename X_TYPE, typename COMPUTE_TYPE, typename ACCUM_TYPE>
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtAccumulatePrivUbFullVf(
+    __gm__ X_TYPE* xGmAddr, __gm__ ACCUM_TYPE* yGmAddr, __ubuf__ int32_t* privHist, const int64_t xIndexBase,
+    const int64_t coreDataLength, const COMPUTE_TYPE minValue, const COMPUTE_TYPE maxValue,
+    const COMPUTE_TYPE minMaxLength, const int32_t bins)
+{
+    const int32_t tid = static_cast<int32_t>(threadIdx.x);
+    const int32_t nthreads = static_cast<int32_t>(blockDim.x);
+    const int32_t lane = tid & 31;
+    const int32_t warpId = tid >> 5;
+    const int32_t numWarps = nthreads >> 5;
+    const int32_t rowStride = nthreads;
+    const int32_t ubCells = static_cast<int32_t>(bins * rowStride);
+    for (int32_t i = tid; i < ubCells; i += nthreads) {
+        privHist[i] = 0;
+    }
+    asc_syncthreads();
+
+    __gm__ X_TYPE* xCore = xGmAddr + xIndexBase;
+    if constexpr (IsSameType<X_TYPE, float>::value) {
+        __gm__ float* xFloat = reinterpret_cast<__gm__ float*>(xCore);
+        const uint64_t addr = reinterpret_cast<uint64_t>(xFloat);
+        int32_t headCount = static_cast<int32_t>((16 - (addr & 15)) & 15) / 4;
+        if (headCount > coreDataLength) {
+            headCount = static_cast<int32_t>(coreDataLength);
+        }
+        for (int32_t index = tid; index < headCount; index += nthreads) {
+            PrivUbAccumOne<X_TYPE, COMPUTE_TYPE>(privHist, rowStride, tid, xFloat[index], minValue, maxValue,
+                                                 minMaxLength, bins);
+        }
+        const int32_t vecCount = static_cast<int32_t>((coreDataLength - headCount) / 4);
+        __gm__ float4* xFloat4 = reinterpret_cast<__gm__ float4*>(xFloat + headCount);
+        for (int32_t v = tid; v < vecCount; v += nthreads) {
+            float4 vecVal = xFloat4[v];
+            PrivUbAccumOne<X_TYPE, COMPUTE_TYPE>(privHist, rowStride, tid, vecVal.x, minValue, maxValue, minMaxLength,
+                                                 bins);
+            PrivUbAccumOne<X_TYPE, COMPUTE_TYPE>(privHist, rowStride, tid, vecVal.y, minValue, maxValue, minMaxLength,
+                                                 bins);
+            PrivUbAccumOne<X_TYPE, COMPUTE_TYPE>(privHist, rowStride, tid, vecVal.z, minValue, maxValue, minMaxLength,
+                                                 bins);
+            PrivUbAccumOne<X_TYPE, COMPUTE_TYPE>(privHist, rowStride, tid, vecVal.w, minValue, maxValue, minMaxLength,
+                                                 bins);
+        }
+        const int32_t tailStart = headCount + vecCount * 4;
+        for (int32_t index = tailStart + tid; index < coreDataLength; index += nthreads) {
+            PrivUbAccumOne<X_TYPE, COMPUTE_TYPE>(privHist, rowStride, tid, xFloat[index], minValue, maxValue,
+                                                 minMaxLength, bins);
+        }
+    } else {
+        for (int64_t index = tid; index < coreDataLength; index += nthreads) {
+            PrivUbAccumOne<X_TYPE, COMPUTE_TYPE>(privHist, rowStride, tid, xCore[index], minValue, maxValue,
+                                                 minMaxLength, bins);
+        }
+    }
+    asc_syncthreads();
+
+    for (int32_t b = warpId; b < bins; b += numWarps) {
+        __ubuf__ int32_t* row = privHist + b * rowStride;
+        int32_t sum = 0;
+        for (int32_t t = lane; t < nthreads; t += 32) {
+            sum += row[t];
+        }
+        sum = asc_reduce_add(sum);
+        if (lane == 0 && sum != 0) {
+            asc_atomic_add(yGmAddr + b, static_cast<ACCUM_TYPE>(sum));
+        }
+    }
+}
+
 // Deterministic Phase 3: cast a GM slice in place from int32 to float.
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void GmCastIntToFp32Vf(__gm__ int32_t* yGmIntAddr,
                                                                               __gm__ float* yGmFloatAddr,
@@ -117,6 +280,9 @@ public:
         this->BaseInit(x, min, max, y, tilingData, tPipe);
         if constexpr (kMode != TPL_SCH_ID_GM_ATOMIC) {
             int64_t ubElems = (kMode == TPL_SCH_ID_UB_FULL) ? this->bins_ : this->ubNumCanUse_;
+            if (UsePrivUbFull()) {
+                ubElems = this->bins_ * THREAD_NUM;
+            }
             this->pipe_->InitBuffer(this->yQue_, 1, ubElems * sizeof(ACCUM_TYPE));
         }
     }
@@ -135,6 +301,21 @@ public:
     }
 
 private:
+    // Small-bin UB_FULL per-thread private UB histogram eligibility. Uniform across
+    // all cores (uses formerLength_, not tail-dependent CoreDataLength()) and fits
+    // strictly inside the existing UB budget without changing SIMT_DCACHE_SIZE.
+    __aicore__ inline bool UsePrivUbFull() const
+    {
+        if constexpr (kMode != TPL_SCH_ID_UB_FULL || THREAD_NUM != 512) {
+            return false;
+        } else {
+            constexpr int64_t kPrivMaxBins = 96;
+            constexpr int64_t kPrivMinFormerLength = 16384;
+            return this->bins_ > 0 && this->bins_ <= kPrivMaxBins && this->bins_ * THREAD_NUM <= this->ubNumCanUse_ &&
+                   this->formerLength_ >= kPrivMinFormerLength;
+        }
+    }
+
     // ---------------- non-deterministic paths (single SyncAll) ----------------
     __aicore__ inline void ProcessNonDet()
     {
@@ -225,6 +406,10 @@ private:
         if (this->blockIdx_ >= this->needXCoreNum_) {
             return;
         }
+        if (UsePrivUbFull()) {
+            AccumulatePrivUbFull();
+            return;
+        }
         if constexpr (kDetFp32Out) {
             // Det Phase 2 uses a freshly allocated, fully zeroed UB buffer (the
             // Phase 1 scratch tensor was freed).
@@ -245,6 +430,25 @@ private:
         }
     }
 
+    // Per-thread private UB histogram accumulate for small bins; VF zeroes its own
+    // scratch and atomically adds per-bin integer totals to GM y (int32 view on det).
+    __aicore__ inline void AccumulatePrivUbFull()
+    {
+        if constexpr (kDetFp32Out) {
+            yLocal_ = this->yQue_.template AllocTensor<ACCUM_TYPE>();
+        }
+        __gm__ X_TYPE* xGmAddr = (__gm__ X_TYPE*)this->xGm_.GetPhyAddr();
+        __ubuf__ int32_t* privHist = (__ubuf__ int32_t*)yLocal_.GetPhyAddr();
+        __gm__ ACCUM_TYPE* yGmAddr = (__gm__ ACCUM_TYPE*)this->yGm_.GetPhyAddr();
+        asc_vf_call<SimtAccumulatePrivUbFullVf<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE>>(
+            dim3{THREAD_NUM, 1, 1}, xGmAddr, yGmAddr, privHist, this->XIndexBase(), this->CoreDataLength(),
+            this->minValue_, this->maxValue_, this->minMaxLength_, static_cast<int32_t>(this->bins_));
+        WaitSimdCompute();
+        if constexpr (kDetFp32Out) {
+            this->yQue_.template FreeTensor<ACCUM_TYPE>(yLocal_);
+        }
+    }
+
     // UB_WINDOW accumulate: loop over bin windows, per-window UB histogram +
     // atomic writeback of the window slice.
     __aicore__ inline void AccumulateWindow()
@@ -258,14 +462,111 @@ private:
         for (int64_t ubLoop = 0; ubLoop < this->ubLoopNum_; ubLoop++) {
             const int64_t winBase = ubLoop * winStep;
             int64_t yLocalNum = (this->bins_ - winBase < winStep) ? (this->bins_ - winBase) : winStep;
+            const int64_t winEnd = winBase + yLocalNum;
             yLocal_ = this->yQue_.template AllocTensor<ACCUM_TYPE>();
             Duplicate(yLocal_, static_cast<ACCUM_TYPE>(0), yLocalNum);
             this->yQue_.EnQue(yLocal_);
             yLocal_ = this->yQue_.template DeQue<ACCUM_TYPE>();
             __ubuf__ ACCUM_TYPE* yLocalAddr = (__ubuf__ ACCUM_TYPE*)yLocal_.GetPhyAddr();
-            asc_vf_call<SimtAccumulateVf<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE, TPL_SCH_ID_UB_WINDOW>>(
-                dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, nullptr, this->XIndexBase(), this->CoreDataLength(),
-                this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_, ubLoop, winStep);
+
+            // <=2 windows keep the original scalar loop: with a single window the value
+            // prefilter would be an identity filter, and with 1-2 windows the float4
+            // regrouping aligns same-phase lanes onto the same bin, which loses more on
+            // UB atomic patterns (uniform/narrow ~+4%) than the prefilter gains; the
+            // scalar+prefilter variant was also measured and regresses x4 (~+2.4%).
+            if (this->ubLoopNum_ <= 2) {
+                asc_vf_call<SimtAccumulateVf<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE, TPL_SCH_ID_UB_WINDOW>>(
+                    dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, nullptr, this->XIndexBase(), this->CoreDataLength(),
+                    this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_, ubLoop, winStep);
+                WaitSimdCompute();
+                WritebackUbToGm(winBase, yLocalNum);
+                this->yQue_.template FreeTensor<ACCUM_TYPE>(yLocal_);
+                continue;
+            }
+
+            // Conservative value prefilter bounds (computed in MainScalar once per window).
+            // All arithmetic stays clamped inside [minValue, maxValue] so nothing can overflow;
+            // pathological subnormal scales fall back to [minValue, maxValue] (an identity
+            // filter given ComputeBinIndex's own range check).
+            const COMPUTE_TYPE span = this->minMaxLength_;
+            COMPUTE_TYPE winLoVal = this->minValue_;
+            COMPUTE_TYPE winHiVal = this->maxValue_;
+            if constexpr (IsSameType<COMPUTE_TYPE, float>::value) {
+                const COMPUTE_TYPE perBin = span / static_cast<COMPUTE_TYPE>(this->bins_);
+                if (perBin >= 1e-30f && span > 0) {
+                    const COMPUTE_TYPE magMin = (this->minValue_ < 0) ? -this->minValue_ : this->minValue_;
+                    const COMPUTE_TYPE magMax = (this->maxValue_ < 0) ? -this->maxValue_ : this->maxValue_;
+                    const COMPUTE_TYPE mag = (magMin > magMax) ? magMin : magMax;
+                    COMPUTE_TYPE slack = perBin * static_cast<COMPUTE_TYPE>(64) +
+                                         span * static_cast<COMPUTE_TYPE>(1e-5f) +
+                                         mag * static_cast<COMPUTE_TYPE>(1e-4f);
+                    if (!(slack >= 0) || slack > span) {
+                        slack = span;
+                    }
+                    COMPUTE_TYPE offLo = static_cast<COMPUTE_TYPE>(winBase) * perBin;
+                    COMPUTE_TYPE offHi = static_cast<COMPUTE_TYPE>(winEnd) * perBin;
+                    if (!(offLo >= 0)) {
+                        offLo = 0;
+                    } else if (offLo > span) {
+                        offLo = span;
+                    }
+                    if (!(offHi >= 0)) {
+                        offHi = 0;
+                    } else if (offHi > span) {
+                        offHi = span;
+                    }
+                    const COMPUTE_TYPE subOffLo = (offLo <= slack) ? static_cast<COMPUTE_TYPE>(0) : (offLo - slack);
+                    const COMPUTE_TYPE subOffHi = (slack >= (span - offHi)) ? span : (offHi + slack);
+                    winLoVal = this->minValue_ + subOffLo;
+                    winHiVal = this->minValue_ + subOffHi;
+                    if (!(winLoVal >= this->minValue_)) {
+                        winLoVal = this->minValue_;
+                    }
+                    if (!(winHiVal <= this->maxValue_)) {
+                        winHiVal = this->maxValue_;
+                    }
+                    if (winEnd == this->bins_) {
+                        // Last window: minValue_+span can round BELOW maxValue_ in fp32,
+                        // which would wrongly prefilter the top-ULP band of samples.
+                        // Take maxValue_ directly (no margin needed at the outer edge).
+                        winHiVal = this->maxValue_;
+                    }
+                    if (winBase == 0) {
+                        winLoVal = this->minValue_;
+                    }
+                }
+            } else {
+                // Exact integer floor(k*span/bins) = k*spanQ + (k*spanR)/bins for 0 <= k <= bins.
+                // k < bins and spanR < bins give k*spanR < bins^2 < 2^62 (bins <= INT32_MAX): no overflow.
+                const int64_t spanI = static_cast<int64_t>(span);
+                const int64_t binsI = this->bins_;
+                if (spanI > 0 && binsI > 0) {
+                    const int64_t spanQ = spanI / binsI;
+                    const int64_t spanR = spanI % binsI;
+                    const int64_t kLo = (winBase < 0) ? 0 : ((winBase > binsI) ? binsI : winBase);
+                    const int64_t kHi = (winEnd < 0) ? 0 : ((winEnd > binsI) ? binsI : winEnd);
+                    const int64_t baseLo = (kLo >= binsI) ? spanI : (kLo * spanQ + (kLo * spanR) / binsI);
+                    const int64_t baseHi = (kHi >= binsI) ? spanI : (kHi * spanQ + (kHi * spanR) / binsI);
+                    int64_t margin = (spanQ > spanI / 2) ? (spanI / 2) : spanQ;
+                    margin = margin + spanI / 65536;
+                    if (margin > spanI) {
+                        margin = spanI;
+                    } else if (spanI - margin > 64) {
+                        margin += 64;
+                    } else {
+                        margin = spanI;
+                    }
+                    const int64_t subOffLo = (baseLo <= margin) ? 0 : (baseLo - margin);
+                    const int64_t subOffHi = (margin >= (spanI - baseHi)) ? spanI : (baseHi + margin);
+                    winLoVal = this->minValue_ + static_cast<COMPUTE_TYPE>(subOffLo);
+                    winHiVal = this->minValue_ + static_cast<COMPUTE_TYPE>(subOffHi);
+                }
+            }
+
+            asc_vf_call<SimtAccumulateWindowVf<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE>>(
+                dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, this->XIndexBase(), this->CoreDataLength(),
+                this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_, winBase, winEnd, winLoVal,
+                winHiVal);
             WaitSimdCompute();
             WritebackUbToGm(winBase, yLocalNum);
             this->yQue_.template FreeTensor<ACCUM_TYPE>(yLocal_);
