@@ -25,6 +25,7 @@
 #include "opdev/tensor_view_utils.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "op_api/op_api_def_math.h"
+#include "log/log.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -225,10 +226,22 @@ aclnnStatus aclnnSearchSortedsGetWorkspaceSize(const aclTensor* sortedSequence, 
     L2_DFX_PHASE_1(aclnnSearchSorteds, DFX_IN(sortedSequence, self, outInt32, right, sorter), DFX_OUT(out));
 
     auto uniqueExecutor = CREATE_EXECUTOR();
+    CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
     OP_CHECK_NULL(sortedSequence, return ACLNN_ERR_PARAM_NULLPTR);
     OP_CHECK_NULL(self, return ACLNN_ERR_PARAM_NULLPTR);
     OP_CHECK_NULL(out, return ACLNN_ERR_PARAM_NULLPTR);
+    const auto sequenceType = sortedSequence->GetDataType();
+    OP_CHECK(
+        CheckType(sequenceType, DTYPE_SUPPORT_LIST),
+        OP_LOGE_FOR_INVALID_DTYPE("aclnnSearchSortedsGetWorkspaceSize", "sortedSequence",
+                                  op::ToString(sequenceType).GetString(), op::ToString(DTYPE_SUPPORT_LIST).GetString()),
+        return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK(CheckType(self->GetDataType(), DTYPE_SUPPORT_LIST),
+             OP_LOGE_FOR_INVALID_DTYPE("aclnnSearchSortedsGetWorkspaceSize", "self",
+                                       op::ToString(self->GetDataType()).GetString(),
+                                       op::ToString(DTYPE_SUPPORT_LIST).GetString()),
+             return ACLNN_ERR_PARAM_INVALID);
 
     const aclTensor* selfTensor = nullptr;
     try {
@@ -240,9 +253,6 @@ aclnnStatus aclnnSearchSortedsGetWorkspaceSize(const aclTensor* sortedSequence, 
         return ACLNN_ERR_PARAM_INVALID;
     }
     CHECK_RET(selfTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    OP_CHECK(!out->IsEmpty(), OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The shape of out tensor should be {1}."),
-             return ACLNN_ERR_PARAM_INVALID);
-    out->SetViewShape(op::Shape{1});
     return SearchSortedGetWorkspaceSize(sortedSequence, selfTensor, outInt32, right, sorter, out, workspaceSize,
                                         executor, uniqueExecutor);
 }
