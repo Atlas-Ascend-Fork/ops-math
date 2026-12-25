@@ -28,12 +28,9 @@ constexpr uint64_t DEFAULT_UB_SIZE = 262144;
 constexpr size_t EXPECT_WORKSPACE_SIZE = 16777216;
 
 struct IsCloseCompileInfo {};
-IsCloseCompileInfo g_compileInfo {};
+IsCloseCompileInfo g_compileInfo{};
 
-gert::StorageShape Shape(std::initializer_list<int64_t> dims)
-{
-    return {dims, dims};
-}
+gert::StorageShape Shape(std::initializer_list<int64_t> dims) { return {dims, dims}; }
 
 std::vector<gert::TilingContextPara::OpAttr> Attrs(float rtol, float atol, bool equalNan)
 {
@@ -44,30 +41,26 @@ std::vector<gert::TilingContextPara::OpAttr> Attrs(float rtol, float atol, bool 
     };
 }
 
-gert::TilingContextPara BuildTilingContext(
-    std::initializer_list<int64_t> selfShape, std::initializer_list<int64_t> otherShape,
-    std::initializer_list<int64_t> outShape, ge::DataType selfType, ge::DataType otherType,
-    const std::vector<gert::TilingContextPara::OpAttr>& attrs = {})
+gert::TilingContextPara BuildTilingContext(std::initializer_list<int64_t> selfShape,
+                                           std::initializer_list<int64_t> otherShape,
+                                           std::initializer_list<int64_t> outShape, ge::DataType selfType,
+                                           ge::DataType otherType,
+                                           const std::vector<gert::TilingContextPara::OpAttr>& attrs = {})
 {
-    return gert::TilingContextPara(
-        "IsClose",
-        {
-            {Shape(selfShape), selfType, ge::FORMAT_ND},
-            {Shape(otherShape), otherType, ge::FORMAT_ND},
-        },
-        {
-            {Shape(outShape), ge::DT_BOOL, ge::FORMAT_ND},
-        },
-        attrs,
-        &g_compileInfo,
-        DEFAULT_CORE_NUM,
-        DEFAULT_UB_SIZE,
-        sizeof(IsCloseTilingData));
+    return gert::TilingContextPara("IsClose",
+                                   {
+                                       {Shape(selfShape), selfType, ge::FORMAT_ND},
+                                       {Shape(otherShape), otherType, ge::FORMAT_ND},
+                                   },
+                                   {
+                                       {Shape(outShape), ge::DT_BOOL, ge::FORMAT_ND},
+                                   },
+                                   attrs, &g_compileInfo, DEFAULT_CORE_NUM, DEFAULT_UB_SIZE, sizeof(IsCloseTilingData));
 }
 
 IsCloseTilingData GetTilingData(const TilingInfo& tilingInfo)
 {
-    IsCloseTilingData tilingData {};
+    IsCloseTilingData tilingData{};
     EXPECT_EQ(tilingInfo.tilingDataSize, sizeof(IsCloseTilingData));
     std::memcpy(&tilingData, tilingInfo.tilingData.get(), sizeof(IsCloseTilingData));
     return tilingData;
@@ -86,9 +79,9 @@ uint64_t ExpectedTilingKey(ge::DataType dtype, uint32_t broadcastMode)
     return GET_TPL_TILING_KEY(broadcastMode * IS_CLOSE_TPL_DTYPE_COUNT + dtypeTemplate);
 }
 
-void ExpectBroadcastInfo(
-    const IsCloseTilingData& tilingData, uint32_t rank, uint32_t mode, const std::vector<uint64_t>& outShape,
-    const std::vector<uint64_t>& x1Stride, const std::vector<uint64_t>& x2Stride)
+void ExpectBroadcastInfo(const IsCloseTilingData& tilingData, uint32_t rank, uint32_t mode,
+                         const std::vector<uint64_t>& outShape, const std::vector<uint64_t>& x1Stride,
+                         const std::vector<uint64_t>& x2Stride)
 {
     EXPECT_EQ(tilingData.rank, rank);
     EXPECT_EQ(tilingData.broadcastMode, mode);
@@ -105,15 +98,9 @@ void ExpectBroadcastInfo(
 
 class IsCloseTiling : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        cout << "IsCloseTiling SetUp" << endl;
-    }
+    static void SetUpTestCase() { cout << "IsCloseTiling SetUp" << endl; }
 
-    static void TearDownTestCase()
-    {
-        cout << "IsCloseTiling TearDown" << endl;
-    }
+    static void TearDownTestCase() { cout << "IsCloseTiling TearDown" << endl; }
 };
 
 TEST_F(IsCloseTiling, Float32SingleCore)
@@ -138,7 +125,21 @@ TEST_F(IsCloseTiling, Float32SingleCore)
     EXPECT_FLOAT_EQ(tilingData.atol, 1e-8f);
     EXPECT_EQ(tilingData.equalNan, 0U);
     EXPECT_EQ(tilingData.totalLength, 6);
-    ExpectBroadcastInfo(
-        tilingData, 1, IS_CLOSE_BROADCAST_MODE_CONTIGUOUS, std::vector<uint64_t>{6}, std::vector<uint64_t>{1},
-        std::vector<uint64_t>{1});
+    ExpectBroadcastInfo(tilingData, 1, IS_CLOSE_BROADCAST_MODE_CONTIGUOUS, std::vector<uint64_t>{6},
+                        std::vector<uint64_t>{1}, std::vector<uint64_t>{1});
+}
+
+TEST_F(IsCloseTiling, ScalarBroadcastAndEmptyTensor)
+{
+    auto scalarPara = BuildTilingContext({8}, {1}, {8}, ge::DT_BF16, ge::DT_BF16);
+    TilingInfo scalarInfo;
+    ASSERT_TRUE(ExecuteTiling(scalarPara, scalarInfo));
+    EXPECT_EQ(scalarInfo.tilingKey, ExpectedTilingKey(ge::DT_BF16, IS_CLOSE_BROADCAST_MODE_X2_SCALAR));
+
+    auto emptyPara = BuildTilingContext({0, 4}, {0, 4}, {0, 4}, ge::DT_FLOAT, ge::DT_FLOAT);
+    TilingInfo emptyInfo;
+    ASSERT_TRUE(ExecuteTiling(emptyPara, emptyInfo));
+    auto emptyData = GetTilingData(emptyInfo);
+    EXPECT_EQ(emptyData.totalLength, 0U);
+    EXPECT_EQ(emptyData.formerCoreLoopCount, 0U);
 }

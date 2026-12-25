@@ -33,24 +33,27 @@ constexpr uint32_t COMPARE_ALIGN = 256;
 constexpr uint32_t DATABLOCK_BYTES = 32;
 constexpr uint32_t BROADCAST_SCALAR_BUFFER_BYTES = 32;
 
-__aicore__ inline uint32_t AlignUp(uint32_t value, uint32_t align)
-{
-    return (value + align - 1) / align * align;
-}
+__aicore__ inline uint32_t AlignUp(uint32_t value, uint32_t align) { return (value + align - 1) / align * align; }
 
 template <typename T, uint32_t BROADCAST_MODE>
 class IsClose {
 public:
     __aicore__ inline IsClose() {}
-    __aicore__ inline void Init(
-        GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, const IsCloseTilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace,
+                                const IsCloseTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
+    __aicore__ inline void InitBuffers();
     __aicore__ inline void CopyIn(uint64_t progress, uint32_t validLength, uint32_t computeLength);
     __aicore__ inline void CopyBroadcastInput(uint64_t outStart, uint32_t validLength, uint32_t computeLength);
     __aicore__ inline void CopyBroadcastInputPacked(uint64_t outStart, uint32_t validLength, uint32_t computeLength);
     __aicore__ inline void Compute(uint32_t computeLength);
+    __aicore__ inline void ApplyEqualNan(LocalTensor<float>& x1Float, LocalTensor<float>& x2Float,
+                                         LocalTensor<float>& actualError, LocalTensor<float>& allowedError,
+                                         LocalTensor<float>& result, LocalTensor<float>& ones,
+                                         LocalTensor<float>& zeros, LocalTensor<float>& infTensor,
+                                         LocalTensor<uint8_t>& mask, uint32_t computeLength);
     __aicore__ inline void CopyOut(uint64_t outOffset, uint32_t validLength);
     __aicore__ inline void CastInputToFloat(LocalTensor<float>& dst, LocalTensor<T>& src, uint32_t computeLength);
     __aicore__ inline uint64_t CalcInputOffset(uint64_t outIndex, const uint64_t* stride);
@@ -63,16 +66,16 @@ private:
     __aicore__ inline bool IsOutputContiguousStride(const uint64_t* stride);
     __aicore__ inline bool IsOuterBroadcast(const uint64_t* broadcastStride, const uint64_t* contiguousStride);
     __aicore__ inline void BroadcastOneValue(LocalTensor<T> dst, LocalTensor<T> src, uint32_t length);
-    __aicore__ inline void CopyContiguousToLocal(
-        LocalTensor<T> dst, GlobalTensor<T>& src, uint64_t srcOffset, uint32_t length);
-    __aicore__ inline void BroadcastRepeatedRowsToLocal(
-        LocalTensor<T> dst, GlobalTensor<T>& src, uint64_t srcOffset, uint32_t rowLength, uint32_t rowCount);
-    __aicore__ inline void BroadcastScalarToLocal(
-        LocalTensor<T> dst, GlobalTensor<T>& src, uint64_t srcOffset, uint32_t length, uint32_t fillLength,
-        TQue<QuePosition::VECIN, SCALAR_BUFFER_NUM>& scalarQueue);
-    __aicore__ inline void CopyBroadcastSegment(
-        LocalTensor<T> dst, GlobalTensor<T>& src, uint64_t srcOffset, uint64_t tailStride, uint32_t length,
-        uint32_t fillLength, TQue<QuePosition::VECIN, SCALAR_BUFFER_NUM>& scalarQueue);
+    __aicore__ inline void CopyContiguousToLocal(LocalTensor<T> dst, GlobalTensor<T>& src, uint64_t srcOffset,
+                                                 uint32_t length);
+    __aicore__ inline void BroadcastRepeatedRowsToLocal(LocalTensor<T> dst, GlobalTensor<T>& src, uint64_t srcOffset,
+                                                        uint32_t rowLength, uint32_t rowCount);
+    __aicore__ inline void BroadcastScalarToLocal(LocalTensor<T> dst, GlobalTensor<T>& src, uint64_t srcOffset,
+                                                  uint32_t length, uint32_t fillLength,
+                                                  TQue<QuePosition::VECIN, SCALAR_BUFFER_NUM>& scalarQueue);
+    __aicore__ inline void CopyBroadcastSegment(LocalTensor<T> dst, GlobalTensor<T>& src, uint64_t srcOffset,
+                                                uint64_t tailStride, uint32_t length, uint32_t fillLength,
+                                                TQue<QuePosition::VECIN, SCALAR_BUFFER_NUM>& scalarQueue);
     __aicore__ inline void ProcessBroadcast();
 
 private:
@@ -115,8 +118,8 @@ private:
 };
 
 template <typename T, uint32_t BROADCAST_MODE>
-__aicore__ inline void IsClose<T, BROADCAST_MODE>::Init(
-    GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, const IsCloseTilingData* tilingData)
+__aicore__ inline void IsClose<T, BROADCAST_MODE>::Init(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace,
+                                                        const IsCloseTilingData* tilingData)
 {
     (void)workspace;
     uint64_t blockIdx = GetBlockIdx();
@@ -148,10 +151,15 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::Init(
     x2Gm.SetGlobalBuffer((__gm__ T*)x2);
     yGm.SetGlobalBuffer((__gm__ int8_t*)y);
 
-    if (tileBufferLen == 0) {
+    if (blockLength == 0 || loopCount == 0 || tileBufferLen == 0) {
         return;
     }
+    InitBuffers();
+}
 
+template <typename T, uint32_t BROADCAST_MODE>
+__aicore__ inline void IsClose<T, BROADCAST_MODE>::InitBuffers()
+{
     uint64_t broadcastRowBufferBytes = BROADCAST_SCALAR_BUFFER_BYTES;
     useRowBroadcastBuffer = false;
     if (rank > 1) {
@@ -181,7 +189,7 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::Init(
     pipe.InitBuffer(onesBuf, tileBufferLen * sizeof(float));
     pipe.InitBuffer(zerosBuf, tileBufferLen * sizeof(float));
     pipe.InitBuffer(infBuf, tileBufferLen * sizeof(float));
-    pipe.InitBuffer(maskBuf, tileBufferLen * sizeof(uint8_t));
+    pipe.InitBuffer(maskBuf, AlignUp(static_cast<uint32_t>(tileBufferLen), COMPARE_ALIGN));
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
@@ -211,8 +219,8 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::InitOutputCoord(uint64_t outI
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
-__aicore__ inline void IsClose<T, BROADCAST_MODE>::AdvanceTailSegment(
-    uint64_t* coord, uint64_t& x1Offset, uint64_t& x2Offset)
+__aicore__ inline void IsClose<T, BROADCAST_MODE>::AdvanceTailSegment(uint64_t* coord, uint64_t& x1Offset,
+                                                                      uint64_t& x2Offset)
 {
     if (rank <= 1) {
         return;
@@ -234,8 +242,8 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::AdvanceTailSegment(
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
-__aicore__ inline uint32_t IsClose<T, BROADCAST_MODE>::CalcBroadcastSegmentLength(
-    uint64_t outStart, uint64_t remainLength)
+__aicore__ inline uint32_t IsClose<T, BROADCAST_MODE>::CalcBroadcastSegmentLength(uint64_t outStart,
+                                                                                  uint64_t remainLength)
 {
     uint64_t segmentLength = remainLength > tileBufferLen ? tileBufferLen : remainLength;
     if (rank > 0) {
@@ -312,8 +320,8 @@ __aicore__ inline bool IsClose<T, BROADCAST_MODE>::IsOutputContiguousStride(cons
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
-__aicore__ inline bool IsClose<T, BROADCAST_MODE>::IsOuterBroadcast(
-    const uint64_t* broadcastStride, const uint64_t* contiguousStride)
+__aicore__ inline bool IsClose<T, BROADCAST_MODE>::IsOuterBroadcast(const uint64_t* broadcastStride,
+                                                                    const uint64_t* contiguousStride)
 {
     if (!IsOuterRowBroadcast(broadcastStride)) {
         return false;
@@ -323,35 +331,40 @@ __aicore__ inline bool IsClose<T, BROADCAST_MODE>::IsOuterBroadcast(
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
-__aicore__ inline void IsClose<T, BROADCAST_MODE>::BroadcastOneValue(
-    LocalTensor<T> dst, LocalTensor<T> src, uint32_t length)
+__aicore__ inline void IsClose<T, BROADCAST_MODE>::BroadcastOneValue(LocalTensor<T> dst, LocalTensor<T> src,
+                                                                     uint32_t length)
 {
     if (length == 0) {
         return;
     }
 
-    Duplicate(dst, src.GetValue(0), length);
+    if constexpr (std::is_same_v<T, bfloat16_t>) {
+        LocalTensor<uint16_t> dstBits = dst.template ReinterpretCast<uint16_t>();
+        LocalTensor<uint16_t> srcBits = src.template ReinterpretCast<uint16_t>();
+        Duplicate(dstBits, srcBits.GetValue(0), length);
+    } else {
+        Duplicate(dst, src.GetValue(0), length);
+    }
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
-__aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyContiguousToLocal(
-    LocalTensor<T> dst, GlobalTensor<T>& src, uint64_t srcOffset, uint32_t length)
+__aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyContiguousToLocal(LocalTensor<T> dst, GlobalTensor<T>& src,
+                                                                         uint64_t srcOffset, uint32_t length)
 {
     if (length == 0) {
         return;
     }
 
-    DataCopyParams copyParams;
-    copyParams.blockCount = 1;
-    copyParams.blockLen = length * sizeof(T);
-    copyParams.srcStride = 0;
-    copyParams.dstStride = 0;
-    DataCopyPad(dst, src[srcOffset], copyParams, {false, 0, 0, 0});
+    DataCopyExtParams copyParams = {1U, static_cast<uint32_t>(length * sizeof(T)), 0U, 0U, 0U};
+    DataCopyPadExtParams<T> padParams{};
+    DataCopyPad(dst, src[srcOffset], copyParams, padParams);
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
-__aicore__ inline void IsClose<T, BROADCAST_MODE>::BroadcastRepeatedRowsToLocal(
-    LocalTensor<T> dst, GlobalTensor<T>& src, uint64_t srcOffset, uint32_t rowLength, uint32_t rowCount)
+__aicore__ inline void IsClose<T, BROADCAST_MODE>::BroadcastRepeatedRowsToLocal(LocalTensor<T> dst,
+                                                                                GlobalTensor<T>& src,
+                                                                                uint64_t srcOffset, uint32_t rowLength,
+                                                                                uint32_t rowCount)
 {
     if (rowLength == 0 || rowCount == 0) {
         return;
@@ -361,11 +374,14 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::BroadcastRepeatedRowsToLocal(
     CopyContiguousToLocal(srcLocal, src, srcOffset, rowLength);
     broadcastRowQueue.EnQue(srcLocal);
     srcLocal = broadcastRowQueue.DeQue<T>();
-    PipeBarrier<PIPE_ALL>();
     for (uint32_t i = 0; i < rowCount; ++i) {
         DataCopy(dst[i * rowLength], srcLocal, rowLength);
     }
-    PipeBarrier<PIPE_ALL>();
+    PipeBarrier<PIPE_V>();
+    const TEventID eventVToMte2 = GetTPipePtr()->AllocEventID<HardEvent::V_MTE2>();
+    SetFlag<HardEvent::V_MTE2>(static_cast<event_t>(eventVToMte2));
+    WaitFlag<HardEvent::V_MTE2>(static_cast<event_t>(eventVToMte2));
+    GetTPipePtr()->ReleaseEventID<HardEvent::V_MTE2>(eventVToMte2);
     broadcastRowQueue.FreeTensor(srcLocal);
 }
 
@@ -379,16 +395,20 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::BroadcastScalarToLocal(
     }
 
     LocalTensor<T> scalarLocal = scalarQueue.AllocTensor<T>();
-    DataCopyParams copyParams;
-    copyParams.blockCount = 1;
-    copyParams.blockLen = sizeof(T);
-    copyParams.srcStride = 0;
-    copyParams.dstStride = 0;
-    // DataCopyPad pads this 32B block with the first copied element, which gives Brcb 8 aligned source values.
-    DataCopyPad(scalarLocal, src[srcOffset], copyParams, {false, 0, 0, 0});
+    DataCopyExtParams copyParams = {1U, static_cast<uint32_t>(sizeof(T)), 0U, 0U, 0U};
+    DataCopyPadExtParams<T> padParams{};
+    DataCopyPad(scalarLocal, src[srcOffset], copyParams, padParams);
+    const TEventID eventIdMte2ToS = GetTPipePtr()->AllocEventID<HardEvent::MTE2_S>();
+    SetFlag<HardEvent::MTE2_S>(static_cast<event_t>(eventIdMte2ToS));
     scalarQueue.EnQue(scalarLocal);
     scalarLocal = scalarQueue.DeQue<T>();
+    WaitFlag<HardEvent::MTE2_S>(static_cast<event_t>(eventIdMte2ToS));
+    GetTPipePtr()->ReleaseEventID<HardEvent::MTE2_S>(eventIdMte2ToS);
     BroadcastOneValue(dst, scalarLocal, fillLength);
+    const TEventID eventIdSToMte2 = GetTPipePtr()->AllocEventID<HardEvent::S_MTE2>();
+    SetFlag<HardEvent::S_MTE2>(static_cast<event_t>(eventIdSToMte2));
+    WaitFlag<HardEvent::S_MTE2>(static_cast<event_t>(eventIdSToMte2));
+    GetTPipePtr()->ReleaseEventID<HardEvent::S_MTE2>(eventIdSToMte2);
     scalarQueue.FreeTensor(scalarLocal);
 }
 
@@ -405,8 +425,8 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyBroadcastSegment(
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
-__aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyBroadcastInput(
-    uint64_t outStart, uint32_t validLength, uint32_t computeLength)
+__aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyBroadcastInput(uint64_t outStart, uint32_t validLength,
+                                                                      uint32_t computeLength)
 {
     LocalTensor<T> x1Local = x1Queue.AllocTensor<T>();
     LocalTensor<T> x2Local = x2Queue.AllocTensor<T>();
@@ -424,8 +444,8 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyBroadcastInput(
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
-__aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyBroadcastInputPacked(
-    uint64_t outStart, uint32_t validLength, uint32_t computeLength)
+__aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyBroadcastInputPacked(uint64_t outStart, uint32_t validLength,
+                                                                            uint32_t computeLength)
 {
     LocalTensor<T> x1Local = x1Queue.AllocTensor<T>();
     LocalTensor<T> x2Local = x2Queue.AllocTensor<T>();
@@ -437,9 +457,8 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyBroadcastInputPacked(
     uint64_t x1Offset = CalcInputOffset(outStart, x1Stride);
     uint64_t x2Offset = CalcInputOffset(outStart, x2Stride);
     bool rowBytesAligned = (tailDim * sizeof(T) % DATABLOCK_BYTES) == 0;
-    bool canRepeatRows =
-        useRowBroadcastBuffer && tailDim != 0 && tailDim <= tileBufferLen && validLength % tailDim == 0 &&
-        rowBytesAligned;
+    bool canRepeatRows = useRowBroadcastBuffer && tailDim != 0 && tailDim <= tileBufferLen &&
+                         validLength % tailDim == 0 && rowBytesAligned;
     uint32_t rowCount = canRepeatRows ? validLength / tailDim : 0;
     bool x1OuterBroadcast = IsOuterBroadcast(x1Stride, x2Stride);
     bool x2OuterBroadcast = IsOuterBroadcast(x2Stride, x1Stride);
@@ -473,10 +492,10 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyBroadcastInputPacked(
             fillLength += computeLength - validLength;
         }
 
-        CopyBroadcastSegment(
-            x1Local[copiedLength], x1Gm, x1Offset, x1TailStride, segmentLength, fillLength, x1ScalarQueue);
-        CopyBroadcastSegment(
-            x2Local[copiedLength], x2Gm, x2Offset, x2TailStride, segmentLength, fillLength, x2ScalarQueue);
+        CopyBroadcastSegment(x1Local[copiedLength], x1Gm, x1Offset, x1TailStride, segmentLength, fillLength,
+                             x1ScalarQueue);
+        CopyBroadcastSegment(x2Local[copiedLength], x2Gm, x2Offset, x2TailStride, segmentLength, fillLength,
+                             x2ScalarQueue);
         copiedLength += segmentLength;
         if (copiedLength < validLength) {
             AdvanceTailSegment(coord, x1Offset, x2Offset);
@@ -489,30 +508,26 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyBroadcastInputPacked(
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
-__aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyIn(
-    uint64_t progress, uint32_t validLength, uint32_t computeLength)
+__aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyIn(uint64_t progress, uint32_t validLength,
+                                                          uint32_t computeLength)
 {
     (void)computeLength;
     LocalTensor<T> x1Local = x1Queue.AllocTensor<T>();
     LocalTensor<T> x2Local = x2Queue.AllocTensor<T>();
 
     uint64_t outStart = blockOffset + progress * tileBufferLen;
-    DataCopyParams copyParams;
-    copyParams.blockCount = 1;
-    copyParams.blockLen = validLength * sizeof(T);
-    copyParams.srcStride = 0;
-    copyParams.dstStride = 0;
+    DataCopyExtParams copyParams = {1U, static_cast<uint32_t>(validLength * sizeof(T)), 0U, 0U, 0U};
+    DataCopyPadExtParams<T> padParams{};
 
-
-    DataCopyPad(x1Local, x1Gm[outStart], copyParams, {false, 0, 0, 0});
-    DataCopyPad(x2Local, x2Gm[outStart], copyParams, {false, 0, 0, 0});
+    DataCopyPad(x1Local, x1Gm[outStart], copyParams, padParams);
+    DataCopyPad(x2Local, x2Gm[outStart], copyParams, padParams);
     x1Queue.EnQue(x1Local);
     x2Queue.EnQue(x2Local);
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
-__aicore__ inline void IsClose<T, BROADCAST_MODE>::CastInputToFloat(
-    LocalTensor<float>& dst, LocalTensor<T>& src, uint32_t tileLength)
+__aicore__ inline void IsClose<T, BROADCAST_MODE>::CastInputToFloat(LocalTensor<float>& dst, LocalTensor<T>& src,
+                                                                    uint32_t tileLength)
 {
     if constexpr (std::is_same_v<T, float>) {
         (void)tileLength;
@@ -520,6 +535,31 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::CastInputToFloat(
     } else {
         Cast(dst, src, RoundMode::CAST_NONE, tileLength);
     }
+}
+
+template <typename T, uint32_t BROADCAST_MODE>
+__aicore__ inline void IsClose<T, BROADCAST_MODE>::ApplyEqualNan(
+    LocalTensor<float>& x1Float, LocalTensor<float>& x2Float, LocalTensor<float>& actualError,
+    LocalTensor<float>& allowedError, LocalTensor<float>& result, LocalTensor<float>& ones, LocalTensor<float>& zeros,
+    LocalTensor<float>& infTensor, LocalTensor<uint8_t>& mask, uint32_t computeLength)
+{
+    PipeBarrier<PIPE_V>();
+    Abs(actualError, x1Float, computeLength);
+    PipeBarrier<PIPE_V>();
+    Compare(mask, actualError, infTensor, CMPMODE::LE, computeLength);
+    PipeBarrier<PIPE_V>();
+    Select(actualError, mask, zeros, ones, SELMODE::VSEL_TENSOR_TENSOR_MODE, computeLength);
+    Abs(allowedError, x2Float, computeLength);
+    PipeBarrier<PIPE_V>();
+    Compare(mask, allowedError, infTensor, CMPMODE::LE, computeLength);
+    PipeBarrier<PIPE_V>();
+    Select(allowedError, mask, zeros, ones, SELMODE::VSEL_TENSOR_TENSOR_MODE, computeLength);
+    PipeBarrier<PIPE_V>();
+    Add(actualError, actualError, allowedError, computeLength);
+    PipeBarrier<PIPE_V>();
+    CompareScalar(mask, actualError, 2.0f, CMPMODE::EQ, computeLength);
+    PipeBarrier<PIPE_V>();
+    Select(result, mask, ones, result, SELMODE::VSEL_TENSOR_TENSOR_MODE, computeLength);
 }
 
 template <typename T, uint32_t BROADCAST_MODE>
@@ -542,39 +582,42 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::Compute(uint32_t computeLengt
 
     CastInputToFloat(x1Float, x1Local, computeLength);
     CastInputToFloat(x2Float, x2Local, computeLength);
+    PipeBarrier<PIPE_V>();
 
     Sub(actualError, x1Float, x2Float, computeLength);
-    Abs(actualError, actualError, computeLength);
     Abs(allowedError, x2Float, computeLength);
-    Muls(allowedError, allowedError, rtol, computeLength);
-    Adds(allowedError, allowedError, atol, computeLength);
-
     Duplicate(ones, 1.0f, computeLength);
     Duplicate(zeros, 0.0f, computeLength);
     Duplicate(infTensor, infValue, computeLength);
+    PipeBarrier<PIPE_V>();
+
+    Abs(actualError, actualError, computeLength);
+    Muls(allowedError, allowedError, rtol, computeLength);
+    PipeBarrier<PIPE_V>();
+    Adds(allowedError, allowedError, atol, computeLength);
+    PipeBarrier<PIPE_V>();
 
     Compare(mask, actualError, allowedError, CMPMODE::LE, computeLength);
+    PipeBarrier<PIPE_V>();
     Select(result, mask, ones, zeros, SELMODE::VSEL_TENSOR_TENSOR_MODE, computeLength);
+    PipeBarrier<PIPE_V>();
 
     Compare(mask, actualError, infTensor, CMPMODE::LT, computeLength);
+    PipeBarrier<PIPE_V>();
     Select(result, mask, result, zeros, SELMODE::VSEL_TENSOR_TENSOR_MODE, computeLength);
+    PipeBarrier<PIPE_V>();
 
     Compare(mask, x1Float, x2Float, CMPMODE::EQ, computeLength);
+    PipeBarrier<PIPE_V>();
     Select(result, mask, ones, result, SELMODE::VSEL_TENSOR_TENSOR_MODE, computeLength);
 
     if (equalNan != 0U) {
-        Abs(actualError, x1Float, computeLength);
-        Compare(mask, actualError, infTensor, CMPMODE::LE, computeLength);
-        Select(actualError, mask, zeros, ones, SELMODE::VSEL_TENSOR_TENSOR_MODE, computeLength);
-        Abs(allowedError, x2Float, computeLength);
-        Compare(mask, allowedError, infTensor, CMPMODE::LE, computeLength);
-        Select(allowedError, mask, zeros, ones, SELMODE::VSEL_TENSOR_TENSOR_MODE, computeLength);
-        Add(actualError, actualError, allowedError, computeLength);
-        CompareScalar(mask, actualError, 2.0f, CMPMODE::EQ, computeLength);
-        Select(result, mask, ones, result, SELMODE::VSEL_TENSOR_TENSOR_MODE, computeLength);
+        ApplyEqualNan(x1Float, x2Float, actualError, allowedError, result, ones, zeros, infTensor, mask, computeLength);
     }
 
+    PipeBarrier<PIPE_V>();
     Cast(resultHalf, result, RoundMode::CAST_RINT, computeLength);
+    PipeBarrier<PIPE_V>();
     Cast(yLocal, resultHalf, RoundMode::CAST_RINT, computeLength);
 
     x1Queue.FreeTensor(x1Local);
@@ -587,11 +630,7 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::CopyOut(uint64_t outOffset, u
 {
     LocalTensor<int8_t> yLocal = yQueue.DeQue<int8_t>();
 
-    DataCopyParams copyParams;
-    copyParams.blockCount = 1;
-    copyParams.blockLen = validLength * sizeof(int8_t);
-    copyParams.srcStride = 0;
-    copyParams.dstStride = 0;
+    DataCopyExtParams copyParams = {1U, static_cast<uint32_t>(validLength * sizeof(int8_t)), 0U, 0U, 0U};
 
     DataCopyPad(yGm[outOffset], yLocal, copyParams);
     yQueue.FreeTensor(yLocal);
@@ -650,6 +689,9 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::Process()
         CopyOut(outOffset, validLength);
     }
 
+    if (tailTileLen == 0) {
+        return;
+    }
     uint32_t validLength = static_cast<uint32_t>(tailTileLen);
     uint32_t computeLength = AlignUp(validLength, COMPARE_ALIGN);
     uint64_t outOffset = blockOffset + (loopCount - 1) * tileBufferLen;
@@ -659,8 +701,8 @@ __aicore__ inline void IsClose<T, BROADCAST_MODE>::Process()
 }
 
 template <uint32_t BROADCAST_MODE, uint32_t IS_CLOSE_DTYPE_MODE>
-__aicore__ inline void IsCloseKernelImpl(
-    GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, const IsCloseTilingData* tilingData)
+__aicore__ inline void IsCloseKernelImpl(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace,
+                                         const IsCloseTilingData* tilingData)
 {
     if constexpr (IS_CLOSE_DTYPE_MODE == IS_CLOSE_TPL_FP32) {
         IsClose<float, BROADCAST_MODE> op;

@@ -52,13 +52,12 @@ struct BroadcastInfo {
     uint64_t totalLength = 1;
     uint32_t rank = 0;
     uint32_t broadcastMode = IS_CLOSE_BROADCAST_MODE_CONTIGUOUS;
-    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> outShape {};
-    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> x1Stride {};
-    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> x2Stride {};
+    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> outShape{};
+    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> x1Stride{};
+    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> x2Stride{};
 };
 
-bool ReadAlignedShape(
-    const gert::Shape& shape, uint32_t rank, std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& dims)
+bool ReadAlignedShape(const gert::Shape& shape, uint32_t rank, std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& dims)
 {
     if (shape.GetDimNum() > rank || rank > IS_CLOSE_MAX_BROADCAST_DIM) {
         return false;
@@ -75,8 +74,8 @@ bool ReadAlignedShape(
     return true;
 }
 
-bool IsShapeEqualToDims(
-    const gert::Shape& shape, const std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& dims, uint32_t rank)
+bool IsShapeEqualToDims(const gert::Shape& shape, const std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& dims,
+                        uint32_t rank)
 {
     if (shape.GetDimNum() != rank) {
         return false;
@@ -103,10 +102,9 @@ uint64_t CalcShapeSize(const gert::Shape& shape)
     return shapeSize;
 }
 
-void CalcCompressedStride(
-    const std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& inputShape,
-    const std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& outShape, uint32_t rank,
-    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& stride)
+void CalcCompressedStride(const std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& inputShape,
+                          const std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& outShape, uint32_t rank,
+                          std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& stride)
 {
     stride.fill(0);
     uint64_t runningStride = 1;
@@ -127,10 +125,9 @@ uint32_t GetBroadcastState(uint64_t x1Dim, uint64_t x2Dim)
     return x1Dim == 1 ? 1 : 2;
 }
 
-void CompressBroadcastInfo(
-    const BroadcastInfo& rawInfo, BroadcastInfo& compressedInfo,
-    const std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& x1Dims,
-    const std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& x2Dims)
+void CompressBroadcastInfo(const BroadcastInfo& rawInfo, BroadcastInfo& compressedInfo,
+                           const std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& x1Dims,
+                           const std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM>& x2Dims)
 {
     compressedInfo.totalLength = rawInfo.totalLength;
     compressedInfo.broadcastMode = rawInfo.broadcastMode;
@@ -139,8 +136,8 @@ void CompressBroadcastInfo(
     compressedInfo.x1Stride.fill(0);
     compressedInfo.x2Stride.fill(0);
 
-    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> compressedX1Dims {};
-    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> compressedX2Dims {};
+    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> compressedX1Dims{};
+    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> compressedX2Dims{};
     uint32_t lastState = UINT32_MAX;
     for (uint32_t i = 0; i < rawInfo.rank; ++i) {
         if (rawInfo.rank > 1 && rawInfo.outShape[i] == 1) {
@@ -186,32 +183,28 @@ ge::graphStatus GetBroadcastInfo(gert::TilingContext* context, BroadcastInfo& in
     const auto& yStorageShape = yShape->GetStorageShape();
 
     uint32_t rank = static_cast<uint32_t>(std::max(x1StorageShape.GetDimNum(), x2StorageShape.GetDimNum()));
-    OP_CHECK_IF(
-        rank > IS_CLOSE_MAX_BROADCAST_DIM, OP_LOGE(context, "IsClose broadcast rank should be <= 8."),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(rank > IS_CLOSE_MAX_BROADCAST_DIM, OP_LOGE(context, "IsClose broadcast rank should be <= 8."),
+                return ge::GRAPH_FAILED);
 
-    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> x1Dims {};
-    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> x2Dims {};
-    OP_CHECK_IF(
-        !ReadAlignedShape(x1StorageShape, rank, x1Dims) || !ReadAlignedShape(x2StorageShape, rank, x2Dims),
-        OP_LOGE(context, "IsClose input shape has invalid dimension."), return ge::GRAPH_FAILED);
+    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> x1Dims{};
+    std::array<uint64_t, IS_CLOSE_MAX_BROADCAST_DIM> x2Dims{};
+    OP_CHECK_IF(!ReadAlignedShape(x1StorageShape, rank, x1Dims) || !ReadAlignedShape(x2StorageShape, rank, x2Dims),
+                OP_LOGE(context, "IsClose input shape has invalid dimension."), return ge::GRAPH_FAILED);
 
-    BroadcastInfo rawInfo {};
+    BroadcastInfo rawInfo{};
     rawInfo.rank = rank;
     rawInfo.totalLength = 1;
     for (uint32_t i = 0; i < rank; ++i) {
         uint64_t x1Dim = x1Dims[i];
         uint64_t x2Dim = x2Dims[i];
-        OP_CHECK_IF(
-            x1Dim != x2Dim && x1Dim != 1 && x2Dim != 1,
-            OP_LOGE(context, "IsClose x1 and x2 shapes are not broadcastable."), return ge::GRAPH_FAILED);
+        OP_CHECK_IF(x1Dim != x2Dim && x1Dim != 1 && x2Dim != 1,
+                    OP_LOGE(context, "IsClose x1 and x2 shapes are not broadcastable."), return ge::GRAPH_FAILED);
         rawInfo.outShape[i] = (x1Dim == 0 || x2Dim == 0) ? 0 : std::max(x1Dim, x2Dim);
         rawInfo.totalLength *= rawInfo.outShape[i];
     }
 
-    OP_CHECK_IF(
-        !IsShapeEqualToDims(yStorageShape, rawInfo.outShape, rank),
-        OP_LOGE(context, "IsClose output shape should equal broadcast shape."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(!IsShapeEqualToDims(yStorageShape, rawInfo.outShape, rank),
+                OP_LOGE(context, "IsClose output shape should equal broadcast shape."), return ge::GRAPH_FAILED);
 
     CompressBroadcastInfo(rawInfo, info, x1Dims, x2Dims);
 
@@ -223,9 +216,8 @@ ge::graphStatus GetBroadcastInfo(gert::TilingContext* context, BroadcastInfo& in
         info.broadcastMode = IS_CLOSE_BROADCAST_MODE_X1_SCALAR;
     } else if (x2ElementNum == 1 && x1ElementNum == info.totalLength) {
         info.broadcastMode = IS_CLOSE_BROADCAST_MODE_X2_SCALAR;
-    } else if (
-        info.rank > 0 && info.outShape[info.rank - 1] > 1 && info.x1Stride[info.rank - 1] == 1 &&
-        info.x2Stride[info.rank - 1] == 1) {
+    } else if (info.rank > 0 && info.outShape[info.rank - 1] > 1 && info.x1Stride[info.rank - 1] == 1 &&
+               info.x2Stride[info.rank - 1] == 1) {
         info.broadcastMode = IS_CLOSE_BROADCAST_MODE_TAIL_CONTIGUOUS;
     } else {
         info.broadcastMode = IS_CLOSE_BROADCAST_MODE_GENERAL;
@@ -235,7 +227,9 @@ ge::graphStatus GetBroadcastInfo(gert::TilingContext* context, BroadcastInfo& in
 
 ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, uint64_t& coreNum)
 {
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     if (ubSize > RESERVED_UB_SIZE) {
         ubSize -= RESERVED_UB_SIZE;
@@ -253,12 +247,10 @@ ge::graphStatus GetInputType(gert::TilingContext* context, ge::DataType& dtype)
     auto x2Desc = context->GetInputDesc(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, x2Desc);
     dtype = x1Desc->GetDataType();
-    OP_CHECK_IF(
-        dtype != x2Desc->GetDataType(), OP_LOGE(context, "x1 and x2 should have the same dtype."),
-        return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        SUPPORTED_DTYPE.count(dtype) == 0, OP_LOGE(context, "IsClose dtype is not supported."),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(dtype != x2Desc->GetDataType(), OP_LOGE(context, "x1 and x2 should have the same dtype."),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(SUPPORTED_DTYPE.count(dtype) == 0, OP_LOGE(context, "IsClose dtype is not supported."),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -301,9 +293,8 @@ ge::graphStatus GetAttrs(gert::TilingContext* context, float& rtol, float& atol,
         }
     }
 
-    OP_CHECK_IF(
-        rtol < 0.0f || atol < 0.0f, OP_LOGE(context, "rtol and atol should be non-negative."),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(rtol < 0.0f || atol < 0.0f, OP_LOGE(context, "rtol and atol should be non-negative."),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -315,16 +306,12 @@ uint64_t AlignDown(uint64_t value, uint64_t align)
     return value / align * align;
 }
 
-uint64_t CeilDiv(uint64_t value, uint64_t divisor)
-{
-    return divisor == 0 ? 0 : (value + divisor - 1) / divisor;
-}
+uint64_t CeilDiv(uint64_t value, uint64_t divisor) { return divisor == 0 ? 0 : (value + divisor - 1) / divisor; }
 
 uint64_t CalcTileBufferLen(uint64_t ubSize, uint32_t dtypeSize)
 {
-    uint64_t bytesPerElement =
-        BUFFER_NUM * (2ULL * dtypeSize + sizeof(int8_t)) + FLOAT_BUF_NUM * sizeof(float) +
-        HALF_BUF_NUM * sizeof(uint16_t) + MASK_BUF_NUM;
+    uint64_t bytesPerElement = BUFFER_NUM * (2ULL * dtypeSize + sizeof(int8_t)) + FLOAT_BUF_NUM * sizeof(float) +
+                               HALF_BUF_NUM * sizeof(uint16_t) + MASK_BUF_NUM;
     uint64_t usableUbSize = ubSize > BROADCAST_SCALAR_BUF_SIZE ? ubSize - BROADCAST_SCALAR_BUF_SIZE : 0;
     uint64_t tileBufferLen = bytesPerElement == 0 ? 0 : usableUbSize / bytesPerElement;
     uint64_t elementAlign = std::max<uint64_t>(COMPARE_ALIGN, BYTE_ALIGN / dtypeSize);
@@ -338,8 +325,7 @@ uint64_t CalcUsedCoreNum(uint64_t totalLength, uint64_t coreNum, uint32_t broadc
         return 1;
     }
 
-    if (broadcastMode != IS_CLOSE_BROADCAST_MODE_CONTIGUOUS &&
-        totalLength >= SMALL_BROADCAST_MULTI_CORE_THRESHOLD) {
+    if (broadcastMode != IS_CLOSE_BROADCAST_MODE_CONTIGUOUS && totalLength >= SMALL_BROADCAST_MULTI_CORE_THRESHOLD) {
         return std::min(coreNum, CeilDiv(totalLength, SMALL_BROADCAST_ELEMENTS_PER_CORE));
     }
 
@@ -349,8 +335,8 @@ uint64_t CalcUsedCoreNum(uint64_t totalLength, uint64_t coreNum, uint32_t broadc
     return std::min(coreNum, totalLength);
 }
 
-void SetCoreTiling(
-    uint64_t totalLength, uint64_t coreNum, uint64_t tileBufferLen, uint32_t broadcastMode, IsCloseTilingData& tiling)
+void SetCoreTiling(uint64_t totalLength, uint64_t coreNum, uint64_t tileBufferLen, uint32_t broadcastMode,
+                   IsCloseTilingData& tiling)
 {
     if (totalLength == 0) {
         tiling.formerCoreNum = 1;
@@ -368,20 +354,24 @@ void SetCoreTiling(
 
     tiling.formerCoreLoopCount = (tiling.formerCoreDataNum + tileBufferLen - 1) / tileBufferLen;
     tiling.formerCoreFormerDataNum = std::min(tiling.formerCoreDataNum, tileBufferLen);
-    tiling.formerCoreTailDataNum =
-        tiling.formerCoreDataNum % tileBufferLen == 0 ? tileBufferLen : tiling.formerCoreDataNum % tileBufferLen;
+    tiling.formerCoreTailDataNum = tiling.formerCoreDataNum % tileBufferLen == 0 ?
+                                       tileBufferLen :
+                                       tiling.formerCoreDataNum % tileBufferLen;
 
     if (tiling.tailCoreDataNum != 0) {
         tiling.tailCoreLoopCount = (tiling.tailCoreDataNum + tileBufferLen - 1) / tileBufferLen;
         tiling.tailCoreFormerDataNum = std::min(tiling.tailCoreDataNum, tileBufferLen);
-        tiling.tailCoreTailDataNum =
-            tiling.tailCoreDataNum % tileBufferLen == 0 ? tileBufferLen : tiling.tailCoreDataNum % tileBufferLen;
+        tiling.tailCoreTailDataNum = tiling.tailCoreDataNum % tileBufferLen == 0 ?
+                                         tileBufferLen :
+                                         tiling.tailCoreDataNum % tileBufferLen;
     }
 }
 
 ge::graphStatus SetWorkspaceSize(gert::TilingContext* context)
 {
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
     currentWorkspace[0] = ascendcPlatform.GetLibApiWorkSpaceSize();
@@ -395,32 +385,27 @@ static ge::graphStatus IsCloseTilingFunc(gert::TilingContext* context)
 
     uint64_t ubSize = 0;
     uint64_t coreNum = 0;
-    OP_CHECK_IF(
-        GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "GetPlatformInfo failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetPlatformInfo failed."), return ge::GRAPH_FAILED);
 
-    BroadcastInfo broadcastInfo {};
-    OP_CHECK_IF(
-        GetBroadcastInfo(context, broadcastInfo) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "GetBroadcastInfo failed."), return ge::GRAPH_FAILED);
+    BroadcastInfo broadcastInfo{};
+    OP_CHECK_IF(GetBroadcastInfo(context, broadcastInfo) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetBroadcastInfo failed."), return ge::GRAPH_FAILED);
 
     ge::DataType dtype = ge::DT_FLOAT;
-    OP_CHECK_IF(
-        GetInputType(context, dtype) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "GetInputType failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetInputType(context, dtype) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetInputType failed."),
+                return ge::GRAPH_FAILED);
 
     auto iter = DTYPE_SIZE.find(dtype);
     OP_CHECK_IF(iter == DTYPE_SIZE.end(), OP_LOGE(context, "dtype size not found."), return ge::GRAPH_FAILED);
 
     IsCloseTilingData* tiling = context->GetTilingData<IsCloseTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(
-        memset_s(tiling, sizeof(IsCloseTilingData), 0, sizeof(IsCloseTilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(memset_s(tiling, sizeof(IsCloseTilingData), 0, sizeof(IsCloseTilingData)) != EOK,
+                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
-    OP_CHECK_IF(
-        GetAttrs(context, tiling->rtol, tiling->atol, tiling->equalNan) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "GetAttrs failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetAttrs(context, tiling->rtol, tiling->atol, tiling->equalNan) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetAttrs failed."), return ge::GRAPH_FAILED);
 
     uint64_t tileBufferLen = CalcTileBufferLen(ubSize, iter->second);
     SetCoreTiling(broadcastInfo.totalLength, coreNum, tileBufferLen, broadcastInfo.broadcastMode, *tiling);
@@ -432,16 +417,16 @@ static ge::graphStatus IsCloseTilingFunc(gert::TilingContext* context)
         tiling->x1Stride[i] = broadcastInfo.x1Stride[i];
         tiling->x2Stride[i] = broadcastInfo.x2Stride[i];
     }
-    OP_CHECK_IF(
-        SetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "SetWorkspaceSize failed."),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(SetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "SetWorkspaceSize failed."),
+                return ge::GRAPH_FAILED);
 
     uint32_t dtypeTemplate = GetDtypeTemplateValue(dtype);
     uint64_t tilingKey = GET_TPL_TILING_KEY(broadcastInfo.broadcastMode * IS_CLOSE_TPL_DTYPE_COUNT + dtypeTemplate);
+    OP_CHECK_IF(context->SetTilingKey(tilingKey) != ge::GRAPH_SUCCESS, OP_LOGE(context, "SetTilingKey failed."),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        context->SetTilingKey(tilingKey) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "SetTilingKey failed."), return ge::GRAPH_FAILED);
-    context->SetBlockDim(tiling->formerCoreNum + tiling->tailCoreNum);
+        context->SetBlockDim(static_cast<uint32_t>(tiling->formerCoreNum + tiling->tailCoreNum)) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context, "SetBlockDim failed."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
