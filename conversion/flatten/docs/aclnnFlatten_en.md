@@ -91,7 +91,7 @@ aclnnStatus aclnnFlatten(
       <td class="tg-0pky">axis (int64_t)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input axis.</td>
-      <td class="tg-0pky">Indicates the reference axis for the flatten computation.<br>Value range: [-self.dim(),self.dim()-1]. If the dim of self is 0 or 1, axis=0. Otherwise, only axis=1 is supported.</td>
+      <td class="tg-0pky">Indicates the reference axis for the flatten computation.<br>Value range: [-self.dim(),self.dim()-1]. If the dim of self is 0 or 1, axis=0; for other cases, any axis within this range is supported (e.g., axis=0 or axis=1).</td>
       <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
