@@ -31,6 +31,22 @@ set(NEED_COMPILE_OPS "${ASCEND_OP_NAME}" CACHE STRING "Need to be compiled Ops" 
 set(COMPILED_OPS CACHE STRING "Compiled Ops" FORCE)
 set(COMPILED_OP_DIRS CACHE STRING "Compiled Ops Dirs" FORCE)
 
+# L0 全量编入判定：UT 链接自包含必须全量；plain 部分编译优先动态链接基础环境
+# libopapi_math.so，toolkit 缺该库（如裁剪版 CI 镜像）时同样回退全量
+set(OPS_MATH_L0_FULL FALSE)
+if(ENABLE_TEST)
+  set(OPS_MATH_L0_FULL TRUE)
+endif()
+if(NOT OPS_ONLY AND NEED_COMPILE_OPS)
+  find_library(OPS_MATH_BASE_OPAPI_LIB NAMES opapi_math
+               PATHS ${ASCEND_DIR}/lib64 ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
+               NO_DEFAULT_PATH)
+  if(NOT OPS_MATH_BASE_OPAPI_LIB)
+    set(OPS_MATH_L0_FULL TRUE)
+    message(WARNING "libopapi_math.so not found under ${ASCEND_DIR}; compiling all L0 into cust_opapi")
+  endif()
+endif()
+
 # kernel source and compile options
 set(KERNEL_SRC_LIST CACHE STRING "kernel source list" FORCE)
 set(SIMPLIFIED_KEY_LIST CACHE STRING "kernel compile simplified key list" FORCE)

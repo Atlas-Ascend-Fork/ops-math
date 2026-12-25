@@ -27,6 +27,7 @@ usage() {
         echo "    --ops=op1,op2,...      Compile specified operators (comma-separated for multiple) (cannot be used with --jit)"
         echo "                           Split-template: --ops='op,N-M' compiles only the M-th of N"
         echo "                           kernel groups of a large operator (distributed multi-machine build)"
+        echo "    --ops_only             Publish only the operators listed in --ops in a custom RUN package; DEPENDENCIES are resolved from the base environment"
         echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
         echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
         echo "    --asan                 Enable ASAN (Address Sanitizer) on the host side"
@@ -355,6 +356,20 @@ check_param() {
   if [[ "$ENABLE_RUN_EXAMPLE" == "TRUE" ]]; then
     ENABLE_CUSTOM=FALSE
   fi
+  if [[ "$OPS_ONLY" == "TRUE" ]]; then
+    if [[ "$ENABLE_CUSTOM" != "TRUE" || "$ENABLE_PACKAGE" != "TRUE" || -z "$COMPILED_OPS" ]]; then
+      echo "[ERROR] --ops_only requires a custom run package with explicit --ops (e.g. --pkg --ops=op1,op2 --ops_only)"
+      exit 1
+    fi
+    if [[ "$ENABLE_TEST" == "TRUE" || "$ENABLE_STATIC" == "TRUE" || "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
+      echo "[ERROR] --ops_only cannot be used with -u, --static or --experimental"
+      exit 1
+    fi
+    if [[ -n "$PACKAGE_TYPE" && "$PACKAGE_TYPE" != "run" ]]; then
+      echo "[ERROR] --ops_only only supports run package (--pkg-type=run)"
+      exit 1
+    fi
+  fi
   if [[ -n "$COMPILED_OPS" && "$ENABLE_TEST" == "FALSE" ]] && [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" ]]; then
     echo "[ERROR] --ops cannot be used with --ophost, --opapi, or --opgraph"
     exit 1
@@ -666,6 +681,7 @@ checkopts() {
   ENABLE_CUSTOM=FALSE
   ENABLE_PACKAGE=FALSE
   ENABLE_TEST=FALSE
+  OPS_ONLY=FALSE
   ENABLE_EXPERIMENTAL=FALSE
   ENABLE_STATIC=FALSE
   ENABLE_JIT=FALSE
@@ -814,6 +830,9 @@ checkopts() {
         pkg)
           ENABLE_BINARY=TRUE
           ENABLE_PACKAGE=TRUE
+          ;;
+        ops_only)
+          OPS_ONLY=TRUE
           ;;
         static)
           ENABLE_STATIC=TRUE
