@@ -16,6 +16,7 @@
 
 #include "op_common/op_host/util/op_const_def.h"
 #include <iostream>
+#include <utility>
 #include <vector>
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
@@ -363,6 +364,43 @@ TEST_F(HistogramV2SimtTilingTest, tiling_nondet_gm_atomic_key)
     uint64_t key = 0;
     EXPECT_TRUE(RunTiling(para, key));
     EXPECT_EQ(key, GET_TPL_TILING_KEY(TPL_SCH_ID_GM_ATOMIC));
+}
+
+TEST_F(HistogramV2SimtTilingTest, tiling_int32_fast_ub_full_threshold)
+{
+    auto ci = MakeCompileInfo();
+    for (const auto& [length, expected] : std::vector<std::pair<int64_t, uint64_t>>{
+             {1023 * 64, TPL_SCH_ID_UB_FULL}, {1024 * 64, TPL_SCH_ID_INT32_FAST + TPL_SCH_ID_UB_FULL}}) {
+        auto para = MakePara(&ci, {length}, ge::DT_INT32, {1}, ge::DT_INT32, {100}, ge::DT_INT32, 100);
+        uint64_t key = 0;
+        ASSERT_TRUE(RunTiling(para, key));
+        EXPECT_EQ(key, GET_TPL_TILING_KEY(expected)) << "length " << length;
+    }
+}
+
+TEST_F(HistogramV2SimtTilingTest, tiling_int32_fast_ub_window_threshold)
+{
+    auto ci = MakeCompileInfo();
+    for (const auto& [length, expected] : std::vector<std::pair<int64_t, uint64_t>>{
+             {8191 * 64, TPL_SCH_ID_UB_WINDOW}, {8192 * 64, TPL_SCH_ID_INT32_FAST + TPL_SCH_ID_UB_WINDOW}}) {
+        auto para = MakePara(&ci, {length}, ge::DT_INT32, {1}, ge::DT_INT32, {60000}, ge::DT_INT32, 60000);
+        uint64_t key = 0;
+        ASSERT_TRUE(RunTiling(para, key));
+        EXPECT_EQ(key, GET_TPL_TILING_KEY(expected)) << "length " << length;
+    }
+}
+
+TEST_F(HistogramV2SimtTilingTest, tiling_int32_fast_gm_atomic_threshold)
+{
+    auto ci = MakeCompileInfo();
+    constexpr int64_t bins = 1024 * 64 * 100;
+    for (const auto& [length, expected] : std::vector<std::pair<int64_t, uint64_t>>{
+             {1023 * 64, TPL_SCH_ID_GM_ATOMIC}, {1024 * 64, TPL_SCH_ID_INT32_FAST + TPL_SCH_ID_GM_ATOMIC}}) {
+        auto para = MakePara(&ci, {length}, ge::DT_INT32, {1}, ge::DT_INT32, {bins}, ge::DT_INT32, bins);
+        uint64_t key = 0;
+        ASSERT_TRUE(RunTiling(para, key));
+        EXPECT_EQ(key, GET_TPL_TILING_KEY(expected)) << "length " << length;
+    }
 }
 
 } // namespace

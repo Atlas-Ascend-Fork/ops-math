@@ -56,12 +56,19 @@ protected:
     // Load min/max, expand when equal (CPU #163506 semantics via nextafter for float),
     // and precompute the range length. Input GM values are never modified, so calling
     // this before the clear phase is value-identical to the legacy per-variant timing.
-    __aicore__ inline void ProcessMinMaxValue()
+    __aicore__ inline void ProcessMinMaxValue(const bool useFastPath)
     {
         minValue_ = HistogramV2Common::ScalarCastTo<COMPUTE_TYPE>(minGm_.GetValue(0));
         maxValue_ = HistogramV2Common::ScalarCastTo<COMPUTE_TYPE>(maxGm_.GetValue(0));
         HistogramV2Common::ExpandMinMaxIfEqual(minValue_, maxValue_);
         minMaxLength_ = maxValue_ - minValue_;
+        if constexpr (IsSameType<X_TYPE, int32_t>::value) {
+            // int32 输入：value-min ∈ [0, 2^32-1]，乘 bins <= INT32_MAX 后仍小于 2^63，
+            // 且 ExpandMinMaxIfEqual 保证除数非零，满足 asc_uintdiv 的完整定义域。
+            if (useFastPath) {
+                asc_get_uintdiv_magic_and_shift(&divMagic_, &divShift_, static_cast<uint64_t>(minMaxLength_));
+            }
+        }
     }
 
     __aicore__ inline void SyncAllIfNotUt()
@@ -99,6 +106,8 @@ protected:
     COMPUTE_TYPE minValue_ = 0;
     COMPUTE_TYPE maxValue_ = 0;
     COMPUTE_TYPE minMaxLength_ = 0;
+    uint64_t divMagic_ = 0;
+    uint64_t divShift_ = 0;
 
     int32_t blockIdx_ = 0;
     int64_t bins_ = 0;

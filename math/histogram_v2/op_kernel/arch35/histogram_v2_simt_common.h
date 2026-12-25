@@ -19,6 +19,7 @@
 
 #include "kernel_operator.h"
 #include "simt_api/asc_simt.h"
+#include "simt_api/math_functions.h"
 #include "histogram_v2_minmax_expand.h"
 #include "histogram_v2_scalar_cast.h"
 #include "histogram_v2_tiling_data.h"
@@ -96,6 +97,27 @@ __simt_callee__ __aicore__ inline bool ComputeBinIndex(COMPUTE_TYPE value, COMPU
     indexBin = static_cast<int32_t>((value - minValue) * bins / minMaxLength);
     // 防御性钳位：value==maxValue 时 indexBin==bins 收进最后一 bin；
     // NaN 输入的 bin 计算结果依硬件转换行为而定（950 上浮点->整数归 0），钳位兜底防越界
+    if (indexBin >= bins) {
+        indexBin = static_cast<int32_t>(bins) - 1;
+    } else if (indexBin < 0) {
+        indexBin = 0;
+    }
+    return true;
+}
+
+// int32-input specialization. The difference is in [0, 2^32-1] and bins is at
+// most INT32_MAX, so the numerator is non-negative and strictly below 2^63.
+// Thus asc_uintdiv is exactly equivalent to the signed int64 division above.
+__simt_callee__ __aicore__ inline bool ComputeBinIndexInt32(const int64_t value, const int64_t minValue,
+                                                            const int64_t maxValue, const int64_t minMaxLength,
+                                                            const int64_t bins, const uint64_t divMagic,
+                                                            const uint64_t divShift, int32_t& indexBin)
+{
+    if (!(value >= minValue && value <= maxValue)) {
+        return false;
+    }
+    const uint64_t numerator = static_cast<uint64_t>(value - minValue) * static_cast<uint64_t>(bins);
+    indexBin = static_cast<int32_t>(asc_uintdiv(numerator, divMagic, divShift));
     if (indexBin >= bins) {
         indexBin = static_cast<int32_t>(bins) - 1;
     } else if (indexBin < 0) {

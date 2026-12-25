@@ -25,7 +25,8 @@
 
 #include "ascendc/host_api/tiling/template_argument.h"
 
-// Load modes (HistogramV2Simt<..., schId>::kMode == schId % 3).
+// Load modes (HistogramV2Simt<..., schId>::kMode == schId % 3 for legacy ids;
+// int32 fast ids are TPL_SCH_ID_INT32_FAST + the same base load mode).
 constexpr uint64_t TPL_SCH_ID_UB_FULL = 0;   // bins fully resident in UB
 constexpr uint64_t TPL_SCH_ID_UB_WINDOW = 1; // UB windowed loop over bins
 constexpr uint64_t TPL_SCH_ID_GM_ATOMIC = 2; // direct GM atomic add, no UB histogram
@@ -33,12 +34,15 @@ constexpr uint64_t TPL_SCH_ID_GM_ATOMIC = 2; // direct GM atomic add, no UB hist
 constexpr uint64_t TPL_SCH_ID_UB_FULL_DET = 3;
 constexpr uint64_t TPL_SCH_ID_UB_WINDOW_DET = 4;
 constexpr uint64_t TPL_SCH_ID_GM_ATOMIC_DET = 5; // closes the legacy 1311/1317 hole (was silently non-deterministic)
+// Int32 fast-path variants: base load mode + 8. Host selects these only when the
+// per-core input length is large enough to amortize uint-division precompute.
+constexpr uint64_t TPL_SCH_ID_INT32_FAST = 8;
 
 // NOTE: the DECL/SEL macros are text-scanned by the opc template_tiling tool, so they
 // must contain literal integers only (constexpr/#define references are not resolved).
 ASCENDC_TPL_ARGS_DECL(HistogramV2,
-                      ASCENDC_TPL_UINT_DECL(schId, ASCENDC_TPL_8_BW, ASCENDC_TPL_UI_LIST, 0, 1, 2, 3, 4, 5));
+                      ASCENDC_TPL_UINT_DECL(schId, ASCENDC_TPL_8_BW, ASCENDC_TPL_UI_LIST, 0, 1, 2, 3, 4, 5, 8, 9, 10));
 
-ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_RANGE, 1, 0, 5)));
+ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_LIST, 0, 1, 2, 3, 4, 5, 8, 9, 10)));
 
 #endif // HISTOGRAM_V2_TILING_KEY_H

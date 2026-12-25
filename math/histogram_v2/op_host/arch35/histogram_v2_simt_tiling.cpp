@@ -35,6 +35,8 @@ constexpr int64_t BINS_IDX = 0;
 constexpr int64_t SIZE_OF_INT32 = 4;
 constexpr int64_t SIZE_OF_FLOAT32 = 4;
 constexpr int64_t GM_ATOMIC_ADD_FACTOR = 100;
+constexpr int64_t INT32_FAST_MIN_FORMER_LENGTH = 1024;
+constexpr int64_t INT32_FAST_WINDOW_MIN_FORMER_LENGTH = 8192;
 constexpr int64_t DEFAULT_BINS = 100;
 // kernel 侧 bin 下标为 int32，bins 超过 INT32_MAX 时下标无法精确表示
 constexpr int64_t MAX_BINS = 2147483647;
@@ -265,6 +267,14 @@ void HistogramV2SimtTiling::SelectSchId()
     // 确定性语义只作用于 fp32 输出（int32 输出的整数原子加本身即确定）
     if (isFp32Output_ && isDeterministic_ == 1) {
         schId_ += TPL_SCH_ID_UB_FULL_DET; // det variants are the base modes + 3
+    }
+    if (inputDtypeVal_ == 2) { // 2=int32; other dtypes keep their original kernel instances
+        const int64_t formerLength = Ops::Base::CeilDiv(totalLength_, coreNum_);
+        const int64_t minFormerLength = (schId_ == TPL_SCH_ID_UB_WINDOW) ? INT32_FAST_WINDOW_MIN_FORMER_LENGTH :
+                                                                           INT32_FAST_MIN_FORMER_LENGTH;
+        if (formerLength >= minFormerLength) {
+            schId_ += TPL_SCH_ID_INT32_FAST;
+        }
     }
 }
 
