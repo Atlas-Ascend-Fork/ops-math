@@ -87,7 +87,7 @@ aclnnStatus aclnnSquare(
       <td>-</td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -97,7 +97,7 @@ aclnnStatus aclnnSquare(
       <td>shape和type需与self一致。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -147,12 +147,15 @@ aclnnStatus aclnnSquare(
       <td>传入的self或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>self的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>输入self和输出out的数据类型、shape不一致。</td>
+    </tr>
+    <tr>
+      <td>self或out的维度大于8。</td>
     </tr>
   </tbody>
   </table>
@@ -204,6 +207,10 @@ aclnnStatus aclnnSquare(
 
 - 确定性计算：
   - aclnnSquare默认确定性实现。
+- 边界与特殊值语义：
+  - 空Tensor：当self为空Tensor（存在维度为0）时，不执行计算，workspaceSize为0，out保持调用前内容不变。
+  - 浮点特殊值：遵循IEEE 754语义，±inf的平方为+inf，NaN的平方为NaN，-0的平方为+0。
+  - 整型溢出：INT32、INT64输入平方超出目标数据类型表示范围时，结果按目标数据类型位宽回绕。
 
 ## 调用示例
 

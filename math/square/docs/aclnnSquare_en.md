@@ -89,7 +89,7 @@ aclnnStatus aclnnSquare(
       <td>-</td>
       <td>FLOAT, FLOAT16, BFLOAT16, INT32, INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -99,7 +99,7 @@ aclnnStatus aclnnSquare(
       <td>The shape and type must be the same as those of self.</td>
       <td>FLOAT, FLOAT16, BFLOAT16, INT32, INT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -149,12 +149,15 @@ aclnnStatus aclnnSquare(
       <td>self or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>The data type and data format of self are not in the supported range.</td>
     </tr>
     <tr>
       <td>The data type and shape of input self are inconsistent with those of output out.</td>
+    </tr>
+    <tr>
+      <td>The number of dimensions of self or out is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -206,6 +209,10 @@ aclnnStatus aclnnSquare(
 
 - Deterministic computation:
   - aclnnSquare defaults to a deterministic implementation.
+- Boundary and special value semantics:
+  - Empty tensor: When self is an empty tensor (any dimension is 0), the computation is skipped, workspaceSize is 0, and out remains unchanged.
+  - Floating-point special values: IEEE 754 semantics apply. The square of +inf or -inf is +inf, the square of NaN is NaN, and the square of -0 is +0.
+  - Integer overflow: For INT32 or INT64 inputs, if the square exceeds the range of the target data type, the result wraps around at the target data type width.
 
 ## Example
 
