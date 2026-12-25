@@ -129,8 +129,8 @@ aclnnStatus aclnnInplaceSubs(
       <td>alpha（aclScalar*）</td>
       <td>输入</td>
       <td>公式中的alpha。</td>
-      <td>数据类型需要可转换成self与other推导后的数据类型（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
+      <td>若self与other的推导类型为整型或BOOL，alpha须为整型或BOOL。其他情况下，alpha须能转换为推导类型。复数alpha仅支持复数推导类型。</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnInplaceSubs(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要是self与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>out的数据类型须能从self与other的推导类型转换得到。输出类型转换比<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>中的通用规则更严格。浮点推导类型不支持整型输出，复数推导类型不支持非复数输出。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -206,7 +206,7 @@ aclnnStatus aclnnInplaceSubs(
       <td>推导出的数据类型无法转换为指定输出out的类型。</td>
     </tr>
     <tr>
-      <td>alpha无法转换为self和other推导后的数据类型。</td>
+      <td>alpha的类型不符合self与other的推导类型要求。推导类型为整型或BOOL时，alpha须为整型或BOOL。复数alpha仅支持复数推导类型。</td>
     </tr>
     <tr>
       <td>self和out的shape不一致。</td>
@@ -290,7 +290,7 @@ aclnnStatus aclnnInplaceSubs(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>公式中的selfRef。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>），且需要是推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>selfRef与other须满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>。推导类型须能转换为selfRef的类型。输出类型转换比<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>中的通用规则更严格。浮点推导类型不支持整型输出，复数推导类型不支持非复数输出。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -310,8 +310,8 @@ aclnnStatus aclnnInplaceSubs(
       <td>alpha（aclScalar*）</td>
       <td>输入</td>
       <td>公式中的alpha。</td>
-      <td>数据类型需要可转换成selfRef与other推导后的数据类型（参见<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">互推导关系</a>）。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
+      <td>若selfRef与other的推导类型为整型或BOOL，alpha须为整型或BOOL。其他情况下，alpha须能转换为推导类型。复数alpha仅支持复数推导类型。</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -377,7 +377,7 @@ aclnnStatus aclnnInplaceSubs(
       <td>推导出的数据类型无法转换为selfRef的类型。</td>
     </tr>
     <tr>
-      <td>alpha无法转换为selfRef和other推导后的数据类型。</td>
+      <td>alpha的类型不符合selfRef与other的推导类型要求。推导类型为整型或BOOL时，alpha须为整型或BOOL。复数alpha仅支持复数推导类型。</td>
     </tr>
   </tbody>
   </table>
@@ -426,6 +426,8 @@ aclnnStatus aclnnInplaceSubs(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
+
+- 第一段接口仅在self或selfRef的存储格式为FRACTAL_NZ时记录格式警告，不校验其他不支持的张量格式，也不会仅因格式不符合要求而返回错误。调用方须遵守参数表中的数据格式要求。
 
 - 确定性计算：
   - aclnnSubs&aclnnInplaceSubs默认确定性实现。

@@ -109,7 +109,7 @@ aclnnStatus aclnnInplaceSub(
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">self in the formula.</td>
       <td class="tg-0pky">        <ul>
-          <li>The data type must satisfy the data type derivation rule with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
+          <li>The data type must satisfy the data type derivation rule with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>).</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</li>
         </ul>
       </td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnInplaceSub(
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">other in the formula.</td>
       <td class="tg-0pky">        <ul>
-          <li>The data type and the data type of self must satisfy the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
+          <li>The data type and the data type of self must satisfy the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>).</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</li>
         </ul>
       </td>
@@ -136,8 +136,8 @@ aclnnStatus aclnnInplaceSub(
       <td class="tg-0pky">alpha (aclScalar*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Alpha in the formula.</td>
-      <td class="tg-0pky">The data type must be convertible to the derived data type of self and other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td class="tg-0pky">If the type derived from self and other is integral or BOOL, alpha must be integral or BOOL. For other derived types, alpha must be convertible to the derived type. A complex alpha requires a complex derived type.</td>
+      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, UINT16, UINT32, UINT64, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -147,7 +147,7 @@ aclnnStatus aclnnInplaceSub(
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">out in the formula.</td>
       <td class="tg-0pky">        <ul>
-          <li>The data type must be a data type that self and other can be converted to after deduction (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li>
+          <li>The type derived from self and other must be convertible to the type of out. The output follows stricter rules than those in <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">Conversion Relationship</a>. A floating-point derived type cannot be converted to an integer output, and a complex derived type cannot be converted to a non-complex output.</li>
           <li>The shape must be the shape after self and other are <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a>.</li>
         </ul>
       </td>
@@ -216,7 +216,7 @@ aclnnStatus aclnnInplaceSub(
       <td>The derived data type cannot be converted to the type of the specified output out.</td>
     </tr>
     <tr>
-      <td>alpha cannot be converted to the derived data type of self and other.</td>
+      <td>The type of alpha is invalid for the type derived from self and other. An integral or BOOL derived type requires an integral or BOOL alpha. A complex alpha requires a complex derived type.</td>
     </tr>
     <tr>
       <td>The shapes of self and other cannot be broadcast.</td>
@@ -304,7 +304,7 @@ aclnnStatus aclnnInplaceSub(
       <td class="tg-0pky">Input|Output</td>
       <td class="tg-0pky">selfRef in the formula.</td>
       <td class="tg-0pky">        <ul>
-          <li>The data type of selfRef must satisfy the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>) and must be a data type that can be converted after derivation (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li>
+          <li>The data types of selfRef and other must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>. The derived type must be convertible to the type of selfRef. The output follows stricter rules than those in <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">Conversion Relationship</a>. A floating-point derived type cannot be converted to an integer output, and a complex derived type cannot be converted to a non-complex output.</li>
           <li>The shape of selfRef must be the same as the shape of other after <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a>.</li>
         </ul>
       </td>
@@ -318,7 +318,7 @@ aclnnStatus aclnnInplaceSub(
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">other in the formula.</td>
       <td class="tg-0pky">        <ul>
-          <li>The data type needs to satisfy the data type derivation rule with that of selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
+          <li>The data type needs to satisfy the data type derivation rule with that of selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>).</li>
           <li>The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</li>
         </ul>
       </td>
@@ -331,8 +331,8 @@ aclnnStatus aclnnInplaceSub(
       <td class="tg-0pky">alpha (aclScalar*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">alpha in the formula.</td>
-      <td class="tg-0pky">The data type needs to be convertible to the derived data types of selfRef and other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td class="tg-0pky">If the type derived from selfRef and other is integral or BOOL, alpha must be integral or BOOL. For other derived types, alpha must be convertible to the derived type. A complex alpha requires a complex derived type.</td>
+      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, UINT16, UINT32, UINT64, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -398,7 +398,7 @@ aclnnStatus aclnnInplaceSub(
       <td>The derived data type cannot be converted to the type of selfRef.</td>
     </tr>
     <tr>
-      <td>alpha cannot be converted to the derived data types of selfRef and other.</td>
+      <td>The type of alpha is invalid for the type derived from selfRef and other. An integral or BOOL derived type requires an integral or BOOL alpha. A complex alpha requires a complex derived type.</td>
     </tr>
     <tr>
       <td>The shapes of selfRef and other cannot be broadcast.</td>
@@ -456,6 +456,8 @@ aclnnStatus aclnnInplaceSub(
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
+
+- The first-phase APIs log a warning for unsupported tensor formats (Format) without rejecting the call on that basis. Follow the data format requirements in the parameter tables.
 
 - Deterministic computation:
   - aclnnSub&aclnnInplaceSub default to a deterministic implementation.

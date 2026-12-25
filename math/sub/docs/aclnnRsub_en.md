@@ -1,9 +1,12 @@
 # aclnnRsub
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:19:58.166Z -->
+<!-- md-trans-meta sourceCommit=c04af7f1021e0b752d8d827a73627c6c988e2dcc translatedAt=2026-12-16T17:19:31.670Z -->
 
 ## Applicable Products
 
+<!-- npu="960" id8 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id8 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -94,7 +97,7 @@ aclnnStatus aclnnRsub(
       <td>other (aclTensor*)</td>
       <td>Input</td>
       <td>Input other in the formula.</td>
-      <td>Empty tensors are supported.<br>The data type must satisfy the data type deduction rules with the data type of self (see also <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).<br>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
+      <td>Empty tensors are supported.<br>The data type must satisfy the data type deduction rules with the data type of self (see also <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>).<br>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
       <td>INT8, UINT8, INT16, INT32, INT64, FLOAT16, FLOAT, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -104,8 +107,8 @@ aclnnStatus aclnnRsub(
       <td>alpha (aclScalar*)</td>
       <td>Input</td>
       <td>The alpha in the formula.</td>
-      <td>The data type must be convertible to the deduced data types of self and other.</td>
-      <td>INT8, UINT8, INT16, INT32, INT64, FLOAT16, FLOAT, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
+      <td>The data type of alpha must be convertible to the type derived from self and other. If the derived type is integral, alpha must have an integral type or BOOL. A complex alpha requires a complex derived type.</td>
+      <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BOOL, FLOAT16, FLOAT, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -114,7 +117,7 @@ aclnnStatus aclnnRsub(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>The output out in the formula.</td>
-      <td>Empty tensors are supported.<br>The data type must be one that the data type derived from self and other can be converted to (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).<br>The shape must be the shape after broadcasting self and other.</td>
+      <td>Empty tensors are supported.<br>The type derived from self and other must be convertible to the data type of out.<br>This API applies stricter output rules than the general rules in <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">Conversion Relationship</a>. Floating-point derived types do not support integer outputs, and complex derived types do not support non-complex outputs.<br>The shape must be the shape after broadcasting self and other.</td>
       <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, FLOAT16, FLOAT, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -178,10 +181,10 @@ aclnnStatus aclnnRsub(
       <td>self and other do not comply with the data type deduction rule.</td>
     </tr>
     <tr>
-      <td>The deduced data type cannot be converted to the type of out.</td>
+      <td>The derived type cannot be converted to the type of out.</td>
     </tr>
     <tr>
-      <td>alpha cannot be converted to the data type deduced from self and other.</td>
+      <td>alpha cannot be converted to the type derived from self and other. If the derived type is integral, floating-point alpha is unsupported, including NaN and positive or negative infinity.</td>
     </tr>
     <tr>
       <td>The shapes of self and other cannot be broadcast.</td>
@@ -239,6 +242,8 @@ aclnnStatus aclnnRsub(
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
+
+- The first-phase API does not validate tensor formats. Follow the data format requirements in the parameter table.
 
 - Deterministic computation:
   - aclnnRsub defaults to a deterministic implementation.

@@ -108,7 +108,7 @@ aclnnStatus aclnnInplaceSubs(
       <td class="tg-0pky">self (aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">self in the formula.</td>
-      <td class="tg-0pky">The data type must satisfy the data type derivation rule with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual derivation relationship</a>).</td>
+      <td class="tg-0pky">The data type must satisfy the data type derivation rule with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>).</td>
       <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">0-8</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnInplaceSubs(
       <td class="tg-0pky">other (aclScalar*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">other in the formula.</td>
-      <td class="tg-0pky">The data type must satisfy the data type derivation rule with the data type of self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual derivation relationship</a>).</td>
+      <td class="tg-0pky">The data type must satisfy the data type derivation rule with the data type of self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>).</td>
       <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -128,8 +128,8 @@ aclnnStatus aclnnInplaceSubs(
       <td class="tg-0pky">alpha (aclScalar*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">alpha in the formula.</td>
-      <td class="tg-0pky">The data type must be convertible to the derived data types of self and other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual derivation relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td class="tg-0pky">If the type derived from self and other is integral or BOOL, alpha must be integral or BOOL. For other derived types, alpha must be convertible to the derived type. A complex alpha requires a complex derived type.</td>
+      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, UINT16, UINT32, UINT64, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -138,7 +138,7 @@ aclnnStatus aclnnInplaceSubs(
       <td class="tg-0pky">out (aclTensor*)</td>
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">The out in the formula.</td>
-      <td class="tg-0pky">The data type must be convertible from the data types of self and other after derivation (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td class="tg-0pky">The type derived from self and other must be convertible to the type of out. The output follows stricter rules than those in <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">Conversion Relationship</a>. A floating-point derived type cannot be converted to an integer output, and a complex derived type cannot be converted to a non-complex output.</td>
       <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">0-8</td>
@@ -205,7 +205,7 @@ aclnnStatus aclnnInplaceSubs(
       <td>The derived data type cannot convert to the type of the specified output out.</td>
     </tr>
     <tr>
-      <td>alpha cannot convert to the derived data type of self and other.</td>
+      <td>The type of alpha is invalid for the type derived from self and other. An integral or BOOL derived type requires an integral or BOOL alpha. A complex alpha requires a complex derived type.</td>
     </tr>
     <tr>
       <td>self and out have inconsistent shapes.</td>
@@ -289,7 +289,7 @@ aclnnStatus aclnnInplaceSubs(
       <td class="tg-0pky">selfRef (aclTensor*)</td>
       <td class="tg-0pky">Input/Output</td>
       <td class="tg-0pky">selfRef in the formula.</td>
-      <td class="tg-0pky">The data type and the data type of other must satisfy the data type derivation rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and must be convertible after derivation (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td class="tg-0pky">The data types of selfRef and other must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>. The derived type must be convertible to the type of selfRef. The output follows stricter rules than those in <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">Conversion Relationship</a>. A floating-point derived type cannot be converted to an integer output, and a complex derived type cannot be converted to a non-complex output.</td>
       <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">0-8</td>
@@ -299,7 +299,7 @@ aclnnStatus aclnnInplaceSubs(
       <td class="tg-0pky">other (aclScalar*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">other in the formula.</td>
-      <td class="tg-0pky">The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual derivation relationship</a> with selfRef, and must be a data type convertible after derivation (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">mutual conversion relationship</a>).</td>
+      <td class="tg-0pky">The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a> with selfRef, and must be a data type convertible after derivation (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">Conversion Relationship</a>).</td>
       <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -309,8 +309,8 @@ aclnnStatus aclnnInplaceSubs(
       <td class="tg-0pky">alpha (aclScalar*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">alpha in the formula.</td>
-      <td class="tg-0pky">The data type must be convertible to the derived data type of selfRef and other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual derivation relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td class="tg-0pky">If the type derived from selfRef and other is integral or BOOL, alpha must be integral or BOOL. For other derived types, alpha must be convertible to the derived type. A complex alpha requires a complex derived type.</td>
+      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, UINT16, UINT32, UINT64, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -376,7 +376,7 @@ aclnnStatus aclnnInplaceSubs(
       <td>The derived data type cannot convert to the type of selfRef.</td>
     </tr>
     <tr>
-      <td>alpha cannot convert to the derived data types of selfRef and other.</td>
+      <td>The type of alpha is invalid for the type derived from selfRef and other. An integral or BOOL derived type requires an integral or BOOL alpha. A complex alpha requires a complex derived type.</td>
     </tr>
   </tbody>
   </table>
@@ -425,6 +425,8 @@ aclnnStatus aclnnInplaceSubs(
   aclnnStatus: return status code. See specifically [aclnn return codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
+
+- The first-phase APIs log a format warning only when the storage format of self or selfRef is FRACTAL_NZ. They do not check other unsupported tensor formats or return an error solely because of the format. Follow the data format requirements in the parameter tables.
 
 - Deterministic computation:
   - aclnnSubs&aclnnInplaceSubs default to a deterministic implementation.

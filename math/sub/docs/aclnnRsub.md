@@ -105,8 +105,8 @@ aclnnStatus aclnnRsub(
       <td>alpha（aclScalar*）</td>
       <td>输入</td>
       <td>公式中的alpha。</td>
-      <td>数据类型需要可转换成self与other推导后的数据类型。</td>
-      <td>INT8、UINT8、INT16、INT32、INT64、FLOAT16、FLOAT、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>alpha的数据类型须能转换为self与other的推导类型。推导类型为整型时，alpha须为整型或BOOL。复数alpha仅支持复数推导类型。</td>
+      <td>INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、FLOAT16、FLOAT、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -115,7 +115,7 @@ aclnnStatus aclnnRsub(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的输出out。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型需要是self与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>）。</li><li>shape需要是self与other Broadcast之后的shape。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>out的数据类型须能从self与other的推导类型转换得到。本接口的输出类型转换比<a href="../../../docs/zh/context/conversion_relationship.md" target="_blank">互转换关系</a>中的通用规则更严格。浮点推导类型不支持整型输出，复数推导类型不支持非复数输出。</li><li>shape需要是self与other Broadcast之后的shape。</li></ul></td>
       <td>INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、FLOAT16、FLOAT、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -182,7 +182,7 @@ aclnnStatus aclnnRsub(
       <td>推导出的数据类型无法转换为out的类型。</td>
     </tr>
     <tr>
-      <td>alpha无法转换为self和other推导后的数据类型。</td>
+      <td>alpha无法转换为self与other的推导类型。推导类型为整型时，浮点alpha均不支持，包括NaN和正负无穷。</td>
     </tr>
     <tr>
       <td>self和other的shape无法做Broadcast。</td>
@@ -240,6 +240,8 @@ aclnnStatus aclnnRsub(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
 
 ## 约束说明
+
+- 第一段接口不校验张量格式，调用方须遵守参数表中的数据格式要求。
 
 - 确定性计算：
   - aclnnRsub默认确定性实现。
