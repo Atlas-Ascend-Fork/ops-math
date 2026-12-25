@@ -82,7 +82,7 @@ aclnnStatus aclnnFlatten(
       <td>self最大维度不能超过8。</td>
       <td>INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64、BOOL、BFLOAT16、FLOAT、FLOAT16</td>
       <td>ND</td>
-      <td>2-8</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>

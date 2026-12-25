@@ -84,7 +84,7 @@ aclnnStatus aclnnFlatten(
       <td class="tg-0pky">The maximum dimension of self cannot exceed 8.</td>
       <td class="tg-0pky">INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64, BOOL, BFLOAT16, FLOAT, FLOAT16</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">2-8</td>
+      <td class="tg-0pky">0-8</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
