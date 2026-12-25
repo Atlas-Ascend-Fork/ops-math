@@ -58,6 +58,7 @@ private:
     uint64_t loopCount_ = 0;
     uint64_t blockLength_ = 0;
     uint64_t tileBufferLen_ = 0;
+    uint64_t ubBufferLen_ = 0;
     uint64_t tailTileLen_ = 0;
 };
 
@@ -82,27 +83,34 @@ __aicore__ inline void Asinh<T>::Init(GM_ADDR x, GM_ADDR y, const AsinhTilingDat
         offset = blockLength_ * blockIdx_;
     }
 
+    if (blockLength_ == 0 || tileBufferLen_ == 0 || loopCount_ == 0) {
+        loopCount_ = 0;
+        return;
+    }
+
     inputGMX.SetGlobalBuffer((__gm__ T*)x + offset, blockLength_);
     outputGMY.SetGlobalBuffer((__gm__ T*)y + offset, blockLength_);
-    pipe.InitBuffer(inputQueueX, BUFFER_NUM, tileBufferLen_ * sizeof(T));
-    pipe.InitBuffer(outputQueueY, BUFFER_NUM, tileBufferLen_ * sizeof(T));
-    pipe.InitBuffer(outputTempBuf, tileBufferLen_ * sizeof(T));
-    pipe.InitBuffer(xPowTempBuf, tileBufferLen_ * sizeof(T));
-    pipe.InitBuffer(calcTempBuf, tileBufferLen_ * sizeof(T));
-    pipe.InitBuffer(xSignMask, (tileBufferLen_ + BYTE_TO_BIT - 1) / BYTE_TO_BIT);
-    pipe.InitBuffer(xBoudryMarkMask, (tileBufferLen_ + BYTE_TO_BIT - 1) / BYTE_TO_BIT);
+    ubBufferLen_ = ((tileBufferLen_ + ELEMTENT_ALIGN - 1) / ELEMTENT_ALIGN) * ELEMTENT_ALIGN;
+    pipe.InitBuffer(inputQueueX, BUFFER_NUM, ubBufferLen_ * sizeof(T));
+    pipe.InitBuffer(outputQueueY, BUFFER_NUM, ubBufferLen_ * sizeof(T));
+    pipe.InitBuffer(outputTempBuf, ubBufferLen_ * sizeof(T));
+    pipe.InitBuffer(xPowTempBuf, ubBufferLen_ * sizeof(T));
+    pipe.InitBuffer(calcTempBuf, ubBufferLen_ * sizeof(T));
+    uint64_t maskBytes = (((ubBufferLen_ + BYTE_TO_BIT - 1) / BYTE_TO_BIT) + 255) / 256 * 256;
+    if (maskBytes < 256) {
+        maskBytes = 256;
+    }
+    pipe.InitBuffer(xSignMask, maskBytes);
+    pipe.InitBuffer(xBoudryMarkMask, maskBytes);
 }
 
 template <typename T>
 __aicore__ inline void Asinh<T>::CopyIn(uint64_t progress, uint64_t tileLength)
 {
     AscendC::LocalTensor<T> xLocal = inputQueueX.AllocTensor<T>();
-    AscendC::DataCopyParams copyParams;
-    copyParams.blockCount = 1;
-    copyParams.blockLen = tileLength * sizeof(T);
-    copyParams.srcStride = 0;
-    copyParams.dstStride = 0;
-    AscendC::DataCopyPad(xLocal, inputGMX[progress * tileBufferLen_], copyParams, {false, 0, 0, 0});
+    AscendC::DataCopyExtParams copyParams{1, static_cast<uint32_t>(tileLength * sizeof(T)), 0, 0, 0};
+    AscendC::DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+    AscendC::DataCopyPad(xLocal, inputGMX[progress * tileBufferLen_], copyParams, padParams);
     inputQueueX.EnQue(xLocal);
 }
 
@@ -110,11 +118,7 @@ template <typename T>
 __aicore__ inline void Asinh<T>::CopyOut(uint64_t progress, uint64_t tileLength)
 {
     AscendC::LocalTensor<T> yLocal = outputQueueY.DeQue<T>();
-    AscendC::DataCopyParams copyParams;
-    copyParams.blockCount = 1;
-    copyParams.blockLen = tileLength * sizeof(T);
-    copyParams.srcStride = 0;
-    copyParams.dstStride = 0;
+    AscendC::DataCopyExtParams copyParams{1, static_cast<uint32_t>(tileLength * sizeof(T)), 0, 0, 0};
     AscendC::DataCopyPad(outputGMY[progress * tileBufferLen_], yLocal, copyParams);
     outputQueueY.FreeTensor(yLocal);
 }
@@ -130,18 +134,24 @@ __aicore__ inline void Asinh<T>::ComputeArcSinh(LocalTensor<T> yLocal, LocalTens
     /* 泰勒公式的第一个C*x */
     DataCopy(xPowTempTensor, xLocal, tileLength);
     DataCopy(yLocal, xLocal, tileLength);
+    AscendC::PipeBarrier<PIPE_V>();
 
     Mul(xLocal, xLocal, xLocal, tileLength); // x^2，注意xLocal平方后面要用，因此此次修改
-    for (auto i = 1; i < sizeof(taylorCoefficients) / sizeof(T); i++) {
+    AscendC::PipeBarrier<PIPE_V>();
+    for (size_t i = 1; i < sizeof(taylorCoefficients) / sizeof(T); i++) {
         Mul(xPowTempTensor, xPowTempTensor, xLocal, tileLength);
+        AscendC::PipeBarrier<PIPE_V>();
         Muls(calcTempTensor, xPowTempTensor, (T)taylorCoefficients[i], tileLength);
+        AscendC::PipeBarrier<PIPE_V>();
         Add(yLocal, yLocal, calcTempTensor, tileLength);
+        AscendC::PipeBarrier<PIPE_V>();
     }
 }
 
 template <typename T>
 __aicore__ inline void Asinh<T>::Compute(uint64_t progress, uint64_t tileLength)
 {
+    (void)progress;
     LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
     LocalTensor<T> yLocal = outputQueueY.AllocTensor<T>();
     LocalTensor<T> outputTempTensor = outputTempBuf.Get<T>();
@@ -150,26 +160,35 @@ __aicore__ inline void Asinh<T>::Compute(uint64_t progress, uint64_t tileLength)
 
     // 提取正负值标记，小于0标记符号位，然后取绝对值进行计算
     CompareScalar(xSign, xLocal, (T)0.0, AscendC::CMPMODE::LT, tileLength);
+    AscendC::PipeBarrier<PIPE_V>();
     Abs(xLocal, xLocal, tileLength);
+    AscendC::PipeBarrier<PIPE_V>();
 
     // 计算边界值标记掩码
     CompareScalar(xBoudryMark, xLocal, (T)Boudry, AscendC::CMPMODE::LT, tileLength);
+    DataCopy(outputTempTensor, xLocal, tileLength); /* 先保存xLocal下来*/
+    AscendC::PipeBarrier<PIPE_V>();
 
     // 小于Boudry的按照泰勒展开公式直接计算放到yLocal中
-    DataCopy(outputTempTensor, xLocal, tileLength); /* 先保存xLocal下来*/
-    ComputeArcSinh(yLocal, xLocal, tileLength);     /* 注意，里面已经将X改成X^2 */
+    ComputeArcSinh(yLocal, xLocal, tileLength); /* 注意，里面已经将X改成X^2 */
 
     // 大于Boudry按照arcsinh(x) = ln(x + sqrt(x^2+1))计算放到outputTempTensor中
     Adds(xLocal, xLocal, (T)1.0, tileLength);
+    AscendC::PipeBarrier<PIPE_V>();
     Sqrt(xLocal, xLocal, tileLength);
+    AscendC::PipeBarrier<PIPE_V>();
     Add(xLocal, xLocal, outputTempTensor, tileLength);
+    AscendC::PipeBarrier<PIPE_V>();
     Ln(outputTempTensor, xLocal, tileLength);
+    AscendC::PipeBarrier<PIPE_V>();
 
     // 根据边界值掩码小于Boudry取yLocal计算结果，大于Boudry取outputTempTensor结果
     Select(yLocal, xBoudryMark, yLocal, outputTempTensor, SELMODE::VSEL_TENSOR_TENSOR_MODE, tileLength);
+    AscendC::PipeBarrier<PIPE_V>();
 
     // arcsinh(-x) = -arcsinh(x), 根据符号标记合并还原计算负值情况
     Muls(outputTempTensor, yLocal, (T)(-1.0), tileLength);
+    AscendC::PipeBarrier<PIPE_V>();
     Select(yLocal, xSign, outputTempTensor, yLocal, SELMODE::VSEL_TENSOR_TENSOR_MODE, tileLength);
 
     outputQueueY.EnQue<T>(yLocal);
@@ -179,15 +198,21 @@ __aicore__ inline void Asinh<T>::Compute(uint64_t progress, uint64_t tileLength)
 template <typename T>
 __aicore__ inline void Asinh<T>::Process()
 {
-    for (auto i = 0; i < loopCount_ - 1; i++) {
+    if (loopCount_ == 0 || blockLength_ == 0 || tileBufferLen_ == 0) {
+        return;
+    }
+    for (uint64_t i = 0; i < loopCount_ - 1; i++) {
         CopyIn(i, tileBufferLen_);
-        Compute(i, tileBufferLen_);
+        Compute(i, ubBufferLen_);
         CopyOut(i, tileBufferLen_);
     }
-    CopyIn(loopCount_ - 1, tailTileLen_);
-    // 计算的时候必须保证tensor大小是256字节整数倍
-    Compute(loopCount_ - 1, (tailTileLen_ + ELEMTENT_ALIGN - 1) / ELEMTENT_ALIGN * ELEMTENT_ALIGN);
-    CopyOut(loopCount_ - 1, tailTileLen_);
+    if (tailTileLen_ > 0) {
+        CopyIn(loopCount_ - 1, tailTileLen_);
+        // 计算的时候必须保证tensor大小是256字节整数倍（UB 缓冲已按 ubBufferLen_ 向上对齐到 256B）
+        uint64_t computeLen = (tailTileLen_ + ELEMTENT_ALIGN - 1) / ELEMTENT_ALIGN * ELEMTENT_ALIGN;
+        Compute(loopCount_ - 1, computeLen);
+        CopyOut(loopCount_ - 1, tailTileLen_);
+    }
 }
 
 } // namespace NsAsinh

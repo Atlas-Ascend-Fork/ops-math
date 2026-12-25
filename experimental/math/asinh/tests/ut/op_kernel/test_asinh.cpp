@@ -15,6 +15,8 @@
 
 #include "../../../op_kernel/asinh.cpp"
 #include <array>
+#include <cmath>
+#include <cstring>
 #include <vector>
 #include <iostream>
 #include <string>
@@ -70,7 +72,7 @@ TEST_F(AsinhTest, test_case_0)
     tilingDatafromBin->tailCoreDataNum = 13926;
     tilingDatafromBin->formerCoreLoopCount = 3;
     tilingDatafromBin->formerCoreFormerDataNum = 6144; // 测试发现CPU上做Select选择的时候如果单片数据超过256字节会出错
-    tilingDatafromBin->formerCoreTailDataNum = 1639;   // 测试发现CPU上做Select选择的时候如果单片数据超过256字节会出错
+    tilingDatafromBin->formerCoreTailDataNum = 1639; // 测试发现CPU上做Select选择的时候如果单片数据超过256字节会出错
     tilingDatafromBin->tailCoreLoopCount = 3;
     tilingDatafromBin->tailCoreFormerDataNum = 6144;
     tilingDatafromBin->tailCoreTailDataNum = 1638;
@@ -90,4 +92,53 @@ TEST_F(AsinhTest, test_case_0)
 
     system("cd ./asinh_data/ && python3 compare_data.py 'float32'");
     free(path_);
+}
+
+TEST_F(AsinhTest, test_small_golden_and_zero_loop_empty)
+{
+    constexpr size_t elemNum = 100;
+    constexpr size_t byteSize = elemNum * sizeof(float);
+
+    auto* x = reinterpret_cast<float*>(AscendC::GmAlloc(byteSize));
+    auto* y = reinterpret_cast<float*>(AscendC::GmAlloc(byteSize));
+    auto* workspace = reinterpret_cast<uint8_t*>(AscendC::GmAlloc(32));
+    auto* tiling = reinterpret_cast<AsinhTilingData*>(AscendC::GmAlloc(sizeof(AsinhTilingData)));
+
+    for (size_t i = 0; i < elemNum; ++i) {
+        x[i] = static_cast<float>(static_cast<int>(i) - 50) * 0.08f;
+        y[i] = -999.0f;
+    }
+
+    *tiling = AsinhTilingData{};
+    tiling->formerCoreNum = 1;
+    tiling->formerCoreDataNum = elemNum;
+    tiling->formerCoreLoopCount = 1;
+    tiling->formerCoreFormerDataNum = elemNum;
+    tiling->formerCoreTailDataNum = elemNum;
+
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_RUN_KF(asinh<float>, 1, reinterpret_cast<uint8_t*>(x), reinterpret_cast<uint8_t*>(y), workspace,
+                reinterpret_cast<uint8_t*>(tiling));
+
+    for (size_t i = 0; i < elemNum; ++i) {
+        EXPECT_NEAR(y[i], std::asinh(x[i]), 1e-3f) << "Mismatch at index " << i;
+    }
+
+    std::memset(y, 0x5A, byteSize);
+    tiling->formerCoreDataNum = 0;
+    tiling->formerCoreLoopCount = 0;
+    tiling->formerCoreFormerDataNum = 0;
+    tiling->formerCoreTailDataNum = 0;
+    ICPU_RUN_KF(asinh<float>, 1, reinterpret_cast<uint8_t*>(x), reinterpret_cast<uint8_t*>(y), workspace,
+                reinterpret_cast<uint8_t*>(tiling));
+
+    const auto* yBytes = reinterpret_cast<const uint8_t*>(y);
+    for (size_t i = 0; i < byteSize; ++i) {
+        EXPECT_EQ(yBytes[i], 0x5A);
+    }
+
+    AscendC::GmFree(x);
+    AscendC::GmFree(y);
+    AscendC::GmFree(workspace);
+    AscendC::GmFree(tiling);
 }

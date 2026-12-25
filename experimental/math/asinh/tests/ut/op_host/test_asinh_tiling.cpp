@@ -34,17 +34,16 @@ TEST_F(AsinhTiling, asinh_tiling_001)
 {
     struct AsinhCompileInfo {
     } compileInfo;
-    gert::TilingContextPara tilingContextPara(
-        "Asinh",
-        {
-            {{{8, 8}, {8, 8}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{8, 8}, {8, 8}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        &compileInfo,
-        40,          // Mock cube Core Num， vector core固定64
-        196608 + 256 // Mock ubsize = 192k 供UT使用,获取的时候系统会自动减掉256
+    gert::TilingContextPara tilingContextPara("Asinh",
+                                              {
+                                                  {{{8, 8}, {8, 8}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{8, 8}, {8, 8}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo,
+                                              40, // Mock cube Core Num， vector core固定64
+                                              196608 + 256 // Mock ubsize = 192k 供UT使用,获取的时候系统会自动减掉256
     );
     uint64_t expectTilingKey = 0;
     string expectTilingData = "1 0 64 0 1 64 64 0 0 0 ";
@@ -56,17 +55,16 @@ TEST_F(AsinhTiling, asinh_tiling_002)
 {
     struct AsinhCompileInfo {
     } compileInfo;
-    gert::TilingContextPara tilingContextPara(
-        "Asinh",
-        {
-            {{{8, 2048}, {8, 2048}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{8, 2048}, {8, 2048}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        &compileInfo,
-        40,          // Mock cube Core Num， vector core固定64
-        196608 + 256 // Mock ubsize = 192k 供UT使用,获取的时候系统会自动减掉256
+    gert::TilingContextPara tilingContextPara("Asinh",
+                                              {
+                                                  {{{8, 2048}, {8, 2048}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{8, 2048}, {8, 2048}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo,
+                                              40, // Mock cube Core Num， vector core固定64
+                                              196608 + 256 // Mock ubsize = 192k 供UT使用,获取的时候系统会自动减掉256
     );
     uint64_t expectTilingKey = 0;
     string expectTilingData = "24 16 410 409 1 410 410 1 409 409 ";
@@ -78,20 +76,34 @@ TEST_F(AsinhTiling, asinh_tiling_003)
 {
     struct AsinhCompileInfo {
     } compileInfo;
-    gert::TilingContextPara tilingContextPara(
-        "Asinh",
-        {
-            {{{1023, 2047}, {1023, 2047}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{1023, 2047}, {1023, 2047}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        &compileInfo,
-        40,          // Mock cube Core Num
-        196608 + 256 // Mock ubsize = 192k 供UT使用,获取的时候系统会自动减掉256
+    gert::TilingContextPara tilingContextPara("Asinh",
+                                              {
+                                                  {{{1023, 2047}, {1023, 2047}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{1023, 2047}, {1023, 2047}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo,
+                                              40, // Mock cube Core Num
+                                              196608 + 256 // Mock ubsize = 192k 供UT使用,获取的时候系统会自动减掉256
     );
     uint64_t expectTilingKey = 0;
     string expectTilingData = "1 39 52353 52352 9 6144 3201 9 6144 3200 ";
     std::vector<size_t> expectWorkspaces = {16 * 1024 * 1024};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(AsinhTiling, asinh_tiling_negative_shape_failed)
+{
+    struct AsinhCompileInfo {
+    } compileInfo;
+    gert::TilingContextPara tilingContextPara("Asinh",
+                                              {
+                                                  {{{-1, 8}, {-1, 8}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{-1, 8}, {-1, 8}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo, 40, 196608 + 256);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0UL, "", {});
 }
