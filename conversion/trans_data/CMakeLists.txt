@@ -14,6 +14,12 @@ set(SUPPORT_COMPUTE_UNIT "ascend950" "ascend350" "ascend960dt")
 set(SUPPORT_TILING_DIR "arch35" "arch35" "arch35")
 add_all_modules_sources(OPTYPE trans_data ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR} DISABLE_IN_OPP TRUE HOSTCPU TRUE)
 
+# arch35 tiling UT 通过算子注册表调用 tiling_parse。
+if(UT_TEST_ALL OR OP_HOST_UT)
+    set_property(SOURCE tests/ut/op_host/arch35/test_trans_data_tiling_arch35.cpp
+                 APPEND PROPERTY INCLUDE_DIRECTORIES "${ASCEND_DIR}/pkg_inc")
+endif()
+
 # format_transfer 辅助源文件不匹配 *_aicpu.cpp glob，需显式追加到已创建的 OBJECT 目标
 # DISABLE_AICPU 时 add_all_modules_sources 不会创建 AICPU 目标，无需追加
 if(NOT DISABLE_AICPU)

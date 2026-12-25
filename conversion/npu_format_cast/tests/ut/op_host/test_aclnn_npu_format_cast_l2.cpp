@@ -11,6 +11,7 @@
 #include "acl/acl.h"
 #include <gmock/gmock.h>
 #include "gtest/gtest.h"
+#include <memory>
 #include <thread>
 #include <vector>
 
@@ -43,6 +44,7 @@ struct NpuFormatCastTestParam {
     int additionalDtype;
     // out
     aclnnStatus expectRet;
+    bool expectWorkspaceFailure = false;
 };
 
 class l2_npu_format_cast_test_950 : public testing::TestWithParam<NpuFormatCastTestParam> {
@@ -86,6 +88,7 @@ static void TestOneParamCase(const NpuFormatCastTestParam& param)
                                            strides.data(), 0, param.srcFormat, param.storageShape.data(),
                                            param.storageShape.size(), srcDeviceAddr);
 
+    const std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)> srcGuard(srctensor, aclDestroyTensor);
     const int AdditionalDtype = param.additionalDtype;
     int dstFormat = static_cast<int>(param.dstFormat);
     int64_t* DstShape = nullptr;
@@ -96,6 +99,9 @@ static void TestOneParamCase(const NpuFormatCastTestParam& param)
     auto ret = aclnnNpuFormatCastCalculateSizeAndFormat(srctensor, dstFormat, AdditionalDtype, &DstShape, &DstShapeSize,
                                                         &ActualFormat);
 
+    if (param.expectWorkspaceFailure) {
+        ASSERT_EQ(ret, ACLNN_SUCCESS) << param.caseName;
+    }
     if (ret != ACL_SUCCESS) {
         LOG_PRINT("aclnnNpuFormatCastCalculateSizeAndFormat failed. ERROR: %d\n", ret);
         EXPECT_EQ(ret, param.expectRet);
@@ -105,6 +111,7 @@ static void TestOneParamCase(const NpuFormatCastTestParam& param)
                                            strides.data(), 0, static_cast<aclFormat>(ActualFormat), DstShape,
                                            DstShapeSize, dstDeviceAddr);
 
+    const std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)> dstGuard(dsttensor, aclDestroyTensor);
     uint64_t workspaceSize = 0U;
     aclOpExecutor* exe = nullptr;
     void* workspaceAddr = nullptr;
@@ -115,6 +122,12 @@ static void TestOneParamCase(const NpuFormatCastTestParam& param)
     ret = aclnnNpuFormatCastGetWorkspaceSize(srctensor, dsttensor, &workspaceSize, &exe);
     std::cout << "aclnnNpuFormatCastGetWorkspaceSize returned: " << ret << std::endl;
 
+    if (param.expectWorkspaceFailure) {
+        const std::unique_ptr<aclOpExecutor, decltype(&aclDestroyAclOpExecutor)> guard(exe, aclDestroyAclOpExecutor);
+        ASSERT_EQ(ret, param.expectRet) << param.caseName;
+        EXPECT_EQ(exe, nullptr);
+        return;
+    }
     if (ret != ACL_SUCCESS) {
         LOG_PRINT("aclnnNpuFormatCastGetWorkspaceSize failed. ERROR: %d\n", ret);
         EXPECT_EQ(ret, param.expectRet);
@@ -482,38 +495,43 @@ static NpuFormatCastTestParam casesParamsAscend950[] = {
      ACL_FORMAT_ND,
      ACL_INT32,
      ACLNN_ERR_PARAM_INVALID},
+    // FP16 的 C0 为 16，先通过 NZ 存储块校验，才能检查 ND 秩、前缀、C1 和 N1。
     {"ascend950_test_NpuformatCast_NZ_ND_InvalidNz2NdShape_1",
      {16, 64},
      {2, 4, 1, 16, 16},
-     ACL_INT32,
+     ACL_FLOAT16,
      ACL_FORMAT_FRACTAL_NZ,
      ACL_FORMAT_ND,
-     ACL_INT32,
-     ACLNN_ERR_PARAM_INVALID},
+     ACL_FLOAT16,
+     ACLNN_ERR_PARAM_INVALID,
+     true},
     {"ascend950_test_NpuformatCast_NZ_ND_InvalidNz2NdShape_2",
      {1, 16, 64},
      {2, 4, 1, 16, 16},
-     ACL_INT32,
+     ACL_FLOAT16,
      ACL_FORMAT_FRACTAL_NZ,
      ACL_FORMAT_ND,
-     ACL_INT32,
-     ACLNN_ERR_PARAM_INVALID},
+     ACL_FLOAT16,
+     ACLNN_ERR_PARAM_INVALID,
+     true},
     {"ascend950_test_NpuformatCast_NZ_ND_InvalidNz2NdShape_3",
      {16, 64},
      {3, 1, 16, 16},
-     ACL_INT32,
+     ACL_FLOAT16,
      ACL_FORMAT_FRACTAL_NZ,
      ACL_FORMAT_ND,
-     ACL_INT32,
-     ACLNN_ERR_PARAM_INVALID},
+     ACL_FLOAT16,
+     ACLNN_ERR_PARAM_INVALID,
+     true},
     {"ascend950_test_NpuformatCast_NZ_ND_InvalidNz2NdShape_4",
      {16, 64},
      {4, 2, 16, 16},
-     ACL_INT32,
+     ACL_FLOAT16,
      ACL_FORMAT_FRACTAL_NZ,
      ACL_FORMAT_ND,
-     ACL_INT32,
-     ACLNN_ERR_PARAM_INVALID},
+     ACL_FLOAT16,
+     ACLNN_ERR_PARAM_INVALID,
+     true},
 };
 
 static NpuFormatCastTestParam casesParamsAscend910_93[] = {
