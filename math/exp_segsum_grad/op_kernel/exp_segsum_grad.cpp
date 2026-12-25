@@ -29,11 +29,11 @@ extern "C" __global__ __aicore__ void exp_segsum_grad(GM_ADDR grad_output, GM_AD
 
     if (TILING_KEY_IS(0)) {
         ExpSegsumGradND<DTYPE_GRAD_OUTPUT, 0> op;
-        op.Init(grad_output, grad_self, grad_input, workspace, &tilingData);
+        op.Init(grad_output, grad_self, grad_input, userWS, &tilingData);
         op.Process();
     } else if (TILING_KEY_IS(1)) {
         ExpSegsumGradND<DTYPE_GRAD_OUTPUT, 1> op;
-        op.Init(grad_output, grad_self, grad_input, workspace, &tilingData);
+        op.Init(grad_output, grad_self, grad_input, userWS, &tilingData);
         op.Process();
     } else {
         return;

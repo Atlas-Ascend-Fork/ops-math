@@ -37,8 +37,9 @@ TEST_F(ExpSegsumGradTiling, exp_segsum_grad_tiling_001)
                                               },
                                               &compileInfo);
     uint64_t expectTilingKey = 1;
-    string expectTilingData = "1 1 12 192 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 ";
+    string expectTilingData =
+        "1 1 12 192 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
+        "0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {33554432};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -65,9 +66,9 @@ TEST_F(ExpSegsumGradTiling, exp_segsum_grad_tiling_002)
     const int64_t* fields = reinterpret_cast<const int64_t*>(tilingInfo.tilingData.get());
     EXPECT_EQ(fields[0], static_cast<int64_t>(50));   // needCoreNum
     EXPECT_EQ(fields[1], static_cast<int64_t>(4096)); // batches
-    const int32_t* batchEnd = reinterpret_cast<const int32_t*>(tilingInfo.tilingData.get() + 32 +
-                                                               optiling::MAX_CORE_CONT * sizeof(int32_t));
-    EXPECT_EQ(batchEnd[fields[0] - 1], static_cast<int32_t>(fields[1]));
+    const int64_t* batchEnd = reinterpret_cast<const int64_t*>(tilingInfo.tilingData.get() + 32 +
+                                                               optiling::MAX_CORE_CONT * sizeof(int64_t));
+    EXPECT_EQ(batchEnd[fields[0] - 1], fields[1]);
 }
 
 TEST_F(ExpSegsumGradTiling, exp_segsum_grad_tiling_003)

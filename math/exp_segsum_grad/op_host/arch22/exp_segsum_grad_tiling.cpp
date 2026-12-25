@@ -62,8 +62,8 @@ private:
     uint16_t dataTypeSize = 4;
     int64_t batches = 1;
     int64_t tailDimLength = 1;
-    int32_t batchStart[MAX_CORE_CONT] = {0};
-    int32_t batchEnd[MAX_CORE_CONT] = {0};
+    int64_t batchStart[MAX_CORE_CONT] = {0};
+    int64_t batchEnd[MAX_CORE_CONT] = {0};
     int32_t blockSize = 8;
     uint32_t needCoreNum = 0;
     uint32_t tilingKey = 0;

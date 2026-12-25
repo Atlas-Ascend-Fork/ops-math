@@ -117,7 +117,6 @@ __aicore__ inline void ExpSegsumGradND<T, MODE>::Process()
         return;
     }
     if (MODE == 0) {
-        ClearGM();
         SyncAll();
         ComputeBase();
     } else {
@@ -133,6 +132,9 @@ __aicore__ inline void ExpSegsumGradND<T, MODE>::ClearGM()
     }
     LocalTensor<float> clearRow = lastQueue.Get<float>();
     Duplicate(clearRow, ZERO_FLOAT, slideSize);
+    event_t eventId = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_MTE3));
+    SetFlag<HardEvent::V_MTE3>(eventId);
+    WaitFlag<HardEvent::V_MTE3>(eventId);
     int64_t clearTimes = CeilA2B(tailDimLength, slideSize);
     for (int i = 0; i < clearTimes; i++) {
         int64_t offset = blockIdx * tailDimLength + slideSize * i;
@@ -140,6 +142,9 @@ __aicore__ inline void ExpSegsumGradND<T, MODE>::ClearGM()
         DataCopyExtParams copyParams{1, static_cast<uint32_t>(length * sizeof(float)), 0, 0, 0};
         DataCopyPad(lastTensorsGM[offset], clearRow, copyParams);
     }
+    event_t eventId2 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
+    SetFlag<HardEvent::MTE3_MTE2>(eventId2);
+    WaitFlag<HardEvent::MTE3_MTE2>(eventId2);
 }
 
 template <typename T, int32_t MODE>
@@ -149,12 +154,16 @@ __aicore__ inline void ExpSegsumGradND<T, MODE>::ComputeBase()
     LocalTensor<float> currentRow = currentQueue.Get<float>();
     LocalTensor<float> castRow = castQueue.Get<float>();
     for (int64_t batchIdx = batchStart; batchIdx < batchEnd; batchIdx++) {
+        // lastTensorsGM 存有上一 batch 的行累加残留，每个 batch 开始前须重新清零本核切片
+        ClearGM();
         // 从最后一行开始，逐行向上累加
         for (int64_t rowIdx = tailDimLength - 1; rowIdx >= 0; rowIdx--) {
             int64_t colLoopTimes = CeilA2B(tailDimLength, slideSize);
             LocalTensor<T> yTensor = gradInQueue.AllocTensor<T>();
-            if constexpr (std::is_same<T, bfloat16_t>::value) {
-                Duplicate(yTensor, ToBfloat16(0), BLOCK_LEN * colLoopTimes);
+            if constexpr (std::is_same<T, bfloat16_t>::value || std::is_same<T, half>::value) {
+                // castRow 每轮 chunk 都会被复用覆写，各 chunk 的部分和需存放到独立的 fp32 视图中
+                LocalTensor<float> partialTensor = yTensor.template ReinterpretCast<float>();
+                Duplicate(partialTensor, ZERO_FLOAT, BLOCK_LEN * colLoopTimes);
             } else {
                 Duplicate(yTensor, static_cast<T>(ZERO_FLOAT), BLOCK_LEN * colLoopTimes);
             }
@@ -189,7 +198,8 @@ __aicore__ inline void ExpSegsumGradND<T, MODE>::ComputeBase()
                 uint32_t shape[] = {1, static_cast<uint32_t>(num2)};
                 int64_t yOffset = colIdx / slideSize * BLOCK_LEN;
                 if constexpr (std::is_same<T, bfloat16_t>::value || std::is_same<T, half>::value) {
-                    ReduceSum<float, Pattern::Reduce::AR, false>(castRow[yOffset], currentRow, shape, true);
+                    LocalTensor<float> partialTensor = yTensor.template ReinterpretCast<float>();
+                    ReduceSum<float, Pattern::Reduce::AR, false>(partialTensor[yOffset], currentRow, shape, true);
                 } else if constexpr (std::is_same<T, float>::value) {
                     ReduceSum<float, Pattern::Reduce::AR, false>(yTensor[yOffset], currentRow, shape, true);
                 }
@@ -227,10 +237,9 @@ __aicore__ inline void ExpSegsumGradND<T, MODE>::ComputeSum(int64_t colLoopTimes
                                                             LocalTensor<float> castRow, LocalTensor<T> yTensor)
 {
     if constexpr (std::is_same<T, bfloat16_t>::value || std::is_same<T, half>::value) {
-        DataCopy(currentRow, castRow, BLOCK_LEN * colLoopTimes);
-        PipeBarrier<PIPE_V>();
+        LocalTensor<float> partialTensor = yTensor.template ReinterpretCast<float>();
         uint32_t shape[] = {1, static_cast<uint32_t>(BLOCK_LEN * colLoopTimes)};
-        ReduceSum<float, Pattern::Reduce::AR, false>(castRow, currentRow, shape, true);
+        ReduceSum<float, Pattern::Reduce::AR, false>(castRow, partialTensor, shape, true);
         PipeBarrier<PIPE_V>();
         Cast(yTensor, castRow, RoundMode::CAST_ROUND, 1);
     } else if constexpr (std::is_same<T, float>::value) {
@@ -333,6 +342,7 @@ __aicore__ inline void ExpSegsumGradND<T, MODE>::ComputeBatches()
                 ReduceSum<float, Pattern::Reduce::AR, false>(currentRow, castRow, shape, true);
                 PipeBarrier<PIPE_V>();
                 Cast(yTensor, currentRow, RoundMode::CAST_RINT, row);
+                PipeBarrier<PIPE_V>();
             } else if constexpr (std::is_same<T, float>::value) {
                 ReduceSum<float, Pattern::Reduce::AR, false>(yTensor, castRow, shape, true);
             }
