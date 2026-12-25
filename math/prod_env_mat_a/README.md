@@ -175,7 +175,7 @@ $$
 - rcut_a必须≥0。
 - rcut_r必须>0且≥rcut_r_smth。
 - rcut_r_smth必须>0且≤rcut_r。
-- sel_a必须为非空列表，所有元素≥0。nnei=sum(sel_a)决定输出shape的第二维。
+- sel_a必须为非空列表，所有元素≥0。nnei=sum(sel_a)决定输出shape的第二维。对于<term>Atlas A3系列产品</term>和<term>Atlas A2系列产品</term>，nnei必须>64。
 - sel_r元素必须≥0（本算子不使用sel_r，保留兼容）。
 - natoms[0]（nloc）决定输出shape的第二维，infershape阶段通过值依赖读取natoms输入。
 - nlist输出元素值≥-1，-1表示该位置无邻居（未填满时padding为-1）。

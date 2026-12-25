@@ -177,7 +177,7 @@ where $t_i$ is the type of the central atom $i$, $\text{davg}_{t_i}$ and $\text{
 - rcut_a must be ≥ 0.
 - rcut_r must be > 0 and ≥ rcut_r_smth.
 - rcut_r_smth must be > 0 and ≤ rcut_r.
-- sel_a must be a non-empty list, and all elements are ≥ 0. nnei=sum(sel_a) determines the second dimension of the output shape.
+- sel_a must be a non-empty list, and all elements are ≥ 0. nnei=sum(sel_a) determines the second dimension of the output shape. For <term>Atlas A3 products</term> and <term>Atlas A2 products</term>, nnei must be > 64.
 - Elements of sel_r must be ≥ 0 (sel_r is not used by this operator and is retained for compatibility).
 - natoms[0] (nloc) determines the second dimension of the output shape. In the infershape phase, the natoms input is read through value dependency.
 - Output element values of nlist are ≥ -1, and -1 indicates no neighbor at the position (positions that are not filled are padded with -1).
