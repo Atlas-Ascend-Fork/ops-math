@@ -809,7 +809,7 @@ uint32_t blockDim = tilingInfo.blockNum;
 
 ```bash
 # Import environment variables before execution.
-export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/op_api/lib:${LD_LIBRARY_PATH}
+export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name:-custom}_math/op_api/lib:${LD_LIBRARY_PATH}
 ```
 
 After the developed operator is compiled and deployed, its function can be verified through the aclnn method. Refer to [operator call method](../invocation/quick_op_invocation.md).

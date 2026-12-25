@@ -248,8 +248,8 @@ After operator development is complete, compile the operator project to generate
 Before verifying the operator, ensure that the environment variable has been configured. The command is as follows:
 
 ```bash
-export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/op_api/lib:${LD_LIBRARY_PATH}
-export ASCEND_CUSTOM_OPP_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math
+export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name:-custom}_math/op_api/lib:${LD_LIBRARY_PATH}
+export ASCEND_CUSTOM_OPP_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name:-custom}_math
 ```
 
 - **UT Verification**

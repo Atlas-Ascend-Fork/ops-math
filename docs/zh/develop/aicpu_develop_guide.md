@@ -246,8 +246,8 @@ aicpu的算子不支持自动生成aclnn接口，算子开发时，可以参考[
 验证算子前需确保已配置了环境变量，命令如下：
 
 ```bash
-export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/op_api/lib:${LD_LIBRARY_PATH}
-export ASCEND_CUSTOM_OPP_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math
+export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name:-custom}_math/op_api/lib:${LD_LIBRARY_PATH}
+export ASCEND_CUSTOM_OPP_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name:-custom}_math
 ```
 
 - **UT验证**

@@ -807,7 +807,7 @@ uint32_t blockDim = tilingInfo.blockNum;
 
 ```bash
 # 执行前需要导入环境变量
-export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/op_api/lib:${LD_LIBRARY_PATH}
+export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name:-custom}_math/op_api/lib:${LD_LIBRARY_PATH}
 ```
 
 开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/quick_op_invocation.md)。
