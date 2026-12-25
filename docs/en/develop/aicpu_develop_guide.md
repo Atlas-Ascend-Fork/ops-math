@@ -14,7 +14,7 @@ Before developing an operator, understand the following information:
 
 ### Development Process
 
-Using the `AddExample` operator as an example, this section describes the complete process and deliverables of standard AI CPU operator development. For the complete sample, see the `examples` directory of the project.
+This guide uses the `AddExample` code generation template to describe AI CPU operator development. The [complete example](../../../examples/add_example_aicpu/README_en.md) is registered as `AddExampleAicpu` to distinguish it from the AI Core operator `AddExample`.
 
 1. [Prerequisites](../../../README.md): Complete environment preparation and source code download by referring to the project README. Details are not repeated here.
 2. [Project Creation](#project-creation): Create a standard operator project directory to facilitate subsequent operator compilation and deployment.
@@ -86,13 +86,13 @@ Operator definition requires two deliverables: `README.md` and ```${op_name}.jso
 
 Before developing an operator, determine the function and computation logic of the target operator.
 
-Using the custom `AddExample` operator description as an example, see [AddExample Operator Description](../../../examples/add_example_aicpu/README.md).
+Using the custom `AddExampleAicpu` operator description as an example, see [AddExampleAicpu Operator Description](../../../examples/add_example_aicpu/README_en.md).
 
 **Deliverable 2: ${op_name}.json**
 
 Operator information library.
 
-Using the custom `AddExample` operator description as an example, see [AddExample Operator Information Library](../../../examples/add_example_aicpu/op_kernel_aicpu/add_example.json).
+Using the custom `AddExampleAicpu` operator description as an example, see [AddExampleAicpu Operator Information Library](../../../examples/add_example_aicpu/op_kernel_aicpu/add_example.json).
 
 ## Kernel Implementation
 
@@ -207,16 +207,16 @@ After operator development is complete, compile the operator project to generate
 
 2. **Compile the custom operator package.**
 
-    Using the `AddExample` operator as an example, assume that the development deliverables are in the `examples` directory. For the complete code, see the [add_example](../../../examples/add_example_aicpu) directory.
+    Using the `AddExampleAicpu` operator as an example, assume that the development deliverables are in the `examples` directory. For the complete code, see the [add_example_aicpu](../../../examples/add_example_aicpu) directory.
 
     ```bash
-    # Compile the specified operator, for example, bash build.sh --pkg --ops=add_example -j16
+    # Compile the specified operator, for example, bash build.sh --pkg --ops=add_example_aicpu -j16
     bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list} [--experimental] [-j${n}]
     ```
 
     - --soc: \$\{soc\_version\} indicates the NPU model. Atlas A2 products use "ascend910b" (default), Atlas A3 products use "ascend910_93", and Ascend 950PR&950DT products use "ascend950".
     - --vendor_name (optional): \$\{vendor\_name\} indicates the name of the custom operator package to build. The default name is custom.
-    - --ops (optional): \$\{op\_list\} indicates the operators to compile. If not specified, all operators are compiled by default. The format is "--ops=add_example".
+    - --ops (optional): \$\{op\_list\} indicates the operators to compile. If not specified, all operators are compiled by default. The format is "--ops=add_example_aicpu".
     - --experimental (optional): If the operator to compile is a contributed operator, configure --experimental.
     - -j (optional): Specifies the number of compilation threads to speed up compilation.
 
@@ -256,6 +256,6 @@ export ASCEND_CUSTOM_OPP_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name:-cus
 
   During operator development, quick verification can be performed through UT verification (such as Kernel). For details about the implementation, see [Kernel UT](../../../examples/add_example_aicpu/tests/ut/op_kernel_aicpu/test_add_example_aicpu.cpp).
 
-- **aclnn Call Verification**
+- **Graph-mode verification**
 
-  After the developed operator is compiled and deployed, its function can be verified through the aclnn method. Refer to [operator call method](../invocation/quick_op_invocation.md).
+  Run the graph example as described in the [AddExampleAicpu invocation instructions](../../../examples/add_example_aicpu/README_en.md#invocation-description). For operators with an aclnn API, see [Operator Invocation](../invocation/quick_op_invocation.md) for aclnn verification.

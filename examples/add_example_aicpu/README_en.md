@@ -1,4 +1,4 @@
-# AddExample
+# AddExampleAicpu
 
 English | [简体中文](./README.md)
 
@@ -40,21 +40,21 @@ $$
     <tr>
       <td>x1</td>
       <td>Input</td>
-      <td>Input parameter for the add_example computation, which is x1 in the formula.</td>
+      <td>Input parameter for the AddExampleAicpu computation, which is x1 in the formula.</td>
       <td>FLOAT, INT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>x2</td>
       <td>Input</td>
-      <td>Input parameter for the add_example computation, which is x2 in the formula.</td>
+      <td>Input parameter for the AddExampleAicpu computation, which is x2 in the formula.</td>
       <td>FLOAT, INT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>Output</td>
-      <td>Output parameter for the add_example computation, which is y in the formula.</td>
+      <td>Output parameter for the AddExampleAicpu computation, which is y in the formula.</td>
       <td>FLOAT, INT32</td>
       <td>ND</td>
     </tr>
@@ -66,21 +66,12 @@ None
 
 ## Invocation Description
 
-<table><thead>
-  <tr>
-    <th>Invocation Method</th>
-    <th>Invocation Sample</th>
-    <th>Description</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td>aclnn invocation</td>
-    <td><a href="./examples/test_aclnn_add_example.cpp">test_aclnn_add_example</a></td>
-    <td rowspan="2">See <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a> to complete operator compilation and verification.</td>
-  </tr>
-  <tr>
-    <td>Graph-mode invocation</td>
-    <td><a href="./examples/test_geir_add_example.cpp">test_geir_add_example</a></td>
-  </tr>
-</tbody>
-</table>
+The [graph example](./examples/test_geir_add_example.cpp) calls `AddExampleAicpu`. This example provides no aclnn API for that operator. `aclnnAddExample` calls the [AI Core operator AddExample](../add_example/README_en.md) and cannot verify this AI CPU kernel.
+
+Follow the [AI CPU development guide](../../docs/en/develop/aicpu_develop_guide.md) to build with `--ops=add_example_aicpu`, install the custom package, and set the environment variables. Run the following command from the repository root for Atlas A3 with the default vendor name.
+
+```bash
+bash build.sh --run_example add_example_aicpu graph cust --vendor_name=custom --soc=ascend910_93
+```
+
+Both FLOAT input tensors are filled with 2. The default addition prints `AddExampleAicpu result[0] = 4`. If you change the kernel to subtraction, rebuild and reinstall the package. The first output value should then be 0.

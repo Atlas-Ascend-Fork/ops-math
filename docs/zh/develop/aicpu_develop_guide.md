@@ -12,7 +12,7 @@
 
 ### 开发流程
 
-以`AddExample`算子为例，介绍标准AI CPU算子开发的全流程和交付件，完整样例请访问项目`examples`目录。
+本指南以代码生成模板中的 `AddExample` 为例介绍 AI CPU 算子开发流程。仓库中的完整示例注册为 [`AddExampleAicpu`](../../../examples/add_example_aicpu/README.md)，以区分 AI Core 算子 `AddExample`。
 
 1. [前提条件](../../../README.md)：参考项目README完成环境准备和源码下载，此处不再赘述。
 2. [工程创建](#工程创建)：创建标准算子工程目录，方便后续算子编译和部署。
@@ -84,13 +84,13 @@ ${op_name}                              # 替换为实际算子名的小写下�
 
 开发算子前需要先确定目标算子的功能和计算逻辑。
 
-以自定义`AddExample`算子说明为例，请参考[AddExample算子说明](../../../examples/add_example_aicpu/README.md)。
+以自定义`AddExampleAicpu`算子说明为例，请参考[AddExampleAicpu算子说明](../../../examples/add_example_aicpu/README.md)。
 
 **交付件2：${op_name}.json**
 
 算子信息库。
 
-以自定义`AddExample`算子说明为例，请参考[AddExample算子信息库](../../../examples/add_example_aicpu/op_kernel_aicpu/add_example.json)。
+以自定义`AddExampleAicpu`算子说明为例，请参考[AddExampleAicpu算子信息库](../../../examples/add_example_aicpu/op_kernel_aicpu/add_example.json)。
 
 ## Kernel实现
 
@@ -205,16 +205,16 @@ aicpu的算子不支持自动生成aclnn接口，算子开发时，可以参考[
 
 2. **编译自定义算子包。**
 
-    以`AddExample`算子为例，假设开发交付件在`examples`目录，完整代码参见[add_example](../../../examples/add_example_aicpu)目录。
+    以`AddExampleAicpu`算子为例，假设开发交付件在`examples`目录，完整代码参见[add_example_aicpu](../../../examples/add_example_aicpu)目录。
 
     ```bash
-    # 编译指定算子，如bash build.sh --pkg --ops=add_example -j16
+    # 编译指定算子，如bash build.sh --pkg --ops=add_example_aicpu -j16
     bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list} [--experimental] [-j${n}]
     ```
 
     - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2系列产品使用"ascend910b"（默认），Atlas A3系列产品使用"ascend910_93"，Ascend 950PR&950DT系列产品使用"ascend950"。
     - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名，默认名为custom。
-    - --ops（可选）：\$\{op\_list\}表示待编译算子，不指定时默认编译所有算子。格式形如"--ops=add_example"。
+    - --ops（可选）：\$\{op\_list\}表示待编译算子，不指定时默认编译所有算子。格式形如"--ops=add_example_aicpu"。
     - --experimental（可选）：若编译的算子为贡献算子，需配置--experimental。
     - -j（可选）：指定编译线程数，加快编译速度。
 
@@ -254,6 +254,6 @@ export ASCEND_CUSTOM_OPP_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name:-cus
 
   算子开发过程中，可通过UT验证（如Kernel）方式进行快速验证，如需查看详细实现，请参考[Kernel UT](../../../examples/add_example_aicpu/tests/ut/op_kernel_aicpu/test_add_example_aicpu.cpp)。
 
-- **aclnn调用验证**
+- **图模式验证**
 
-  开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/quick_op_invocation.md)。
+  请按 [AddExampleAicpu 调用说明](../../../examples/add_example_aicpu/README.md#调用说明)运行图模式样例。若开发的算子已适配 aclnn 接口，也可参考[算子调用方式](../invocation/quick_op_invocation.md)进行 aclnn 验证。
