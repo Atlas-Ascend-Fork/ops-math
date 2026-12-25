@@ -68,6 +68,8 @@ public:
 private:
     __aicore__ inline void CopyIn(int64_t offset, int64_t currentNum);
     __aicore__ inline void CopyOut(int64_t offset, int64_t currentNum);
+    __aicore__ inline void ComputeMod8Bit(LocalTensor<T>& varLocal, LocalTensor<T>& valueLocal,
+                                          LocalTensor<T>& outLocal, int32_t count);
     __aicore__ inline void Compute(int64_t currentNum);
 
 private:
@@ -101,6 +103,10 @@ __aicore__ inline void AssignSub<T>::Init(GM_ADDR var, GM_ADDR value, GM_ADDR va
     ubFactor_ = tilingData->ubFactor;
 
     int64_t blockIdx = static_cast<int64_t>(GetBlockIdx());
+    if (totalNum <= 0 || blockFactor <= 0 || ubFactor_ <= 0) {
+        coreNum_ = 0;
+        return;
+    }
     coreOffset_ = blockIdx * blockFactor;
     if (coreOffset_ >= totalNum) {
         coreNum_ = 0;
@@ -115,12 +121,16 @@ __aicore__ inline void AssignSub<T>::Init(GM_ADDR var, GM_ADDR value, GM_ADDR va
     valueGm.SetGlobalBuffer((__gm__ T*)value + coreOffset_, coreNum_);
     outGm.SetGlobalBuffer((__gm__ T*)var_out + coreOffset_, coreNum_);
 
-    pipe.InitBuffer(inputQueueVar, BUFFER_NUM, ubFactor_ * sizeof(T));
-    pipe.InitBuffer(inputQueueValue, BUFFER_NUM, ubFactor_ * sizeof(T));
-    pipe.InitBuffer(outputQueue, BUFFER_NUM, ubFactor_ * sizeof(T));
+    uint32_t ioBytes = static_cast<uint32_t>((ubFactor_ * static_cast<int64_t>(sizeof(T)) + BLOCK_BYTES - 1) /
+                                             BLOCK_BYTES * BLOCK_BYTES);
+    pipe.InitBuffer(inputQueueVar, BUFFER_NUM, ioBytes);
+    pipe.InitBuffer(inputQueueValue, BUFFER_NUM, ioBytes);
+    pipe.InitBuffer(outputQueue, BUFFER_NUM, ioBytes);
     if constexpr (needCast) {
-        pipe.InitBuffer(tmpBuf0, ubFactor_ * sizeof(ComputeT));
-        pipe.InitBuffer(tmpBuf1, ubFactor_ * sizeof(ComputeT));
+        uint32_t calcBytes = static_cast<uint32_t>(
+            (ubFactor_ * static_cast<int64_t>(sizeof(ComputeT)) + BLOCK_BYTES - 1) / BLOCK_BYTES * BLOCK_BYTES);
+        pipe.InitBuffer(tmpBuf0, calcBytes);
+        pipe.InitBuffer(tmpBuf1, calcBytes);
     }
 }
 
@@ -144,6 +154,36 @@ __aicore__ inline void AssignSub<T>::CopyIn(int64_t offset, int64_t currentNum)
 }
 
 template <typename T>
+__aicore__ inline void AssignSub<T>::ComputeMod8Bit(LocalTensor<T>& varLocal, LocalTensor<T>& valueLocal,
+                                                    LocalTensor<T>& outLocal, int32_t count)
+{
+    LocalTensor<half> varHalfLocal = tmpBuf0.Get<half>();
+    LocalTensor<half> valueHalfLocal = tmpBuf1.Get<half>();
+    Cast(varHalfLocal, varLocal, RoundMode::CAST_NONE, count);
+    Cast(valueHalfLocal, valueLocal, RoundMode::CAST_NONE, count);
+    PipeBarrier<PIPE_V>();
+    Sub(varHalfLocal, varHalfLocal, valueHalfLocal, count);
+    PipeBarrier<PIPE_V>();
+    LocalTensor<int16_t> diffInt16Local = tmpBuf1.Get<int16_t>();
+    Cast(diffInt16Local, varHalfLocal, RoundMode::CAST_ROUND, count);
+    PipeBarrier<PIPE_V>();
+    if constexpr (std::is_same_v<T, int8_t>) {
+        ShiftLeft(diffInt16Local, diffInt16Local, static_cast<int16_t>(8), count);
+        PipeBarrier<PIPE_V>();
+        ShiftRight(diffInt16Local, diffInt16Local, static_cast<int16_t>(8), count);
+    } else {
+        LocalTensor<uint16_t> diffUint16Local = diffInt16Local.template ReinterpretCast<uint16_t>();
+        ShiftLeft(diffUint16Local, diffUint16Local, static_cast<uint16_t>(8), count);
+        PipeBarrier<PIPE_V>();
+        ShiftRight(diffUint16Local, diffUint16Local, static_cast<uint16_t>(8), count);
+    }
+    PipeBarrier<PIPE_V>();
+    Cast(varHalfLocal, diffInt16Local, RoundMode::CAST_NONE, count);
+    PipeBarrier<PIPE_V>();
+    Cast(outLocal, varHalfLocal, RoundMode::CAST_ROUND, count);
+}
+
+template <typename T>
 __aicore__ inline void AssignSub<T>::Compute(int64_t currentNum)
 {
     LocalTensor<T> varLocal = inputQueueVar.DeQue<T>();
@@ -155,29 +195,15 @@ __aicore__ inline void AssignSub<T>::Compute(int64_t currentNum)
     if constexpr (!needCast) {
         Sub(outLocal, varLocal, valueLocal, count);
     } else if constexpr (needMod) {
-        LocalTensor<half> h0 = tmpBuf0.Get<half>();
-        LocalTensor<half> h1 = tmpBuf1.Get<half>();
-        Cast(h0, varLocal, RoundMode::CAST_NONE, count);
-        Cast(h1, valueLocal, RoundMode::CAST_NONE, count);
-        Sub(h0, h0, h1, count);
-        LocalTensor<int16_t> i16 = tmpBuf1.Get<int16_t>();
-        Cast(i16, h0, RoundMode::CAST_ROUND, count);
-        if constexpr (std::is_same_v<T, int8_t>) {
-            ShiftLeft(i16, i16, static_cast<int16_t>(8), count);
-            ShiftRight(i16, i16, static_cast<int16_t>(8), count);
-        } else {
-            LocalTensor<uint16_t> u16 = i16.template ReinterpretCast<uint16_t>();
-            ShiftLeft(u16, u16, static_cast<uint16_t>(8), count);
-            ShiftRight(u16, u16, static_cast<uint16_t>(8), count);
-        }
-        Cast(h0, i16, RoundMode::CAST_NONE, count);
-        Cast(outLocal, h0, RoundMode::CAST_ROUND, count);
+        ComputeMod8Bit(varLocal, valueLocal, outLocal, count);
     } else {
         LocalTensor<ComputeT> c0 = tmpBuf0.Get<ComputeT>();
         LocalTensor<ComputeT> c1 = tmpBuf1.Get<ComputeT>();
         Cast(c0, varLocal, RoundMode::CAST_NONE, count);
         Cast(c1, valueLocal, RoundMode::CAST_NONE, count);
+        PipeBarrier<PIPE_V>();
         Sub(c0, c0, c1, count);
+        PipeBarrier<PIPE_V>();
         if constexpr (std::is_same_v<T, bfloat16_t>) {
             Cast(outLocal, c0, RoundMode::CAST_RINT, count);
         } else {
@@ -207,7 +233,7 @@ __aicore__ inline void AssignSub<T>::CopyOut(int64_t offset, int64_t currentNum)
 template <typename T>
 __aicore__ inline void AssignSub<T>::Process()
 {
-    if (coreNum_ <= 0) {
+    if (coreNum_ <= 0 || ubFactor_ <= 0) {
         return;
     }
     int64_t loopCount = (coreNum_ + ubFactor_ - 1) / ubFactor_;

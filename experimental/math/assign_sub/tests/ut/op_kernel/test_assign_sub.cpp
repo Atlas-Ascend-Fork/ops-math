@@ -109,3 +109,59 @@ TEST_F(AssignSubKernelTest, test_kernel_run)
     AscendC::GmFree(workspace);
     AscendC::GmFree(tiling);
 }
+
+TEST_F(AssignSubKernelTest, test_int8_uint8_wraparound_and_zero_ubfactor_guard)
+{
+    constexpr size_t count = 64;
+    uint8_t* var = (uint8_t*)AscendC::GmAlloc(count);
+    uint8_t* value = (uint8_t*)AscendC::GmAlloc(count);
+    uint8_t* out = (uint8_t*)AscendC::GmAlloc(count);
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(32);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(AssignSubTilingData));
+    auto* tilingData = reinterpret_cast<AssignSubTilingData*>(tiling);
+
+    auto* varI8 = reinterpret_cast<int8_t*>(var);
+    auto* valueI8 = reinterpret_cast<int8_t*>(value);
+    auto* outI8 = reinterpret_cast<int8_t*>(out);
+    for (size_t i = 0; i < count; ++i) {
+        varI8[i] = (i % 2 == 0) ? static_cast<int8_t>(100) : static_cast<int8_t>(-100);
+        valueI8[i] = (i % 2 == 0) ? static_cast<int8_t>(-50) : static_cast<int8_t>(50);
+        outI8[i] = 0;
+    }
+    tilingData->totalNum = count;
+    tilingData->blockFactor = count;
+    tilingData->ubFactor = 32;
+    ICPU_SET_TILING_KEY(1);
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_RUN_KF((assign_sub<1>), 1, var, value, out, workspace, tiling);
+    for (size_t i = 0; i < count; ++i) {
+        int8_t expected = (i % 2 == 0) ? static_cast<int8_t>(-106) : static_cast<int8_t>(106);
+        EXPECT_EQ(outI8[i], expected) << "int8 idx=" << i;
+    }
+
+    for (size_t i = 0; i < count; ++i) {
+        var[i] = (i % 2 == 0) ? 1U : 10U;
+        value[i] = (i % 2 == 0) ? 2U : 3U;
+        out[i] = 0U;
+    }
+    ICPU_SET_TILING_KEY(4);
+    ICPU_RUN_KF((assign_sub<4>), 1, var, value, out, workspace, tiling);
+    for (size_t i = 0; i < count; ++i) {
+        uint8_t expected = (i % 2 == 0) ? 255U : 7U;
+        EXPECT_EQ(out[i], expected) << "uint8 idx=" << i;
+    }
+
+    std::memset(out, 0x5A, count);
+    tilingData->ubFactor = 0;
+    ICPU_SET_TILING_KEY(1);
+    ICPU_RUN_KF((assign_sub<1>), 1, var, value, out, workspace, tiling);
+    for (size_t i = 0; i < count; ++i) {
+        EXPECT_EQ(out[i], 0x5AU) << "guard idx=" << i;
+    }
+
+    AscendC::GmFree(var);
+    AscendC::GmFree(value);
+    AscendC::GmFree(out);
+    AscendC::GmFree(workspace);
+    AscendC::GmFree(tiling);
+}

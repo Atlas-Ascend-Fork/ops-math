@@ -13,6 +13,7 @@
  * \brief
  */
 
+#include <algorithm>
 #include "register/op_def_registry.h"
 #include "op_common/log/log.h"
 #include "op_common/op_host/util/math_util.h"
@@ -33,11 +34,12 @@ constexpr int64_t COARSE_ALIGN_BYTES = 512;
 
 static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
 {
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(coreNum <= 0, OP_LOGE(context, "coreNum <= 0"), return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
@@ -99,10 +101,53 @@ static ge::graphStatus GetDtypeInfo(gert::TilingContext* context, ge::DataType d
     return ge::GRAPH_SUCCESS;
 }
 
+static ge::graphStatus ComputeAssignSubSplit(gert::TilingContext* context, int64_t totalNum, int64_t coreNum,
+                                             uint64_t ubSize, int64_t dtypeSize, int64_t perElemBytes,
+                                             uint64_t tilingKey, AssignSubTilingData* tiling)
+{
+    int64_t alignNum = GetUbBlockSize(context) / dtypeSize;
+    alignNum = (alignNum <= 0) ? 1 : alignNum;
+    if (totalNum == 0) {
+        tiling->totalNum = 0;
+        tiling->blockFactor = alignNum;
+        tiling->ubFactor = alignNum;
+        OP_CHECK_IF(context->SetBlockDim(1) != ge::GRAPH_SUCCESS, OP_LOGE(context, "SetBlockDim error"),
+                    return ge::GRAPH_FAILED);
+        OP_CHECK_IF(context->SetTilingKey(tilingKey) != ge::GRAPH_SUCCESS, OP_LOGE(context, "SetTilingKey error"),
+                    return ge::GRAPH_FAILED);
+        return ge::GRAPH_SUCCESS;
+    }
+
+    int64_t perCore = CeilDiv(totalNum, coreNum);
+    int64_t blockFactor = std::max(CeilAlign(perCore, alignNum), alignNum);
+    int64_t usedCoreNum = std::max<int64_t>(CeilDiv(totalNum, blockFactor), 1);
+
+    int64_t coarseAlign = COARSE_ALIGN_BYTES / dtypeSize;
+    if (coarseAlign > alignNum) {
+        int64_t blockFactorCoarse = CeilAlign(perCore, coarseAlign);
+        if (CeilDiv(totalNum, blockFactorCoarse) == usedCoreNum) {
+            blockFactor = blockFactorCoarse;
+        }
+    }
+
+    int64_t ubCapacity = static_cast<int64_t>(ubSize) / perElemBytes;
+    int64_t ubFactor = std::min(std::max(FloorAlign(ubCapacity, alignNum), alignNum), blockFactor);
+    tiling->totalNum = totalNum;
+    tiling->blockFactor = blockFactor;
+    tiling->ubFactor = ubFactor;
+
+    OP_CHECK_IF(context->SetBlockDim(static_cast<uint32_t>(usedCoreNum)) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "SetBlockDim error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(context->SetTilingKey(tilingKey) != ge::GRAPH_SUCCESS, OP_LOGE(context, "SetTilingKey error"),
+                return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
 static ge::graphStatus AssignSubTilingFunc(gert::TilingContext* context)
 {
-    uint64_t ubSize;
-    int64_t coreNum;
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    uint64_t ubSize = 0;
+    int64_t coreNum = 0;
     OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
 
@@ -112,6 +157,7 @@ static ge::graphStatus AssignSubTilingFunc(gert::TilingContext* context)
     auto inputShape = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputShape);
     int64_t totalNum = inputShape->GetStorageShape().GetShapeSize();
+    OP_CHECK_IF(totalNum < 0, OP_LOGE(context, "totalNum is negative"), return ge::GRAPH_FAILED);
 
     auto inputDesc = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
@@ -124,60 +170,7 @@ static ge::graphStatus AssignSubTilingFunc(gert::TilingContext* context)
 
     AssignSubTilingData* tiling = context->GetTilingData<AssignSubTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-
-    int64_t alignNum = GetUbBlockSize(context) / dtypeSize;
-    if (alignNum <= 0) {
-        alignNum = 1;
-    }
-
-    int64_t blockFactor = 1;
-    int64_t ubFactor = alignNum;
-    int64_t usedCoreNum = 1;
-
-    if (totalNum <= 0) {
-        tiling->totalNum = 0;
-        tiling->blockFactor = alignNum;
-        tiling->ubFactor = alignNum;
-        context->SetBlockDim(1);
-        context->SetTilingKey(tilingKey);
-        return ge::GRAPH_SUCCESS;
-    }
-
-    int64_t perCore = CeilDiv(totalNum, coreNum);
-    blockFactor = CeilAlign(perCore, alignNum);
-    if (blockFactor < alignNum) {
-        blockFactor = alignNum;
-    }
-    usedCoreNum = CeilDiv(totalNum, blockFactor);
-    if (usedCoreNum < 1) {
-        usedCoreNum = 1;
-    }
-
-    int64_t coarseAlign = COARSE_ALIGN_BYTES / dtypeSize;
-    if (coarseAlign > alignNum) {
-        int64_t blockFactorCoarse = CeilAlign(perCore, coarseAlign);
-        int64_t usedCoreCoarse = CeilDiv(totalNum, blockFactorCoarse);
-        if (usedCoreCoarse == usedCoreNum) {
-            blockFactor = blockFactorCoarse;
-        }
-    }
-
-    int64_t ubCapacity = static_cast<int64_t>(ubSize) / perElemBytes;
-    ubFactor = FloorAlign(ubCapacity, alignNum);
-    if (ubFactor < alignNum) {
-        ubFactor = alignNum;
-    }
-    if (ubFactor > blockFactor) {
-        ubFactor = blockFactor;
-    }
-
-    tiling->totalNum = totalNum;
-    tiling->blockFactor = blockFactor;
-    tiling->ubFactor = ubFactor;
-
-    context->SetBlockDim(usedCoreNum);
-    context->SetTilingKey(tilingKey);
-    return ge::GRAPH_SUCCESS;
+    return ComputeAssignSubSplit(context, totalNum, coreNum, ubSize, dtypeSize, perElemBytes, tilingKey, tiling);
 }
 
 static ge::graphStatus TilingParseForAssignSub([[maybe_unused]] gert::TilingParseContext* context)

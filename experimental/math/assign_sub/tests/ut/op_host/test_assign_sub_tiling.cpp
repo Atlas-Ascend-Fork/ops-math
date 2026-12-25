@@ -95,4 +95,22 @@ TEST_P(AssignSubTilingTest, tiling_test)
 
 INSTANTIATE_TEST_SUITE_P(AssignSubTilingTests, AssignSubTilingTest, testing::ValuesIn(testCases));
 
+TEST(AssignSubTilingBoundaryTest, rejects_negative_and_handles_empty_shape)
+{
+    gert::StorageShape negShape = {{-1, 8}, {-1, 8}};
+    gert::StorageShape emptyShape = {{0, 8}, {0, 8}};
+    std::vector<gert::TilingContextPara::OpAttr> attrs;
+    gert::TilingContextPara negPara(OP_NAME,
+                                    {{negShape, ge::DT_INT8, ge::FORMAT_ND}, {negShape, ge::DT_INT8, ge::FORMAT_ND}},
+                                    {{negShape, ge::DT_INT8, ge::FORMAT_ND}}, attrs, &compileInfo, 64, 262144, 4096);
+    gert::TilingContextPara emptyPara(
+        OP_NAME, {{emptyShape, ge::DT_INT8, ge::FORMAT_ND}, {emptyShape, ge::DT_INT8, ge::FORMAT_ND}},
+        {{emptyShape, ge::DT_INT8, ge::FORMAT_ND}}, attrs, &compileInfo, 64, 262144, 4096);
+    TilingInfo info;
+    EXPECT_FALSE(ExecuteTiling(negPara, info));
+    ASSERT_TRUE(ExecuteTiling(emptyPara, info));
+    const auto* td = reinterpret_cast<const AssignSubTilingData*>(info.tilingData.get());
+    EXPECT_EQ(td->totalNum, 0);
+}
+
 } // namespace AssignSubUT

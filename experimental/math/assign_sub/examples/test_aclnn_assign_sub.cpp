@@ -101,7 +101,7 @@ int main()
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
     ret = aclnnAssignSubGetWorkspaceSize(var, value, varOut, &workspaceSize, &executor);
-    CHECK_RET(ret == ACLNN_SUCCESS, LOG_PRINT("aclnnAssignSubGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAssignSubGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
@@ -110,7 +110,7 @@ int main()
     }
 
     ret = aclnnAssignSub(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACLNN_SUCCESS, LOG_PRINT("aclnnAssignSub failed. ERROR: %d\n", ret); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAssignSub failed. ERROR: %d\n", ret); return ret);
 
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
@@ -123,9 +123,6 @@ int main()
     aclrtFree(varOutDeviceAddr);
     if (workspaceSize > 0) {
         aclrtFree(workspaceAddr);
-    }
-    if (executor != nullptr) {
-        aclDestroyOpExecutor(executor);
     }
 
     aclrtDestroyStream(stream);
