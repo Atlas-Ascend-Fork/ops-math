@@ -14,6 +14,7 @@
  */
 
 #include <array>
+#include <cmath>
 #include <vector>
 #include <iostream>
 #include <string>
@@ -103,4 +104,57 @@ TEST_F(ErfTest, test_case_float32_1)
 
     int ret = system("cd ./erf_data/ && python3 compare_data.py 'float32'");
     EXPECT_EQ(ret, 0);
+}
+
+TEST_F(ErfTest, double_buffer_tail_core_and_zero_tile_guard)
+{
+    constexpr uint32_t bigCore = 256U;
+    constexpr uint32_t smallCore = 64U;
+    constexpr uint32_t total = bigCore + smallCore;
+    auto* self = static_cast<float*>(AscendC::GmAlloc(total * sizeof(float)));
+    auto* out = static_cast<float*>(AscendC::GmAlloc(total * sizeof(float)));
+    auto* ws = static_cast<uint8_t*>(AscendC::GmAlloc(32U));
+    auto* tl = static_cast<ErfTilingData*>(AscendC::GmAlloc(sizeof(ErfTilingData)));
+
+    for (uint32_t i = 0; i < total; ++i) {
+        self[i] = -2.5f + 0.015f * static_cast<float>(i);
+        out[i] = -999.0f;
+    }
+    *tl = ErfTilingData{};
+    tl->bigCoreDataNum = bigCore;
+    tl->smallCoreDataNum = smallCore;
+    tl->tileDataNum = 128U;
+    tl->finalBigTileNum = 2U;
+    tl->bigTailDataNum = 128U;
+    tl->finalSmallTileNum = 1U;
+    tl->smallTailDataNum = smallCore;
+
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    auto dbFunc = erf<ELEMENTWISE_TPL_SCH_MODE_1>;
+    ICPU_RUN_KF(dbFunc, 2, reinterpret_cast<uint8_t*>(self), reinterpret_cast<uint8_t*>(out), ws,
+                reinterpret_cast<uint8_t*>(tl));
+    for (uint32_t i = 0; i < total; ++i) {
+        EXPECT_NEAR(out[i], std::erff(self[i]), 2e-3f) << "idx=" << i;
+    }
+
+    constexpr float sentinel = -777.0f;
+    for (uint32_t i = 0; i < total; ++i) {
+        out[i] = sentinel;
+    }
+    tl->smallCoreDataNum = 0U;
+    tl->finalSmallTileNum = 0U;
+    tl->smallTailDataNum = 0U;
+    ICPU_RUN_KF(dbFunc, 2, reinterpret_cast<uint8_t*>(self), reinterpret_cast<uint8_t*>(out), ws,
+                reinterpret_cast<uint8_t*>(tl));
+    for (uint32_t i = 0; i < bigCore; ++i) {
+        EXPECT_NEAR(out[i], std::erff(self[i]), 2e-3f) << "active core idx=" << i;
+    }
+    for (uint32_t i = bigCore; i < total; ++i) {
+        EXPECT_FLOAT_EQ(out[i], sentinel) << "idle core overwrote idx=" << i;
+    }
+
+    AscendC::GmFree(self);
+    AscendC::GmFree(out);
+    AscendC::GmFree(ws);
+    AscendC::GmFree(tl);
 }

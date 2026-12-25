@@ -43,10 +43,9 @@ template <typename TYPE_X, typename TYPE_Y>
 class KernelErf {
 public:
     __aicore__ inline KernelErf(){};
-    __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR y, uint64_t bigCoreDataNum, uint32_t finalBigTileNum, uint32_t tileDataNum,
-        uint32_t bigTailDataNum, uint64_t smallCoreDataNum, uint32_t finalSmallTileNum, uint32_t smallTailDataNum,
-        TPipe* pipeIn);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, uint64_t bigCoreDataNum, uint32_t finalBigTileNum,
+                                uint32_t tileDataNum, uint32_t bigTailDataNum, uint64_t smallCoreDataNum,
+                                uint32_t finalSmallTileNum, uint32_t smallTailDataNum, TPipe* pipeIn);
     __aicore__ inline void Process();
 
 private:
@@ -69,10 +68,11 @@ private:
 };
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Init(
-    GM_ADDR x, GM_ADDR y, uint64_t bigCoreDataNum, uint32_t finalBigTileNum, uint32_t tileDataNum,
-    uint32_t bigTailDataNum, uint64_t smallCoreDataNum, uint32_t finalSmallTileNum, uint32_t smallTailDataNum,
-    TPipe* pipeIn)
+__aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM_ADDR y, uint64_t bigCoreDataNum,
+                                                       uint32_t finalBigTileNum, uint32_t tileDataNum,
+                                                       uint32_t bigTailDataNum, uint64_t smallCoreDataNum,
+                                                       uint32_t finalSmallTileNum, uint32_t smallTailDataNum,
+                                                       TPipe* pipeIn)
 {
     ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
     uint64_t coreId = AscendC::GetBlockIdx();
@@ -80,7 +80,7 @@ __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Init(
     uint64_t globalBufferIndex = bigCoreDataNum * AscendC::GetBlockIdx();
     this->tileDataNum = tileDataNum;
     uint64_t coreDataNum;
-    if (coreNum != (coreNum - 1)) {
+    if (coreId != (coreNum - 1)) {
         this->tileNum = finalBigTileNum;
         this->tailDataNum = bigTailDataNum;
         coreDataNum = bigCoreDataNum;
@@ -88,6 +88,11 @@ __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Init(
         this->tileNum = finalSmallTileNum;
         this->tailDataNum = smallTailDataNum;
         coreDataNum = smallCoreDataNum;
+    }
+    this->coreDataNum = coreDataNum;
+    if (this->tileNum == 0U || this->tileDataNum == 0U || coreDataNum == 0ULL) {
+        this->tileNum = 0U;
+        return;
     }
 
     xGm.SetGlobalBuffer((__gm__ TYPE_X*)x + globalBufferIndex, coreDataNum);
@@ -106,7 +111,8 @@ template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::CopyIn(uint32_t progress)
 {
     AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.AllocTensor<TYPE_X>();
-    AscendC::DataCopy(xLocal, xGm[progress * this->tileDataNum], this->processDataNum);
+    const uint64_t tileOffset = static_cast<uint64_t>(progress) * this->tileDataNum;
+    AscendC::DataCopy(xLocal, xGm[tileOffset], this->processDataNum);
     inQueueX.EnQue(xLocal);
 }
 
@@ -114,7 +120,8 @@ template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::CopyOut(uint32_t progress)
 {
     AscendC::LocalTensor<TYPE_Y> yLocal = outQueueY.DeQue<TYPE_Y>();
-    AscendC::DataCopy(yGm[progress * this->tileDataNum], yLocal, this->processDataNum);
+    const uint64_t tileOffset = static_cast<uint64_t>(progress) * this->tileDataNum;
+    AscendC::DataCopy(yGm[tileOffset], yLocal, this->processDataNum);
     outQueueY.FreeTensor(yLocal);
 }
 
@@ -139,8 +146,8 @@ __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Compute(uint32_t progress)
 }
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Calculate(
-    AscendC::LocalTensor<float>& y, AscendC::LocalTensor<float>& x, uint32_t length)
+__aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Calculate(AscendC::LocalTensor<float>& y,
+                                                            AscendC::LocalTensor<float>& x, uint32_t length)
 {
     AscendC::LocalTensor<float> tmp = calcBuf.Get<float>();
     AscendC::LocalTensor<float> tmp1 = tmp;
@@ -148,46 +155,67 @@ __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Calculate(
     AscendC::LocalTensor<float> tmp3 = tmp[2 * UB_OFFSET];
     AscendC::LocalTensor<float> tmp4 = tmp[3 * UB_OFFSET];
 
-    AscendC::ShiftRight(
-        tmp1.ReinterpretCast<uint32_t>(), x.ReinterpretCast<uint32_t>(), (uint32_t)(SHIFT_BITS), length);
+    AscendC::ShiftRight(tmp1.ReinterpretCast<uint32_t>(), x.ReinterpretCast<uint32_t>(), (uint32_t)(SHIFT_BITS),
+                        length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Muls(tmp1.ReinterpretCast<int32_t>(), tmp1.ReinterpretCast<int32_t>(), (int32_t)(SIGN_FACTOR), length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Adds(tmp1.ReinterpretCast<int32_t>(), tmp1.ReinterpretCast<int32_t>(), (int32_t)(SIGN_OFFSET), length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Cast(tmp1, tmp1.ReinterpretCast<int32_t>(), AscendC::RoundMode::CAST_NONE, length);
 
     AscendC::Abs(tmp3, x, length);
     AscendC::Duplicate(y, float(SCALER_ONE), length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Muls(tmp3, tmp3, (float)(SCALER_P), length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Adds(tmp3, tmp3, (float)(SCALER_ONE), length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Div(tmp3, y, tmp3, length);
+    AscendC::PipeBarrier<PIPE_V>();
 
     AscendC::Mul(x, x, x, length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Muls(x, x, (float)(SCALER_NEGATIVE_ONE), length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Exp(x, x, length);
+    AscendC::PipeBarrier<PIPE_V>();
 
     AscendC::Muls(tmp4, tmp3, (float)(SCALER_A), length);
     AscendC::Mul(tmp2, tmp3, tmp3, length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Axpy(tmp4, tmp2, (float)(SCALER_B), length);
     AscendC::Mul(tmp3, tmp2, tmp3, length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Axpy(tmp4, tmp3, (float)(SCALER_C), length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Mul(tmp3, tmp4, x, length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Axpy(y, tmp3, (float)(SCALER_NEGATIVE_ONE), length);
+    AscendC::PipeBarrier<PIPE_V>();
     AscendC::Mul(y, y, tmp1, length);
+    AscendC::PipeBarrier<PIPE_V>();
 }
 
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Process()
 {
     uint32_t loopCount = this->tileNum;
+    if (loopCount == 0U) {
+        return;
+    }
     this->processDataNum = this->tileDataNum;
     for (uint32_t i = 0; i < loopCount - 1; i++) {
         CopyIn(i);
         Compute(i);
         CopyOut(i);
     }
-    this->processDataNum = this->tailDataNum;
-    CopyIn(loopCount - 1);
-    Compute(loopCount - 1);
-    CopyOut(loopCount - 1);
+    if (this->tailDataNum > 0U) {
+        this->processDataNum = this->tailDataNum;
+        CopyIn(loopCount - 1);
+        Compute(loopCount - 1);
+        CopyOut(loopCount - 1);
+    }
 }
 
 template <typename TYPE_X, typename TYPE_Y>
@@ -196,6 +224,11 @@ public:
     __aicore__ inline KernelErf_single_core(){};
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, uint32_t tileDataNum, uint32_t bigTailDataNum, TPipe* pipeIn);
     __aicore__ inline void Process();
+
+private:
+    __aicore__ inline void ComputeErfVector(LocalTensor<float> dst, LocalTensor<float> src, LocalTensor<float> tmp1,
+                                            LocalTensor<float> tmp2, LocalTensor<float> tmp3, LocalTensor<float> tmp4,
+                                            LocalTensor<float> tmp5, uint32_t count);
 
 private:
     TQue<QuePosition::VECIN, 1> inQueueX;
@@ -207,8 +240,53 @@ private:
 };
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelErf_single_core<TYPE_X, TYPE_Y>::Init(
-    GM_ADDR x, GM_ADDR y, uint32_t tileDataNum, uint32_t bigTailDataNum, TPipe* pipeIn)
+__aicore__ inline void KernelErf_single_core<TYPE_X, TYPE_Y>::ComputeErfVector(
+    LocalTensor<float> dst, LocalTensor<float> src, LocalTensor<float> tmp1, LocalTensor<float> tmp2,
+    LocalTensor<float> tmp3, LocalTensor<float> tmp4, LocalTensor<float> tmp5, uint32_t count)
+{
+    ShiftRight(tmp1.ReinterpretCast<uint32_t>(), src.ReinterpretCast<uint32_t>(), (uint32_t)(SHIFT_BITS), count);
+    PipeBarrier<PIPE_V>();
+    Muls(tmp1.ReinterpretCast<int32_t>(), tmp1.ReinterpretCast<int32_t>(), (int32_t)(SIGN_FACTOR), count);
+    PipeBarrier<PIPE_V>();
+    Adds(tmp1.ReinterpretCast<int32_t>(), tmp1.ReinterpretCast<int32_t>(), (int32_t)(SIGN_OFFSET), count);
+    PipeBarrier<PIPE_V>();
+    Cast(tmp1, tmp1.ReinterpretCast<int32_t>(), RoundMode::CAST_NONE, count);
+
+    Abs(tmp2, src, count);
+    PipeBarrier<PIPE_V>();
+    Muls(tmp2, tmp2, (float)(SCALER_P), count);
+    PipeBarrier<PIPE_V>();
+    Adds(tmp2, tmp2, (float)(SCALER_ONE), count);
+    PipeBarrier<PIPE_V>();
+    Div(tmp2, dst, tmp2, count);
+    PipeBarrier<PIPE_V>();
+
+    Mul(tmp5, src, src, count);
+    PipeBarrier<PIPE_V>();
+    Muls(tmp5, tmp5, (float)(SCALER_NEGATIVE_ONE), count);
+    PipeBarrier<PIPE_V>();
+    Exp(tmp5, tmp5, count);
+    PipeBarrier<PIPE_V>();
+
+    Muls(tmp4, tmp2, (float)(SCALER_A), count);
+    Mul(tmp3, tmp2, tmp2, count);
+    PipeBarrier<PIPE_V>();
+    Axpy(tmp4, tmp3, (float)(SCALER_B), count);
+    Mul(tmp2, tmp3, tmp2, count);
+    PipeBarrier<PIPE_V>();
+    Axpy(tmp4, tmp2, (float)(SCALER_C), count);
+    PipeBarrier<PIPE_V>();
+    Mul(tmp3, tmp5, tmp4, count);
+    PipeBarrier<PIPE_V>();
+    Axpy(dst, tmp3, (float)(SCALER_NEGATIVE_ONE), count);
+    PipeBarrier<PIPE_V>();
+    Mul(dst, dst, tmp1, count);
+    PipeBarrier<PIPE_V>();
+}
+
+template <typename TYPE_X, typename TYPE_Y>
+__aicore__ inline void KernelErf_single_core<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM_ADDR y, uint32_t tileDataNum,
+                                                                   uint32_t bigTailDataNum, TPipe* pipeIn)
 {
     ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
     uint32_t coreId = GetBlockIdx();
@@ -217,117 +295,51 @@ __aicore__ inline void KernelErf_single_core<TYPE_X, TYPE_Y>::Init(
     if (coreId == coreNum - 1) {
         processDataNum = bigTailDataNum;
     }
-    if constexpr (std::is_same_v<TYPE_X, float>) {
-        xGm.SetGlobalBuffer((__gm__ TYPE_X*)x + coreId * tileDataNum);
-        pipeIn->InitBuffer(inQueueX, 1, UB_OFFSET_SMALL * sizeof(TYPE_X));
-        LocalTensor<float> x = inQueueX.AllocTensor<float>();
-        DataCopy(x, xGm, processDataNum);
-        event_t eventID2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
-        SetFlag<HardEvent::MTE2_V>(eventID2);
+    if (processDataNum == 0U) {
+        return;
+    }
+    const uint64_t coreOffset = static_cast<uint64_t>(coreId) * tileDataNum;
+    xGm.SetGlobalBuffer((__gm__ TYPE_X*)x + coreOffset, processDataNum);
+    pipeIn->InitBuffer(inQueueX, 1, UB_OFFSET_SMALL * sizeof(TYPE_X));
+    LocalTensor<TYPE_X> xLocal = inQueueX.AllocTensor<TYPE_X>();
+    DataCopy(xLocal, xGm, processDataNum);
+    event_t eventID2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+    SetFlag<HardEvent::MTE2_V>(eventID2);
 
-        yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + coreId * tileDataNum);
-        pipeIn->InitBuffer(outQueueY, 1, UB_OFFSET_SMALL * sizeof(TYPE_Y));
-        LocalTensor<float> y = outQueueY.AllocTensor<float>();
+    yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + coreOffset, processDataNum);
+    pipeIn->InitBuffer(outQueueY, 1, UB_OFFSET_SMALL * sizeof(TYPE_Y));
+    LocalTensor<TYPE_Y> yLocal = outQueueY.AllocTensor<TYPE_Y>();
+
+    if constexpr (std::is_same_v<TYPE_X, float>) {
         pipeIn->InitBuffer(calcBuf, 5 * (UB_OFFSET_SMALL * sizeof(float)));
         LocalTensor<float> tmp = calcBuf.Get<float>();
-        LocalTensor<float> tmp1 = tmp;
-        LocalTensor<float> tmp2 = tmp[UB_OFFSET_SMALL];
-        LocalTensor<float> tmp3 = tmp[2 * (UB_OFFSET_SMALL)];
-        LocalTensor<float> tmp4 = tmp[3 * (UB_OFFSET_SMALL)];
-        LocalTensor<float> tmp5 = tmp[4 * (UB_OFFSET_SMALL)];
-
-        Duplicate(y, float(SCALER_ONE), processDataNum);
+        Duplicate(yLocal, float(SCALER_ONE), processDataNum);
         WaitFlag<HardEvent::MTE2_V>(eventID2);
-        ShiftRight(
-            tmp1.ReinterpretCast<uint32_t>(), x.ReinterpretCast<uint32_t>(), (uint32_t)(SHIFT_BITS), processDataNum);
-        Muls(tmp1.ReinterpretCast<int32_t>(), tmp1.ReinterpretCast<int32_t>(), (int32_t)(SIGN_FACTOR), processDataNum);
-        Adds(tmp1.ReinterpretCast<int32_t>(), tmp1.ReinterpretCast<int32_t>(), (int32_t)(SIGN_OFFSET), processDataNum);
-        Cast(tmp1, tmp1.ReinterpretCast<int32_t>(), RoundMode::CAST_NONE, processDataNum);
-
-        Abs(tmp2, x, processDataNum);
-        Muls(tmp2, tmp2, (float)(SCALER_P), processDataNum);
-        Adds(tmp2, tmp2, (float)(SCALER_ONE), processDataNum);
-        Div(tmp2, y, tmp2, tileDataNum);
-
-        Mul(tmp5, x, x, processDataNum);
-        Muls(tmp5, tmp5, (float)(SCALER_NEGATIVE_ONE), processDataNum);
-        Exp(tmp5, tmp5, tileDataNum);
-
-        AscendC::Muls(tmp4, tmp2, (float)(SCALER_A), processDataNum);
-        AscendC::Mul(tmp3, tmp2, tmp2, processDataNum);
-        AscendC::Axpy(tmp4, tmp3, (float)(SCALER_B), processDataNum);
-        AscendC::Mul(tmp2, tmp3, tmp2, processDataNum);
-        AscendC::Axpy(tmp4, tmp2, (float)(SCALER_C), processDataNum);
-        AscendC::Mul(tmp3, tmp5, tmp4, processDataNum);
-        AscendC::Axpy(y, tmp3, (float)(SCALER_NEGATIVE_ONE), processDataNum);
-        AscendC::Mul(y, y, tmp1, processDataNum);
-
-        event_t eventId1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-        SetFlag<HardEvent::V_MTE3>(eventId1);
-        WaitFlag<HardEvent::V_MTE3>(eventId1);
-
-        DataCopy(yGm, y, processDataNum);
-        inQueueX.FreeTensor(x);
-        outQueueY.FreeTensor(y);
-    }
-    if constexpr (!std::is_same_v<TYPE_X, float>) {
-        xGm.SetGlobalBuffer((__gm__ TYPE_X*)x + coreId * tileDataNum);
-        pipeIn->InitBuffer(inQueueX, 1, UB_OFFSET_SMALL * sizeof(TYPE_X));
-        LocalTensor<TYPE_X> x = inQueueX.AllocTensor<TYPE_X>();
-        DataCopy(x, xGm, processDataNum);
-        event_t eventID2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
-        SetFlag<HardEvent::MTE2_V>(eventID2);
-
-        yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + coreId * tileDataNum);
-        pipeIn->InitBuffer(outQueueY, 1, UB_OFFSET_SMALL * sizeof(TYPE_Y));
-        LocalTensor<TYPE_X> y = outQueueY.AllocTensor<TYPE_X>();
-
+        PipeBarrier<PIPE_V>();
+        ComputeErfVector(yLocal, xLocal, tmp, tmp[UB_OFFSET_SMALL], tmp[2 * UB_OFFSET_SMALL], tmp[3 * UB_OFFSET_SMALL],
+                         tmp[4 * UB_OFFSET_SMALL], processDataNum);
+    } else {
         pipeIn->InitBuffer(calcBuf, 6 * (UB_OFFSET_SMALL * sizeof(float)));
         LocalTensor<float> tmp = calcBuf.Get<float>();
-        LocalTensor<float> tmp1 = tmp;
-        LocalTensor<float> tmp2 = tmp[UB_OFFSET_SMALL];
-        LocalTensor<float> tmp3 = tmp[2 * (UB_OFFSET_SMALL)];
-        LocalTensor<float> tmp4 = tmp[3 * (UB_OFFSET_SMALL)];
-        LocalTensor<float> tmp5 = tmp[4 * (UB_OFFSET_SMALL)];
-        LocalTensor<float> tmp6 = tmp[5 * (UB_OFFSET_SMALL)];
-
-        Duplicate(tmp4, float(SCALER_ONE), processDataNum);
+        LocalTensor<float> dstF = tmp[3 * UB_OFFSET_SMALL];
+        LocalTensor<float> srcF = tmp[UB_OFFSET_SMALL];
+        Duplicate(dstF, float(SCALER_ONE), processDataNum);
         WaitFlag<HardEvent::MTE2_V>(eventID2);
-        Cast(tmp2, x, RoundMode::CAST_NONE, processDataNum);
-        ShiftRight(
-            tmp1.ReinterpretCast<uint32_t>(), tmp2.ReinterpretCast<uint32_t>(), (uint32_t)(SHIFT_BITS), processDataNum);
-        Muls(tmp1.ReinterpretCast<int32_t>(), tmp1.ReinterpretCast<int32_t>(), (int32_t)(SIGN_FACTOR), processDataNum);
-        Adds(tmp1.ReinterpretCast<int32_t>(), tmp1.ReinterpretCast<int32_t>(), (int32_t)(SIGN_OFFSET), tileDataNum);
-        Cast(tmp1, tmp1.ReinterpretCast<int32_t>(), RoundMode::CAST_NONE, processDataNum);
-
-        Abs(tmp3, tmp2, processDataNum);
-        Muls(tmp3, tmp3, (float)(SCALER_P), processDataNum);
-        Adds(tmp3, tmp3, (float)(SCALER_ONE), processDataNum);
-        Div(tmp3, tmp4, tmp3, processDataNum);
-
-        Mul(tmp2, tmp2, tmp2, processDataNum);
-        Muls(tmp2, tmp2, (float)(SCALER_NEGATIVE_ONE), processDataNum);
-        Exp(tmp2, tmp2, processDataNum);
-
-        AscendC::Muls(tmp6, tmp3, (float)(SCALER_A), processDataNum);
-        AscendC::Mul(tmp5, tmp3, tmp3, processDataNum);
-        AscendC::Axpy(tmp6, tmp5, (float)(SCALER_B), processDataNum);
-        AscendC::Mul(tmp3, tmp5, tmp3, processDataNum);
-        AscendC::Axpy(tmp6, tmp3, (float)(SCALER_C), processDataNum);
-        AscendC::Mul(tmp5, tmp6, tmp2, processDataNum);
-
-        AscendC::Axpy(tmp4, tmp5, (float)(SCALER_NEGATIVE_ONE), processDataNum);
-        AscendC::Mul(tmp4, tmp4, tmp1, processDataNum);
-
-        Cast(y, tmp4, RoundMode::CAST_RINT, processDataNum);
-        event_t eventId1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-        SetFlag<HardEvent::V_MTE3>(eventId1);
-        WaitFlag<HardEvent::V_MTE3>(eventId1);
-
-        DataCopy(yGm, y, processDataNum);
-        inQueueX.FreeTensor(x);
-        outQueueY.FreeTensor(y);
+        Cast(srcF, xLocal, RoundMode::CAST_NONE, processDataNum);
+        PipeBarrier<PIPE_V>();
+        ComputeErfVector(dstF, srcF, tmp, tmp[2 * UB_OFFSET_SMALL], tmp[4 * UB_OFFSET_SMALL], tmp[5 * UB_OFFSET_SMALL],
+                         srcF, processDataNum);
+        Cast(yLocal, dstF, RoundMode::CAST_RINT, processDataNum);
+        PipeBarrier<PIPE_V>();
     }
+
+    event_t eventId1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+    SetFlag<HardEvent::V_MTE3>(eventId1);
+    WaitFlag<HardEvent::V_MTE3>(eventId1);
+
+    DataCopy(yGm, yLocal, processDataNum);
+    inQueueX.FreeTensor(xLocal);
+    outQueueY.FreeTensor(yLocal);
 }
 
 } // namespace MyErf

@@ -31,15 +31,14 @@ protected:
 TEST_F(ErfTiling, ascend9101_test_tiling_fp16_001)
 {
     optiling::ErfCompileInfo compileInfo = {40, 196608, false};
-    gert::TilingContextPara tilingContextPara(
-        "Erf",
-        {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("Erf",
+                                              {
+                                                  {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 0;
     string expectTilingData = "0 1024 1 1024 1024 ";
     std::vector<size_t> expectWorkspaces = {16777216};
@@ -49,17 +48,31 @@ TEST_F(ErfTiling, ascend9101_test_tiling_fp16_001)
 TEST_F(ErfTiling, ascend9101_test_tiling_fp32_002)
 {
     optiling::ErfCompileInfo compileInfo = {40, 196608, false};
-    gert::TilingContextPara tilingContextPara(
-        "Erf",
-        {
-            {{{1024, 1024}, {1024, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{1024, 1024}, {1024, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        &compileInfo);
+    gert::TilingContextPara tilingContextPara("Erf",
+                                              {
+                                                  {{{1024, 1024}, {1024, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{1024, 1024}, {1024, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
     uint64_t expectTilingKey = 1;
     string expectTilingData = EXPECT_TILING_DATA_TEST2;
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(ErfTiling, rejects_negative_and_empty_shapes)
+{
+    optiling::ErfCompileInfo compileInfo = {40, 196608, false};
+    gert::TilingContextPara negShape("Erf", {{{{-1, 64}, {-1, 64}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                     {{{{-1, 64}, {-1, 64}}, ge::DT_FLOAT, ge::FORMAT_ND}}, &compileInfo);
+    gert::TilingContextPara emptyShape("Erf", {{{{0, 64}, {0, 64}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                       {{{{0, 64}, {0, 64}}, ge::DT_FLOAT, ge::FORMAT_ND}}, &compileInfo);
+    TilingInfo tilingInfo;
+    gert::TilingContextPara evenNegShape("Erf", {{{{-1, -64}, {-1, -64}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                         {{{{-1, -64}, {-1, -64}}, ge::DT_FLOAT, ge::FORMAT_ND}}, &compileInfo);
+    EXPECT_FALSE(ExecuteTiling(negShape, tilingInfo));
+    EXPECT_FALSE(ExecuteTiling(evenNegShape, tilingInfo));
+    EXPECT_FALSE(ExecuteTiling(emptyShape, tilingInfo));
 }
