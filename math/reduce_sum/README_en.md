@@ -14,7 +14,7 @@
 
 ## Description
 
-Operator function: returns the sum of each row of the input tensor over the given dimensions.
+Operator function: returns the sum of each row of the input tensor over the given dimensions. When dtype is BOOL, a logical OR (ReduceAny) operation is performed; when self is BOOL and dtype is INT64, the output is the number of True values.
 
 ## Parameters
 
@@ -45,7 +45,7 @@ Operator function: returns the sum of each row of the input tensor over the give
     <tr>
       <td>dims</td>
       <td>Input</td>
-      <td>aclIntArray on the host. It specifies the reduce dimensions. The value range is [-self.dim(), self.dim()-1].</td>
+      <td>aclIntArray on the host. It specifies the reduce dimensions. The value range is [-self.dim(), self.dim()-1]. When self is a 0-dimensional scalar, it is treated as 1-dimensional, and the value range is [-1, 0].</td>
       <td>INT64</td>
       <td>-</td>
     </tr>
@@ -66,7 +66,7 @@ Operator function: returns the sum of each row of the input tensor over the give
     <tr>
       <td>out</td>
       <td>Output</td>
-      <td>aclTensor on the device. [non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported.</td>
+      <td>aclTensor on the device. [non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported. When self is a 0-dimensional scalar, the scalar is output directly (out shape can be [] or [1]); when self is an empty tensor, the out shape is not checked and out is filled with 0 when the second-phase API executes.</td>
       <td>FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
     </tr>

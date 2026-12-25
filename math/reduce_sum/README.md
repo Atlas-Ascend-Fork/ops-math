@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-算子功能：返回给定维度中输入张量每行的和。
+算子功能：返回给定维度中输入张量每行的和。当dtype为BOOL时执行逻辑或（ReduceAny）运算；当self为BOOL且dtype为INT64时，输出为True的个数。
 
 ## 参数说明
 
@@ -45,7 +45,7 @@
     <tr>
       <td>dims</td>
       <td>输入</td>
-      <td>Host侧的aclIntArray，指定reduce维度，取值范围为[-self.dim(), self.dim()-1]。</td>
+      <td>Host侧的aclIntArray，指定reduce维度，取值范围为[-self.dim(), self.dim()-1]；当self为0维标量时按1维处理，取值范围为[-1, 0]。</td>
       <td>INT64</td>
       <td>-</td>
     </tr>
@@ -66,7 +66,7 @@
     <tr>
       <td>out</td>
       <td>输出</td>
-      <td>Device侧的aclTensor，支持[非连续的Tensor](../../docs/zh/context/non_contiguous_tensor.md)。</td>
+      <td>Device侧的aclTensor，支持[非连续的Tensor](../../docs/zh/context/non_contiguous_tensor.md)。当self为0维标量时按标量输出（out shape为[]或[1]）；当self为空Tensor时不校验out形状，并在第二段接口执行时将out填充为0。</td>
       <td>FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
     </tr>

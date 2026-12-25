@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-返回给定维度中输入张量每行的和。
+返回给定维度中输入张量每行的和。当dtype为BOOL时，执行逻辑或（ReduceAny）运算，输出表示归约维度上是否存在True；当self为BOOL且dtype为INT64时，输出为True的个数（真值计数）。
 
 ## 函数原型
 
@@ -91,7 +91,7 @@ aclnnStatus aclnnReduceSum(
       <td>dims（aclIntArray*）</td>
       <td>输入</td>
       <td>指定reduce维度。</td>
-      <td>取值范围为[-self.dim(), self.dim()-1]。</td>
+      <td>取值范围为[-self.dim(), self.dim()-1]；当self为0维标量时按1维处理，取值范围为[-1, 0]。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -121,7 +121,7 @@ aclnnStatus aclnnReduceSum(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor。</td>
-      <td>支持空Tensor。<br>shape需要是self经过计算后的shape。</td>
+      <td>支持空Tensor。<br>shape需要是self经过计算后的shape。<br>当self为0维标量且out元素数为1时，按标量输出（支持out shape为[]或[1]）；若out元素数不为1，调用失败并返回错误码561103（非161002校验错误）。<br>当self为空Tensor时，不校验out形状，第一段接口直接返回成功并返回workspaceSize；将out填充为0在第二段接口aclnnReduceSum执行期间完成，调用方需按第一段返回的workspaceSize申请workspace并调用第二段接口；out为空时直接返回成功。</td>
       <td>FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -177,12 +177,15 @@ aclnnStatus aclnnReduceSum(
       <td>传入的self、dims或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
       <td>self或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>out shape与实际不匹配。</td>
+      <td>out shape与实际不匹配（self为0维标量或空Tensor时的例外见参数说明）。</td>
+    </tr>
+    <tr>
+      <td>self的维度超过8。</td>
     </tr>
     <tr>
       <td>dims数组中的维度超出输入Tensor的维度范围。</td>

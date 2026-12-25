@@ -28,7 +28,7 @@
 
 ## Function
 
-Returns the sum of each row in the input tensor along the given dimension.
+Returns the sum of each row in the input tensor along the given dimension. When dtype is BOOL, a logical OR (ReduceAny) operation is performed, and the output indicates whether True exists along the reduced dimensions; when self is BOOL and dtype is INT64, the output is the number of True values (true-value count).
 
 ## Function Prototype
 
@@ -93,7 +93,7 @@ aclnnStatus aclnnReduceSum(
       <td>dims (aclIntArray*)</td>
       <td>Input</td>
       <td>Dimensions to reduce.</td>
-      <td>The value range is [-self.dim(), self.dim()-1].</td>
+      <td>The value range is [-self.dim(), self.dim()-1]. When self is a 0-dimensional scalar, it is treated as 1-dimensional, and the value range is [-1, 0].</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnReduceSum(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>Supports empty tensors.<br>The shape must be the shape of self after computation.</td>
+      <td>Supports empty tensors.<br>The shape must be the shape of self after computation.<br>When self is a 0-dimensional scalar and out has 1 element, the scalar is output directly (out shape can be [] or [1]); if out does not have 1 element, the call fails and returns error code 561103 (not a 161002 validation error).<br>When self is an empty tensor, the out shape is not checked; the first-phase API returns success and returns workspaceSize. Filling out with 0 is performed during execution of the second-phase API aclnnReduceSum. The caller must request workspace based on the workspaceSize returned by the first-phase API and call the second-phase API. If out is empty, it returns success directly.</td>
       <td>FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -179,12 +179,15 @@ aclnnStatus aclnnReduceSum(
       <td>self, dims, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
       <td>The data type of self or out is not supported.</td>
     </tr>
     <tr>
-      <td>The out shape does not match the actual shape.</td>
+      <td>The out shape does not match the actual shape (for exceptions when self is a 0-dimensional scalar or an empty tensor, see Parameter Description).</td>
+    </tr>
+    <tr>
+      <td>The number of dimensions of self exceeds 8.</td>
     </tr>
     <tr>
       <td>A dimension in the dims array exceeds the dimension range of the input tensor.</td>
