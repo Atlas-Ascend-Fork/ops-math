@@ -1,0 +1,87 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,attributes,input_data_ranges,is_enabled,remark,priority
+NotEqual_L0_001,tf.raw_ops.NotEqual,"((2,5,4,3,9,6,8,9),(2,5,4,3,9,6,8,9),)","('bfloat16','bfloat16',)","('ND','ND',)",{},"((-3.38e+38,3.38e+38),(-1000,-10),)",True,tf route bfloat16 8D same-shape,0
+NotEqual_L0_002,tf.raw_ops.NotEqual,"((2,3,4),(4,),)","('bfloat16','bfloat16',)","('ND','ND',)",{},"((-3.38e+38,3.38e+38),(-1000,-10),)",True,tf route bfloat16 broadcast trailing dim,0
+NotEqual_L0_003,tf.raw_ops.NotEqual,"((2,3,4),(3,1),)","('bfloat16','bfloat16',)","('ND','ND',)",{},"((-3.38e+38,3.38e+38),(-1000,-10),)",True,tf route bfloat16 broadcast middle dim,0
+NotEqual_L0_004,tf.raw_ops.NotEqual,"((7,1,9),(1,5,9),)","('bfloat16','bfloat16',)","('ND','ND',)",{},"((-3.38e+38,3.38e+38),(-1000,-10),)",True,tf route bfloat16 mutual broadcast,0
+NotEqual_L0_005,tf.raw_ops.NotEqual,"((3,),(),)","('bfloat16','bfloat16',)","('ND','ND',)",{},"((-3.38e+38,3.38e+38),(-1000,-10),)",True,tf route bfloat16 tensor vs 0-dim scalar,0
+NotEqual_L0_006,tf.raw_ops.NotEqual,"((),(),)","('bfloat16','bfloat16',)","('ND','ND',)",{},"((-3.38e+38,3.38e+38),(-1000,-10),)",True,tf route bfloat16 0-dim vs 0-dim,0
+NotEqual_L0_007,tf.raw_ops.NotEqual,"((0,),(0,),)","('bfloat16','bfloat16',)","('ND','ND',)",{},"((-3.38e+38,3.38e+38),(-1000,-10),)",True,tf route bfloat16 empty 1D,0
+NotEqual_L0_008,tf.raw_ops.NotEqual,"((96,61,82,28),(96,61,82,28),)","('bfloat16','bfloat16',)","('ND','ND',)",{},"((-3.38e+38,3.38e+38),(-1000,-10),)",True,tf route bfloat16 4D medium same-shape,0
+NotEqual_L0_009,tf.raw_ops.NotEqual,"((21362703,),(21362703,),)","('bfloat16','bfloat16',)","('ND','ND',)",{},"((-3.38e+38,3.38e+38),(-1000,-10),)",True,tf route bfloat16 1D large same-shape,0
+NotEqual_L0_010,tf.raw_ops.NotEqual,"((2,5,4,3,9,6,8,9),(2,5,4,3,9,6,8,9),)","('float16','float16',)","('ND','ND',)",{},"((-10,-2),(-0.0078125,0.0078125),)",True,tf route float16 8D same-shape,0
+NotEqual_L0_011,tf.raw_ops.NotEqual,"((2,3,4),(4,),)","('float16','float16',)","('ND','ND',)",{},"((-10,-2),(-0.0078125,0.0078125),)",True,tf route float16 broadcast trailing dim,0
+NotEqual_L0_012,tf.raw_ops.NotEqual,"((2,3,4),(3,1),)","('float16','float16',)","('ND','ND',)",{},"((-10,-2),(-0.0078125,0.0078125),)",True,tf route float16 broadcast middle dim,0
+NotEqual_L0_013,tf.raw_ops.NotEqual,"((7,1,9),(1,5,9),)","('float16','float16',)","('ND','ND',)",{},"((-10,-2),(-0.0078125,0.0078125),)",True,tf route float16 mutual broadcast,0
+NotEqual_L0_014,tf.raw_ops.NotEqual,"((3,),(),)","('float16','float16',)","('ND','ND',)",{},"((-10,-2),(-0.0078125,0.0078125),)",True,tf route float16 tensor vs 0-dim scalar,0
+NotEqual_L0_015,tf.raw_ops.NotEqual,"((),(),)","('float16','float16',)","('ND','ND',)",{},"((-10,-2),(-0.0078125,0.0078125),)",True,tf route float16 0-dim vs 0-dim,0
+NotEqual_L0_016,tf.raw_ops.NotEqual,"((0,),(0,),)","('float16','float16',)","('ND','ND',)",{},"((-10,-2),(-0.0078125,0.0078125),)",True,tf route float16 empty 1D,0
+NotEqual_L0_017,tf.raw_ops.NotEqual,"((2,5,4,3,9,6,8,9),(2,5,4,3,9,6,8,9),)","('float32','float32',)","('ND','ND',)",{},"((-3.4028235e+38,3.4028235e+38),(1,2),)",True,tf route float32 8D same-shape,0
+NotEqual_L0_018,tf.raw_ops.NotEqual,"((2,3,4),(4,),)","('float32','float32',)","('ND','ND',)",{},"((-3.4028235e+38,3.4028235e+38),(1,2),)",True,tf route float32 broadcast trailing dim,0
+NotEqual_L0_019,tf.raw_ops.NotEqual,"((2,3,4),(3,1),)","('float32','float32',)","('ND','ND',)",{},"((-3.4028235e+38,3.4028235e+38),(1,2),)",True,tf route float32 broadcast middle dim,0
+NotEqual_L0_020,tf.raw_ops.NotEqual,"((7,1,9),(1,5,9),)","('float32','float32',)","('ND','ND',)",{},"((-3.4028235e+38,3.4028235e+38),(1,2),)",True,tf route float32 mutual broadcast,0
+NotEqual_L0_021,tf.raw_ops.NotEqual,"((3,),(),)","('float32','float32',)","('ND','ND',)",{},"((-3.4028235e+38,3.4028235e+38),(1,2),)",True,tf route float32 tensor vs 0-dim scalar,0
+NotEqual_L0_022,tf.raw_ops.NotEqual,"((),(),)","('float32','float32',)","('ND','ND',)",{},"((-3.4028235e+38,3.4028235e+38),(1,2),)",True,tf route float32 0-dim vs 0-dim,0
+NotEqual_L0_023,tf.raw_ops.NotEqual,"((0,),(0,),)","('float32','float32',)","('ND','ND',)",{},"((-3.4028235e+38,3.4028235e+38),(1,2),)",True,tf route float32 empty 1D,0
+NotEqual_L0_024,tf.raw_ops.NotEqual,"((96,61,82,28),(96,61,82,28),)","('float32','float32',)","('ND','ND',)",{},"((-3.4028235e+38,3.4028235e+38),(1,2),)",True,tf route float32 4D medium same-shape,0
+NotEqual_L0_025,tf.raw_ops.NotEqual,"((21362703,),(21362703,),)","('float32','float32',)","('ND','ND',)",{},"((-3.4028235e+38,3.4028235e+38),(1,2),)",True,tf route float32 1D large same-shape,0
+NotEqual_L0_026,tf.raw_ops.NotEqual,"((93,),(93,),)","('float32','float32',)","('ND','ND',)",{},"((float(""-inf""),float(""-inf"")),(float(""-inf""),float(""-inf"")),)",True,tf route float32 -inf vs -inf,0
+NotEqual_L0_027,tf.raw_ops.NotEqual,"((276,264,171),(276,264,171),)","('float32','float32',)","('ND','ND',)",{},"((float(""inf""),float(""inf"")),(-0.01,-0.001),)",True,tf route float32 +inf vs finite,0
+NotEqual_L0_028,tf.raw_ops.NotEqual,"((5,30),(5,30),)","('float32','float32',)","('ND','ND',)",{},"((float(""nan""),float(""nan"")),(-2,-1),)",True,tf route float32 nan vs finite,0
+NotEqual_L0_029,tf.raw_ops.NotEqual,"((6253,),(6253,),)","('float32','float32',)","('ND','ND',)",{},"((float(""nan""),float(""nan"")),(float(""nan""),float(""nan"")),)",True,tf route float32 nan vs nan,0
+NotEqual_L0_030,tf.raw_ops.NotEqual,"((12,5,4,19),(12,5,4,19),)","('float32','float32',)","('ND','ND',)",{},"((0.0,0.0),(-0.0,-0.0),)",True,tf route float32 +0.0 vs -0.0,0
+NotEqual_L0_031,tf.raw_ops.NotEqual,"((2,5,4,3,9,6,8,9),(2,5,4,3,9,6,8,9),)","('float64','float64',)","('ND','ND',)",{},"((-1.7976931348623157e+308,1.7976931348623157e+308),(0.01,1),)",True,tf route float64 8D same-shape (AiCpu def; AiCore def lacks DT_DOUBLE),0
+NotEqual_L0_032,tf.raw_ops.NotEqual,"((2,3,4),(4,),)","('float64','float64',)","('ND','ND',)",{},"((-1.7976931348623157e+308,1.7976931348623157e+308),(0.01,1),)",True,tf route float64 broadcast trailing dim (AiCpu def; AiCore def lacks DT_DOUBLE),0
+NotEqual_L0_033,tf.raw_ops.NotEqual,"((2,3,4),(3,1),)","('float64','float64',)","('ND','ND',)",{},"((-1.7976931348623157e+308,1.7976931348623157e+308),(0.01,1),)",True,tf route float64 broadcast middle dim (AiCpu def; AiCore def lacks DT_DOUBLE),0
+NotEqual_L0_034,tf.raw_ops.NotEqual,"((7,1,9),(1,5,9),)","('float64','float64',)","('ND','ND',)",{},"((-1.7976931348623157e+308,1.7976931348623157e+308),(0.01,1),)",True,tf route float64 mutual broadcast (AiCpu def; AiCore def lacks DT_DOUBLE),0
+NotEqual_L0_035,tf.raw_ops.NotEqual,"((3,),(),)","('float64','float64',)","('ND','ND',)",{},"((-1.7976931348623157e+308,1.7976931348623157e+308),(0.01,1),)",True,tf route float64 tensor vs 0-dim scalar (AiCpu def; AiCore def lacks DT_DOUBLE),0
+NotEqual_L0_036,tf.raw_ops.NotEqual,"((),(),)","('float64','float64',)","('ND','ND',)",{},"((-1.7976931348623157e+308,1.7976931348623157e+308),(0.01,1),)",True,tf route float64 0-dim vs 0-dim (AiCpu def; AiCore def lacks DT_DOUBLE),0
+NotEqual_L0_037,tf.raw_ops.NotEqual,"((0,),(0,),)","('float64','float64',)","('ND','ND',)",{},"((-1.7976931348623157e+308,1.7976931348623157e+308),(0.01,1),)",True,tf route float64 empty 1D (AiCpu def; AiCore def lacks DT_DOUBLE),0
+NotEqual_L0_038,tf.raw_ops.NotEqual,"((2,5,4,3,9,6,8,9),(2,5,4,3,9,6,8,9),)","('int8','int8',)","('ND','ND',)",{},"((-128,127),(-128,127),)",True,tf route int8 8D same-shape,0
+NotEqual_L0_039,tf.raw_ops.NotEqual,"((2,3,4),(4,),)","('int8','int8',)","('ND','ND',)",{},"((-128,127),(-128,127),)",True,tf route int8 broadcast trailing dim,0
+NotEqual_L0_040,tf.raw_ops.NotEqual,"((2,3,4),(3,1),)","('int8','int8',)","('ND','ND',)",{},"((-128,127),(-128,127),)",True,tf route int8 broadcast middle dim,0
+NotEqual_L0_041,tf.raw_ops.NotEqual,"((7,1,9),(1,5,9),)","('int8','int8',)","('ND','ND',)",{},"((-128,127),(-128,127),)",True,tf route int8 mutual broadcast,0
+NotEqual_L0_042,tf.raw_ops.NotEqual,"((3,),(),)","('int8','int8',)","('ND','ND',)",{},"((-128,127),(-128,127),)",True,tf route int8 tensor vs 0-dim scalar,0
+NotEqual_L0_043,tf.raw_ops.NotEqual,"((),(),)","('int8','int8',)","('ND','ND',)",{},"((-128,127),(-128,127),)",True,tf route int8 0-dim vs 0-dim,0
+NotEqual_L0_044,tf.raw_ops.NotEqual,"((0,),(0,),)","('int8','int8',)","('ND','ND',)",{},"((-128,127),(-128,127),)",True,tf route int8 empty 1D,0
+NotEqual_L0_045,tf.raw_ops.NotEqual,"((2,5,4,3,9,6,8,9),(2,5,4,3,9,6,8,9),)","('uint8','uint8',)","('ND','ND',)",{},"((0,255),(0,255),)",True,tf route uint8 8D same-shape,0
+NotEqual_L0_046,tf.raw_ops.NotEqual,"((2,3,4),(4,),)","('uint8','uint8',)","('ND','ND',)",{},"((0,255),(0,255),)",True,tf route uint8 broadcast trailing dim,0
+NotEqual_L0_047,tf.raw_ops.NotEqual,"((2,3,4),(3,1),)","('uint8','uint8',)","('ND','ND',)",{},"((0,255),(0,255),)",True,tf route uint8 broadcast middle dim,0
+NotEqual_L0_048,tf.raw_ops.NotEqual,"((7,1,9),(1,5,9),)","('uint8','uint8',)","('ND','ND',)",{},"((0,255),(0,255),)",True,tf route uint8 mutual broadcast,0
+NotEqual_L0_049,tf.raw_ops.NotEqual,"((3,),(),)","('uint8','uint8',)","('ND','ND',)",{},"((0,255),(0,255),)",True,tf route uint8 tensor vs 0-dim scalar,0
+NotEqual_L0_050,tf.raw_ops.NotEqual,"((),(),)","('uint8','uint8',)","('ND','ND',)",{},"((0,255),(0,255),)",True,tf route uint8 0-dim vs 0-dim,0
+NotEqual_L0_051,tf.raw_ops.NotEqual,"((0,),(0,),)","('uint8','uint8',)","('ND','ND',)",{},"((0,255),(0,255),)",True,tf route uint8 empty 1D,0
+NotEqual_L0_052,tf.raw_ops.NotEqual,"((2,5,4,3,9,6,8,9),(2,5,4,3,9,6,8,9),)","('int32','int32',)","('ND','ND',)",{},"((-2147483648,2147483647),(-1,1),)",True,tf route int32 8D same-shape,0
+NotEqual_L0_053,tf.raw_ops.NotEqual,"((2,3,4),(4,),)","('int32','int32',)","('ND','ND',)",{},"((-2147483648,2147483647),(-1,1),)",True,tf route int32 broadcast trailing dim,0
+NotEqual_L0_054,tf.raw_ops.NotEqual,"((2,3,4),(3,1),)","('int32','int32',)","('ND','ND',)",{},"((-2147483648,2147483647),(-1,1),)",True,tf route int32 broadcast middle dim,0
+NotEqual_L0_055,tf.raw_ops.NotEqual,"((7,1,9),(1,5,9),)","('int32','int32',)","('ND','ND',)",{},"((-2147483648,2147483647),(-1,1),)",True,tf route int32 mutual broadcast,0
+NotEqual_L0_056,tf.raw_ops.NotEqual,"((3,),(),)","('int32','int32',)","('ND','ND',)",{},"((-2147483648,2147483647),(-1,1),)",True,tf route int32 tensor vs 0-dim scalar,0
+NotEqual_L0_057,tf.raw_ops.NotEqual,"((),(),)","('int32','int32',)","('ND','ND',)",{},"((-2147483648,2147483647),(-1,1),)",True,tf route int32 0-dim vs 0-dim,0
+NotEqual_L0_058,tf.raw_ops.NotEqual,"((0,),(0,),)","('int32','int32',)","('ND','ND',)",{},"((-2147483648,2147483647),(-1,1),)",True,tf route int32 empty 1D,0
+NotEqual_L0_059,tf.raw_ops.NotEqual,"((2,5,4,3,9,6,8,9),(2,5,4,3,9,6,8,9),)","('int64','int64',)","('ND','ND',)",{},"((-9223372036854775808,9223372036854775807),(-1000,-10),)",True,tf route int64 8D same-shape,0
+NotEqual_L0_060,tf.raw_ops.NotEqual,"((2,3,4),(4,),)","('int64','int64',)","('ND','ND',)",{},"((-9223372036854775808,9223372036854775807),(-1000,-10),)",True,tf route int64 broadcast trailing dim,0
+NotEqual_L0_061,tf.raw_ops.NotEqual,"((2,3,4),(3,1),)","('int64','int64',)","('ND','ND',)",{},"((-9223372036854775808,9223372036854775807),(-1000,-10),)",True,tf route int64 broadcast middle dim,0
+NotEqual_L0_062,tf.raw_ops.NotEqual,"((7,1,9),(1,5,9),)","('int64','int64',)","('ND','ND',)",{},"((-9223372036854775808,9223372036854775807),(-1000,-10),)",True,tf route int64 mutual broadcast,0
+NotEqual_L0_063,tf.raw_ops.NotEqual,"((3,),(),)","('int64','int64',)","('ND','ND',)",{},"((-9223372036854775808,9223372036854775807),(-1000,-10),)",True,tf route int64 tensor vs 0-dim scalar,0
+NotEqual_L0_064,tf.raw_ops.NotEqual,"((),(),)","('int64','int64',)","('ND','ND',)",{},"((-9223372036854775808,9223372036854775807),(-1000,-10),)",True,tf route int64 0-dim vs 0-dim,0
+NotEqual_L0_065,tf.raw_ops.NotEqual,"((0,),(0,),)","('int64','int64',)","('ND','ND',)",{},"((-9223372036854775808,9223372036854775807),(-1000,-10),)",True,tf route int64 empty 1D,0
+NotEqual_L0_066,tf.raw_ops.NotEqual,"((2,5,4,3,9,6,8,9),(2,5,4,3,9,6,8,9),)","('uint64','uint64',)","('ND','ND',)",{},"((0,18446744073709551615),(0,1),)",True,tf route uint64 8D same-shape,0
+NotEqual_L0_067,tf.raw_ops.NotEqual,"((2,3,4),(4,),)","('uint64','uint64',)","('ND','ND',)",{},"((0,18446744073709551615),(0,1),)",True,tf route uint64 broadcast trailing dim,0
+NotEqual_L0_068,tf.raw_ops.NotEqual,"((2,3,4),(3,1),)","('uint64','uint64',)","('ND','ND',)",{},"((0,18446744073709551615),(0,1),)",True,tf route uint64 broadcast middle dim,0
+NotEqual_L0_069,tf.raw_ops.NotEqual,"((7,1,9),(1,5,9),)","('uint64','uint64',)","('ND','ND',)",{},"((0,18446744073709551615),(0,1),)",True,tf route uint64 mutual broadcast,0
+NotEqual_L0_070,tf.raw_ops.NotEqual,"((3,),(),)","('uint64','uint64',)","('ND','ND',)",{},"((0,18446744073709551615),(0,1),)",True,tf route uint64 tensor vs 0-dim scalar,0
+NotEqual_L0_071,tf.raw_ops.NotEqual,"((),(),)","('uint64','uint64',)","('ND','ND',)",{},"((0,18446744073709551615),(0,1),)",True,tf route uint64 0-dim vs 0-dim,0
+NotEqual_L0_072,tf.raw_ops.NotEqual,"((0,),(0,),)","('uint64','uint64',)","('ND','ND',)",{},"((0,18446744073709551615),(0,1),)",True,tf route uint64 empty 1D,0
+NotEqual_L0_073,tf.raw_ops.NotEqual,"((2,5,4,3,9,6,8,9),(2,5,4,3,9,6,8,9),)","('bool','bool',)","('ND','ND',)",{},"((0,1),(0,1),)",True,tf route bool 8D same-shape,0
+NotEqual_L0_074,tf.raw_ops.NotEqual,"((2,3,4),(4,),)","('bool','bool',)","('ND','ND',)",{},"((0,1),(0,1),)",True,tf route bool broadcast trailing dim,0
+NotEqual_L0_075,tf.raw_ops.NotEqual,"((2,3,4),(3,1),)","('bool','bool',)","('ND','ND',)",{},"((0,1),(0,1),)",True,tf route bool broadcast middle dim,0
+NotEqual_L0_076,tf.raw_ops.NotEqual,"((7,1,9),(1,5,9),)","('bool','bool',)","('ND','ND',)",{},"((0,1),(0,1),)",True,tf route bool mutual broadcast,0
+NotEqual_L0_077,tf.raw_ops.NotEqual,"((3,),(),)","('bool','bool',)","('ND','ND',)",{},"((0,1),(0,1),)",True,tf route bool tensor vs 0-dim scalar,0
+NotEqual_L0_078,tf.raw_ops.NotEqual,"((),(),)","('bool','bool',)","('ND','ND',)",{},"((0,1),(0,1),)",True,tf route bool 0-dim vs 0-dim,0
+NotEqual_L0_079,tf.raw_ops.NotEqual,"((0,),(0,),)","('bool','bool',)","('ND','ND',)",{},"((0,1),(0,1),)",True,tf route bool empty 1D,0
+NotEqual_L0_080,tf.raw_ops.NotEqual,"((2,3,4,5,6,7,8,9),(2,3,4,5,6,7,8,9),)","('bfloat16','bfloat16',)","('ND','ND',)",{},"((1,10),(1,10),)",True,tf route bfloat16 8D same-shape overlap-range (True branch),0
+NotEqual_L0_081,tf.raw_ops.NotEqual,"((2,3,4,5,6,7,8,9),(2,3,4,5,6,7,8,9),)","('float16','float16',)","('ND','ND',)",{},"((1,10),(1,10),)",True,tf route float16 8D same-shape overlap-range (True branch),0
+NotEqual_L0_082,tf.raw_ops.NotEqual,"((2,3,4,5,6,7,8,9),(2,3,4,5,6,7,8,9),)","('float32','float32',)","('ND','ND',)",{},"((1,10),(1,10),)",True,tf route float32 8D same-shape overlap-range (True branch),0
+NotEqual_L0_083,tf.raw_ops.NotEqual,"((2,3,4,5,6,7,8,9),(2,3,4,5,6,7,8,9),)","('float64','float64',)","('ND','ND',)",{},"((1,10),(1,10),)",True,tf route float64 8D same-shape overlap-range (True branch),0
+NotEqual_L0_084,tf.raw_ops.NotEqual,"((2,3,4,5,6,7,8,9),(2,3,4,5,6,7,8,9),)","('int32','int32',)","('ND','ND',)",{},"((1,10),(1,10),)",True,tf route int32 8D same-shape overlap-range (True branch),0
+NotEqual_L0_085,tf.raw_ops.NotEqual,"((2,3,4,5,6,7,8,9),(2,3,4,5,6,7,8,9),)","('int64','int64',)","('ND','ND',)",{},"((1,10),(1,10),)",True,tf route int64 8D same-shape overlap-range (True branch),0
+NotEqual_L0_086,tf.raw_ops.NotEqual,"((2,3,4,5,6,7,8,9),(2,3,4,5,6,7,8,9),)","('uint64','uint64',)","('ND','ND',)",{},"((1,10),(1,10),)",True,tf route uint64 8D same-shape overlap-range (True branch),0
