@@ -99,8 +99,9 @@ int main()
 
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
-    ret = aclnnKlDivGetWorkspaceSize(x, target, "mean", false, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACLNN_SUCCESS, LOG_PRINT("aclnnKlDivGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    int64_t reduction = 1;
+    ret = aclnnKlDivGetWorkspaceSize(x, target, reduction, false, out, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnKlDivGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
@@ -109,7 +110,7 @@ int main()
     }
 
     ret = aclnnKlDiv(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACLNN_SUCCESS, LOG_PRINT("aclnnKlDiv failed. ERROR: %d\n", ret); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnKlDiv failed. ERROR: %d\n", ret); return ret);
 
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
@@ -122,9 +123,6 @@ int main()
     aclrtFree(outDeviceAddr);
     if (workspaceSize > 0) {
         aclrtFree(workspaceAddr);
-    }
-    if (executor != nullptr) {
-        aclDestroyOpExecutor(executor);
     }
 
     aclrtDestroyStream(stream);

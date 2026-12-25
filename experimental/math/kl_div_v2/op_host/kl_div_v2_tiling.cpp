@@ -14,6 +14,7 @@
  */
 
 #include "register/op_def_registry.h"
+#include <limits>
 #include "op_common/log/log.h"
 #include "op_common/op_host/util/math_util.h"
 #include "op_common/op_host/util/platform_util.h"
@@ -70,7 +71,18 @@ static ge::graphStatus KLDivV2TilingFunc(gert::TilingContext* context)
     auto inputX = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     auto storageShape = inputX->GetStorageShape();
-    int64_t totalNum = storageShape.GetShapeSize();
+    int64_t totalNum = 1;
+    for (size_t dimIdx = 0; dimIdx < storageShape.GetDimNum(); ++dimIdx) {
+        const int64_t dimVal = storageShape.GetDim(dimIdx);
+        OP_CHECK_IF(dimVal < 0, OP_LOGE(context, "input dimension is negative"), return ge::GRAPH_FAILED);
+        if (dimVal == 0) {
+            totalNum = 0;
+        } else if (totalNum > 0) {
+            OP_CHECK_IF(totalNum > std::numeric_limits<int64_t>::max() / dimVal,
+                        OP_LOGE(context, "input shape element count overflows int64_t"), return ge::GRAPH_FAILED);
+            totalNum *= dimVal;
+        }
+    }
 
     auto inputDesc = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
@@ -110,9 +122,7 @@ static ge::graphStatus KLDivV2TilingFunc(gert::TilingContext* context)
             cof = 1.0f / static_cast<float>(batch);
         }
     } else if (reductionMode == 2U) {
-        if (totalNum > 0) {
-            cof = 1.0f / static_cast<float>(totalNum);
-        }
+        cof = (totalNum > 0) ? (1.0f / static_cast<float>(totalNum)) : std::numeric_limits<float>::quiet_NaN();
     }
     tiling->cof = cof;
 

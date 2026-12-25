@@ -26,19 +26,20 @@ __global__ __aicore__ void kl_div_v2(GM_ADDR x, GM_ADDR target, GM_ADDR y, GM_AD
 {
     REGISTER_TILING_DEFAULT(KLDivV2TilingData);
     GET_TILING_DATA_WITH_STRUCT(KLDivV2TilingData, tilingData, tiling);
+    GM_ADDR usrWorkspace = AscendC::GetUserWorkspace(workspace);
     if constexpr (schMode == static_cast<uint32_t>(KLDivV2TilingKey::TILING_KEY_KLDIVV2_MODE_0)) {
         NsKLDivV2::KLDivV2<half> op;
-        op.Init(x, target, y, workspace, &tilingData);
+        op.Init(x, target, y, usrWorkspace, &tilingData);
         op.Process();
     }
     if constexpr (schMode == static_cast<uint32_t>(KLDivV2TilingKey::TILING_KEY_KLDIVV2_MODE_1)) {
         NsKLDivV2::KLDivV2<float> op;
-        op.Init(x, target, y, workspace, &tilingData);
+        op.Init(x, target, y, usrWorkspace, &tilingData);
         op.Process();
     }
     if constexpr (schMode == static_cast<uint32_t>(KLDivV2TilingKey::TILING_KEY_KLDIVV2_MODE_2)) {
         NsKLDivV2::KLDivV2<bfloat16_t> op;
-        op.Init(x, target, y, workspace, &tilingData);
+        op.Init(x, target, y, usrWorkspace, &tilingData);
         op.Process();
     }
 }

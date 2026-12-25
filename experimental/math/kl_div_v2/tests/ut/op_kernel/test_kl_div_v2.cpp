@@ -18,6 +18,7 @@
 #include "../../../op_kernel/kl_div_v2.cpp"
 
 #include <array>
+#include <cmath>
 #include <vector>
 #include <iostream>
 #include <cstdint>
@@ -111,6 +112,90 @@ TEST_F(KLDivV2KernelTest, test_kernel_run)
         std::ofstream _ofs("float16_output_kl_div_v2_0.bin", std::ios::binary);
         _ofs.write(reinterpret_cast<const char*>(yHost.data()), yByteSize);
     }
+
+    AscendC::GmFree(x);
+    AscendC::GmFree(target);
+    AscendC::GmFree(y);
+    AscendC::GmFree(workspace);
+    AscendC::GmFree(tiling);
+}
+
+TEST_F(KLDivV2KernelTest, test_empty_tensor_zero_tile)
+{
+    uint8_t* x = (uint8_t*)AscendC::GmAlloc(32);
+    uint8_t* target = (uint8_t*)AscendC::GmAlloc(32);
+    uint8_t* y = (uint8_t*)AscendC::GmAlloc(32);
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(32);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(KLDivV2TilingData));
+    memset(y, 0x5A, 32);
+
+    auto* tilingData = reinterpret_cast<KLDivV2TilingData*>(tiling);
+    *tilingData = KLDivV2TilingData{};
+    tilingData->reduction = 1;
+    tilingData->logTarget = 0;
+    tilingData->cof = 1.0f;
+
+    ICPU_SET_TILING_KEY(1);
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_RUN_KF((kl_div_v2<1>), 1, x, target, y, workspace, tiling);
+    EXPECT_FLOAT_EQ(*reinterpret_cast<const float*>(y), 0.0f);
+
+    memset(y, 0x5A, 32);
+    tilingData->reduction = 0;
+    ICPU_RUN_KF((kl_div_v2<1>), 1, x, target, y, workspace, tiling);
+    for (size_t i = 0; i < 32; ++i) {
+        EXPECT_EQ(y[i], 0x5A);
+    }
+
+    AscendC::GmFree(x);
+    AscendC::GmFree(target);
+    AscendC::GmFree(y);
+    AscendC::GmFree(workspace);
+    AscendC::GmFree(tiling);
+}
+
+TEST_F(KLDivV2KernelTest, test_fp32_pointwise_and_multicore_reduce)
+{
+    constexpr uint32_t totalElems = 32;
+    constexpr uint32_t numBlocks = 2;
+    constexpr uint32_t perCore = totalElems / numBlocks;
+    constexpr size_t bytes = totalElems * sizeof(float);
+    constexpr size_t sysWsBytes = 16U * 1024U * 1024U;
+
+    auto* x = reinterpret_cast<float*>(AscendC::GmAlloc(bytes));
+    auto* target = reinterpret_cast<float*>(AscendC::GmAlloc(bytes));
+    auto* y = reinterpret_cast<float*>(AscendC::GmAlloc(bytes));
+    auto* workspace = reinterpret_cast<uint8_t*>(AscendC::GmAlloc(sysWsBytes + 64U));
+    auto* tiling = reinterpret_cast<KLDivV2TilingData*>(AscendC::GmAlloc(sizeof(KLDivV2TilingData)));
+
+    float expectedSum = 0.0f;
+    for (uint32_t i = 0; i < totalElems; ++i) {
+        x[i] = -1.0f + 0.05f * static_cast<float>(i);
+        target[i] = (i % 4 == 0) ? 0.0f : (0.1f + 0.02f * static_cast<float>(i));
+        if (target[i] > 0.0f) {
+            expectedSum += target[i] * (std::log(target[i]) - x[i]);
+        }
+    }
+
+    *tiling = KLDivV2TilingData{};
+    tiling->smallCoreDataNum = perCore;
+    tiling->bigCoreDataNum = perCore;
+    tiling->finalBigTileNum = 1;
+    tiling->finalSmallTileNum = 1;
+    tiling->tileDataNum = perCore;
+    tiling->smallTailDataNum = perCore;
+    tiling->bigTailDataNum = perCore;
+    tiling->tailBlockNum = 0;
+    tiling->reduction = 1;
+    tiling->logTarget = 0;
+    tiling->cof = 1.0f / static_cast<float>(totalElems);
+
+    ICPU_SET_TILING_KEY(1);
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_RUN_KF((kl_div_v2<1>), numBlocks, reinterpret_cast<uint8_t*>(x), reinterpret_cast<uint8_t*>(target),
+                reinterpret_cast<uint8_t*>(y), workspace, reinterpret_cast<uint8_t*>(tiling));
+
+    EXPECT_NEAR(y[0], expectedSum / static_cast<float>(totalElems), 1e-4f);
 
     AscendC::GmFree(x);
     AscendC::GmFree(target);
