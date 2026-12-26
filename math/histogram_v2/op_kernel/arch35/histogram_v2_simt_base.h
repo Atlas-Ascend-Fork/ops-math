@@ -67,6 +67,16 @@ protected:
             // 且 ExpandMinMaxIfEqual 保证除数非零，满足 asc_uintdiv 的完整定义域。
             if (useFastPath) {
                 asc_get_uintdiv_magic_and_shift(&divMagic_, &divShift_, static_cast<uint64_t>(minMaxLength_));
+                useUintDiv_ = true;
+            }
+        } else if constexpr (IsSameType<X_TYPE, int64_t>::value) {
+            // int64 需要同时保证除数和被除数不超过 INT64_MAX；全值域等不安全场景
+            // 保留原 signed int64 除法，仅复用 longlong2 加载。
+            const uint64_t span = static_cast<uint64_t>(minMaxLength_);
+            if (useFastPath && minMaxLength_ > 0 && bins_ > 0 &&
+                span <= static_cast<uint64_t>(INT64_MAX) / static_cast<uint64_t>(bins_)) {
+                asc_get_uintdiv_magic_and_shift(&divMagic_, &divShift_, span);
+                useUintDiv_ = true;
             }
         }
     }
@@ -108,6 +118,7 @@ protected:
     COMPUTE_TYPE minMaxLength_ = 0;
     uint64_t divMagic_ = 0;
     uint64_t divShift_ = 0;
+    bool useUintDiv_ = false;
 
     int32_t blockIdx_ = 0;
     int64_t bins_ = 0;

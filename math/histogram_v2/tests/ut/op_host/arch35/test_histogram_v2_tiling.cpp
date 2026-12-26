@@ -403,4 +403,33 @@ TEST_F(HistogramV2SimtTilingTest, tiling_int32_fast_gm_atomic_threshold)
     }
 }
 
+TEST_F(HistogramV2SimtTilingTest, tiling_int64_fast_ub_full)
+{
+    auto ci = MakeCompileInfo();
+    auto para = MakePara(&ci, {1024 * 64}, ge::DT_INT64, {1}, ge::DT_INT64, {100}, ge::DT_INT32, 100);
+    uint64_t key = 0;
+    ASSERT_TRUE(RunTiling(para, key));
+    EXPECT_EQ(key, GET_TPL_TILING_KEY(TPL_SCH_ID_INT32_FAST + TPL_SCH_ID_UB_FULL));
+}
+
+TEST_F(HistogramV2SimtTilingTest, tiling_int_large_bins_mode_selection)
+{
+    auto ci = MakeCompileInfo();
+    for (ge::DataType dtype : {ge::DT_INT32, ge::DT_INT64}) {
+        auto windowPara = MakePara(&ci, {8192 * 64}, dtype, {1}, dtype, {262144}, ge::DT_INT32, 262144);
+        uint64_t windowKey = 0;
+        ASSERT_TRUE(RunTiling(windowPara, windowKey));
+        EXPECT_EQ(windowKey, GET_TPL_TILING_KEY(TPL_SCH_ID_INT32_FAST + TPL_SCH_ID_UB_WINDOW));
+
+        auto gmPara = MakePara(&ci, {1024 * 64}, dtype, {1}, dtype, {1048576}, ge::DT_INT32, 1048576);
+        uint64_t gmKey = 0;
+        ASSERT_TRUE(RunTiling(gmPara, gmKey));
+        EXPECT_EQ(gmKey, GET_TPL_TILING_KEY(TPL_SCH_ID_INT32_FAST + TPL_SCH_ID_GM_ATOMIC));
+    }
+    auto otherPara = MakePara(&ci, {1024 * 64}, ge::DT_INT16, {1}, ge::DT_INT16, {1048576}, ge::DT_INT32, 1048576);
+    uint64_t otherKey = 0;
+    ASSERT_TRUE(RunTiling(otherPara, otherKey));
+    EXPECT_EQ(otherKey, GET_TPL_TILING_KEY(TPL_SCH_ID_GM_ATOMIC));
+}
+
 } // namespace

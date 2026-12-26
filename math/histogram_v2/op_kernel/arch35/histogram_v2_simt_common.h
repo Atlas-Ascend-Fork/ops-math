@@ -29,6 +29,7 @@
 constexpr uint32_t THREAD_NUM = 128;
 #else
 constexpr uint32_t THREAD_NUM = 512;
+constexpr uint32_t FAST_WINDOW_THREAD_NUM = 1024;
 #endif
 #define HISTOGRAM_V2_THREAD_NUM
 #endif
@@ -124,6 +125,20 @@ __simt_callee__ __aicore__ inline bool ComputeBinIndexInt32(const int64_t value,
         indexBin = 0;
     }
     return true;
+}
+
+// int64 uses the same exact fast division only after the scalar side proves
+// minMaxLength * bins <= INT64_MAX; otherwise it falls back to the original formula.
+__simt_callee__ __aicore__ inline bool ComputeBinIndexInt64(const int64_t value, const int64_t minValue,
+                                                            const int64_t maxValue, const int64_t minMaxLength,
+                                                            const int64_t bins, const bool useUintDiv,
+                                                            const uint64_t divMagic, const uint64_t divShift,
+                                                            int32_t& indexBin)
+{
+    if (useUintDiv) {
+        return ComputeBinIndexInt32(value, minValue, maxValue, minMaxLength, bins, divMagic, divShift, indexBin);
+    }
+    return ComputeBinIndex(value, minValue, maxValue, minMaxLength, bins, indexBin);
 }
 
 } // namespace HistogramV2Common

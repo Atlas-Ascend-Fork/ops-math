@@ -255,10 +255,11 @@ void HistogramV2SimtTiling::SelectSchId()
 {
     // 仅确定性 FP32 输出需要在 UB 中一次清零本核负责的桶；每核桶数超过 UB 可容纳的元素数时，改用 GM 原子累加。
     const bool clearFitsUb = !isFp32Output_ || !isDeterministic_ || Ops::Base::CeilDiv(bins_, coreNum_) <= ubNumCanUse_;
+    const bool forceGmForInt = inputDtypeVal_ >= 2 && inputDtypeVal_ <= 6 && bins_ >= 1048576;
     if (bins_ < ubNumCanUse_) {
         schId_ = TPL_SCH_ID_UB_FULL;
         context_->SetLocalMemorySize(aicoreParams_.ubSize);
-    } else if (clearFitsUb && totalLength_ > bins_ / GM_ATOMIC_ADD_FACTOR) {
+    } else if (clearFitsUb && !forceGmForInt && totalLength_ > bins_ / GM_ATOMIC_ADD_FACTOR) {
         schId_ = TPL_SCH_ID_UB_WINDOW;
         context_->SetLocalMemorySize(aicoreParams_.ubSize);
     } else {
@@ -268,7 +269,7 @@ void HistogramV2SimtTiling::SelectSchId()
     if (isFp32Output_ && isDeterministic_ == 1) {
         schId_ += TPL_SCH_ID_UB_FULL_DET; // det variants are the base modes + 3
     }
-    if (inputDtypeVal_ == 2) { // 2=int32; other dtypes keep their original kernel instances
+    if (inputDtypeVal_ == 2 || inputDtypeVal_ == 6) { // 2=int32, 6=int64; other dtypes keep original kernels
         const int64_t formerLength = Ops::Base::CeilDiv(totalLength_, coreNum_);
         const int64_t minFormerLength = (schId_ == TPL_SCH_ID_UB_WINDOW) ? INT32_FAST_WINDOW_MIN_FORMER_LENGTH :
                                                                            INT32_FAST_MIN_FORMER_LENGTH;

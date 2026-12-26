@@ -336,7 +336,7 @@ __simt_callee__ __aicore__ inline void WindowAccumOneInt32(__ubuf__ ACCUM_TYPE* 
 }
 
 template <typename ACCUM_TYPE>
-__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtAccumulateWindowInt32Vf(
+__simt_vf__ __aicore__ LAUNCH_BOUND(FAST_WINDOW_THREAD_NUM) inline void SimtAccumulateWindowInt32Vf(
     __gm__ int32_t* xGmAddr, __ubuf__ ACCUM_TYPE* yLocalAddr, const int64_t xIndexBase, const int64_t coreDataLength,
     const int64_t minValue, const int64_t maxValue, const int64_t minMaxLength, const int64_t bins,
     const uint64_t divMagic, const uint64_t divShift, const int64_t winBase, const int64_t winEnd,
@@ -451,6 +451,198 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtAccumulatePrivUb
     }
 }
 
+// Int64 fast VFs: native 16B longlong2 loads. useUintDiv is a uniform runtime
+// guard proved by the scalar side; unsafe full-range inputs keep signed division.
+template <typename ACCUM_TYPE, uint64_t MODE>
+__simt_callee__ __aicore__ inline void Int64AccumOne(__ubuf__ ACCUM_TYPE* yLocalAddr, __gm__ ACCUM_TYPE* yGmAddr,
+                                                     const int64_t rawValue, const int64_t minValue,
+                                                     const int64_t maxValue, const int64_t minMaxLength,
+                                                     const int64_t bins, const bool useUintDiv, const uint64_t divMagic,
+                                                     const uint64_t divShift, const int64_t ubLoop,
+                                                     const int64_t winStep)
+{
+    int32_t indexBin = 0;
+    if (!HistogramV2Common::ComputeBinIndexInt64(rawValue, minValue, maxValue, minMaxLength, bins, useUintDiv, divMagic,
+                                                 divShift, indexBin)) {
+        return;
+    }
+    if constexpr (MODE == TPL_SCH_ID_UB_WINDOW) {
+        if (indexBin < ubLoop * winStep || indexBin >= (ubLoop + 1) * winStep) {
+            return;
+        }
+        indexBin -= static_cast<int32_t>(ubLoop * winStep);
+    }
+    if constexpr (MODE == TPL_SCH_ID_GM_ATOMIC) {
+        asc_atomic_add(yGmAddr + indexBin, static_cast<ACCUM_TYPE>(1));
+    } else {
+        asc_atomic_add(yLocalAddr + indexBin, static_cast<ACCUM_TYPE>(1));
+    }
+}
+
+template <typename ACCUM_TYPE, uint64_t MODE>
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtAccumulateInt64Vf(
+    __gm__ int64_t* xGmAddr, __ubuf__ ACCUM_TYPE* yLocalAddr, __gm__ ACCUM_TYPE* yGmAddr, const int64_t xIndexBase,
+    const int64_t coreDataLength, const int64_t minValue, const int64_t maxValue, const int64_t minMaxLength,
+    const int64_t bins, const bool useUintDiv, const uint64_t divMagic, const uint64_t divShift, const int64_t ubLoop,
+    const int64_t winStep)
+{
+    __gm__ int64_t* xCore = xGmAddr + xIndexBase;
+    const int32_t tid = static_cast<int32_t>(threadIdx.x);
+    const int32_t nthreads = static_cast<int32_t>(blockDim.x);
+    const uint64_t addr = reinterpret_cast<uint64_t>(xCore);
+    int32_t headCount = static_cast<int32_t>((16 - (addr & 15)) & 15) / 8;
+    if (headCount > coreDataLength) {
+        headCount = static_cast<int32_t>(coreDataLength);
+    }
+    for (int32_t index = tid; index < headCount; index += nthreads) {
+        Int64AccumOne<ACCUM_TYPE, MODE>(yLocalAddr, yGmAddr, xCore[index], minValue, maxValue, minMaxLength, bins,
+                                        useUintDiv, divMagic, divShift, ubLoop, winStep);
+    }
+    const int32_t vecCount = static_cast<int32_t>((coreDataLength - headCount) / 2);
+    __gm__ longlong2* xInt64x2 = reinterpret_cast<__gm__ longlong2*>(xCore + headCount);
+    for (int32_t v = tid; v < vecCount; v += nthreads) {
+        longlong2 vecVal = xInt64x2[v];
+        Int64AccumOne<ACCUM_TYPE, MODE>(yLocalAddr, yGmAddr, vecVal.x, minValue, maxValue, minMaxLength, bins,
+                                        useUintDiv, divMagic, divShift, ubLoop, winStep);
+        Int64AccumOne<ACCUM_TYPE, MODE>(yLocalAddr, yGmAddr, vecVal.y, minValue, maxValue, minMaxLength, bins,
+                                        useUintDiv, divMagic, divShift, ubLoop, winStep);
+    }
+    const int32_t tailStart = headCount + vecCount * 2;
+    for (int32_t index = tailStart + tid; index < coreDataLength; index += nthreads) {
+        Int64AccumOne<ACCUM_TYPE, MODE>(yLocalAddr, yGmAddr, xCore[index], minValue, maxValue, minMaxLength, bins,
+                                        useUintDiv, divMagic, divShift, ubLoop, winStep);
+    }
+}
+
+template <typename ACCUM_TYPE>
+__simt_callee__ __aicore__ inline void WindowAccumOneInt64(__ubuf__ ACCUM_TYPE* yLocalAddr, const int64_t rawValue,
+                                                           const int64_t minValue, const int64_t maxValue,
+                                                           const int64_t minMaxLength, const int64_t bins,
+                                                           const bool useUintDiv, const uint64_t divMagic,
+                                                           const uint64_t divShift, const int64_t winLoVal,
+                                                           const int64_t winHiVal, const int32_t winLoBin,
+                                                           const int32_t winHiBin)
+{
+    if (!(rawValue >= winLoVal && rawValue <= winHiVal)) {
+        return;
+    }
+    int32_t indexBin = 0;
+    if (HistogramV2Common::ComputeBinIndexInt64(rawValue, minValue, maxValue, minMaxLength, bins, useUintDiv, divMagic,
+                                                divShift, indexBin) &&
+        indexBin >= winLoBin && indexBin < winHiBin) {
+        asc_atomic_add(yLocalAddr + (indexBin - winLoBin), static_cast<ACCUM_TYPE>(1));
+    }
+}
+
+template <typename ACCUM_TYPE>
+__simt_vf__ __aicore__ LAUNCH_BOUND(FAST_WINDOW_THREAD_NUM) inline void SimtAccumulateWindowInt64Vf(
+    __gm__ int64_t* xGmAddr, __ubuf__ ACCUM_TYPE* yLocalAddr, const int64_t xIndexBase, const int64_t coreDataLength,
+    const int64_t minValue, const int64_t maxValue, const int64_t minMaxLength, const int64_t bins,
+    const bool useUintDiv, const uint64_t divMagic, const uint64_t divShift, const int64_t winBase,
+    const int64_t winEnd, const int64_t winLoVal, const int64_t winHiVal)
+{
+    __gm__ int64_t* xCore = xGmAddr + xIndexBase;
+    const int32_t tid = static_cast<int32_t>(threadIdx.x);
+    const int32_t nthreads = static_cast<int32_t>(blockDim.x);
+    const int32_t winLoBin = static_cast<int32_t>(winBase);
+    const int32_t winHiBin = static_cast<int32_t>(winEnd);
+    const uint64_t addr = reinterpret_cast<uint64_t>(xCore);
+    int32_t headCount = static_cast<int32_t>((16 - (addr & 15)) & 15) / 8;
+    if (headCount > coreDataLength) {
+        headCount = static_cast<int32_t>(coreDataLength);
+    }
+    for (int32_t index = tid; index < headCount; index += nthreads) {
+        WindowAccumOneInt64<ACCUM_TYPE>(yLocalAddr, xCore[index], minValue, maxValue, minMaxLength, bins, useUintDiv,
+                                        divMagic, divShift, winLoVal, winHiVal, winLoBin, winHiBin);
+    }
+    const int32_t vecCount = static_cast<int32_t>((coreDataLength - headCount) / 2);
+    __gm__ longlong2* xInt64x2 = reinterpret_cast<__gm__ longlong2*>(xCore + headCount);
+    for (int32_t v = tid; v < vecCount; v += nthreads) {
+        longlong2 vecVal = xInt64x2[v];
+        WindowAccumOneInt64<ACCUM_TYPE>(yLocalAddr, vecVal.x, minValue, maxValue, minMaxLength, bins, useUintDiv,
+                                        divMagic, divShift, winLoVal, winHiVal, winLoBin, winHiBin);
+        WindowAccumOneInt64<ACCUM_TYPE>(yLocalAddr, vecVal.y, minValue, maxValue, minMaxLength, bins, useUintDiv,
+                                        divMagic, divShift, winLoVal, winHiVal, winLoBin, winHiBin);
+    }
+    const int32_t tailStart = headCount + vecCount * 2;
+    for (int32_t index = tailStart + tid; index < coreDataLength; index += nthreads) {
+        WindowAccumOneInt64<ACCUM_TYPE>(yLocalAddr, xCore[index], minValue, maxValue, minMaxLength, bins, useUintDiv,
+                                        divMagic, divShift, winLoVal, winHiVal, winLoBin, winHiBin);
+    }
+}
+
+__simt_callee__ __aicore__ inline void PrivUbAccumOneInt64(__ubuf__ int32_t* privHist, const int32_t rowStride,
+                                                           const int32_t tid, const int64_t rawValue,
+                                                           const int64_t minValue, const int64_t maxValue,
+                                                           const int64_t minMaxLength, const int64_t bins,
+                                                           const bool useUintDiv, const uint64_t divMagic,
+                                                           const uint64_t divShift)
+{
+    int32_t indexBin = 0;
+    if (HistogramV2Common::ComputeBinIndexInt64(rawValue, minValue, maxValue, minMaxLength, bins, useUintDiv, divMagic,
+                                                divShift, indexBin)) {
+        __ubuf__ int32_t* cell = privHist + indexBin * rowStride + tid;
+        *cell = *cell + 1;
+    }
+}
+
+template <typename ACCUM_TYPE>
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtAccumulatePrivUbFullInt64Vf(
+    __gm__ int64_t* xGmAddr, __gm__ ACCUM_TYPE* yGmAddr, __ubuf__ int32_t* privHist, const int64_t xIndexBase,
+    const int64_t coreDataLength, const int64_t minValue, const int64_t maxValue, const int64_t minMaxLength,
+    const int32_t bins, const bool useUintDiv, const uint64_t divMagic, const uint64_t divShift)
+{
+    const int32_t tid = static_cast<int32_t>(threadIdx.x);
+    const int32_t nthreads = static_cast<int32_t>(blockDim.x);
+    const int32_t lane = tid & 31;
+    const int32_t warpId = tid >> 5;
+    const int32_t numWarps = nthreads >> 5;
+    const int32_t rowStride = nthreads;
+    const int32_t ubCells = static_cast<int32_t>(bins * rowStride);
+    for (int32_t i = tid; i < ubCells; i += nthreads) {
+        privHist[i] = 0;
+    }
+    asc_syncthreads();
+
+    __gm__ int64_t* xCore = xGmAddr + xIndexBase;
+    const uint64_t addr = reinterpret_cast<uint64_t>(xCore);
+    int32_t headCount = static_cast<int32_t>((16 - (addr & 15)) & 15) / 8;
+    if (headCount > coreDataLength) {
+        headCount = static_cast<int32_t>(coreDataLength);
+    }
+    for (int32_t index = tid; index < headCount; index += nthreads) {
+        PrivUbAccumOneInt64(privHist, rowStride, tid, xCore[index], minValue, maxValue, minMaxLength, bins, useUintDiv,
+                            divMagic, divShift);
+    }
+    const int32_t vecCount = static_cast<int32_t>((coreDataLength - headCount) / 2);
+    __gm__ longlong2* xInt64x2 = reinterpret_cast<__gm__ longlong2*>(xCore + headCount);
+    for (int32_t v = tid; v < vecCount; v += nthreads) {
+        longlong2 vecVal = xInt64x2[v];
+        PrivUbAccumOneInt64(privHist, rowStride, tid, vecVal.x, minValue, maxValue, minMaxLength, bins, useUintDiv,
+                            divMagic, divShift);
+        PrivUbAccumOneInt64(privHist, rowStride, tid, vecVal.y, minValue, maxValue, minMaxLength, bins, useUintDiv,
+                            divMagic, divShift);
+    }
+    const int32_t tailStart = headCount + vecCount * 2;
+    for (int32_t index = tailStart + tid; index < coreDataLength; index += nthreads) {
+        PrivUbAccumOneInt64(privHist, rowStride, tid, xCore[index], minValue, maxValue, minMaxLength, bins, useUintDiv,
+                            divMagic, divShift);
+    }
+    asc_syncthreads();
+
+    for (int32_t b = warpId; b < bins; b += numWarps) {
+        __ubuf__ int32_t* row = privHist + b * rowStride;
+        int32_t sum = 0;
+        for (int32_t t = lane; t < nthreads; t += 32) {
+            sum += row[t];
+        }
+        sum = asc_reduce_add(sum);
+        if (lane == 0 && sum != 0) {
+            asc_atomic_add(yGmAddr + b, static_cast<ACCUM_TYPE>(sum));
+        }
+    }
+}
+
 // Deterministic Phase 3: cast a GM slice in place from int32 to float.
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void GmCastIntToFp32Vf(__gm__ int32_t* yGmIntAddr,
                                                                               __gm__ float* yGmFloatAddr,
@@ -475,6 +667,7 @@ public:
     static constexpr bool kDetFp32Out = (SCH_ID >= TPL_SCH_ID_UB_FULL_DET && SCH_ID < TPL_SCH_ID_INT32_FAST) &&
                                         IsSameType<OUT_TYPE, float>::value;
     static constexpr bool kInt32Fast = (SCH_ID >= TPL_SCH_ID_INT32_FAST) && IsSameType<X_TYPE, int32_t>::value;
+    static constexpr bool kInt64Fast = (SCH_ID >= TPL_SCH_ID_INT32_FAST) && IsSameType<X_TYPE, int64_t>::value;
     using ACCUM_TYPE = typename ConditionalType<kDetFp32Out, int32_t, OUT_TYPE>::Type;
 
     __aicore__ inline HistogramV2Simt(){};
@@ -497,7 +690,7 @@ public:
         if (this->blockIdx_ >= GetBlockNum()) {
             return;
         }
-        this->ProcessMinMaxValue(kInt32Fast);
+        this->ProcessMinMaxValue(kInt32Fast || kInt64Fast);
         if constexpr (kDetFp32Out) {
             ProcessDetFp32Out();
         } else {
@@ -515,7 +708,7 @@ private:
             return false;
         } else {
             constexpr int64_t kPrivMaxBins = 96;
-            constexpr int64_t kPrivMinFormerLength = 16384;
+            constexpr int64_t kPrivMinFormerLength = 32768;
             return this->bins_ > 0 && this->bins_ <= kPrivMaxBins && this->bins_ * THREAD_NUM <= this->ubNumCanUse_ &&
                    this->formerLength_ >= kPrivMinFormerLength;
         }
@@ -630,6 +823,11 @@ private:
                 dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, nullptr, this->XIndexBase(), this->CoreDataLength(),
                 this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_, this->divMagic_, this->divShift_, 0,
                 0);
+        } else if constexpr (kInt64Fast) {
+            asc_vf_call<SimtAccumulateInt64Vf<ACCUM_TYPE, TPL_SCH_ID_UB_FULL>>(
+                dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, nullptr, this->XIndexBase(), this->CoreDataLength(),
+                this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_, this->useUintDiv_, this->divMagic_,
+                this->divShift_, 0, 0);
         } else {
             asc_vf_call<SimtAccumulateVf<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE, TPL_SCH_ID_UB_FULL>>(
                 dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, nullptr, this->XIndexBase(), this->CoreDataLength(),
@@ -657,6 +855,11 @@ private:
                 dim3{THREAD_NUM, 1, 1}, xGmAddr, yGmAddr, privHist, this->XIndexBase(), this->CoreDataLength(),
                 this->minValue_, this->maxValue_, this->minMaxLength_, static_cast<int32_t>(this->bins_),
                 this->divMagic_, this->divShift_);
+        } else if constexpr (kInt64Fast) {
+            asc_vf_call<SimtAccumulatePrivUbFullInt64Vf<ACCUM_TYPE>>(
+                dim3{THREAD_NUM, 1, 1}, xGmAddr, yGmAddr, privHist, this->XIndexBase(), this->CoreDataLength(),
+                this->minValue_, this->maxValue_, this->minMaxLength_, static_cast<int32_t>(this->bins_),
+                this->useUintDiv_, this->divMagic_, this->divShift_);
         } else {
             asc_vf_call<SimtAccumulatePrivUbFullVf<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE>>(
                 dim3{THREAD_NUM, 1, 1}, xGmAddr, yGmAddr, privHist, this->XIndexBase(), this->CoreDataLength(),
@@ -699,6 +902,11 @@ private:
                         dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, nullptr, this->XIndexBase(),
                         this->CoreDataLength(), this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_,
                         this->divMagic_, this->divShift_, ubLoop, winStep);
+                } else if constexpr (kInt64Fast) {
+                    asc_vf_call<SimtAccumulateInt64Vf<ACCUM_TYPE, TPL_SCH_ID_UB_WINDOW>>(
+                        dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, nullptr, this->XIndexBase(),
+                        this->CoreDataLength(), this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_,
+                        this->useUintDiv_, this->divMagic_, this->divShift_, ubLoop, winStep);
                 } else {
                     asc_vf_call<SimtAccumulateVf<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE, TPL_SCH_ID_UB_WINDOW>>(
                         dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, nullptr, this->XIndexBase(),
@@ -792,9 +1000,14 @@ private:
 
             if constexpr (kInt32Fast) {
                 asc_vf_call<SimtAccumulateWindowInt32Vf<ACCUM_TYPE>>(
-                    dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, this->XIndexBase(), this->CoreDataLength(),
+                    dim3{FAST_WINDOW_THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, this->XIndexBase(), this->CoreDataLength(),
                     this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_, this->divMagic_,
                     this->divShift_, winBase, winEnd, winLoVal, winHiVal);
+            } else if constexpr (kInt64Fast) {
+                asc_vf_call<SimtAccumulateWindowInt64Vf<ACCUM_TYPE>>(
+                    dim3{FAST_WINDOW_THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, this->XIndexBase(), this->CoreDataLength(),
+                    this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_, this->useUintDiv_,
+                    this->divMagic_, this->divShift_, winBase, winEnd, winLoVal, winHiVal);
             } else {
                 asc_vf_call<SimtAccumulateWindowVf<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE>>(
                     dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, this->XIndexBase(), this->CoreDataLength(),
@@ -820,6 +1033,11 @@ private:
                 dim3{THREAD_NUM, 1, 1}, xGmAddr, nullptr, yGmAddr, this->XIndexBase(), this->CoreDataLength(),
                 this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_, this->divMagic_, this->divShift_, 0,
                 0);
+        } else if constexpr (kInt64Fast) {
+            asc_vf_call<SimtAccumulateInt64Vf<ACCUM_TYPE, TPL_SCH_ID_GM_ATOMIC>>(
+                dim3{THREAD_NUM, 1, 1}, xGmAddr, nullptr, yGmAddr, this->XIndexBase(), this->CoreDataLength(),
+                this->minValue_, this->maxValue_, this->minMaxLength_, this->bins_, this->useUintDiv_, this->divMagic_,
+                this->divShift_, 0, 0);
         } else {
             asc_vf_call<SimtAccumulateVf<X_TYPE, COMPUTE_TYPE, ACCUM_TYPE, TPL_SCH_ID_GM_ATOMIC>>(
                 dim3{THREAD_NUM, 1, 1}, xGmAddr, nullptr, yGmAddr, this->XIndexBase(), this->CoreDataLength(),
