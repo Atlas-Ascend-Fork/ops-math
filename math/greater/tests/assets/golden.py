@@ -22,6 +22,8 @@
 所有场景真值均由 torch 计算（无符号整型经保序 torch 位运算规避 torch 比较算子缺失）。
 """
 
+import typing
+
 import torch
 
 __spec__ = {
@@ -73,8 +75,7 @@ def _third_party_inputs(args, kwargs):
     rhs = _pick(1, ("other", "otherT", "x2", "testElement", "testElements"))
     if lhs is None or rhs is None:
         raise TypeError(
-            "third_party: two inputs not provided (args=%r, kwargs=%r)"
-            % (args, sorted(kwargs))
+            f"third_party: two inputs not provided (args={args!r}, kwargs={sorted(kwargs)!r})"
         )
     return lhs, rhs
 
@@ -92,6 +93,13 @@ def _is_fp8(t):
     return isinstance(t, torch.Tensor) and t.dtype in _FP8_DTYPES
 
 
+def _is_fp8_scalar(other):
+    """FP8 标量判定：0-dim FP8 张量（TTK 包装）或任何可转为 FP8 dtype 的标量。"""
+    if isinstance(other, torch.Tensor):
+        return other.dtype in _FP8_DTYPES
+    return False
+
+
 def _quantize_scalar_like_npu(scalar, fp8_dtype):
     """模拟 NPU 侧标量量化语义：GtScalar 将标量经 ConvertToTensor 量化为 self 的
     FP8 dtype 后参与比较（与 PyTorch 的 type-promote-to-wider 语义不同）。
@@ -101,32 +109,40 @@ def _quantize_scalar_like_npu(scalar, fp8_dtype):
     return quantized if quantized.dim() == 0 else quantized.item()
 
 
-def _to_u64(value, device=None):
-    """标量/张量统一为 uint64 张量（无符号比较前的类型对齐）。"""
-    if isinstance(value, torch.Tensor):
-        return value if value.dtype == torch.uint64 else value.to(torch.uint64)
-    return torch.as_tensor(value, dtype=torch.uint64, device=device)
-
-
 def _orderable_pair(lhs, rhs):
-    """无符号整型转 torch 可比较的保序表示（纯 torch 运算，逐值精确）。
+    """无符号整型 self 转 torch 可比较的保序表示（纯 torch 运算，逐值精确）。
 
+    torch 对 uint16/uint32/uint64/bool 的 self 不支持 gt，需先转成可比较类型；
+    rhs（标量或张量）保持原类型，由 torch 自行做混合类型提升（float x uint 原生支持）。
     uint64：异或符号位后按 int64 解释，把 [0, 2^64) 单调映射到 int64 值域；
-    uint16/uint32：值域可无损放进 int64。
+    uint16/uint32：值域可无损放进 int64；bool：按 int8 参与提升。
     """
     lhs = _to_torch(lhs)
     rhs = _to_torch(rhs)
-    dtypes = {getattr(t, "dtype", None) for t in (lhs, rhs)}
-    if torch.uint64 in dtypes:
-        lhs = _to_u64(lhs, getattr(rhs, "device", None))
-        rhs = _to_u64(rhs, lhs.device)
-        sign = torch.tensor(_U64_SIGN_BIT, dtype=torch.uint64, device=lhs.device)
-        return (
-            torch.bitwise_xor(lhs, sign).view(torch.int64),
-            torch.bitwise_xor(rhs, sign).view(torch.int64),
+    ldt = lhs.dtype
+    rdt = rhs.dtype if isinstance(rhs, torch.Tensor) else None
+    l_is_float = ldt.is_floating_point
+    # self 为浮点（含 fp32/fp64/bf16/fp16）：torch 原生支持与任意整型标量比较，不做转换
+    if l_is_float:
+        return lhs, rhs
+    # self 为 uint64：torch 不支持其 gt，两侧映射到同一保序空间（异或符号位后按 int64 解释）
+    if ldt == torch.uint64:
+        sign = torch.tensor(_U64_SIGN_BIT, dtype=torch.uint64)
+        lhs_u64 = lhs.to(torch.uint64)
+        rhs_u64 = (
+            rhs.to(torch.uint64)
+            if rdt == torch.uint64
+            else torch.as_tensor(rhs, dtype=torch.uint64)
         )
-    if dtypes & set(_UNSIGNED_WIDE):
-        return lhs.to(torch.int64), rhs.to(torch.int64)
+        return torch.bitwise_xor(lhs_u64, sign).view(torch.int64), torch.bitwise_xor(
+            rhs_u64, sign
+        ).view(torch.int64)
+    # self 为 uint16/uint32：值域无损放进 int64；rhs 保持原类型由 torch 提升
+    if ldt in _UNSIGNED_WIDE:
+        return lhs.to(torch.int64), rhs
+    # self 为 bool 且 rhs 为无符号整型：torch 不支持该提升，self 按 int8 参与
+    if ldt == torch.bool and rdt in _UNSIGNED_WIDE:
+        return lhs.to(torch.int8), rhs
     return lhs, rhs
 
 
@@ -135,14 +151,24 @@ def _gt(lhs, rhs):
     return torch.gt(a, b)
 
 
+def _is_scalar_like(other):
+    """标量判定：非张量（Python 标量、numpy 标量）或 0-dim 张量（TTK 从 csv 读出的标量会包装为 0-dim 张量传入）。"""
+    return not (isinstance(other, torch.Tensor) and other.dim() > 0)
+
+
 def _gt_scalar_npu_semantics(self, other):
     """FP8 self 的比较：kernel 内部先 fp8→float 再比较，torch 对 float8 无 gt（gt_cpu NotImplementedError），golden/三方标杆须先把 self 从 float8 转 float32 再比较（fp8 转 float 无损，结果等价）；标量 other 仍按 NPU 语义先量化到 self 的 FP8 dtype 再转 float32。"""
     if _is_fp8(self):
         self_float = self.to(torch.float32)
-        if not isinstance(other, torch.Tensor):
+        if _is_scalar_like(other):
             return _gt(self_float, _quantize_scalar_like_npu(other, self.dtype))
         other_float = other.to(torch.float32) if _is_fp8(other) else other
         return _gt(self_float, other_float)
+    if _is_scalar_like(other) and _is_fp8_scalar(other):
+        # self 非 FP8 且 other 为 FP8 标量：aclnn 侧 CanCast(FP8 -> 整型/布尔) 失败，参数层拒绝
+        raise NotImplementedError(
+            f"aclnnGtScalar rejects FP8 scalar when self is not FP8 (CanCast FP8->{self.dtype} fails)"
+        )
     return _gt(self, other)
 
 
@@ -173,18 +199,18 @@ class GreaterTestSpec:
             )
         ]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party: typing.ClassVar = {"torch": ThirdPartyImpl}
 
 
 class AclnnGtTestSpec:
     """aclnnGtScalar / aclnnGtTensor：out = self gt other。"""
 
     @staticmethod
-    def golden(self, other, out, **kwargs):
+    def golden(self_tensor, other, out, **kwargs):
         """参数跟随 aclnnGtScalar/aclnnGtTensor：self、other（张量或标量）、out。"""
-        return [_cast_to_out(_gt_scalar_npu_semantics(self, other), out)]
+        return [_cast_to_out(_gt_scalar_npu_semantics(self_tensor, other), out)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party: typing.ClassVar = {"torch": ThirdPartyImpl}
 
 
 class AclnnInplaceGtTestSpec:
@@ -195,7 +221,7 @@ class AclnnInplaceGtTestSpec:
         """参数跟随 aclnnInplaceGtScalar/aclnnInplaceGtTensor：selfRef、other。"""
         return [_cast_to_out(_gt_scalar_npu_semantics(selfRef, other), selfRef)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party: typing.ClassVar = {"torch": ThirdPartyImpl}
 
 
 class TorchGtTestSpec:
@@ -204,10 +230,8 @@ class TorchGtTestSpec:
     @staticmethod
     def golden(input, other, out=None, **kwargs):
         """参数跟随 torch.gt：input/other 位置张量，out 为可选输出张量。FP8 走 NPU 语义路径（torch 对 float8 无 gt）。"""
-        return [
-            _cast_to_out(
-                _gt_scalar_npu_semantics(_to_torch(input), _to_torch(other)), out
-            )
-        ]
+        # other 为标量时保持原形态：_to_torch 对 numpy 标量需经 ttk 转换，而量化分支可直接消费
+        other_t = other if _is_scalar_like(other) else _to_torch(other)
+        return [_cast_to_out(_gt_scalar_npu_semantics(_to_torch(input), other_t), out)]
 
-    third_party = {"torch": ThirdPartyImpl}
+    third_party: typing.ClassVar = {"torch": ThirdPartyImpl}
