@@ -13,10 +13,12 @@
  * \brief The kernel function of bincount and the entrance for using bincount.
  */
 
+#include <type_traits>
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_operator.h"
 #include "arch35/bincount_simt_base.h"
 #include "arch35/bincount_simt_full_load.h"
+#include "arch35/bincount_simt_full_load_small_bins.h"
 #include "arch35/bincount_simt_not_full_load_ub.h"
 #include "arch35/bincount_simt_not_full_load_gm.h"
 #include "arch35/bincount_determine.h"
@@ -25,33 +27,28 @@
 
 using namespace AscendC;
 
-#define TPL_SCH_ID_FULL_LOAD 0     // full load to UB
-#define TPL_SCH_ID_BATCH_LOAD 1    // batch load to UB
-#define TPL_SCH_ID_NOT_FULL_LOAD 2 // not load to UB
-#define TPL_SCH_ID_DETERMIN 3      // determin
-
-#define TPL_OUTPUT_DTYPE_FLOAT 0
-#define TPL_OUTPUT_DTYPE_INT32 1
-#define TPL_OUTPUT_DTYPE_INT64 2
-
-#define TPL_EMPTY_WEIGHT 0
-#define TPL_HAS_WEIGHT 1
-
-template <uint64_t schId, typename T>
+template <uint64_t schId, typename T, uint64_t isWeight>
 __aicore__ inline void BincountSimtProcess(GM_ADDR array, GM_ADDR size, GM_ADDR weights, GM_ADDR bins,
-                                           const BincountTilingData* tilingData, TPipe* tPipe, bool isWeightEmpty)
+                                           const BincountTilingData* tilingData, TPipe* tPipe)
 {
     if constexpr (schId == TPL_SCH_ID_FULL_LOAD) {
+        if constexpr ((isWeight == TPL_HAS_WEIGHT && std::is_same_v<T, float>) ||
+                      (isWeight == TPL_EMPTY_WEIGHT && std::is_same_v<T, int32_t>)) {
+            if (BincountSimt::BincountSimtFullLoadSmallBins<T, isWeight>::TryRun(array, size, weights, bins, tilingData,
+                                                                                 tPipe)) {
+                return;
+            }
+        }
         BincountSimt::BincountSimtFullLoad<T> op;
-        op.Init(array, size, weights, bins, tilingData, tPipe, isWeightEmpty);
+        op.Init(array, size, weights, bins, tilingData, tPipe, isWeight == TPL_EMPTY_WEIGHT);
         op.Process();
     } else if constexpr (schId == TPL_SCH_ID_BATCH_LOAD) {
         BincountSimt::BincountSimtNotFullLoadUb<T> op;
-        op.Init(array, size, weights, bins, tilingData, tPipe, isWeightEmpty);
+        op.Init(array, size, weights, bins, tilingData, tPipe, isWeight == TPL_EMPTY_WEIGHT);
         op.Process();
     } else if constexpr (schId == TPL_SCH_ID_NOT_FULL_LOAD) {
         BincountSimt::BincountSimtNotFullLoadGm<T> op;
-        op.Init(array, size, weights, bins, tilingData, tPipe, isWeightEmpty);
+        op.Init(array, size, weights, bins, tilingData, tPipe, isWeight == TPL_EMPTY_WEIGHT);
         op.Process();
     }
 }
@@ -77,19 +74,15 @@ __global__ __aicore__ void bincount(GM_ADDR array, GM_ADDR size, GM_ADDR weights
     GET_TILING_DATA_WITH_STRUCT(BincountTilingData, tilingDataIn, tiling);
     const BincountTilingData* __restrict tilingData = &tilingDataIn;
 
-    bool isWeightEmpty = isWeight == TPL_EMPTY_WEIGHT ? true : false;
-
-    if (schId != TPL_SCH_ID_DETERMIN) {
-        if (outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
-            BincountSimtProcess<schId, float>(array, size, weights, bins, tilingData, &tPipe, isWeightEmpty);
-        } else if (outputDtype == TPL_OUTPUT_DTYPE_INT32) {
-            BincountSimtProcess<schId, int32_t>(array, size, weights, bins, tilingData, &tPipe, isWeightEmpty);
+    if constexpr (schId == TPL_SCH_ID_DETERMIN) {
+        if constexpr (outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
+            BincountSimt::BincountDetermine<float> op;
+            op.Init(array, size, weights, bins, tilingData, &tPipe, isWeight == TPL_EMPTY_WEIGHT);
+            op.Process();
         }
-    }
-    // determine realiztion
-    if (schId == TPL_SCH_ID_DETERMIN && outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
-        BincountSimt::BincountDetermine<float> op;
-        op.Init(array, size, weights, bins, tilingData, &tPipe, isWeightEmpty);
-        op.Process();
+    } else if constexpr (outputDtype == TPL_OUTPUT_DTYPE_FLOAT) {
+        BincountSimtProcess<schId, float, isWeight>(array, size, weights, bins, tilingData, &tPipe);
+    } else if constexpr (outputDtype == TPL_OUTPUT_DTYPE_INT32) {
+        BincountSimtProcess<schId, int32_t, isWeight>(array, size, weights, bins, tilingData, &tPipe);
     }
 }
