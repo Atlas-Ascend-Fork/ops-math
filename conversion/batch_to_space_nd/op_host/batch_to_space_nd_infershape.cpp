@@ -31,6 +31,11 @@ static constexpr size_t OUTPUT_IDX_Y = 0;
 static constexpr int64_t UNKNOWN_DIM = -1;
 // crops 第二维的长度
 static constexpr size_t CROPS_LENGTH = 2;
+// x 最小/最大秩
+static constexpr size_t MIN_X_RANK = 2;
+static constexpr size_t MAX_X_RANK = 8;
+// block_shape 秩
+static constexpr size_t BLOCK_SHAPE_RANK = 1;
 
 class BatchToSpaceNDInferShapeHelper {
 public:
@@ -119,6 +124,11 @@ ge::graphStatus BatchToSpaceNDInferShapeHelper::AppendSpatialDims()
                         OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "y", "overflow",
                                                               "The output dimension overflows int64"),
                         return ge::GRAPH_FAILED);
+            OP_CHECK_IF(
+                outDim < 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "y", std::to_string(outDim).c_str(),
+                                                      "The output spatial dimension must be non-negative"),
+                return ge::GRAPH_FAILED);
             yShape_->AppendDim(outDim);
         } else {
             yShape_->AppendDim(UNKNOWN_DIM);
@@ -142,6 +152,14 @@ ge::graphStatus BatchToSpaceNDInferShapeHelper::Inference()
         return ret;
     }
 
+    const gert::Shape* blockShape = context_->GetInputShape(INPUT_IDX_BLOCK_SHAPE);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, blockShape);
+    OP_CHECK_IF(blockShape->GetDimNum() != BLOCK_SHAPE_RANK,
+                OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(
+                    context_->GetNodeName(), "block_shape", std::to_string(blockShape->GetDimNum()).c_str(),
+                    "The shape dim of block_shape must be " + std::to_string(BLOCK_SHAPE_RANK)),
+                return ge::GRAPH_FAILED);
+
     if (!isConstBlock_) {
         Ops::Base::SetUnknownRank(*yShape_);
         return ge::GRAPH_SUCCESS;
@@ -157,6 +175,39 @@ ge::graphStatus BatchToSpaceNDInferShapeHelper::Inference()
     if (Ops::Base::IsUnknownRank(*xShape_)) {
         Ops::Base::SetUnknownRank(*yShape_);
         return ge::GRAPH_SUCCESS;
+    }
+
+    const size_t xRank = xShape_->GetDimNum();
+    OP_CHECK_IF(xRank < MIN_X_RANK || xRank > MAX_X_RANK || blockNum_ == 0 || blockNum_ >= xRank,
+                OP_LOGE_FOR_INVALID_SHAPEDIMS_WITH_REASON(
+                    context_->GetNodeName(), "x and block_shape",
+                    (std::to_string(xRank) + "," + std::to_string(blockNum_)).c_str(),
+                    "The rank of x must be in [" + std::to_string(MIN_X_RANK) + ", " + std::to_string(MAX_X_RANK) +
+                        "] and greater than the length of block_shape"),
+                return ge::GRAPH_FAILED);
+
+    const gert::Shape* cropsShape = context_->GetInputShape(INPUT_IDX_CROPS);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, cropsShape);
+    OP_CHECK_IF(
+        cropsShape->GetDimNum() != CROPS_LENGTH || cropsShape->GetDim(0) != static_cast<int64_t>(blockNum_) ||
+            cropsShape->GetDim(1) != static_cast<int64_t>(CROPS_LENGTH),
+        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+            context_->GetNodeName(), "crops", Ops::Base::ToString(*cropsShape).c_str(),
+            "The shape of crops must be [" + std::to_string(blockNum_) + ", " + std::to_string(CROPS_LENGTH) + "]"),
+        return ge::GRAPH_FAILED);
+    if (isConstCrops_) {
+        OP_CHECK_IF(cropsVec_.GetDimNum() < blockNum_ * CROPS_LENGTH,
+                    OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+                        context_->GetNodeName(), "crops", std::to_string(cropsVec_.GetDimNum()).c_str(),
+                        "The element count of crops must be at least " + std::to_string(blockNum_ * CROPS_LENGTH)),
+                    return ge::GRAPH_FAILED);
+        for (size_t i = 0; i < blockNum_ * CROPS_LENGTH; ++i) {
+            OP_CHECK_IF(cropsVec_.GetDim(i) < 0,
+                        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context_->GetNodeName(), "crops",
+                                                              std::to_string(cropsVec_.GetDim(i)).c_str(),
+                                                              "Each value of crops must be non-negative"),
+                        return ge::GRAPH_FAILED);
+        }
     }
 
     yShape_->SetDimNum(0);

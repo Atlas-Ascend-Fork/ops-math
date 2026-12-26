@@ -707,3 +707,143 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_init_fail_crops_dtype)
 
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
 }
+
+// block_shape length (2) is not less than x rank (2); expect GRAPH_FAILED before indexing spatial dims
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_rejects_block_shape_len_ge_x_rank)
+{
+    std::vector<int32_t> blockShapeValues = {2, 2};
+    std::vector<int32_t> cropsValues = {0, 0, 0, 0};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpaceND",
+        {
+            {{{4, 8}, {4, 8}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+// x rank 1 is below the minimum rank 2; expect GRAPH_FAILED
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_rejects_x_rank_lt_two)
+{
+    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> cropsValues = {0, 0};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpaceND",
+        {
+            {{{8}, {8}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+// crops shape [M, 2] does not match block_shape length; expect GRAPH_FAILED
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_rejects_crops_shape_mismatch)
+{
+    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> cropsValues = {0, 0, 0, 0};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpaceND",
+        {
+            {{{4, 1, 2}, {4, 1, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+// x rank 9 exceeds the maximum rank 8; expect GRAPH_FAILED
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_rejects_x_rank_gt_eight)
+{
+    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> cropsValues = {0, 0};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpaceND",
+        {
+            {{{2, 1, 1, 1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+// block_shape must be a 1D tensor; expect GRAPH_FAILED
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_rejects_block_shape_not_1d)
+{
+    std::vector<int32_t> blockShapeValues = {2, 2};
+    std::vector<int32_t> cropsValues = {0, 0, 0, 0};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpaceND",
+        {
+            {{{4, 1, 1, 1}, {4, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+// Negative crops values are not allowed; expect GRAPH_FAILED
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_rejects_negative_crops)
+{
+    std::vector<int32_t> blockShapeValues = {2, 2};
+    std::vector<int32_t> cropsValues = {0, -1, 0, 0};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpaceND",
+        {
+            {{{4, 1, 2, 2}, {4, 1, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
+
+// Crops exceeding the expanded spatial dimension produce a negative output dim; expect GRAPH_FAILED
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_rejects_negative_output_dim)
+{
+    std::vector<int32_t> blockShapeValues = {2, 2};
+    std::vector<int32_t> cropsValues = {1, 1, 3, 3};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpaceND",
+        {
+            {{{4, 1, 2, 2}, {4, 1, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
+}
