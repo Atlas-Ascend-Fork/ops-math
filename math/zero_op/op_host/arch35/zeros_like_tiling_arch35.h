@@ -34,7 +34,6 @@ protected:
     ge::graphStatus CalcInputDtype();
     ge::graphStatus CheckShape();
     ge::graphStatus SetTilingData();
-    ge::graphStatus HandleEmptyTensor() const;
 
 private:
     gert::TilingContext* tilingContext;
