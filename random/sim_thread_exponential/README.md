@@ -54,7 +54,7 @@
       <td>ND</td>
     </tr>
     <tr>
-      <td>lambda</td>
+      <td>lambd</td>
       <td>属性</td>
       <td>公式中的lambda。</td>
       <td>DOUBLE</td>
@@ -78,7 +78,7 @@
 
 ## 约束说明
 
-- lambda必须大于0
+- lambd必须大于0。
 - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：offset必须为4的倍数。
 - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：count必须等于self张量的元素总数。
 - 仅支持ND格式

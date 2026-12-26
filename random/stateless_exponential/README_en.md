@@ -60,14 +60,14 @@ English | [简体中文](./README.md)
     <tr>
       <td>offset</td>
       <td>Input</td>
-      <td>Offset of the random number generator, which must be a multiple of 4.</td>
+      <td>Offset tensor of the random number generator (corresponding to offsetTensor in the aclnn API); its sum with the scalar offset parameter of the aclnn API must satisfy (scalar offset + offsetTensor) % 4 == 0.</td>
       <td>INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>lambd</td>
       <td>Attribute</td>
-      <td>Rate parameter λ of the exponential distribution, which must be greater than 0.</td>
+      <td>Rate parameter λ of the exponential distribution, which must be a finite real number greater than 0.</td>
       <td>FLOAT</td>
       <td>-</td>
     </tr>
@@ -76,8 +76,8 @@ English | [简体中文](./README.md)
 ## Constraint Description
 
 1. `self` supports only FLOAT16/BFLOAT16/FLOAT, the ND format, and at most 8 dimensions; non-contiguous inputs are converted to contiguous ones by AutoContiguous.
-2. `lambd` must be > 0.
-3. `offset` must be a multiple of 4.
+2. `lambd` must be a finite real number greater than 0.
+3. `(scalar offset + offsetTensor) % 4 == 0` (the sum of offsetTensor and the scalar offset parameter of the aclnn API must be a multiple of 4; the first-phase API does not validate this constraint, and a successful return does not guarantee sequence alignment; the caller must ensure it).
 4. Only <term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term> are supported. Graph building (op_graph) are not supported.
 
 ## Invocation Description

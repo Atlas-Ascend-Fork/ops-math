@@ -43,7 +43,7 @@ This operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 aclnnStatus aclnnSimThreadExponentialGetWorkspaceSize(
   aclTensor       *selfRef,
   int64_t          count,
-  double           lambda,
+  double           lambd,
   int64_t          seed,
   int64_t          offset,
   uint64_t        *workspaceSize,
@@ -106,7 +106,7 @@ aclnnStatus aclnnSimThreadExponential(
         <td>-</td>
       </tr>
       <tr>
-        <td>lambda</td>
+        <td>lambd</td>
         <td>Input</td>
         <td>lambda in the formula.</td>
         <td>Must be greater than 0.</td>
@@ -190,7 +190,7 @@ aclnnStatus aclnnSimThreadExponential(
       <td>The shape of selfRef exceeds 8 dimensions.</td>
     </tr>
     <tr>
-      <td>lambda is less than or equal to 0.</td>
+      <td>lambd is less than or equal to 0.</td>
     </tr>
 
   </tbody></table>
@@ -240,7 +240,7 @@ aclnnStatus aclnnSimThreadExponential(
 
 ## Constraints
 
-- lambda must be greater than 0.
+- lambd must be greater than 0.
 - Deterministic computation:
   - aclnnSimThreadExponential defaults to a deterministic implementation.
 
@@ -334,14 +334,14 @@ int main() {
     ret = CreateAclTensor(selfRefHostData, selfRefShape, &selfRefDeviceAddr, aclDataType::ACL_FLOAT, &selfRef);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     int64_t count = 10;
-    double lambda = 1.0;
+    double lambd = 1.0;
     int64_t seed = 5;
     int64_t offset = 0;
     // 3. Call the CANN operator library API. Replace it with the actual API.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // Call the aclnnSimThreadExponential first-phase API.
-    ret = aclnnSimThreadExponentialGetWorkspaceSize(selfRef, count, lambda, seed, offset, &workspaceSize, &executor);
+    ret = aclnnSimThreadExponentialGetWorkspaceSize(selfRef, count, lambd, seed, offset, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSimThreadExponentialGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // Allocate device memory based on the workspaceSize computed by the first-phase API.
     void* workspaceAddr = nullptr;

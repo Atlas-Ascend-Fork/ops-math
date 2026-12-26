@@ -131,7 +131,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <td>lambd</td>
       <td>输入</td>
       <td>指数分布的速率参数。</td>
-      <td>取值范围为大于0的实数。lambd在算子内部以FP32精度参与计算，极小值可能在double转FP32后下溢为0，等同于小于等于0，将被拒绝。</td>
+      <td>取值范围为大于0的有限实数。</td>
       <td>DOUBLE</td>
       <td>-</td>
       <td>-</td>
@@ -192,7 +192,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <td>seedTensor、offsetTensor的数据类型不是INT64。</td>
     </tr>
     <tr>
-      <td>lambd的值小于等于0，或为FP32无法表示的极小值（double转FP32后下溢为0）。</td>
+      <td>lambd为NaN、+Inf、-Inf等非有限值，或小于等于0。</td>
     </tr>
     <tr>
       <td>seedTensor、offsetTensor的维度不为1。</td>
@@ -248,6 +248,9 @@ aclnnStatus aclnnStatelessExponentialTensor(
 
 ## 约束说明
 
+- `(offset + offsetTensor) % 4 == 0`：接口第一段不校验该约束，返回成功不代表序列已对齐，需由调用方保证。
+- `lambd`需为大于0的有限实数：NaN、+Inf、-Inf或小于等于0在第一段校验中被拒绝；double合法但转FP32后下溢为0的极小值，会在tiling属性校验阶段被拒绝并返回失败。lambd在算子内部以FP32精度参与计算，double合法且转FP32后仍为非零的极小正值不拒绝，但1/lambd可能上溢导致输出+Inf。
+- `seedTensor`、`offsetTensor`需满足维度为1且元素个数为1；接口第一段仅校验维度，元素个数不为1时在tiling校验阶段被拒绝并返回失败。
 - 确定性计算：
   - aclnnStatelessExponentialTensor为确定性实现。
 

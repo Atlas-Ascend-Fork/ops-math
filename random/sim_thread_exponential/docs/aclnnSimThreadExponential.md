@@ -41,7 +41,7 @@
 aclnnStatus aclnnSimThreadExponentialGetWorkspaceSize(
   aclTensor       *selfRef,
   int64_t          count,
-  double           lambda,
+  double           lambd,
   int64_t          seed,
   int64_t          offset,
   uint64_t        *workspaceSize,
@@ -104,7 +104,7 @@ aclnnStatus aclnnSimThreadExponential(
         <td>-</td>
       </tr>
       <tr>
-        <td>lambda</td>
+        <td>lambd</td>
         <td>输入</td>
         <td>公式中的lambda。</td>
         <td>必须大于0。</td>
@@ -188,7 +188,7 @@ aclnnStatus aclnnSimThreadExponential(
       <td>selfRef的shape超过8维。</td>
     </tr>
     <tr>
-      <td>lambda小于等于0。</td>
+      <td>lambd小于等于0。</td>
     </tr>
 
   </tbody></table>
@@ -238,7 +238,7 @@ aclnnStatus aclnnSimThreadExponential(
 
 ## 约束说明
 
-- lambda必须大于0。
+- lambd必须大于0。
 - 确定性计算：
   - aclnnSimThreadExponential默认确定性实现。
 
@@ -332,14 +332,14 @@ int main() {
     ret = CreateAclTensor(selfRefHostData, selfRefShape, &selfRefDeviceAddr, aclDataType::ACL_FLOAT, &selfRef);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     int64_t count = 10;
-    double lambda = 1.0;
+    double lambd = 1.0;
     int64_t seed = 5;
     int64_t offset = 0;
     // 3. 调用CANN算子库API，需要修改为具体的API
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 调用aclnnSimThreadExponential第一段接口
-    ret = aclnnSimThreadExponentialGetWorkspaceSize(selfRef, count, lambda, seed, offset, &workspaceSize, &executor);
+    ret = aclnnSimThreadExponentialGetWorkspaceSize(selfRef, count, lambd, seed, offset, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSimThreadExponentialGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;

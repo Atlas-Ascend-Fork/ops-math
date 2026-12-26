@@ -133,7 +133,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <td>lambd</td>
       <td>Input</td>
       <td>Rate parameter of the exponential distribution.</td>
-      <td>The value range is a real number greater than 0. lambd participates in the computation with FP32 precision inside the operator. A minimum value may underflow to 0 after double-to-FP32 conversion, which is equivalent to being less than or equal to 0 and will be rejected.</td>
+      <td>The value range is a finite real number greater than 0.</td>
       <td>DOUBLE</td>
       <td>-</td>
       <td>-</td>
@@ -186,15 +186,15 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <td>The passed-in self, seedTensor, and offsetTensor are null pointers.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>The data type of self is not within the supported range.</td>
     </tr>
     <tr>
       <td>The data type of seedTensor or offsetTensor is not INT64.</td>
     </tr>
     <tr>
-      <td>The value of lambd is less than or equal to 0, or it is a minimum value that FP32 cannot represent (underflows to 0 after double-to-FP32 conversion).</td>
+      <td>The value of lambd is NaN, +Inf, or -Inf, or it is less than or equal to 0.</td>
     </tr>
     <tr>
       <td>The dimension of seedTensor or offsetTensor is not 1.</td>
@@ -250,6 +250,9 @@ aclnnStatus aclnnStatelessExponentialTensor(
 
 ## Constraints
 
+- `(offset + offsetTensor) % 4 == 0`: The first-phase API does not validate this constraint; a successful return does not guarantee sequence alignment, and the caller must ensure it.
+- `lambd` must be a finite real number greater than 0: NaN, +Inf, -Inf, and values less than or equal to 0 are rejected by the first-phase API; values that are valid in double but underflow to 0 after double-to-FP32 conversion are rejected during tiling attribute validation and fail. lambd participates in the computation with FP32 precision inside the operator; finite positive values that remain non-zero in FP32 are not rejected, but 1/lambd may overflow and produce +Inf.
+- `seedTensor` and `offsetTensor` must have dimension 1 and contain exactly one element; the first-phase API only validates the dimension, and if the number of elements is not 1, the call is rejected during tiling validation and fails.
 - Deterministic computation:
   - aclnnStatelessExponentialTensor defaults to a deterministic implementation.
 

@@ -56,7 +56,7 @@ English | [简体中文](./README.md)
       <td>ND</td>
     </tr>
     <tr>
-      <td>lambda</td>
+      <td>lambd</td>
       <td>Attribute</td>
       <td>lambda in the formula.</td>
       <td>DOUBLE</td>
@@ -80,7 +80,7 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-- lambda must be greater than 0
+- lambd must be greater than 0.
 - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: offset must be a multiple of 4.
 - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: count must be equal to the total number of elements in the self tensor.
 - Only the ND format is supported

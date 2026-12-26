@@ -58,14 +58,14 @@
     <tr>
       <td>offset</td>
       <td>输入</td>
-      <td>随机数生成器的偏移量，必须是 4 的倍数。</td>
+      <td>随机数生成器的偏移量张量（对应aclnn接口的offsetTensor），需与aclnn接口的偏移量标量offset累加后满足(标量offset + offsetTensor) % 4 == 0。</td>
       <td>INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>lambd</td>
       <td>属性</td>
-      <td>指数分布速率参数 λ，必须大于 0。</td>
+      <td>指数分布速率参数λ，必须为大于0的有限实数。</td>
       <td>FLOAT</td>
       <td>-</td>
     </tr>
@@ -74,8 +74,8 @@
 ## 约束说明
 
 1. `self` 仅支持 FLOAT16/BFLOAT16/FLOAT，ND 格式，维度数 ≤8；非连续输入通过 AutoContiguous 转为连续。
-2. `lambd` 必须 > 0。
-3. `offset` 必须为 4 的倍数。
+2. `lambd`必须为大于0的有限实数。
+3. `(标量offset + offsetTensor) % 4 == 0`（aclnn接口的offsetTensor与标量offset之和需为4的倍数；接口第一段不校验该约束，返回成功不代表序列已对齐，需由调用方保证）。
 4. 仅支持 <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>；不支持入图（op_graph）。
 
 ## 调用说明
