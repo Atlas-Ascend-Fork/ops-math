@@ -83,7 +83,7 @@ const aclTensor* ArgMaxV2(const aclTensor* x, const int64_t dim, const bool keep
 {
     auto dimTensor = executor->ConvertToTensor(executor->AllocScalar(dim), op::DataType::DT_INT64);
     aclTensor* out = nullptr;
-    if (IsRegBase()) {
+    if (IsRegBase() || (GetCurrentPlatformInfo().GetCurNpuArch() == Ops::Base::DAV_2201)) {
         out = executor->AllocTensor(outDataType, op::Format::FORMAT_ND, op::Format::FORMAT_ND);
     } else {
         out = executor->AllocTensor(op::ToOpDataType(ACL_INT32), op::Format::FORMAT_ND, op::Format::FORMAT_ND);

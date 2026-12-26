@@ -169,7 +169,7 @@ aclnnStatus aclnnMinDimGetWorkspaceSize(const aclTensor* self, int64_t dim, bool
     }
 
     std::tuple<aclTensor*, aclTensor*> result;
-    if (IsRegBase()) {
+    if (IsRegBase() || (GetCurrentPlatformInfo().GetCurNpuArch() == Ops::Base::DAV_2201)) {
         result = l0op::ArgMinWithValue(self_cast, dim, keepdim, indices->GetDataType(), uniqueExecutor.get());
     } else {
         result = l0op::ArgMinWithValue(self_cast, dim, keepdim, op::DataType::DT_INT32, uniqueExecutor.get());
