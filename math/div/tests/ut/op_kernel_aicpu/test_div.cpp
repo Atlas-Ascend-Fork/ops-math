@@ -38,7 +38,7 @@ class TEST_DIV_UT : public testing::Test {};
         .Input({"x2", data_types[1], shapes[1], datas[1]}) \
         .Output({"y", data_types[2], shapes[2], datas[2]})
 
-TEST_F(TEST_DIV_UT, IntFloorDivisionSameShape)
+TEST_F(TEST_DIV_UT, IntTruncDivisionSameShape)
 {
     vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
     vector<vector<int64_t>> shapes = {{4}, {4}, {4}};
@@ -50,7 +50,7 @@ TEST_F(TEST_DIV_UT, IntFloorDivisionSameShape)
     CREATE_DIV_NODEDEF(shapes, data_types, datas);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
-    int32_t expected[4] = {-4, 2, -4, 2};
+    int32_t expected[4] = {-3, 2, -3, 2};
     EXPECT_EQ(CompareResult(output, expected, 4), true);
 }
 
@@ -66,7 +66,7 @@ TEST_F(TEST_DIV_UT, IntBroadcastDivScalar)
     CREATE_DIV_NODEDEF(shapes, data_types, datas);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
-    int16_t expected[4] = {4, 1, -4, -2};
+    int16_t expected[4] = {4, 1, -4, -1};
     EXPECT_EQ(CompareResult(output, expected, 4), true);
 }
 
@@ -170,4 +170,77 @@ TEST_F(TEST_DIV_UT, FloatZeroDivisorKeepsOkStatus)
 
     EXPECT_TRUE(std::isinf(output[0]));
     EXPECT_GT(output[0], 0.0f);
+}
+
+TEST_F(TEST_DIV_UT, IntBroadcastNegativeValues)
+{
+    vector<DataType> data_types = {DT_INT64, DT_INT64, DT_INT64};
+    vector<vector<int64_t>> shapes = {{2, 1}, {1, 3}, {2, 3}};
+    int64_t numerator[] = {-7, 5};
+    int64_t denominator[] = {2, -2, 3};
+    int64_t output[6] = {};
+    const int64_t expected[] = {-3, 3, -2, 2, -2, 1};
+    vector<void*> datas = {numerator, denominator, output};
+    CREATE_DIV_NODEDEF(shapes, data_types, datas);
+    RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+    for (size_t i = 0; i < sizeof(output) / sizeof(output[0]); ++i) {
+        EXPECT_EQ(output[i], expected[i]);
+    }
+}
+
+TEST_F(TEST_DIV_UT, IntBroadcastOverflowReturnsError)
+{
+    vector<DataType> data_types = {DT_INT64, DT_INT64, DT_INT64};
+    vector<vector<int64_t>> shapes = {{2, 1}, {1, 2}, {2, 2}};
+    int64_t numerator[] = {std::numeric_limits<int64_t>::min(), 5};
+    int64_t denominator[] = {2, -1};
+    int64_t output[4] = {};
+    vector<void*> datas = {numerator, denominator, output};
+    CREATE_DIV_NODEDEF(shapes, data_types, datas);
+    RUN_KERNEL(node_def, HOST, KERNEL_STATUS_INNER_ERROR);
+}
+
+TEST_F(TEST_DIV_UT, EmptyInputWithScalarReturnsSuccess)
+{
+    vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
+    vector<vector<int64_t>> shapes = {{0}, {}, {0}};
+    int32_t placeholder = 0;
+    int32_t divisor = 2;
+    vector<void*> datas = {&placeholder, &divisor, &placeholder};
+    CREATE_DIV_NODEDEF(shapes, data_types, datas);
+    RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+}
+
+TEST_F(TEST_DIV_UT, EmptyInputsAllowNullDataBuffers)
+{
+    const vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
+    int32_t scalar = 2;
+    for (const bool empty_left : {true, false}) {
+        const vector<int64_t> empty_shape = {0};
+        const vector<int64_t> scalar_shape;
+        const vector<vector<int64_t>> shapes = {empty_left ? empty_shape : scalar_shape,
+                                                empty_left ? scalar_shape : empty_shape, empty_shape};
+        const vector<void*> datas = {empty_left ? nullptr : &scalar, empty_left ? &scalar : nullptr, nullptr};
+        CREATE_DIV_NODEDEF(shapes, data_types, datas);
+        RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+    }
+}
+
+TEST_F(TEST_DIV_UT, NonemptyInputRequiresDataEvenWhenOutputIsEmpty)
+{
+    const vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
+    const vector<vector<int64_t>> shapes = {{0}, {}, {0}};
+    const vector<void*> datas = {nullptr, nullptr, nullptr};
+    CREATE_DIV_NODEDEF(shapes, data_types, datas);
+    RUN_KERNEL(node_def, HOST, KERNEL_STATUS_PARAM_INVALID);
+}
+
+TEST_F(TEST_DIV_UT, EmptyInputStillRequiresMatchingDataTypes)
+{
+    const vector<DataType> data_types = {DT_FLOAT, DT_INT32, DT_FLOAT};
+    const vector<vector<int64_t>> shapes = {{0}, {}, {0}};
+    int32_t scalar = 1;
+    const vector<void*> datas = {nullptr, &scalar, nullptr};
+    CREATE_DIV_NODEDEF(shapes, data_types, datas);
+    RUN_KERNEL(node_def, HOST, KERNEL_STATUS_PARAM_INVALID);
 }

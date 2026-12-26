@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <limits>
+#include <cmath>
 #include "gtest/gtest.h"
 #ifndef private
 #define private public
@@ -252,4 +254,45 @@ TEST_F(TEST_EQUAL_UT, TestEqual_int32_int32_broadcast1)
     const bool output_exp_data[] = {false, false, false, false, false, false, false, false,
                                     false, false, false, false, false, false, false, false};
     EqualBroadcast<int32_t>(DT_INT32, DT_INT32, DT_BOOL, shapes, input0_data, input1_data, output_exp_data);
+}
+
+TEST_F(TEST_EQUAL_UT, InfNanAndAdjacentValue)
+{
+    constexpr int64_t count = 4;
+    const double inf = std::numeric_limits<double>::infinity();
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    double lhs[count] = {inf, inf, nan, 1.0};
+    double rhs[count] = {inf, 1.0, nan, std::nextafter(1.0, 2.0)};
+    bool output[count] = {};
+    const bool expected[count] = {true, false, false, false};
+    auto node = CpuKernelUtils::CreateNodeDef();
+    NodeDefBuilder(node.get(), "Equal", "Equal")
+        .Input({"x1", DT_DOUBLE, {count}, lhs})
+        .Input({"x2", DT_DOUBLE, {count}, rhs})
+        .Output({"y", DT_BOOL, {count}, output});
+    RUN_KERNEL(node, HOST, KERNEL_STATUS_OK);
+    for (int64_t i = 0; i < count; ++i) {
+        EXPECT_EQ(output[i], expected[i]);
+    }
+}
+
+TEST_F(TEST_EQUAL_UT, HalfLegacyTolerance)
+{
+    constexpr int64_t count = 3;
+    const Eigen::half nan(std::numeric_limits<float>::quiet_NaN());
+    const Eigen::half one(1.0F);
+    const Eigen::half adjacent(1.0009765625F);
+    Eigen::half lhs[count] = {one, nan, Eigen::half(0.0F)};
+    Eigen::half rhs[count] = {adjacent, nan, Eigen::half(-0.0F)};
+    bool output[count] = {};
+    const bool expected[count] = {false, false, true};
+    auto node = CpuKernelUtils::CreateNodeDef();
+    NodeDefBuilder(node.get(), "Equal", "Equal")
+        .Input({"x1", DT_FLOAT16, {count}, lhs})
+        .Input({"x2", DT_FLOAT16, {count}, rhs})
+        .Output({"y", DT_BOOL, {count}, output});
+    RUN_KERNEL(node, HOST, KERNEL_STATUS_OK);
+    for (int64_t i = 0; i < count; ++i) {
+        EXPECT_EQ(output[i], expected[i]) << "case " << i;
+    }
 }

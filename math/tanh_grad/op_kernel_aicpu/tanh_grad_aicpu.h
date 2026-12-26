@@ -24,14 +24,14 @@ public:
     uint32_t Compute(CpuKernelContext& ctx) override;
 
 private:
-    uint32_t CheckInputs(const CpuKernelContext& ctx) const;
-    uint32_t DispatchCompute(const CpuKernelContext& ctx);
+    uint32_t CheckInputs(const CpuKernelContext& ctx, int64_t compute_total) const;
+    uint32_t DispatchCompute(const CpuKernelContext& ctx, int64_t total);
 
     template <typename T>
-    uint32_t TanhGradCompute(const CpuKernelContext& ctx);
+    uint32_t TanhGradCompute(const CpuKernelContext& ctx, int64_t total);
 
     template <typename T>
-    uint32_t TanhGradComputeConj(const CpuKernelContext& ctx);
+    uint32_t TanhGradComputeConj(const CpuKernelContext& ctx, int64_t total);
 };
 } // namespace aicpu
 #endif // AICPU_KERNELS_NORMALIZED_TANH_GRAD_H_

@@ -11,7 +11,13 @@
 #include "add_aicpu.h"
 
 #include <algorithm>
+#include <cmath>
 #include <complex>
+#include <type_traits>
+
+#if defined(__aarch64__) && defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
 
 #include "aicpu/math_aicpu_register.h"
 #include "utils/eigen_tensor.h"
@@ -23,6 +29,35 @@ const char* const kAdd = "Add";
 constexpr int64_t kParallelBytesThresh = 192LL * 1024LL;
 // per-shard target ~256 KiB of output. Sized large enough to amortize
 constexpr int64_t kBytesPerShard = 256LL * 1024LL;
+
+template <typename T, bool SignedIntegral = std::is_integral<T>::value && std::is_signed<T>::value>
+struct AddEigenType {
+    using type = T;
+};
+
+template <typename T>
+struct AddEigenType<T, true> {
+    using type = std::make_unsigned_t<T>;
+};
+
+template <typename T>
+inline T AddValue(T x, T y, std::true_type)
+{
+    using U = std::make_unsigned_t<T>;
+    return static_cast<T>(static_cast<U>(x) + static_cast<U>(y));
+}
+
+template <typename T>
+inline T AddValue(T x, T y, std::false_type)
+{
+    return x + y;
+}
+
+template <typename T>
+inline T AddValue(T x, T y)
+{
+    return AddValue(x, y, std::integral_constant < bool, std::is_integral<T>::value&& std::is_signed<T>::value > {});
+}
 } // namespace
 
 namespace aicpu {
@@ -97,8 +132,8 @@ template <typename Body>
 uint32_t AddCpuKernel::RunMaybeParallel(const CpuKernelContext& ctx, const char* tag, int64_t total, int64_t elem_bytes,
                                         const Body& body) const
 {
-    const int64_t total_bytes = total * elem_bytes;
-    if (total_bytes < kParallelBytesThresh) {
+    if (elem_bytes > 0 && total >= 0 && total < kParallelBytesThresh / elem_bytes) {
+        const int64_t total_bytes = total * elem_bytes;
         KERNEL_LOG_INFO("[%s] %s serial path, total_bytes=%ld.", ctx.GetOpType().c_str(), tag, total_bytes);
         body(0, total);
         return KERNEL_STATUS_OK;
@@ -127,82 +162,219 @@ template <typename T>
 uint32_t AddCpuKernel::AddSameShape(const CpuKernelContext& ctx, const T* x0, const T* x1, T* y, int64_t total) const
 {
     auto body = [x0, x1, y](int64_t beg, int64_t end) {
-        const T* __restrict__ a = x0 + beg;
-        const T* __restrict__ b = x1 + beg;
-        T* __restrict__ o = y + beg;
         const int64_t n = end - beg;
-        for (int64_t i = 0; i < n; ++i) {
-            o[i] = a[i] + b[i];
-        }
+        using E = typename AddEigenType<T>::type;
+        const E* a_ptr = PtrToPtr<const T, const E>(x0 + beg);
+        const E* b_ptr = PtrToPtr<const T, const E>(x1 + beg);
+        E* out_ptr = PtrToPtr<T, E>(y + beg);
+        Eigen::TensorMap<Eigen::Tensor<const E, 1>> input0(a_ptr, n);
+        Eigen::TensorMap<Eigen::Tensor<const E, 1>> input1(b_ptr, n);
+        Eigen::TensorMap<Eigen::Tensor<E, 1>> output(out_ptr, n);
+        output = input0 + input1;
     };
     return RunMaybeParallel(ctx, "same-shape", total, static_cast<int64_t>(sizeof(T)), body);
 }
 
-template <typename T>
-uint32_t AddCpuKernel::AddScalarBcast(const CpuKernelContext& ctx, const T* vec, T scalar_val, T* y,
-                                      int64_t total) const
-{
-    auto body = [vec, scalar_val, y](int64_t beg, int64_t end) {
-        const T* __restrict__ a = vec + beg;
-        T* __restrict__ o = y + beg;
-        const T s = scalar_val;
-        const int64_t n = end - beg;
-        for (int64_t i = 0; i < n; ++i) {
-            o[i] = a[i] + s;
-        }
-    };
-    return RunMaybeParallel(ctx, "scalar-bcast", total, static_cast<int64_t>(sizeof(T)), body);
-}
-
-template <typename T>
-uint32_t AddCpuKernel::AddGenericBcast(const CpuKernelContext& ctx, BCalcInfo& calc_info) const
-{
-    (void)ctx;
-    return AddCalculateWithRankCheck<T>(ctx, calc_info);
-}
-
 uint32_t AddCpuKernel::ValidateAndBroadcast(const CpuKernelContext& ctx, BCalcInfo& calc_info) const
 {
-    // Raw-shape validation (must match the original kernel's failure modes):
-    //   1. Any raw tensor rank > 8 is rejected even if size-1 dims could be
-    //      squeezed away by Bcast (keeps parity with the original Eigen path
-    //      that switches on calc_info.shape_out.size() up to kRank8).
-    //   2. Both inputs must broadcast to the declared output shape; otherwise
-    //      reject. Bcast internally only derives a compatible broadcast shape
-    //      from the two inputs and never cross-checks the output tensor.
-    const auto& raw0 = calc_info.input_0->GetTensorShape()->GetDimSizes();
-    const auto& raw1 = calc_info.input_1->GetTensorShape()->GetDimSizes();
-    const auto& raw_out = calc_info.output->GetTensorShape()->GetDimSizes();
-    if (raw0.size() > static_cast<size_t>(kRank8) || raw1.size() > static_cast<size_t>(kRank8) ||
-        raw_out.size() > static_cast<size_t>(kRank8)) {
-        KERNEL_LOG_ERROR("[%s] Rank of input/output must be <= 8, got in0_rank=%zu, "
-                         "in1_rank=%zu, out_rank=%zu.",
-                         ctx.GetOpType().c_str(), raw0.size(), raw1.size(), raw_out.size());
-        return KERNEL_STATUS_PARAM_INVALID;
-    }
-
     Bcast bcast;
     if (bcast.GenerateBcastInfo(calc_info) != KERNEL_STATUS_OK) {
         KERNEL_LOG_ERROR("[%s] Generate broadcast info failed.", ctx.GetOpType().c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     bcast.GetBcastVec(calc_info);
+    KERNEL_CHECK_FALSE(calc_info.shape_out.size() <= static_cast<size_t>(kRank8), KERNEL_STATUS_PARAM_INVALID,
+                       "[%s] Rank of input/output must be <= 8.", ctx.GetOpType().c_str());
+    return KERNEL_STATUS_OK;
+}
 
-    // Validate declared output shape against the broadcast result. The rank
-    // must match and every dim must equal the broadcast dim.
-    if (raw_out.size() != calc_info.shape_out.size()) {
-        KERNEL_LOG_ERROR("[%s] Output rank [%zu] does not match broadcast rank [%zu].", ctx.GetOpType().c_str(),
-                         raw_out.size(), calc_info.shape_out.size());
-        return KERNEL_STATUS_PARAM_INVALID;
-    }
-    for (size_t i = 0; i < raw_out.size(); ++i) {
-        if (raw_out[i] != calc_info.shape_out[i]) {
-            KERNEL_LOG_ERROR("[%s] Output dim[%zu]=%ld mismatches broadcast dim=%ld.", ctx.GetOpType().c_str(), i,
-                             raw_out[i], calc_info.shape_out[i]);
-            return KERNEL_STATUS_PARAM_INVALID;
+#if defined(__aarch64__) && defined(__ARM_NEON)
+template <bool LeftScalar>
+int64_t AddScalarVector(const Eigen::half* vector, Eigen::half scalar, Eigen::half* output, int64_t count,
+                        std::true_type)
+{
+    constexpr int64_t lanes = sizeof(float32x4_t) / sizeof(float);
+    constexpr int sign_shift = 16;
+    constexpr uint32_t sign_mask = 0x80000000U;
+    constexpr uint16_t half_quiet_nan = 0x7E00U;
+    const float scalar_float = static_cast<float>(scalar);
+    const bool scalar_is_nan = std::isnan(scalar_float);
+    const uint16x4_t scalar_sign = vdup_n_u16(
+        std::signbit(scalar_float) ? static_cast<uint16_t>(sign_mask >> sign_shift) : 0U);
+    const float32x4_t splat = vdupq_n_f32(scalar_float);
+    int64_t i = 0;
+    for (; count - i >= lanes; i += lanes) {
+        const float32x4_t input = vcvt_f32_f16(vld1_f16(PtrToPtr<const Eigen::half, const __fp16>(vector + i)));
+        const float32x4_t sum = LeftScalar ? vaddq_f32(splat, input) : vaddq_f32(input, splat);
+        const uint16x4_t is_nan = vmovn_u32(vmvnq_u32(vceqq_f32(sum, sum)));
+        uint16x4_t sign = vshrn_n_u32(vandq_u32(vreinterpretq_u32_f32(sum), vdupq_n_u32(sign_mask)), sign_shift);
+        if (scalar_is_nan) {
+            const uint16x4_t input_nan = vmovn_u32(vmvnq_u32(vceqq_f32(input, input)));
+            const uint16x4_t input_sign = vshrn_n_u32(vandq_u32(vreinterpretq_u32_f32(input), vdupq_n_u32(sign_mask)),
+                                                      sign_shift);
+            sign = LeftScalar ? scalar_sign : vbsl_u16(input_nan, input_sign, scalar_sign);
         }
+        const uint16x4_t canonical_nan = vorr_u16(sign, vdup_n_u16(half_quiet_nan));
+        const uint16x4_t half = vreinterpret_u16_f16(vcvt_f16_f32(sum));
+        vst1_u16(PtrToPtr<Eigen::half, uint16_t>(output + i), vbsl_u16(is_nan, canonical_nan, half));
+    }
+    return i;
+}
+#endif
+
+template <bool LeftScalar, typename T>
+int64_t AddScalarVector(const T*, T, T*, int64_t, std::false_type)
+{
+    return 0;
+}
+
+template <bool LeftScalar, typename T, typename Packet>
+inline void AddScalarPacketBlock(const T* input, Packet value, T* output)
+{
+    const Packet source = Eigen::internal::ploadu<Packet>(input);
+    const Packet result = LeftScalar ? Eigen::internal::padd(value, source) : Eigen::internal::padd(source, value);
+    Eigen::internal::pstoreu<T>(output, result);
+}
+
+template <bool LeftScalar, typename T>
+int64_t AddScalarVector(const T* vec, T scalar, T* output, int64_t count, std::true_type)
+{
+    using Traits = Eigen::internal::packet_traits<T>;
+    using Packet = typename Traits::type;
+    constexpr int64_t lanes = Traits::size;
+    constexpr int64_t packets_per_block = 2;
+    constexpr int64_t block_lanes = lanes * packets_per_block;
+    int64_t i = 0;
+    const Packet value = Eigen::internal::pset1<Packet>(scalar);
+    for (; count - i >= block_lanes; i += block_lanes) {
+        AddScalarPacketBlock<LeftScalar>(vec + i, value, output + i);
+        AddScalarPacketBlock<LeftScalar>(vec + i + lanes, value, output + i + lanes);
+    }
+    for (; count - i >= lanes; i += lanes) {
+        AddScalarPacketBlock<LeftScalar>(vec + i, value, output + i);
+    }
+    return i;
+}
+
+template <typename T, bool LeftScalar>
+void AddScalarPacket(const T* vec, T scalar, T* output, int64_t count)
+{
+    using Traits = Eigen::internal::packet_traits<T>;
+#if defined(__aarch64__) && defined(__ARM_NEON)
+    using PacketSupport = std::integral_constant<bool, (Traits::Vectorizable && Traits::HasAdd) ||
+                                                           std::is_same<T, Eigen::half>::value>;
+#else
+    using PacketSupport = std::integral_constant<bool, Traits::Vectorizable && Traits::HasAdd>;
+#endif
+    int64_t i = AddScalarVector<LeftScalar>(vec, scalar, output, count, PacketSupport{});
+    for (; i < count; ++i) {
+        output[i] = LeftScalar ? AddValue(scalar, vec[i]) : AddValue(vec[i], scalar);
+    }
+}
+
+template <typename T>
+uint32_t RunScalarPacket(const BCalcInfo& calc_info, const T* x0, const T* x1, T* output, bool leftScalar)
+{
+    const auto* vectorTensor = leftScalar ? calc_info.input_1 : calc_info.input_0;
+    const int64_t elements = calc_info.output->NumElements();
+    KERNEL_CHECK_FALSE(elements >= 0 &&
+                           static_cast<uint64_t>(elements) <= calc_info.output->GetDataSize() / sizeof(T) &&
+                           static_cast<uint64_t>(elements) <= vectorTensor->GetDataSize() / sizeof(T),
+                       KERNEL_STATUS_PARAM_INVALID, "Invalid scalar broadcast element count.");
+    if (leftScalar) {
+        AddScalarPacket<T, true>(x1, *x0, output, elements);
+    } else {
+        AddScalarPacket<T, false>(x0, *x1, output, elements);
     }
     return KERNEL_STATUS_OK;
+}
+
+inline __attribute__((always_inline)) bool IsScalarTensor(const Tensor& tensor, size_t elementSize)
+{
+    return tensor.GetDataSize() == elementSize && tensor.GetTensorShape()->GetDims() == 0;
+}
+
+struct AddRowBroadcast {
+    uint64_t left_stride[kRank8];
+    uint64_t right_stride[kRank8];
+    uint64_t elements;
+};
+
+template <typename T>
+bool BuildAddRows(const BCalcInfo& info, AddRowBroadcast& plan)
+{
+    uint64_t left_count = 1;
+    uint64_t right_count = 1;
+    uint64_t out_count = 1;
+    for (size_t i = info.shape_out.size(); i > 0; --i) {
+        const size_t d = i - 1;
+        const int64_t left = info.reshape_0[d];
+        const int64_t right = info.reshape_1[d];
+        const int64_t size = info.shape_out[d];
+        if (left <= 0 || right <= 0 || size <= 0) {
+            return false;
+        }
+        plan.left_stride[d] = left == 1 ? 0U : left_count;
+        plan.right_stride[d] = right == 1 ? 0U : right_count;
+        if (__builtin_mul_overflow(left_count, static_cast<uint64_t>(left), &left_count) ||
+            __builtin_mul_overflow(right_count, static_cast<uint64_t>(right), &right_count) ||
+            __builtin_mul_overflow(out_count, static_cast<uint64_t>(size), &out_count)) {
+            return false;
+        }
+    }
+    plan.elements = out_count;
+    return left_count <= info.input_0->GetDataSize() / sizeof(T) &&
+           right_count <= info.input_1->GetDataSize() / sizeof(T) &&
+           out_count <= info.output->GetDataSize() / sizeof(T);
+}
+
+template <typename T>
+inline void AddOneRow(const T* left, const T* right, T* output, int64_t width, bool left_scalar, bool right_scalar)
+{
+    if (left_scalar) {
+        AddScalarPacket<T, true>(right, *left, output, width);
+    } else if (right_scalar) {
+        AddScalarPacket<T, false>(left, *right, output, width);
+    } else {
+        for (uint64_t i = 0; i < static_cast<uint64_t>(width); ++i) {
+            output[i] = AddValue(left[i], right[i]);
+        }
+    }
+}
+
+template <typename T>
+bool AddBroadcastRows(const BCalcInfo& info, const T* left, const T* right, T* output)
+{
+    if ((!std::is_integral<T>::value && !std::is_same<T, double>::value) || info.shape_out.size() < kRank3) {
+        return false;
+    }
+    AddRowBroadcast plan{};
+    if (!BuildAddRows<T>(info, plan)) {
+        return false;
+    }
+    const size_t last = info.shape_out.size() - 1;
+    const int64_t width = info.shape_out[last];
+    const auto row_width = static_cast<uint64_t>(width);
+    uint64_t coords[kRank8] = {};
+    uint64_t left_offset = 0;
+    uint64_t right_offset = 0;
+    for (uint64_t pos = 0; pos < plan.elements; pos += row_width) {
+        AddOneRow(left + left_offset, right + right_offset, output + pos, width, plan.left_stride[last] == 0U,
+                  plan.right_stride[last] == 0U);
+        for (size_t i = last; i > 0; --i) {
+            const size_t d = i - 1;
+            ++coords[d];
+            if (coords[d] < static_cast<uint64_t>(info.shape_out[d])) {
+                left_offset += plan.left_stride[d];
+                right_offset += plan.right_stride[d];
+                break;
+            }
+            left_offset -= (coords[d] - 1) * plan.left_stride[d];
+            right_offset -= (coords[d] - 1) * plan.right_stride[d];
+            coords[d] = 0;
+        }
+    }
+    return true;
 }
 
 template <typename T>
@@ -212,48 +384,48 @@ uint32_t AddCpuKernel::AddCompute(const CpuKernelContext& ctx) const
     calc_info.input_0 = ctx.Input(kFirstInputIndex);
     calc_info.input_1 = ctx.Input(kSecondInputIndex);
     calc_info.output = ctx.Output(kFirstOutputIndex);
-
-    KERNEL_CHECK_NULLPTR(calc_info.input_0->GetData(), KERNEL_STATUS_PARAM_INVALID, "[%s] Get input[0] data failed",
-                         ctx.GetOpType().c_str())
-    KERNEL_CHECK_NULLPTR(calc_info.input_1->GetData(), KERNEL_STATUS_PARAM_INVALID, "[%s] Get input[1] data failed",
-                         ctx.GetOpType().c_str())
-    KERNEL_CHECK_NULLPTR(calc_info.output->GetData(), KERNEL_STATUS_PARAM_INVALID, "[%s] Get output data failed",
-                         ctx.GetOpType().c_str())
-
     T* const x0_ptr = PtrToPtr<void, T>(calc_info.input_0->GetData());
     T* const x1_ptr = PtrToPtr<void, T>(calc_info.input_1->GetData());
     T* const y_ptr = PtrToPtr<void, T>(calc_info.output->GetData());
+    KERNEL_CHECK_NULLPTR(x0_ptr, KERNEL_STATUS_PARAM_INVALID, "[%s] Get input[0] data failed", ctx.GetOpType().c_str());
+    KERNEL_CHECK_NULLPTR(x1_ptr, KERNEL_STATUS_PARAM_INVALID, "[%s] Get input[1] data failed", ctx.GetOpType().c_str());
+    KERNEL_CHECK_NULLPTR(y_ptr, KERNEL_STATUS_PARAM_INVALID, "[%s] Get output data failed", ctx.GetOpType().c_str());
 
-    const int64_t n0 = calc_info.input_0->NumElements();
-    const int64_t n1 = calc_info.input_1->NumElements();
-    const int64_t ny = calc_info.output->NumElements();
-
-    KERNEL_LOG_INFO("[%s] Input[0] size=%lu, Input[1] size=%lu, Output size=%lu.", ctx.GetOpType().c_str(),
-                    calc_info.input_0->GetDataSize(), calc_info.input_1->GetDataSize(),
-                    calc_info.output->GetDataSize());
+    if (IsScalarTensor(*calc_info.input_0, sizeof(T)) && IsScalarTensor(*calc_info.input_1, sizeof(T)) &&
+        IsScalarTensor(*calc_info.output, sizeof(T))) {
+        *y_ptr = AddValue(*x0_ptr, *x1_ptr);
+        return KERNEL_STATUS_OK;
+    }
 
     const uint32_t vrc = ValidateAndBroadcast(ctx, calc_info);
     if (vrc != KERNEL_STATUS_OK) {
         return vrc;
     }
-
-    const auto& raw0 = calc_info.input_0->GetTensorShape()->GetDimSizes();
-    const auto& raw1 = calc_info.input_1->GetTensorShape()->GetDimSizes();
-    const auto& raw_out = calc_info.output->GetTensorShape()->GetDimSizes();
-
-    if (raw0 == raw1 && raw0 == raw_out && n0 == n1 && n0 == ny) {
-        KERNEL_LOG_INFO("[%s] same-shape branch selected, elems=%ld.", ctx.GetOpType().c_str(), ny);
-        return AddSameShape<T>(ctx, x0_ptr, x1_ptr, y_ptr, ny);
+    if (calc_info.shape_out.empty()) {
+        *y_ptr = AddValue(*x0_ptr, *x1_ptr);
+        return KERNEL_STATUS_OK;
     }
-    if (n0 == 1 && n1 == ny && raw1 == raw_out) {
-        KERNEL_LOG_INFO("[%s] x0-scalar bcast branch selected, elems=%ld.", ctx.GetOpType().c_str(), ny);
-        return AddScalarBcast<T>(ctx, x1_ptr, *x0_ptr, y_ptr, ny);
+    const bool firstSame = calc_info.reshape_0 == calc_info.shape_out;
+    const bool secondSame = calc_info.reshape_1 == calc_info.shape_out;
+    if (firstSame && secondSame) {
+        return AddSameShape<T>(ctx, x0_ptr, x1_ptr, y_ptr, calc_info.output->NumElements());
     }
-    if (n1 == 1 && n0 == ny && raw0 == raw_out) {
-        KERNEL_LOG_INFO("[%s] x1-scalar bcast branch selected, elems=%ld.", ctx.GetOpType().c_str(), ny);
-        return AddScalarBcast<T>(ctx, x0_ptr, *x1_ptr, y_ptr, ny);
+    if (!std::is_same<T, std::complex<double>>::value) {
+        constexpr size_t packetMinElements = 1024;
+        if (calc_info.output->GetDataSize() / sizeof(T) >= packetMinElements) {
+            const bool leftScalar = secondSame && calc_info.input_0->GetDataSize() == sizeof(T) &&
+                                    calc_info.input_0->NumElements() == 1;
+            const bool rightScalar = firstSame && calc_info.input_1->GetDataSize() == sizeof(T) &&
+                                     calc_info.input_1->NumElements() == 1;
+            if (leftScalar || rightScalar) {
+                return RunScalarPacket(calc_info, x0_ptr, x1_ptr, y_ptr, leftScalar);
+            }
+        }
     }
-    return AddGenericBcast<T>(ctx, calc_info);
+    if (AddBroadcastRows(calc_info, x0_ptr, x1_ptr, y_ptr)) {
+        return KERNEL_STATUS_OK;
+    }
+    return AddCalculateWithRankCheck<T>(ctx, calc_info);
 }
 
 template <typename T>
@@ -261,14 +433,6 @@ uint32_t AddCpuKernel::AddCalculateWithRankCheck(const CpuKernelContext& ctx, BC
 {
     const int32_t rank = static_cast<int32_t>(calc_info.shape_out.size());
     switch (rank) {
-        case 0: {
-            // Rank-0 already handled by same-shape fast path, but keep for safety.
-            const T v0 = *PtrToPtr<void, const T>(calc_info.input_0->GetData());
-            const T v1 = *PtrToPtr<void, const T>(calc_info.input_1->GetData());
-            T* value_out = PtrToPtr<void, T>(calc_info.output->GetData());
-            *value_out = v0 + v1;
-            return KERNEL_STATUS_OK;
-        }
         case kRank1:
             return AddCalculateWithAlignedCheck<kRank1, T>(ctx, calc_info);
         case kRank2:
@@ -311,23 +475,24 @@ bool AddCpuKernel::AlignedCheck(const BCalcInfo& calc_info) const
 template <int32_t RANK, typename T, int32_t OPTION>
 uint32_t AddCpuKernel::AddCalculate(BCalcInfo& calc_info) const
 {
-    Eigen::TensorMap<Eigen::Tensor<T, 1>, OPTION> input0(PtrToPtr<void, T>(calc_info.input_0->GetData()),
-                                                         calc_info.input_0->GetTensorShape()->NumElements());
-    Eigen::TensorMap<Eigen::Tensor<T, 1>, OPTION> input1(PtrToPtr<void, T>(calc_info.input_1->GetData()),
-                                                         calc_info.input_1->GetTensorShape()->NumElements());
-    Eigen::TensorMap<Eigen::Tensor<T, 1>, OPTION> output(PtrToPtr<void, T>(calc_info.output->GetData()),
-                                                         calc_info.output->GetTensorShape()->NumElements());
-    const auto& input_shape_0 = calc_info.input_0->GetTensorShape()->GetDimSizes();
-    const auto& input_shape_1 = calc_info.input_1->GetTensorShape()->GetDimSizes();
-    if (input_shape_0.empty()) {
-        const T v0 = *PtrToPtr<void, const T>(calc_info.input_0->GetData());
-        output = v0 + input1;
+    using E = typename AddEigenType<T>::type;
+    const int64_t x0_elements = calc_info.input_0->NumElements();
+    const int64_t x1_elements = calc_info.input_1->NumElements();
+    auto* x0 = PtrToPtr<void, E>(calc_info.input_0->GetData());
+    auto* x1 = PtrToPtr<void, E>(calc_info.input_1->GetData());
+    Eigen::TensorMap<Eigen::Tensor<E, 1>, OPTION> input0(x0, x0_elements);
+    Eigen::TensorMap<Eigen::Tensor<E, 1>, OPTION> input1(x1, x1_elements);
+    Eigen::TensorMap<Eigen::Tensor<E, 1>, OPTION> output(PtrToPtr<void, E>(calc_info.output->GetData()),
+                                                         calc_info.output->NumElements());
+    if (x0_elements == 1) {
+        const E v0 = *x0;
+        output = input1.constant(v0) + input1;
         return KERNEL_STATUS_OK;
     }
 
-    if (input_shape_1.empty()) {
-        const T v1 = *PtrToPtr<void, const T>(calc_info.input_1->GetData());
-        output = input0 + v1;
+    if (x1_elements == 1) {
+        const E v1 = *x1;
+        output = input0 + input0.constant(v1);
         return KERNEL_STATUS_OK;
     }
 

@@ -21,16 +21,17 @@ public:
     uint32_t Compute(CpuKernelContext& ctx) override;
 
 private:
-    uint32_t TileParaCheck(const CpuKernelContext& ctx) const;
-
-    template <typename T, int32_t OPTION, int32_t DIMS>
-    uint32_t TileComputeByAxis(const CpuKernelContext& ctx) const;
+    struct TileParams;
+    uint32_t TileParaCheck(const CpuKernelContext& ctx, TileParams& params) const;
 
     template <typename T, int32_t OPTION>
-    uint32_t TileComputeInDims(const CpuKernelContext& ctx) const;
+    uint32_t TileComputeByAxis(const TileParams& params) const;
+
+    template <typename T, int32_t OPTION>
+    uint32_t TileComputeInDims(const CpuKernelContext& ctx, const TileParams& params) const;
 
     template <typename T>
-    uint32_t TileCompute(const CpuKernelContext& ctx) const;
+    uint32_t TileCompute(const CpuKernelContext& ctx, const TileParams& params) const;
 };
 } // namespace aicpu
 #endif // AICPU_KERNELS_DEVICE_TILE_WITH_AXIS_H_

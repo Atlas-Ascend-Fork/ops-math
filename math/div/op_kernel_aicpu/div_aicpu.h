@@ -28,27 +28,17 @@ protected:
     uint32_t Compute(CpuKernelContext& ctx) override;
 
 private:
-    uint32_t DivParamCheck(CpuKernelContext& ctx);
+    uint32_t DivParamCheck(CpuKernelContext& ctx, bool& empty_input, DataType& data_type);
 
     template <typename T>
-    uint32_t DivParamCheckZero(CpuKernelContext& ctx);
+    static uint32_t DivParamCheckZero(const T* input1, int64_t input1_elements_nums);
 
     template <typename T>
-    uint32_t SpecialComputeInt(BcastShapeType type, int64_t start, int64_t end, const T* input1, const T* input2,
+    static void SpecialCompute(BcastShapeType type, int64_t start, int64_t end, const T* input1, const T* input2,
                                T* output);
 
     template <typename T>
-    uint32_t SpecialCompute(BcastShapeType type, int64_t start, int64_t end, const T* input1, const T* input2,
-                            T* output);
-
-    template <typename T>
-    uint32_t NoBcastComputeInt(CpuKernelContext& ctx);
-
-    template <typename T>
-    uint32_t NoBcastCompute(CpuKernelContext& ctx);
-
-    template <typename T>
-    uint32_t BcastComputeInt(CpuKernelContext& ctx, Bcast& bcast);
+    uint32_t NoBcastCompute(CpuKernelContext& ctx, BcastShapeType type);
 
     template <typename T>
     uint32_t BcastCompute(CpuKernelContext& ctx, Bcast& bcast);

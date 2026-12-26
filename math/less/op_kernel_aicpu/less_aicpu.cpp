@@ -95,25 +95,32 @@ uint32_t LessCpuKernel::LessParamCheck(const CpuKernelContext& ctx) const
 template <typename T>
 void LessCpuKernel::SpecialCompute(BcastShapeType type, int64_t start, int64_t end, const CpuKernelContext& ctx) const
 {
+    if (start < 0 || end <= start) {
+        return;
+    }
     auto input1 = reinterpret_cast<T*>(ctx.Input(0)->GetData());
     auto input2 = reinterpret_cast<T*>(ctx.Input(1)->GetData());
     auto output = reinterpret_cast<bool*>(ctx.Output(0)->GetData());
     switch (type) {
         case BcastShapeType::SAME_SHAPE:
-            for (int64_t i = start; i < end; ++i) {
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
                 *(output + i) = *(input1 + i) < *(input2 + i);
             }
             break;
-        case BcastShapeType::X_ONE_ELEMENT:
-            for (int64_t i = start; i < end; ++i) {
-                *(output + i) = *input1 < *(input2 + i);
+        case BcastShapeType::X_ONE_ELEMENT: {
+            const T scalar = *input1;
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
+                *(output + i) = scalar < *(input2 + i);
             }
             break;
-        case BcastShapeType::Y_ONE_ELEMENT:
-            for (int64_t i = start; i < end; ++i) {
-                *(output + i) = *(input1 + i) < *input2;
+        }
+        case BcastShapeType::Y_ONE_ELEMENT: {
+            const T scalar = *input2;
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
+                *(output + i) = *(input1 + i) < scalar;
             }
             break;
+        }
         default:
             KERNEL_LOG_WARN("Invalid broadcast type [%d]. Expected SAME_SHAPE, X_ONE_ELEMENT or Y_ONE_ELEMENT.",
                             static_cast<int32_t>(type));
@@ -143,7 +150,7 @@ uint32_t LessCpuKernel::NoBcastCompute(const CpuKernelContext& ctx) const
             max_core_num = data_num;
         }
 
-        auto sharder_less = [this, type, &ctx](int64_t start, int64_t end) {
+        auto sharder_less = [this, &type, &ctx](int64_t start, int64_t end) {
             SpecialCompute<T>(type, start, end, ctx);
         };
 
@@ -163,6 +170,9 @@ uint32_t LessCpuKernel::BcastCompute(const CpuKernelContext& ctx, const Bcast& b
     auto in1 = reinterpret_cast<T*>(ctx.Input(1)->GetData());
     auto out = reinterpret_cast<bool*>(ctx.Output(0)->GetData());
     int64_t data_num = ctx.Output(0)->NumElements();
+    if (data_num <= 0) {
+        return KERNEL_STATUS_OK;
+    }
     if (data_num >= kParallelDataNum) {
         uint32_t min_core_num = 1;
         int64_t max_core_num = std::max(min_core_num, aicpu::CpuKernelUtils::GetCPUNum(ctx) - kResvCpuNum);
@@ -175,17 +185,23 @@ uint32_t LessCpuKernel::BcastCompute(const CpuKernelContext& ctx, const Bcast& b
             max_core_num = data_num;
         }
 
-        auto sharder_less = [out, in0, in1, &bcast](int64_t start, int64_t end) {
-            for (int64_t i = start; i < end; ++i) {
-                *(out + i) = *(in0 + bcast.GetBroadcastXIndex(i)) < *(in1 + bcast.GetBroadcastYIndex(i)) ? true : false;
+        auto sharder_less = [&out, &in0, &in1, &bcast](int64_t start, int64_t end) {
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
+                *(out + i) = *(in0 + bcast.GetBroadcastXIndex(static_cast<int64_t>(i))) <
+                                     *(in1 + bcast.GetBroadcastYIndex(static_cast<int64_t>(i))) ?
+                                 true :
+                                 false;
             }
         };
 
         KERNEL_HANDLE_ERROR(CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_less),
                             "Less Compute failed.")
     } else {
-        for (int64_t i = 0; i < data_num; ++i) {
-            *(out + i) = *(in0 + bcast.GetBroadcastXIndex(i)) < *(in1 + bcast.GetBroadcastYIndex(i)) ? true : false;
+        for (uint64_t i = 0; i < static_cast<uint64_t>(data_num); ++i) {
+            *(out + i) = *(in0 + bcast.GetBroadcastXIndex(static_cast<int64_t>(i))) <
+                                 *(in1 + bcast.GetBroadcastYIndex(static_cast<int64_t>(i))) ?
+                             true :
+                             false;
         }
     }
     return KERNEL_STATUS_OK;

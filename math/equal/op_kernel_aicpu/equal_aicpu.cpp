@@ -43,7 +43,7 @@ namespace aicpu {
 template <typename T>
 inline void EqualImpl(T x1, T x2, bool* output)
 {
-    *output = IsValueEqual<T>(x1, x2);
+    *output = (x1 == x2);
 }
 
 template <typename T>
@@ -53,16 +53,21 @@ uint32_t BcastCompute(const CpuKernelContext& ctx, const Bcast& bcast)
     auto x2 = reinterpret_cast<T*>(ctx.Input(1)->GetData());
     bool* out = reinterpret_cast<bool*>(ctx.Output(0)->GetData());
     int64_t data_num = ctx.Output(0)->NumElements();
+    if (data_num <= 0) {
+        return KERNEL_STATUS_OK;
+    }
     if (data_num >= kParallelDataNum) {
         auto sharder_equal = [&x1, &x2, &out, &bcast](int64_t start, int64_t end) {
-            for (int64_t i = start; i < end; ++i) {
-                EqualImpl(*(x1 + bcast.GetBroadcastXIndex(i)), *(x2 + bcast.GetBroadcastYIndex(i)), (out + i));
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
+                EqualImpl(*(x1 + bcast.GetBroadcastXIndex(static_cast<int64_t>(i))),
+                          *(x2 + bcast.GetBroadcastYIndex(static_cast<int64_t>(i))), (out + i));
             }
         };
         KERNEL_HANDLE_ERROR(CpuKernelUtils::ParallelFor(ctx, data_num, 1, sharder_equal), "Equal Compute failed.")
     } else {
-        for (int64_t i = 0; i < data_num; ++i) {
-            EqualImpl(*(x1 + bcast.GetBroadcastXIndex(i)), *(x2 + bcast.GetBroadcastYIndex(i)), (out + i));
+        for (uint64_t i = 0; i < static_cast<uint64_t>(data_num); ++i) {
+            EqualImpl(*(x1 + bcast.GetBroadcastXIndex(static_cast<int64_t>(i))),
+                      *(x2 + bcast.GetBroadcastYIndex(static_cast<int64_t>(i))), (out + i));
         }
     }
     return KERNEL_STATUS_OK;
@@ -71,25 +76,32 @@ uint32_t BcastCompute(const CpuKernelContext& ctx, const Bcast& bcast)
 template <typename T>
 void SpecialCompute(BcastShapeType type, int64_t start, int64_t end, const CpuKernelContext& ctx)
 {
+    if (start < 0 || end <= start) {
+        return;
+    }
     auto x1 = reinterpret_cast<T*>(ctx.Input(0)->GetData());
     auto x2 = reinterpret_cast<T*>(ctx.Input(1)->GetData());
     bool* output = reinterpret_cast<bool*>(ctx.Output(0)->GetData());
     switch (type) {
         case BcastShapeType::SAME_SHAPE:
-            for (int64_t i = start; i < end; ++i) {
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
                 EqualImpl(*(x1 + i), *(x2 + i), (output + i));
             }
             break;
-        case BcastShapeType::X_ONE_ELEMENT:
-            for (int64_t i = start; i < end; ++i) {
-                EqualImpl(*x1, *(x2 + i), (output + i));
+        case BcastShapeType::X_ONE_ELEMENT: {
+            const T scalar = *x1;
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
+                EqualImpl(scalar, *(x2 + i), (output + i));
             }
             break;
-        case BcastShapeType::Y_ONE_ELEMENT:
-            for (int64_t i = start; i < end; ++i) {
-                EqualImpl(*(x1 + i), *x2, (output + i));
+        }
+        case BcastShapeType::Y_ONE_ELEMENT: {
+            const T scalar = *x2;
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
+                EqualImpl(*(x1 + i), scalar, (output + i));
             }
             break;
+        }
         default:
             KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
     }
@@ -116,25 +128,27 @@ uint32_t NoBcastCompute(const CpuKernelContext& ctx)
 template <typename T>
 uint32_t EqualCompute(const CpuKernelContext& ctx)
 {
-    Tensor* tensorx1 = ctx.Input(0);
-    auto shapex1 = tensorx1->GetTensorShape()->GetDimSizes();
-    Tensor* tensorx2 = ctx.Input(1);
-    auto shapex2 = tensorx2->GetTensorShape()->GetDimSizes();
-    Tensor* output = ctx.Output(0);
-    KERNEL_LOG_INFO("CpuKernel[%s], input x1 : size[%lu], input x2: size[%lu], output: size[%lu]",
-                    ctx.GetOpType().c_str(), tensorx1->GetDataSize(), tensorx2->GetDataSize(), output->GetDataSize());
+    {
+        Tensor* tensorx1 = ctx.Input(0);
+        auto shapex1 = tensorx1->GetTensorShape()->GetDimSizes();
+        Tensor* tensorx2 = ctx.Input(1);
+        auto shapex2 = tensorx2->GetTensorShape()->GetDimSizes();
+        Tensor* output = ctx.Output(0);
+        KERNEL_LOG_INFO("CpuKernel[%s], input x1 : size[%lu], input x2: size[%lu], output: size[%lu]",
+                        ctx.GetOpType().c_str(), tensorx1->GetDataSize(), tensorx2->GetDataSize(),
+                        output->GetDataSize());
 
-    bool no_need_bcast = (shapex1 == shapex2) || (tensorx1->NumElements() == 1) || (tensorx2->NumElements() == 1);
-    if (no_need_bcast) {
-        return NoBcastCompute<T>(ctx);
+        const bool needs_broadcast = shapex1 != shapex2 && tensorx1->NumElements() != 1 && tensorx2->NumElements() != 1;
+        if (needs_broadcast) {
+            Bcast bcast(shapex1, shapex2);
+            if (!bcast.IsValid()) {
+                KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+                return KERNEL_STATUS_PARAM_INVALID;
+            }
+            return BcastCompute<T>(ctx, bcast);
+        }
     }
-
-    Bcast bcast(shapex1, shapex2);
-    if (!bcast.IsValid()) {
-        KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
-        return KERNEL_STATUS_PARAM_INVALID;
-    }
-    return BcastCompute<T>(ctx, bcast);
+    return NoBcastCompute<T>(ctx);
 }
 
 uint32_t EqualCpuKernel::Compute(CpuKernelContext& ctx)

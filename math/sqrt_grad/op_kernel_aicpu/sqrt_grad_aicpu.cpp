@@ -113,12 +113,8 @@ void SqrtGradCpuKernel::SpecialComputeComplex(int64_t start, int64_t end, T* inp
 {
     // complex<double>/complex<float>, 0./0.-->nan, x/0. -->+-inf
     for (int64_t i = start; i < end; ++i) {
-        T in1 = *(input1 + i);
-        T in1_conj = std::conj(in1);
-        T half = static_cast<T>(0.5);
-        if (std::abs(in1_conj) > 0.0) {
-            *(output + i) = *(input2 + i) * half / in1_conj;
-        }
+        const T half = static_cast<T>(0.5);
+        output[i] = input2[i] * half / std::conj(input1[i]);
     }
 }
 
@@ -132,8 +128,8 @@ uint32_t SqrtGradCpuKernel::NoBcastCompute(CpuKernelContext& ctx)
     int64_t data_num = in0_elements_nums;
 
     if (data_num >= kParallelDataNumSameShape) {
-        uint32_t min_core_num = 1;
-        uint32_t max_core_num = std::max(min_core_num, aicpu::CpuKernelUtils::GetCPUNum(ctx) - kResvCpuNum);
+        const uint32_t cpu_num = CpuKernelUtils::GetCPUNum(ctx);
+        uint32_t max_core_num = cpu_num > kResvCpuNum ? cpu_num - kResvCpuNum : 1U;
 
         if (data_num <= kParallelDataNumSameShapeMid) {
             max_core_num = std::min(max_core_num, 4U); // up to 4 cpu cores
@@ -142,10 +138,8 @@ uint32_t SqrtGradCpuKernel::NoBcastCompute(CpuKernelContext& ctx)
         if (static_cast<int64_t>(max_core_num) > data_num) {
             max_core_num = static_cast<uint32_t>(data_num);
         }
-        auto sharder_sqrtgrad = [this, &data_num, &in0, &in1, &out](size_t start, size_t end) {
-            (void)start;
-            (void)end;
-            SpecialCompute<T>(0, data_num, in0, in1, out);
+        auto sharder_sqrtgrad = [this, in0, in1, out](int64_t start, int64_t end) {
+            SpecialCompute<T>(start, end, in0, in1, out);
         };
         if (static_cast<int>(max_core_num) == 0) {
             return KERNEL_STATUS_PARAM_INVALID;
@@ -168,8 +162,8 @@ uint32_t SqrtGradCpuKernel::NoBcastComputeComplex(CpuKernelContext& ctx)
     int64_t data_nums = input0_elements_nums;
 
     if (data_nums >= kParallelDataNumSameShape) {
-        uint32_t min_core_num = 1;
-        uint32_t max_core_num = std::max(min_core_num, aicpu::CpuKernelUtils::GetCPUNum(ctx) - kResvCpuNum);
+        const uint32_t cpu_num = CpuKernelUtils::GetCPUNum(ctx);
+        uint32_t max_core_num = cpu_num > kResvCpuNum ? cpu_num - kResvCpuNum : 1U;
 
         if (data_nums <= kParallelDataNumSameShapeMid) {
             max_core_num = std::min(max_core_num, 4U); // up to 4 cpu cores
@@ -178,10 +172,8 @@ uint32_t SqrtGradCpuKernel::NoBcastComputeComplex(CpuKernelContext& ctx)
         if (static_cast<int64_t>(max_core_num) > data_nums) {
             max_core_num = static_cast<uint32_t>(data_nums);
         }
-        auto sharder_sqrtgrad = [this, &data_nums, &input0, &input1, &out](size_t start, size_t end) {
-            (void)start;
-            (void)end;
-            SpecialComputeComplex<T>(0, data_nums, input0, input1, out);
+        auto sharder_sqrtgrad = [this, input0, input1, out](int64_t start, int64_t end) {
+            SpecialComputeComplex<T>(start, end, input0, input1, out);
         };
         if (static_cast<int>(max_core_num) == 0) {
             return KERNEL_STATUS_PARAM_INVALID;

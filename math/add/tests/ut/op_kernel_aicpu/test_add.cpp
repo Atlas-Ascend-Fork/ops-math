@@ -18,12 +18,34 @@
 #include "node_def_builder.h"
 #undef private
 #undef protected
+#include <limits>
 #include "Eigen/Core"
 
 using namespace std;
 using namespace aicpu;
 
 class TEST_ADD_UT : public testing::Test {};
+
+TEST_F(TEST_ADD_UT, RejectInvalidBroadcastOutputShape)
+{
+    constexpr int64_t rows = 2;
+    constexpr int64_t cols = 3;
+    constexpr int64_t element_count = rows * cols;
+    constexpr float sentinel = -1.0F;
+    float lhs[rows] = {1.0F, 2.0F};
+    float rhs[cols] = {3.0F, 4.0F, 5.0F};
+    const std::vector<std::vector<int64_t>> wrong_shapes = {{element_count}, {cols, rows}};
+    for (const auto& shape : wrong_shapes) {
+        std::vector<float> output(element_count, sentinel);
+        const auto node_def = CpuKernelUtils::CreateNodeDef();
+        NodeDefBuilder(node_def.get(), "Add", "Add")
+            .Input({"x1", DT_FLOAT, {rows, 1}, lhs})
+            .Input({"x2", DT_FLOAT, {1, cols}, rhs})
+            .Output({"y", DT_FLOAT, shape, output.data()});
+        RUN_KERNEL(node_def, HOST, KERNEL_STATUS_PARAM_INVALID);
+        EXPECT_EQ(output, std::vector<float>(element_count, sentinel));
+    }
+}
 
 #define CREATE_NODEDEF(shapes, data_types, datas)                    \
     auto node_def = CpuKernelUtils::CpuKernelUtils::CreateNodeDef(); \
@@ -557,4 +579,23 @@ TEST_F(TEST_ADD_UT, FLOAT16_SCALAR_BCAST_SMALL_SERIAL)
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     EXPECT_EQ(CompareResult(out.data(), exp.data(), n), true);
+}
+
+TEST_F(TEST_ADD_UT, Int64ScalarBroadcastWrapsAtSignedLimit)
+{
+    constexpr int64_t count = 8193;
+    const int64_t maximum = std::numeric_limits<int64_t>::max();
+    const int64_t minimum = std::numeric_limits<int64_t>::min();
+    int64_t scalar = 1;
+    std::vector<int64_t> input(count, maximum);
+    std::vector<int64_t> output(count, 0);
+    auto node = CpuKernelUtils::CreateNodeDef();
+    NodeDefBuilder(node.get(), "Add", "Add")
+        .Input({"x1", DT_INT64, {count}, input.data()})
+        .Input({"x2", DT_INT64, {}, &scalar})
+        .Output({"y", DT_INT64, {count}, output.data()});
+    RUN_KERNEL(node, HOST, KERNEL_STATUS_OK);
+    for (const auto value : output) {
+        EXPECT_EQ(value, minimum);
+    }
 }

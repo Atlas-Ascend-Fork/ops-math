@@ -391,3 +391,20 @@ TEST_F(TEST_TILEWITHAXIS_UT, Fail_ShapeMismatch)
     CREATE_NODEDEF(shapes, data_types, datas, 1, 2);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_PARAM_INVALID);
 }
+
+TEST_F(TEST_TILEWITHAXIS_UT, EmptyInputRepeat)
+{
+    constexpr float sentinel = 13.0f;
+    constexpr int64_t axis = 1;
+    constexpr int64_t multi_tile_count = 3;
+    for (const int64_t tiles : {int64_t{1}, multi_tile_count}) {
+        float input = 0.0f;
+        float output = sentinel;
+        vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
+        vector<vector<int64_t>> shapes = {{0, 1}, {0, tiles}};
+        vector<void*> datas = {&input, &output};
+        CREATE_NODEDEF(shapes, data_types, datas, axis, tiles);
+        RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+        EXPECT_EQ(output, sentinel);
+    }
+}

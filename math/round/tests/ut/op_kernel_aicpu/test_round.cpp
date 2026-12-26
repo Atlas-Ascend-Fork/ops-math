@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include "Eigen/Core"
 #include "gtest/gtest.h"
 #include <limits>
 #ifndef private
@@ -295,4 +296,26 @@ TEST_F(TEST_ROUND_UT, DoubleValuesAroundHalfAfterScaling)
     const double negative_input[] = {std::nextafter(15.0, 10.0), 15.0, std::nextafter(15.0, 20.0)};
     const double negative_expected[] = {10.0, 20.0, 20.0};
     RunRoundKernel<double, double>(data_types, negative_shapes, -1, negative_input, negative_expected);
+}
+
+TEST_F(TEST_ROUND_UT, HalfAdjacentToTie)
+{
+    constexpr int64_t count = 5;
+    const Eigen::half belowHalf(0.499755859375F);
+    const Eigen::half belowOneAndHalf(1.4990234375F);
+    const Eigen::half belowNegativeHalf(-0.50048828125F);
+    Eigen::half input[count] = {belowHalf, -belowHalf, belowOneAndHalf, -belowOneAndHalf, belowNegativeHalf};
+    Eigen::half output[count] = {};
+    auto node = CpuKernelUtils::CreateNodeDef();
+    NodeDefBuilder(node.get(), "Round", "Round")
+        .Input({"x", DT_FLOAT16, {count}, input})
+        .Output({"y", DT_FLOAT16, {count}, output})
+        .Attr("decimals", int64_t{0});
+    RUN_KERNEL(node, HOST, KERNEL_STATUS_OK);
+    EXPECT_EQ(static_cast<float>(output[0]), 0.0F);
+    EXPECT_TRUE(std::signbit(static_cast<float>(output[1])));
+    EXPECT_EQ(static_cast<float>(output[1]), 0.0F);
+    EXPECT_EQ(static_cast<float>(output[2]), 1.0F);
+    EXPECT_EQ(static_cast<float>(output[3]), -1.0F);
+    EXPECT_EQ(static_cast<float>(output[4]), -1.0F);
 }

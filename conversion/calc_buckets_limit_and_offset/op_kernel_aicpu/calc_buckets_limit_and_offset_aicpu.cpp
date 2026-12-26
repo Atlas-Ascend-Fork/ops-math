@@ -67,9 +67,9 @@ uint32_t CalcBucketsLimitAndOffsetCpuKernel::DoCompute()
     T* buckets_offset = PtrToPtr<void, T>(datas_[4]);
     const uint32_t input_num_2 = 2;
 
+    const auto bucket_count = static_cast<uint64_t>(std::min(input_num_elements_[1], input_num_elements_[input_num_2]));
     for (int64_t i = 0; i < input_num_elements_[0]; ++i) {
-        if ((bucket_list[i] < 0) || (bucket_list[i] >= input_num_elements_[1]) ||
-            (bucket_list[i] >= input_num_elements_[input_num_2])) {
+        if (static_cast<uint64_t>(bucket_list[i]) >= bucket_count) {
             KERNEL_LOG_ERROR("%s op input0[%ld] = %d is out of range input1 num elements [0, %ld) "
                              "or input2 num elements [0, %ld).",
                              kOpName, i, bucket_list[i], input_num_elements_[1], input_num_elements_[2]);

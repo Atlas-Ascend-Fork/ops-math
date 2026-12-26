@@ -11,10 +11,16 @@
 #include "top_k_v2_d_aicpu.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <type_traits>
 #include <vector>
+
+#if defined(__aarch64__) && defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
 
 #include "Eigen/Core"
 #include "aicpu/math_aicpu_register.h"
@@ -28,6 +34,8 @@ namespace {
 const char* const TOPKV2D = "TopKV2D";
 constexpr int32_t kSmallN = 64;
 constexpr int32_t kSelectionMaxK = 8;
+constexpr int32_t kHeapBranchingFactor = 2;
+constexpr int32_t kThreeCandidates = 3;
 constexpr int64_t kHugeRowcountThreshold = 1LL << 20;
 constexpr int32_t kMonotoneNonMonotone = 0;
 constexpr int32_t kMonotoneAscending = 1;
@@ -61,7 +69,7 @@ struct ValueIndex {
 template <typename T>
 inline bool LessDescTieIdx(const ValueIndex<T>& a, const ValueIndex<T>& b)
 {
-    if (aicpu::IsValueEqual<T>(a.value, b.value)) {
+    if (a.value == b.value) {
         return a.index < b.index;
     }
     return a.value > b.value;
@@ -70,11 +78,83 @@ inline bool LessDescTieIdx(const ValueIndex<T>& a, const ValueIndex<T>& b)
 template <typename T>
 inline bool LessAscTieIdx(const ValueIndex<T>& a, const ValueIndex<T>& b)
 {
-    if (aicpu::IsValueEqual<T>(a.value, b.value)) {
+    if (a.value == b.value) {
         return a.index < b.index;
     }
     return a.value < b.value;
 }
+
+constexpr int32_t kMonotoneProbeUnavailable = -1;
+
+template <typename T>
+inline int32_t DetectContiguousMonotone(const T*, int32_t)
+{
+    return kMonotoneProbeUnavailable;
+}
+
+#if defined(__aarch64__) && defined(__ARM_NEON)
+inline float32x4_t LoadMonotoneBlock(const float* input) { return vld1q_f32(input); }
+
+inline float64x2_t LoadMonotoneBlock(const double* input) { return vld1q_f64(input); }
+
+inline float32x4_t LoadMonotoneBlock(const Eigen::half* input)
+{
+    static_assert(sizeof(Eigen::half) == sizeof(uint16_t), "Expected binary16 storage.");
+    const auto* bytes = static_cast<const uint8_t*>(static_cast<const void*>(input));
+    return vcvt_f32_f16(vreinterpret_f16_u8(vld1_u8(bytes)));
+}
+
+inline bool AnyGreater(float32x4_t left, float32x4_t right) { return vmaxvq_u32(vcgtq_f32(left, right)) != 0U; }
+
+inline bool AnyGreater(float64x2_t left, float64x2_t right)
+{
+    const auto mask = vcgtq_f64(left, right);
+    return (vgetq_lane_u64(mask, 0) | vgetq_lane_u64(mask, 1)) != 0U;
+}
+
+template <typename T, int32_t lanes>
+inline int32_t DetectMonotoneBlocks(const T* input, int32_t n)
+{
+    bool ascending = true;
+    bool descending = true;
+    int32_t i = 1;
+    for (; n - i >= lanes; i += lanes) {
+        const auto previous = LoadMonotoneBlock(input + i - 1);
+        const auto current = LoadMonotoneBlock(input + i);
+        ascending = ascending && !AnyGreater(previous, current);
+        descending = descending && !AnyGreater(current, previous);
+        if (!ascending && !descending) {
+            return kMonotoneNonMonotone;
+        }
+    }
+    for (; i < n; ++i) {
+        ascending = ascending && !(input[i] < input[i - 1]);
+        descending = descending && !(input[i] > input[i - 1]);
+    }
+    if (ascending && descending) {
+        return kMonotoneAllEqual;
+    }
+    if (ascending) {
+        return kMonotoneAscending;
+    }
+    return descending ? kMonotoneDescending : kMonotoneNonMonotone;
+}
+
+inline int32_t DetectContiguousMonotone(const float* input, int32_t n)
+{
+    return DetectMonotoneBlocks<float, sizeof(float32x4_t) / sizeof(float)>(input, n);
+}
+
+inline int32_t DetectContiguousMonotone(const double* input, int32_t n)
+{
+    return DetectMonotoneBlocks<double, sizeof(float64x2_t) / sizeof(double)>(input, n);
+}
+
+inline int32_t DetectContiguousMonotone(const Eigen::half* input, int32_t n)
+{
+    return DetectMonotoneBlocks<Eigen::half, sizeof(float16x4_t) / sizeof(Eigen::half)>(input, n);
+}
+#endif
 
 template <typename T>
 inline int32_t DetectMonotone(const T* __restrict__ in, int32_t jump, int32_t n)
@@ -86,9 +166,9 @@ inline int32_t DetectMonotone(const T* __restrict__ in, int32_t jump, int32_t n)
         const T a = in[0];
         const T b = in[static_cast<int64_t>(static_cast<uint32_t>(n) >> 1) * jump];
         const T c = in[static_cast<int64_t>(n - 1) * jump];
-        if (aicpu::IsValueEqual<T>(a, b) && aicpu::IsValueEqual<T>(b, c)) {
+        if (a == b && b == c) {
             for (int32_t i = 1; i < n; ++i) {
-                if (!aicpu::IsValueEqual<T>(in[static_cast<int64_t>(i) * jump], a)) {
+                if (in[static_cast<int64_t>(i) * jump] != a) {
                     return kMonotoneNonMonotone;
                 }
             }
@@ -120,6 +200,18 @@ inline int32_t DetectMonotone(const T* __restrict__ in, int32_t jump, int32_t n)
     return asc ? kMonotoneAscending : kMonotoneDescending;
 }
 
+template <typename T>
+inline int32_t DetectSelectionMonotone(const T* input, int32_t jump, int32_t n)
+{
+    if (n > kMonotoneProbeMaxN && jump == 1) {
+        const auto order = DetectContiguousMonotone(input, n);
+        if (order != kMonotoneProbeUnavailable) {
+            return order;
+        }
+    }
+    return DetectMonotone(input, jump, n);
+}
+
 template <typename T, bool largest_true>
 inline void EmitMonotoneTopK(const T* __restrict__ in, int32_t jump, T* __restrict__ out_v, int32_t* __restrict__ out_i,
                              int32_t n, int32_t k, int32_t mono)
@@ -146,7 +238,7 @@ inline void EmitMonotoneTopK(const T* __restrict__ in, int32_t jump, T* __restri
     while (j < k && r >= 0) {
         int32_t g_left = r;
         const T gv = in[static_cast<int64_t>(r) * jump];
-        while (g_left - 1 >= 0 && aicpu::IsValueEqual<T>(in[static_cast<int64_t>(g_left - 1) * jump], gv)) {
+        while (g_left - 1 >= 0 && in[static_cast<int64_t>(g_left - 1) * jump] == gv) {
             --g_left;
         }
         const int32_t glen = r - g_left + 1;
@@ -161,12 +253,90 @@ inline void EmitMonotoneTopK(const T* __restrict__ in, int32_t jump, T* __restri
 }
 
 template <typename T, bool largest_true>
+inline void SelectIntegralTopK(const T* input, int32_t jump, T* values, int32_t* indices, int32_t n, int32_t k)
+{
+    const auto better = [](T left, T right) { return largest_true ? left > right : left < right; };
+    std::array<ValueIndex<T>, kSelectionMaxK> selected;
+    int32_t used = 0;
+    for (int32_t i = 0; i < n; ++i) {
+        const T value = input[static_cast<int64_t>(i) * jump];
+        if (used < k) {
+            ++used;
+        } else if (!better(value, selected[used - 1].value)) {
+            continue;
+        }
+        int32_t pos = used - 1;
+        // Equal values keep the input order because indices increase through this scan.
+        while (pos > 0 && better(value, selected[pos - 1].value)) {
+            selected[pos] = selected[pos - 1];
+            --pos;
+        }
+        selected[pos] = {value, i};
+    }
+    for (int32_t i = 0; i < k; ++i) {
+        const int64_t offset = static_cast<int64_t>(i) * jump;
+        values[offset] = selected[i].value;
+        indices[offset] = selected[i].index;
+    }
+}
+
+template <typename T, bool largest_true>
+inline void SelectThreeIntegers(const T* input, int32_t jump, T* values, int32_t* indices, int32_t n)
+{
+    constexpr int32_t third_index = kThreeCandidates - 1;
+    const int64_t third_offset = static_cast<int64_t>(third_index) * jump;
+    const auto better = [](T left, T right) { return largest_true ? left > right : left < right; };
+    ValueIndex<T> first{input[0], 0};
+    ValueIndex<T> second{input[jump], 1};
+    ValueIndex<T> third{input[third_offset], third_index};
+    if (better(second.value, first.value)) {
+        std::swap(first, second);
+    }
+    if (better(third.value, second.value)) {
+        std::swap(second, third);
+    }
+    if (better(second.value, first.value)) {
+        std::swap(first, second);
+    }
+    for (int32_t i = kThreeCandidates; i < n; ++i) {
+        const T value = input[static_cast<int64_t>(i) * jump];
+        if (!better(value, third.value)) {
+            continue;
+        }
+        if (better(value, first.value)) {
+            third = second;
+            second = first;
+            first = {value, i};
+        } else if (better(value, second.value)) {
+            third = second;
+            second = {value, i};
+        } else {
+            third = {value, i};
+        }
+    }
+    values[0] = first.value;
+    indices[0] = first.index;
+    values[jump] = second.value;
+    indices[jump] = second.index;
+    values[third_offset] = third.value;
+    indices[third_offset] = third.index;
+}
+
+template <typename T, bool largest_true>
 inline void SelectionTopK(const T* __restrict__ in_base, int32_t jump, T* __restrict__ out_v,
                           int32_t* __restrict__ out_i, int32_t n, int32_t k)
 {
-    const int32_t mono = DetectMonotone<T>(in_base, jump, n);
+    if (std::is_integral<T>::value && n <= kMonotoneProbeMaxN) {
+        SelectIntegralTopK<T, largest_true>(in_base, jump, out_v, out_i, n, k);
+        return;
+    }
+    const int32_t mono = DetectSelectionMonotone(in_base, jump, n);
     if (mono != 0) {
         EmitMonotoneTopK<T, largest_true>(in_base, jump, out_v, out_i, n, k, mono);
+        return;
+    }
+    if (std::is_integral<T>::value && k == kThreeCandidates) {
+        SelectThreeIntegers<T, largest_true>(in_base, jump, out_v, out_i, n);
         return;
     }
     T vs[kSmallN];
@@ -182,7 +352,7 @@ inline void SelectionTopK(const T* __restrict__ in_base, int32_t jump, T* __rest
         for (int32_t i = j + 1; i < n; ++i) {
             T v = vs[i];
             int32_t ii = is_[i];
-            bool eq = aicpu::IsValueEqual<T>(v, bv);
+            bool eq = v == bv;
             bool take = largest_true ? (v > bv || (eq && ii < bi)) : (v < bv || (eq && ii < bi));
             if (take) {
                 bv = v;
@@ -222,27 +392,68 @@ inline void FullSortTopK(const T* __restrict__ in_base, int32_t jump, T* __restr
 }
 
 template <typename T>
+inline bool ExactHeapEqual(T left, T right)
+{
+    return left == right;
+}
+
+inline bool CanndevHalfHeapEqual(Eigen::half left, Eigen::half right)
+{
+    constexpr float epsilon = 1e-4F;
+    return std::abs(left - right) <= epsilon * std::max(std::abs(left), std::abs(right));
+}
+
+bool ContainsHalfInfinity(const Eigen::half* row, int32_t jump, int32_t count)
+{
+    int64_t i = 0;
+#if defined(__aarch64__) && defined(__ARM_NEON)
+    if (jump == 1) {
+        constexpr int64_t lanes = sizeof(uint16x8_t) / sizeof(uint16_t);
+        constexpr uint16_t magnitude_mask = 0x7fffU;
+        constexpr uint16_t infinity = 0x7c00U;
+        const auto* data = aicpu::PtrToPtr<const Eigen::half, const __fp16>(row);
+        uint16x8_t found = vdupq_n_u16(0U);
+        for (; count - i >= lanes; i += lanes) {
+            const uint16x8_t bits = vreinterpretq_u16_f16(vld1q_f16(data + i));
+            const uint16x8_t magnitude = vandq_u16(bits, vdupq_n_u16(magnitude_mask));
+            found = vorrq_u16(found, vceqq_u16(magnitude, vdupq_n_u16(infinity)));
+        }
+        if (vmaxvq_u16(found) != 0U) {
+            return true;
+        }
+    }
+#endif
+    for (; i < count; ++i) {
+        if (std::isinf(static_cast<float>(row[i * jump]))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+template <typename T, bool (*equal)(T, T) = ExactHeapEqual<T>>
 inline void SiftDownMin(T* val, int32_t* idx, int32_t pos, int32_t k, int32_t jump)
 {
     while (true) {
-        int32_t L = pos * 2 + 1;
-        if (L >= k) {
+        const auto left = static_cast<uint32_t>(pos) * kHeapBranchingFactor + 1U;
+        if (left >= static_cast<uint32_t>(k)) {
             break;
         }
+        const auto L = static_cast<int32_t>(left);
         int32_t R = L + 1;
         int64_t aL = static_cast<int64_t>(L) * jump;
         int32_t smallest = L;
         int64_t as = aL;
         if (R < k) {
             int64_t aR = static_cast<int64_t>(R) * jump;
-            bool eqLR = aicpu::IsValueEqual<T>(val[aR], val[aL]);
+            bool eqLR = equal(val[aR], val[aL]);
             if (val[aR] < val[aL] || (eqLR && idx[aR] > idx[aL])) {
                 smallest = R;
                 as = aR;
             }
         }
         int64_t ap = static_cast<int64_t>(pos) * jump;
-        bool eq = aicpu::IsValueEqual<T>(val[as], val[ap]);
+        bool eq = equal(val[as], val[ap]);
         if (val[as] < val[ap] || (eq && idx[as] > idx[ap])) {
             T tv = val[ap];
             val[ap] = val[as];
@@ -257,28 +468,29 @@ inline void SiftDownMin(T* val, int32_t* idx, int32_t pos, int32_t k, int32_t ju
     }
 }
 
-template <typename T>
+template <typename T, bool (*equal)(T, T) = ExactHeapEqual<T>>
 inline void SiftDownMax(T* val, int32_t* idx, int32_t pos, int32_t k, int32_t jump)
 {
     while (true) {
-        int32_t L = pos * 2 + 1;
-        if (L >= k) {
+        const auto left = static_cast<uint32_t>(pos) * kHeapBranchingFactor + 1U;
+        if (left >= static_cast<uint32_t>(k)) {
             break;
         }
+        const auto L = static_cast<int32_t>(left);
         int32_t R = L + 1;
         int64_t aL = static_cast<int64_t>(L) * jump;
         int32_t largest = L;
         int64_t as = aL;
         if (R < k) {
             int64_t aR = static_cast<int64_t>(R) * jump;
-            bool eqLR = aicpu::IsValueEqual<T>(val[aR], val[aL]);
+            bool eqLR = equal(val[aR], val[aL]);
             if (val[aR] > val[aL] || (eqLR && idx[aR] > idx[aL])) {
                 largest = R;
                 as = aR;
             }
         }
         int64_t ap = static_cast<int64_t>(pos) * jump;
-        bool eq = aicpu::IsValueEqual<T>(val[as], val[ap]);
+        bool eq = equal(val[as], val[ap]);
         if (val[as] > val[ap] || (eq && idx[as] > idx[ap])) {
             T tv = val[ap];
             val[ap] = val[as];
@@ -293,7 +505,7 @@ inline void SiftDownMax(T* val, int32_t* idx, int32_t pos, int32_t k, int32_t ju
     }
 }
 
-template <typename T, bool largest_true>
+template <typename T, bool largest_true, bool (*equal)(T, T) = ExactHeapEqual<T>>
 inline void HeapTopK(const T* __restrict__ in_base, int32_t jump, T* __restrict__ val, int32_t* __restrict__ idx,
                      int32_t n, int32_t k)
 {
@@ -302,11 +514,11 @@ inline void HeapTopK(const T* __restrict__ in_base, int32_t jump, T* __restrict_
         val[a] = in_base[a];
         idx[a] = i;
     }
-    for (int32_t i = k / 2 - 1; i >= 0; --i) {
+    for (int32_t i = k / kHeapBranchingFactor - 1; i >= 0; --i) {
         if (largest_true) {
-            SiftDownMin(val, idx, i, k, jump);
+            SiftDownMin<T, equal>(val, idx, i, k, jump);
         } else {
-            SiftDownMax(val, idx, i, k, jump);
+            SiftDownMax<T, equal>(val, idx, i, k, jump);
         }
     }
     for (int32_t i = k; i < n; ++i) {
@@ -318,15 +530,15 @@ inline void HeapTopK(const T* __restrict__ in_base, int32_t jump, T* __restrict_
             val[0] = v;
             idx[0] = i;
             if (largest_true) {
-                SiftDownMin(val, idx, 0, k, jump);
+                SiftDownMin<T, equal>(val, idx, 0, k, jump);
             } else {
-                SiftDownMax(val, idx, 0, k, jump);
+                SiftDownMax<T, equal>(val, idx, 0, k, jump);
             }
         }
     }
 }
 
-template <typename T, bool largest_true>
+template <typename T, bool largest_true, bool (*equal)(T, T) = ExactHeapEqual<T>>
 inline void InPlaceHeapSort(T* __restrict__ val, int32_t* __restrict__ idx, int32_t k, int32_t jump)
 {
     for (int32_t end = k - 1; end > 0; --end) {
@@ -339,11 +551,42 @@ inline void InPlaceHeapSort(T* __restrict__ val, int32_t* __restrict__ idx, int3
         idx[a0] = idx[ae];
         idx[ae] = ti;
         if (largest_true) {
-            SiftDownMin(val, idx, 0, end, jump);
+            SiftDownMin<T, equal>(val, idx, 0, end, jump);
         } else {
-            SiftDownMax(val, idx, 0, end, jump);
+            SiftDownMax<T, equal>(val, idx, 0, end, jump);
         }
     }
+}
+
+template <typename T>
+inline bool TryCanndevMixedHeap(const T*, int32_t, T*, int32_t*, int32_t, int32_t, bool, bool)
+{
+    return false;
+}
+
+template <bool largest>
+__attribute__((noinline)) void ComputeCanndevHalfHeap(const Eigen::half* input, int32_t jump, Eigen::half* values,
+                                                      int32_t* indices, int32_t n, int32_t k, bool sorted)
+{
+    HeapTopK<Eigen::half, largest, CanndevHalfHeapEqual>(input, jump, values, indices, n, k);
+    if (sorted) {
+        InPlaceHeapSort<Eigen::half, largest, CanndevHalfHeapEqual>(values, indices, k, jump);
+    }
+}
+
+inline bool TryCanndevMixedHeap(const Eigen::half* input, int32_t jump, Eigen::half* values, int32_t* indices,
+                                int32_t n, int32_t k, bool largest, bool sorted)
+{
+    // A NaN at the heap root keeps the initially selected entries. Preserve their legacy ordering.
+    if (k <= 1 || !std::isnan(static_cast<float>(input[0])) || !ContainsHalfInfinity(input, jump, k)) {
+        return false;
+    }
+    if (largest) {
+        ComputeCanndevHalfHeap<true>(input, jump, values, indices, n, k, sorted);
+    } else {
+        ComputeCanndevHalfHeap<false>(input, jump, values, indices, n, k, sorted);
+    }
+    return true;
 }
 
 } // namespace
@@ -477,7 +720,7 @@ void TopkV2DCpuKernel::TopKForNVectorImpl(T* in, T* val, int32_t* indice, int64_
             } else {
                 FullSortTopK<T, false>(in_base, tail_, val_base, idx_base, n_);
             }
-        } else {
+        } else if (!TryCanndevMixedHeap(in_base, tail_, val_base, idx_base, n_, k_, largest_, sorted_)) {
             if (largest_) {
                 HeapTopK<T, true>(in_base, tail_, val_base, idx_base, n_, k_);
                 if (sorted_) {

@@ -37,7 +37,7 @@ template <typename T,
                                   T>::type* = nullptr>
 inline void Log2Compute(T* input, T* output, int64_t start, int64_t end)
 {
-    for (int64_t index = start; index < end; index++) {
+    for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
         output[index] = std::log2(input[index]);
     }
 }
@@ -47,7 +47,7 @@ template <typename T,
                                   T>::type* = nullptr>
 inline void Log2Compute(T* input, T* output, int64_t start, int64_t end)
 {
-    for (int64_t index = start; index < end; index++) {
+    for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
         output[index] = (T)(std::log2(input[index]));
     }
 }
@@ -59,7 +59,7 @@ inline void Log2Compute(T* input, T* output, int64_t start, int64_t end)
 {
     using ValueType = typename T::value_type;
     T log_2 = T(std::log(static_cast<ValueType>(kLog2Base)));
-    for (int64_t index = start; index < end; index++) {
+    for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
         output[index] = std::log(input[index]) / log_2;
     }
 }
@@ -69,7 +69,7 @@ template <typename T,
                                   T>::type* = nullptr>
 inline void Log10Compute(T* input, T* output, int64_t start, int64_t end)
 {
-    for (int64_t index = start; index < end; index++) {
+    for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
         output[index] = (T)(std::log10(input[index]));
     }
 }
@@ -79,7 +79,7 @@ template <typename T,
                                   T>::type* = nullptr>
 inline void Log10Compute(T* input, T* output, int64_t start, int64_t end)
 {
-    for (int64_t index = start; index < end; index++) {
+    for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
         output[index] = std::log10(input[index]);
     }
 }
@@ -87,7 +87,7 @@ inline void Log10Compute(T* input, T* output, int64_t start, int64_t end)
 template <typename Tin, typename Tout>
 inline void ComputeNaturalLog(Tin* input, Tout* output, int64_t start, int64_t end)
 {
-    for (int64_t index = start; index < end; index++) {
+    for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
         output[index] = static_cast<Tout>(std::log(input[index]));
     }
 }
@@ -96,7 +96,7 @@ template <typename Tin, typename Tout>
 inline void ComputeShiftLog(Tin* input, Tout* output, float shift, int64_t start, int64_t end)
 {
     Tout shift_value = static_cast<Tout>(shift);
-    for (int64_t index = start; index < end; index++) {
+    for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
         output[index] = Eigen::numext::log(shift_value + input[index]);
     }
 }
@@ -132,7 +132,10 @@ uint32_t LogCompute(CpuKernelContext& ctx, float base, float shift, float scale)
     Tin* input = reinterpret_cast<Tin*>(ctx.Input(0)->GetData());
     Tout* output = reinterpret_cast<Tout*>(ctx.Output(0)->GetData());
 
-    auto shard_log = [&](int64_t start, int64_t end) {
+    auto shard_log = [&base, &shift, &scale, &input, &output](int64_t start, int64_t end) {
+        if (start < 0 || end <= start) {
+            return;
+        }
         if (NaturalLogCondition(base, shift, scale)) {
             ComputeNaturalLog(input, output, start, end);
         } else if (Log2Condition(base, shift, scale)) {
@@ -148,7 +151,7 @@ uint32_t LogCompute(CpuKernelContext& ctx, float base, float shift, float scale)
             Tout log_base = (std::fabs(base - (-1.0F)) < FLT_EPSILON) ? static_cast<Tout>(1.0) :
                                                                         static_cast<Tout>(Eigen::numext::log(base));
 
-            for (int64_t index = start; index < end; index++) {
+            for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
                 output[index] = Eigen::numext::log(shift_value + scale_value * input[index]) / log_base;
             }
         }
@@ -173,21 +176,24 @@ uint32_t LogComputeIntegr(CpuKernelContext& ctx, float base, float shift, float 
     Tin* input = reinterpret_cast<Tin*>(ctx.Input(0)->GetData());
     Tout* output = reinterpret_cast<Tout*>(ctx.Output(0)->GetData());
 
-    auto shard_log = [&](int64_t start, int64_t end) {
+    auto shard_log = [&base, &shift, &scale, &input, &output](int64_t start, int64_t end) {
+        if (start < 0 || end <= start) {
+            return;
+        }
         if (NaturalLogCondition(base, shift, scale)) {
             ComputeNaturalLog(input, output, start, end);
         } else if (Log2Condition(base, shift, scale)) {
-            for (int64_t index = start; index < end; index++) {
+            for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
                 output[index] = static_cast<Tout>(std::log2(input[index]));
             }
         } else if (Log10Condition(base, shift, scale)) {
-            for (int64_t index = start; index < end; index++) {
+            for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
                 output[index] = static_cast<Tout>(std::log10(input[index]));
             }
         } else if ((std::fabs(base - (-1.0F)) < FLT_EPSILON) && (std::fabs(shift) >= FLT_EPSILON) &&
                    (std::fabs(scale - 1.0F) < FLT_EPSILON)) {
             Tout shift_value = static_cast<Tout>(shift);
-            for (int64_t index = start; index < end; index++) {
+            for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
                 output[index] = std::log(shift_value + input[index]);
             }
         } else {
@@ -196,7 +202,7 @@ uint32_t LogComputeIntegr(CpuKernelContext& ctx, float base, float shift, float 
             Tout log_base = (std::fabs(base - (-1.0F)) < FLT_EPSILON) ? log_base = static_cast<Tout>(1.0) :
                                                                         static_cast<Tout>(Eigen::numext::log(base));
 
-            for (int64_t index = start; index < end; index++) {
+            for (uint64_t index = static_cast<uint64_t>(start); index < static_cast<uint64_t>(end); ++index) {
                 output[index] = std::log(shift_value + scale_value * input[index]) / log_base;
             }
         }

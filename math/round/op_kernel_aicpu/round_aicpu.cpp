@@ -14,6 +14,10 @@
 #include <limits>
 #include <type_traits>
 
+#ifdef __aarch64__
+#include <arm_neon.h>
+#endif
+
 #include "unsupported/Eigen/CXX11/Tensor"
 #include "aicpu/math_aicpu_register.h"
 #include "cpu_kernel_utils.h"
@@ -26,109 +30,186 @@ namespace {
 const char* const kRound = "Round";
 
 template <typename T>
-inline auto DoCompute(const T& x) -> const T
+inline T RoundFloating(T x)
 {
-    constexpr bool use_exact_comparison = std::is_same<T, float>::value || std::is_same<T, double>::value;
     T roundval = Eigen::numext::floor(x);
     const T fraction = x - roundval;
-    const T point_five = T(.5);
-    bool is_point_five = use_exact_comparison ? (fraction == point_five) : aicpu::IsValueEqual<T>(fraction, point_five);
+    const T point_five = T(0.5);
     if (fraction > point_five) {
-        roundval += T(1.0);
-    } else if (is_point_five) {
+        roundval += T(1);
+    } else if (fraction == point_five) {
         const T nearest_even_int = roundval - T(2) * Eigen::numext::floor(point_five * x);
-        bool is_odd = use_exact_comparison ? (nearest_even_int == T(1)) :
-                                             aicpu::IsValueEqual<T>(nearest_even_int, T(1));
-        if (is_odd) {
+        if (nearest_even_int == T(1)) {
             roundval += T(1);
         }
     }
-    if constexpr (use_exact_comparison) {
-        if (roundval == T(0)) {
-            roundval = std::copysign(T(0), x);
-        }
+    if (roundval == T(0)) {
+        roundval = std::copysign(T(0), x);
     }
     return roundval;
 }
 
+inline Eigen::half RoundFloating(Eigen::half x) { return Eigen::half(RoundFloating(static_cast<float>(x))); }
+
 template <typename T>
 inline auto ScalarRoundWithDecimals(const T& x, const T& pow_decimals, const bool& neg_flag) -> const T
 {
-    T roundval = neg_flag ? DoCompute<T>(x / pow_decimals) : DoCompute<T>(x * pow_decimals);
+    T roundval = neg_flag ? RoundFloating(x / pow_decimals) : RoundFloating(x * pow_decimals);
     return neg_flag ? roundval * pow_decimals : roundval / pow_decimals;
 }
 
 template <typename T>
-T RoundInteger(T x, T scale, T maxQuotient)
+inline __attribute__((always_inline)) T RoundInteger(T x, T scale, T maxQuotient)
 {
     T quotient = x / scale;
     const T remainder = x % scale;
-    // The remainder is strictly smaller than scale, even for the minimum input.
     const T magnitude = remainder < 0 ? -remainder : remainder;
     const T half = scale / 2;
     const bool roundAway = magnitude > half || (magnitude == half && quotient % 2 != 0);
     if (roundAway) {
-        // Match arch35's INT32 overflow result. For INT64 keep the closest representable multiple.
         if (quotient == maxQuotient || quotient == -maxQuotient) {
-            return std::is_same_v<T, int32_t> ? std::numeric_limits<T>::min() : quotient * scale;
+            return std::is_same<T, int32_t>::value ? std::numeric_limits<T>::min() : quotient * scale;
+        } else {
+            quotient += x < 0 ? -1 : 1;
         }
-        // A quotient of zero loses the input sign, e.g. -6 rounded to tens.
-        quotient += x < 0 ? -1 : 1;
     }
     return quotient * scale;
 }
+constexpr int64_t kDecimalBase = 10;
+constexpr int64_t kTensDecimals = -1;
+constexpr int64_t kHundredsDecimals = -2;
+
+#ifdef __aarch64__
+// For the two fixed scales, reciprocal rounding preserves exact ties.
+inline bool RoundIntegerPair(const int64_t* input, int64_t* output, float64x2_t factor, float64x2_t scale)
+{
+    constexpr uint64_t exact_limit = uint64_t{1} << 49;
+    const int64x2_t data = vld1q_s64(input);
+    const auto limit = vdupq_n_s64(static_cast<int64_t>(exact_limit));
+    const auto lower_limit = vdupq_n_s64(-static_cast<int64_t>(exact_limit));
+    const uint64x2_t out_of_range = vorrq_u64(vcgtq_s64(data, limit), vcltq_s64(data, lower_limit));
+    if ((vgetq_lane_u64(out_of_range, 0) | vgetq_lane_u64(out_of_range, 1)) != 0U) {
+        return false;
+    }
+    const float64x2_t rounded = vrndnq_f64(vmulq_f64(vcvtq_f64_s64(data), factor));
+    vst1q_s64(output, vcvtq_s64_f64(vmulq_f64(rounded, scale)));
+    return true;
+}
+
+inline bool RoundIntegerPair(const int32_t* input, int32_t* output, float64x2_t factor, float64x2_t scale)
+{
+    const int64x2_t data = vmovl_s32(vld1_s32(input));
+    const float64x2_t rounded = vrndnq_f64(vmulq_f64(vcvtq_f64_s64(data), factor));
+    const int64x2_t result = vcvtq_s64_f64(vmulq_f64(rounded, scale));
+    const int64x2_t min_value = vdupq_n_s64(std::numeric_limits<int32_t>::min());
+    const int64x2_t max_value = vdupq_n_s64(std::numeric_limits<int32_t>::max());
+    const uint64x2_t in_range = vandq_u64(vcgeq_s64(result, min_value), vcleq_s64(result, max_value));
+    vst1_s32(output, vmovn_s64(vbslq_s64(in_range, result, min_value)));
+    return true;
+}
+
+template <typename T, T Scale>
+int64_t RoundIntegersVector(const T* input, T* output, int64_t start, int64_t end)
+{
+    constexpr int64_t lanes = sizeof(int64x2_t) / sizeof(int64_t);
+    const float64x2_t factor = vdupq_n_f64(1.0 / static_cast<double>(Scale));
+    const float64x2_t scale = vdupq_n_f64(static_cast<double>(Scale));
+    while (end - start >= lanes && RoundIntegerPair(input + start, output + start, factor, scale)) {
+        start += lanes;
+    }
+    return start;
+}
+#endif
+
+template <typename T, T Scale>
+uint32_t RoundIntegersFixedScale(aicpu::CpuKernelContext& ctx, const T* input, T* output, int64_t count,
+                                 int64_t per_unit_size)
+{
+    constexpr T max_quotient = std::numeric_limits<T>::max() / Scale;
+    const auto work = [input, output](int64_t start, int64_t end) {
+#ifdef __aarch64__
+        start = RoundIntegersVector<T, Scale>(input, output, start, end);
+#endif
+        for (int64_t i = start; i < end; ++i) {
+            output[i] = RoundInteger(input[i], Scale, max_quotient);
+        }
+    };
+    return aicpu::CpuKernelUtils::ParallelFor(ctx, count, per_unit_size, work);
+}
+
+template <typename T>
+uint32_t RoundIntegers(aicpu::CpuKernelContext& ctx, const T* input, T* output, int64_t count, int64_t unit,
+                       int64_t decimals)
+{
+    if (decimals == kTensDecimals) {
+        return RoundIntegersFixedScale<T, kDecimalBase>(ctx, input, output, count, unit);
+    }
+    if (decimals == kHundredsDecimals) {
+        return RoundIntegersFixedScale<T, kDecimalBase * kDecimalBase>(ctx, input, output, count, unit);
+    }
+    // Bound the exponent before building the scale, without negating INT64_MIN.
+    const bool all_zero = decimals < -std::numeric_limits<T>::digits10;
+    T scale = 1;
+    for (int64_t d = decimals; !all_zero && d < 0; ++d) {
+        scale *= kDecimalBase;
+    }
+    const T max_quotient = std::numeric_limits<T>::max() / scale;
+    const auto work = [input, output, all_zero, scale, max_quotient](int64_t start, int64_t end) {
+        for (int64_t i = start; i < end; ++i) {
+            output[i] = all_zero ? 0 : RoundInteger(input[i], scale, max_quotient);
+        }
+    };
+    return aicpu::CpuKernelUtils::ParallelFor(ctx, count, unit, work);
+}
+
 } // namespace
 
 namespace aicpu {
 template <typename T>
-uint32_t RangeRound(CpuKernelContext& ctx, T* input, T* out, int64_t decimals)
+std::enable_if_t<std::is_integral<T>::value, uint32_t> RangeRound(CpuKernelContext& ctx, const T* input, T* out,
+                                                                  int64_t decimals)
 {
-    uint32_t ret = 0;
-    uint32_t max_core_num = std::max(1U, aicpu::CpuKernelUtils::GetCPUNum(ctx));
-    int64_t input_datasize = ctx.Input(0)->NumElements();
-    auto per_unit_size = CeilMultiple(input_datasize, max_core_num);
-    if (decimals == 0 || (std::is_integral_v<T> && decimals > 0)) {
-        auto shard_copy = [&input, &out](int64_t start, int64_t end) {
-            if constexpr (std::is_integral_v<T>) {
-                for (int64_t i = start; i < end; ++i) {
-                    out[i] = input[i];
-                }
-            } else {
-                for (int64_t i = start; i < end; ++i) {
-                    out[i] = DoCompute<T>(input[i]);
-                }
-            }
-        };
-        ret = CpuKernelUtils::ParallelFor(ctx, input_datasize, per_unit_size, shard_copy);
-    } else if constexpr (std::is_integral_v<T>) {
-        // Check the exponent before building the scale, without negating INT64_MIN.
-        const bool allZero = decimals < -std::numeric_limits<T>::digits10;
-        T scale = 1;
-        for (int64_t d = decimals; !allZero && d < 0; ++d) {
-            scale *= 10;
-        }
-        const T maxQuotient = std::numeric_limits<T>::max() / scale;
-        auto shard_copy = [input, out, allZero, scale, maxQuotient](int64_t start, int64_t end) {
-            for (int64_t i = start; i < end; ++i) {
-                out[i] = allZero ? 0 : RoundInteger(input[i], scale, maxQuotient);
-            }
-        };
-        ret = CpuKernelUtils::ParallelFor(ctx, input_datasize, per_unit_size, shard_copy);
-    } else {
-        bool neg_flag = false;
-        if (decimals < 0) {
-            decimals = -decimals;
-            neg_flag = true;
-        }
-        const T pow_decimals = static_cast<T>(std::pow(10, decimals));
-        auto shard_copy = [&input, &out, &pow_decimals, &neg_flag](int64_t start, int64_t end) {
-            for (int64_t i = start; i < end; ++i) {
-                out[i] = ScalarRoundWithDecimals<T>(input[i], pow_decimals, neg_flag);
-            }
-        };
-        ret = CpuKernelUtils::ParallelFor(ctx, input_datasize, per_unit_size, shard_copy);
+    const uint32_t cores = std::max(1U, CpuKernelUtils::GetCPUNum(ctx));
+    const int64_t count = ctx.Input(0)->NumElements();
+    const int64_t unit = CeilMultiple(count, cores);
+    if (decimals < 0) {
+        return RoundIntegers(ctx, input, out, count, unit, decimals);
     }
-    return ret;
+    const auto work = [input, out](int64_t start, int64_t end) {
+        for (int64_t i = start; i < end; ++i) {
+            out[i] = input[i];
+        }
+    };
+    return CpuKernelUtils::ParallelFor(ctx, count, unit, work);
+}
+
+template <typename T>
+std::enable_if_t<!std::is_integral<T>::value, uint32_t> RangeRound(CpuKernelContext& ctx, const T* input, T* out,
+                                                                   int64_t decimals)
+{
+    const int64_t count = ctx.Input(0)->NumElements();
+    if (count == 1 && decimals == 0) {
+        *out = RoundFloating(*input);
+        return KERNEL_STATUS_OK;
+    }
+    const uint32_t cores = std::max(1U, CpuKernelUtils::GetCPUNum(ctx));
+    const int64_t unit = CeilMultiple(count, cores);
+    if (decimals == 0) {
+        const auto work = [input, out](int64_t start, int64_t end) {
+            for (int64_t i = start; i < end; ++i) {
+                out[i] = RoundFloating(input[i]);
+            }
+        };
+        return CpuKernelUtils::ParallelFor(ctx, count, unit, work);
+    }
+    const bool neg_flag = decimals < 0;
+    const T pow_decimals = static_cast<T>(std::pow(kDecimalBase, std::abs(static_cast<double>(decimals))));
+    const auto work = [input, out, &pow_decimals, neg_flag](int64_t start, int64_t end) {
+        for (int64_t i = start; i < end; ++i) {
+            out[i] = ScalarRoundWithDecimals<T>(input[i], pow_decimals, neg_flag);
+        }
+    };
+    return CpuKernelUtils::ParallelFor(ctx, count, unit, work);
 }
 
 bool RoundCpuKernel::CheckSupported(DataType input_type) const

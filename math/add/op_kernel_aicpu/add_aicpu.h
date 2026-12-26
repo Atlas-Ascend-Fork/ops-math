@@ -20,7 +20,7 @@ namespace aicpu {
 class AddCpuKernel : public CpuKernel {
 public:
     AddCpuKernel() = default;
-    ~AddCpuKernel() = default;
+    ~AddCpuKernel() override = default;
     uint32_t Compute(CpuKernelContext& ctx) override;
 
 private:
@@ -55,21 +55,6 @@ private:
      */
     template <typename T>
     uint32_t AddSameShape(const CpuKernelContext& ctx, const T* x0, const T* x1, T* y, int64_t total) const;
-
-    /**
-     * @brief fast path: one operand is a scalar (single element) broadcast
-     *        over the other. Parallelized when output-bytes exceed threshold.
-     * @param vec the tensor operand broadcast against the scalar
-     * @param scalar_val the scalar operand value
-     */
-    template <typename T>
-    uint32_t AddScalarBcast(const CpuKernelContext& ctx, const T* vec, T scalar_val, T* y, int64_t total) const;
-
-    /**
-     * @brief generic broadcast path (keeps original Eigen tensor semantics).
-     */
-    template <typename T>
-    uint32_t AddGenericBcast(const CpuKernelContext& ctx, BCalcInfo& calc_info) const;
 
     /**
      * @brief check if input&output addr is aligned

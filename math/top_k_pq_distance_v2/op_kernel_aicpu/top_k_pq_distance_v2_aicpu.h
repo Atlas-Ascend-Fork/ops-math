@@ -11,7 +11,9 @@
 #ifndef AICPU_KERNELS_NORMALIZED_TOP_K_PQ_DISTANCE_V2_H_
 #define AICPU_KERNELS_NORMALIZED_TOP_K_PQ_DISTANCE_V2_H_
 
+#include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 
 #include "cpu_kernel.h"
@@ -38,6 +40,12 @@ private:
     };
 
     std::string order_;
+    Tensor* pq_distance_tensor_ = nullptr;
+    Tensor* grouped_extreme_tensor_ = nullptr;
+    Tensor* topk_distance_tensor_ = nullptr;
+    Tensor* topk_index_tensor_ = nullptr;
+    int64_t batch_ = 0;
+    int64_t element_num_ = 0;
     int32_t k_ = 0;
     int32_t group_size_ = 0;
     // element_num / group_size_ and k_ % group_size_ are loop invariant: computed once next to the group_size_
@@ -46,19 +54,64 @@ private:
     int32_t init_group_offset_ = 0;
     bool is_min_heap_ = true;
 
+    uint32_t CheckTensors(const CpuKernelContext& ctx);
+
     uint32_t CheckInputAndAttr(const CpuKernelContext& ctx);
 
     uint32_t ParseAndCheckAttr(const CpuKernelContext& ctx, int64_t element_num);
 
-    uint32_t CheckBufferElementNum(const CpuKernelContext& ctx, int64_t batch, int64_t element_num) const;
+    uint32_t CheckBufferElementNum(int64_t batch, int64_t element_num) const;
 
-    uint32_t CheckDataType(const CpuKernelContext& ctx) const;
+    uint32_t CheckDataType() const;
 
     template <typename T>
     uint32_t DoCompute(const CpuKernelContext& ctx);
 
     template <typename T>
-    void ComputeWithBlock(const CpuKernelContext& ctx, int64_t start, int64_t end) const;
+    bool ComputeWithBlock(int64_t start, int64_t end) const;
+
+    template <typename T>
+    void ComputeWithBlockBody(int64_t start, int64_t end, Item<T>* grp_extreme, Item<T>* topk) const;
+
+    template <typename T, std::size_t StackCapacity>
+    void ComputeWithBlockOnStack(int64_t start, int64_t end) const;
+
+    template <typename T>
+    bool ComputeWithOutputHeap(int64_t start, int64_t end) const;
+
+    template <bool Descending, typename T>
+    void ComputeOutputHeapRow(const T* row, const T* extremes, T* values, int32_t* indices) const;
+
+    template <bool Descending, typename T>
+    bool ComputeGroupedOutputHeapRow(const T* row, const T* extremes, T* values, int32_t* indices, Item<T>* groups,
+                                     bool preserve_legacy_order) const;
+
+    template <bool Descending, typename T>
+    bool ComputeGroupedWithScratch(const T* row, const T* extremes, T* values, int32_t* indices,
+                                   bool preserve_legacy_order, std::unique_ptr<uint32_t[]>& overflow) const;
+
+    template <bool Descending, typename T>
+    bool ComputeLargeGroupsInOutput(const T* row, const T* extremes, T* values, int32_t* indices,
+                                    std::unique_ptr<uint32_t[]>& overflow) const;
+
+    template <bool Descending, std::size_t IndexBytes, typename T>
+    bool ComputeIndexedWithScratch(const T* row, const T* extremes, T* values, int32_t* indices,
+                                   uint32_t first_pending_group, std::unique_ptr<uint32_t[]>& overflow) const;
+
+    template <bool Descending, std::size_t IndexBytes, bool CacheScores, typename T>
+    void ComputeIndexedGroupRow(const T* row, const T* extremes, T* values, int32_t* indices,
+                                uint32_t first_pending_group, uint32_t packed_groups, uint32_t* overflow,
+                                T* scores) const;
+
+    template <bool Descending, std::size_t IndexBytes, bool CacheScores, typename T>
+    void UpdateIndexedCandidates(const T* row, const T* extremes, T* values, int32_t* indices, uint32_t pending_count,
+                                 uint32_t packed_groups, const uint32_t* overflow, T* scores) const;
+
+    template <typename T>
+    int32_t InitGroupedOutput(const T* row, const Item<T>* groups, T* values, int32_t* indices) const;
+
+    template <bool Descending, typename T>
+    bool SortGroupedOutput(const T* row, const T* extremes, T* values, int32_t* indices) const;
 
     template <typename T>
     void InitTopKHeap(int32_t& group_idx, Item<T> topk_ptr[], const Item<T> grp_extreme_ptr[],

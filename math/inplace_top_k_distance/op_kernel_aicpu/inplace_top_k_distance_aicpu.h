@@ -33,6 +33,14 @@ private:
         Tensor* pq_distance = nullptr;
         Tensor* pq_index = nullptr;
         Tensor* pq_ivf = nullptr;
+        void* topk_pq_distance_data = nullptr;
+        void* topk_pq_index_data = nullptr;
+        void* topk_pq_ivf_data = nullptr;
+        void* pq_distance_data = nullptr;
+        void* pq_index_data = nullptr;
+        void* pq_ivf_data = nullptr;
+        int64_t topk_elements_num = 0;
+        int64_t elements_num = 0;
         AttrValue* order = nullptr;
     };
 
@@ -48,7 +56,7 @@ private:
 
     uint32_t CheckInputDataType(const Inputs& inputs) const;
 
-    uint32_t CheckInputElementNum(const Inputs& inputs) const;
+    uint32_t CheckInputElementNum(Inputs& inputs) const;
 
     template <typename T>
     uint32_t DoCompute(const Inputs& inputs) const;

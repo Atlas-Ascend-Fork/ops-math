@@ -25,14 +25,20 @@ using namespace aicpu;
 
 class TEST_ADD_N_UT : public testing::Test {};
 
-#define CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n)        \
-    auto node_def = CpuKernelUtils::CreateNodeDef();             \
-    NodeDefBuilder builder(node_def.get(), "AddN", "AddN");       \
-    for (int i = 0; i < n; i++) {                                \
-        builder.Input({"x" + std::to_string(i), data_types[i], shapes[i], datas[i]}); \
-    }                                                              \
-    builder.Output({"y", data_types[n], shapes[n], datas[n]});   \
+namespace {
+std::shared_ptr<NodeDef> CreateAddNNode(const vector<vector<int64_t>>& shapes, const vector<DataType>& data_types,
+                                        const vector<void*>& datas, int n)
+{
+    auto node_def = CpuKernelUtils::CreateNodeDef();
+    NodeDefBuilder builder(node_def.get(), "AddN", "AddN");
+    for (int i = 0; i < n; ++i) {
+        builder.Input({"x" + std::to_string(i), data_types[i], shapes[i], datas[i]});
+    }
+    builder.Output({"y", data_types[n], shapes[n], datas[n]});
     builder.Attr("N", n);
+    return node_def;
+}
+} // namespace
 
 TEST_F(TEST_ADD_N_UT, INT8_TWO_INPUTS_ADD_N_SUCC)
 {
@@ -45,7 +51,7 @@ TEST_F(TEST_ADD_N_UT, INT8_TWO_INPUTS_ADD_N_SUCC)
     int8_t output[2] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     int8_t output_exp[2] = {4, 6};
@@ -65,7 +71,7 @@ TEST_F(TEST_ADD_N_UT, INT16_THREE_INPUTS_ADD_N_SUCC)
     int16_t output[3] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)input3, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     int16_t output_exp[3] = {12, 15, 18};
@@ -86,7 +92,7 @@ TEST_F(TEST_ADD_N_UT, INT32_FOUR_INPUTS_ADD_N_SUCC)
     int32_t output[2] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)input3, (void*)input4, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     int32_t output_exp[2] = {16, 20};
@@ -105,7 +111,7 @@ TEST_F(TEST_ADD_N_UT, INT64_TWO_INPUTS_ADD_N_SUCC)
     int64_t output[4] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     int64_t output_exp[4] = {6, 8, 10, 12};
@@ -124,7 +130,7 @@ TEST_F(TEST_ADD_N_UT, UINT8_TWO_INPUTS_ADD_N_SUCC)
     uint8_t output[2] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     uint8_t output_exp[2] = {4, 6};
@@ -143,7 +149,7 @@ TEST_F(TEST_ADD_N_UT, UINT16_TWO_INPUTS_ADD_N_SUCC)
     uint16_t output[2] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     uint16_t output_exp[2] = {4, 6};
@@ -162,7 +168,7 @@ TEST_F(TEST_ADD_N_UT, UINT32_TWO_INPUTS_ADD_N_SUCC)
     uint32_t output[2] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     uint32_t output_exp[2] = {4, 6};
@@ -181,7 +187,7 @@ TEST_F(TEST_ADD_N_UT, UINT64_TWO_INPUTS_ADD_N_SUCC)
     uint64_t output[2] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     uint64_t output_exp[2] = {4, 6};
@@ -204,7 +210,7 @@ TEST_F(TEST_ADD_N_UT, FLOAT16_TWO_INPUTS_ADD_N_SUCC)
     }
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     Eigen::half output_exp[2];
@@ -225,7 +231,7 @@ TEST_F(TEST_ADD_N_UT, FLOAT_TWO_INPUTS_ADD_N_SUCC)
     float output[2] = {0.0f};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     float output_exp[2] = {5.0f, 7.0f};
@@ -244,7 +250,7 @@ TEST_F(TEST_ADD_N_UT, DOUBLE_TWO_INPUTS_ADD_N_SUCC)
     double output[2] = {0.0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     double output_exp[2] = {5.0, 7.0};
@@ -263,7 +269,7 @@ TEST_F(TEST_ADD_N_UT, COMPLEX64_TWO_INPUTS_ADD_N_SUCC)
     std::complex<float> output[2] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     std::complex<float> output_exp[2] = {{6.0f, 8.0f}, {10.0f, 12.0f}};
@@ -282,7 +288,7 @@ TEST_F(TEST_ADD_N_UT, COMPLEX128_TWO_INPUTS_ADD_N_SUCC)
     std::complex<double> output[2] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
     std::complex<double> output_exp[2] = {{6.0, 8.0}, {10.0, 12.0}};
@@ -301,7 +307,7 @@ TEST_F(TEST_ADD_N_UT, INPUT_DTYPE_DISMATCH)
     int64_t output[2] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_PARAM_INVALID);
 }
 
@@ -316,7 +322,7 @@ TEST_F(TEST_ADD_N_UT, INPUT_OUTPUT_DTYPE_DISMATCH)
     int64_t output[2] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_PARAM_INVALID);
 }
 
@@ -331,7 +337,7 @@ TEST_F(TEST_ADD_N_UT, INPUT_SHAPE_DISMATCH)
     int32_t output[3] = {0};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_PARAM_INVALID);
 }
 
@@ -346,6 +352,21 @@ TEST_F(TEST_ADD_N_UT, UNSUPPORTED_DTYPE_BOOL)
     bool output[2] = {false};
     vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-    CREATE_NODEDEF_ADD_N(shapes, data_types, datas, n);
+    auto node_def = CreateAddNNode(shapes, data_types, datas, n);
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_PARAM_INVALID);
+}
+
+TEST_F(TEST_ADD_N_UT, RejectMismatchedInputCount)
+{
+    float first = 1.0F;
+    float second = 2.0F;
+    float output = 0.0F;
+    auto node = CpuKernelUtils::CreateNodeDef();
+    NodeDefBuilder(node.get(), "AddN", "AddN")
+        .Input({"x0", DT_FLOAT, {1}, &first})
+        .Input({"x1", DT_FLOAT, {1}, &second})
+        .Attr("N", int64_t{1})
+        .Output({"y", DT_FLOAT, {1}, &output});
+    RUN_KERNEL(node, HOST, KERNEL_STATUS_PARAM_INVALID);
+    EXPECT_EQ(output, 0.0F);
 }

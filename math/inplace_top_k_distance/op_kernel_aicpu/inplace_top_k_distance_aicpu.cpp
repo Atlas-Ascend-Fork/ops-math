@@ -10,6 +10,7 @@
 #include "inplace_top_k_distance_aicpu.h"
 
 #include <algorithm>
+#include <limits>
 #include <string>
 
 #include "aicpu/math_aicpu_register.h"
@@ -77,18 +78,22 @@ uint32_t InplaceTopKDistanceCpuKernel::GetInputAndCheck(const CpuKernelContext& 
     KERNEL_CHECK_NULLPTR(inputs.pq_index, KERNEL_STATUS_PARAM_INVALID, "Get input[4], name[pq_index] failed.")
     KERNEL_CHECK_NULLPTR(inputs.pq_ivf, KERNEL_STATUS_PARAM_INVALID, "Get input[5], name[pq_ivf] failed.")
 
-    KERNEL_CHECK_NULLPTR(inputs.topk_pq_distance->GetData(), KERNEL_STATUS_PARAM_INVALID,
+    inputs.topk_pq_distance_data = inputs.topk_pq_distance->GetData();
+    KERNEL_CHECK_NULLPTR(inputs.topk_pq_distance_data, KERNEL_STATUS_PARAM_INVALID,
                          "Get input[0] data, name[topk_pq_distance] failed.")
-    KERNEL_CHECK_NULLPTR(inputs.topk_pq_index->GetData(), KERNEL_STATUS_PARAM_INVALID,
+    inputs.topk_pq_index_data = inputs.topk_pq_index->GetData();
+    KERNEL_CHECK_NULLPTR(inputs.topk_pq_index_data, KERNEL_STATUS_PARAM_INVALID,
                          "Get input[1] data, name[topk_pq_index] failed.")
-    KERNEL_CHECK_NULLPTR(inputs.topk_pq_ivf->GetData(), KERNEL_STATUS_PARAM_INVALID,
+    inputs.topk_pq_ivf_data = inputs.topk_pq_ivf->GetData();
+    KERNEL_CHECK_NULLPTR(inputs.topk_pq_ivf_data, KERNEL_STATUS_PARAM_INVALID,
                          "Get input[2] data, name[topk_pq_ivf] failed.")
-    KERNEL_CHECK_NULLPTR(inputs.pq_distance->GetData(), KERNEL_STATUS_PARAM_INVALID,
+    inputs.pq_distance_data = inputs.pq_distance->GetData();
+    KERNEL_CHECK_NULLPTR(inputs.pq_distance_data, KERNEL_STATUS_PARAM_INVALID,
                          "Get input[3] data, name[pq_distance] failed.")
-    KERNEL_CHECK_NULLPTR(inputs.pq_index->GetData(), KERNEL_STATUS_PARAM_INVALID,
-                         "Get input[4] data, name[pq_index] failed.")
-    KERNEL_CHECK_NULLPTR(inputs.pq_ivf->GetData(), KERNEL_STATUS_PARAM_INVALID,
-                         "Get input[5] data, name[pq_ivf] failed.")
+    inputs.pq_index_data = inputs.pq_index->GetData();
+    KERNEL_CHECK_NULLPTR(inputs.pq_index_data, KERNEL_STATUS_PARAM_INVALID, "Get input[4] data, name[pq_index] failed.")
+    inputs.pq_ivf_data = inputs.pq_ivf->GetData();
+    KERNEL_CHECK_NULLPTR(inputs.pq_ivf_data, KERNEL_STATUS_PARAM_INVALID, "Get input[5] data, name[pq_ivf] failed.")
 
     KERNEL_CHECK_FALSE((CheckInputDataType(inputs) == KERNEL_STATUS_OK), KERNEL_STATUS_PARAM_INVALID,
                        "Check input data type failed.")
@@ -120,51 +125,60 @@ uint32_t InplaceTopKDistanceCpuKernel::CheckInputDataType(const Inputs& inputs) 
     return KERNEL_STATUS_OK;
 }
 
-uint32_t InplaceTopKDistanceCpuKernel::CheckInputElementNum(const Inputs& inputs) const
+uint32_t InplaceTopKDistanceCpuKernel::CheckInputElementNum(Inputs& inputs) const
 {
     // topk_pq_distance / topk_pq_index / topk_pq_ivf form one triple per top-k result, so their element counts must
     // match; pq_distance / pq_index likewise pair up one distance with one index.
-    int64_t topk_elements_num = inputs.topk_pq_distance->NumElements();
-    KERNEL_CHECK_FALSE((inputs.topk_pq_index->NumElements() == topk_elements_num), KERNEL_STATUS_PARAM_INVALID,
-                       "Input topk_pq_index element num[%ld] must be equal to topk_pq_distance element num[%ld].",
-                       inputs.topk_pq_index->NumElements(), topk_elements_num)
-    KERNEL_CHECK_FALSE((inputs.topk_pq_ivf->NumElements() == topk_elements_num), KERNEL_STATUS_PARAM_INVALID,
-                       "Input topk_pq_ivf element num[%ld] must be equal to topk_pq_distance element num[%ld].",
-                       inputs.topk_pq_ivf->NumElements(), topk_elements_num)
-    int64_t elements_num = inputs.pq_distance->NumElements();
-    KERNEL_CHECK_FALSE((inputs.pq_index->NumElements() == elements_num), KERNEL_STATUS_PARAM_INVALID,
+    inputs.topk_elements_num = inputs.topk_pq_distance->NumElements();
+    const int64_t topk_elements_num = inputs.topk_elements_num;
+    KERNEL_CHECK_FALSE(
+        (inputs.topk_pq_index->GetDataSize() / sizeof(int32_t) == static_cast<uint64_t>(topk_elements_num)),
+        KERNEL_STATUS_PARAM_INVALID,
+        "Input topk_pq_index element num[%ld] must be equal to topk_pq_distance element num[%ld].",
+        static_cast<int64_t>(inputs.topk_pq_index->GetDataSize() / sizeof(int32_t)), topk_elements_num)
+    KERNEL_CHECK_FALSE(
+        (inputs.topk_pq_ivf->GetDataSize() / sizeof(int32_t) == static_cast<uint64_t>(topk_elements_num)),
+        KERNEL_STATUS_PARAM_INVALID,
+        "Input topk_pq_ivf element num[%ld] must be equal to topk_pq_distance element num[%ld].",
+        static_cast<int64_t>(inputs.topk_pq_ivf->GetDataSize() / sizeof(int32_t)), topk_elements_num)
+    inputs.elements_num = inputs.pq_distance->NumElements();
+    const int64_t elements_num = inputs.elements_num;
+    KERNEL_CHECK_FALSE(topk_elements_num >= 0 && elements_num >= 0 &&
+                           elements_num <= std::numeric_limits<int64_t>::max() - topk_elements_num,
+                       KERNEL_STATUS_PARAM_INVALID, "Invalid total number of top-k elements.");
+    KERNEL_CHECK_FALSE((inputs.pq_index->GetDataSize() / sizeof(int32_t) == static_cast<uint64_t>(elements_num)),
+                       KERNEL_STATUS_PARAM_INVALID,
                        "Input pq_index element num[%ld] must be equal to pq_distance element num[%ld].",
-                       inputs.pq_index->NumElements(), elements_num)
+                       static_cast<int64_t>(inputs.pq_index->GetDataSize() / sizeof(int32_t)), elements_num)
     // pq_ivf is a single bucket number shared by every pq_distance element; only its first element is read, so it must
     // be a scalar or a one-element 1D tensor. Extra elements would be silently dropped, so reject them up front.
-    KERNEL_CHECK_FALSE((inputs.pq_ivf->NumElements() == 1), KERNEL_STATUS_PARAM_INVALID,
+    KERNEL_CHECK_FALSE((inputs.pq_ivf->GetDataSize() == sizeof(int32_t)), KERNEL_STATUS_PARAM_INVALID,
                        "Input pq_ivf must be a scalar or hold exactly one element, but got element num[%ld].",
-                       inputs.pq_ivf->NumElements())
+                       static_cast<int64_t>(inputs.pq_ivf->GetDataSize() / sizeof(int32_t)))
     return KERNEL_STATUS_OK;
 }
 
 template <typename T>
 uint32_t InplaceTopKDistanceCpuKernel::DoCompute(const Inputs& inputs) const
 {
-    int64_t topk_elements_num = inputs.topk_pq_distance->NumElements();
-    int64_t elements_num = inputs.pq_distance->NumElements();
+    const size_t topk_elements_num = static_cast<size_t>(inputs.topk_elements_num);
+    const size_t elements_num = static_cast<size_t>(inputs.elements_num);
 
-    std::vector<Item<T>> items;
-    items.reserve(static_cast<size_t>(topk_elements_num + elements_num));
+    std::vector<Item<T>> items(topk_elements_num + elements_num);
 
-    const T* topk_value_ptr = static_cast<const T*>(inputs.topk_pq_distance->GetData());
-    const int32_t* topk_index_ptr = static_cast<const int32_t*>(inputs.topk_pq_index->GetData());
-    const int32_t* topk_ivf_ptr = static_cast<const int32_t*>(inputs.topk_pq_ivf->GetData());
-    for (int64_t i = 0; i < topk_elements_num; i++) {
-        items.push_back({topk_value_ptr[i], topk_index_ptr[i], topk_ivf_ptr[i]});
+    const T* topk_value_ptr = static_cast<const T*>(inputs.topk_pq_distance_data);
+    const int32_t* topk_index_ptr = static_cast<const int32_t*>(inputs.topk_pq_index_data);
+    const int32_t* topk_ivf_ptr = static_cast<const int32_t*>(inputs.topk_pq_ivf_data);
+    for (size_t i = 0; i < topk_elements_num; i++) {
+        items[i] = {topk_value_ptr[i], topk_index_ptr[i], topk_ivf_ptr[i]};
     }
 
-    const T* new_value_ptr = static_cast<const T*>(inputs.pq_distance->GetData());
-    const int32_t* new_index_ptr = static_cast<const int32_t*>(inputs.pq_index->GetData());
+    const T* new_value_ptr = static_cast<const T*>(inputs.pq_distance_data);
+    const int32_t* new_index_ptr = static_cast<const int32_t*>(inputs.pq_index_data);
     // pq_ivf is a scalar: every new element shares the same bucket number.
-    const int32_t new_ivf = *static_cast<const int32_t*>(inputs.pq_ivf->GetData());
-    for (int64_t i = 0; i < elements_num; i++) {
-        items.push_back({new_value_ptr[i], new_index_ptr[i], new_ivf});
+    const int32_t new_ivf = *static_cast<const int32_t*>(inputs.pq_ivf_data);
+    for (size_t i = 0; i < elements_num; i++) {
+        items[topk_elements_num + i] = {new_value_ptr[i], new_index_ptr[i], new_ivf};
     }
 
     std::sort(items.begin(), items.end(), [](const Item<T>& a, const Item<T>& b) { return a.value < b.value; });
@@ -174,15 +188,15 @@ uint32_t InplaceTopKDistanceCpuKernel::DoCompute(const Inputs& inputs) const
 template <typename T>
 uint32_t InplaceTopKDistanceCpuKernel::ModifyInput(const std::vector<Item<T>>& items_vec, const Inputs& inputs) const
 {
-    int64_t topk_elements_num = inputs.topk_pq_distance->NumElements();
-    T* topk_value_ptr = static_cast<T*>(inputs.topk_pq_distance->GetData());
-    int32_t* topk_index_ptr = static_cast<int32_t*>(inputs.topk_pq_index->GetData());
-    int32_t* topk_ivf_ptr = static_cast<int32_t*>(inputs.topk_pq_ivf->GetData());
+    const size_t topk_elements_num = static_cast<size_t>(inputs.topk_elements_num);
+    T* topk_value_ptr = static_cast<T*>(inputs.topk_pq_distance_data);
+    int32_t* topk_index_ptr = static_cast<int32_t*>(inputs.topk_pq_index_data);
+    int32_t* topk_ivf_ptr = static_cast<int32_t*>(inputs.topk_pq_ivf_data);
 
     std::string order = inputs.order->GetString();
     if (order == kOrderAsc) {
         // items_vec is sorted ascending: the first topk_elements_num items are the smallest ones.
-        for (int64_t i = 0; i < topk_elements_num; i++) {
+        for (size_t i = 0; i < topk_elements_num; i++) {
             topk_value_ptr[i] = items_vec[i].value;
             topk_index_ptr[i] = items_vec[i].index;
             topk_ivf_ptr[i] = items_vec[i].ivf;
@@ -190,8 +204,9 @@ uint32_t InplaceTopKDistanceCpuKernel::ModifyInput(const std::vector<Item<T>>& i
     } else {
         // Take the largest topk_elements_num items and write them back reversed to get descending order.
         size_t start = items_vec.size() - static_cast<size_t>(topk_elements_num);
-        int64_t j = topk_elements_num - 1;
-        for (size_t i = start; i < items_vec.size(); i++, j--) {
+        size_t j = topk_elements_num;
+        for (size_t i = start; i < items_vec.size(); i++) {
+            --j;
             topk_value_ptr[j] = items_vec[i].value;
             topk_index_ptr[j] = items_vec[i].index;
             topk_ivf_ptr[j] = items_vec[i].ivf;

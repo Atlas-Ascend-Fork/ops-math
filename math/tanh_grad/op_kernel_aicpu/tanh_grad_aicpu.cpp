@@ -22,6 +22,39 @@ const char* const kTanhGrad = "TanhGrad";
 const int64_t kDataFloat16ParallelNum = 4096;
 const int64_t kDataComplexParallelNum = 8192;
 const int64_t kDataDefaultParallelNum = 32768;
+
+void CopyOutputShape(const aicpu::Tensor& input, aicpu::Tensor& output)
+{
+    const auto input_shape = input.GetTensorShape();
+    const auto output_shape = output.GetTensorShape();
+    const int32_t rank = input_shape->GetDims();
+    if (rank == output_shape->GetDims()) {
+        int32_t dim = 0;
+        while (dim < rank && input_shape->GetDimSize(dim) == output_shape->GetDimSize(dim)) {
+            ++dim;
+        }
+        if (dim == rank) {
+            return;
+        }
+    }
+    output_shape->SetDimSizes(input_shape->GetDimSizes());
+}
+
+template <typename T>
+inline void ComputeTanhGradRange(const T* y, const T* dy, T* output, int64_t count)
+{
+    Eigen::Map<const Eigen::Array<T, Eigen::Dynamic, 1>> array_y(y, count, 1);
+    Eigen::Map<const Eigen::Array<T, Eigen::Dynamic, 1>> array_dy(dy, count, 1);
+    Eigen::Map<Eigen::Array<T, Eigen::Dynamic, 1>> array_z(output, count, 1);
+    array_z = array_dy * (T(1.0) - array_y * array_y);
+}
+
+inline void ComputeTanhGradRange(const double* y, const double* dy, double* output, int64_t count)
+{
+    for (uint64_t i = 0; i < static_cast<uint64_t>(count); ++i) {
+        output[i] = dy[i] * (1.0 - y[i] * y[i]);
+    }
+}
 } // namespace
 
 namespace aicpu {
@@ -33,15 +66,19 @@ uint32_t TanhGradCpuKernel::Compute(CpuKernelContext& ctx)
     // Empty tensor: short-circuit before any dispatch / data access (preserve canndev semantics).
     Tensor* input_y = ctx.Input(kFirstInputIndex);
     Tensor* input_dy = ctx.Input(kSecondInputIndex);
-    if ((input_y->NumElements() == 0) || (input_dy->NumElements() == 0)) {
+    const int64_t y_total = input_y->NumElements();
+    const int64_t dy_total = input_dy->NumElements();
+    if (y_total == 0 || dy_total == 0) {
         KERNEL_LOG_INFO("[%s] Input is empty tensor.", ctx.GetOpType().c_str());
         return KERNEL_STATUS_OK;
     }
-    uint32_t check_ret = CheckInputs(ctx);
-    return (check_ret != KERNEL_STATUS_OK) ? check_ret : DispatchCompute(ctx);
+    const int64_t total = std::min(y_total, dy_total);
+    KERNEL_CHECK_FALSE(total > 0, KERNEL_STATUS_PARAM_INVALID, "Invalid input element count.");
+    uint32_t check_ret = CheckInputs(ctx, total);
+    return (check_ret != KERNEL_STATUS_OK) ? check_ret : DispatchCompute(ctx, total);
 }
 
-uint32_t TanhGradCpuKernel::CheckInputs(const CpuKernelContext& ctx) const
+uint32_t TanhGradCpuKernel::CheckInputs(const CpuKernelContext& ctx, int64_t compute_total) const
 {
     Tensor* input_y = ctx.Input(kFirstInputIndex);
     Tensor* input_dy = ctx.Input(kSecondInputIndex);
@@ -53,7 +90,6 @@ uint32_t TanhGradCpuKernel::CheckInputs(const CpuKernelContext& ctx) const
         return KERNEL_STATUS_PARAM_INVALID;
     }
     // Preserve canndev semantics: compute uses total=min(y,dy). Guard only against output OOB.
-    int64_t compute_total = std::min(input_y->NumElements(), input_dy->NumElements());
     if (output->NumElements() < compute_total) {
         KERNEL_LOG_ERROR(
             "Output element count [%ld] is smaller than compute range [%ld] (min of input y [%ld] / dy [%ld]).",
@@ -75,7 +111,7 @@ uint32_t TanhGradCpuKernel::CheckInputs(const CpuKernelContext& ctx) const
     return KERNEL_STATUS_OK;
 }
 
-uint32_t TanhGradCpuKernel::DispatchCompute(const CpuKernelContext& ctx)
+uint32_t TanhGradCpuKernel::DispatchCompute(const CpuKernelContext& ctx, int64_t total)
 {
     Tensor* input_y = ctx.Input(kFirstInputIndex);
     AttrValue* complex_conj_attr = ctx.GetAttr("complex_conj");
@@ -83,17 +119,17 @@ uint32_t TanhGradCpuKernel::DispatchCompute(const CpuKernelContext& ctx)
     auto data_type = input_y->GetDataType();
     switch (data_type) {
         case DT_FLOAT16:
-            return TanhGradCompute<Eigen::half>(ctx);
+            return TanhGradCompute<Eigen::half>(ctx, total);
         case DT_FLOAT:
-            return TanhGradCompute<float>(ctx);
+            return TanhGradCompute<float>(ctx, total);
         case DT_DOUBLE:
-            return TanhGradCompute<double>(ctx);
+            return TanhGradCompute<double>(ctx, total);
         case DT_COMPLEX64:
-            return complex_conj ? TanhGradComputeConj<std::complex<std::float_t>>(ctx) :
-                                  TanhGradCompute<std::complex<std::float_t>>(ctx);
+            return complex_conj ? TanhGradComputeConj<std::complex<std::float_t>>(ctx, total) :
+                                  TanhGradCompute<std::complex<std::float_t>>(ctx, total);
         case DT_COMPLEX128:
-            return complex_conj ? TanhGradComputeConj<std::complex<std::double_t>>(ctx) :
-                                  TanhGradCompute<std::complex<std::double_t>>(ctx);
+            return complex_conj ? TanhGradComputeConj<std::complex<std::double_t>>(ctx, total) :
+                                  TanhGradCompute<std::complex<std::double_t>>(ctx, total);
         default:
             KERNEL_LOG_ERROR("[%s] Data type of input is not supported, input data type is [%s].",
                              ctx.GetOpType().c_str(), DTypeStr(data_type).c_str());
@@ -102,11 +138,8 @@ uint32_t TanhGradCpuKernel::DispatchCompute(const CpuKernelContext& ctx)
 }
 
 template <typename T>
-uint32_t TanhGradCpuKernel::TanhGradComputeConj(const CpuKernelContext& ctx)
+uint32_t TanhGradCpuKernel::TanhGradComputeConj(const CpuKernelContext& ctx, int64_t total)
 {
-    int64_t input_y_total = ctx.Input(kFirstInputIndex)->NumElements();
-    int64_t input_dy_total = ctx.Input(kSecondInputIndex)->NumElements();
-    int64_t total = std::min(input_y_total, input_dy_total);
     T* input_y = static_cast<T*>(ctx.Input(kFirstInputIndex)->GetData());
     T* input_dy = static_cast<T*>(ctx.Input(kSecondInputIndex)->GetData());
     T* output = static_cast<T*>(ctx.Output(kFirstOutputIndex)->GetData());
@@ -130,54 +163,35 @@ uint32_t TanhGradCpuKernel::TanhGradComputeConj(const CpuKernelContext& ctx)
 }
 
 template <typename T>
-uint32_t TanhGradCpuKernel::TanhGradCompute(const CpuKernelContext& ctx)
+uint32_t TanhGradCpuKernel::TanhGradCompute(const CpuKernelContext& ctx, int64_t total)
 {
+    const auto* y_tensor = ctx.Input(kFirstInputIndex);
+    const auto* dy_tensor = ctx.Input(kSecondInputIndex);
+    auto* out_tensor = ctx.Output(kFirstOutputIndex);
     KERNEL_LOG_INFO(
         "[%s] Input[0] data size is [%lu bytes], input[1] data size is [%lu bytes], output data size is [%lu bytes].",
-        ctx.GetOpType().c_str(), ctx.Input(kFirstInputIndex)->GetDataSize(),
-        ctx.Input(kSecondInputIndex)->GetDataSize(), ctx.Output(kFirstOutputIndex)->GetDataSize());
+        ctx.GetOpType().c_str(), y_tensor->GetDataSize(), dy_tensor->GetDataSize(), out_tensor->GetDataSize());
 
-    int64_t input_y_total = ctx.Input(kFirstInputIndex)->NumElements();
-    int64_t input_dy_total = ctx.Input(kSecondInputIndex)->NumElements();
-    int64_t total = std::min(input_y_total, input_dy_total);
-    ctx.Output(kFirstOutputIndex)
-        ->GetTensorShape()
-        ->SetDimSizes(ctx.Input(kFirstInputIndex)->GetTensorShape()->GetDimSizes());
-    T* input_y = static_cast<T*>(ctx.Input(kFirstInputIndex)->GetData());
-    T* input_dy = static_cast<T*>(ctx.Input(kSecondInputIndex)->GetData());
-    T* output = static_cast<T*>(ctx.Output(kFirstOutputIndex)->GetData());
-    bool multi_core_flag = false;
-    DataType input_type{ctx.Output(kFirstOutputIndex)->GetDataType()};
-    switch (input_type) {
-        case DT_FLOAT16:
-            multi_core_flag = total > kDataFloat16ParallelNum;
-            break;
-        case DT_COMPLEX64:
-        case DT_COMPLEX128:
-            multi_core_flag = total > kDataComplexParallelNum;
-            break;
-        default:
-            multi_core_flag = total > kDataDefaultParallelNum;
-            break;
-    }
-    if (multi_core_flag) {
+    CopyOutputShape(*y_tensor, *out_tensor);
+    auto* input_y = static_cast<T*>(y_tensor->GetData());
+    auto* input_dy = static_cast<T*>(dy_tensor->GetData());
+    auto* output = static_cast<T*>(out_tensor->GetData());
+    constexpr int64_t threshold = std::is_same<T, Eigen::half>::value ? kDataFloat16ParallelNum :
+                                  std::is_same<T, std::complex<float>>::value ||
+                                          std::is_same<T, std::complex<double>>::value ?
+                                                                        kDataComplexParallelNum :
+                                                                        kDataDefaultParallelNum;
+    if (total > threshold) {
         const auto parallel_for = aicpu::CpuKernelUtils::ParallelFor;
         int64_t cores = aicpu::CpuKernelUtils::GetCPUNum(ctx);
         std::int64_t per_unit_size = total / std::min(std::max(1L, cores - kResvCpuNum), total);
-        auto shard_tanhgrad = [&](std::int64_t begin, std::int64_t end) {
-            std::int64_t length = end - begin;
-            Eigen::Map<Eigen::Array<T, Eigen::Dynamic, 1>> array_y(input_y + begin, length, 1);
-            Eigen::Map<Eigen::Array<T, Eigen::Dynamic, 1>> array_dy(input_dy + begin, length, 1);
-            Eigen::Map<Eigen::Array<T, Eigen::Dynamic, 1>> array_z(output + begin, length, 1);
-            array_z = array_dy * (T(1.0) - array_y * array_y);
+        auto shard_tanhgrad = [&input_y, &input_dy, &output](std::int64_t begin, std::int64_t end) {
+            ComputeTanhGradRange(input_y + begin, input_dy + begin, output + begin, end - begin);
         };
         KERNEL_HANDLE_ERROR(parallel_for(ctx, total, per_unit_size, shard_tanhgrad), "TanhGrad Compute failed.")
         return KERNEL_STATUS_OK;
     }
-    Eigen::Map<Eigen::Array<T, Eigen::Dynamic, 1>> array_y(input_y, total, 1);
-    Eigen::Map<Eigen::Array<T, Eigen::Dynamic, 1>> array_dy(input_dy, total, 1);
-    Eigen::Map<Eigen::Array<T, Eigen::Dynamic, 1>> array_z(output, total, 1);
-    array_z = array_dy * (T(1.0) - array_y * array_y);
+    ComputeTanhGradRange(input_y, input_dy, output, total);
     return KERNEL_STATUS_OK;
 }
 REGISTER_CPU_KERNEL(kTanhGrad, TanhGradCpuKernel);

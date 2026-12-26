@@ -19,6 +19,9 @@
 #undef protected
 #include "Eigen/Core"
 
+#include <array>
+#include <cmath>
+#include <limits>
 #include <vector>
 
 using namespace std;
@@ -43,7 +46,126 @@ namespace {
 //   pq_distance = {5, 1, 9, 3, 7, 2, 8, 6}
 //   groups       g0={5,1} g1={9,3} g2={7,2} g3={8,6}
 // ASC keeps the 4 smallest {1,2,3,5} at indices {1,5,3,0}; DES keeps the 4 largest {9,8,7,6} at {2,6,4,7}.
+
+template <typename T>
+void CheckDescendingNaNSelection(DataType dtype)
+{
+    constexpr int32_t top_k = 9;
+    constexpr int32_t input_size = top_k + 1;
+    constexpr int32_t group_size = 1;
+    const T nan = T(std::numeric_limits<float>::quiet_NaN());
+    std::array<T, input_size> first = {nan, T(1), T(2), T(3), T(4), T(5), T(6), T(7), T(8), T(9)};
+    std::array<T, input_size> last = {T(1), T(2), T(3), T(4), T(5), T(6), T(7), T(8), T(9), nan};
+    const std::array<int32_t, top_k> first_expected = {9, 8, 0, 7, 6, 5, 4, 3, 2};
+    const std::array<int32_t, top_k> last_expected = {8, 7, 6, 5, 4, 3, 9, 2, 1};
+    const vector<vector<int64_t>> shapes = {{1, input_size}, {1, input_size}, {1, top_k}, {1, top_k}};
+    const vector<DataType> data_types = {dtype, dtype, dtype, DT_INT32};
+    for (const bool nan_first : {true, false}) {
+        auto& input = nan_first ? first : last;
+        const auto& expected = nan_first ? first_expected : last_expected;
+        std::array<T, top_k> distances = {};
+        std::array<int32_t, top_k> indices = {};
+        const vector<void*> datas = {input.data(), input.data(), distances.data(), indices.data()};
+        auto node_def = CpuKernelUtils::CreateNodeDef();
+        CREATE_NODEDEF(node_def, shapes, data_types, datas, "DES", top_k, group_size);
+        RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+        EXPECT_EQ(indices, expected);
+        for (int32_t i = 0; i < top_k; ++i) {
+            const float distance = static_cast<float>(input[expected[i]]);
+            if (std::isnan(distance)) {
+                EXPECT_TRUE(std::isnan(static_cast<float>(distances[i])));
+            } else {
+                EXPECT_FLOAT_EQ(static_cast<float>(distances[i]), distance);
+            }
+        }
+    }
+}
 } // namespace
+
+TEST_F(TEST_TOP_K_PQ_DISTANCE_V2_UT, LargeKPreservesCanndevNaNSelection)
+{
+    CheckDescendingNaNSelection<float>(DT_FLOAT);
+    CheckDescendingNaNSelection<Eigen::half>(DT_FLOAT16);
+}
+
+TEST_F(TEST_TOP_K_PQ_DISTANCE_V2_UT, EmptyBatchAcceptsNullBuffers)
+{
+    constexpr int32_t batch = 0;
+    constexpr int32_t input_size = 16;
+    constexpr int32_t group_size = 2;
+    constexpr int32_t top_k = 4;
+    const vector<vector<int64_t>> shapes = {
+        {batch, input_size}, {batch, input_size / group_size}, {batch, top_k}, {batch, top_k}};
+    const vector<DataType> types = {DT_FLOAT, DT_FLOAT, DT_FLOAT, DT_INT32};
+    const vector<void*> buffers = {nullptr, nullptr, nullptr, nullptr};
+    auto node = CpuKernelUtils::CreateNodeDef();
+    CREATE_NODEDEF(node, shapes, types, buffers, "ASC", top_k, group_size);
+    RUN_KERNEL(node, HOST, KERNEL_STATUS_OK);
+}
+
+TEST_F(TEST_TOP_K_PQ_DISTANCE_V2_UT, GroupPruningPrefersEarlierCutoffTies)
+{
+    constexpr int32_t top_k = 9;
+    constexpr int32_t group_size = 64;
+    constexpr int32_t group_count = top_k;
+    constexpr int32_t input_size = group_count * group_size;
+    constexpr float tied_score = 1.0F;
+    constexpr float best_score = 2.0F;
+    std::array<float, input_size> input;
+    std::array<float, group_count> extremes;
+    input.fill(tied_score);
+    extremes.fill(tied_score);
+    input.back() = best_score;
+    extremes.back() = best_score;
+    std::array<float, top_k> distances = {};
+    std::array<int32_t, top_k> indices = {};
+    const vector<vector<int64_t>> shapes = {{1, input_size}, {1, group_count}, {1, top_k}, {1, top_k}};
+    const vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT, DT_INT32};
+    const vector<void*> datas = {input.data(), extremes.data(), distances.data(), indices.data()};
+    auto node_def = CpuKernelUtils::CreateNodeDef();
+    CREATE_NODEDEF(node_def, shapes, data_types, datas, "DES", top_k, group_size);
+    RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+    EXPECT_EQ(indices[0], input_size - 1);
+    EXPECT_FLOAT_EQ(distances[0], best_score);
+    for (int32_t i = 1; i < top_k; ++i) {
+        EXPECT_EQ(indices[i], i - 1);
+        EXPECT_FLOAT_EQ(distances[i], tied_score);
+    }
+}
+
+TEST_F(TEST_TOP_K_PQ_DISTANCE_V2_UT, LargeGroupedNaNRetainsValidIndices)
+{
+    constexpr int32_t stack_capacity = 8192;
+    constexpr int32_t count = stack_capacity + 1;
+    constexpr int32_t group_size = 2;
+    constexpr int32_t input_size = count * group_size;
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    vector<float> input(input_size, 1.0F);
+    vector<float> extremes(count, 1.0F);
+    input[0] = nan;
+    extremes[0] = nan;
+    vector<float> distances(count);
+    vector<int32_t> indices(count, -1);
+    const vector<vector<int64_t>> shapes = {{1, input_size}, {1, count}, {1, count}, {1, count}};
+    const vector<DataType> types = {DT_FLOAT, DT_FLOAT, DT_FLOAT, DT_INT32};
+    const vector<void*> buffers = {input.data(), extremes.data(), distances.data(), indices.data()};
+    auto node = CpuKernelUtils::CreateNodeDef();
+    CREATE_NODEDEF(node, shapes, types, buffers, "DES", count, group_size);
+    RUN_KERNEL(node, HOST, KERNEL_STATUS_OK);
+    vector<bool> seen(input_size, false);
+    for (int32_t i = 0; i < count; ++i) {
+        const int32_t index = indices[i];
+        ASSERT_GE(index, 0);
+        ASSERT_LT(index, input_size);
+        EXPECT_FALSE(seen[index]);
+        seen[index] = true;
+        if (index == 0) {
+            EXPECT_TRUE(std::isnan(distances[i]));
+        } else {
+            EXPECT_FLOAT_EQ(distances[i], input[index]);
+        }
+    }
+}
 
 TEST_F(TEST_TOP_K_PQ_DISTANCE_V2_UT, DATA_TYPE_FLOAT_ASC_SUCC)
 {

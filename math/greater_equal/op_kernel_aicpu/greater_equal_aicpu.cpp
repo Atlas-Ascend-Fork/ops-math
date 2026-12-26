@@ -84,22 +84,29 @@ template <typename T>
 void GreaterEqualCpuKernel::SpecialCompute(BcastShapeType type, int64_t start, int64_t end, const T* input1,
                                            const T* input2, bool* output) const
 {
+    if (start < 0 || end <= start) {
+        return;
+    }
     switch (type) {
         case BcastShapeType::SAME_SHAPE:
-            for (int64_t i = start; i < end; ++i) {
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
                 output[i] = input1[i] >= input2[i];
             }
             break;
-        case BcastShapeType::X_ONE_ELEMENT:
-            for (int64_t i = start; i < end; ++i) {
-                output[i] = *input1 >= input2[i];
+        case BcastShapeType::X_ONE_ELEMENT: {
+            const T scalar = *input1;
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
+                output[i] = scalar >= input2[i];
             }
             break;
-        case BcastShapeType::Y_ONE_ELEMENT:
-            for (int64_t i = start; i < end; ++i) {
-                output[i] = input1[i] >= *input2;
+        }
+        case BcastShapeType::Y_ONE_ELEMENT: {
+            const T scalar = *input2;
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
+                output[i] = input1[i] >= scalar;
             }
             break;
+        }
         default:
             KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
             break;
@@ -126,7 +133,7 @@ uint32_t GreaterEqualCpuKernel::NoBcastCompute(const CpuKernelContext& ctx) cons
             min_core_num, static_cast<int64_t>(aicpu::CpuKernelUtils::GetCPUNum(ctx) - kResvCpuNum));
         const int64_t per_unit_size = data_num / std::min(data_num, max_core_num);
 
-        auto sharder_greater_equal = [this, type, input0, input1, output](int64_t start, int64_t end) {
+        auto sharder_greater_equal = [this, &type, &input0, &input1, &output](int64_t start, int64_t end) {
             SpecialCompute<T>(type, start, end, input0, input1, output);
         };
 
@@ -147,6 +154,9 @@ uint32_t GreaterEqualCpuKernel::BcastCompute(const CpuKernelContext& ctx, const 
     auto output = PtrToPtr<void, bool>(ctx.Output(0)->GetData());
 
     const int64_t data_num = ctx.Output(0)->NumElements();
+    if (data_num <= 0) {
+        return KERNEL_STATUS_OK;
+    }
     if (data_num >= kParallelDataNum) {
         const int64_t min_core_num = 4;
         const int64_t max_core_num = std::max(
@@ -154,16 +164,18 @@ uint32_t GreaterEqualCpuKernel::BcastCompute(const CpuKernelContext& ctx, const 
         const int64_t per_unit_size = data_num / std::min(data_num, max_core_num);
 
         auto sharder_greater_equal = [&output, &input0, &input1, &bcast](int64_t start, int64_t end) {
-            for (int64_t i = start; i < end; ++i) {
-                output[i] = input0[bcast.GetBroadcastXIndex(i)] >= input1[bcast.GetBroadcastYIndex(i)];
+            for (uint64_t i = static_cast<uint64_t>(start); i < static_cast<uint64_t>(end); ++i) {
+                output[i] = input0[bcast.GetBroadcastXIndex(static_cast<int64_t>(i))] >=
+                            input1[bcast.GetBroadcastYIndex(static_cast<int64_t>(i))];
             }
         };
 
         KERNEL_HANDLE_ERROR(CpuKernelUtils::ParallelFor(ctx, data_num, per_unit_size, sharder_greater_equal),
                             "GreaterEqual Compute failed.")
     } else {
-        for (int64_t i = 0; i < data_num; ++i) {
-            output[i] = input0[bcast.GetBroadcastXIndex(i)] >= input1[bcast.GetBroadcastYIndex(i)];
+        for (uint64_t i = 0; i < static_cast<uint64_t>(data_num); ++i) {
+            output[i] = input0[bcast.GetBroadcastXIndex(static_cast<int64_t>(i))] >=
+                        input1[bcast.GetBroadcastYIndex(static_cast<int64_t>(i))];
         }
     }
     return KERNEL_STATUS_OK;

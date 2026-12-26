@@ -14,20 +14,21 @@
 #include "utils/status.h"
 
 namespace aicpu {
-class SliceWriteCpuKernel : public CpuKernel {
- public:
-  SliceWriteCpuKernel() = default;
-  ~SliceWriteCpuKernel() = default;
-  uint32_t Compute(CpuKernelContext &ctx) override;
+struct SliceWriteDimensions;
 
- private:
-  uint32_t ValidateInputOutput(CpuKernelContext &ctx, Tensor *&x, Tensor *&begin,
-                               const Tensor *&value, Tensor *&output);
-  bool CheckValueSupported(const DataType input_x_type) const;
-  KernelStatus Check(const Tensor *x, const Tensor *value,
-    int64_t row_offset, int64_t col_offset);
-  KernelStatus GetBeginValue(const Tensor *begin, int64_t &row_offset,
-    int64_t &col_offset);
+class SliceWriteCpuKernel : public CpuKernel {
+public:
+    SliceWriteCpuKernel() = default;
+    ~SliceWriteCpuKernel() override = default;
+    uint32_t Compute(CpuKernelContext& ctx) override;
+
+private:
+    uint32_t ValidateInputOutput(CpuKernelContext& ctx, Tensor*& x, Tensor*& begin, const Tensor*& value,
+                                 Tensor*& output);
+    bool CheckValueSupported(const DataType input_x_type) const;
+    KernelStatus Check(const Tensor* x, const Tensor* value, int64_t row_offset, int64_t col_offset, DataType& x_type,
+                       SliceWriteDimensions& dims);
+    KernelStatus GetBeginValue(const Tensor* begin, int64_t& row_offset, int64_t& col_offset);
 };
-}  // namespace aicpu
+} // namespace aicpu
 #endif

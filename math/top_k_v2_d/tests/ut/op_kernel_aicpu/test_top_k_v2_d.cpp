@@ -15,7 +15,10 @@
 #include "node_def_builder.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
+#include <cmath>
+#include <limits>
 #include "Eigen/Core"
 
 using namespace std;
@@ -226,3 +229,144 @@ ADD_CASE_V2D(uint16_t, DT_UINT16)
 ADD_CASE_V2D(uint32_t, DT_UINT32)
 
 ADD_CASE_V2D(uint64_t, DT_UINT64)
+
+namespace {
+template <typename T>
+void CheckTopOne(DataType dtype, T first, T second, bool largest, int32_t expected_index)
+{
+    T input[] = {first, second};
+    Eigen::half assist[2]{};
+    int32_t k = 1;
+    T value{};
+    int32_t index = -1;
+    auto node_def = CpuKernelUtils::CreateNodeDef();
+    NodeDefBuilder(node_def.get(), "TopKV2D", "TopKV2D")
+        .Input({"x", dtype, {2}, input})
+        .Input({"k", DT_INT32, {}, &k})
+        .Input({"assist_seq", DT_FLOAT16, {2}, assist})
+        .Output({"values", dtype, {1}, &value})
+        .Output({"indices", DT_INT32, {1}, &index})
+        .Attr("sorted", true)
+        .Attr("largest", largest)
+        .Attr("dim", -1);
+    RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+    EXPECT_EQ(value, input[expected_index]);
+    EXPECT_EQ(index, expected_index);
+}
+
+template <typename T>
+void CheckFloatingOrder(DataType dtype)
+{
+    const T one = 1;
+    const T inf = std::numeric_limits<T>::infinity();
+    const T adjacent = std::nextafter(one, inf);
+    CheckTopOne(dtype, one, adjacent, true, 1);
+    CheckTopOne(dtype, adjacent, one, false, 1);
+    CheckTopOne(dtype, one, inf, true, 1);
+    CheckTopOne(dtype, one, -inf, false, 1);
+    CheckTopOne(dtype, inf, inf, true, 0);
+}
+} // namespace
+
+TEST_F(TEST_TOPKV2D_UT, AdjacentValuesAndInfinities)
+{
+    CheckFloatingOrder<float>(DT_FLOAT);
+    CheckFloatingOrder<double>(DT_DOUBLE);
+}
+
+namespace {
+constexpr int32_t kTopPairSize = 2;
+
+template <std::size_t row_size>
+void CheckHalfTopPair(std::array<Eigen::half, row_size>& input, bool largest,
+                      const std::array<int32_t, kTopPairSize>& expected_indices)
+{
+    std::array<Eigen::half, row_size> assist{};
+    std::array<Eigen::half, kTopPairSize> values{};
+    std::array<int32_t, kTopPairSize> indices{};
+    const auto input_size = static_cast<int64_t>(row_size);
+    int32_t k = kTopPairSize;
+    auto node_def = CpuKernelUtils::CreateNodeDef();
+    NodeDefBuilder(node_def.get(), "TopKV2D", "TopKV2D")
+        .Input({"x", DT_FLOAT16, {input_size}, input.data()})
+        .Input({"k", DT_INT32, {}, &k})
+        .Input({"assist_seq", DT_FLOAT16, {input_size}, assist.data()})
+        .Output({"values", DT_FLOAT16, {kTopPairSize}, values.data()})
+        .Output({"indices", DT_INT32, {kTopPairSize}, indices.data()})
+        .Attr("sorted", true)
+        .Attr("largest", largest)
+        .Attr("dim", -1);
+    RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+    EXPECT_EQ(indices, expected_indices);
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        const float actual = static_cast<float>(values[i]);
+        const float expected = static_cast<float>(input[expected_indices[i]]);
+        EXPECT_TRUE(std::isnan(expected) ? std::isnan(actual) : expected == actual);
+    }
+}
+} // namespace
+
+TEST_F(TEST_TOPKV2D_UT, HeapSelectsFiniteValueNextToInfinityWithTrailingNaN)
+{
+    constexpr std::size_t heap_row_size = 65;
+    constexpr std::size_t infinity_index = 1;
+    constexpr std::size_t second_value_index = 2;
+    std::array<Eigen::half, heap_row_size> input{};
+    const float infinity = std::numeric_limits<float>::infinity();
+    const Eigen::half nan(std::numeric_limits<float>::quiet_NaN());
+    for (const bool largest : {true, false}) {
+        const float sign = largest ? 1.0F : -1.0F;
+        input[0] = Eigen::half(sign);
+        input[infinity_index] = Eigen::half(sign * infinity);
+        input[second_value_index] = Eigen::half(sign * static_cast<float>(second_value_index));
+        input.back() = nan;
+        CheckHalfTopPair(input, largest, {infinity_index, second_value_index});
+    }
+}
+
+TEST_F(TEST_TOPKV2D_UT, LargeMixedHalfRowsKeepCanndevHeapOrder)
+{
+    constexpr int32_t input_size = 80;
+    constexpr int32_t output_size = 21;
+    constexpr int32_t finite_cycle = 17;
+    constexpr int32_t finite_offset = 8;
+    const std::array<int32_t, output_size> largest = {1, 16, 15, 14, 2, 13, 12, 11, 10, 9, 3,
+                                                      4, 8,  7,  6,  5, 20, 19, 18, 17, 0};
+    const std::array<int32_t, output_size> smallest = {2, 17, 18, 19, 20, 5,  1,  6,  7,  3, 4,
+                                                       8, 9,  10, 11, 12, 13, 14, 15, 16, 0};
+    const Eigen::half nan(std::numeric_limits<float>::quiet_NaN());
+    const float inf = std::numeric_limits<float>::infinity();
+    std::array<Eigen::half, input_size> input{};
+    for (int32_t i = 0; i < input_size; ++i) {
+        input[i] = Eigen::half(static_cast<float>((i % finite_cycle) - finite_offset));
+    }
+    input[0] = nan;
+    input[1] = Eigen::half(inf);
+    input[2] = Eigen::half(-inf);
+    input[3] = Eigen::half(0.0F);
+    input[4] = Eigen::half(-0.0F);
+    input.back() = nan;
+    std::array<Eigen::half, input_size> assist{};
+    int32_t k = output_size;
+    for (const bool take_largest : {true, false}) {
+        std::array<Eigen::half, output_size> values{};
+        std::array<int32_t, output_size> indices{};
+        auto node_def = CpuKernelUtils::CreateNodeDef();
+        NodeDefBuilder(node_def.get(), "TopKV2D", "TopKV2D")
+            .Input({"x", DT_FLOAT16, {input_size}, input.data()})
+            .Input({"k", DT_INT32, {}, &k})
+            .Input({"assist_seq", DT_FLOAT16, {input_size}, assist.data()})
+            .Output({"values", DT_FLOAT16, {output_size}, values.data()})
+            .Output({"indices", DT_INT32, {output_size}, indices.data()})
+            .Attr("sorted", true)
+            .Attr("largest", take_largest)
+            .Attr("dim", -1);
+        RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+        ASSERT_EQ(indices, take_largest ? largest : smallest);
+        for (std::size_t i = 0; i < indices.size(); ++i) {
+            const float expected = static_cast<float>(input[indices[i]]);
+            const float actual = static_cast<float>(values[i]);
+            EXPECT_TRUE(std::isnan(expected) ? std::isnan(actual) : expected == actual);
+        }
+    }
+}

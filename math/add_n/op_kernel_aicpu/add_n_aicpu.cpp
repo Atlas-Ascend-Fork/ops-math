@@ -10,6 +10,7 @@
 
 #include "add_n_aicpu.h"
 
+#include <type_traits>
 #include <unsupported/Eigen/CXX11/Tensor>
 
 #include "cpu_kernel_utils.h"
@@ -28,38 +29,50 @@ const std::int64_t kAddNParallelNum{16 * 1024};
 namespace aicpu {
 namespace detail {
 
-inline std::uint32_t ParallelForAddN(const CpuKernelContext& ctx, std::int64_t total, std::int64_t per_unit_size,
-                                     const std::function<void(std::int64_t, std::int64_t)>& work)
+template <typename T>
+inline std::enable_if_t<std::is_integral<T>::value && std::is_signed<T>::value, T> AddNValue(T x, T y)
 {
-    const std::uint32_t result = [&]() {
-        if (total > kAddNParallelNum)
-            return aicpu::CpuKernelUtils::ParallelFor(ctx, total, per_unit_size, work);
-        else
-            work(0, total);
-        return KERNEL_STATUS_OK;
-    }();
-    return result;
+    using U = std::make_unsigned_t<T>;
+    return static_cast<T>(static_cast<U>(x) + static_cast<U>(y));
+}
+
+template <typename T>
+inline std::enable_if_t<!std::is_integral<T>::value || !std::is_signed<T>::value, T> AddNValue(T x, T y)
+{
+    return x + y;
 }
 
 template <typename T>
 inline std::uint32_t ComputeAddNKernel(const CpuKernelContext& ctx)
 {
-    AttrValue* n_ptr{ctx.GetAttr("N")};
-    KERNEL_CHECK_NULLPTR(n_ptr, KERNEL_STATUS_PARAM_INVALID, "Get attr N failed.");
-    std::int64_t per_batch_elements{n_ptr->GetInt()};
-    T* output{static_cast<T*>(ctx.Output(0)->GetData())};
-    std::int64_t total{ctx.Output(0)->NumElements()};
-    KERNEL_CHECK_FALSE((total != 0L), KERNEL_STATUS_PARAM_INVALID, "Output element number can not be 0.");
-    auto cores{aicpu::CpuKernelUtils::GetCPUNum(ctx)};
-    std::int64_t per_unit_size{total / std::min(std::max(1L, cores - 2L), total)};
-    return ParallelForAddN(ctx, total, per_unit_size, [&](std::int64_t begin, std::int64_t end) {
-        for (std::int64_t i{begin}; i < end; i++) {
+    const uint32_t input_count = ctx.GetInputsSize();
+    auto* output_tensor = ctx.Output(0);
+    auto* output = static_cast<T*>(output_tensor->GetData());
+    const int64_t total = output_tensor->NumElements();
+    KERNEL_CHECK_FALSE(total > 0, KERNEL_STATUS_PARAM_INVALID, "Output element count must be positive.");
+
+    const auto work = [&ctx, output, input_count](int64_t begin, int64_t end) {
+        for (int64_t i = begin; i < end; ++i) {
             output[i] = static_cast<T>(0);
-            for (std::int64_t j{0}; j < per_batch_elements; j++) {
-                output[i] += static_cast<T*>(ctx.Input(j)->GetData())[i];
+        }
+        for (uint32_t j = 0; j < input_count; ++j) {
+            const auto* data = static_cast<const T*>(ctx.Input(j)->GetData());
+            for (int64_t i = begin; i < end; ++i) {
+                output[i] = AddNValue(output[i], data[i]);
             }
         }
-    });
+    };
+    if (total <= kAddNParallelNum) {
+        work(0, total);
+        return KERNEL_STATUS_OK;
+    }
+    constexpr int64_t reserved_core_count = 2;
+    const int64_t cores = static_cast<int64_t>(CpuKernelUtils::GetCPUNum(ctx));
+    const int64_t active_cores = std::min(std::max(int64_t{1}, cores - reserved_core_count), total);
+    if (active_cores == 0) {
+        return KERNEL_STATUS_PARAM_INVALID;
+    }
+    return CpuKernelUtils::ParallelFor(ctx, total, total / active_cores, work);
 }
 
 template <typename T>
@@ -86,15 +99,17 @@ inline std::uint32_t ExtraCheckAddN(const CpuKernelContext& ctx)
     KERNEL_CHECK_FALSE((per_batch_elements == static_cast<std::int64_t>(actual_inputs_num)),
                        KERNEL_STATUS_PARAM_INVALID, "Attr N [%ld] does not match actual input number [%u].",
                        per_batch_elements, actual_inputs_num);
-    for (std::int64_t j = 0; j < per_batch_elements; j++) {
-        KERNEL_CHECK_NULLPTR(ctx.Input(j), KERNEL_STATUS_PARAM_INVALID, "Input [%u] is null.", j);
-        KERNEL_CHECK_NULLPTR(ctx.Input(j)->GetData(), KERNEL_STATUS_PARAM_INVALID, "Input [%u] data is null.", j);
-    }
-    if (ctx.Input(0)->GetDataSize() != ctx.Output(0)->GetDataSize()) {
-        KERNEL_LOG_ERROR("The data size of the input [%lu] must be the same as the output "
-                         "[%lu].",
-                         ctx.Input(0)->GetDataSize(), ctx.Output(0)->GetDataSize());
-        return KERNEL_STATUS_PARAM_INVALID;
+    const size_t output_size = ctx.Output(0)->GetDataSize();
+    const auto dtype = ctx.Output(0)->GetDataType();
+    for (std::uint32_t i = 0; i < actual_inputs_num; ++i) {
+        const auto* input = ctx.Input(i);
+        KERNEL_CHECK_NULLPTR(input, KERNEL_STATUS_PARAM_INVALID, "Input [%u] is null.", i);
+        KERNEL_CHECK_NULLPTR(input->GetData(), KERNEL_STATUS_PARAM_INVALID, "Input [%u] data is null.", i);
+        KERNEL_CHECK_FALSE(input->GetDataType() == dtype, KERNEL_STATUS_PARAM_INVALID,
+                           "Input [%u] and output data types must match.", i);
+        KERNEL_CHECK_FALSE(input->GetDataSize() == output_size, KERNEL_STATUS_PARAM_INVALID,
+                           "Input [%u] data size [%lu] must match output size [%lu].", i, ctx.Input(i)->GetDataSize(),
+                           output_size);
     }
     return KERNEL_STATUS_OK;
 }

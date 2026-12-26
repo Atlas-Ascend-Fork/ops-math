@@ -45,28 +45,26 @@ inline Eigen::half ScalarCosh(const Eigen::half x)
     return Eigen::half_impl::isnan(val) ? Eigen::half{0.0f} : val;
 }
 
-inline std::uint32_t ParallelForCosh(const CpuKernelContext& ctx, std::int64_t total, std::int64_t per_unit_size,
-                                     const std::function<void(std::int64_t, std::int64_t)>& work)
-{
-    if (total > kCoshParallelNum) {
-        return aicpu::CpuKernelUtils::ParallelFor(ctx, total, per_unit_size, work);
-    }
-    work(0, total);
-    return KERNEL_STATUS_OK;
-}
-
 template <typename T>
 inline std::uint32_t ComputeCoshKernel(const CpuKernelContext& ctx)
 {
     auto* input = static_cast<T*>(ctx.Input(0)->GetData());
     auto* output = static_cast<T*>(ctx.Output(0)->GetData());
     const std::int64_t total = ctx.Input(0)->NumElements();
-    const std::uint32_t cores = aicpu::CpuKernelUtils::GetCPUNum(ctx);
     KERNEL_CHECK_FALSE((total != 0), KERNEL_STATUS_PARAM_INVALID, "The total size of input data is zero, please check");
-    const std::int64_t per_unit_size{total / std::min(std::max(1L, static_cast<int64_t>(cores) - 2L), total)};
-    return ParallelForCosh(ctx, total, per_unit_size, [&](std::int64_t begin, std::int64_t end) {
+    auto work = [&input, &output](std::int64_t begin, std::int64_t end) {
         std::transform(input + begin, input + end, output + begin, ScalarCosh<T>);
-    });
+    };
+    if (total <= kCoshParallelNum) {
+        work(0, total);
+        return KERNEL_STATUS_OK;
+    }
+    const std::uint32_t cores = aicpu::CpuKernelUtils::GetCPUNum(ctx);
+    constexpr int64_t reserved_core_count = 2;
+    const int64_t active_cores = std::min(std::max(int64_t{1}, static_cast<int64_t>(cores) - reserved_core_count),
+                                          total);
+    const int64_t per_unit_size = total / active_cores;
+    return aicpu::CpuKernelUtils::ParallelFor(ctx, total, per_unit_size, work);
 }
 
 template <typename T>
@@ -79,45 +77,51 @@ inline std::uint32_t ComputeCosh(const CpuKernelContext& ctx)
     return result;
 }
 
-inline std::uint32_t ExtraCheckCosh(const CpuKernelContext& ctx)
+inline std::uint32_t CheckCosh(CpuKernelContext& ctx, std::uint32_t inputs_num, std::uint32_t outputs_num)
 {
-    if (ctx.Input(0)->GetData() == nullptr) {
+    const auto input_count = ctx.GetInputsSize();
+    const auto output_count = ctx.GetOutputsSize();
+    KERNEL_CHECK_FALSE(input_count == inputs_num && output_count == outputs_num, KERNEL_STATUS_PARAM_INVALID,
+                       "Expected %u inputs and %u outputs, but received %u inputs and %u outputs.", inputs_num,
+                       outputs_num, input_count, output_count);
+    const auto* input = ctx.Input(0);
+    const auto* output = ctx.Output(0);
+    KERNEL_CHECK_NULLPTR(input, KERNEL_STATUS_PARAM_INVALID, "Get input failed.");
+    KERNEL_CHECK_NULLPTR(output, KERNEL_STATUS_PARAM_INVALID, "Get output failed.");
+    if (input->GetData() == nullptr) {
         KERNEL_LOG_ERROR("Get input data failed.");
         return KERNEL_STATUS_PARAM_INVALID;
     }
-    if (ctx.Output(0)->GetData() == nullptr) {
+    if (output->GetData() == nullptr) {
         KERNEL_LOG_ERROR("Get output data failed.");
         return KERNEL_STATUS_PARAM_INVALID;
     }
-    if (ctx.Input(0)->GetDataType() != ctx.Output(0)->GetDataType()) {
+    if (input->GetDataType() != output->GetDataType()) {
         KERNEL_LOG_ERROR("The data type of the input [%s] needs to be the same as the output [%s].",
-                         DTypeStr(ctx.Input(0)->GetDataType()).c_str(), DTypeStr(ctx.Output(0)->GetDataType()).c_str());
+                         DTypeStr(input->GetDataType()).c_str(), DTypeStr(output->GetDataType()).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
     }
-    if (ctx.Input(0)->GetDataSize() != ctx.Output(0)->GetDataSize()) {
+    if (input->GetDataSize() != output->GetDataSize()) {
         KERNEL_LOG_ERROR("The data size of the input [%zu bytes] needs to be the same as the output [%zu bytes].",
-                         ctx.Input(0)->GetDataSize(), ctx.Output(0)->GetDataSize());
+                         input->GetDataSize(), output->GetDataSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }
-    const std::vector<int64_t> input_dims_value = ctx.Input(0)->GetTensorShape()->GetDimSizes();
-    const std::vector<int64_t> output_dims_value = ctx.Output(0)->GetTensorShape()->GetDimSizes();
-    if (input_dims_value.size() != output_dims_value.size()) {
-        KERNEL_LOG_ERROR("The data dim size of the input [%zu] needs to be the same as the output [%zu].",
-                         input_dims_value.size(), output_dims_value.size());
-        return KERNEL_STATUS_PARAM_INVALID;
-    }
-    for (size_t i = 0; i < input_dims_value.size(); ++i) {
-        if (input_dims_value[i] != output_dims_value[i]) {
-            KERNEL_LOG_ERROR("The data dim of the input needs to be the same as the output.");
-            return KERNEL_STATUS_PARAM_INVALID;
-        }
+    const auto input_shape = input->GetTensorShape();
+    const auto output_shape = output->GetTensorShape();
+    KERNEL_CHECK_NULLPTR(input_shape, KERNEL_STATUS_PARAM_INVALID, "Get input shape failed.");
+    KERNEL_CHECK_NULLPTR(output_shape, KERNEL_STATUS_PARAM_INVALID, "Get output shape failed.");
+    const int32_t rank = input_shape->GetDims();
+    const int32_t output_rank = output_shape->GetDims();
+    KERNEL_CHECK_FALSE(rank == output_rank, KERNEL_STATUS_PARAM_INVALID,
+                       "Expected output rank [%d] to match the input, but received [%d].", rank, output_rank);
+    for (int32_t i = 0; i < rank; ++i) {
+        const auto input_dim = input_shape->GetDimSize(i);
+        const auto output_dim = output_shape->GetDimSize(i);
+        KERNEL_CHECK_FALSE(input_dim == output_dim, KERNEL_STATUS_PARAM_INVALID,
+                           "Expected output dimension [%d] to match input size [%ld], but received [%ld].", i,
+                           input_dim, output_dim);
     }
     return KERNEL_STATUS_OK;
-}
-
-inline std::uint32_t CheckCosh(CpuKernelContext& ctx, std::uint32_t inputs_num, std::uint32_t outputs_num)
-{
-    return NormalCheck(ctx, inputs_num, outputs_num) ? KERNEL_STATUS_PARAM_INVALID : ExtraCheckCosh(ctx);
 }
 
 inline std::uint32_t CoshCompute(const CpuKernelContext& ctx)
