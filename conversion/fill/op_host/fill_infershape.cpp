@@ -15,8 +15,8 @@
 #include "register/op_impl_registry.h"
 #include "exe_graph/runtime/infer_shape_range_context.h"
 #include "log/log.h"
-#include "op_host/util/const_util.h"
 #include "op_host/util/shape_util.h"
+#include "common/inc/op_host/infershape_const_util.h"
 
 using namespace ge;
 namespace ops {
@@ -28,7 +28,7 @@ static ge::graphStatus InferShape4Fill(gert::InferShapeContext* context)
     gert::Shape* out_shape = context->GetOutputShape(OUTPUT_INDEX_Y);
     OP_CHECK_NULL_WITH_CONTEXT(context, out_shape);
 
-    if (!Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context, INPUT_INDEX_DIMS, *out_shape)) {
+    if (!Ops::Math::TryGetConstIntToShape(context, INPUT_INDEX_DIMS, *out_shape)) {
         // dims不是常量，无法获取具体值
         const gert::Shape* dims_shape = context->GetInputShape(INPUT_INDEX_DIMS);
         if (dims_shape == nullptr) {
