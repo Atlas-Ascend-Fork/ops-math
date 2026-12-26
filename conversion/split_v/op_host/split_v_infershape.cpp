@@ -163,7 +163,7 @@ static graphStatus InferShape4SplitV(gert::InferShapeContext* context)
         return GRAPH_SUCCESS;
     }
     DataType size_splits_dtype = size_splits_desc->GetDataType();
-    if (size_splits_dtype == DT_INT32) {
+    if (size_splits_dtype == ge::DT_INT32) {
         OP_CHECK_IF(CalcSplitVOut<int32_t>(context, size_splits_desc) == GRAPH_FAILED,
                     OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "Failed to calculate the output of split_v (int32)"),
                     return GRAPH_FAILED);

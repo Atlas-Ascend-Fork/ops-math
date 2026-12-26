@@ -24,12 +24,12 @@ static graphStatus InferDataType4ComplexAbs(gert::InferDataTypeContext* context)
     OP_LOGD(context->GetNodeName(), "InferDataType4ComplexAbs enter");
     auto input_x_dtype = context->GetInputDataType(0);
     DataType output_dtype = input_x_dtype;
-    if (input_x_dtype == DT_COMPLEX64) {
-        output_dtype = DT_FLOAT;
-    } else if (input_x_dtype == DT_COMPLEX32) {
-        output_dtype = DT_FLOAT16;
-    } else if (input_x_dtype == DT_COMPLEX128) {
-        output_dtype = DT_DOUBLE;
+    if (input_x_dtype == ge::DT_COMPLEX64) {
+        output_dtype = ge::DT_FLOAT;
+    } else if (input_x_dtype == ge::DT_COMPLEX32) {
+        output_dtype = ge::DT_FLOAT16;
+    } else if (input_x_dtype == ge::DT_COMPLEX128) {
+        output_dtype = ge::DT_DOUBLE;
     }
     context->SetOutputDataType(0, output_dtype);
     OP_LOGD(context->GetNodeName(), "InferDataType4ComplexAbs end");

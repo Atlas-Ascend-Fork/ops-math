@@ -139,10 +139,10 @@ static graphStatus InferShape4SplitV(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, sizeSplitsTensor);
 
     const DataType sizeSplitsDtype = sizeSplitsTensor->GetDataType();
-    if (sizeSplitsDtype == DT_INT32) {
+    if (sizeSplitsDtype == ge::DT_INT32) {
         OP_CHECK_IF(CalcSplitVOut<int32_t>(context, sizeSplitsTensor) == GRAPH_FAILED,
                     OP_LOGE(context->GetNodeName(), "Failed to calculate the output of split_v"), return GRAPH_FAILED);
-    } else if (sizeSplitsDtype == DT_INT64) {
+    } else if (sizeSplitsDtype == ge::DT_INT64) {
         OP_CHECK_IF(CalcSplitVOut<int64_t>(context, sizeSplitsTensor) == GRAPH_FAILED,
                     OP_LOGE(context->GetNodeName(), "Failed to calculate the output of split_v"), return GRAPH_FAILED);
     } else {

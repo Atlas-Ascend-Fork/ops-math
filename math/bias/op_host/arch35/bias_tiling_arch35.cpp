@@ -85,13 +85,13 @@ std::map<uint64_t, Ops::Base::BroadcastComputeParams> GetComputeMap(ge::DataType
     params.minDtypeBits = static_cast<int64_t>(Ops::Base::BROADCAST_BITS_SIZE::BITS1_SIZE);
     params.extraSize = {0, 0};
     switch (dtype) {
-        case DT_FLOAT:
+        case ge::DT_FLOAT:
             params.bufferDivisor = {256, 256};
             return {{1, params}};
-        case DT_FLOAT16:
+        case ge::DT_FLOAT16:
             params.bufferDivisor = {128, 128};
             return {{1, params}};
-        case DT_BF16:
+        case ge::DT_BF16:
             params.bufferDivisor = {128, 128};
             return {{1, params}};
         default:
@@ -281,12 +281,12 @@ ge::DataType GetShapeAttrsInfo(gert::TilingContext* context, uint32_t& schMode)
                                   "float16, float32, bfloat16"),
         return ge::DT_UNDEFINED);
 
-    schMode = (xDType == DT_FLOAT)   ? SCH_MODE_FP32 :
-              (xDType == DT_FLOAT16) ? SCH_MODE_FP16 :
-              (xDType == DT_BF16)    ? SCH_MODE_BF16 :
-                                       0;
+    schMode = (xDType == ge::DT_FLOAT)   ? SCH_MODE_FP32 :
+              (xDType == ge::DT_FLOAT16) ? SCH_MODE_FP16 :
+              (xDType == ge::DT_BF16)    ? SCH_MODE_BF16 :
+                                           0;
     OP_CHECK_IF(
-        schMode == 0 && xDType != DT_FLOAT,
+        schMode == 0 && xDType != ge::DT_FLOAT,
         OP_LOGE_FOR_INVALID_DTYPE(context->GetNodeName(), "x", ge::TypeUtils::DataTypeToSerialString(xDType).c_str(),
                                   "float16, float32, bfloat16"),
         return ge::DT_UNDEFINED);

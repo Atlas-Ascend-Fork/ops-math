@@ -38,13 +38,13 @@ bool PowTensorTensorTiling::IsCapable() { return true; }
 
 void PowTensorTensorTiling::SetOpKey()
 {
-    opKeys[{DT_FLOAT16, DT_FLOAT16, DT_FLOAT16}] = OP_KEY_1;
-    opKeys[{DT_BF16, DT_BF16, DT_BF16}] = OP_KEY_2;
-    opKeys[{DT_FLOAT, DT_FLOAT, DT_FLOAT}] = OP_KEY_3;
-    opKeys[{DT_UINT8, DT_UINT8, DT_UINT8}] = OP_KEY_4;
-    opKeys[{DT_INT8, DT_INT8, DT_INT8}] = OP_KEY_5;
-    opKeys[{DT_INT16, DT_INT16, DT_INT16}] = OP_KEY_6;
-    opKeys[{DT_INT32, DT_INT32, DT_INT32}] = OP_KEY_7;
+    opKeys[{ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT16}] = OP_KEY_1;
+    opKeys[{ge::DT_BF16, ge::DT_BF16, ge::DT_BF16}] = OP_KEY_2;
+    opKeys[{ge::DT_FLOAT, ge::DT_FLOAT, ge::DT_FLOAT}] = OP_KEY_3;
+    opKeys[{ge::DT_UINT8, ge::DT_UINT8, ge::DT_UINT8}] = OP_KEY_4;
+    opKeys[{ge::DT_INT8, ge::DT_INT8, ge::DT_INT8}] = OP_KEY_5;
+    opKeys[{ge::DT_INT16, ge::DT_INT16, ge::DT_INT16}] = OP_KEY_6;
+    opKeys[{ge::DT_INT32, ge::DT_INT32, ge::DT_INT32}] = OP_KEY_7;
 }
 
 uint64_t PowTensorTensorTiling::GetOpKey(ge::DataType inputXDtype, ge::DataType inputYDtype, ge::DataType outputZDtype)

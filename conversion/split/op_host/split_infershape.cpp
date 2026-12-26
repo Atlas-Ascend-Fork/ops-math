@@ -143,7 +143,7 @@ static bool GetSplitDimValue(gert::InferShapeRangeContext* context, int64_t& spl
         return false;
     }
     switch (split_dim_tensor->GetDataType()) {
-        case DT_INT32: {
+        case ge::DT_INT32: {
             const int32_t* split_dim_data = split_dim_tensor->GetData<int32_t>();
             if (split_dim_data == nullptr) {
                 return false;
@@ -151,7 +151,7 @@ static bool GetSplitDimValue(gert::InferShapeRangeContext* context, int64_t& spl
             split_dim = static_cast<int64_t>(*split_dim_data);
             return true;
         }
-        case DT_INT64: {
+        case ge::DT_INT64: {
             const int64_t* split_dim_data = split_dim_tensor->GetData<int64_t>();
             if (split_dim_data == nullptr) {
                 return false;

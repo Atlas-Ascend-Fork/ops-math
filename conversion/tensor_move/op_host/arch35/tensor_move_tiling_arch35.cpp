@@ -90,7 +90,7 @@ static bool IsInvalidType(const DataType dtype)
                          dtype != ge::DT_UINT64 && dtype != ge::DT_INT64 && dtype != ge::DT_BOOL &&
                          dtype != ge::DT_DOUBLE && dtype != ge::DT_HIFLOAT8 && dtype != ge::DT_FLOAT8_E5M2 &&
                          dtype != ge::DT_FLOAT8_E4M3FN && dtype != ge::DT_COMPLEX32 && dtype != ge::DT_COMPLEX64 &&
-                         dtype != DT_HIFLOAT4;
+                         dtype != ge::DT_HIFLOAT4;
     return isInvalidType;
 }
 
@@ -106,7 +106,7 @@ ge::graphStatus CheckNpuArch(const gert::TilingContext* context)
 
 ge::graphStatus CheckShapeForHif4(const gert::TilingContext* context, ge::DataType& dtype, int64_t& numel)
 {
-    if (dtype != DT_HIFLOAT4) {
+    if (dtype != ge::DT_HIFLOAT4) {
         return ge::GRAPH_SUCCESS;
     }
     OP_CHECK_IF(isAscend960dt_ && numel % TWO != 0,

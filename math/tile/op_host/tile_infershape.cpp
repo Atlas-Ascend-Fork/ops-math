@@ -151,12 +151,12 @@ static ge::graphStatus InferShape4Tile(gert::InferShapeContext* context)
     auto multiples_size = static_cast<size_t>(multiples_tensor->GetShapeSize());
     OP_LOGD(context->GetNodeName(), "multiples_size is %zu", multiples_size);
     DataType data_type = multiples_tensor->GetDataType();
-    OP_CHECK_IF((data_type != DT_INT32) && (data_type != DT_INT64),
+    OP_CHECK_IF((data_type != ge::DT_INT32) && (data_type != ge::DT_INT64),
                 OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "multiples", ToString(data_type).c_str(),
                                                       "INT32 or INT64"),
                 return ge::GRAPH_FAILED);
 
-    if (data_type == DT_INT32) {
+    if (data_type == ge::DT_INT32) {
         const int32_t* multiples_data = multiples_tensor->GetData<int32_t>();
         if (multiples_data == nullptr) {
             return TileInferShapeWithUnknownMultiples(context, x_shape, out_shape);

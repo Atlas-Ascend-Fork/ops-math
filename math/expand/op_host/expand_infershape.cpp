@@ -78,12 +78,12 @@ static ge::graphStatus InferShape4Expand(gert::InferShapeContext* context)
     OP_LOGD(context->GetNodeName(), "input1 size is %zu", shape_size);
     DataType data_type = shape_tensor->GetDataType();
     OP_CHECK_IF(
-        (data_type != DT_INT32) && (data_type != DT_INT64),
+        (data_type != ge::DT_INT32) && (data_type != ge::DT_INT64),
         OP_LOGE(context->GetNodeName(), "%s",
                 ConcatString("input1 dtype ", Ops::Base::ToString(data_type), " must be in (int32,int64)!").c_str()),
         return ge::GRAPH_FAILED);
     size_t diff = shape_size - x_shape->GetDimNum();
-    if (data_type == DT_INT32) {
+    if (data_type == ge::DT_INT32) {
         GetConstValueToShape<int32_t>(shape_tensor, shape_size, out_shape);
     } else {
         GetConstValueToShape<int64_t>(shape_tensor, shape_size, out_shape);
