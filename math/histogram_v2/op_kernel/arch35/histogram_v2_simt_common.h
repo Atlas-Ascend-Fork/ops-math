@@ -27,6 +27,7 @@
 #ifndef HISTOGRAM_V2_THREAD_NUM
 #ifdef __DAV_FPGA__
 constexpr uint32_t THREAD_NUM = 128;
+constexpr uint32_t FAST_WINDOW_THREAD_NUM = 128;
 #else
 constexpr uint32_t THREAD_NUM = 512;
 constexpr uint32_t FAST_WINDOW_THREAD_NUM = 1024;
