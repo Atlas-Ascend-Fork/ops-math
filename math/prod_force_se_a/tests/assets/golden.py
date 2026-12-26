@@ -135,15 +135,17 @@ def _to_np(x):
 
 
 def _force_pure_tf(net_np, in_np, nlist_np, nall, n_a_sel, n_r_sel, calc_dtype):
-    """Pure TensorFlow vectorized reference on CPU, shape (nframes, nall, 3).
+    """Vectorized CPU reference, shape (nframes, nall, 3).
 
     Semantics match the NPU SIMT kernel:
       center atom:  force[k][i][d] -= sum_a net_deriv[k][i][a] * in_deriv[k][i][a][d]
       neighbor:     force[k][j][d] += sum_{aa in [4j, 4j+4)} net_deriv[k][i][aa] * in_deriv[k][i][aa][d]
     where j = nlist[k][i][j], skipped when j < 0 or j >= nall.
-    """
-    import tensorflow as tf
 
+    Implemented with chunked NumPy + np.add.at instead of TensorFlow
+    unsorted_segment_sum: keeps float64 precision while bounding temporary
+    memory and avoiding the multi-minute TF scatter on large shapes.
+    """
     nnei = int(n_a_sel) + int(n_r_sel)
     if nnei <= 0:
         raise ValueError(f"nnei = n_a_sel + n_r_sel must be > 0, got {nnei}")
@@ -160,51 +162,50 @@ def _force_pure_tf(net_np, in_np, nlist_np, nall, n_a_sel, n_r_sel, calc_dtype):
             f"nloc={nloc} derived from net_deriv must satisfy 0 <= nloc <= nall={nall}"
         )
 
-    with tf.device("/CPU:0"):
-        net = tf.reshape(
-            tf.constant(net_np.astype(calc_dtype)), (nframes, nloc, ndescrpt)
-        )
-        ind = tf.reshape(
-            tf.constant(in_np.astype(calc_dtype)), (nframes, nloc, ndescrpt, COORD_DIM)
-        )
-        prod = net[..., None] * ind
+    out_dtype = np.dtype(calc_dtype)
+    force = np.zeros((nframes, nall, COORD_DIM), dtype=out_dtype)
+    if nloc == 0:
+        return force
 
-        center = -tf.reduce_sum(prod, axis=2)
+    # Keep each chunk's prod tensor around 4M elements (64 MB in float64).
+    chunk_atoms = max(1, 4_000_000 // max(1, ndescrpt * COORD_DIM))
+    in_atom_stride = ndescrpt * COORD_DIM
+    for frame in range(nframes):
+        for start in range(0, nloc, chunk_atoms):
+            end = min(nloc, start + chunk_atoms)
+            atoms = end - start
+            net_chunk = np.asarray(
+                net_np[frame, start * ndescrpt : end * ndescrpt], dtype=out_dtype
+            ).reshape(atoms, nnei, DESCRPT_PER_NEIGHBOR)
+            ind_chunk = np.asarray(
+                in_np[frame, start * in_atom_stride : end * in_atom_stride],
+                dtype=out_dtype,
+            ).reshape(atoms, nnei, DESCRPT_PER_NEIGHBOR, COORD_DIM)
+            prod = net_chunk[..., None] * ind_chunk
 
-        contrib = tf.reduce_sum(
-            tf.reshape(prod, (nframes, nloc, nnei, DESCRPT_PER_NEIGHBOR, COORD_DIM)),
-            axis=3,
-        )
-        contrib = tf.reshape(contrib, (nframes, nloc * nnei, COORD_DIM))
+            center = -np.sum(prod, axis=(1, 2), dtype=out_dtype)
+            force[frame, start:end] += center
 
-        jidx = tf.reshape(
-            tf.constant(nlist_np.astype(np.int64)), (nframes, nloc * nnei)
-        )
-        valid = (jidx >= 0) & (jidx < nall)
-        safe = tf.where(
-            valid, jidx, tf.fill(tf.shape(jidx), tf.constant(nall, dtype=tf.int64))
-        )
-        num_seg = nall + 1
-        frame_off = tf.range(nframes, dtype=tf.int64)[:, None] * num_seg
-        seg = tf.reshape(safe + frame_off, (-1,))
-        summed = tf.math.unsorted_segment_sum(
-            tf.reshape(contrib, (-1, COORD_DIM)), seg, nframes * num_seg
-        )
-        neighbor_force = tf.reshape(summed, (nframes, num_seg, COORD_DIM))[:, :nall, :]
-
-        out_tf_dtype = tf.float64 if calc_dtype == np.float64 else tf.float32
-        pad = tf.zeros((nframes, nall - nloc, COORD_DIM), dtype=out_tf_dtype)
-        force = neighbor_force + tf.concat([center, pad], axis=1)
-        return _eval(force)
+            contrib = np.sum(prod, axis=2, dtype=out_dtype)
+            jidx = np.asarray(nlist_np[frame, start * nnei : end * nnei]).reshape(
+                atoms, nnei
+            )
+            valid = (jidx >= 0) & (jidx < nall)
+            if np.any(valid):
+                seg = jidx[valid].astype(np.int64, copy=False)
+                weights = contrib[valid]
+                for d in range(COORD_DIM):
+                    np.add.at(force[frame, :, d], seg, weights[:, d])
+    return force
 
 
 class ProdForceSeATfE2eTestSpec:
     """E2E TF spec for the npu_device plugin-op api_name.
 
-    golden: pure TF vectorized implementation on CPU with float64 precision
+    golden: chunked NumPy vectorized implementation on CPU with float64 precision
     (an independent high-precision reference for cross_check).
     third_party["tf"]: cross_check competitor on the XPU server, preferring
-    the DeepMD-kit TF op and falling back to a pure TF fp32 implementation.
+    the DeepMD-kit TF op and falling back to a pure NumPy fp32 implementation.
     """
 
     @staticmethod

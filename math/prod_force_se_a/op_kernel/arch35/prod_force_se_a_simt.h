@@ -33,6 +33,7 @@
 #include "kernel_tiling/kernel_tiling.h"
 #include "simt_api/common_functions.h"
 #include "simt_api/device_functions.h"
+#include "simt_api/math_functions.h"
 #include "prod_force_se_a_tiling_data.h"
 #include "prod_force_se_a_tiling_key.h"
 
@@ -95,9 +96,12 @@ __simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void OpProdForceSeAS
                     volatile T negProd = static_cast<T>(0) - prod;
                     T oldSum = centerSum[d];
                     T newSum = oldSum + negProd;
-                    T absOld = (oldSum < static_cast<T>(0)) ? -oldSum : oldSum;
-                    T absProd = (negProd < static_cast<T>(0)) ? -negProd : negProd;
-                    T delta = (absOld >= absProd) ? ((oldSum - newSum) + negProd) : ((negProd - newSum) + oldSum);
+                    T delta = static_cast<T>(0);
+                    if (isfinite(oldSum) && isfinite(static_cast<T>(negProd)) && isfinite(newSum)) {
+                        T absOld = (oldSum < static_cast<T>(0)) ? -oldSum : oldSum;
+                        T absProd = (negProd < static_cast<T>(0)) ? -negProd : negProd;
+                        delta = (absOld >= absProd) ? ((oldSum - newSum) + negProd) : ((negProd - newSum) + oldSum);
+                    }
                     centerSum[d] = newSum;
                     centerComp[d] = centerComp[d] + delta;
                 }
@@ -107,9 +111,13 @@ __simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void OpProdForceSeAS
                 volatile T oldComp = comp[atomForceBase + d];
                 volatile T addVal = centerSum[d];
                 volatile T newVal = oldVal + addVal;
-                T absOld = (oldVal < static_cast<T>(0)) ? -oldVal : oldVal;
-                T absAdd = (addVal < static_cast<T>(0)) ? -addVal : addVal;
-                T delta = (absOld >= absAdd) ? ((oldVal - newVal) + addVal) : ((addVal - newVal) + oldVal);
+                T delta = static_cast<T>(0);
+                if (isfinite(static_cast<T>(oldVal)) && isfinite(static_cast<T>(addVal)) &&
+                    isfinite(static_cast<T>(newVal))) {
+                    T absOld = (oldVal < static_cast<T>(0)) ? -oldVal : oldVal;
+                    T absAdd = (addVal < static_cast<T>(0)) ? -addVal : addVal;
+                    delta = (absOld >= absAdd) ? ((oldVal - newVal) + addVal) : ((addVal - newVal) + oldVal);
+                }
                 force[atomForceBase + d] = newVal;
                 comp[atomForceBase + d] = oldComp + centerComp[d] + delta;
             }
@@ -132,9 +140,12 @@ __simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void OpProdForceSeAS
                         volatile T prod = net_deriv[netBase + a] * in_deriv[inBase + a * COORD_DIM + d];
                         T oldSum = neiSum[d];
                         T newSum = oldSum + prod;
-                        T absOld = (oldSum < static_cast<T>(0)) ? -oldSum : oldSum;
-                        T absProd = (prod < static_cast<T>(0)) ? -prod : prod;
-                        T delta = (absOld >= absProd) ? ((oldSum - newSum) + prod) : ((prod - newSum) + oldSum);
+                        T delta = static_cast<T>(0);
+                        if (isfinite(oldSum) && isfinite(static_cast<T>(prod)) && isfinite(newSum)) {
+                            T absOld = (oldSum < static_cast<T>(0)) ? -oldSum : oldSum;
+                            T absProd = (prod < static_cast<T>(0)) ? -prod : prod;
+                            delta = (absOld >= absProd) ? ((oldSum - newSum) + prod) : ((prod - newSum) + oldSum);
+                        }
                         neiSum[d] = newSum;
                         neiComp[d] = neiComp[d] + delta;
                     }
@@ -144,9 +155,13 @@ __simt_vf__ __aicore__ __launch_bounds__(THREAD_NUM) inline void OpProdForceSeAS
                     volatile T oldComp = comp[neiForceBase + d];
                     volatile T addVal = neiSum[d];
                     volatile T newVal = oldVal + addVal;
-                    T absOld = (oldVal < static_cast<T>(0)) ? -oldVal : oldVal;
-                    T absAdd = (addVal < static_cast<T>(0)) ? -addVal : addVal;
-                    T delta = (absOld >= absAdd) ? ((oldVal - newVal) + addVal) : ((addVal - newVal) + oldVal);
+                    T delta = static_cast<T>(0);
+                    if (isfinite(static_cast<T>(oldVal)) && isfinite(static_cast<T>(addVal)) &&
+                        isfinite(static_cast<T>(newVal))) {
+                        T absOld = (oldVal < static_cast<T>(0)) ? -oldVal : oldVal;
+                        T absAdd = (addVal < static_cast<T>(0)) ? -addVal : addVal;
+                        delta = (absOld >= absAdd) ? ((oldVal - newVal) + addVal) : ((addVal - newVal) + oldVal);
+                    }
                     force[neiForceBase + d] = newVal;
                     comp[neiForceBase + d] = oldComp + neiComp[d] + delta;
                 }
