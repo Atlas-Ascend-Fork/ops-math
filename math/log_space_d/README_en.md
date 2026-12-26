@@ -1,11 +1,10 @@
 # LogSpaceD
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product | Supported |
 | :--- | :---: |
+| <term>Ascend 960DT products</term> | √ |
 | <term>Ascend 950PR&950DT products</term> | √ |
 | <term>Atlas A3 products</term> | × |
 | <term>Atlas A2 products</term> | × |
@@ -13,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term> | × |
 | <term>Atlas training products</term> | × |
 
-## Function Description
+## Description
 
 LogSpaceD receives the auxiliary tensor `assist` with a fixed shape and generates a logarithmically spaced sequence of length `steps` according to the TBE single-ended FP32 semantics. `assist` is fixed to rank-1 `[1]` and only serves as the ABI input slot and the dtype profile. Its values do not participate in the computation.
 
@@ -39,7 +38,7 @@ $$
 
 Both `dtype=0/1` are compatibility no-ops, and the output type is always the same as that of `assist`: FP16→FP16, FP32→FP32, and BF16→BF16. When `steps=0`, the input is still `[1]` and the output is `[0]`. When `steps=1`, the global index is 0, and the result is determined only by `start`.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 1576px">
 <colgroup>
@@ -69,7 +68,7 @@ Both `dtype=0/1` are compatibility no-ops, and the output type is always the sam
 </tbody>
 </table>
 
-## Constraint Description
+## Constraints
 
 - Graph building supports `DynamicRankSupportFlag=true`, and `[-2]` unknown rank can be declared. At runtime, `assist` must be `[1]`, and `y` must be `[steps]`. Their shapes are not bound and are not reused in place.
 - `assist` supports FLOAT16, FLOAT, and BFLOAT16 inputs, and the output type is the same as the input type. Together with `dtype=0/1`, they form six valid combinations.
@@ -77,7 +76,7 @@ Both `dtype=0/1` are compatibility no-ops, and the output type is always the sam
 - FLOAT64 input, FLOAT64 output, and FLOAT64 mathematical operations are not supported. All combinations use the FP32 main computation chain, and the FLOAT16 output is converted only once at the end.
 - `start`, `end`, and `base` must be finite FLOAT values. A negative base uses the continuous remainder sign branch, and a zero base uses the `x_i==0 ? 1 : 0` branch. The special value semantics of the general Pow are not used.
 - `steps` must be non-negative and only determines the output length. The input length is fixed to 1. Broadcasting, endpoint tensors, `axis`, and `endpoint=False` are not supported.
-- Only the independent GEIR invocation path of the Ascend 950PR&950DT products is supported, and the algorithm Workspace is 0. The `result` of the ACLNN combination path may be a multi-dimensional tensor. The runtime assist constraint of the independent GEIR cannot be rewritten based on it.
+- Only the independent GEIR invocation path of Ascend 950PR&950DT products and Ascend 960DT products is supported, and the algorithm Workspace is 0. The `result` of the ACLNN combination path may be a multi-dimensional tensor. The runtime assist constraint of the independent GEIR cannot be rewritten based on it.
 
 ## Invocation Description
 

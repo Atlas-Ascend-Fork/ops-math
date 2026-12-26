@@ -1,11 +1,10 @@
 # ProdVirialSeA
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                     |     √    |
 | <term>Ascend 950PR&950DT products</term>                     |     √    |
 | <term>Atlas A3 products</term>    |    √     |
 | <term>Atlas A2 products</term>    |    √     |
@@ -13,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                               |    ×     |
 | <term>Atlas training products</term>                               |    ×     |
 
-## Function Description
+## Description
 
 - Operator function: ProdVirialSeA is the virial tensor computation operator in the deep potential model of DeepMD-kit. It computes the type A (angular) virial tensor based on the SE (Smooth Edition) atomic embedding descriptor. The operator receives the network gradient, internal derivatives, relative positions, and the neighbor list, and obtains the total virial tensor of the system and the atomic-level virial tensor through triple tensor contraction accumulation. It uses a deterministic implementation: inter-frame multi-core parallelism, idz 9-thread parallelism, and serial accumulation, without atomic operations.
 
@@ -29,7 +28,7 @@ $$
 
 where `nnei = n_a_sel + n_r_sel`, `ndescrpt = nnei * 4`, and `tmp` is the intermediate result of the preceding triple contraction, which is scatter-accumulated to the virial components of the corresponding atom by the neighbor index `j_idx`. `j_idx` is taken from `nlist`, and negative or out-of-range values are skipped.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -112,7 +111,7 @@ where `nnei = n_a_sel + n_r_sel`, `ndescrpt = nnei * 4`, and `tmp` is the interm
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 - Deterministic computation: deterministic implementation by default, with inter-frame multi-core parallelism + idz 9-thread parallelism + serial (i,j,μ) accumulation, without atomic operations. Results of multiple runs are bitwise identical.
 - The dtypes of the three floating-point inputs net_deriv, in_deriv, and rij must be the same.
@@ -125,8 +124,8 @@ where `nnei = n_a_sel + n_r_sel`, `ndescrpt = nnei * 4`, and `tmp` is the interm
 - n_a_sel and n_r_sel must be greater than or equal to 0, and n_a_sel + n_r_sel must be greater than 0. In addition, `nloc * (n_a_sel + n_r_sel) * 4 == net_deriv.shape[1]` must be satisfied.
 - If a neighbor index in nlist is negative or greater than or equal to nall, the neighbor is skipped (not included in the accumulation).
 - Inputs support only 2 dimensions (ND format).
-- The operator prototype declares support for the three data types FLOAT, FLOAT16, and DOUBLE. However, this operator supports only FLOAT and FLOAT16 on Ascend 950 and does not support DOUBLE (the AI Core computing units of the Ascend 950 hardware do not provide float64 computation instructions).
-- This operator is supported only on the Ascend 950 series products.
+- The operator prototype declares support for the three data types FLOAT, FLOAT16, and DOUBLE. However, this operator supports only FLOAT and FLOAT16 on Ascend 950PR&950DT products and Ascend 960DT products and does not support DOUBLE (the hardware AI Core computing units do not provide float64 computation instructions).
+- This operator is supported only on Ascend 950PR&950DT products and Ascend 960DT products.
 
 ## Invocation Description
 

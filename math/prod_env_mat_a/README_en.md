@@ -1,11 +1,10 @@
 # ProdEnvMatA
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                     |     √    |
 | <term>Ascend 950PR&950DT</term>                     |     √    |
 | <term>Atlas A3 products</term>    |    √     |
 | <term>Atlas A2 products</term>    |    √     |
@@ -13,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                               |    ×     |
 | <term>Atlas training products</term>                               |    ×     |
 
-## Function Description
+## Description
 
 - Operator function: prod_env_mat_a is the environment matrix computation operator of DeepMD-kit. It computes the SeA (Smoothed Angular) environment matrix descriptor of atoms. The computation consists of two major phases. The first phase is neighbor list formatting: computes interatomic distances, sorts them by type, and fills the neighbor list nlist in segments based on sel_a. The second phase is environment matrix computation: uses the spline5_switch quintic spline smoothing function to compute the 4-component descriptor and 12-component derivatives, and normalizes them with davg/dstd.
 
@@ -33,7 +32,7 @@ $$
 
 where $t_i$ is the type of the central atom $i$, $\text{davg}_{t_i}$ and $\text{dstd}_{t_i}$ are the mean and standard deviation corresponding to that type, and $\mathbf{v}_{ij}$ is the derivative of the descriptor with respect to the coordinates of the central atom. If $r_{ij} > r_{cut\_r}$, $s=0$, and the descriptor is $-\text{davg}/\text{dstd}$.
 
-## Parameter Description
+## Parameters
 
 <table style="undefined;table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -165,7 +164,7 @@ where $t_i$ is the type of the central atom $i$, $\text{davg}_{t_i}$ and $\text{
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 - coord is a 2-dimension tensor. The shape is (nsample, nall*3), and the dtype is float32.
 - type is a 2-dimension tensor. The shape is (nsample, nall), the dtype is int32, shape[0] is the same as coord.shape[0], and the element value is ≥ 0 (virtual atoms with type < 0 are skipped).

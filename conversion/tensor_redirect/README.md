@@ -4,6 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term>                       |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>                       |    √     |
 | <term>Atlas A3系列产品</term>     |    √     |
 | <term>Atlas A2系列产品</term>     |    √     |
@@ -60,7 +61,7 @@ $$
 ## 约束说明
 
 - 不提供原地调用接口。
-- <term>Ascend 950PR&950DT系列产品</term>：
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：
   - 支持参数说明中列出的全部数据类型。
   - 静态shape和动态shape均支持输入ND→输出ND；动态shape支持固定rank和动态rank。
   - rank无固定上限，rank为0时表示标量；支持空Tensor。

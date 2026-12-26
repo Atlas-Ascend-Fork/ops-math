@@ -1,14 +1,13 @@
 # Acosh
 
-English | [简体中文](./README.md)
-
 > Inverse hyperbolic cosine operator, which corresponds to PyTorch `torch.acosh` / `torch.acosh_`.
 > Online aclnn API documentation: [docs/aclnnAcosh&aclnnInplaceAcosh_en.md](docs/aclnnAcosh&aclnnInplaceAcosh_en.md)
 
-## Product Support Status
+## Applicable Products
 
 |Product             |  Supported  |
 |:-------------------------|:----------:|
+|  <term>Ascend 960DT products</term>   |     √    |
 |  <term>Ascend 950PR&950DT products</term>   |     √    |
 |  <term>Atlas A3 products</term>   |     √    |
 |  <term>Atlas A2 products</term>     |     √    |
@@ -16,7 +15,7 @@ English | [简体中文](./README.md)
 |  <term>Atlas inference products</term>    |     √    |
 |  <term>Atlas training products</term>    |     √    |
 
-## Function Description
+## Description
 
 - API function: computes the inverse hyperbolic cosine of each element in the input Tensor and outputs the result.
 
@@ -26,7 +25,7 @@ English | [简体中文](./README.md)
   out=cosh^{-1}(self)
   $$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 1000px"><colgroup>
 <col style="width: 50px">
@@ -68,7 +67,7 @@ English | [简体中文](./README.md)
 </tbody></table>
 
 
-## Constraint Description
+## Constraints
 
 - The value range of the real input is [1, +∞). When x is less than 1, NaN is output.
 - No limit is imposed on the rank of the inputs or outputs, and the shape of y is exactly the same as that of x.

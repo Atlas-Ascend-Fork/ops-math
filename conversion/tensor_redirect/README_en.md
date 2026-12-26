@@ -1,11 +1,10 @@
 # TensorRedirect
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                       |    √     |
 | <term>Ascend 950PR&950DT products</term>                       |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term>     |    √     |
@@ -13,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                              |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 - Operator function: passes the values of the input tensor `x` to the output tensor `output_x`. The output has the same data type and shape as the input. This operator is used in graph optimization or reference redirection scenarios, and performs no type conversion, broadcasting, or data layout transformation.
 
@@ -25,7 +24,7 @@ $$
 
 where $i$ traverses all elements of $x$.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -59,16 +58,16 @@ where $i$ traverses all elements of $x$.
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 - No in-place invocation API is provided.
-- <term>Ascend 950PR&950DT products</term>:
-  - All data types listed in the Parameter Description are supported.
+- <term>Ascend 950PR&950DT products</term> and <term>Ascend 960DT products</term>:
+  - All data types listed in the Parameters section are supported.
   - Both static shape and dynamic shape support input ND→output ND. Dynamic shape supports fixed rank and dynamic rank.
   - There is no fixed upper limit on rank. A rank of 0 indicates a scalar. Empty tensors are supported.
   - In a graph inference shape, `-1` indicates an unknown dimension, and `{-2}` indicates an unknown rank. During actual execution, each dimension of the input tensor must be a specific non-negative integer.
 - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas 200I/500 A2 inference products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>:
-  - BFLOAT16 is not supported, and the other data types are the same as those in the Parameter Description.
+  - BFLOAT16 is not supported, and the other data types are the same as those in the Parameters section.
   - Static shape supports input ND→output ND. Dynamic shape is not supported.
   - Rank is at least 1, with no fixed upper limit. Empty tensors are not supported.
 

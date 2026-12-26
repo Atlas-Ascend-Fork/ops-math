@@ -1,11 +1,10 @@
 # SignBitsPack
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                       |    √     |
 | <term>Ascend 950PR&950DT products</term>                       |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term>     |    √     |
@@ -13,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                              |    √     |
 | <term>Atlas training products</term>                              |    ×     |
 
-## Function Description
+## Description
 
 - Operator function: extracts the non-negative flags of floating-point numbers and packs them into uint8 bytes. The flags of every 8 floating-point numbers (1 for x >= 0 and 0 for x < 0) are packed into 1 uint8 byte, where the 1st floating-point number corresponds to bit0 and the 8th corresponds to bit7 (LSB-first). It is mainly used in the 1-bit Adam optimizer scenario to compress and store sign information.
 - Computation formula:
@@ -34,7 +33,7 @@ Here, $L = \lceil N / 8 \rceil$, and $N$ is the number of input elements. When $
 
 Empty tensors (N=0) are supported, and the output shape is [size, 0]. Both +0 and -0 are encoded as 1. +Inf is encoded as 1, and -Inf is encoded as 0.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -75,7 +74,7 @@ Empty tensors (N=0) are supported, and the output shape is [size, 0]. Both +0 an
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 - NaN is not supported, and its behavior is undefined.
 

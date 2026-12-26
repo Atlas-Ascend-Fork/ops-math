@@ -1,11 +1,10 @@
 # FusedMulAddAdd
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                       |    √     |
 | <term>Ascend 950PR&950DT products</term>                       |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term>     |    √     |
@@ -13,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                              |    ×     |
 | <term>Atlas training products</term>                              |    ×     |
 
-## Function Description
+## Description
 
 - Operator function: fuses the `Mul`, `Add`, and `Add` subgraphs into a single operator, aligns the four inputs according to the NumPy broadcasting rules, and computes the multiply-add-add element-wise. This operator is commonly used in patterns such as `BatchMatmul + bias + residual`.
 
@@ -23,7 +22,7 @@ English | [简体中文](./README.md)
   y = x_1 \times x_2 + x_3 + x_4
   $$
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 820px"><colgroup>
   <col style="width: 100px">
@@ -78,7 +77,7 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 - x1, x2, x3, x4, and y must be of the same data type, and mixed data types are not supported.
 - The numbers of dimensions (ranks) of x1, x2, x3, and x4 must not exceed 8. Otherwise, the check fails in the tiling phase.
@@ -91,7 +90,7 @@ English | [简体中文](./README.md)
 | Layer | File | Description |
 | --- | --- | --- |
 | Computation graph prototype | `op_graph/fused_mul_add_add_proto.h` | `REG_OP(FusedMulAddAdd)`, four inputs and one output |
-| Operator definition | `op_host/fused_mul_add_add_def.cpp` | `OpDef::AddConfig("ascend950", ...)` |
+| Operator definition | `op_host/fused_mul_add_add_def.cpp` | `opbase::ArchConfigHelper::AddConfigByArch(...)` |
 | InferShape | `op_host/fused_mul_add_add_infershape.cpp` | Custom `InferShape4FusedMulAddAdd`: rejects unknown shape/rank and sets the output shape directly from x1 (`*yShape = *x1Shape`), without broadcasting |
 | Tiling | `op_host/arch35/fused_mul_add_add_tiling_arch35.{h,cpp}` | Calls `Ops::Base::BroadcastBaseTiling<OpDag>` in branches by dtype |
 | DAG | `op_kernel/arch35/fused_mul_add_add_dag.h` | The fp32/fp16 path uses `Vec::Mul + Vec::Add + Vec::Add` with fp32 intermediate precision; the int32 path uses `Vec::Mul + Vec::Add + Vec::Add` |

@@ -1,11 +1,10 @@
 # ApproximateEqual
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product | Supported |
 | :----------------------------------------- | :------:|
+| <term>Ascend 960DT products</term> | √ |
 | <term>Ascend 950PR&950DT products</term> | √ |
 | <term>Atlas A3 products</term> | √ |
 | <term>Atlas A2 products</term> | √ |
@@ -13,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term> | √ |
 | <term>Atlas training products</term> | √ |
 
-## Function Description
+## Description
 
 - Operator function: determines element-wise whether two input tensors are approximately equal.
 - Computation formula:
@@ -24,7 +23,7 @@ English | [简体中文](./README.md)
 
   where tolerance is a non-negative floating-point number, and the default value is 1e-5. The output is a tensor of the BOOL type, whose element values are true (approximately equal) or false (not approximately equal).
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 1576px"><colgroup>
 <col style="width: 170px">
@@ -72,7 +71,7 @@ English | [简体中文](./README.md)
   </tr>
 </tbody></table>
 
-## Constraint Description
+## Constraints
 
 - The data types of x1 and x2 must be the same. Implicit type conversion is not supported.
 - The shapes of x1 and x2 must be strictly equal. Broadcasting is not supported.

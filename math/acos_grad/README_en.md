@@ -1,11 +1,10 @@
 # AcosGrad
 
-English | [简体中文](./README.md)
-
-## Product Support Status
+## Applicable Products
 
 | Product                                                         | Supported |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT products</term>                       |    √     |
 | <term>Ascend 950PR&950DT products</term>                       |    √     |
 | <term>Atlas A3 products</term>     |    √     |
 | <term>Atlas A2 products</term>     |    √     |
@@ -13,7 +12,7 @@ English | [简体中文](./README.md)
 | <term>Atlas inference products</term>                              |    √     |
 | <term>Atlas training products</term>                              |    √     |
 
-## Function Description
+## Description
 
 - Operator function: computes the backward gradient of the Acos (inverse cosine) operator.
 - Operator formula:
@@ -29,7 +28,7 @@ English | [简体中文](./README.md)
 
 - Boundary behavior: when $y_i = \pm 1$, $1 - y_i^2 = 0$ — the division-by-zero result is $\pm\text{Inf}$ if $dy_i \neq 0$ (the sign is consistent with $-dy_i$), and NaN if $dy_i = 0$ ($0/0$); when the value is out of the domain ($|y_i| > 1$), $1 - y_i^2 < 0$, the square root result is NaN, and the result is also NaN. It is recommended that the input $y$ fall within $(-1, 1)$ to avoid Inf or NaN results.
 
-## Parameter Description
+## Parameters
 
 <table style="table-layout: fixed; width: 1576px"><colgroup>
   <col style="width: 170px">
@@ -70,7 +69,7 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
-## Constraint Description
+## Constraints
 
 - The shapes of y and dy must be exactly the same.
 - The dtypes of y and dy must be exactly the same.
