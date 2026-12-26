@@ -931,7 +931,7 @@ static void DoDtypeImproveForViewCopy(ViewCopyTilingParam& tilingParam)
     }
     int64_t ratio = improveDtypeSize / curDtypeSize;
     // stride 不能被ratio整除，改写后可能字节地址错位
-    for (size_t i = 0; i < tilingParam.srcSize.size() - 1; ++i) {
+    for (size_t i = 0; i + 1 < tilingParam.srcSize.size(); ++i) {
         if (tilingParam.srcStride[i] % ratio != 0 || tilingParam.dstStride[i] % ratio != 0) {
             return;
         }
@@ -954,7 +954,7 @@ static void DoDtypeImproveForViewCopy(ViewCopyTilingParam& tilingParam)
     tilingParam.dtype = DtypeSizeToIntDtype(improveDtypeSize);
     tilingParam.srcSize.back() /= ratio;
     tilingParam.dstSize.back() /= ratio;
-    for (size_t i = 0; i < tilingParam.srcStride.size() - 1; ++i) {
+    for (size_t i = 0; i + 1 < tilingParam.srcStride.size(); ++i) {
         tilingParam.srcStride[i] /= ratio;
         tilingParam.dstStride[i] /= ratio;
     }

@@ -63,7 +63,7 @@ ge::graphStatus AddrTiling::GetShapeAttrsInfo() { return ge::GRAPH_SUCCESS; }
 
 bool AddrTiling::IsCapable() { return true; }
 
-bool AddrTiling::CheckDtype()
+ge::graphStatus AddrTiling::CheckDtype()
 {
     auto x1Desc = context_->GetInputDesc(INPUT_IDX_X1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, x1Desc);
@@ -94,9 +94,9 @@ bool AddrTiling::CheckDtype()
         std::string reasonMsg = "Dtypes of x1, x2, x3, beta, alpha and y must be the same";
         OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(context_->GetNodeName(), "x1, x2, x3, beta, alpha and y",
                                                dtypeMsg.c_str(), reasonMsg.c_str());
-        return false;
+        return ge::GRAPH_FAILED;
     }
-    return true;
+    return ge::GRAPH_SUCCESS;
 }
 
 bool AddrTiling::CheckBroadcast()
@@ -134,7 +134,7 @@ bool AddrTiling::CheckBroadcast()
     return false;
 }
 
-bool AddrTiling::CheckShapes()
+ge::graphStatus AddrTiling::CheckShapes()
 {
     auto x1StorageShape = context_->GetInputShape(INPUT_IDX_X1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, x1StorageShape);
@@ -159,24 +159,24 @@ bool AddrTiling::CheckShapes()
         yShape_.GetShapeSize() <= 0L) {
         std::string reasonMsg = "x1, x2, x3 and y do not support empty tensors";
         OP_LOGE_FOR_INVALID_SHAPESIZES_WITH_REASON(context_->GetNodeName(), "x1, x2, x3 and y", "0", reasonMsg.c_str());
-        return false;
+        return ge::GRAPH_FAILED;
     }
     // 校验x2，x3为1维
     if (x2Shape_.GetDimNum() != 1) {
         std::string dimMsg = std::to_string(x2Shape_.GetDimNum());
         std::string correctMsg = "1";
         OP_LOGE_FOR_INVALID_SHAPEDIM(context_->GetNodeName(), "x2", dimMsg.c_str(), correctMsg.c_str());
-        return false;
+        return ge::GRAPH_FAILED;
     }
     if (x3Shape_.GetDimNum() != 1) {
         std::string dimMsg = std::to_string(x3Shape_.GetDimNum());
         std::string correctMsg = "1";
         OP_LOGE_FOR_INVALID_SHAPEDIM(context_->GetNodeName(), "x3", dimMsg.c_str(), correctMsg.c_str());
-        return false;
+        return ge::GRAPH_FAILED;
     }
     // 校验x1满足broadcast
     if (!CheckBroadcast()) {
-        return false;
+        return ge::GRAPH_FAILED;
     }
     // 校验y
     if (yShape_.GetDimNum() != nTwo ||
@@ -185,9 +185,9 @@ bool AddrTiling::CheckShapes()
         std::string correctMsg = "[" + std::to_string(x2Shape_.GetDim(0)) + ", " + std::to_string(x3Shape_.GetDim(0)) +
                                  "]";
         OP_LOGE_FOR_INVALID_SHAPE(context_->GetNodeName(), "y", shapeMsg.c_str(), correctMsg.c_str());
-        return false;
+        return ge::GRAPH_FAILED;
     }
-    return true;
+    return ge::GRAPH_SUCCESS;
 }
 
 template <typename T>
@@ -278,10 +278,10 @@ ge::graphStatus AddrTiling::DoOpTiling4Half(bool betaEmpty, bool alphaEmpty)
 
 ge::graphStatus AddrTiling::DoOpTiling()
 {
-    if (!CheckDtype()) {
+    if (CheckDtype() != ge::GRAPH_SUCCESS) {
         return ge::GRAPH_FAILED;
     }
-    if (!CheckShapes()) {
+    if (CheckShapes() != ge::GRAPH_SUCCESS) {
         return ge::GRAPH_FAILED;
     }
     x2ReShape_.AppendDim(x2Shape_.GetDim(0));

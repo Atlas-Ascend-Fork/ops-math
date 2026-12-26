@@ -32,8 +32,7 @@ struct AddrCompileInfo {
 
 class AddrTiling : public Ops::Base::TilingBaseClass {
 public:
-    explicit AddrTiling(gert::TilingContext* context) : Ops::Base::TilingBaseClass(context)
-    {}
+    explicit AddrTiling(gert::TilingContext* context) : Ops::Base::TilingBaseClass(context) {}
 
 protected:
     bool IsCapable() override;
@@ -62,8 +61,8 @@ private:
     gert::Shape yShape_;
     gert::Shape x2ReShape_;
 
-    bool CheckDtype();
-    bool CheckShapes();
+    ge::graphStatus CheckDtype();
+    ge::graphStatus CheckShapes();
     bool CheckBroadcast();
 
     template <typename T>

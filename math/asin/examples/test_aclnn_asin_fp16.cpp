@@ -13,6 +13,7 @@
 #include <type_traits>
 #include <vector>
 #include <cmath>
+#include <cstdlib>
 #include <stdint.h>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_asin.h"
@@ -84,20 +85,21 @@ using StreamPtr = std::unique_ptr<std::remove_pointer<aclrtStream>::type, declty
 using DeviceMemPtr = std::unique_ptr<void, decltype(&aclrtFree)>;
 using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
 
-void PrintOutResultFp16(std::vector<int64_t>& shape, DeviceMemPtr& deviceAddr,
-                        const std::vector<uint16_t>& selfHostData)
+aclError PrintOutResultFp16(const std::vector<int64_t>& shape, const DeviceMemPtr& deviceAddr,
+                            const std::vector<uint16_t>& selfHostData)
 {
     auto size = GetShapeSize(shape);
     std::vector<uint16_t> resultData(size, 0);
     auto ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), deviceAddr.get(),
                            size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
     for (int64_t i = 0; i < size; i++) {
         float inputFp32 = Float16ToFloat(selfHostData[i]);
         float resultFp32 = Float16ToFloat(resultData[i]);
         LOG_PRINT("asin input[%ld] is: %f (0x%04x), result[%ld] is: %f (0x%04x)\n", i, inputFp32, selfHostData[i], i,
                   resultFp32, resultData[i]);
     }
+    return ACL_SUCCESS;
 }
 
 int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet)
@@ -197,7 +199,8 @@ int main()
     ret = aclrtSynchronizeStream(stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    PrintOutResultFp16(selfShape, outDeviceAddr, selfHostData);
+    ret = PrintOutResultFp16(selfShape, outDeviceAddr, selfHostData);
+    CHECK_RET(ret == ACL_SUCCESS, return EXIT_FAILURE);
 
     return 0;
 }
