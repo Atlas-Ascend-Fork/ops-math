@@ -27,6 +27,7 @@
 #include "es_math_ops.h"
 #include "log/log.h"
 #include "../../../op_graph/fusion_pass/histogram_fusion_pass.h"
+#include "../../../op_graph/fusion_pass/histogram_v2_cast_pass.h"
 
 using namespace std;
 using namespace ge;
@@ -112,6 +113,36 @@ protected:
         return resultGraph;
     }
 
+    // 建直接 HistogramV2 节点并跑输出 Cast pass，验证内部输出域与尾部 Cast。
+    std::shared_ptr<Graph> BuildHistogramV2GraphAndRunCastPass(const std::vector<int64_t>& inputDims, int64_t bins,
+                                                               DataType xDtype, DataType yDtype)
+    {
+        auto graphBuilder = es::EsGraphBuilder("test_v2_cast");
+        auto x = graphBuilder.CreateInput(0, "x", xDtype, FORMAT_ND, inputDims);
+        auto min = graphBuilder.CreateInput(1, "min", xDtype, FORMAT_ND, {1});
+        auto max = graphBuilder.CreateInput(2, "max", xDtype, FORMAT_ND, {1});
+        auto y = es::HistogramV2(x, min, max, bins, yDtype);
+        auto node = y.GetProducer();
+        TensorDesc inputDesc;
+        inputDesc.SetDataType(xDtype);
+        inputDesc.SetFormat(FORMAT_ND);
+        inputDesc.SetShape(Shape(inputDims));
+        node->UpdateInputDesc(0, inputDesc);
+        inputDesc.SetShape(Shape({1}));
+        node->UpdateInputDesc(1, inputDesc);
+        node->UpdateInputDesc(2, inputDesc);
+        TensorDesc outputDesc;
+        outputDesc.SetDataType(yDtype);
+        outputDesc.SetShape(Shape({bins}));
+        outputDesc.SetFormat(FORMAT_ND);
+        node->UpdateOutputDesc(0, outputDesc);
+        std::shared_ptr<Graph> resultGraph = graphBuilder.BuildAndReset({y});
+        CustomPassContext passContext;
+        HistogramV2CastPass pass;
+        pass.Run(resultGraph, passContext);
+        return resultGraph;
+    }
+
     int CountNodeType(const std::shared_ptr<Graph>& graph, const char* typeName)
     {
         int count = 0;
@@ -152,6 +183,48 @@ TEST_F(HistogramFusionPassTest, patternTest)
     HistogramFusionPass pass;
     std::vector<PatternUniqPtr> patterns = pass.Patterns();
     EXPECT_GT(patterns.size(), 0);
+}
+
+TEST_F(HistogramFusionPassTest, directV2Fp16OutputAddsCast)
+{
+    auto resultGraph = BuildHistogramV2GraphAndRunCastPass({16}, 4, DT_FLOAT16, DT_FLOAT16);
+
+    EXPECT_EQ(CountNodeType(resultGraph, "HistogramV2"), 1);
+    EXPECT_EQ(CountNodeType(resultGraph, "Cast"), 1);
+    DataType yDtype = DT_UNDEFINED;
+    EXPECT_TRUE(GetHistogramV2YDtype(resultGraph, yDtype));
+    EXPECT_EQ(yDtype, DT_FLOAT);
+}
+
+TEST_F(HistogramFusionPassTest, directV2Int64OutputAddsCast)
+{
+    auto resultGraph = BuildHistogramV2GraphAndRunCastPass({16}, 4, DT_INT64, DT_INT64);
+
+    EXPECT_EQ(CountNodeType(resultGraph, "HistogramV2"), 1);
+    EXPECT_EQ(CountNodeType(resultGraph, "Cast"), 1);
+    DataType yDtype = DT_UNDEFINED;
+    EXPECT_TRUE(GetHistogramV2YDtype(resultGraph, yDtype));
+    EXPECT_EQ(yDtype, DT_INT32);
+}
+
+TEST_F(HistogramFusionPassTest, directV2InternalOutputSkipsCast)
+{
+    auto floatGraph = BuildHistogramV2GraphAndRunCastPass({16}, 4, DT_FLOAT16, DT_FLOAT);
+    auto intGraph = BuildHistogramV2GraphAndRunCastPass({16}, 4, DT_INT64, DT_INT32);
+
+    EXPECT_EQ(CountNodeType(floatGraph, "HistogramV2"), 1);
+    EXPECT_FALSE(HasNodeType(floatGraph, "Cast"));
+    EXPECT_EQ(CountNodeType(intGraph, "HistogramV2"), 1);
+    EXPECT_FALSE(HasNodeType(intGraph, "Cast"));
+}
+
+TEST_F(HistogramFusionPassTest, directV2CastPassSkipsNonRegBase)
+{
+    SetPlatform("Ascend910B");
+    auto resultGraph = BuildHistogramV2GraphAndRunCastPass({16}, 4, DT_FLOAT16, DT_FLOAT16);
+
+    EXPECT_EQ(CountNodeType(resultGraph, "HistogramV2"), 1);
+    EXPECT_FALSE(HasNodeType(resultGraph, "Cast"));
 }
 
 // min<max fp32: 正常透传, 无 auto-range 子图, y_dtype=DT_FLOAT
