@@ -1,0 +1,26 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,tensor_storage_shapes,tensor_view_offsets,tensor_view_strides,scalar_dtypes,attributes,output_tensor_indexes,precision_tolerances,absolute_precision,input_data_ranges,scalar_data_ranges,remark
+aclnnLogicalAnd_bool_1d,aclnnLogicalAnd,"((1,),(1,),(1,),)","('bool', 'bool', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((0,1),(0,1),)",,
+aclnnLogicalAnd_fp32_1d,aclnnLogicalAnd,"((36,),(36,),(36,),)","('float32', 'float32', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((-2,2),(-2,2),)",,
+aclnnLogicalAnd_fp16_2d,aclnnLogicalAnd,"((8, 64),(8, 64),(8, 64),)","('float16', 'float16', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((-2,2),(-2,2),)",,
+aclnnLogicalAnd_int32_3d,aclnnLogicalAnd,"((2, 3, 4),(2, 3, 4),(2, 3, 4),)","('int32', 'int32', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((-2,2),(-2,2),)",,
+aclnnLogicalAnd_int8_0d,aclnnLogicalAnd,"((),(),(),)","('int8', 'int8', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((-2,2),(-2,2),)",,
+aclnnLogicalAnd_bf16_bcast,aclnnLogicalAnd,"((2,1,8),(1,8),(2,1,8),)","('bfloat16', 'bfloat16', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((-2,2),(-2,2),)",,
+aclnnLogicalAnd_fp64_1d,aclnnLogicalAnd,"((2667,),(2667,),(2667,),)","('double', 'double', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((-2,2),(-2,2),)",,
+aclnnLogicalAnd_int64_1d,aclnnLogicalAnd,"((1,),(1,),(1,),)","('int64', 'int64', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((-2,2),(-2,2),)",,
+aclnnLogicalAnd_uint8_1d,aclnnLogicalAnd,"((36,),(36,),(36,),)","('uint8', 'uint8', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((0,3),(0,3),)",,
+aclnnLogicalAnd_int16_2d,aclnnLogicalAnd,"((8, 64),(8, 64),(8, 64),)","('int16', 'int16', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((-2,2),(-2,2),)",,
+aclnnLogicalAnd_fp16_subnormal_5.96e-8_true,aclnnLogicalAnd,"((36,),(36,),(36,),)","('float16', 'float16', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((5.96e-08,5.96e-08),(1,1),)",,boundary
+aclnnLogicalAnd_fp32_subnormal_1.4e-45_true,aclnnLogicalAnd,"((36,),(36,),(36,),)","('float32', 'float32', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((1.4e-45,1.4e-45),(1,1),)",,boundary
+aclnnLogicalAnd_fp16_subnormal_neg_and_zero_false,aclnnLogicalAnd,"((36,),(36,),(36,),)","('float16', 'float16', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((-5.96e-08,-5.96e-08),(0,0),)",,boundary
+aclnnLogicalAnd_int8_zero_vs_one,aclnnLogicalAnd,"((8, 64),(8, 64),(8, 64),)","('int8', 'int8', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((0,0),(1,1),)",,boundary
+aclnnLogicalAnd_int32_neg_vs_one,aclnnLogicalAnd,"((36,),(36,),(36,),)","('int32', 'int32', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((-1,-1),(1,1),)",,boundary
+aclnnLogicalAnd_bool_boundary_all_true,aclnnLogicalAnd,"((8, 64),(8, 64),(8, 64),)","('bool', 'bool', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((1,1),(1,1),)",,boundary
+aclnnLogicalAnd_merged_bool_[36],aclnnLogicalAnd,"((36,),(36,),(36,),)","('bool', 'bool', 'bool')","('ND', 'ND', 'ND')",,,,,{},,,,"((-100,100),(-100,100),)",,
+aclnnInplaceLogicalAnd_fp32_1d,aclnnInplaceLogicalAnd,"((1,),(1,),)","('float32', 'float32')","('ND', 'ND')",,,,,{},"(0,)",,,"((-100.0,100.0),(-100.0,100.0),)",,
+aclnnInplaceLogicalAnd_int32_1d,aclnnInplaceLogicalAnd,"((36,),(36,),)","('int32', 'int32')","('ND', 'ND')",,,,,{},"(0,)",,,"((-100000,100000),(-100000,100000),)",,
+aclnnInplaceLogicalAnd_bool_2d,aclnnInplaceLogicalAnd,"((8, 64),(8, 64),)","('bool', 'bool')","('ND', 'ND')",,,,,{},"(0,)",,,"((0,1),(0,1),)",,
+aclnnInplaceLogicalAnd_fp16_3d,aclnnInplaceLogicalAnd,"((2, 3, 4),(2, 3, 4),)","('float16', 'float16')","('ND', 'ND')",,,,,{},"(0,)",,,"((-100.0,100.0),(-100.0,100.0),)",,
+aclnnInplaceLogicalAnd_bf16_0d,aclnnInplaceLogicalAnd,"((),(),)","('bfloat16', 'bfloat16')","('ND', 'ND')",,,,,{},"(0,)",,,"((-100.0,100.0),(-100.0,100.0),)",,
+aclnnInplaceLogicalAnd_int64_3d,aclnnInplaceLogicalAnd,"((2, 1, 8),(2, 1, 8),)","('int64', 'int64')","('ND', 'ND')",,,,,{},"(0,)",,,"((-100000,100000),(-100000,100000),)",,
+aclnnInplaceLogicalAnd_uint8_1d,aclnnInplaceLogicalAnd,"((2667,),(2667,),)","('uint8', 'uint8')","('ND', 'ND')",,,,,{},"(0,)",,,"((0,200),(0,200),)",,
+aclnnInplaceLogicalAnd_fp32_bcast,aclnnInplaceLogicalAnd,"((2, 1, 8),(1, 8),)","('float32', 'float32')","('ND', 'ND')",,,,,{},"(0,)",,,"((-100.0,100.0),(-100.0,100.0),)",,
