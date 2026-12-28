@@ -13,9 +13,8 @@
  * @brief ACLNN L0 API implementation for ReduceStdWithMean
  *
  * L0 职责（双路径分发）：
- *   - DAV_3510（Ascend 950）/ DAV_9201（Ascend 960DT）+ FLOAT/FLOAT16/BF16：走本交付 AscendC kernel
- *     —— 本地推导归约输出
- *     shape（与 op_host infershape 语义一致）+ 以 OpDef 6 属性顺序
+ *   - DAV_3510（Ascend 950）/ DAV_9201（Ascend 960DT）/ DAV_9202（Ascend 960PR）+ FLOAT/FLOAT16/BF16：走本交付 AscendC
+ * kernel —— 本地推导归约输出 shape（与 op_host infershape 语义一致）+ 以 OpDef 6 属性顺序
  *     （dim/unbiased/keepdim/invert/epsilon/correction）下发，unbiased = (correction != 0)；
  *   - 其余平台（910b/A2/A3 等）：回退基线通用路径（INFER_SHAPE + ADD_TO_LAUNCHER_LIST_AICORE），
  *     由框架按平台解析到内置算子库对应实现，保持全平台行为不变
