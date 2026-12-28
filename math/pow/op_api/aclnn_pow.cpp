@@ -455,13 +455,11 @@ aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(const aclTensor* self, const ac
     CheckFormat(self);
 
     auto promoteType = InferTensorScalarDtype(self, exponent, out);
-    if (IsRegBase()) {
-        // promoteType为整形的情况，exponent需要大于0
-        CHECK_RET(CheckPowTensorScalarExponet(promoteType, exponent), ACLNN_ERR_PARAM_INVALID);
+    // promoteType为整型的情况，exponent需要大于等于0
+    CHECK_RET(CheckPowTensorScalarExponet(promoteType, exponent), ACLNN_ERR_PARAM_INVALID);
 
-        // 检查exponent是否溢出
-        CHECK_RET(CheckNotOverflow(promoteType, exponent), ACLNN_ERR_PARAM_INVALID);
-    }
+    // 检查exponent是否溢出
+    CHECK_RET(CheckNotOverflow(promoteType, exponent), ACLNN_ERR_PARAM_INVALID);
     // pow算子的空tensor在kernel中支持，对标竞品根据算子实际情况补充
     if (self->IsEmpty()) {
         *workspaceSize = 0;

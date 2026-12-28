@@ -570,8 +570,19 @@ TEST_F(l2_pow_scalar_empty_validation_test, legacy_platform_empty_behavior)
 {
     for (auto soc : {op::SocVersion::ASCEND910B, op::SocVersion::ASCEND910_93}) {
         op::SetPlatformSocVersion(soc);
-        Check({0, 2}, ACL_FLOAT, ScalarDesc(1e308), ACL_SUCCESS);
-        Check({0, 2}, ACL_INT32, ScalarDesc(int32_t(-1)), ACL_SUCCESS);
+        Check({0, 2}, ACL_FLOAT, ScalarDesc(1e308), ACLNN_ERR_PARAM_INVALID);
+        Check({0, 2}, ACL_INT32, ScalarDesc(int32_t(-1)), ACLNN_ERR_PARAM_INVALID);
+    }
+}
+
+TEST_F(l2_pow_scalar_empty_validation_test, legacy_platform_non_empty_validation)
+{
+    for (auto soc : {op::SocVersion::ASCEND910B, op::SocVersion::ASCEND910_93}) {
+        op::SetPlatformSocVersion(soc);
+        Check({2}, ACL_INT32, ScalarDesc(int32_t(-1)), ACLNN_ERR_PARAM_INVALID);
+        Check({2}, ACL_INT8, ScalarDesc(int32_t(200)), ACLNN_ERR_PARAM_INVALID);
+        Check({2}, ACL_FLOAT16, ScalarDesc(70000.0f), ACLNN_ERR_PARAM_INVALID);
+        Check({2}, ACL_INT32, ScalarDesc(int32_t(2)), ACL_SUCCESS);
     }
 }
 
