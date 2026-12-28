@@ -25,6 +25,7 @@ constexpr int64_t NDDMA_CACHE_LINE_FACTOR = 2;
 constexpr int64_t DOUBLE_BUFFER = 2;
 constexpr int64_t UNCONST_BEGIN_VALUE = -10; // unconst场景下，用-10标识需要从kernel获取
 constexpr int64_t GATHER_MAX_IDX = 65536;
+constexpr int64_t GATHER_IDX_MAX_DTYPE_SIZE = 2; // 使用 uint16 gather 索引的最大元素字节数
 constexpr int64_t SIMT_PACK_BYTES_16 = 16;
 constexpr int64_t SIMT_PACK_BYTES_8 = 8;
 constexpr int64_t SIMT_PACK_BYTES_4 = 4;
@@ -294,6 +295,10 @@ void StrideSliceTiling::CalcUbSplitInfo()
                                                  cacheLineSize_);
         }
         ubElementNum_ = ubSizeInput_ / xDtypeSize_;
+        if (isSliceGatherNeedIdxLimit_ && xDtypeSize_ <= GATHER_IDX_MAX_DTYPE_SIZE && ubElementNum_ > GATHER_MAX_IDX) {
+            ubElementNum_ = GATHER_MAX_IDX;
+            ubSizeInput_ = ubElementNum_ * xDtypeSize_;
+        }
     }
 
     int64_t rightProduct = 1;

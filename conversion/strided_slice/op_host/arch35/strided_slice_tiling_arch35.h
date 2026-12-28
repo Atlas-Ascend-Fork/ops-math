@@ -285,6 +285,7 @@ protected:
     bool useGather_ = false;
     bool isNddma_ = false;
     bool isSliceGather_ = false;
+    bool isSliceGatherNeedIdxLimit_ = false;
     bool isDav3510_ = false;
 
     // insr parameter

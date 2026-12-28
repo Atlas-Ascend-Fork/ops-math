@@ -62,6 +62,7 @@ void SliceTiling::CalMaxSplitDim()
     } else {
         maxSplitDim_ = SLICE_MAX_NDDMA_UB_SPLIT_AXIS_NUM;
     }
+    isSliceGatherNeedIdxLimit_ = isSliceGather_ && !isUnalignCopy_;
 }
 
 void SliceTiling::SetTilingMode()
