@@ -34,7 +34,7 @@ namespace ge {
 * y: An ND Tensor. Should be broadcast shape of x1 and x2. \n
 
 * @par Third-party framework compatibility:
-* Compatible with the PyTorch operator Axpy.
+* Compatible with the PyTorch operator torch.add (y = x1 + alpha * x2).
 */
 REG_OP(Axpy)
     .INPUT(x1, TensorType({DT_FLOAT, DT_INT32, DT_FLOAT16, DT_BF16}))

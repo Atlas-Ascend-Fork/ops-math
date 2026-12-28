@@ -25,12 +25,15 @@ extern "C" {
  * 算子功能：对给定的self和other计算element-wise维度的最大公约数。
  *
  * @param [in] self:
- * 输入`self`，与other满足数据类型推导规则，推导后数据类型支持INT32、INT16(Ascend910B)，shape需要与other满足broadcast规则。
- * 支持非连续的Tensor，数据格式支持ND。
+ * 输入`self`，与other满足数据类型推导规则，self和other数据类型不支持同时为BOOL，推导后的数据类型支持
+ * UINT8、INT8、INT16、INT32、INT64（Ascend 950系列产品），INT32、INT16、INT64（Ascend 910B系列产品），
+ * INT32（Ascend 910系列产品），shape需要与other满足broadcast规则。支持非连续的Tensor，数据格式支持ND。
  * @param [in] other:
- * 输入`other`，与self满足数据类型推导规则，推导后数据类型支持INT32、INT16(Ascend910B)，shape需要与self满足broadcast规则。
- * 支持非连续的Tensor，数据格式支持ND。
- * @param [out] out: 输出`out`，数据类型支持INT32、INT16(Ascend910B)。shape需要与self和other进行broadcast后的shape一致，
+ * 输入`other`，与self满足数据类型推导规则，self和other数据类型不支持同时为BOOL，推导后的数据类型支持
+ * UINT8、INT8、INT16、INT32、INT64（Ascend 950系列产品），INT32、INT16、INT64（Ascend 910B系列产品），
+ * INT32（Ascend 910系列产品），shape需要与self满足broadcast规则。支持非连续的Tensor，数据格式支持ND。
+ * @param [out] out:
+ * 输出`out`，数据类型支持UINT8、INT8、UINT16、INT16、INT32、UINT32、INT64、UINT64。shape需要与self和other进行broadcast后的shape一致，
  * 支持非连续的Tensor，数据格式支持ND。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
