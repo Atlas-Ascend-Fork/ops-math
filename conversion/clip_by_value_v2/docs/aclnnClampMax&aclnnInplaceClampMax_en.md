@@ -277,7 +277,7 @@ aclnnStatus aclnnInplaceClampMax(
       <td class="tg-0pky">selfRef (aclTensor*)</td>
       <td class="tg-0pky">Input/Output</td>
       <td class="tg-0pky">Tensor to be clamped, that is, x<sub>i</sub> in the formula.</td>
-      <td class="tg-0pky">The data type and the data type of clipValueMax must satisfy the data type conversion rule (see also <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">mutual conversion relationship</a>).</td>
+      <td class="tg-0pky">The computation result is written back to selfRef in place. The data type and the data type of clipValueMax must satisfy the data type conversion rule (see also <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">mutual conversion relationship</a>).</td>
       <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">1-8</td>
