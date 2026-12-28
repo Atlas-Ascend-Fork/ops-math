@@ -11,7 +11,11 @@
 #ifndef OPS_MATH_TOPK_FUSION_PASS_TOPK_FUSION_PASS_H_
 #define OPS_MATH_TOPK_FUSION_PASS_TOPK_FUSION_PASS_H_
 
+#include <memory>
+#include <vector>
+
 #include "ge/fusion/pass/pattern_fusion_pass.h"
+#include "graph/gnode.h"
 
 namespace ops {
 using namespace ge;
@@ -43,6 +47,11 @@ protected:
     bool MeetRequirements(const std::unique_ptr<MatchResult>& matchResult) override;
 
     GraphUniqPtr Replacement(const std::unique_ptr<MatchResult>& matchResult) override;
+
+    virtual ge::Status CheckSortSupport(const ge::GNode& node, bool& supported) const;
+
+private:
+    bool IsSingletonSortSupported(const ge::GNode& topkNode) const;
 };
 
 } // namespace ops

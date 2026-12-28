@@ -16,7 +16,8 @@
  *
  *        1. regbase (DAV_3510/5102: Ascend950/350, MC62/630): TopKV2 + the
  *           two-input Transpose.
- *             TopK/TopKV2 --> TopKV2 (k kept as an input);
+ *             singleton last axis with constant k=1 --> Sort when supported on AI Core;
+ *             otherwise TopK/TopKV2 --> TopKV2 (k kept as an input);
  *             dim != -1  --> Transpose --> TopKV2(dim=-1) --> Transpose.
  *
  *        2. legacy tbe (DAV_1001/2201/3002/2002/3004/3102: Ascend910 (910A),
@@ -71,6 +72,7 @@
 
 #include "ge/compliant_node_builder.h"
 #include "ge/es_graph_builder.h"
+#include "ge/ge_utils.h"
 #include "ge/fusion/pass/pattern_fusion_pass.h"
 #include "es_math_ops.h"
 #include "platform/platform_info.h"
@@ -173,6 +175,14 @@ bool IsRegbaseArch(NpuArch npuArch)
 {
     return npuArch == NpuArch::DAV_3510 || npuArch == NpuArch::DAV_5102 || npuArch == NpuArch::DAV_9201 ||
            npuArch == NpuArch::DAV_9202;
+}
+
+// For a singleton last axis with k=1, values equal the input and indices are zero.
+// Use SortAxisOneCopy to avoid the general TopKV2 selection overhead.
+bool IsSingletonSortCandidate(bool isRegbase, const std::vector<int64_t>& dims, int64_t axis, bool isKConst, int64_t k)
+{
+    return isRegbase && isKConst && k == 1 && !dims.empty() && axis == static_cast<int64_t>(dims.size()) - 1 &&
+           dims.back() == 1;
 }
 
 // legacy tbe archs: the old op_info registers TopKD / TopKV2 / TransposeD there.
@@ -1097,6 +1107,50 @@ bool GetConstKValue(const GNode& topkNode, int64_t& kValue)
 }
 } // namespace
 
+Status TopKFusionPass::CheckSortSupport(const GNode& node, bool& supported) const
+{
+    AscendString reason;
+    const auto status = GeUtils::CheckNodeSupportOnAicore(node, supported, reason);
+    if (status != SUCCESS || !supported) {
+        OP_LOGD(kPassName.c_str(), "Keep TopKV2, Sort support check returned %u: %s", status,
+                reason.GetString() != nullptr ? reason.GetString() : "");
+    }
+    return status;
+}
+
+// Probe in a separate graph so a rejected Sort never enters the replacement graph.
+bool TopKFusionPass::IsSingletonSortSupported(const GNode& topkNode) const
+{
+    TensorDesc xDesc;
+    TensorDesc indicesDesc;
+    if (topkNode.GetInputDesc(kInputXIdx, xDesc) != GRAPH_SUCCESS ||
+        topkNode.GetOutputDesc(kOutputIndicesIdx, indicesDesc) != GRAPH_SUCCESS) {
+        return false;
+    }
+    bool largest = true;
+    (void)topkNode.GetAttr("largest", largest);
+    const auto indexType = indicesDesc.GetDataType() == DT_INT64 ? DT_INT64 : DT_INT32;
+    auto builder = es::EsGraphBuilder("singletonSortProbe");
+    auto x = builder.CreateInput(kInputXIdx, "x", xDesc.GetDataType(), xDesc.GetFormat(), xDesc.GetShape().GetDims());
+    if (x.GetCTensorHolder() == nullptr) {
+        return false;
+    }
+    const auto outputs = es::Sort(x, kDefaultDim, largest, true, indexType);
+    if (outputs.y1.GetCTensorHolder() == nullptr || outputs.y2.GetCTensorHolder() == nullptr) {
+        return false;
+    }
+    auto* sort = outputs.y1.GetProducer();
+    TensorDesc indexDesc = xDesc;
+    indexDesc.SetDataType(indexType);
+    if (sort == nullptr || sort->UpdateInputDesc(kInputXIdx, xDesc) != GRAPH_SUCCESS ||
+        sort->UpdateOutputDesc(kOutputValuesIdx, xDesc) != GRAPH_SUCCESS ||
+        sort->UpdateOutputDesc(kOutputIndicesIdx, indexDesc) != GRAPH_SUCCESS) {
+        return false;
+    }
+    bool supported = false;
+    return CheckSortSupport(*sort, supported) == SUCCESS && supported;
+}
+
 Status TopKFusionPass::Run(GraphPtr& graph, CustomPassContext& passContext)
 {
 #if GE_COMPILER_VERSION_NUM >= GE_COMPILER_VERSION_910
@@ -1465,7 +1519,9 @@ bool TopKFusionPass::MeetRequirements(const std::unique_ptr<MatchResult>& matchR
                 OP_LOGD(kPassName.c_str(), "TopKV2 with dynamic k on the last dim keeps as is, skip.");
                 return false;
             }
-        } else if (isRegbase && dimAim == dimSize - 1 && !IndicesDtypeNeedsFix(topkNode)) {
+        } else if (isRegbase && dimAim == dimSize - 1 && !IndicesDtypeNeedsFix(topkNode) &&
+                   (!IsSingletonSortCandidate(isRegbase, xDims, dimAim, isKConst, kValue) ||
+                    !IsSingletonSortSupported(topkNode))) {
             OP_LOGD(kPassName.c_str(), "TopKV2 with const k on the last dim keeps as is, skip.");
             return false;
         }
@@ -1744,7 +1800,22 @@ GraphUniqPtr TopKFusionPass::Replacement(const std::unique_ptr<MatchResult>& mat
             fusedIndicesDtype = DT_INT64;
         }
     }
-    if (useTopKD) {
+    if (IsSingletonSortCandidate(isRegbase, xDims, dimAim, isKConst, kValue) && IsSingletonSortSupported(topkNode)) {
+        // Keep rK on the replacement boundary, as for the constant-k TopKD path.
+        const auto outputs = es::Sort(fusedInput, kDefaultDim, largest, true, fusedIndicesDtype);
+        if (outputs.y1.GetCTensorHolder() == nullptr || outputs.y2.GetCTensorHolder() == nullptr) {
+            OP_LOGE_FOR_INVALID_GRAPH_NODE(GetMatchedNodeName(topkNode).c_str(), "Failed to build Sort node");
+            return nullptr;
+        }
+        // The ES input descriptor can default to float and cause lossy casts around Sort.
+        GNode sortNode = *outputs.y1.GetProducer();
+        if (!UpdateNodeInputDesc(sortNode, kInputXIdx, fusedInput)) {
+            OP_LOGE_FOR_INVALID_GRAPH_NODE(GetMatchedNodeName(topkNode).c_str(), "Failed to update Sort input desc");
+            return nullptr;
+        }
+        fusedValues = outputs.y1;
+        fusedIndices = outputs.y2;
+    } else if (useTopKD) {
         // Legacy const-k path: TopKD (x + assist_seq inputs, k/sorted/dim/largest
         // attrs). The assist_seq flavour follows the legacy tik gate (310B/031 with
         // an unknown-shape x use 4096+4096 fp16, otherwise 2048 fp16). k leaves the

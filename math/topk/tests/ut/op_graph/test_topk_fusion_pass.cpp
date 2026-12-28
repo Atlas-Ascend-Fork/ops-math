@@ -150,6 +150,12 @@ protected:
         if (soc == "MC62CM12A" || soc.rfind("Ascend630", 0) == 0) {
             return kRegbaseArchDav5102;
         }
+        if (soc == "Ascend960DT") {
+            return "9201";
+        }
+        if (soc == "Ascend960PR") {
+            return "9202";
+        }
         if (soc == "Ascend031") {
             return "3004";
         }
@@ -833,6 +839,116 @@ TEST_F(TopKFusionPassTest, fusionSuccessOn950)
     // TopKV2 (the legacy BigGuard behaviour - the regbase op_info has no TopKV2D kernel).
     EXPECT_EQ(CountNodeType(graph, "TopKV2"), 1);
     EXPECT_EQ(CountNodeType(graph, "TopKV2D"), 0);
+}
+
+// Keep the support response local to this pass; other fusion tests may probe different operators.
+class SortProbePass : public TopKFusionPass {
+public:
+    SortProbePass(Status status, bool supported) : status_(status), supported_(supported) {}
+
+protected:
+    Status CheckSortSupport(const GNode& node, bool& supported) const override
+    {
+        AscendString type;
+        EXPECT_EQ(node.GetType(type), GRAPH_SUCCESS);
+        EXPECT_TRUE(type == "Sort");
+        TensorDesc input;
+        TensorDesc values;
+        TensorDesc indices;
+        EXPECT_EQ(node.GetInputDesc(kInputXIdx, input), GRAPH_SUCCESS);
+        EXPECT_EQ(node.GetOutputDesc(kOutputValuesIdx, values), GRAPH_SUCCESS);
+        EXPECT_EQ(node.GetOutputDesc(kOutputIndicesIdx, indices), GRAPH_SUCCESS);
+        EXPECT_EQ(input.GetDataType(), DT_INT64);
+        EXPECT_EQ(values.GetDataType(), DT_INT64);
+        EXPECT_EQ(indices.GetDataType(), DT_INT32);
+        supported = supported_;
+        return status_;
+    }
+
+private:
+    Status status_;
+    bool supported_;
+};
+
+TEST_F(TopKFusionPassTest, singletonLastAxisUsesSortOnRegbase)
+{
+    const std::vector<int64_t> dims{1};
+    const TensorDesc xDesc(Shape(dims), FORMAT_ND, DT_INT64);
+    const TensorDesc kDesc(Shape(dims), FORMAT_ND, DT_INT32);
+    for (const auto* soc : {"Ascend950", "MC62CM12A", "Ascend960DT", "Ascend960PR"}) {
+        SCOPED_TRACE(soc);
+        SetPlatformInfo(soc);
+        for (bool nativeV2 : {false, true}) {
+            auto builder = es::EsGraphBuilder("test");
+            auto x = builder.CreateInput(kInputXIdx, "x", DT_INT64, FORMAT_ND, dims);
+            auto output = nativeV2 ? BuildTopKV2SourceNode(builder, x,
+                                                           builder.CreateConst(std::vector<int32_t>{1}, dims), -1) :
+                                     BuildTopKNodeWithConstK(builder, x, 1);
+            UpdateTopKNodeDesc(output, xDesc, kDesc, 1);
+            std::shared_ptr<Graph> graph = builder.BuildAndReset({output.values, output.indices});
+            SortProbePass pass(SUCCESS, true);
+            CustomPassContext context;
+            const auto status = pass.Run(graph, context);
+            ASSERT_TRUE(status == SUCCESS || status == GRAPH_NOT_CHANGED);
+            ASSERT_EQ(CountNodeType(graph, "Sort"), 1);
+            EXPECT_EQ(CountNodeType(graph, "TopKV2"), 0);
+            for (auto node : graph->GetAllNodes()) {
+                AscendString type;
+                node.GetType(type);
+                if (type == "Sort") {
+                    TensorDesc input;
+                    ASSERT_EQ(node.GetInputDesc(kInputXIdx, input), GRAPH_SUCCESS);
+                    EXPECT_EQ(input.GetDataType(), DT_INT64);
+                    EXPECT_EQ(input.GetShape().GetDims(), dims);
+                    bool descending = false;
+                    bool stable = false;
+                    EXPECT_EQ(node.GetAttr("descending", descending), GRAPH_SUCCESS);
+                    EXPECT_EQ(node.GetAttr("stable", stable), GRAPH_SUCCESS);
+                    EXPECT_TRUE(descending);
+                    EXPECT_TRUE(stable);
+                }
+            }
+        }
+    }
+}
+
+TEST_F(TopKFusionPassTest, singletonLastAxisKeepsTopKV2WhenSortUnavailable)
+{
+    SetPlatformInfo("MC62CM12A");
+    const std::vector<int64_t> dims{1};
+    const TensorDesc xDesc(Shape(dims), FORMAT_ND, DT_INT64);
+    const TensorDesc kDesc(Shape(dims), FORMAT_ND, DT_INT32);
+    for (bool queryFailed : {false, true}) {
+        auto builder = es::EsGraphBuilder("test");
+        auto x = builder.CreateInput(kInputXIdx, "x", DT_INT64, FORMAT_ND, dims);
+        auto output = BuildTopKNodeWithConstK(builder, x, 1);
+        UpdateTopKNodeDesc(output, xDesc, kDesc, 1);
+        std::shared_ptr<Graph> graph = builder.BuildAndReset({output.values, output.indices});
+        // Even a true out-parameter must be ignored when the query fails.
+        SortProbePass pass(queryFailed ? FAILED : SUCCESS, queryFailed);
+        CustomPassContext context;
+        const auto status = pass.Run(graph, context);
+        ASSERT_TRUE(status == SUCCESS || status == GRAPH_NOT_CHANGED);
+        EXPECT_EQ(CountNodeType(graph, "Sort"), 0);
+        EXPECT_EQ(CountNodeType(graph, "TopKV2"), 1);
+    }
+}
+
+TEST_F(TopKFusionPassTest, singletonLastAxisKeepsDynamicKOn950)
+{
+    SetPlatformInfo("Ascend950");
+    const std::vector<int64_t> dims{1};
+    auto builder = es::EsGraphBuilder("test");
+    auto x = builder.CreateInput(kInputXIdx, "x", DT_INT64, FORMAT_ND, dims);
+    auto k = builder.CreateInput(kInputKIdx, "k", DT_INT32, FORMAT_ND, dims);
+    auto output = BuildTopKNodeWithDynamicK(builder, x, k);
+    UpdateTopKNodeDesc(output, TensorDesc(Shape(dims), FORMAT_ND, DT_INT64),
+                       TensorDesc(Shape(dims), FORMAT_ND, DT_INT32), -1);
+    std::shared_ptr<Graph> graph = builder.BuildAndReset({output.values, output.indices});
+    const auto status = RunPass(graph);
+    ASSERT_TRUE(status == SUCCESS || status == GRAPH_NOT_CHANGED);
+    EXPECT_EQ(CountNodeType(graph, "Sort"), 0);
+    EXPECT_EQ(CountNodeType(graph, "TopKV2"), 1);
 }
 
 // Test 13: negative dim is normalized (-1 means the last dim)

@@ -637,12 +637,55 @@ TEST_F(SortTilingTest, test_sort_non_last_small_axis_two_stage_int32_uses_no_tra
     EXPECT_EQ(tilingInfo.blockNum, 64);
     ASSERT_GE(tilingInfo.tilingDataSize, sizeof(SortRegBaseTilingData));
     const auto* tilingData = reinterpret_cast<const SortRegBaseTilingData*>(tilingInfo.tilingData.get());
-    EXPECT_EQ(tilingData->keyParams0, 9);
+    EXPECT_EQ(tilingData->keyParams0, 8);
     EXPECT_EQ(tilingData->keyParams1, 64);
     EXPECT_EQ(tilingData->keyParams3, 1);
     EXPECT_EQ(tilingData->innerLoopNum, 8);
     ASSERT_EQ(tilingInfo.workspaceSizes.size(), 1);
     EXPECT_EQ(tilingInfo.workspaceSizes[0], 0U);
+}
+
+TEST_F(SortTilingTest, test_sort_non_last_two_stage_balances_tail_load_with_large_ub)
+{
+    const gert::StorageShape shape{{3192, 2, 8776}, {3192, 2, 8776}};
+    auto ctx = MakeSortTilingContext(shape, ge::DT_INT8, ge::DT_INT64, 1, true, true);
+    ctx.coreNum_ = 56;
+    ctx.ubSize_ = 376U * 1024U;
+
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(ctx, info));
+    EXPECT_EQ(info.tilingKey, 65803U);
+    EXPECT_EQ(info.blockNum, 56U);
+    ASSERT_GE(info.tilingDataSize, sizeof(SortRegBaseTilingData));
+    const auto* data = reinterpret_cast<const SortRegBaseTilingData*>(info.tilingData.get());
+    EXPECT_EQ(data->keyParams4, 0U);
+    ASSERT_EQ(data->innerLoopNum, 2U);
+    // The alternating inner tiles execute on disjoint sets of cores.
+    EXPECT_EQ(data->keyParams0, data->innerSize / data->innerLoopNum);
+}
+
+TEST_F(SortTilingTest, test_sort_non_last_two_stage_preserves_byte_batch_alignment)
+{
+    const gert::StorageShape shape{{226, 2, 84288}, {226, 2, 84288}};
+    auto ctx = MakeSortTilingContext(shape, ge::DT_UINT8, ge::DT_INT64, 1, true, true);
+    ctx.coreNum_ = 56;
+    ctx.ubSize_ = 248U * 1024U;
+
+    TilingInfo info;
+    ASSERT_TRUE(ExecuteTiling(ctx, info));
+    EXPECT_EQ(info.tilingKey, 65803U);
+    EXPECT_EQ(info.blockNum, 56U);
+    ASSERT_GE(info.tilingDataSize, sizeof(SortRegBaseTilingData));
+    const auto* data = reinterpret_cast<const SortRegBaseTilingData*>(info.tilingData.get());
+    constexpr uint32_t blockBytes = 32;
+    EXPECT_EQ(data->keyParams4, 0U);
+    EXPECT_EQ(data->keyParams0 % blockBytes, 0U);
+    // The temporary UB estimate varies by platform. One fewer block must
+    // require another tile, otherwise an aligned batch could balance the tail better.
+    ASSERT_GE(data->keyParams0, blockBytes);
+    ASSERT_GT(data->innerLoopNum, 0U);
+    EXPECT_GE(static_cast<uint64_t>(data->keyParams0) * data->innerLoopNum, data->innerSize);
+    EXPECT_LT(static_cast<uint64_t>(data->keyParams0 - blockBytes) * data->innerLoopNum, data->innerSize);
 }
 
 TEST_F(SortTilingTest, test_sort_non_last_small_axis_with_unit_inner_uses_contiguous_batching)

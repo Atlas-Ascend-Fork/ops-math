@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <numeric>
 #include <string>
 #include <vector>
 
@@ -1130,45 +1131,88 @@ bool SearchTwoStageBatchPlan(uint32_t maxBatch, std::function<bool(uint32_t, Two
     return true;
 }
 
-// Sort-only non-last policy: prefer more active cores, then fewer batches per core, then fewer idle slots.
-// Last-axis Sort and KthValue keep SearchTwoStageBatchPlan so their established batching remains unchanged.
-static bool SearchTwoStageBatchPlanFillCores(uint32_t maxBatch, uint32_t targetBlockDim,
+// Match the kernel's round-robin assignment. Each outer slice ends in one
+// tail batch. Its destination core repeats after blockDim / gcd(tiles, blockDim)
+// outer slices, so the cost depends on the core count rather than tensor size.
+static uint64_t MaxNonLastTwoStageSegments(const TwoStageBatchPlan& plan, uint64_t innerSize, uint64_t outerSize,
+                                           std::vector<uint8_t>& extraTail)
+{
+    const uint64_t tilesPerOuter = Ops::Base::CeilDiv(innerSize, static_cast<uint64_t>(plan.batchSize));
+    const uint64_t tailShortfall = tilesPerOuter * plan.batchSize - innerSize;
+    const uint32_t fullBatches = plan.batchNum / plan.blockDim;
+    const uint32_t extraBatches = plan.batchNum % plan.blockDim;
+    if (tailShortfall == 0U) {
+        return static_cast<uint64_t>(fullBatches + (extraBatches != 0U ? 1U : 0U)) * plan.batchSize;
+    }
+    const uint64_t stride = tilesPerOuter % plan.blockDim;
+    const uint64_t firstTailCore = (tilesPerOuter - 1U) % plan.blockDim;
+    const uint64_t coreStep = std::gcd(tilesPerOuter, static_cast<uint64_t>(plan.blockDim));
+    const uint64_t period = plan.blockDim / coreStep;
+    const uint64_t tailsPerCore = outerSize / period;
+    std::fill_n(extraTail.begin(), plan.blockDim, uint8_t{0});
+    uint64_t tailCore = firstTailCore;
+    for (uint64_t i = 0; i < outerSize % period; ++i) {
+        extraTail[tailCore] = 1;
+        tailCore = (tailCore + stride) % plan.blockDim;
+    }
+    uint64_t maxSegments = 0;
+    for (uint32_t core = 0; core < plan.blockDim; ++core) {
+        const uint64_t batches = fullBatches + (core < extraBatches ? 1U : 0U);
+        const uint64_t tails = (core % coreStep == firstTailCore % coreStep ? tailsPerCore : 0U) + extraTail[core];
+        maxSegments = std::max(maxSegments, batches * plan.batchSize - tails * tailShortfall);
+    }
+    return maxSegments;
+}
+
+// Keep occupancy and per-core batch count as the first two criteria. For byte
+// keys with block-aligned inner rows, prefer aligned full and tail batches.
+// With equal alignment, fill idle slots first. For a fixed tile count, decreasing
+// batch size narrows the full/tail gap. Do so only when the busiest core benefits.
+static bool SearchTwoStageBatchPlanFillCores(uint32_t maxBatch, const SortKthTileInfo& info,
                                              std::function<bool(uint32_t, TwoStageBatchPlan&)> tryCandidate,
                                              TwoStageBatchPlan& result)
 {
-    if (maxBatch == 0U || targetBlockDim == 0U) {
+    const uint32_t targetBlockDim = info.maxCoreNum;
+    if (maxBatch == 0U || targetBlockDim == 0U || info.innerSize <= 0 || info.outerSize <= 0) {
         return false;
     }
+    std::vector<uint8_t> extraTail(targetBlockDim, 0U);
+    const uint64_t innerSize = static_cast<uint64_t>(info.innerSize);
+    const uint64_t outerSize = static_cast<uint64_t>(info.outerSize);
+    const bool preferAlignedBatches = info.dtypeSize == sizeof(uint8_t) && info.blockUbSize != 0U &&
+                                      innerSize % info.blockUbSize == 0U;
     TwoStageBatchPlan bestPlan;
-    bool hasBestPlan = false;
-    uint32_t bestActiveCore = 0U;
+    bool bestAligned = false;
     uint32_t bestBatchesPerCore = std::numeric_limits<uint32_t>::max();
-    uint64_t bestIdleSlots = std::numeric_limits<uint64_t>::max();
+    uint64_t bestMaxSegments = std::numeric_limits<uint64_t>::max();
     for (uint32_t candidate = maxBatch; candidate >= 1U; --candidate) {
         TwoStageBatchPlan candidatePlan;
         if (!tryCandidate(candidate, candidatePlan) || candidatePlan.batchNum == 0U || candidatePlan.blockDim == 0U) {
             continue;
         }
-        uint32_t batchesPerCore = Ops::Base::CeilDiv(candidatePlan.batchNum, candidatePlan.blockDim);
-        if (hasBestPlan && bestActiveCore == targetBlockDim && candidatePlan.blockDim == targetBlockDim &&
+        const uint32_t batchesPerCore = Ops::Base::CeilDiv(candidatePlan.batchNum, candidatePlan.blockDim);
+        if (bestPlan.blockDim == targetBlockDim && candidatePlan.blockDim == targetBlockDim &&
             batchesPerCore > bestBatchesPerCore) {
             // Decreasing the batch size can only increase the remaining batch count.
             break;
         }
-        uint64_t idleSlots = static_cast<uint64_t>(batchesPerCore) * candidatePlan.blockDim - candidatePlan.batchNum;
-        bool useCandidate = !hasBestPlan || candidatePlan.blockDim > bestActiveCore ||
-                            (candidatePlan.blockDim == bestActiveCore && batchesPerCore < bestBatchesPerCore) ||
-                            (candidatePlan.blockDim == bestActiveCore && batchesPerCore == bestBatchesPerCore &&
-                             idleSlots < bestIdleSlots);
-        if (useCandidate) {
+        if (candidatePlan.blockDim < bestPlan.blockDim ||
+            (candidatePlan.blockDim == bestPlan.blockDim && batchesPerCore > bestBatchesPerCore)) {
+            continue;
+        }
+        const bool aligned = preferAlignedBatches && candidatePlan.batchSize % info.blockUbSize == 0U;
+        const uint64_t maxSegments = MaxNonLastTwoStageSegments(candidatePlan, innerSize, outerSize, extraTail);
+        const bool betterBatching = candidatePlan.batchNum > bestPlan.batchNum ||
+                                    (candidatePlan.batchNum == bestPlan.batchNum && maxSegments < bestMaxSegments);
+        if (candidatePlan.blockDim > bestPlan.blockDim || batchesPerCore < bestBatchesPerCore ||
+            (aligned != bestAligned ? aligned : betterBatching)) {
             bestPlan = candidatePlan;
-            hasBestPlan = true;
-            bestActiveCore = candidatePlan.blockDim;
+            bestAligned = aligned;
             bestBatchesPerCore = batchesPerCore;
-            bestIdleSlots = idleSlots;
+            bestMaxSegments = maxSegments;
         }
     }
-    if (!hasBestPlan) {
+    if (bestPlan.blockDim == 0U) {
         return false;
     }
     result = bestPlan;
@@ -1355,7 +1399,7 @@ static bool TrySmallAxisTwoStageBatchCandidate(const SortKthTileInfo& info, uint
 //
 // After establishing the UB-derived upper bound, last-axis and KthValue routes
 // retain the original batching policy. Sort non-last routes may instead prefer
-// activating all available cores before minimising per-core loops and idle slots.
+// activating all available cores before minimizing per-core loops and selecting aligned batches.
 template <typename ComputeBatchNumFn>
 static bool EstimateSmallAxisTwoStageBatching(const SortKthTileInfo& info, uint32_t batchSizeCap,
                                               ComputeBatchNumFn computeBatchNum, bool preferFullCoreBatching,
@@ -1392,9 +1436,8 @@ static bool EstimateSmallAxisTwoStageBatching(const SortKthTileInfo& info, uint3
         p.tmpUbSize = candidatePlan.tmpUbSize;
         return true;
     };
-    bool foundPlan = preferFullCoreBatching ?
-                         SearchTwoStageBatchPlanFillCores(maxBatch, info.maxCoreNum, tryCandidate, result) :
-                         SearchTwoStageBatchPlan(maxBatch, tryCandidate, result);
+    bool foundPlan = preferFullCoreBatching ? SearchTwoStageBatchPlanFillCores(maxBatch, info, tryCandidate, result) :
+                                              SearchTwoStageBatchPlan(maxBatch, tryCandidate, result);
     if (!foundPlan) {
         return false;
     }
