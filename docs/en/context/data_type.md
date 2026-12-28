@@ -2,7 +2,7 @@
 
 <!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:51:17.450Z -->
 
-For the full list of data types supported when creating an aclTensor using the **aclCreateTensor** API, see "Data Types and Their Operation APIs > aclDataType" in [*acl API (C)*](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/others/acldevg/aclcppdevg_000006.html). For convenience, the supported data types are abbreviated as follows in the Two-Phase API parameter descriptions.
+For the full list of data types supported by **aclCreateTensor**, see "Data Types and Operation APIs > aclDataType" in the [*Runtime API*](https://hiascend.com/en/document/redirect/CannCommunityRuntimeApi). The parameter descriptions for two-phase APIs use the following abbreviations.
 
 **Table 1**  Data Type Abbreviations
 
@@ -35,3 +35,10 @@ For the full list of data types supported when creating an aclTensor using the *
 |  ACL_FLOAT6_E2M3  |       FLOAT6_E2M3        |
 |  ACL_FLOAT4_E2M1  |       FLOAT4_E2M1        |
 |  ACL_FLOAT4_E1M2  |       FLOAT4_E1M2        |
+|   ACL_HIFLOAT4    |         HIFLOAT4         |
+| ACL_HIFLOAT4_SCALE |      HIFLOAT4_SCALE      |
+
+> **NOTE**
+>
+> - ACL_DT_UNDEFINED indicates that the data type is undefined and is therefore omitted from the table.
+> - Supported data types vary by product. See the documentation for the specific operator for details.
