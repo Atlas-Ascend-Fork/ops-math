@@ -59,3 +59,4 @@ A quantization mode (also referred to as quantization granularity) defines the l
   - perblock-perblock quantization mode (B-B quantization mode for short)
 - Pseudo quantization: generally refers to the mode of quantizing the weight matrix, including the perchannel quantization mode (C quantization mode for short).
 - MX quantization (Microscaling Formats): a low-precision data representation format defined by the Open Compute Project (OCP). It is a special case of the pergroup quantization mode, where the quantization parameter type is FLOAT8\_E8M0 and the group size is 32.
+- HiF4 quantization (HiFloat4): a 4-bit low-precision data representation format defined by Huawei. It is a special case of the pergroup quantization mode, where the quantization parameter type is HIFLOAT4\_SCALE and the group size is 64.

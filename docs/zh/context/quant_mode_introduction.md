@@ -57,3 +57,4 @@ CANN算子量化是指对神经网络中Matmul等矩阵（Cube）类算子的输
   - perblock-perblock量化模式（简称B-B量化模式）
 - 伪量化：一般是指对权重矩阵（weight）进行量化的模式，包括perchannel量化模式（简称C量化模式）。
 - MX量化（Microscaling Formats）：指由开放计算项目（OCP）制定的低精度数据表示方式，属于pergroup量化模式，表示量化参数类型为FLOAT8\_E8M0且group size为32的特例情况。
+- HiF4量化（HiFloat4）：指由华为自定义的4-bit低精度数据表示方式，属于pergroup量化模式，表示量化参数类型为HIFLOAT4\_SCALE且group size为64的特例情况。
