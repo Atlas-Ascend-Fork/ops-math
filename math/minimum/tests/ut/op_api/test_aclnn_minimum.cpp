@@ -769,17 +769,6 @@ TEST_F(l2_minimum_test, test_minimum_dtype_list_accepted)
     op::SetPlatformSocVersion(currentSoc);
 }
 
-TEST_F(l2_minimum_test, aclnnMinimum_mixed_int8_tensor_int16_scalar_broadcast_6_segments_invalid)
-{
-    auto selfTensorDesc = TensorDesc({2, 1, 2, 1, 2, 2, 2, 1}, ACL_INT8, ACL_FORMAT_ND);
-    auto otherTensorDesc = TensorDesc({}, ACL_INT16, ACL_FORMAT_ND);
-    auto outTensorDesc = TensorDesc({2, 1, 2, 1, 2, 2, 2, 1}, ACL_INT16, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-    uint64_t workspaceSize = 0;
-    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
-}
-
 // 950 INT8 张量 x 0 维 INT16 输入、广播合并后 6 段：computeType 按张量侧取 INT8 不受限，与 master 一致放行
 namespace op {
 extern SocVersion g_socVersion;
@@ -790,11 +779,16 @@ extern NpuArch g_npuArchOverride;
 // SetPlatformSocVersion 会复位 NpuArch 覆盖值、SetPlatformNpuArch 会连带改写 SocVersion，
 // 析构时直接写回两个全局量以精确保留「进入时是否存在 arch 覆盖」的状态，
 // 异常路径（ASSERT 失败即 return）也能完整还原。
+// 默认按 NpuArch 固定 950（DAV_3510）；传入 false 时固定到非 RegBase（DAV_2201）。
 class MaxMinSocGuard {
 public:
-    MaxMinSocGuard() : originSoc_(op::g_socVersion), originArch_(op::g_npuArchOverride)
+    explicit MaxMinSocGuard(bool isRegBase = true) : originSoc_(op::g_socVersion), originArch_(op::g_npuArchOverride)
     {
-        op::SetPlatformNpuArch(NpuArch::DAV_3510);
+        if (isRegBase) {
+            op::SetPlatformNpuArch(NpuArch::DAV_3510);
+        } else {
+            op::SetPlatformNpuArch(NpuArch::DAV_2201);
+        }
     }
     ~MaxMinSocGuard()
     {
@@ -806,6 +800,22 @@ private:
     op::SocVersion originSoc_;
     NpuArch originArch_;
 };
+
+// 非 RegBase INT8 张量 x 0 维 INT16 输入、广播合并后 6 段：推导类型 INT16 受段数限制，应返回参数错误。
+// 需固定平台：RegBase 上 computeType 按张量侧取 INT8 不受限，见
+// aclnnMinimum_ascend950_mixed_int8_tensor_int16_scalar_broadcast_6_segments_success
+TEST_F(l2_minimum_test, aclnnMinimum_mixed_int8_tensor_int16_scalar_broadcast_6_segments_invalid)
+{
+    MaxMinSocGuard socGuard(false);
+
+    auto selfTensorDesc = TensorDesc({2, 1, 2, 1, 2, 2, 2, 1}, ACL_INT8, ACL_FORMAT_ND);
+    auto otherTensorDesc = TensorDesc({}, ACL_INT16, ACL_FORMAT_ND);
+    auto outTensorDesc = TensorDesc({2, 1, 2, 1, 2, 2, 2, 1}, ACL_INT16, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnMinimum, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
 
 TEST_F(l2_minimum_test, aclnnMinimum_ascend950_mixed_int8_tensor_int16_scalar_broadcast_6_segments_success)
 {
