@@ -67,6 +67,10 @@ English | [简体中文](./README.md)
 
 - <term>Atlas training products</term> and <term>Atlas inference products</term>: BFLOAT16 is not supported.
 
+## Constraint Description
+
+None
+
 ## Invocation Description
 
 | Invocation Method | Sample Code                                                                        | Description                                                             |
