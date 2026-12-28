@@ -159,7 +159,7 @@ public:
 
             CalcUbAxisVisRange(visBegin, visEnd, leftPadUb);
 
-            ProcessOneStep(idx - startIdx, inAddr);
+            ProcessOneStep(idx - startIdx, inAddr, idx + BUFFER_NUM < endIdx);
         }
     }
 
@@ -186,7 +186,7 @@ public:
     }
 
 private:
-    __aicore__ inline void ProcessOneStep(uint32_t idx, uint64_t inAddr)
+    __aicore__ inline void ProcessOneStep(uint32_t idx, uint64_t inAddr, bool slotReuse)
     {
         LocalTensor<T> srcLocal = inQueue_.Get<T>();
         LocalTensor<T> src = srcLocal[(idx & 1) * (mTD->additionTileSize + mTD->outTileSize) / sizeof(T)];
@@ -256,7 +256,7 @@ private:
 
         PadOneLine(src, idx);
 
-        CopyOut(src, idx, outIdxCnt);
+        CopyOut(src, idx, outIdxCnt, slotReuse);
     }
 
     // 计算单根前置轴的候选输出偏移(已乘 outStride)，最多 3 个: 恒等位置、左回绕位置、右回绕位置。
@@ -398,7 +398,8 @@ private:
         }
     }
 
-    __aicore__ inline void CopyOut(const LocalTensor<T>& src, uint32_t idx, outIdxAndTimes* outIdxCnt)
+    __aicore__ inline void CopyOut(const LocalTensor<T>& src, uint32_t idx, const outIdxAndTimes* outIdxCnt,
+                                   bool slotReuse)
     {
         // 遍历各前置轴候选输出位置的笛卡尔积(每轴 0~3 个候选)，偏移为各轴选中候选之和。
         // 轴数随 dimNum 变化，用进位法替代固定层数嵌套，使 dimNum 最大支持到 PAD_MAX_DIMS_NUM；
@@ -434,10 +435,14 @@ private:
             }
         }
 
-        if (idx & 1)
-            SetFlag<HardEvent::MTE3_MTE2>(EVENT_ID1);
-        else
-            SetFlag<HardEvent::MTE3_MTE2>(EVENT_ID0);
+        // 仅当当前buffer会在BUFFER_NUM次迭代后被MTE2复用时才置标志位，保证SetFlag/WaitFlag配对
+        if (slotReuse) {
+            if (idx & 1) {
+                SetFlag<HardEvent::MTE3_MTE2>(EVENT_ID1);
+            } else {
+                SetFlag<HardEvent::MTE3_MTE2>(EVENT_ID0);
+            }
+        }
     }
 };
 } // namespace PadV3

@@ -203,26 +203,23 @@ private:
             hasMTE2 = true;
         }
         // 再准备下一迭代的buffer：等待其上次MTE3完成（此时当前MTE2已在执行），重填常量值
+        int32_t nextIdx = idx + 1;
+        LocalTensor<T> input = inQueue_.Get<T>();
+        LocalTensor<T>
+            nextLocal = input[(nextIdx & 1) * (tilingData_->outTileSize + tilingData_->additionTileSize) / sizeof(T)];
+        if (idx != 0) {
+            // 上一迭代对 nextIdx 所在 buffer 置了 MTE3_V flag，最后一次迭代也必须消费，保证 Set/Wait 配对
+            if ((nextIdx & 1) == 0) {
+                WaitFlag<HardEvent::MTE3_V>(EVENT_ID0);
+            } else {
+                WaitFlag<HardEvent::MTE3_V>(EVENT_ID1);
+            }
+        }
         if (!lastOut_) {
-            int32_t nextIdx = idx + 1;
-            LocalTensor<T> input = inQueue_.Get<T>();
-            LocalTensor<T> nextLocal = input[(nextIdx & 1) *
-                                             (tilingData_->outTileSize + tilingData_->additionTileSize) / sizeof(T)];
-            if (idx == 0) {
-                // 首次迭代：下一buffer尚未初始化，直接填充，无需等待MTE3
+            if (idx == 0 || bufferDirty_[nextIdx & 1]) {
                 Duplicate(nextLocal, constValue_,
                           (tilingData_->outTileSize + tilingData_->additionTileSize) / sizeof(T));
-            } else {
-                if ((nextIdx & 1) == 0) {
-                    WaitFlag<HardEvent::MTE3_V>(EVENT_ID0);
-                } else {
-                    WaitFlag<HardEvent::MTE3_V>(EVENT_ID1);
-                }
-                if (bufferDirty_[nextIdx & 1]) {
-                    Duplicate(nextLocal, constValue_,
-                              (tilingData_->outTileSize + tilingData_->additionTileSize) / sizeof(T));
-                    bufferDirty_[nextIdx & 1] = false;
-                }
+                bufferDirty_[nextIdx & 1] = false;
             }
             if ((nextIdx & 1) == 0) {
                 SetFlag<HardEvent::V_MTE2>(EVENT_ID0);

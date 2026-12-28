@@ -89,9 +89,12 @@ public:
         LocalTensor<T> in = inQueue_.Get<T>();
         Duplicate(in, constValue_, BUFFER_NUM * (tilingData_->outTileSize + tilingData_->additionTileSize) / sizeof(T));
         SetFlag<HardEvent::V_MTE2>(EVENT_ID0);
-        SetFlag<HardEvent::V_MTE2>(EVENT_ID1);
         uint32_t endIdxHuge = (blockIdx_ + 1L) * tilingData_->ubPerCount;
         endIdxHuge = (endIdxHuge < tilingData_->ubTotalCount ? endIdxHuge : tilingData_->ubTotalCount);
+        if (endIdxHuge - startIdxHuge > 1) {
+            // 只处理1个tile时不会用到buffer1，不置ID1，保证SetFlag/WaitFlag配对
+            SetFlag<HardEvent::V_MTE2>(EVENT_ID1);
+        }
 
         uint8_t ubAxis = tilingData_->ubAxis;
         uint64_t ubFactor = tilingData_->ubFactor;
