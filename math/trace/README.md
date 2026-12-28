@@ -58,6 +58,7 @@
   </table>
 
 - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：参数x和y的数据类型不支持BFLOAT16。
+- AI CPU路径还支持DOUBLE和COMPLEX128输入，输出类型与输入相同。复数输入可通过`aclnnTrace`调用。
 
 ## 约束说明
 

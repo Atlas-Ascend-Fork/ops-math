@@ -82,6 +82,7 @@ The table lists AICore parameters for <term>Ascend 950PR&950DT products</term> a
 - For other products, see the [operator IR](./op_graph/addcdiv_proto.h) and the corresponding API documentation.
 - <term>Atlas training products</term>: BFLOAT16 is not supported.
 - In GE graph mode, input_data, x1, x2 and y must have the same data type.
+- The AI CPU implementation also accepts DOUBLE and INT64 inputs and allows INT32 for `value`. For INT64 inputs, divisors must be nonzero.
 
 ## Constraint Description
 

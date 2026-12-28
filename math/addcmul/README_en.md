@@ -78,6 +78,7 @@ $y = input\_data + value × x1 × x2$
   </tbody></table>
 
 - Atlas training products and Atlas inference products: BFLOAT16 is not supported.
+- The AI CPU implementation also accepts DOUBLE, INT8, UINT8, and INT64 inputs. The type of `value` must match `input_data`.
 
 ## Constraint Description
 

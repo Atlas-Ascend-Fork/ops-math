@@ -179,6 +179,24 @@ TEST_F(l2_cummax_test, l2_cummax_self_same_values)
     auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
 }
 
+TEST_F(l2_cummax_test, ScanAxisLengthLimit)
+{
+    const auto check = [](int64_t depth, int64_t dim, aclDataType indexType, aclnnStatus expected) {
+        const auto input = TensorDesc({1, depth}, ACL_DOUBLE, ACL_FORMAT_ND);
+        const auto values = TensorDesc({1, depth}, ACL_DOUBLE, ACL_FORMAT_ND);
+        const auto indices = TensorDesc({1, depth}, indexType, ACL_FORMAT_ND);
+        auto ut = OP_API_UT(aclnnCummax, INPUT(input, dim), OUTPUT(values, indices));
+        uint64_t workspaceSize = 0;
+        EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), expected);
+    };
+
+    constexpr int64_t limit = INT32_MAX;
+    check(limit, -1, ACL_INT32, ACLNN_SUCCESS);
+    check(limit + 1, -1, ACL_INT32, ACLNN_ERR_PARAM_INVALID);
+    check(limit + 1, 1, ACL_INT64, ACLNN_SUCCESS);
+    check(limit + 1, 0, ACL_INT32, ACLNN_SUCCESS);
+}
+
 TEST_F(l2_cummax_test, l2_cummax_null_tensor)
 {
     int64_t dim = 1;

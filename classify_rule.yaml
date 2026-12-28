@@ -47,6 +47,33 @@ math@ops-math:
   src:
     release:
       huawei_style:
+        - ops/ops-math/math/addcdiv/op_kernel_aicpu/
+        - ops/ops-math/math/addcmul/op_kernel_aicpu/
+        - ops/ops-math/math/affine_grid/README.md
+        - ops/ops-math/math/affine_grid/README_en.md
+        - ops/ops-math/math/affine_grid/op_graph/
+        - ops/ops-math/math/affine_grid/op_kernel_aicpu/
+        - ops/ops-math/math/combinations/CMakeLists.txt
+        - ops/ops-math/math/combinations/README.md
+        - ops/ops-math/math/combinations/README_en.md
+        - ops/ops-math/math/combinations/op_graph/
+        - ops/ops-math/math/combinations/op_kernel_aicpu/
+        - ops/ops-math/math/cummax/op_graph/
+        - ops/ops-math/math/cummax/op_host/
+        - ops/ops-math/math/cummax/op_kernel_aicpu/
+        - ops/ops-math/math/cummin/op_graph/
+        - ops/ops-math/math/cummin/op_kernel_aicpu/
+        - ops/ops-math/math/histogram_v2/op_kernel_aicpu/
+        - ops/ops-math/math/is_close/op_kernel_aicpu/
+        - ops/ops-math/math/pinverse/CMakeLists.txt
+        - ops/ops-math/math/pinverse/README.md
+        - ops/ops-math/math/pinverse/README_en.md
+        - ops/ops-math/math/pinverse/op_graph/
+        - ops/ops-math/math/pinverse/op_kernel_aicpu/
+        - ops/ops-math/math/sort/op_kernel_aicpu/
+        - ops/ops-math/math/stft/op_kernel_aicpu/
+        - ops/ops-math/math/tensor_equal/op_kernel_aicpu/
+        - ops/ops-math/math/trace/op_kernel_aicpu/
         - ops/ops-math/math/abs/op_api/
         - ops/ops-math/math/accumulate_nv2/op_api/
         - ops/ops-math/math/acos/op_api/
@@ -236,6 +263,13 @@ math@ops-math:
       kernel_style: null
     unrelease:
       test_code:
+        - ops/ops-math/math/combinations/examples/
+        - ops/ops-math/math/combinations/tests/
+        - ops/ops-math/math/pinverse/examples/
+        - ops/ops-math/math/pinverse/tests/
+        - ops/ops-math/math/stft/examples/
+        - ops/ops-math/math/stft/tests/
+        - ops/ops-math/math/trace/tests/
         - ops/ops-math/math/accumulate_nv2/examples/
         - ops/ops-math/math/accumulate_nv2/tests/
         - ops/ops-math/math/acos/examples/

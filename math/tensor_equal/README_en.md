@@ -81,6 +81,7 @@ English | [简体中文](./README.md)
   </table>
 
 - <term>Atlas inference products</term> and <term>Atlas training products</term>: The supported data types are FLOAT16, FLOAT, and DOUBLE.
+- The AI CPU implementation does not support BFLOAT16 inputs.
 
 ## Constraint Description
 
@@ -91,3 +92,4 @@ None
 | Invocation Method | Sample Code                                                | Description                                                             |
 |--------------|-----------------------------------------------------|----------------------------------------------------------------|
 | aclnn invocation | [test_aclnn_equal.cpp](examples/test_aclnn_equal.cpp) | Invokes the TensorEqual operator through the [aclnnEqual](docs/aclnnEqual_en.md) API. |
+| Graph mode | [test_geir_tensor_equal](./examples/test_geir_tensor_equal.cpp) | Builds a TensorEqual graph using the [operator IR](./op_graph/tensor_equal_proto.h). |

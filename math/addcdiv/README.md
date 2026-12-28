@@ -80,6 +80,7 @@ $y = \mathrm{input\_data} + value \times (x1 / x2)$
 - 其他产品的参数类型请参见[算子IR](./op_graph/addcdiv_proto.h)和对应接口文档。
 - <term>Atlas训练系列产品</term>：不支持BFLOAT16。
 - GE图模式下，input_data、x1、x2和y的数据类型必须一致。
+- AI CPU路径还支持DOUBLE和INT64输入，`value`也可为INT32。INT64输入的除数不能为0。
 
 ## 约束说明
 

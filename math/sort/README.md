@@ -92,6 +92,7 @@ $$y2 = \operatorname{argsort}(x, \text{axis}, \text{descending}, \text{stable})$
   </tbody></table>
 
 - Atlas推理系列产品、Atlas训练系列产品：数据类型不支持UINT16、UINT32、UINT64、BFLOAT16。
+- AI CPU路径支持FLOAT16、FLOAT32、INT8、INT16、INT32、INT64和UINT8输入，索引输出`y2`仅支持INT32。
 
 ## 约束说明
 
@@ -103,3 +104,4 @@ $$y2 = \operatorname{argsort}(x, \text{axis}, \text{descending}, \text{stable})$
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_sort](./examples/test_aclnn_sort.cpp) | 通过[aclnnSort](./docs/aclnnSort.md)接口方式调用Sort算子。 |
 | aclnn调用 | [test_aclnn_argsort](./examples/test_aclnn_argsort.cpp) | 通过[aclnnArgsort](./docs/aclnnArgsort.md)接口方式调用Sort算子。 |
+| 图模式调用 | [test_geir_sort](./examples/test_geir_sort.cpp) | 通过[算子IR](./op_graph/sort_proto.h)构图调用Sort算子。 |

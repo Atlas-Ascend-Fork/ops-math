@@ -76,6 +76,7 @@ $y = input\_data + value × x1 × x2$
   </tbody></table>
 
 - Atlas训练系列产品、Atlas推理系列产品：不支持BFLOAT16。
+- AI CPU路径还支持DOUBLE、INT8、UINT8和INT64输入，`value`的数据类型须与`input_data`相同。
 
 ## 约束说明
 

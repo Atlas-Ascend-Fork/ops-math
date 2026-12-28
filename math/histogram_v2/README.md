@@ -81,6 +81,8 @@
     </tr>
   </tbody></table>
 
+- 图模式下，Histogram的AI CPU实现将`min`和`max`作为FLOAT属性，默认值均为0。输入支持FLOAT16、FLOAT和INT32，FLOAT16输入对应FLOAT输出，其余输出与输入类型相同。
+
 ## 约束说明
 
 - `x`、`min`、`max` 的维数范围为 0 到 8；`min` 和 `max` 各含一个元素。
@@ -98,3 +100,4 @@
 |--------------|------------------------------------------------------------------------|----------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_histc](./examples/test_aclnn_histc.cpp) | 通过[aclnnHistc](./docs/aclnnHistc.md)接口方式调用HistogramV2算子。 |
 | 图模式调用 | [test_geir_histogram_v2](./examples/test_geir_histogram_v2.cpp)   | 通过[算子IR](./op_graph/histogram_v2_proto.h)构图方式调用HistogramV2算子。 |
+| 图模式调用 | [test_geir_histogram](./examples/test_geir_histogram.cpp) | 通过[算子IR](./op_graph/histogram_proto.h)构图调用Histogram算子。 |

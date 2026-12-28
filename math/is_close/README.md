@@ -87,6 +87,8 @@
     </tr>
   </tbody></table>
 
+- AI CPU路径还支持DOUBLE、INT8、INT16、INT64、UINT8、UINT16、UINT32、UINT64和BOOL输入。图模式下，`rtol`、`atol`和`equal_nan`为可选属性。
+
 ## 约束说明
 
 无

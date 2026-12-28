@@ -94,6 +94,7 @@ $$y2 = \operatorname{argsort}(x, \text{axis}, \text{descending}, \text{stable})$
   </tbody></table>
 
 - Atlas inference products and Atlas training products: the data types UINT16, UINT32, UINT64, and BFLOAT16 are not supported.
+- The AI CPU implementation accepts FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, and UINT8 inputs. The index output `y2` must be INT32.
 
 ## Constraint Description
 
@@ -105,3 +106,4 @@ None
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn invocation | [test_aclnn_sort](./examples/test_aclnn_sort.cpp) | Invokes the Sort operator through the [aclnnSort](./docs/aclnnSort_en.md) API. |
 | aclnn invocation | [test_aclnn_argsort](./examples/test_aclnn_argsort.cpp) | Invokes the Sort operator through the [aclnnArgsort](./docs/aclnnArgsort_en.md) API. |
+| Graph mode | [test_geir_sort](./examples/test_geir_sort.cpp) | Builds a Sort graph using the [operator IR](./op_graph/sort_proto.h). |

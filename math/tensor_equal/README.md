@@ -79,6 +79,7 @@
   </table>
 
 - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE。
+- AI CPU实现不支持BFLOAT16输入。
 
 ## 约束说明
 
@@ -89,3 +90,4 @@
 | 调用方式 | 样例代码                                                | 说明                                                             |
 |--------------|-----------------------------------------------------|----------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_equal.cpp](examples/test_aclnn_equal.cpp) | 通过[aclnnEqual](docs/aclnnEqual.md)接口方式调用TensorEqual算子。 |
+| 图模式调用 | [test_geir_tensor_equal](./examples/test_geir_tensor_equal.cpp) | 通过[算子IR](./op_graph/tensor_equal_proto.h)构图调用TensorEqual算子。 |

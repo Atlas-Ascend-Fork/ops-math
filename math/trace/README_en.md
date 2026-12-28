@@ -60,6 +60,7 @@ English | [简体中文](./README.md)
   </table>
 
 - <term>Atlas training products</term> and <term>Atlas inference products</term>: The data types of x and y do not support BFLOAT16.
+- The AI CPU implementation also accepts DOUBLE and COMPLEX128 inputs and preserves their types. Use `aclnnTrace` for complex inputs.
 
 ## Constraint Description
 

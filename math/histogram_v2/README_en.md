@@ -83,6 +83,8 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
+- In graph mode, the AI CPU implementation of Histogram takes `min` and `max` as FLOAT attributes, both defaulting to 0. FLOAT16 inputs produce FLOAT counts. FLOAT and INT32 inputs retain their type.
+
 ## Constraint Description
 
 - The ranks of `x`, `min`, and `max` range from 0 to 8. Both `min` and `max` must contain exactly one element.
@@ -100,3 +102,4 @@ English | [简体中文](./README.md)
 |--------------|------------------------------------------------------------------------|----------------------------------------------------------------|
 | aclnn invocation | [test_aclnn_histc](./examples/test_aclnn_histc.cpp) | Invokes the HistogramV2 operator through the [aclnnHistc](./docs/aclnnHistc_en.md) API. |
 | Graph-mode invocation | [test_geir_histogram_v2](./examples/test_geir_histogram_v2.cpp)   | Invokes the HistogramV2 operator by building a graph through the [operator IR](./op_graph/histogram_v2_proto.h). |
+| Graph mode | [test_geir_histogram](./examples/test_geir_histogram.cpp) | Builds a graph for Histogram using the [operator IR](./op_graph/histogram_proto.h). |

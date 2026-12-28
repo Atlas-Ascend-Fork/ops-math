@@ -79,6 +79,8 @@
 
   </tbody></table>
 
+- AI CPU路径还支持UINT16、UINT32和UINT64输入，不支持BOOL输入。图模式下，索引输出名为`indices`。
+
 ## 约束说明
 
 无
@@ -88,3 +90,4 @@
 | 调用方式   | 样例代码           | 说明                                         |
 | ---------------- | --------------------------- | --------------------------------------------------- |
 | aclnn调用 | [test_aclnn_cummin](./examples/test_aclnn_cummin.cpp) | 通过[aclnnCummin](./docs/aclnnCummin.md)接口方式调用Cummin算子。    |
+| 图模式调用 | [test_geir_cummin](./examples/test_geir_cummin.cpp) | 通过[算子IR](./op_graph/cummin_proto.h)构图调用Cummin算子。 |

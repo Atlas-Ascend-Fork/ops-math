@@ -17,4 +17,17 @@ set(AICPU_BUILTIN_PACKAGE_FORCE_ALL OFF)
 
 set(AICPU_BUILTIN_PACKAGE_MANIFEST
   # Add entries like "new_op=ON" when new AICPU ops should be packaged in built-in.
+  "addcdiv=ON"
+  "addcmul=ON"
+  "affine_grid=ON"
+  "combinations=ON"
+  "cummax=ON"
+  "cummin=ON"
+  "histogram_v2=ON"
+  "is_close=ON"
+  "pinverse=ON"
+  "sort=ON"
+  "stft=ON"
+  "tensor_equal=ON"
+  "trace=ON"
 )

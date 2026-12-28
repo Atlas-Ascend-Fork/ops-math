@@ -163,7 +163,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>张量运算函数，用于执行乘法与加法的组合操作，将张量乘法（带缩放）+ 张量加法合并为单个操作。</td>
   </tr>
   <tr>
@@ -188,12 +188,12 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/affine_grid">affine_grid</a></td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/affine_grid/README.md">affine_grid</a></td>
     <td>√</td>
     <td>×</td>
-    <td>AI Core</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
     <td>给定一组3维的仿射参数矩阵(theta)以及输出图像的大小(size)，生成一个2D或3D的网格。</td>
   </tr>
   <tr>
@@ -428,6 +428,16 @@
   </tr>
   <tr>
     <td>math</td>
+    <td><a href="../../math/combinations/README.md">combinations</a></td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>按输入位置的字典序枚举一维张量中长度为r的组合。</td>
+  </tr>
+  <tr>
+    <td>math</td>
     <td><a href="../../math/dense_bincount/README.md">dense_bincount</a></td>
     <td>√</td>
     <td>√</td>
@@ -619,22 +629,22 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/cummax/README.md">cummax</a></td>
-    <td>×</td>
-    <td>×</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
+    <td>沿指定维度计算累积最大值及其索引。</td>
   </tr>
   <tr>
     <td>math</td>
     <td><a href="../../math/cummin/README.md">cummin</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
+    <td>沿指定维度计算累积最小值及其索引。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -725,6 +735,16 @@
     <td>√</td>
     <td>AI Core/AI CPU</td>
     <td>张量除法计算。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/pinverse/README.md">pinverse</a></td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>通过奇异值分解计算矩阵的Moore-Penrose伪逆。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1053,7 +1073,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>计算张量直方图。</td>
   </tr>
   <tr>
@@ -1113,7 +1133,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>返回一个带有布尔元素的新张量，判断给定的self和other是否彼此接近，如果值接近，则返回True，否则返回False。</td>
   </tr>
   <tr>
@@ -2093,7 +2113,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>将输入tensor中的元素根据指定维度进行升序/降序，并且返回对应的index值。</td>
   </tr>
   <tr>
@@ -2183,7 +2203,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>计算输入在滑动窗口内的傅里叶变换。</td>
   </tr>
   <tr>
@@ -2253,7 +2273,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>计算两个Tensor是否有相同的大小和元素，返回一个Bool类型。</td>
   </tr>
   <tr>
@@ -2322,8 +2342,8 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>×</td>
-    <td>AI Core</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
     <td>计算矩阵从左上角开始的主对角线元素的和。</td>
   </tr>
   <tr>

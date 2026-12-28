@@ -19,6 +19,7 @@
 namespace ops {
 
 namespace {
+constexpr size_t MAX_INPUT_RANK = 8;
 constexpr int64_t BINS_IDX = 0;
 constexpr int64_t OUTPUT_IDX = 0;
 constexpr int64_t DEFAULT_BINS = 100;
@@ -27,6 +28,16 @@ constexpr int64_t DEFAULT_BINS = 100;
 static ge::graphStatus HistogramInferShapeFunc(gert::InferShapeContext* context)
 {
     OP_LOGD(context, "Begin to do HistogramInferShapeFunc");
+    const auto* inputXShape = context->GetInputShape(0);
+    if (inputXShape == nullptr) {
+        OP_LOGE_FOR_INVALID_ARGUMENT_WITH_REASON(context->GetNodeName(), "x", "Required input x is missing");
+        return ge::GRAPH_FAILED;
+    }
+    if (inputXShape->GetDimNum() > MAX_INPUT_RANK) {
+        OP_LOGE_FOR_INVALID_SHAPEDIM_WITH_REASON(context->GetNodeName(), "x", std::to_string(inputXShape->GetDimNum()),
+                                                 "Rank must be at most " + std::to_string(MAX_INPUT_RANK));
+        return ge::GRAPH_FAILED;
+    }
     auto attrs = context->GetAttrs();
     if (attrs == nullptr) {
         OP_LOGE_WITH_INVALID_INPUT(context->GetNodeName(), "attrs");

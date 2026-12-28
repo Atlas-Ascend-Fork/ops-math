@@ -81,6 +81,8 @@ English | [简体中文](./README.md)
 
   </tbody></table>
 
+- The AI CPU implementation also accepts UINT16, UINT32, and UINT64 inputs and does not accept BOOL inputs. The index output is named `indices` in graph mode.
+
 ## Constraint Description
 
 None
@@ -90,3 +92,4 @@ None
 | Invocation Method   | Sample Code           | Description                                         |
 | ---------------- | --------------------------- | --------------------------------------------------- |
 | aclnn invocation | [test_aclnn_cummin](./examples/test_aclnn_cummin.cpp) | Invokes the Cummin operator through the [aclnnCummin](./docs/aclnnCummin_en.md) API.    |
+| Graph mode | [test_geir_cummin](./examples/test_geir_cummin.cpp) | Builds a Cummin graph using the [operator IR](./op_graph/cummin_proto.h). |

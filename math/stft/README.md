@@ -125,6 +125,7 @@
 
 - DOUBLE、COMPLEX64、COMPLEX128通过AICPU路径计算。
 - `plan`是AI Core实现内部使用的DFT矩阵，由接口在内部生成，用户无需传入。
+- AI CPU路径下，输入信号或窗函数为复数时，`onesided`须设为false。
 
 ## 约束说明
 
@@ -136,4 +137,4 @@
 | 调用方式   | 样例代码           | 说明                                         |
 | ---------------- | --------------------------- | --------------------------------------------------- |
 | aclnn接口  | [test_aclnn_stft](examples/test_aclnn_stft.cpp) | 通过[aclStft](docs/aclStft.md)接口方式调用STFT算子。 |
-| 图模式 | -  | 通过[算子IR](op_graph/stft_proto.h)构图方式调用STFT算子。         |
+| 图模式 | [test_geir_stft](./examples/test_geir_stft.cpp)  | 通过[算子IR](op_graph/stft_proto.h)构图方式调用STFT算子。         |

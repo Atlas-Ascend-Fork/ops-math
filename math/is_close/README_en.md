@@ -89,6 +89,8 @@ English | [简体中文](./README.md)
     </tr>
   </tbody></table>
 
+- The AI CPU implementation also accepts DOUBLE, INT8, INT16, INT64, UINT8, UINT16, UINT32, UINT64, and BOOL inputs. In graph mode, `rtol`, `atol`, and `equal_nan` are optional attributes.
+
 ## Constraint Description
 
 None

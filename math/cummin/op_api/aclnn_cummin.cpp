@@ -94,6 +94,18 @@ static aclnnStatus CheckParamsCummin(const aclTensor* self, const int64_t dim, c
     // 4. 检查shape是否支持
     CHECK_RET(CheckShapeCumMinMax(self, valuesOut, indicesOut), ACLNN_ERR_PARAM_INVALID);
 
+    const auto& shape = self->GetViewShape();
+    const int64_t rank = shape.GetDimNum();
+    if (rank > 0 && !self->IsEmpty() && indicesOut->GetDataType() == DataType::DT_INT32) {
+        const int64_t axis = dim < 0 ? dim + rank : dim;
+        const int64_t depth = shape.GetDim(axis);
+        if (depth > INT32_MAX) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Axis %ld has length %ld, exceeding INT32_MAX. Use INT64 indicesOut.",
+                    axis, depth);
+            return ACLNN_ERR_PARAM_INVALID;
+        }
+    }
+
     return ACLNN_SUCCESS;
 }
 

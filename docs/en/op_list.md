@@ -165,7 +165,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>Tensor operation function that performs a combined multiply-divide-add operation, merging tensor multiplication (with scaling) and tensor addition into a single operation.</td>
   </tr>
   <tr>
@@ -190,12 +190,12 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/affine_grid">affine_grid</a></td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/affine_grid/README_en.md">affine_grid</a></td>
     <td>√</td>
     <td>×</td>
-    <td>AI Core</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
     <td>Given a set of 3D affine parameter matrices (theta) and the output image size, generates a 2D or 3D grid.</td>
   </tr>
   <tr>
@@ -430,6 +430,16 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>math</td>
+    <td><a href="../../math/combinations/README_en.md">combinations</a></td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>Enumerates combinations of length r from a vector in lexicographic order of input positions.</td>
+  </tr>
+  <tr>
+    <td>math</td>
     <td><a href="../../math/dense_bincount/README_en.md">dense_bincount</a></td>
     <td>√</td>
     <td>√</td>
@@ -621,22 +631,22 @@ All operator categories and operators provided by the project are as follows:
   <tr>
     <td>math</td>
     <td><a href="../../math/cummax/README_en.md">cummax</a></td>
-    <td>×</td>
-    <td>×</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
-    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see the <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
+    <td>Computes cumulative maxima and their indices along the specified dimension.</td>
   </tr>
   <tr>
     <td>math</td>
     <td><a href="../../math/cummin/README_en.md">cummin</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see the <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
+    <td>Computes cumulative minima and their indices along the specified dimension.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -727,6 +737,16 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>AI Core/AI CPU</td>
     <td>Performs tensor division.</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/pinverse/README_en.md">pinverse</a></td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>Computes the Moore-Penrose pseudoinverse of a matrix using singular value decomposition.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1055,7 +1075,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>Computes the histogram of a tensor.</td>
   </tr>
   <tr>
@@ -1115,7 +1135,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>Returns a new tensor with boolean elements. Determines whether the given self and other are close to each other. Returns True if the values are close, otherwise returns False.</td>
   </tr>
   <tr>
@@ -2075,7 +2095,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>Sorts the elements in the input tensor in ascending or descending order along the specified dimension and returns the corresponding index values.</td>
   </tr>
   <tr>
@@ -2165,7 +2185,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>Computes the Fourier transform of the input within a sliding window.</td>
   </tr>
   <tr>
@@ -2235,7 +2255,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>Computes whether two tensors have the same size and elements, and returns a Bool type.</td>
   </tr>
   <tr>
@@ -2304,8 +2324,8 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>×</td>
-    <td>AI Core</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
     <td>Computes the sum of the main diagonal elements of the matrix starting from the upper-left corner.</td>
   </tr>
   <tr>
