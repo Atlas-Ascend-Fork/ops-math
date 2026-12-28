@@ -27,6 +27,9 @@ custom_cmake_args() {
 }
 
 assemble_cmake_args() {
+  # OPS_ONLY 显式转发：custom_cmake_args 仅在 ENABLE_TEST/ENABLE_CUSTOM
+  # 下执行；且复用 build 目录时必须显式清掉缓存里的 TRUE，防止静默沿用上次模式
+  CMAKE_ARGS="$CMAKE_ARGS -DOPS_ONLY=${OPS_ONLY}"
   if [[ "$ENABLE_ASAN" == "TRUE" ]]; then
     set +e
     echo 'int main() {return 0;}' | gcc -x c -fsanitize=address - -o asan_test >/dev/null 2>&1

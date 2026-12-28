@@ -23,7 +23,7 @@ SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 
 SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "noaicpu" "opkernel" "opkernel_aicpu" "jit"
-  "pkg" "asan" "valgrind" "make_clean" "static" "build-type=" "no_force" "simulator"
+  "pkg" "asan" "valgrind" "make_clean" "static" "build-type=" "no_force" "simulator" "ops_only"
   "ophost" "opapi" "opgraph"
   "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path" "mssanitizer" "oom" "onnxplugin" "tfplugin"
   "dump_cce" "bisheng_flags=" "kernel_template_input=" "module_extension=" "example_name=" "rule_launch=" "gtest_filter=" "ccache="

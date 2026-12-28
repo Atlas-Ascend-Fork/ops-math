@@ -341,28 +341,168 @@ function(add_onnx_plugin_modules)
   endif()
 endfunction()
 
-# usage: add_modules_sources(OPTYPE ACLNNTYPE) ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude OPTYPE 和 ACLNNTYPE
-# 需一一对应
-macro(add_modules_sources)
-  set(multiValueArgs OPTYPE ACLNNTYPE)
 
-  cmake_parse_arguments(MODULE "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
-  set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
-
-  add_opbase_modules()
-  # opapi l0 默认全部编译
-  file(GLOB OPAPI_L0_SRCS ${SOURCE_DIR}/op_api/*.cpp)
+# 编译指定算子目录的 L0 实现（op_api 下非 aclnn_ 前缀的源文件）进 opapi
+function(add_opapi_l0_sources source_dir)
+  file(GLOB OPAPI_L0_SRCS ${source_dir}/op_api/*.cpp)
   list(FILTER OPAPI_L0_SRCS EXCLUDE REGEX ".*/aclnn_[^/]*$")
   if(OPAPI_L0_SRCS)
     add_opapi_modules()
     target_sources(${OPHOST_NAME}_opapi_obj PRIVATE ${OPAPI_L0_SRCS})
   endif()
+endfunction()
+
+# OPS_ONLY 下依赖算子的实现件编译：只挑"不含注册宏"的 tiling/infershape 源文件编进
+# 对应 obj（供目标算子源码级复用其辅助函数，如 tile 复用 broadcast_to 的 FillSocCompileInfo）；
+# 含注册宏的文件一律不编——依赖算子的注册/proto/kernel 由基础环境在运行时提供
+function(add_dependency_impl_sources op_root)
+  # 当前 soc 对应的 tiling 目录：优先按算子自身 COMPUTE_UNIT/TILING_DIR 声明推导
+  # （与 add_all_modules_sources 同源映射）；无声明的算子经中央 soc→arch 映射
+  # （soc_arch_variables.cmake/get_npu_arch_by_soc_version）落到 arch 目录
+  set(_arch_dirs "")
+  if(MODULE_COMPUTE_UNIT AND MODULE_TILING_DIR)
+    set(_arch_keys "")
+    foreach(_unit IN LISTS MODULE_COMPUTE_UNIT)
+      get_npu_arch_by_soc_version("${_unit}" _unit_arch)
+      if(_unit_arch)
+        list(APPEND _arch_keys "${_unit_arch}")
+      else()
+        string(TOLOWER "${_unit}" _unit_lower)
+        list(APPEND _arch_keys "${_unit_lower}")
+      endif()
+    endforeach()
+    get_npu_arch_by_soc_version("${ASCEND_COMPUTE_UNIT}" _cur_key)
+    if(NOT _cur_key)
+      string(TOLOWER "${ASCEND_COMPUTE_UNIT}" _cur_key)
+    endif()
+    find_values_by_key("${_arch_keys}" "${MODULE_TILING_DIR}" "${_cur_key}" _arch_dirs)
+    list(REMOVE_DUPLICATES _arch_dirs)
+    unset(_arch_keys)
+    unset(_unit)
+    unset(_unit_arch)
+    unset(_cur_key)
+  else()
+    get_npu_arch_by_soc_version("${ASCEND_COMPUTE_UNIT}" _cur_arch)
+    if(_cur_arch MATCHES "^dav_(3510|9201|9202)$")
+      list(APPEND _arch_dirs "arch35")
+    elseif(_cur_arch MATCHES "^dav_(2201|1001)$")
+      list(APPEND _arch_dirs "arch22")
+    elseif(_cur_arch MATCHES "^dav_(3004|3505)$")
+      list(APPEND _arch_dirs "arch31")
+    endif()
+    unset(_cur_arch)
+  endif()
+  # 依赖算子的 proto schema 进 ES 代码生成输入（fusion pass 需其 ge::es:: 构造器声明）；
+  # 注意：这只影响 ES 生成面，GE 注册面（cust_proto）由过滤后的合并保证不含依赖算子
+  file(GLOB _dep_proto_headers ${op_root}/op_graph/*_proto*.h)
+  if(_dep_proto_headers)
+    target_sources(${GRAPH_PLUGIN_NAME}_proto_headers INTERFACE ${_dep_proto_headers})
+  endif()
+  set(_globs "${op_root}/op_host/*_tiling*.cpp" "${op_root}/op_host/*_infershape*.cpp"
+             "${op_root}/op_graph/*.cpp")
+  foreach(_d ${_arch_dirs})
+    list(APPEND _globs "${op_root}/op_host/${_d}/*_tiling*.cpp" "${op_root}/op_host/${_d}/*_infershape*.cpp")
+  endforeach()
+  file(GLOB _dep_srcs ${_globs})
+  set(_picked "")
+  if(_dep_srcs)
+    # 注册宏判定统一由脚本执行（CMake 侧不另维护正则，避免与脚本宏清单漂移漏判
+    # REGISTER_CUSTOM_OP 等）：批量模式镜像（脚本会传递镜像被 include 的文件并重写
+    # 引用），抹除全部注册（依赖算子不保留注册）；未被改写的文件进 originals 直接用原件
+    get_filename_component(_dep_name "${op_root}" NAME)
+    set(_mirror_root "${CMAKE_BINARY_DIR}/private_deps/host")
+    set(_manifest "${_mirror_root}/manifest_${_dep_name}.txt")
+    file(MAKE_DIRECTORY "${_mirror_root}")
+    set(_rows "")
+    foreach(_f ${_dep_srcs})
+      file(RELATIVE_PATH _rel "${PROJECT_SOURCE_DIR}" "${_f}")
+      string(APPEND _rows "dependency|${_rel}\n")
+    endforeach()
+    file(WRITE "${_manifest}" "${_rows}")
+    # category 取 OPS_CATEGORY_LIST（含 ge）+ common；--include-dir 给仓根，
+    # 保证 "math/xxx.h" 这类仓根相对 include 能解析进闭包
+    set(_strip_args "--category=common" "--include-dir=${PROJECT_SOURCE_DIR}")
+    foreach(_cat ${OPS_CATEGORY_LIST})
+      list(APPEND _strip_args "--category=${_cat}")
+    endforeach()
+    execute_process(COMMAND "${ASCEND_PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/scripts/ops_only/prepare_private_source.py"
+                    --batch "${_manifest}" --root "${PROJECT_SOURCE_DIR}" --mirror "${_mirror_root}"
+                    ${_strip_args}
+                    RESULT_VARIABLE _strip_rc OUTPUT_QUIET ERROR_VARIABLE _strip_err)
+    if(NOT _strip_rc EQUAL 0)
+      message(FATAL_ERROR "failed to strip registrations for dependency ${_dep_name}: ${_strip_err}")
+    endif()
+    file(STRINGS "${_manifest}.originals" _originals)
+    foreach(_f ${_dep_srcs})
+      file(RELATIVE_PATH _rel "${PROJECT_SOURCE_DIR}" "${_f}")
+      if(_rel IN_LIST _originals)
+        list(APPEND _picked "${_f}")
+      else()
+        set(_mirror "${_mirror_root}/${_rel}")
+        list(APPEND _picked "${_mirror}")
+        get_filename_component(_orig_dir "${_f}" DIRECTORY)
+        list(APPEND _dep_orig_dirs "${_orig_dir}")
+      endif()
+    endforeach()
+  endif()
+  foreach(_f ${_picked})
+    if(_f MATCHES "/op_graph/")
+      add_op_graph_modules()
+      target_sources(${GRAPH_PLUGIN_NAME}_obj PRIVATE "${_f}")
+    elseif(_f MATCHES "_infershape")
+      add_infer_modules()
+      target_sources(${OPHOST_NAME}_infer_obj PRIVATE "${_f}")
+    else()
+      add_tiling_modules()
+      target_sources(${OPHOST_NAME}_tiling_obj PRIVATE "${_f}")
+    endif()
+  endforeach()
+  if(_dep_orig_dirs)
+    # 镜像件的原目录进头文件搜索路径（target 级，避免源文件属性的目录作用域错配）；
+    # 抹注册后被注册的 static 函数/变量变成孤儿，豁免 unused 告警（仓有 -Werror）
+    foreach(_tgt ${OPHOST_NAME}_tiling_obj ${OPHOST_NAME}_infer_obj ${GRAPH_PLUGIN_NAME}_obj)
+      if(TARGET ${_tgt})
+        target_include_directories(${_tgt} PRIVATE ${_dep_orig_dirs})
+        target_compile_options(${_tgt} PRIVATE -Wno-unused-function -Wno-unused-variable)
+      endif()
+    endforeach()
+  endif()
+endfunction()
+
+# usage: add_modules_sources(OPTYPE ACLNNTYPE) ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude OPTYPE 和 ACLNNTYPE
+# 需一一对应
+macro(add_modules_sources)
+  set(multiValueArgs OPTYPE ACLNNTYPE DEPENDENCIES)
+
+  cmake_parse_arguments(MODULE "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+  set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+
+  add_opbase_modules()
 
   # 获取算子层级目录名称，判断是否编译该算子
   get_filename_component(PARENT_DIR ${SOURCE_DIR} DIRECTORY)
   get_filename_component(OP_NAME ${PARENT_DIR} NAME)
+  # OPS_ONLY 依赖身份：只编无注册的实现件，不计入 COMPILED_OPS（注册/proto/kernel 不产出）；
+  # 依赖算子不在 NEED_COMPILE_OPS 里，须在普通过滤之前判断
+  get_property(_dep_only_ops GLOBAL PROPERTY OPS_MATH_DEP_ONLY_OPS)
+  if(OPS_ONLY AND OP_NAME IN_LIST _dep_only_ops)
+    get_property(_dep_done GLOBAL PROPERTY OPS_MATH_DEP_DONE)
+    if(OP_NAME IN_LIST _dep_done)
+      return()
+    endif()
+    set_property(GLOBAL APPEND PROPERTY OPS_MATH_DEP_DONE "${OP_NAME}")
+    add_opapi_l0_sources("${SOURCE_DIR}")
+    add_dependent_ops("${MODULE_DEPENDENCIES}")
+    add_dependency_impl_sources("${PARENT_DIR}")
+    return()
+  endif()
   if(NEED_COMPILE_OPS AND (NOT OP_NAME IN_LIST NEED_COMPILE_OPS))
-    # NEED_COMPILE_OPS 为空表示全部编译
+    # NEED_COMPILE_OPS 为空表示全部编译；部分编译时未选中算子的 L0 不编入（由 libopapi_math.so 动态提供）。
+    # UT 链接自包含或基础库缺失时须保持全量 L0，否则跨算子 l0op 引用未定义
+    if(OPS_MATH_L0_FULL)
+      add_opapi_l0_sources("${SOURCE_DIR}")
+    endif()
     return()
   endif()
 
@@ -381,6 +521,12 @@ macro(add_modules_sources)
       ${COMPILED_OP_DIRS} ${PARENT_DIR}
       CACHE STRING "Compiled Ops Dirs" FORCE
     )
+
+  # opapi l0 随算子编译：未被选中（含非依赖）的算子其 L0 实现不编入 opapi
+  add_opapi_l0_sources("${SOURCE_DIR}")
+
+  # 添加依赖算子
+  add_dependent_ops("${MODULE_DEPENDENCIES}")
 
   file(GLOB OPAPI_HEADERS ${SOURCE_DIR}/op_api/aclnn_*.h)
   file(GLOB OPAPI_HEADERS_ACL ${SOURCE_DIR}/op_api/acl_*.h)
@@ -510,6 +656,21 @@ function(add_dependent_ops dependent_ops)
         AND (NOT (dep_op IN_LIST NEED_COMPILE_OPS))
         AND (NOT (dep_op IN_LIST COMPILED_OPS))
     )
+      if(OPS_ONLY)
+        # OPS_ONLY：依赖算子以"实现件"身份编入（无注册的 tiling/infershape 辅助实现 +
+        # L0 同源编入），注册/proto/kernel 一律不带；不进 NEED_COMPILE_OPS（不算被编译算子）
+        get_property(_dep_done GLOBAL PROPERTY OPS_MATH_DEP_DONE)
+        if(dep_op IN_LIST _dep_done)
+          continue()
+        endif()
+        get_filename_component(dep_op_path "${dep_op_path_list}" ABSOLUTE)
+        message(STATUS "ops_only: dependency ${dep_op} compiled as impl-only (no registration)")
+        set_property(GLOBAL APPEND PROPERTY OPS_MATH_DEP_ONLY_OPS "${dep_op}")
+        get_filename_component(dep_op_parent "${dep_op_path}" DIRECTORY)
+        get_filename_component(parent_path "${dep_op_parent}" NAME)
+        add_subdirectory("${dep_op_path}" "${CMAKE_BINARY_DIR}/dependent-ops/${parent_path}/${dep_op}")
+        continue()
+      endif()
       # 加入依赖并去重
       add_need_compile_ops("${dep_op}")
       # 添加目录
@@ -787,18 +948,29 @@ macro(add_all_modules_sources)
   set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
   add_opbase_modules()
-  # opapi l0 默认全部编译
-  file(GLOB OPAPI_L0_SRCS ${SOURCE_DIR}/op_api/*.cpp)
-  list(FILTER OPAPI_L0_SRCS EXCLUDE REGEX ".*/aclnn_[^/]*$")
-  if(OPAPI_L0_SRCS)
-    add_opapi_modules()
-    target_sources(${OPHOST_NAME}_opapi_obj PRIVATE ${OPAPI_L0_SRCS})
-  endif()
 
   # 获取算子层级目录名称，判断是否编译该算子
   get_filename_component(OP_NAME ${SOURCE_DIR} NAME)
+  # OPS_ONLY 依赖身份：只编无注册的实现件，不计入 COMPILED_OPS（注册/proto/kernel 不产出）
+  get_property(_dep_only_ops GLOBAL PROPERTY OPS_MATH_DEP_ONLY_OPS)
+  if(OPS_ONLY AND OP_NAME IN_LIST _dep_only_ops)
+    get_property(_dep_done GLOBAL PROPERTY OPS_MATH_DEP_DONE)
+    if(OP_NAME IN_LIST _dep_done)
+      return()
+    endif()
+    set_property(GLOBAL APPEND PROPERTY OPS_MATH_DEP_DONE "${OP_NAME}")
+    add_opapi_l0_sources("${SOURCE_DIR}")
+    add_dependent_ops("${MODULE_DEPENDENCIES}")
+    add_dependency_impl_sources("${SOURCE_DIR}")
+    return()
+  endif()
+
   if(NEED_COMPILE_OPS AND (NOT OP_NAME IN_LIST NEED_COMPILE_OPS))
-    # NEED_COMPILE_OPS 为空表示全部编译
+    # NEED_COMPILE_OPS 为空表示全部编译；部分编译时未选中算子的 L0 不编入（由 libopapi_math.so 动态提供）。
+    # UT 链接自包含或基础库缺失时须保持全量 L0，否则跨算子 l0op 引用未定义
+    if(OPS_MATH_L0_FULL)
+      add_opapi_l0_sources("${SOURCE_DIR}")
+    endif()
     return()
   endif()
 
@@ -820,6 +992,9 @@ macro(add_all_modules_sources)
 
   # 添加依赖算子
   add_dependent_ops("${MODULE_DEPENDENCIES}")
+
+  # opapi l0 随算子编译：未被选中（含非依赖）的算子其 L0 实现不编入 opapi
+  add_opapi_l0_sources("${SOURCE_DIR}")
 
   file(GLOB OPAPI_HEADERS ${SOURCE_DIR}/op_api/aclnn_*.h)
   if(OPAPI_HEADERS)
