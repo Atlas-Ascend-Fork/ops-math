@@ -29,10 +29,10 @@
 ## Function
 
 - Description: Returns the variance computed from the values of the specified dimension of the input tensor.
-- Formula: Assume dim is $i$. The calculation is performed along this dimension. $N$ is the shape of this dimension. Take $self_{i}$ and calculate the mean along this dimension $\bar{x_{i}}$.
+- Formula: Assume dim is $i$. The calculation is performed along this dimension. $N$ is the total number of elements across all reduced dimensions. Take $self_{i}$ and calculate the mean along this dimension $\bar{x_{i}}$.
 
   $$
-  out = \frac{1}{max(0, N - \delta N)}\sum_{j=0}^{N-1}(self_{ij}-\bar{x_{i}})^2
+  out = \frac{1}{max(0, N - correction)}\sum_{j=0}^{N-1}(self_{ij}-\bar{x_{i}})^2
   $$
 
   If `keepdim = true`, the dimension is retained after reduction and set to 1 in the output shape. If `keepdim = false`, the dimension is not retained.
@@ -91,7 +91,7 @@ aclnnStatus aclnnVarCorrection(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td><code>self</code> in the formula.</td>
-      <td>shape supports 0 to 8 dimensions.</td>
+      <td>The shape supports 0 to 8 dimensions. Empty tensors are supported. For details, see <a href="#constraints">Constraints</a>.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -101,7 +101,7 @@ aclnnStatus aclnnVarCorrection(
       <td>dim (aclIntArray*)</td>
       <td>Input</td>
       <td><code>dim</code> in the formula.</td>
-      <td>Dimensions to calculate. Value range: [-self.dim(), self.dim()-1]. The values must be unique. The supported data type is INT64. If dim is nullptr or [], all dimensions are calculated.</td>
+      <td>Dimensions to calculate. Value range: [-self.dim(), self.dim()-1]. The values must be unique. The supported data type is INT64. If dim is nullptr or [], all dimensions are calculated. For other constraints, see <a href="#constraints">Constraints</a>.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -110,8 +110,8 @@ aclnnStatus aclnnVarCorrection(
     <tr>
       <td>correction(int64_t)</td>
       <td>Input</td>
-      <td>Input in the formula $\delta N$. Correction value.</td>
-      <td>-</td>
+      <td>The input <code>correction</code> in the formula, indicating the correction value.</td>
+      <td>The value is an INT64 integer and may be negative. For details, see <a href="#constraints">Constraints</a>.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -131,7 +131,7 @@ aclnnStatus aclnnVarCorrection(
       <td>out(aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>The shape supports 0 to 8 dimensions.</td>
+      <td>The shape supports 0 to 8 dimensions. Empty tensors are supported. For the data type and computation rules, see <a href="#constraints">Constraints</a>.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -249,6 +249,10 @@ aclnnStatus aclnnVarCorrection(
 
 - Deterministic computation:
   - aclnnVarCorrection defaults to a deterministic implementation.
+- When self is 0-dimensional (a scalar), it is treated as 1-dimensional, and the value range of dim is [-1, 0].
+- When `correction` is negative, $N-correction$ is used in the formula. When the total number of elements on the reduced axes is N=1 and correction≥1, out is NaN. When N>1 and correction≥N, the current implementation directly outputs +Inf.
+- The data type of out may differ from that of self, but both must be within the supported data type range. The computation result is converted to the data type of out.
+- When self is an empty tensor (zero elements), the API does not perform the reduction computation, and all elements of out are filled with NaN.
 
 ## Example
 

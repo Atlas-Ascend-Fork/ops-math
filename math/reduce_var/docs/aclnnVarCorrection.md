@@ -27,10 +27,10 @@
 ## 功能说明
 
 - 接口功能：返回输入Tensor指定维度的值求得的方差。
-- 计算公式：假设dim为 $i$，则对该维度进行计算。$N$为该维度的shape。取 $self_{i}$，求出该维度上的平均值 $\bar{x_{i}}$。
+- 计算公式：假设dim为 $i$，则对该维度进行计算。$N$为参与归约的所有维度的元素总数。取 $self_{i}$，求出该维度上的平均值 $\bar{x_{i}}$。
 
   $$
-  out = \frac{1}{max(0, N - \delta N)}\sum_{j=0}^{N-1}(self_{ij}-\bar{x_{i}})^2
+  out = \frac{1}{max(0, N - correction)}\sum_{j=0}^{N-1}(self_{ij}-\bar{x_{i}})^2
   $$
 
   当`keepdim = true`时，reduce后保留该维度，且输出shape中该维度值为1；当`keepdim = false`时，不保留该维度。
@@ -89,7 +89,7 @@ aclnnStatus aclnnVarCorrection(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>计算公式中的<code>self</code>。</td>
-      <td>shape支持0到8维。</td>
+      <td>shape支持0到8维；支持空Tensor，详见<a href="#约束说明">约束说明</a>。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnVarCorrection(
       <td>dim（aclIntArray*）</td>
       <td>输入</td>
       <td>公式中的<code>dim</code>。</td>
-      <td>参与计算的维度，取值范围为[-self.dim(), self.dim()-1]，且其中的数据不能相同；支持的数据类型为INT64；当dim为nullptr或[]时，视为计算所有维度。</td>
+      <td>参与计算的维度，取值范围为[-self.dim(), self.dim()-1]，且其中的数据不能相同；当dim为nullptr或[]时，视为计算所有维度；其他约束详见<a href="#约束说明">约束说明</a>。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -108,8 +108,8 @@ aclnnStatus aclnnVarCorrection(
     <tr>
       <td>correction（int64_t）</td>
       <td>输入</td>
-      <td>公式中的输入$\delta N$，修正值。</td>
-      <td>-</td>
+      <td>公式中的输入<code>correction</code>，修正值。</td>
+      <td>取值为INT64整数，允许负值，详见<a href="#约束说明">约束说明</a>。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnVarCorrection(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor。</td>
-      <td>shape支持0到8维。</td>
+      <td>shape支持0到8维；支持空Tensor；数据类型与计算规则详见<a href="#约束说明">约束说明</a>。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -247,6 +247,10 @@ aclnnStatus aclnnVarCorrection(
 
 - 确定性计算：
   - aclnnVarCorrection默认确定性实现。
+- 当self为0维（标量）时，按1维处理，dim取值范围为[-1, 0]。
+- correction为负值时，按公式中的$N-correction$计算；当归约轴元素总数N=1且correction≥1时，out输出NaN；当N>1且correction≥N时，当前实现直接输出+Inf。
+- out与self的数据类型允许不同，但均须在支持的数据类型范围内，计算结果会转换为out的数据类型。
+- 当self为空Tensor（元素个数为0）时，接口不执行归约计算，out元素全部填充为NaN。
 
 ## 调用示例
 
