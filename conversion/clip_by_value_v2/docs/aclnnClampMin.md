@@ -165,12 +165,15 @@ aclnnStatus aclnnClampMin(
       <td>传入的self、out其中一个为空指针，clipValueMin为空指针。</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>self、out的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>self与out的shape不一致。</td>
+    </tr>
+    <tr>
+      <td>self或out的维度超过8维。</td>
     </tr>
   </tbody>
   </table>
@@ -219,6 +222,8 @@ aclnnStatus aclnnClampMin(
 
 ## 约束说明
 
+- 当self为0维Tensor时，接口对其唯一的元素执行下限裁剪，out也为0维Tensor。
+- 当整型clipValueMin转换为整数计算类型时，调用方应确保其值在该类型的取值范围内。超出范围时，转换可能溢出并导致实际下限发生变化。例如，300转换为INT8时可能变为44，-1转换为UINT8时可能变为255。
 - 确定性计算：
   - aclnnClampMin默认确定性实现。
 

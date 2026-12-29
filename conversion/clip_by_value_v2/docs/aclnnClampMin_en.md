@@ -84,10 +84,10 @@ aclnnStatus aclnnClampMin(
       <td class="tg-0pky">self (aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input tensor, indicating the tensor to be clamped, that is, x<sub>i</sub> in the formula.</td>
-      <td class="tg-0pky">The data type must meet the data type conversion rule together with the data type of max (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td class="tg-0pky">The data types of self and clipValueMin must satisfy the <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">data type conversion rules</a>.</td>
       <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
+      <td class="tg-0pky">0-8</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
@@ -164,9 +164,15 @@ aclnnStatus aclnnClampMin(
       <td class="tg-0pky">Either self or out is a null pointer, and clipValueMin is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky">161002</td>
+      <td class="tg-0pky" rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td class="tg-0pky" rowspan="3">161002</td>
       <td class="tg-0pky">The data type and data format of self and out are out of the supported range.</td>
+    </tr>
+    <tr>
+      <td class="tg-0pky">The shapes of self and out differ.</td>
+    </tr>
+    <tr>
+      <td class="tg-0pky">The rank of self or out exceeds 8.</td>
     </tr>
   </tbody>
   </table>
@@ -215,6 +221,8 @@ aclnnStatus aclnnClampMin(
 
 ## Constraints
 
+- If self is a rank-0 tensor, the operator clamps its single element to the lower bound and returns a rank-0 tensor in out.
+- When an integer clipValueMin is converted to an integer computation type, the caller must ensure that the value fits in that type. Overflow can change the effective lower bound. For example, 300 may become 44 when converted to INT8, and -1 may become 255 when converted to UINT8.
 - Deterministic computation:
   - aclnnClampMin defaults to a deterministic implementation.
 
