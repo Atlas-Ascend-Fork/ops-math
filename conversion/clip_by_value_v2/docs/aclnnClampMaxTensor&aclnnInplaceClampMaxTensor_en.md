@@ -107,7 +107,7 @@ aclnnStatus aclnnInplaceClampMaxTensor(
       <td class="tg-0pky">Its shape can be <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> with that of max, and its data type must comply with the data type conversion rule (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
+      <td class="tg-0pky">0-8</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
@@ -117,7 +117,7 @@ aclnnStatus aclnnInplaceClampMaxTensor(
       <td class="tg-0pky">The shape can be <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> with self. The data type must satisfy the data type conversion rule with the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16, BOOL</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
+      <td class="tg-0pky">0-8</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
@@ -127,7 +127,7 @@ aclnnStatus aclnnInplaceClampMaxTensor(
       <td class="tg-0lax">The shape must be the shape of self <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> with max. The data type must be a data type that self and max can convert to.</td>
       <td class="tg-0lax">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
       <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">1-8</td>
+      <td class="tg-0lax">0-8</td>
       <td class="tg-0lax">√</td>
     </tr>
     <tr>
@@ -276,7 +276,7 @@ aclnnStatus aclnnInplaceClampMaxTensor(
       <td class="tg-0pky">The shape can be <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> with max. The data type and the data type of max must satisfy the data type conversion rule (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
+      <td class="tg-0pky">0-8</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
@@ -286,7 +286,7 @@ aclnnStatus aclnnInplaceClampMaxTensor(
       <td class="tg-0pky">shape can be <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> with selfRef. The data type of shape and the data type of self must comply with the data type conversion rule (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16, BOOL</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
+      <td class="tg-0pky">0-8</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
