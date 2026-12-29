@@ -12,7 +12,7 @@
  * \file transpose_tiling_strategy_small_shape_2d.cpp
  * \brief SMALL_SHAPE_2D(10012) 策略类实现
  *
- * 准入：reduced dim==2、reducedPerm==[1,0]、dsize ∈ {1,2,4,8}、cols>4，
+ * 准入：reduced dim==2、reducedPerm==[1,0]、dsize ∈ {1,2,4,8}、rows>8、cols>12，
  * 且 64KB <= 数据量 < 小 shape 阈值（DAV_5102 为 1MB，其余 4MB）。
  * stripe × chunk 切分 + 32KB DCACHE 预留。
  */
@@ -25,7 +25,8 @@ namespace {
 // 与 SMALL_SHAPE 一致的阈值口径
 static constexpr int64_t SMALL_SHAPE_2D_BYTES_THRES_HOLD = 4000000; ///< 默认小 shape 阈值（4MB）
 static constexpr int64_t SMALL_SHAPE_2D_MIN_BYTES = 64 * 1024;      ///< 低于 64KB 交给 SMALL_SHAPE
-static constexpr int64_t SMALL_SHAPE_2D_MIN_COLS = 4;               ///< cols<=4 交给 SMALL_SHAPE
+static constexpr int64_t SMALL_SHAPE_2D_MIN_ROWS = 8;               ///< rows<=8 不命中，交给 SMALL_SHAPE
+static constexpr int64_t SMALL_SHAPE_2D_MIN_COLS = 12;              ///< cols<=12 不命中，交给 SMALL_SHAPE
 static constexpr int64_t SMALL_SHAPE_2D_DCACHE_SIZE = 32 * 1024;    ///< SIMT DCACHE 预留
 static constexpr int64_t SMALL_SHAPE_2D_BLOCK_COUNT_MAX = 4095;     ///< DataCopyPad blockCount 上限
 static constexpr int64_t SMALL_SHAPE_2D_TILE_BYTES = 128;           ///< 单 tile 基础字节数（128B）
@@ -46,14 +47,10 @@ inline bool SmallShape2DIsSupportedDsize(int64_t dsize)
 } // namespace
 
 /**
- * @brief 准入检查：形状/平台准入
+ * @brief 准入检查：SIMT 平台 && 2D perm=[1,0] && 1/2/4/8B && rows>8 && cols>12
+ *        && [64KB, 小 shape 阈值)
  */
-bool TransposeSmallShape2DStrategy::IsSupport() const { return IsShapeSupported(); }
-
-/**
- * @brief 形状/平台准入：SIMT 平台 && 2D perm=[1,0] && 1/2/4/8B && [64KB, 小 shape 阈值)
- */
-bool TransposeSmallShape2DStrategy::IsShapeSupported() const
+bool TransposeSmallShape2DStrategy::IsSupport() const
 {
     if (!isSupportSimt_) {
         return false;
@@ -72,7 +69,7 @@ bool TransposeSmallShape2DStrategy::IsShapeSupported() const
     }
     const int64_t rows = shapeInfo_.reducedInShape[0];
     const int64_t cols = shapeInfo_.reducedInShape[1];
-    if (rows <= 0 || cols <= SMALL_SHAPE_2D_MIN_COLS) {
+    if (rows <= SMALL_SHAPE_2D_MIN_ROWS || cols <= SMALL_SHAPE_2D_MIN_COLS) {
         return false;
     }
     const int64_t volumeBytes = shapeInfo_.totalVolumeActual * shapeInfo_.eleLenInBytes;

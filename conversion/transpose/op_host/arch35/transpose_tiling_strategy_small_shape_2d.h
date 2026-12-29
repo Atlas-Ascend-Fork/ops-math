@@ -30,7 +30,7 @@ namespace optiling {
  * @brief SMALL_SHAPE_2D(10012) 策略
  *
  * 准入：SIMT 平台 && reduced dim==2 && reducedPerm==[1,0] && dsize ∈ {1,2,4,8}
- * && cols>4 && 64KB <= 数据量 < 小 shape 阈值。注册在 SMALL_SHAPE 之前，保证中等
+ * && rows>8 && cols>12 && 64KB <= 数据量 < 小 shape 阈值。注册在 SMALL_SHAPE 之前，保证中等
  * small shape 走 UB 4x4 模板；UB 预算不足时 FALLBACK 给 SMALL_SHAPE（纯直读）兜底。
  */
 class TransposeSmallShape2DStrategy : public TransposeTilingStrategy {
@@ -48,11 +48,6 @@ protected:
 
     bool SetTilingData() override;
     void LogTilingData() override;
-
-    /**
-     * @brief 模板形状/平台准入
-     */
-    bool IsShapeSupported() const;
 
 private:
     /**

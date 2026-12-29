@@ -57,15 +57,48 @@ TEST(TransposeSmallShape2DStrategy, is_support_false_below_64kb)
     EXPECT_FALSE(strategy.IsSupport());
 }
 
-// [4096,4] fp32 = 64KB 且 cols=4：cols<=4 不命中，交给 SMALL_SHAPE
-TEST(TransposeSmallShape2DStrategy, is_support_false_when_cols_le_4)
+// [4096,12] fp32 = 192KB：cols<=12 不命中，交给 SMALL_SHAPE
+TEST(TransposeSmallShape2DStrategy, is_support_false_when_cols_le_12)
 {
     auto compileInfo = MakeCompilerInfo();
-    auto para = Make2DPara(compileInfo, {4096, 4}, {4, 4096}, ge::DT_FLOAT);
-    ShapeInfo si = MakeShape({4096, 4}, {1, 0}, 4);
+    auto para = Make2DPara(compileInfo, {4096, 12}, {12, 4096}, ge::DT_FLOAT);
+    ShapeInfo si = MakeShape({4096, 12}, {1, 0}, 4);
     auto bundle = BuildTilingContext(para);
     optiling::TransposeSmallShape2DStrategy strategy(bundle.context, MakePlatformInfo(), MakeOpParam(si));
     EXPECT_FALSE(strategy.IsSupport());
+}
+
+// [4096,13] fp32 = 208KB：cols>12 且其余准入满足，命中
+TEST(TransposeSmallShape2DStrategy, is_support_true_when_cols_gt_12)
+{
+    auto compileInfo = MakeCompilerInfo();
+    auto para = Make2DPara(compileInfo, {4096, 13}, {13, 4096}, ge::DT_FLOAT);
+    ShapeInfo si = MakeShape({4096, 13}, {1, 0}, 4);
+    auto bundle = BuildTilingContext(para);
+    optiling::TransposeSmallShape2DStrategy strategy(bundle.context, MakePlatformInfo(), MakeOpParam(si));
+    EXPECT_TRUE(strategy.IsSupport());
+}
+
+// [8,4096] fp32 = 128KB：rows<=8 不命中，交给 SMALL_SHAPE
+TEST(TransposeSmallShape2DStrategy, is_support_false_when_rows_le_8)
+{
+    auto compileInfo = MakeCompilerInfo();
+    auto para = Make2DPara(compileInfo, {8, 4096}, {4096, 8}, ge::DT_FLOAT);
+    ShapeInfo si = MakeShape({8, 4096}, {1, 0}, 4);
+    auto bundle = BuildTilingContext(para);
+    optiling::TransposeSmallShape2DStrategy strategy(bundle.context, MakePlatformInfo(), MakeOpParam(si));
+    EXPECT_FALSE(strategy.IsSupport());
+}
+
+// [9,4096] fp32 = 144KB：rows>8 且其余准入满足，命中
+TEST(TransposeSmallShape2DStrategy, is_support_true_when_rows_gt_8)
+{
+    auto compileInfo = MakeCompilerInfo();
+    auto para = Make2DPara(compileInfo, {9, 4096}, {4096, 9}, ge::DT_FLOAT);
+    ShapeInfo si = MakeShape({9, 4096}, {1, 0}, 4);
+    auto bundle = BuildTilingContext(para);
+    optiling::TransposeSmallShape2DStrategy strategy(bundle.context, MakePlatformInfo(), MakeOpParam(si));
+    EXPECT_TRUE(strategy.IsSupport());
 }
 
 // 超过 4MB 小 shape 阈值：不命中，交给 GATHER/NDDMA 等大 shape 模板
@@ -208,11 +241,11 @@ TEST(TransposeSmallShape2DStrategy, small_shape_2d_boundary_and_ub_budget)
     auto para = MakeDummyPara(compileInfo);
     auto bundle = BuildTilingContext(para);
 
-    ShapeInfo hit = MakeShape({2048, 8}, {1, 0}, 4); // 65536B
+    ShapeInfo hit = MakeShape({1024, 16}, {1, 0}, 4); // 65536B
     optiling::TransposeSmallShape2DStrategy hitStrategy(bundle.context, MakePlatformInfo(), MakeOpParam(hit));
     EXPECT_TRUE(hitStrategy.IsSupport());
 
-    ShapeInfo miss = MakeShape({2047, 8}, {1, 0}, 4); // 65504B < 64KB
+    ShapeInfo miss = MakeShape({1023, 16}, {1, 0}, 4); // 65472B < 64KB
     optiling::TransposeSmallShape2DStrategy missStrategy(bundle.context, MakePlatformInfo(), MakeOpParam(miss));
     EXPECT_FALSE(missStrategy.IsSupport());
 
