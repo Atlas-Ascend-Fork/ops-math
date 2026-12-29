@@ -36,10 +36,13 @@ def _is_fp8_numpy(arr):
 def _select_bytes_numpy(condition, x1, x2):
     """FP8 kernel golden: select raw bytes so NaN/Inf/±0 bit patterns are preserved.
 
-    numpy broadcasting is trailing-aligned (matches the kernel and torch.where).
+    condition is left-aligned to x1 (trailing 1s appended when cond.ndim < x1.ndim), matching the
+    kernel/GEIR contract and the non-FP8 _where_kernel path.
     ascontiguousarray turns 0-d inputs into 1-d, so the result is reshaped back to the broadcast shape.
     """
     cond = numpy.asarray(condition).astype(bool)
+    if cond.ndim < numpy.ndim(x1):
+        cond = cond.reshape(cond.shape + (1,) * (numpy.ndim(x1) - cond.ndim))
     out_shape = numpy.broadcast_shapes(cond.shape, numpy.shape(x1), numpy.shape(x2))
     a8 = numpy.ascontiguousarray(x1).view(numpy.uint8)
     b8 = numpy.ascontiguousarray(x2).view(numpy.uint8)
@@ -160,12 +163,18 @@ def _where(condition, x, y):
     return torch.where(cond, x, y)
 
 
-def _where_kernel(condition, x1, x2):
-    """Select kernel/GEIR 路径：左对齐广播，condition 维数不足时在尾部补 1 维。"""
+def _left_align_cond(condition, x1):
+    """左对齐广播：condition 维数少于 x1 时在尾部补 1 维，使 condition 的轴与 x1 的前几轴对齐。"""
     cond = condition.to(torch.bool)
     if cond.dim() < x1.dim():
         cond = cond.reshape(cond.shape + (1,) * (x1.dim() - cond.dim()))
-    return torch.where(cond, x1, x2)
+    return cond
+
+
+def _where_kernel(condition, x1, x2):
+    """Select kernel/GEIR 路径：左对齐广播，condition 维数不足时在尾部补 1 维。"""
+    cond = _left_align_cond(condition, x1)
+    return _where(cond, x1, x2)
 
 
 _FP8_DTYPES = (
@@ -225,7 +234,7 @@ class ThirdPartyImpl:
         c, a, b = _third_party_inputs(args, kwargs)
         if _is_fp8(a) and _is_fp8(b) and a.dtype == b.dtype:
             return [_select_bytes(c, a, b)]
-        return [torch.where(c.to(torch.bool), a, b)]
+        return [_where(c, a, b)]
 
 
 class SelectThirdPartyImpl(ThirdPartyImpl):
@@ -233,6 +242,7 @@ class SelectThirdPartyImpl(ThirdPartyImpl):
 
     def __call__(self, *args, **kwargs):
         c, a, b = _third_party_inputs(args, kwargs)
+        c = _left_align_cond(c, a)
         if _is_fp8(a) and _is_fp8(b) and a.dtype == b.dtype:
             return [_select_bytes(c, a, b)]
         return [_where_kernel(c, a, b)]
