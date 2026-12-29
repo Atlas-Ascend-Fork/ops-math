@@ -238,7 +238,12 @@ class HistogramTestSpec:
             min_v = float(numpy.float32(min_v))
             max_v = float(numpy.float32(max_v))
 
-        if min_v == max_v:
+        # auto-range 判定口径: 浮点输入按 float 精确相等; 整数输入与 kernel/aclnn
+        # 一致, min/max 先经 int64 截断再判等(如 min=-0.437/max=0 截断后 0==0 →
+        # auto-range, 对齐 CUDA torch.histc 整数语义)
+        min_eq_max = (int(min_v) == int(max_v)) if not x_is_float else (min_v == max_v)
+
+        if min_eq_max:
             if x.size == 0:
                 return [numpy.zeros((bins,), dtype=out_dtype)]
             if x_is_float:
