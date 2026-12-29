@@ -1,8 +1,8 @@
 # CastlikeFusionPass
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:43:48.319Z pushedAt=2026-11-25T07:56:49.815Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-17T01:33:07.847Z pushedAt=2026-12-23T09:12:56.473Z nl=2 -->
 
-## Fusion Pattern
+## Description
 
 This fusion replaces the CastLike operator in the figure with a Cast operator. The input of CastLike is x (the tensor to be converted) and y (the target type reference tensor), and the output is output. During fusion, the target type dst_type is extracted from the data type of y. CastLike is replaced with a Cast operator that receives only x as input and carries the dst_type attribute. The output shape is identical to that of x. The figure structures before and after fusion are as follows.
 
@@ -23,5 +23,5 @@ This fusion replaces the CastLike operator in the figure with a Cast operator. T
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-<term>Ascend 950PR&950DT products</term>
+Ascend 950PR&950DT products
 <!-- end id1 -->

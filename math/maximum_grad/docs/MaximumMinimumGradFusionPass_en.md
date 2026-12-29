@@ -1,8 +1,8 @@
 # MaximumMinimumGradFusionPass
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:46:10.995Z pushedAt=2026-11-25T07:56:49.846Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-17T01:33:18.817Z pushedAt=2026-12-23T09:12:56.480Z nl=2 -->
 
-## Fusion Pattern
+## Description
 
 This fusion replaces GreaterEqual/LessEqual + Select/SelectV2 in the graph with the MaximumGrad or MinimumGrad operator:
 
@@ -25,5 +25,5 @@ After replacement, the shape of the MaximumGrad or MinimumGrad output is the res
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-<term>Ascend 950PR&950DT products</term>
+Ascend 950PR&950DT products
 <!-- end id1 -->

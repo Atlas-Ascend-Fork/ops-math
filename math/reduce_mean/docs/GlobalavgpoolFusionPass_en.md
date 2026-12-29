@@ -1,8 +1,8 @@
 # Globalavgpoolpass
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:46:25.699Z pushedAt=2026-11-25T07:56:49.849Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-17T01:33:27.367Z pushedAt=2026-12-23T09:12:56.483Z nl=2 -->
 
-## Fusion Pattern
+## Description
 
 This fusion replaces the `GlobalAveragePool` operator in the graph with the `ReduceMean` operator, which computes the mean along the spatial dimensions (all dimensions from the second one onward), as shown in the following figure.
 

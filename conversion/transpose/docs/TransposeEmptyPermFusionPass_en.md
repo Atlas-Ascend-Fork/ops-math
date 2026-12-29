@@ -1,8 +1,8 @@
 # TransposeEmptyPermFusionPass
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:40:10.431Z pushedAt=2026-11-25T07:56:49.774Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-17T01:32:46.197Z pushedAt=2026-12-23T09:12:56.464Z nl=2 -->
 
-## Fusion Pattern
+## Description
 
 This fusion completes the default reverse-order semantics when the ONNX `Transpose` operator does not carry the `perm` attribute. It rewrites a `Transpose` node whose `perm` input is an empty Const in the graph into a `Transpose` node that carries a complete reverse perm (`perm = [rank-1, ..., 0]`, where rank is the number of dimensions of the data input `x`).
 
@@ -43,5 +43,5 @@ After the replacement, the `Transpose` node itself remains unchanged. Only the p
 ## Applicable Products
 
 <!-- npu="950" id6 -->
-<term>Ascend 950PR&950DT products</term>
+Ascend 950PR&950DT products
 <!-- end id6 -->

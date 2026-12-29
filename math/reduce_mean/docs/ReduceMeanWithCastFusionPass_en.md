@@ -1,8 +1,8 @@
 # ReduceMeanWithCastFusionPass
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:46:30.531Z pushedAt=2026-11-25T07:56:49.852Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-17T01:33:37.402Z pushedAt=2026-12-23T09:12:56.485Z nl=2 -->
 
-## Fusion Pattern
+## Description
 
 This fusion decomposes the `ReduceMeanWithCast` operator in the graph into `Cast` + `ReduceMean`. When `ReduceMeanWithCast` carries a valid `dtype` attribute (not `DT_UNDEFINED`), a `Cast` node is inserted first to convert the input to the target data type, and then `ReduceMean` is connected. When `dtype` is `DT_UNDEFINED`, no `Cast` is inserted, and the operator is directly replaced with `ReduceMean`.
 

@@ -1,8 +1,8 @@
 # MulAddNPass
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:44:22.409Z pushedAt=2026-11-25T07:56:49.824Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-17T01:33:12.602Z pushedAt=2026-12-23T09:12:56.476Z nl=2 -->
 
-## Fusion Pattern
+## Description
 
 This fusion replaces the `Mul` and `AddN` in the graph with a fused operator. It is divided into two scenarios based on the number of inputs of `AddN`.
 
@@ -30,9 +30,9 @@ The computation relationship is `y = sum(x1[i] * x2[i])`, where `i` ranges from 
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-<term>Ascend 950PR&950DT products</term>: Supports scenario 1.
+Ascend 950PR&950DT products: Supports scenario 1.
 <!-- end id1 -->
 
 <!-- npu="A3" id2 -->
-<term>Atlas A2 products</term> & <term>Atlas A3 products</term>: Support scenario 1 and scenario 2.
+Atlas A2 products & Atlas A3 products: Support scenarios 1 and 2.
 <!-- end id2 -->

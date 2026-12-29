@@ -1,8 +1,8 @@
 # PermuteFusionPass
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:39:48.771Z pushedAt=2026-11-25T07:56:49.772Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-17T01:32:35.412Z pushedAt=2026-12-23T09:12:56.458Z nl=2 -->
 
-## Fusion Pattern
+## Description
 
 This fusion replaces the Permute operator in the graph with the TransposeD or Transpose operator. The replacement method depends on the running platform:
 
@@ -14,19 +14,19 @@ Permute is replaced with the TransposeD operator. The dimension permutation attr
 The supported platforms are as follows:
 <!-- end id14 -->
 <!-- npu="A3" id7 -->
-<term>Atlas A3 products</term>
+Atlas A3 products
 <!-- end id7 -->
 <!-- npu="910b" id8 -->
-<term>Atlas A2 products</term>
+Atlas A2 products
 <!-- end id8 -->
 <!-- npu="310b" id9 -->
-<term>Atlas 200I/500 A2 inference products</term>
+Atlas 200I/500 A2 inference products
 <!-- end id9 -->
 <!-- npu="310p" id10 -->
-<term>Atlas inference products</term>
+Atlas inference products
 <!-- end id10 -->
 <!-- npu="910" id11 -->
-<term>Atlas training products</term>
+Atlas training products
 <!-- end id11 -->
 
 The graph structures before and after fusion are as follows:
@@ -43,7 +43,7 @@ Supported products are as follows:
 <!-- end id13 -->
 
 <!-- npu="950" id12 -->
-<term>Ascend 950PR&950DT products</term>
+Ascend 950PR&950DT products
 <!-- end id12 -->
 
 The graph structures before and after fusion are as follows:
@@ -63,25 +63,25 @@ The dimension permutation order of the Permute operator is preferentially read f
 ## Applicable Products
 
 <!-- npu="310b" id1 -->
-<term>Atlas 200I/500 A2 inference products</term>
+Atlas 200I/500 A2 inference products
 <!-- end id1 -->
 
 <!-- npu="310p" id2 -->
-<term>Atlas inference products</term>
+Atlas inference products
 <!-- end id2 -->
 
 <!-- npu="910" id3 -->
-<term>Atlas training products</term>
+Atlas training products
 <!-- end id3 -->
 
 <!-- npu="910b" id4 -->
-<term>Atlas A2 products</term>
+Atlas A2 products
 <!-- end id4 -->
 
 <!-- npu="A3" id5 -->
-<term>Atlas A3 products</term>
+Atlas A3 products
 <!-- end id5 -->
 
 <!-- npu="950" id6 -->
-<term>Ascend 950PR&950DT products</term>
+Ascend 950PR&950DT products
 <!-- end id6 -->

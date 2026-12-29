@@ -1,8 +1,8 @@
 # ConcatToConcatDFusionPass
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:38:09.023Z pushedAt=2026-11-25T07:56:49.751Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-17T01:32:22.550Z pushedAt=2026-12-23T09:12:56.456Z nl=2 -->
 
-## Fusion Pattern
+## Description
 
 This fusion replaces the Concat, ConcatV2, and ConcatV2D operators in the graph with the ConcatD operator. The source of `concat_dim` varies by operator type:
 
@@ -24,5 +24,5 @@ After replacement, the dtype, shape, and format of the ConcatD output remain con
 ## Applicable Products
 
 <!-- npu="950" id2 -->
-<term>Ascend 950PR&950DT products</term>
+Ascend 950PR&950DT products
 <!-- end id2 -->
