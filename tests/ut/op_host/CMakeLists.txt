@@ -98,6 +98,7 @@ target_link_libraries(${OP_HOST_UT_EXE} PRIVATE
     error_manager
     runtime
     dl
+    tiling_api
     GTest::gtest
 )
 
