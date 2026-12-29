@@ -1,0 +1,6 @@
+testcase_name,api_name,tensor_dtypes,tensor_formats,tensor_view_shapes,input_data_ranges,output_tensor_indexes,absolute_precision
+LogAddExp2_float32_ND_fuzz_1,aclnnLogAddExp2,"('float32', 'float32', 'float32')","('ND', 'ND', 'ND')","((64, 32), (64, 32), (64, 32))","((-10, -2), (-10, -2))","(-1,)",0.0001
+LogAddExp2_float16_ND_fuzz_2,aclnnLogAddExp2,"('float16', 'float16', 'float16')","('ND', 'ND', 'ND')","((128, 64), (1, 64), (128, 64))","((0.5, 2), (0.5, 2))","(-1,)",0.002
+LogAddExp2_bfloat16_ND_fuzz_3,aclnnLogAddExp2,"('bfloat16', 'bfloat16', 'bfloat16')","('ND', 'ND', 'ND')","((16, 1, 256), (16, 32, 256), (16, 32, 256))","((0.5, 2), (0.5, 2))","(-1,)",0.02
+LogAddExp2_mixed_dtype_ND_fuzz_4,aclnnLogAddExp2,"('int32', 'float16', 'float32')","('ND', 'ND', 'ND')","((1024,), (1024,), (1024,))","((1, 100), (0.5, 2))","(-1,)",0.0001
+LogAddExp2_0d_broadcast_ND_fuzz_5,aclnnLogAddExp2,"('float32', 'float32', 'float32')","('ND', 'ND', 'ND')","((), (3, 4, 5), (3, 4, 5))","((0.5, 2), (0.5, 2))","(-1,)",0.0001
