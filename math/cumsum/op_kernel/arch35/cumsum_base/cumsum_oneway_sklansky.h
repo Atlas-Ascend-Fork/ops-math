@@ -52,6 +52,7 @@ public:
     __aicore__ inline void BaseProcessPre(const OnewaySklanskyProcessData& param);
     __aicore__ inline void BaseProcess();
     __aicore__ inline void BaseCopyOut();
+    __aicore__ inline void BaseFinalize();
     __aicore__ inline LocalTensor<PromoteDataType>& GetBaseResTensor();
 
 private:
@@ -328,6 +329,19 @@ __aicore__ inline void CumsumOnewaySklansky<DataType, PromoteDataType>::BaseProc
     }
 
     Compute();
+}
+
+template <typename DataType, typename PromoteDataType>
+__aicore__ inline void CumsumOnewaySklansky<DataType, PromoteDataType>::BaseFinalize()
+{
+    // 消费 BaseProcess 尾部 SetFlag<V_MTE2> 的最后一轮残留（Set=K、Wait=K-1），
+    // 防事件位残留被同核后续 FetchEventID 复用破坏 wait(k+1) <- set(k) 链。
+    if constexpr (!IsSameType<DataType, PromoteDataType>::value) {
+        if (!isFirstCopyIn_) {
+            WaitFlag<HardEvent::V_MTE2>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
+            isFirstCopyIn_ = true;
+        }
+    }
 }
 
 template <typename DataType, typename PromoteDataType>

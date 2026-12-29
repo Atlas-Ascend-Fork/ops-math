@@ -1,5 +1,5 @@
 /**
-* Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -26,8 +26,7 @@ using namespace AscendC;
 template <typename DataType, typename PromoteDataType>
 class CumsumOnewaySs : public CumsumOnewaySklansky<DataType, PromoteDataType> {
 public:
-    __aicore__ inline CumsumOnewaySs(TPipe& pipe) : CumsumOnewaySklansky<DataType, PromoteDataType>(pipe)
-    {}
+    __aicore__ inline CumsumOnewaySs(TPipe& pipe) : CumsumOnewaySklansky<DataType, PromoteDataType>(pipe) {}
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const CumsumSklanskyTilingData* tilingData, GM_ADDR workspace);
     __aicore__ inline void Process();
 
@@ -38,8 +37,8 @@ private:
 private:
     __aicore__ inline int64_t GetMBlockOffset(int32_t blockIdx);
     __aicore__ inline int64_t GetNBlockOffset(int32_t blockIdx);
-    __aicore__ inline void GetOffset(
-        int32_t mIdx, int32_t mUbIdx, int32_t nUbIdx, int32_t nUbFactor, OnewaySklanskyProcessData& processPreParam);
+    __aicore__ inline void GetOffset(int32_t mIdx, int32_t mUbIdx, int32_t nUbIdx, int32_t nUbFactor,
+                                     OnewaySklanskyProcessData& processPreParam);
     __aicore__ inline void CallOneWaySklansky(int32_t mUbIdx, int32_t nUbIdx);
     __aicore__ inline void OneWaySklanskyProcess(int32_t mUbIdx, int32_t nUbIdx, int32_t mFactor, int32_t nFactor);
 };
@@ -68,8 +67,9 @@ __aicore__ inline int64_t CumsumOnewaySs<DataType, PromoteDataType>::GetNBlockOf
 }
 
 template <typename DataType, typename PromoteDataType>
-__aicore__ inline void CumsumOnewaySs<DataType, PromoteDataType>::GetOffset(
-    int32_t mIdx, int32_t mUbIdx, int32_t nUbIdx, int32_t nUbFactor, OnewaySklanskyProcessData& processPreParam)
+__aicore__ inline void CumsumOnewaySs<DataType, PromoteDataType>::GetOffset(int32_t mIdx, int32_t mUbIdx,
+                                                                            int32_t nUbIdx, int32_t nUbFactor,
+                                                                            OnewaySklanskyProcessData& processPreParam)
 {
     processPreParam.rOffset = 0;
     processPreParam.nFactor = nUbFactor;
@@ -97,8 +97,9 @@ __aicore__ inline void CumsumOnewaySs<DataType, PromoteDataType>::GetOffset(
 }
 
 template <typename DataType, typename PromoteDataType>
-__aicore__ inline void CumsumOnewaySs<DataType, PromoteDataType>::OneWaySklanskyProcess(
-    int32_t mUbIdx, int32_t nUbIdx, int32_t mFactor, int32_t nFactor)
+__aicore__ inline void CumsumOnewaySs<DataType, PromoteDataType>::OneWaySklanskyProcess(int32_t mUbIdx, int32_t nUbIdx,
+                                                                                        int32_t mFactor,
+                                                                                        int32_t nFactor)
 {
     OnewaySklanskyProcessData processPreParam;
     if (tiling_->mBorrow > 1) {
@@ -169,8 +170,9 @@ __aicore__ inline void CumsumOnewaySs<DataType, PromoteDataType>::CallOneWaySkla
 }
 
 template <typename DataType, typename PromoteDataType>
-__aicore__ inline void CumsumOnewaySs<DataType, PromoteDataType>::Init(
-    GM_ADDR x, GM_ADDR y, const CumsumSklanskyTilingData* tilingData, GM_ADDR workspace)
+__aicore__ inline void CumsumOnewaySs<DataType, PromoteDataType>::Init(GM_ADDR x, GM_ADDR y,
+                                                                       const CumsumSklanskyTilingData* tilingData,
+                                                                       GM_ADDR workspace)
 {
     tiling_ = tilingData;
     OnewaySklanskyInitData initData;
@@ -206,6 +208,7 @@ __aicore__ inline void CumsumOnewaySs<DataType, PromoteDataType>::Process()
             CallOneWaySklansky(i, j);
         }
     }
+    this->BaseFinalize();
 }
 } // namespace Cumsum
 

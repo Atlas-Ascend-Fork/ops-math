@@ -93,6 +93,7 @@ public:
     __aicore__ inline void BaseInit(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, const UbSklanskyInitData& initData);
     __aicore__ inline void BaseProcessPre(const UbSklanskyProcessData& processData);
     __aicore__ inline void BaseProcess();
+    __aicore__ inline void BaseFinalize();
 
 private:
     __aicore__ inline void SkalanskyBetweenUb(int32_t ubIndex);
@@ -277,6 +278,12 @@ __aicore__ inline void CumsumUbSklansky<DataType, PromoteDataType, UbInner>::Bas
         SkalanskyBetweenUb(i);
         ubInner_.BaseCopyOut();
     }
+}
+
+template <typename DataType, typename PromoteDataType, typename UbInner>
+__aicore__ inline void CumsumUbSklansky<DataType, PromoteDataType, UbInner>::BaseFinalize()
+{
+    ubInner_.BaseFinalize();
 }
 
 template <typename DataType, typename PromoteDataType, typename UbInner>

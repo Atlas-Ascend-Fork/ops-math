@@ -1,5 +1,5 @@
 /**
-* Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -46,8 +46,9 @@ private:
 };
 
 template <typename DataType, typename PromoteDataType>
-__aicore__ inline void CumsumUbSsOnewaySs<DataType, PromoteDataType>::Init(
-    GM_ADDR x, GM_ADDR y, const CumsumSklanskyTilingData* tilingData, GM_ADDR workspace)
+__aicore__ inline void CumsumUbSsOnewaySs<DataType, PromoteDataType>::Init(GM_ADDR x, GM_ADDR y,
+                                                                           const CumsumSklanskyTilingData* tilingData,
+                                                                           GM_ADDR workspace)
 {
     tiling_ = tilingData;
     UbSklanskyInitData initData;
@@ -82,10 +83,10 @@ __aicore__ inline void CumsumUbSsOnewaySs<DataType, PromoteDataType>::ProcessBor
             } else {
                 processData.ubFactorN = tiling_->nUbPara.mainCoreUbPara.ubFactor;
             }
-            processData.offsetN =
-                nIndex * tiling_->nBlockPara.blockFactor + j * tiling_->nUbPara.mainCoreUbPara.ubFactor;
-            CumsumUbSklansky<DataType, PromoteDataType, CumsumOnewaySklansky<DataType, PromoteDataType>>::
-                BaseProcessPre(processData);
+            processData.offsetN = nIndex * tiling_->nBlockPara.blockFactor +
+                                  j * tiling_->nUbPara.mainCoreUbPara.ubFactor;
+            CumsumUbSklansky<DataType, PromoteDataType,
+                             CumsumOnewaySklansky<DataType, PromoteDataType>>::BaseProcessPre(processData);
             CumsumUbSklansky<DataType, PromoteDataType, CumsumOnewaySklansky<DataType, PromoteDataType>>::BaseProcess();
         }
     } else {
@@ -97,8 +98,8 @@ __aicore__ inline void CumsumUbSsOnewaySs<DataType, PromoteDataType>::ProcessBor
             }
             processData.offsetN = (tiling_->nBlockPara.blockCount - 1) * tiling_->nBlockPara.blockFactor +
                                   j * tiling_->nUbPara.tailCoreUbPara.ubFactor;
-            CumsumUbSklansky<DataType, PromoteDataType, CumsumOnewaySklansky<DataType, PromoteDataType>>::
-                BaseProcessPre(processData);
+            CumsumUbSklansky<DataType, PromoteDataType,
+                             CumsumOnewaySklansky<DataType, PromoteDataType>>::BaseProcessPre(processData);
             CumsumUbSklansky<DataType, PromoteDataType, CumsumOnewaySklansky<DataType, PromoteDataType>>::BaseProcess();
         }
     }
@@ -120,8 +121,8 @@ __aicore__ inline void CumsumUbSsOnewaySs<DataType, PromoteDataType>::ProcessNot
                 processData.ubFactorN = tiling_->nUbPara.tailCoreUbPara.ubFactor;
             }
             processData.offsetN = j * tiling_->nUbPara.tailCoreUbPara.ubFactor;
-            CumsumUbSklansky<DataType, PromoteDataType, CumsumOnewaySklansky<DataType, PromoteDataType>>::
-                BaseProcessPre(processData);
+            CumsumUbSklansky<DataType, PromoteDataType,
+                             CumsumOnewaySklansky<DataType, PromoteDataType>>::BaseProcessPre(processData);
             CumsumUbSklansky<DataType, PromoteDataType, CumsumOnewaySklansky<DataType, PromoteDataType>>::BaseProcess();
         }
     }
@@ -143,6 +144,7 @@ __aicore__ inline void CumsumUbSsOnewaySs<DataType, PromoteDataType>::Process()
     } else {
         ProcessNotBorrowN(processData);
     }
+    this->BaseFinalize();
 }
 
 } // namespace Cumsum

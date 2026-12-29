@@ -94,6 +94,7 @@ __aicore__ inline void CumsumCoreSsOnewaySs<DataType, PromoteDataType, CoreInner
     }
 
     CumsumCoreSklansky<DataType, PromoteDataType>::Process();
+    coreInnerHandler_.BaseFinalize();
 }
 
 } // namespace Cumsum
