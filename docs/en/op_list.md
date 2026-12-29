@@ -2940,6 +2940,16 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/fills/README_en.md">fills</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
+    <td>Fills an output tensor of the same shape and data type as the input with the scalar value.</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/flatten/README_en.md">flatten</a></td>
     <td>×</td>
     <td>×</td>
@@ -2985,7 +2995,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>Fills the elements at positions where `mask` is `True` in the input tensor `x` with the specified value. `mask` must have the same shape as `x` or be broadcastable.</td>
   </tr>
   <tr>

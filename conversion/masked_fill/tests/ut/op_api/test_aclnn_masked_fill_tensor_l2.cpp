@@ -592,8 +592,8 @@ TEST_F(l2_masked_fill_tensor_test, ascend950_not_support_int64_value_float8_e4m3
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
-// value的数据类型不能转为selfRef的数据类型：selfRef为BOOL，value为FLOAT8_E5M2
-TEST_F(l2_masked_fill_tensor_test, ascend950_not_support_bool_value_float8_e5m2)
+// RegBase(ascend950)场景：selfRef为BOOL，value为FLOAT8_E5M2
+TEST_F(l2_masked_fill_tensor_test, ascend950_support_bool_value_float8_e5m2)
 {
     op::SetPlatformNpuArch(NpuArch::DAV_3510);
     auto self_tensor_desc = TensorDesc({8, 9}, ACL_BOOL, ACL_FORMAT_ND).ValueRange(0, 2);
@@ -606,5 +606,5 @@ TEST_F(l2_masked_fill_tensor_test, ascend950_not_support_bool_value_float8_e5m2)
     // SAMPLE: only test GetWorkspaceSize
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
 }

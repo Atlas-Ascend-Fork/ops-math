@@ -2958,6 +2958,16 @@
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/fills/README.md">fills</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core/AI CPU</td>
+    <td>用标量 value 填充与输入张量形状和数据类型相同的输出张量。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/flatten/README.md">flatten</a></td>
     <td>×</td>
     <td>√</td>
@@ -3003,7 +3013,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>将输入Tensor`x`中mask位置为`True`的元素填充指定的值。`mask`必须与`x`的shape相同或可广播。</td>
   </tr>
   <tr>
