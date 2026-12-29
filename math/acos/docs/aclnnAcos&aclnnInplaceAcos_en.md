@@ -101,7 +101,7 @@ aclnnStatus aclnnInplaceAcos(
         <td>input (aclTensor*)</td>
         <td>input</td>
         <td>-</td>
-        <td>When the type is INT8, INT16, INT32, INT64, UINT8, or BOOL, it is converted to FLOAT for computation and the output is of the FLOAT type. The shape must be the same as that of out.</td>
+        <td>When the type is INT8, INT16, INT32, INT64, UINT8, or BOOL, input is converted to FLOAT for computation. The result is cast to the data type of out. The shape must be the same as that of out.</td>
         <td>INT8, INT16, INT32, INT64, UINT8, BOOL, FLOAT, FLOAT16, DOUBLE</td>
         <td>ND</td>
         <td>-</td>
@@ -139,6 +139,9 @@ aclnnStatus aclnnInplaceAcos(
       </tr>
     </tbody></table>
 
+  <!-- npu="910b" id11 -->
+  - <term>Atlas A2 products</term>: The data types of input and out additionally support BFLOAT16.
+  <!-- end id11 -->
   <!-- npu="A3" id7 -->
   - <term>Atlas A3 products</term>: The input and out data types additionally support BFLOAT16.
   <!-- end id7 -->
@@ -284,6 +287,9 @@ aclnnStatus aclnnInplaceAcos(
       </tr>
     </tbody></table>
 
+  <!-- npu="910b" id12 -->
+  - <term>Atlas A2 products</term>: The data type of inputRef additionally supports BFLOAT16.
+  <!-- end id12 -->
   <!-- npu="A3" id8 -->
   - <term>Atlas A3 products</term>: The inputRef data type additionally supports BFLOAT16.
   <!-- end id8 -->
@@ -370,6 +376,7 @@ aclnnStatus aclnnInplaceAcos(
 
 ## Constraints
 
+- If input (or inputRef for aclnnInplaceAcos) is an empty tensor and passes parameter validation, the first-phase API returns success with `workspaceSize` set to 0. No result is written to out or inputRef.
 - Deterministic computation:
   - aclnnAcos&aclnnInplaceAcos defaults to a deterministic implementation.
 

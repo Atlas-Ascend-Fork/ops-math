@@ -59,7 +59,7 @@ English | [简体中文](./README.md)
 
 ## Constraint Description
 
-- When the input type is INT8, INT16, INT32, INT64, UINT8, or BOOL, the input is converted to FLOAT32 for computation, and the output is of the FLOAT32 type. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported. The supported [data format](../../docs/en/context/data_format.md) is ND. The number of dimensions of a non-contiguous tensor cannot be greater than 8, and the shapes of the input and output must be the same.
+- When calling aclnnAcos with an INT8, INT16, INT32, INT64, UINT8, or BOOL input, the input is converted to FLOAT for computation, and the result is cast to the data type of the output y. [Non-contiguous tensors](../../docs/en/context/non_contiguous_tensor.md) are supported. The supported [data format](../../docs/en/context/data_format.md) is ND. The number of dimensions of a non-contiguous tensor cannot be greater than 8, and the shapes of the input and output must be the same.
 
 ## Invocation Description
 

@@ -99,7 +99,7 @@ aclnnStatus aclnnInplaceAcos(
         <td>input (aclTensor*)</td>
         <td>输入</td>
         <td>-</td>
-        <td>当类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，转化为FLOAT进行运算，输出FLOAT类型。shape需要与out一致。</td>
+        <td>当类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，将input转换为FLOAT进行计算，再将结果转换为out的数据类型。shape需要与out一致。</td>
         <td>INT8、INT16、INT32、INT64、UINT8、BOOL、FLOAT、FLOAT16、DOUBLE</td>
         <td>ND</td>
         <td>-</td>
@@ -137,6 +137,9 @@ aclnnStatus aclnnInplaceAcos(
       </tr>
     </tbody></table>
 
+  <!-- npu="910b" id11 -->
+  - <term>Atlas A2系列产品</term>：input和out数据类型额外支持BFLOAT16。
+  <!-- end id11 -->
   <!-- npu="A3" id7 -->
   - <term>Atlas A3系列产品</term>：input和out数据类型额外支持BFLOAT16。
   <!-- end id7 -->
@@ -282,6 +285,9 @@ aclnnStatus aclnnInplaceAcos(
       </tr>
     </tbody></table>
 
+  <!-- npu="910b" id12 -->
+  - <term>Atlas A2系列产品</term>：inputRef数据类型额外支持BFLOAT16。
+  <!-- end id12 -->
   <!-- npu="A3" id8 -->
   - <term>Atlas A3系列产品</term>：inputRef数据类型额外支持BFLOAT16。
   <!-- end id8 -->
@@ -368,6 +374,7 @@ aclnnStatus aclnnInplaceAcos(
 
 ## 约束说明
 
+- 当input（原地接口为inputRef）为空Tensor且通过参数校验时，第一段接口返回成功，`workspaceSize`为0，不写入out或inputRef。
 - 确定性计算：
   - aclnnAcos&aclnnInplaceAcos默认确定性实现。
 

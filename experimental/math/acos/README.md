@@ -53,7 +53,7 @@
 
 ## 约束说明
 
-- 输入类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，转化为FLOAT32进行运算，输出FLOAT32类型。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，非连续的Tensor维度不大于8，且输入与输出的shape需要一致。
+- 通过aclnnAcos调用且输入类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，将输入转换为FLOAT进行计算，再将结果转换为输出y的数据类型。支持[非连续的Tensor](../../../docs/zh/context/non_contiguous_tensor.md)，[数据格式](../../../docs/zh/context/data_format.md)支持ND，非连续的Tensor维度不大于8，且输入与输出的shape需要一致。
 
 ## 调用说明
 
