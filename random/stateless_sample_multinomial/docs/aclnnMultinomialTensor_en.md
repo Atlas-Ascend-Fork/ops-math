@@ -119,7 +119,7 @@ aclnnStatus aclnnMultinomialTensor(
       <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">[1].</td>
-      <td class="tg-0pky">√</td>
+      <td class="tg-0pky">×</td>
     </tr>
     <tr>
       <td class="tg-0pky">offsetTensor (aclTensor*)</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnMultinomialTensor(
       <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">[1].</td>
-      <td class="tg-0pky">√</td>
+      <td class="tg-0pky">×</td>
     </tr>
     <tr>
       <td class="tg-0lax">offset (int64_t)</td>

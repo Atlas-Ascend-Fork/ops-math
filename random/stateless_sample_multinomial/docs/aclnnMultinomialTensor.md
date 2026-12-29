@@ -117,7 +117,7 @@ aclnnStatus aclnnMultinomialTensor(
       <td>INT64</td>
       <td>ND</td>
       <td>为[1]。</td>
-      <td>√</td>
+      <td>×</td>
     </tr>
     <tr>
       <td>offsetTensor（aclTensor*）</td>
@@ -127,7 +127,7 @@ aclnnStatus aclnnMultinomialTensor(
       <td>INT64</td>
       <td>ND</td>
       <td>为[1]。</td>
-      <td>√</td>
+      <td>×</td>
     </tr>
     <tr>
       <td>offset（int64_t）</td>
