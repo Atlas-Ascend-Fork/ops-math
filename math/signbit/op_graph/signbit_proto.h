@@ -22,7 +22,6 @@ namespace ge {
 
 /**
 *@brief Computes the sign bit of each input element. Returns true if x<0 or x=-0.0.\n
-*AiCore accuracy is not guaranteed.
 
 *@par Inputs
 * x: An ND Tensor with TensorType::RealNumberType().
