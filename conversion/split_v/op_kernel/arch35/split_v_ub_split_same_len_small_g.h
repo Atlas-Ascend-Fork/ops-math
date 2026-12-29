@@ -416,7 +416,7 @@ __aicore__ inline void SplitVUbSplitSameLenSmallG<T, U, Y>::Compute(uint32_t g, 
             AscendC::Reg::LoadAlign(addReg, idxPtr);
             AscendC::Reg::Adds(addReg, addReg, (U)gnSize, mask);
 
-            for (uint16_t i = 0; i < loopNum; i++) {
+            for (uint16_t i = 0; i < loopNum - 1; i++) {
                 AscendC::Reg::Gather(dstReg, srcPtr, addReg, maskTmp);
                 // Copy out
                 AscendC::Reg::StoreUnAlign(dstPtr, dstReg, uDst, mnSize);
@@ -447,7 +447,7 @@ __aicore__ inline void SplitVUbSplitSameLenSmallG<T, U, Y>::Compute(uint32_t g, 
             AscendC::Reg::LoadAlign(addReg, idxPtr);
             AscendC::Reg::Adds(addReg, addReg, (U)gnSize, mask);
 
-            for (uint16_t i = 0; i < loopNum; i++) {
+            for (uint16_t i = 0; i < loopNum - 1; i++) {
                 AscendC::Reg::Gather(dstReg, srcPtr, addReg, maskTmp);
                 // Copy out
                 if constexpr (sizeof(T) == sizeof(int8_t)) {
