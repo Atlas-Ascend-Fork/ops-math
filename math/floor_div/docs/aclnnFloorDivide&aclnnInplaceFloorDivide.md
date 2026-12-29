@@ -178,7 +178,7 @@ aclnnStatus aclnnInplaceFloorDivide(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self、other或out是空指针时。</td>
+      <td>传入的self、other、out、workspaceSize或executor是空指针时。</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -336,7 +336,7 @@ aclnnStatus aclnnInplaceFloorDivide(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的selfRef或other是空指针时。</td>
+      <td>传入的selfRef、other、workspaceSize或executor是空指针时。</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>

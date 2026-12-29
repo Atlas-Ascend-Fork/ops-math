@@ -203,7 +203,7 @@ aclnnStatus aclnnInplaceRemainderTensorTensor(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self、other或out为空指针。</td>
+      <td>self、other、out、workspaceSize或executor为空指针。</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
@@ -365,7 +365,7 @@ aclnnStatus aclnnInplaceRemainderTensorTensor(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>selfRef或other为空指针。</td>
+      <td>selfRef、other、workspaceSize或executor为空指针。</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>

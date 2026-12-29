@@ -222,7 +222,7 @@
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The passed-in self, tensor1, tensor2, value, or out is a null pointer.</td>
+      <td>self, tensor1, tensor2, value, out, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
@@ -421,7 +421,7 @@
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The passed-in selfRef, tensor1, tensor2, or value is a null pointer.</td>
+      <td>selfRef, tensor1, tensor2, value, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>

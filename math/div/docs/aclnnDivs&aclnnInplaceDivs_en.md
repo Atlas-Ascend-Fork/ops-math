@@ -189,7 +189,7 @@ aclnnStatus aclnnInplaceDivs(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Passed self, other, or out is a null pointer.</td>
+      <td>self, other, out, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
@@ -357,7 +357,7 @@ aclnnStatus aclnnInplaceDivs(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Passed selfRef or other is a null pointer.</td>
+      <td>selfRef, other, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>

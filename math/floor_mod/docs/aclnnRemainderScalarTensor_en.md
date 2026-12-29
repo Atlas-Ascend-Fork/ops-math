@@ -173,7 +173,7 @@ aclnnStatus aclnnRemainderScalarTensor(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, other, or out is a null pointer.</td>
+      <td>self, other, out, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>

@@ -184,7 +184,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, exponent, or out is a null pointer.</td>
+      <td>self, exponent, out, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
@@ -349,7 +349,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self or exponent is a null pointer.</td>
+      <td>self, exponent, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>

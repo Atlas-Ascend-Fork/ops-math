@@ -181,7 +181,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self、exponent或out是空指针。</td>
+      <td>传入的self、exponent、out、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
@@ -342,7 +342,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self或exponent是空指针。</td>
+      <td>传入的self、exponent、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
