@@ -1,0 +1,20 @@
+testcase_name,api_name,tensor_dtypes,tensor_formats,attributes,tensor_view_shapes,output_tensor_indexes,input_data_ranges,is_enabled
+cummin_aclnn_f32_dim_last,aclnnCummin,"('float32', 'float32', 'int32')","('ND', 'ND', 'ND')","{'dim': -1}","((4, 17), (4, 17), (4, 17))","(1,2)","((-5, 5), (0, 0), (0, 0))",1
+cummin_aclnn_f32_dim_mid_i64,aclnnCummin,"('float32', 'float32', 'int64')","('ND', 'ND', 'ND')","{'dim': 1}","((3, 33, 7), (3, 33, 7), (3, 33, 7))","(1,2)","((-5, 5), (0, 0), (0, 0))",1
+cummin_aclnn_f16_dim_last,aclnnCummin,"('float16', 'float16', 'int32')","('ND', 'ND', 'ND')","{'dim': -1}","((2, 129), (2, 129), (2, 129))","(1,2)","((-5, 5), (0, 0), (0, 0))",1
+cummin_aclnn_bf16_dim_first,aclnnCummin,"('bfloat16', 'bfloat16', 'int32')","('ND', 'ND', 'ND')","{'dim': 0}","((7, 5), (7, 5), (7, 5))","(1,2)","((-5, 5), (0, 0), (0, 0))",1
+cummin_aclnn_i32_dim_last,aclnnCummin,"('int32', 'int32', 'int32')","('ND', 'ND', 'ND')","{'dim': -1}","((4, 16), (4, 16), (4, 16))","(1,2)","((-5, 5), (0, 0), (0, 0))",1
+cummin_aclnn_f32_tie_all_equal,aclnnCummin,"('float32', 'float32', 'int32')","('ND', 'ND', 'ND')","{'dim': -1}","((2, 8), (2, 8), (2, 8))","(1,2)","((2.0, 2.0), (0, 0), (0, 0))",1
+cummin_aclnn_bf16_tie_all_equal,aclnnCummin,"('bfloat16', 'bfloat16', 'int64')","('ND', 'ND', 'ND')","{'dim': 1}","((4, 9), (4, 9), (4, 9))","(1,2)","((1.0, 1.0), (0, 0), (0, 0))",1
+cummin_aclnn_i32_tie_all_equal,aclnnCummin,"('int32', 'int32', 'int64')","('ND', 'ND', 'ND')","{'dim': 0}","((2, 8), (2, 8), (2, 8))","(1,2)","((3, 3), (0, 0), (0, 0))",1
+cummin_aclnn_f32_large,aclnnCummin,"('float32', 'float32', 'int32')","('ND', 'ND', 'ND')","{'dim': 1}","((16, 1024), (16, 1024), (16, 1024))","(1,2)","((-100, 100), (0, 0), (0, 0))",1
+cummin_aclnn_f16_dim_first,aclnnCummin,"('float16', 'float16', 'int64')","('ND', 'ND', 'ND')","{'dim': 0}","((33, 4), (33, 4), (33, 4))","(1,2)","((-5, 5), (0, 0), (0, 0))",1
+cummin_aclnn_f32_scalar,aclnnCummin,"('float32', 'float32', 'int32')","('ND', 'ND', 'ND')","{'dim': -1}","((), (), ())","(1,2)","((2.0, 2.0), (0, 0), (0, 0))",1
+cummin_aclnn_i32_scalar_dim0,aclnnCummin,"('int32', 'int32', 'int64')","('ND', 'ND', 'ND')","{'dim': 0}","((), (), ())","(1,2)","((3, 3), (0, 0), (0, 0))",1
+cummin_aclnn_i8_values_f16,aclnnCummin,"('int8', 'float16', 'int32')","('ND', 'ND', 'ND')","{'dim': -1}","((4, 17), (4, 17), (4, 17))","(1,2)","((-5, 5), (0, 0), (0, 0))",1
+cummin_aclnn_u8_values_f32,aclnnCummin,"('uint8', 'float32', 'int32')","('ND', 'ND', 'ND')","{'dim': 1}","((3, 17), (3, 17), (3, 17))","(1,2)","((0, 10), (0, 0), (0, 0))",1
+cummin_aclnn_bool_values_f16,aclnnCummin,"('bool', 'float16', 'int32')","('ND', 'ND', 'ND')","{'dim': -1}","((2, 8), (2, 8), (2, 8))","(1,2)","((0, 1), (0, 0), (0, 0))",1
+cummin_aclnn_f32_special_inf,aclnnCummin,"('float32', 'float32', 'int32')","('ND', 'ND', 'ND')",{'dim': -1},"((2, 17), (2, 17), (2, 17))","(1,2)","((-100.0, 100.0, float(""inf""), float(""-inf"")), (0, 0), (0, 0))",1
+cummin_aclnn_f16_special_bounds,aclnnCummin,"('float16', 'float16', 'int32')","('ND', 'ND', 'ND')",{'dim': -1},"((2, 9), (2, 9), (2, 9))","(1,2)","((-100.0, 100.0, 65504.0, -65504.0, 6.103515625e-05, -6.103515625e-05), (0, 0), (0, 0))",1
+cummin_aclnn_bf16_special_bounds,aclnnCummin,"('bfloat16', 'bfloat16', 'int32')","('ND', 'ND', 'ND')",{'dim': -1},"((2, 9), (2, 9), (2, 9))","(1,2)","((-100.0, 100.0, 3.3895313892515355e+38, -3.3895313892515355e+38, 1.1754943508222875e-38, -1.1754943508222875e-38), (0, 0), (0, 0))",1
+cummin_aclnn_i32_special_bounds,aclnnCummin,"('int32', 'int32', 'int32')","('ND', 'ND', 'ND')",{'dim': -1},"((2, 9), (2, 9), (2, 9))","(1,2)","((-100, 100, -2147483648, 2147483647), (0, 0), (0, 0))",1
