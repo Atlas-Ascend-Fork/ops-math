@@ -3073,7 +3073,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>对输入Tensor做填充。</td>
   </tr>
   <tr>
@@ -3083,7 +3083,7 @@
     <td>√</td>
     <td>×</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>pad_v3之后的输入的反向传播。</td>
   </tr>
   <tr>

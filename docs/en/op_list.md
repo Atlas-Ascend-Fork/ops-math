@@ -3055,7 +3055,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>Fills the input tensor.</td>
   </tr>
   <tr>
@@ -3065,7 +3065,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>×</td>
     <td>√</td>
-    <td>AI Core</td>
+    <td>AI Core/AI CPU</td>
     <td>Backward propagation of the input after pad_v3.</td>
   </tr>
   <tr>
