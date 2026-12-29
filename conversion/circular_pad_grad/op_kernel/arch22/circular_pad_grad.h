@@ -165,6 +165,9 @@ public:
         Duplicate<T1>(zeroLocal, 0, zeroNum);
         uint32_t blockLen = static_cast<uint32_t>(T1UBSize_);
         DataCopyExtParams copyParams = {1, blockLen, 0, 0, 0};
+        event_t eventVMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+        SetFlag<HardEvent::V_MTE3>(eventVMte3);
+        WaitFlag<HardEvent::V_MTE3>(eventVMte3);
         for (int i = 0; i < loop; i++) {
             DataCopyPad(yGM_[i * zeroNum], zeroLocal, copyParams);
         }
@@ -172,6 +175,9 @@ public:
             copyParams.blockLen = static_cast<uint32_t>(tail * T1Size_);
             DataCopyPad(yGM_[loop * zeroNum], zeroLocal, copyParams);
         }
+        event_t eventMte3S = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_S));
+        SetFlag<HardEvent::MTE3_S>(eventMte3S);
+        WaitFlag<HardEvent::MTE3_S>(eventMte3S);
         queBindT2_.FreeTensor(zeroLocal);
     }
 
