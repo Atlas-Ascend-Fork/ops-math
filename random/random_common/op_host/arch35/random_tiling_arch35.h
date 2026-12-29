@@ -70,8 +70,8 @@ ge::graphStatus InitTensorSliceState(TensorSliceState& state, const gert::Shape&
 
 ge::graphStatus CalcSplitBlocks(TensorSliceState& state, RandomUnifiedSimtTilingDataStruct& simtTilingData);
 
-ge::graphStatus CalcExecutionPoliciesForBlocks(RandomUnifiedSimtTilingDataStruct& simtTilingData,
-                                               uint32_t unrollFactor);
+ge::graphStatus CalcExecutionPoliciesForBlocks(RandomUnifiedSimtTilingDataStruct& simtTilingData, uint32_t unrollFactor,
+                                               const std::string& opName);
 
 // 输入输出Tensor校验规则配置
 struct TensorCheckRule {

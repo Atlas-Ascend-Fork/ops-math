@@ -14,6 +14,7 @@
  */
 
 #include <iostream>
+#include <limits>
 #include <gtest/gtest.h>
 #include <vector>
 #include <map>
@@ -134,6 +135,68 @@ TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_bf16)
                               "0 0 0 0 0 0 0 0 0 0 0 " PROB_ADDR_TAIL;
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+// offset 取 INT64_MAX 向下对齐到 4 的倍数的合法上界，tiling 累加 counterOffset 不得触发有符号溢出 abort
+TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_offset_near_int64_max)
+{
+    constexpr int64_t totalCoreNum = 64;
+    constexpr int64_t ubSize = 131072;
+    constexpr int64_t offsetAlignment = 4;
+    constexpr int64_t maxAlignedOffset = (std::numeric_limits<int64_t>::max() / offsetAlignment) * offsetAlignment;
+    constexpr int64_t testElementCount = 4;
+    constexpr int64_t testSeed = 5;
+    constexpr float testLambda = 1.0f;
+    constexpr uint64_t tilingKeyFp32 = 3;
+
+    optiling::RandomOperatorCompileInfo compileInfo = {totalCoreNum, ubSize};
+    gert::TilingContextPara tilingContextPara(
+        "SimThreadExponential", {{{{testElementCount}, {testElementCount}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {{{{testElementCount}, {testElementCount}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("count", Ops::Math::AnyValue::CreateFrom<int64_t>(testElementCount)),
+         gert::TilingContextPara::OpAttr("lambd", Ops::Math::AnyValue::CreateFrom<float>(testLambda)),
+         gert::TilingContextPara::OpAttr("seed", Ops::Math::AnyValue::CreateFrom<int64_t>(testSeed)),
+         gert::TilingContextPara::OpAttr("offset", Ops::Math::AnyValue::CreateFrom<int64_t>(maxAlignedOffset))},
+        &compileInfo);
+
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, tilingKeyFp32, expectWorkspaces);
+}
+
+// 多 split block 时 offset 接近 INT64_MAX 会超出累加上界，应返回 EZ0026 而非截断回绕下发 kernel
+TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_offset_overflow_split_blocks)
+{
+    constexpr int64_t totalCoreNum = 64;
+    constexpr int64_t ubSize = 131072;
+    constexpr int64_t offsetAlignment = 4;
+    constexpr int64_t maxAlignedOffset = (std::numeric_limits<int64_t>::max() / offsetAlignment) * offsetAlignment;
+    constexpr int64_t largeElementCount = static_cast<int64_t>(std::numeric_limits<int32_t>::max()) + 1;
+    constexpr int64_t testSeed = 5;
+    constexpr float testLambda = 1.0f;
+
+    optiling::RandomOperatorCompileInfo compileInfo = {totalCoreNum, ubSize};
+    gert::TilingContextPara tilingContextPara(
+        "SimThreadExponential", {{{{largeElementCount}, {largeElementCount}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {{{{largeElementCount}, {largeElementCount}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("count", Ops::Math::AnyValue::CreateFrom<int64_t>(largeElementCount)),
+         gert::TilingContextPara::OpAttr("lambd", Ops::Math::AnyValue::CreateFrom<float>(testLambda)),
+         gert::TilingContextPara::OpAttr("seed", Ops::Math::AnyValue::CreateFrom<int64_t>(testSeed)),
+         gert::TilingContextPara::OpAttr("offset", Ops::Math::AnyValue::CreateFrom<int64_t>(maxAlignedOffset))},
+        &compileInfo);
+
+    ClearErrorManagerQueue();
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+    auto reports = error_message::GetErrMgrRawErrorMessages();
+    ASSERT_EQ(reports.size(), 1U);
+    ASSERT_NE(reports[0].error_id.get(), nullptr);
+    EXPECT_STREQ(reports[0].error_id.get(), "EZ0026");
+    std::map<std::string, std::string> args;
+    for (size_t i = 0; i < reports[0].args_key.size(); ++i) {
+        args.emplace(reports[0].args_key[i].get(), reports[0].args_value[i].get());
+    }
+    EXPECT_EQ(args["param_name"], "offset");
+    EXPECT_EQ(args["op_name"], "SimThreadExponential");
+    EXPECT_NE(args["reason"].find("INT64_MAX"), std::string::npos);
 }
 
 // 不提供任何属性：基类 attrs 为空、getOutputSize 的 countAttr 为空、attrCheckRules 的 lambd 为空三条路径

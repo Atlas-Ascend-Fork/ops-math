@@ -14,6 +14,7 @@
  */
 
 #include <algorithm>
+#include <limits>
 #include "platform/platform_infos_def.h"
 #include "op_host/math_tiling_templates_registry.h"
 #include "log/log.h"
@@ -183,7 +184,21 @@ ge::graphStatus CalcSplitBlocks(TensorSliceState& state, RandomUnifiedSimtTiling
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus CalcExecutionPoliciesForBlocks(RandomUnifiedSimtTilingDataStruct& simtTilingData, uint32_t unrollFactor)
+static ge::graphStatus AdvanceOffset(int64_t& accumulatedOffset, int64_t counterOffset, const std::string& opName)
+{
+    if (accumulatedOffset > std::numeric_limits<int64_t>::max() - counterOffset) {
+        std::string valueStr = std::to_string(accumulatedOffset);
+        std::string reasonMsg = "offset plus PRNG counter increment " + std::to_string(counterOffset) +
+                                " exceeds INT64_MAX";
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "offset", valueStr.c_str(), reasonMsg.c_str());
+        return ge::GRAPH_FAILED;
+    }
+    accumulatedOffset += counterOffset;
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus CalcExecutionPoliciesForBlocks(RandomUnifiedSimtTilingDataStruct& simtTilingData, uint32_t unrollFactor,
+                                               const std::string& opName)
 {
     int64_t accumulatedOffset = simtTilingData.offset;
 
@@ -199,7 +214,10 @@ ge::graphStatus CalcExecutionPoliciesForBlocks(RandomUnifiedSimtTilingDataStruct
         int64_t roundsNeeded = (totalNumel + threadsPerRound - 1) / threadsPerRound;
         int64_t counterOffset = roundsNeeded * MAX_PRNG_COUNTER_INCR;
 
-        accumulatedOffset += counterOffset;
+        auto ret = AdvanceOffset(accumulatedOffset, counterOffset, opName);
+        if (ret != ge::GRAPH_SUCCESS) {
+            return ret;
+        }
     }
 
     for (int64_t i = 0; i < simtTilingData.splitBlockCount; i++) {
@@ -211,15 +229,22 @@ ge::graphStatus CalcExecutionPoliciesForBlocks(RandomUnifiedSimtTilingDataStruct
         grid = (AIC_CLUSTER_COUNT * blocksPerAic < grid) ? AIC_CLUSTER_COUNT * blocksPerAic : grid;
 
         int64_t totalThreads = grid * SIMT_THREAD_GROUP_SIZE;
-        int64_t threadsPerRound = totalThreads * unrollFactor;
-        int64_t roundsNeeded = (numel + threadsPerRound - 1) / threadsPerRound;
-        int64_t counterOffset = roundsNeeded * MAX_PRNG_COUNTER_INCR;
-
         simtTilingData.splitBlocks[i].kernelOffset = accumulatedOffset;
         simtTilingData.splitBlocks[i].grid = grid;
         simtTilingData.splitBlocks[i].totalThreads = totalThreads;
 
-        accumulatedOffset += counterOffset;
+        // 最后一块已赋值，无需再计算下一块的起始 offset。
+        if (i == simtTilingData.splitBlockCount - 1) {
+            break;
+        }
+
+        int64_t threadsPerRound = totalThreads * unrollFactor;
+        int64_t roundsNeeded = (numel + threadsPerRound - 1) / threadsPerRound;
+        int64_t counterOffset = roundsNeeded * MAX_PRNG_COUNTER_INCR;
+        auto ret = AdvanceOffset(accumulatedOffset, counterOffset, opName);
+        if (ret != ge::GRAPH_SUCCESS) {
+            return ret;
+        }
     }
 
     return ge::GRAPH_SUCCESS;
@@ -521,7 +546,7 @@ ge::graphStatus RandomTilingArch35::FillUnifiedSimtTilingData()
             return ret;
         }
 
-        ret = CalcExecutionPoliciesForBlocks(simtTilingData_, config_.unrollFactor);
+        ret = CalcExecutionPoliciesForBlocks(simtTilingData_, config_.unrollFactor, opName_);
         if (ret != ge::GRAPH_SUCCESS) {
             return ret;
         }
