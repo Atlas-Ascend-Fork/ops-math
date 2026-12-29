@@ -1,0 +1,21 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,attributes,input_data_ranges,precision_tolerances,absolute_precision,tensor_storage_shapes,tensor_view_offsets,tensor_view_strides,remark
+rns_e2e_01_fp32_2d_dim1,torch.ops.aten.nansum.default,"((6, 7),)","('float32',)",,"{'dim': (1,), 'keepdim': False}","((-1,1),)",,,,,,fp32 2D dim=1
+rns_e2e_02_fp16_3d_neg1_keep,torch.ops.aten.nansum.default,"((3, 4, 5),)","('float16',)",,"{'dim': (-1,), 'keepdim': True}","((-1,1),)",,,,,,fp16 3D dim=-1 keepdim=True
+rns_e2e_03_bf16_3d_dim02,torch.ops.aten.nansum.default,"((2, 3, 4),)","('bfloat16',)",,"{'dim': (0, 2), 'keepdim': False}","((-1,1),)",,,,,,"bf16 3D multi-axis (0,2)"
+rns_e2e_04_fp32_all_axes,torch.ops.aten.nansum.default,"((4, 8),)","('float32',)",,{'keepdim': False},"((-1,1),)",,,,,,fp32 reduce all axes
+rns_e2e_05_fp16_all_keep,torch.ops.aten.nansum.default,"((4, 8),)","('float16',)",,"{'dim': (0, 1), 'keepdim': True}","((-1,1),)",,,,,,fp16 all axes keepdim=True
+rns_e2e_06_bf16_1d,torch.ops.aten.nansum.default,"((33,),)","('bfloat16',)",,"{'dim': (0,), 'keepdim': False}","((-2,2),)",,,,,,bf16 1D unaligned
+rns_e2e_07_fp32_1d_large,torch.ops.aten.nansum.default,"((4096,),)","('float32',)",,"{'dim': (0,), 'keepdim': False}","((-1,1),)",,,,,,fp32 1D large 4096
+rns_e2e_08_fp16_2d_dim0,torch.ops.aten.nansum.default,"((17, 19),)","('float16',)",,"{'dim': (0,), 'keepdim': False}","((-1,1),)",,,,,,fp16 2D outer dim=0
+rns_e2e_09_bf16_4d_dim13,torch.ops.aten.nansum.default,"((2, 5, 3, 7),)","('bfloat16',)",,"{'dim': (1, 3), 'keepdim': True}","((-1,1),)",,,,,,bf16 4D multi-axis keep
+rns_e2e_10_fp32_5d_dim2,torch.ops.aten.nansum.default,"((2, 2, 5, 3, 4),)","('float32',)",,"{'dim': (2,), 'keepdim': False}","((-1,1),)",,,,,,fp32 5D mid axis
+rns_e2e_11_fp16_3d_dim01,torch.ops.aten.nansum.default,"((4, 8, 6),)","('float16',)",,"{'dim': (0, 1), 'keepdim': False}","((-2,2),)",,,,,,"fp16 3D multi-axis (0,1)"
+rns_e2e_12_bf16_3d_neg2_keep,torch.ops.aten.nansum.default,"((3, 5, 7),)","('bfloat16',)",,"{'dim': (-2,), 'keepdim': True}","((-2,2),)",,,,,,bf16 3D neg axis -2 keep
+rns_e2e_13_fp32_with_nan,torch.ops.aten.nansum.default,"((8, 16),)","('float32',)",,"{'dim': (1,), 'keepdim': False}","((-1, 1, nan),)",,,,,,fp32 input contains nan
+rns_e2e_14_fp16_with_nan,torch.ops.aten.nansum.default,"((8, 16),)","('float16',)",,"{'dim': (1,), 'keepdim': False}","((-1, 1, nan),)",,,,,,fp16 input contains nan
+rns_e2e_15_bf16_with_nan,torch.ops.aten.nansum.default,"((8, 16),)","('bfloat16',)",,"{'dim': (1,), 'keepdim': False}","((-1, 1, nan),)",,,,,,bf16 input contains nan
+rns_e2e_16_fp32_all_nan,torch.ops.aten.nansum.default,"((4, 8),)","('float32',)",,"{'dim': (1,), 'keepdim': False}","((nan, nan),)",,,,,,fp32 all nan -> 0
+rns_e2e_17_fp32_empty_axis,torch.ops.aten.nansum.default,"((4, 0),)","('float32',)",,"{'dim': (1,), 'keepdim': False}","((-1,1),)",,,,,,fp32 empty reduce dim=0
+rns_e2e_18_fp32_singleton,torch.ops.aten.nansum.default,"((1, 1),)","('float32',)",,"{'dim': (1,), 'keepdim': True}","((-2,2),)",,,,,,fp32 1x1 singleton
+rns_e2e_19_fp32_noncontig,torch.ops.aten.nansum.default,"((4, 8),)","('float32',)",,"{'dim': (1,), 'keepdim': False}","((-1,1),)",,,"((4,16),)","(0,)","((16,2),)",fp32 non-contiguous stride=2
+rns_e2e_20_fp32_large_2d,torch.ops.aten.nansum.default,"((64, 256),)","('float32',)",,"{'dim': (-1,), 'keepdim': False}","((-1,1),)",,,,,,fp32 large 64x256

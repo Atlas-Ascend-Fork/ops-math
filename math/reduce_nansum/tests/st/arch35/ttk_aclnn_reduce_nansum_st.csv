@@ -1,0 +1,21 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,scalar_dtypes,scalar_data_ranges,attributes,input_data_ranges,precision_tolerances,absolute_precision,tensor_view_strides,tensor_view_offsets,tensor_storage_shapes,output_tensor_indexes,remark
+rns_a_01_fp32_dim1,aclnnReduceNansum,"((6, 7), (6,))","('float32','float32')",,,,"{'dim': [1], 'keepDim': False, 'dtype': 0}","((-1,1),)",,,,,,,fp32 dim=[1]
+rns_a_02_fp16_neg1_keep,aclnnReduceNansum,"((3, 4, 5), (3, 4, 1))","('float16','float16')",,,,"{'dim': [-1], 'keepDim': True, 'dtype': 1}","((-1,1),)",,,,,,,fp16 neg axis keep
+rns_a_03_bf16_dim02,aclnnReduceNansum,"((2, 3, 4), (3,))","('bfloat16','bfloat16')",,,,"{'dim': [0, 2], 'keepDim': False, 'dtype': 27}","((-1,1),)",,,,,,,"bf16 multi-axis [0,2]"
+rns_a_04_fp32_all_empty_dim,aclnnReduceNansum,"((4, 8), ())","('float32','float32')",,,,"{'dim': [], 'keepDim': False, 'dtype': 0}","((-1,1),)",,,,,,,empty dim=[] all axes
+rns_a_05_fp16_all_keep,aclnnReduceNansum,"((3, 5), (1, 1))","('float16','float16')",,,,"{'dim': [], 'keepDim': True, 'dtype': 1}","((-1,1),)",,,,,,,empty dim=[] keep=True
+rns_a_06_fp16_to_fp32_promote,aclnnReduceNansum,"((4, 16), (4,))","('float16','float32')",,,,"{'dim': [1], 'keepDim': False, 'dtype': 0}","((-1,1),)",,,,,,,mixed dtype fp16->fp32
+rns_a_07_bf16_to_fp32_promote,aclnnReduceNansum,"((4, 16), (4,))","('bfloat16','float32')",,,,"{'dim': [1], 'keepDim': False, 'dtype': 0}","((-1,1),)",,,,,,,mixed dtype bf16->fp32
+rns_a_08_fp32_outer_dim0,aclnnReduceNansum,"((13, 17), (17,))","('float32','float32')",,,,"{'dim': [0], 'keepDim': False, 'dtype': 0}","((-1,1),)",,,,,,,outer dim=0 unaligned
+rns_a_09_fp32_1d,aclnnReduceNansum,"((19,), ())","('float32','float32')",,,,"{'dim': [0], 'keepDim': False, 'dtype': 0}","((-1,1),)",,,,,,,1D to 0D
+rns_a_10_fp16_4d,aclnnReduceNansum,"((2, 3, 4, 5), (2, 4))","('float16','float16')",,,,"{'dim': [1, 3], 'keepDim': False, 'dtype': 1}","((-1,1),)",,,,,,,"4D [1,3]"
+rns_a_11_fp32_mc,aclnnReduceNansum,"((64, 256), (64,))","('float32','float32')",,,,"{'dim': [1], 'keepDim': False, 'dtype': 0}","((-1,1),)",,,,,,,multi-core medium
+rns_a_12_fp32_all_nan,aclnnReduceNansum,"((4, 8), (4,))","('float32','float32')",,,,"{'dim': [1], 'keepDim': False, 'dtype': 0}","((float('nan'),float('nan')),)",,,,,,,all-NaN -> 0.0
+rns_a_13_bf16_zero,aclnnReduceNansum,"((4, 8), (4,))","('bfloat16','bfloat16')",,,,"{'dim': [1], 'keepDim': False, 'dtype': 27}","((0,0),)",,,,,,,all-zero
+rns_a_14_fp32_noncontig_in,aclnnReduceNansum,"((4, 8), (4,))","('float32','float32')",,,,"{'dim': [1], 'keepDim': False, 'dtype': 0}","((-1,1),)",,,"((1,4),(1,))","(0,0)","((8,4),(4,))",,non-contiguous transposed input
+rns_a_15_fp16_noncontig_out,aclnnReduceNansum,"((4, 8), (4, 1))","('float16','float16')",,,,"{'dim': [1], 'keepDim': True, 'dtype': 1}","((-1,1),)",,,"((8,1),(2,1))","(0,0)","((4,8),(4,2))",,non-contiguous strided output
+rns_a_16_bf16_offset_in,aclnnReduceNansum,"((4, 8), (4,))","('bfloat16','bfloat16')",,,,"{'dim': [1], 'keepDim': False, 'dtype': 27}","((-1,1),)",,,"((8,1),(1,))","(8,0)","((6,8),(4,))",,non-zero storage offset input
+rns_a_17_bf16_1d,aclnnReduceNansum,"((19,), ())","('bfloat16','bfloat16')",,,,"{'dim': [0], 'keepDim': False, 'dtype': 27}","((-1,1),)",,,,,,,bf16 1D to 0D
+rns_a_18_fp16_all_nan,aclnnReduceNansum,"((4, 8), (4,))","('float16','float16')",,,,"{'dim': [1], 'keepDim': False, 'dtype': 1}","((float('nan'),float('nan')),)",,,,,,,fp16 all-NaN -> 0.0
+rns_a_19_fp32_5d,aclnnReduceNansum,"((2, 2, 3, 4, 5), (2, 2, 3, 4))","('float32','float32')",,,,"{'dim': [-1], 'keepDim': False, 'dtype': 0}","((-1,1),)",,,,,,,fp32 5D inner
+rns_a_20_fp16_offset_in,aclnnReduceNansum,"((4, 8), (4,))","('float16','float16')",,,,"{'dim': [1], 'keepDim': False, 'dtype': 1}","((-1,1),)",,,"((8,1),(1,))","(8,0)","((6,8),(4,))",,fp16 non-zero storage offset

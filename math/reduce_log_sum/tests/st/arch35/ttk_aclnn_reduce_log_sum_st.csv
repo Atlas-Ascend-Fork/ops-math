@@ -1,0 +1,21 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,scalar_dtypes,scalar_data_ranges,attributes,input_data_ranges,precision_tolerances,absolute_precision,tensor_view_strides,tensor_view_offsets,tensor_storage_shapes,output_tensor_indexes,remark
+rls_a_01_fp32_2d_ax1,aclnnReduceLogSum,"((8, 16), (8,))","('float32','float32')",,,,"{'axes': [1], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,fp32 axes=[1]
+rls_a_02_fp16_all_keep,aclnnReduceLogSum,"((4, 8), (1, 1))","('float16','float16')",,,,"{'axes': [0, 1], 'keepDims': True, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,fp16 all axes keep
+rls_a_03_bf16_neg1_keep,aclnnReduceLogSum,"((2, 3, 4), (2, 3, 1))","('bfloat16','bfloat16')",,,,"{'axes': [-1], 'keepDims': True, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,bf16 neg axis keep
+rls_a_04_fp32_empty_ax_all,aclnnReduceLogSum,"((4, 4), ())","('float32','float32')",,,,"{'axes': [], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,empty axes noop=False -> all reduce
+rls_a_05_fp16_empty_ax_noop,aclnnReduceLogSum,"((4, 6), (4, 6))","('float16','float16')",,,,"{'axes': [], 'keepDims': False, 'noopWithEmptyAxes': True}","((0.1,2),)",,,,,,,empty axes noop=True -> identity
+rls_a_06_bf16_empty_ax_noop,aclnnReduceLogSum,"((3, 5), (3, 5))","('bfloat16','bfloat16')",,,,"{'axes': [], 'keepDims': True, 'noopWithEmptyAxes': True}","((0.1,2),)",,,,,,,bf16 empty axes noop=True
+rls_a_07_fp32_outer_ax0,aclnnReduceLogSum,"((13, 17), (17,))","('float32','float32')",,,,"{'axes': [0], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,outer axis=0 unaligned
+rls_a_08_fp16_mid_ax1,aclnnReduceLogSum,"((3, 7, 11), (3, 11))","('float16','float16')",,,,"{'axes': [1], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,3D middle axis=1
+rls_a_09_bf16_noncontig_ax02,aclnnReduceLogSum,"((2, 5, 4), (5,))","('bfloat16','bfloat16')",,,,"{'axes': [0, 2], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,"non-contiguous axes=[0,2]"
+rls_a_10_fp32_1d,aclnnReduceLogSum,"((19,), ())","('float32','float32')",,,,"{'axes': [0], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,1D to 0D
+rls_a_11_fp32_4d,aclnnReduceLogSum,"((2, 3, 4, 5), (2, 1, 4, 1))","('float32','float32')",,,,"{'axes': [1, 3], 'keepDims': True, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,4D keep=True
+rls_a_12_fp16_mc,aclnnReduceLogSum,"((64, 256), (64,))","('float16','float16')",,,,"{'axes': [1], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,multi-core medium
+rls_a_13_fp32_small_pos,aclnnReduceLogSum,"((4, 8), (4,))","('float32','float32')",,,,"{'axes': [1], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.001,0.01),)",,,,,,,small positive values
+rls_a_14_fp32_noncontig_in,aclnnReduceLogSum,"((4, 8), (4,))","('float32','float32')",,,,"{'axes': [1], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,"((1,4),(1,))","(0,0)","((8,4),(4,))",,non-contiguous transposed input
+rls_a_15_fp16_noncontig_out,aclnnReduceLogSum,"((4, 8), (4, 1))","('float16','float16')",,,,"{'axes': [1], 'keepDims': True, 'noopWithEmptyAxes': False}","((0.1,2),)",,,"((8,1),(2,1))","(0,0)","((4,8),(4,2))",,non-contiguous strided output
+rls_a_16_bf16_offset_in,aclnnReduceLogSum,"((4, 8), (4,))","('bfloat16','bfloat16')",,,,"{'axes': [1], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,"((8,1),(1,))","(8,0)","((6,8),(4,))",,non-zero storage offset input
+rls_a_17_fp16_1d,aclnnReduceLogSum,"((19,), ())","('float16','float16')",,,,"{'axes': [0], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,fp16 1D to 0D
+rls_a_18_bf16_4d_keep,aclnnReduceLogSum,"((2, 3, 4, 5), (2, 1, 4, 1))","('bfloat16','bfloat16')",,,,"{'axes': [1, 3], 'keepDims': True, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,bf16 4D keep=True
+rls_a_19_fp32_mc_outer,aclnnReduceLogSum,"((128, 64), (64,))","('float32','float32')",,,,"{'axes': [0], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,,,,,fp32 multi-core outer
+rls_a_20_fp16_offset_in,aclnnReduceLogSum,"((4, 8), (4,))","('float16','float16')",,,,"{'axes': [1], 'keepDims': False, 'noopWithEmptyAxes': False}","((0.1,2),)",,,"((8,1),(1,))","(8,0)","((6,8),(4,))",,fp16 non-zero storage offset
