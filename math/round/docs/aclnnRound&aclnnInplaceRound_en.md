@@ -55,7 +55,7 @@ Rounds the input value to the nearest integer. If the value is equally close to 
 
   ```Cpp
   aclnnStatus aclnnInplaceRoundGetWorkspaceSize(
-    const aclTensor* selfRef,
+    aclTensor* selfRef,
     uint64_t*        workspaceSize,
     aclOpExecutor**  executor)
   ```
@@ -494,6 +494,11 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
+    if (workspaceSize > 0) {
+        aclrtFree(workspaceAddr);
+        workspaceAddr = nullptr;
+    }
+
     LOG_PRINT("Example of aclnnInplaceRound API call \n");
     // aclnnInplaceRound API call example.
     // step3. Call the first-phase API of aclnnInplaceRound.
@@ -519,7 +524,7 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
+    // 6. Release aclTensor. Modify it according to the specific API definition.
     aclDestroyTensor(self);
     aclDestroyTensor(out);
 

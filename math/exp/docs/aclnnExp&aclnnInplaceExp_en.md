@@ -28,7 +28,7 @@
 
 ## Function
 
-- Description: Returns a new tensor where each element is the exponential of the corresponding element in the input tensor.
+- Description: Returns a new tensor where each element is the exponential of the corresponding element in the input tensor. aclnnInplaceExp does not create a new output tensor; it writes the computation result directly into the memory of the input tensor.
 - Formula:
 
 $$
@@ -116,7 +116,7 @@ aclnnStatus aclnnInplaceExp(
       <td><ul><li>The data type must be a type to which self can be converted.</li><li>When self is BOOL or INT64, out must be a floating-point type.</li><li>The shape must be the same as that of self.</li></ul></td>
       <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
-      <td>Dimensions above 8 are not supported.</td>
+      <td>More than 8 dimensions are not supported.</td>
       <td>√</td>
     </tr>
     <tr>
@@ -507,7 +507,7 @@ int main() {
     LOG_PRINT("inplaceResult[%ld] is: %f\n", i, inplaceResultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify as required by the specific API definition.
+  // 6. Release aclTensor. Modify as required by the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 

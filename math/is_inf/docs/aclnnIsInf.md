@@ -45,7 +45,7 @@
 ```cpp
 aclnnStatus aclnnIsInfGetWorkspaceSize(
   const aclTensor *x,
-  const aclTensor *out,
+  aclTensor       *out,
   uint64_t        *workspaceSize,
   aclOpExecutor  **executor)
 ```
@@ -299,18 +299,18 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
   // 2. 构造输入与输出，需要根据API的接口自定义构造
-  std::vector<int64_t> selfShape = {4, 4};
+  std::vector<int64_t> xShape = {4, 4};
   std::vector<int64_t> outShape = {4, 4};
-  void* selfDeviceAddr = nullptr;
+  void* xDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
   aclTensor* x = nullptr;
   aclTensor* out = nullptr;
-  std::vector<float> selfHostData = {0, 1.123, -2.001, 303.45, 40009, -50.1234, 60.666, -7.6543,
+  std::vector<float> xHostData = {0, 1.123, -2.001, 303.45, 40009, -50.1234, 60.666, -7.6543,
                                      8000, -9.009, 1024, -11.23345, 12, 1356, -14.99, -15.34023};
   std::vector<char> outHostData = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
   // 创建x aclTensor
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &x);
+  ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_FLOAT, &x);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_BOOL, &out);
@@ -351,7 +351,7 @@ int main() {
   aclDestroyTensor(out);
 
   // 7. 释放device资源，需要根据具体API的接口定义修改
-  aclrtFree(selfDeviceAddr);
+  aclrtFree(xDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);

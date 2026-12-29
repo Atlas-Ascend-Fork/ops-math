@@ -23,7 +23,12 @@ class l2_is_inf_test : public testing::Test {
 protected:
     static void SetUpTestCase() { cout << "l2_is_inf_test SetUp" << endl; }
 
-    static void TearDownTestCase() { cout << "l2_is_inf_test TearDown" << endl; }
+    static void TearDownTestCase()
+    {
+        // 恢复默认平台，避免 310P 用例影响同一 UT 进程中后续算子的 dtype 校验
+        op::SetPlatformNpuArch(NpuArch::DAV_2201);
+        cout << "l2_is_inf_test TearDown" << endl;
+    }
 };
 
 // 正常场景：x 与 out 的 shape 一致

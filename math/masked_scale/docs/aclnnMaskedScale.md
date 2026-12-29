@@ -234,6 +234,7 @@ aclnnStatus aclnnMaskedScale(
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/compile_and_run_sample.md)。
 
 ```cpp
+#include <cstdint>
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -312,7 +313,7 @@ int main() {
   aclTensor* out = nullptr;
   float scale = 1.2;
   std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
-  std::vector<float> maskHostData = {7, 6, 5, 4, 3, 2, 1, 0};
+  std::vector<uint8_t> maskHostData = {7, 6, 5, 4, 3, 2, 1, 0};
   std::vector<float> outHostData = {0, 7.2, 12, 14.4, 14.4, 12, 7.2, 0};
   // 创建self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);

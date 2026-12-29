@@ -30,7 +30,7 @@
 - 计算公式：
 
   $$
-  out_i=(input_i != \pm inf) \: and \: (input_i!= nan)
+  out_i=(self_i != \pm inf) \: and \: (self_i!= nan)
   $$
 
 ## 函数原型
@@ -121,8 +121,8 @@ aclnnStatus aclnnIsFinite(
     </tr>
   </tbody></table>
 
-  <!-- npu="910,310p" id7 -->
-  - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：不支持BFLOAT16。
+  <!-- npu="910" id7 -->
+  - <term>Atlas训练系列产品</term>：不支持BFLOAT16。
   <!-- end id7 -->
 
 - **返回值：**

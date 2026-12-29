@@ -484,7 +484,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the actual API definition.
+  // 6. Release aclTensor. Modify the code based on the actual API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
@@ -574,19 +574,12 @@ int main() {
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
   // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {4, 2};
-  std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
-  void* outDeviceAddr = nullptr;
   aclTensor* self = nullptr;
-  aclTensor* out = nullptr;
   std::vector<double> selfHostData = {1, 2, 3, 4, 5, 6, 7, 8};
-  std::vector<double> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
 
   // Create the self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_DOUBLE, &self);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the out aclTensor.
-  ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_DOUBLE, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
   // 3. Call the CANN operator library API.
@@ -617,7 +610,7 @@ int main() {
 
   // 5. Copy the result from device memory to host memory.
     // 5. Obtain the output value and copy the result from device memory to host memory. Modify it based on the definition of the specific API.
-  auto size = GetShapeSize(outShape);
+  auto size = GetShapeSize(selfShape);
   std::vector<double> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
@@ -626,13 +619,11 @@ int main() {
     LOG_PRINT("%ld log10(%f) = %f\n", i, selfHostData[i], resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it based on the definition of the specific API.
+  // 6. Release aclTensor. Modify it based on the definition of the specific API.
   aclDestroyTensor(self);
-  aclDestroyTensor(out);
 
   // 7. Release device resources. Modify them based on the specific API definition.
   aclrtFree(selfDeviceAddr);
-  aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);
   }

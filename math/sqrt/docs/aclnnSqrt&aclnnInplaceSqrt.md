@@ -26,14 +26,14 @@
 
 ## 功能说明
 
-- 接口功能：完成非负数平方根计算，负数返回NaN。
+- 接口功能：完成平方根计算；实数输入负数返回NaN，复数输入按复数平方根规则计算。
 
 - 计算公式：
 
 $$
 out=sqrt(self)=\begin{cases}
 \sqrt {self}, & self\ge 0 , \\
-NaN, &  self\lt 0
+NaN, & self\lt 0
 \end{cases}
 $$
 
@@ -257,7 +257,7 @@ aclnnStatus aclnnInplaceSqrt(
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRef（aclTensor*）</td>
+      <td>self（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入/输出张量，公式中的self/out。</td>
       <td>-</td>
@@ -313,12 +313,12 @@ aclnnStatus aclnnInplaceSqrt(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的selfRef是空指针。</td>
+      <td>传入的self是空指针。</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
-      <td>selfRef的数据类型不在支持的范围之内。</td>
+      <td>self的数据类型不在支持的范围之内。</td>
     </tr>
   </tbody>
   </table>
@@ -506,7 +506,7 @@ int main() {
     LOG_PRINT("aclnnInplaceSqrt result[%ld] is: %f\n", i, inplaceResultData[i]);
   }
 
-  // 6.释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6.释放aclTensor，需要根据具体API的接口定义修改
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 

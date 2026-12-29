@@ -487,7 +487,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6. 释放aclTensor，需要根据具体API的接口定义修改
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
@@ -576,11 +576,8 @@ int main() {
 
   // 2. 构造输入与输出，需要根据API的接口自定义构造
   std::vector<int64_t> selfShape = {4, 2};
-  std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
-  void* outDeviceAddr = nullptr;
   aclTensor* self = nullptr;
-  aclTensor* out = nullptr;
   std::vector<double> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   // 创建self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_DOUBLE, &self);
@@ -616,7 +613,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6. 释放aclTensor，需要根据具体API的接口定义修改
   aclDestroyTensor(self);
 
   // 7. 释放device资源，需要根据具体API的接口定义修改

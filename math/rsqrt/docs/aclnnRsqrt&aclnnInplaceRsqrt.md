@@ -480,7 +480,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // aclnnInplaceXxx
+  if (workspaceSize > 0) {
+    aclrtFree(workspaceAddr);
+    workspaceAddr = nullptr;
+  }
+
+  // 调用aclnnInplaceRsqrt接口示例
   // 调用aclnnInplaceRsqrt第一段接口
   ret = aclnnInplaceRsqrtGetWorkspaceSize(self, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceRsqrtGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
@@ -505,11 +510,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6.释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6.释放aclTensor，需要根据具体API的接口定义修改
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7.释放device资源，需要根据具体API的接口定义参数
+  // 7.释放device资源，需要根据具体API的接口定义修改
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

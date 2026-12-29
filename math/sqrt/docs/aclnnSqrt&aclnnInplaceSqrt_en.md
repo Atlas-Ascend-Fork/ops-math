@@ -28,14 +28,14 @@
 
 ## Function
 
-- Description: Computes the non-negative square root. Returns NaN for negative inputs.
+- Description: Computes the square root. For real inputs, negative values return NaN; for complex inputs, the complex square root is computed.
 
 - Formula:
 
 $$
 out=sqrt(self)=\begin{cases}
 \sqrt {self}, & self\ge 0 , \\
-NaN, &  self\lt 0
+NaN, & self\lt 0
 \end{cases}
 $$
 
@@ -314,12 +314,12 @@ aclnnStatus aclnnInplaceSqrt(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>selfRef is a null pointer.</td>
+      <td>self is a null pointer.</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
-      <td>The data type of selfRef is out of the supported range.</td>
+      <td>The data type of self is out of the supported range.</td>
     </tr>
   </tbody>
   </table>
@@ -507,7 +507,7 @@ int main() {
     LOG_PRINT("aclnnInplaceSqrt result[%ld] is: %f\n", i, inplaceResultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar, and modify according to the specific API definition.
+  // 6. Release aclTensor, and modify according to the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 

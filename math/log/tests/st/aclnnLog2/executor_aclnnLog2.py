@@ -64,7 +64,7 @@ class FunctionLog2Api(BaseApi):
         return AclFormat.ACL_FORMAT_ND
 
     def get_cpp_func_signature_type(self):
-        return "aclnnStatus aclnnLog2GetWorkspaceSize(const aclTensor* self, const aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)"
+        return "aclnnStatus aclnnLog2GetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)"
 
 
 @register("pyaclnn_log2_special")

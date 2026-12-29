@@ -28,7 +28,7 @@
 
 ## Function
 
-- Description: Performs the cosine operation on each element of the input matrix and outputs the result.
+- Description: Performs the cosine operation on each element of the input tensor and outputs the result.
 
 - Formula:
 
@@ -454,16 +454,16 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
   // 2. Construct the input and output. Custom construction is required based on the API.
-  std::vector<int64_t> selfShape = {4, 2};
+  std::vector<int64_t> inputShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
-  void* selfDeviceAddr = nullptr;
+  void* inputDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
-  aclTensor* self = nullptr;
+  aclTensor* input = nullptr;
   aclTensor* out = nullptr;
-  std::vector<float> selfHostData = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8};
+  std::vector<float> inputHostData = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8};
   std::vector<float> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
-  // Create the self aclTensor.
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
+  // Create the input aclTensor.
+  ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_FLOAT, &input);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
@@ -477,7 +477,7 @@ int main() {
 
   // 3. Call the CANN operator library API. Replace it with the specific API name.
   // Call the first-phase API of aclnnCos
-  ret = aclnnCosGetWorkspaceSize(self, out, &workspaceSize, &executor);
+  ret = aclnnCosGetWorkspaceSize(input, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCosGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // Allocate device memory based on the workspaceSize calculated by the first-phase API
   void* workspaceAddr = nullptr;
@@ -503,12 +503,17 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
+  if (workspaceSize > 0) {
+    aclrtFree(workspaceAddr);
+    workspaceAddr = nullptr;
+  }
+
   // Example of calling the aclnnInplaceCos API
   LOG_PRINT("\ntest aclnnInplaceCos\n");
 
   // 3. Call the CANN operator library API. Replace it with the specific API name.
   // Call the first-phase API of aclnnInplaceCos
-  ret = aclnnInplaceCosGetWorkspaceSize(self, &workspaceSize, &executor);
+  ret = aclnnInplaceCosGetWorkspaceSize(input, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceCosGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // Allocate device memory based on the workspaceSize calculated by the first-phase API
   if (workspaceSize > 0) {
@@ -524,7 +529,7 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
   // 5. Obtain the output value, and copy the result on the device side to the host side. Modify as required by the specific API definition
-  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
+  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), inputDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
   for (int64_t i = 0; i < size; i++) {
@@ -532,11 +537,11 @@ int main() {
   }
 
   // 6. Release aclTensor. Modify as required by the specific API definition
-  aclDestroyTensor(self);
+  aclDestroyTensor(input);
   aclDestroyTensor(out);
 
   // 7. Release device resources
-  aclrtFree(selfDeviceAddr);
+  aclrtFree(inputDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);

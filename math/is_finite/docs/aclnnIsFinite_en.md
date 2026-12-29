@@ -32,7 +32,7 @@
 - Formula:
 
   $$
-  out_i=(input_i != \pm inf) \: and \: (input_i!= nan)
+  out_i=(self_i != \pm inf) \: and \: (self_i!= nan)
   $$
 
 ## Function Prototype
@@ -123,8 +123,8 @@ aclnnStatus aclnnIsFinite(
     </tr>
   </tbody></table>
 
-  <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
+  <!-- npu="910" id7 -->
+  - <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**

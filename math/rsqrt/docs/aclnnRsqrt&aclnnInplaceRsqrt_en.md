@@ -482,7 +482,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // aclnnInplaceXxx
+  if (workspaceSize > 0) {
+    aclrtFree(workspaceAddr);
+    workspaceAddr = nullptr;
+  }
+
+  // Example of calling the aclnnInplaceRsqrt API
   // Call the aclnnInplaceRsqrt first-phase API.
   ret = aclnnInplaceRsqrtGetWorkspaceSize(self, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceRsqrtGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
@@ -507,11 +512,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6.Release aclTensor and aclScalar. Modify them according to the specific API definition.
+  // 6.Release aclTensor. Modify it according to the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7.Release device resources. Modify the parameters according to the specific API definition.
+  // 7.Release device resources. Modify it according to the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

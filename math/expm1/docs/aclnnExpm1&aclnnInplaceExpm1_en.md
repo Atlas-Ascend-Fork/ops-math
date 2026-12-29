@@ -55,7 +55,7 @@ aclnnStatus aclnnExpm1GetWorkspaceSize(
 ```Cpp
 aclnnStatus aclnnExpm1(
   void*              workspace,
-  uint64_t           workspace_size,
+  uint64_t           workspaceSize,
   aclOpExecutor*     executor,
   const aclrtStream  stream)
 ```
@@ -70,7 +70,7 @@ aclnnStatus aclnnInplaceExpm1GetWorkspaceSize(
 ```Cpp
 aclnnStatus aclnnInplaceExpm1(
   void*                workspace,
-  uint64_t             workspace_size,
+  uint64_t             workspaceSize,
   aclOpExecutor*       executor,
   const aclrtStream    stream)
 ```
@@ -116,7 +116,7 @@ aclnnStatus aclnnInplaceExpm1(
       <td>Output</td>
       <td>Output out in the formula.</td>
       <td>shape must be the same as that of self.</td>
-      <td>FLOAT, FLOAT16, FLOAT64, BFLOAT16</td>
+      <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>

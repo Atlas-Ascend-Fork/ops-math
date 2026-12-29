@@ -53,7 +53,7 @@ aclnnStatus aclnnExpm1GetWorkspaceSize(
 ```cpp
 aclnnStatus aclnnExpm1(
   void*              workspace,
-  uint64_t           workspace_size,
+  uint64_t           workspaceSize,
   aclOpExecutor*     executor,
   const aclrtStream  stream)
 ```
@@ -68,7 +68,7 @@ aclnnStatus aclnnInplaceExpm1GetWorkspaceSize(
 ```cpp
 aclnnStatus aclnnInplaceExpm1(
   void*                workspace,
-  uint64_t             workspace_size,
+  uint64_t             workspaceSize,
   aclOpExecutor*       executor,
   const aclrtStream    stream)
 ```
@@ -114,7 +114,7 @@ aclnnStatus aclnnInplaceExpm1(
       <td>输出</td>
       <td>公式中输出out。</td>
       <td>shape需要与self一致。</td>
-      <td>FLOAT、FLOAT16、FLOAT64、BFLOAT16</td>
+      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>

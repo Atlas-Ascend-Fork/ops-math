@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：计算给定输入Tensor的逐元素逻辑非。如果未指定输出类型，输出Tensor是bool类型。如果输入Tensor不是bool类型，则将零视为False，非零视为True。
+- 接口功能：计算给定输入Tensor的逐元素逻辑非。aclnnLogicalNot的输出类型由out的数据类型指定；aclnnInplaceLogicalNot的输出类型与输入selfRef一致。如果输入Tensor不是bool类型，则将零视为False，非零视为True。
 
 - 计算公式：
 
@@ -493,8 +493,13 @@ int main() {
         LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
     }
 
+    if (workspaceSize > 0) {
+        aclrtFree(workspaceAddr);
+        workspaceAddr = nullptr;
+    }
+
     // aclnnInplaceLogicalNot接口调用示例
-    // step3. 调用aclnnInplaceLogicalNot第一段接口
+    // 6. 调用aclnnInplaceLogicalNot第一段接口
     ret = aclnnInplaceLogicalNotGetWorkspaceSize(self, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceLogicalNotGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
@@ -505,10 +510,10 @@ int main() {
     // 调用aclnnInplaceLogicalNot第二段接口
     ret = aclnnInplaceLogicalNot(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceLogicalNot failed. ERROR: %d\n", ret); return ret);
-    // step4. 固定写法，同步等待任务执行结束
+    // 7. 固定写法，同步等待任务执行结束
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // step5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
+    // 8. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
                       size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
@@ -517,11 +522,11 @@ int main() {
         LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
     }
 
-    // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+    // 9. 释放aclTensor，需要根据具体API的接口定义修改
     aclDestroyTensor(self);
     aclDestroyTensor(out);
 
-    // 7. 释放device资源
+    // 10. 释放device资源
     aclrtFree(selfDeviceAddr);
     aclrtFree(outDeviceAddr);
     if (workspaceSize > 0) {

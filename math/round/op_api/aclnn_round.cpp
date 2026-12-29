@@ -127,10 +127,9 @@ aclnnStatus aclnnRound(void* workspace, uint64_t workspaceSize, aclOpExecutor* e
     return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
 }
 
-aclnnStatus aclnnInplaceRoundGetWorkspaceSize(const aclTensor* selfRef, uint64_t* workspaceSize,
-                                              aclOpExecutor** executor)
+aclnnStatus aclnnInplaceRoundGetWorkspaceSize(aclTensor* selfRef, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
-    auto out = const_cast<aclTensor*>(selfRef);
+    auto out = selfRef;
     return aclnnRoundGetWorkspaceSize(selfRef, out, workspaceSize, executor);
 }
 

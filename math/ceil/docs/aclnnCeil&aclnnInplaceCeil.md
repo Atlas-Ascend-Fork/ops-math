@@ -454,7 +454,7 @@ aclError CreateInputs(
     aclTensor** self, aclTensor** out)
 {
   std::vector<double> selfHostData = {0, 1.1, 2.2, 3.3, 4.4, 5.5, 6.6, 7.7};
-  std::vector<double> outHostData(8, 0);
+  std::vector<double> outHostData(GetShapeSize(outShape), 0);
 
   // 创建self aclTensor
   auto ret = CreateAclTensor(selfHostData, inputShape, selfDeviceAddr, aclDataType::ACL_DOUBLE, self);
@@ -506,6 +506,11 @@ aclError ExecOpAPI(
 
   for (int64_t i = 0; i < size; i++) {
     LOG_PRINT("result[%ld] is: %lf\n", i, resultData[i]);
+  }
+
+  if (workspaceSize > 0) {
+    aclrtFree(workspaceAddr);
+    workspaceAddr = nullptr;
   }
 
   // aclnnInplaceCeil调用示例
@@ -570,11 +575,11 @@ int main()
   ret = ExecOpAPI(self, out, &workspaceAddr, workspaceSize, selfDeviceAddr, outDeviceAddr, outShape, stream);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 6. 释放aclTensor
+  // 4. 释放aclTensor
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. 释放device资源
+  // 5. 释放device资源
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

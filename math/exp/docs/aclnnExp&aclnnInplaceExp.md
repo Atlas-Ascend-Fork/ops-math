@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：返回一个新的张量，该张量的每个元素都是输入张量对应元素的指数。
+- 接口功能：返回一个新的张量，该张量的每个元素都是输入张量对应元素的指数；aclnnInplaceExp不新建输出张量，直接将计算结果写入输入张量的内存。
 - 计算公式：
 
 $$
@@ -104,7 +104,7 @@ aclnnStatus aclnnInplaceExp(
       <td>-</td>
       <td>FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128、BOOL、INT64、BFLOAT16</td>
       <td>ND</td>
-      <td>不支持8维以上</td>
+      <td>不支持大于8维</td>
       <td>√</td>
     </tr>
     <tr>
@@ -114,7 +114,7 @@ aclnnStatus aclnnInplaceExp(
       <td><ul><li>数据类型需要是self可转换的数据类型。</li><li>当self为BOOL或INT64时，out需要是浮点类型。</li><li>其shape需要与self一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
-      <td>不支持8维以上</td>
+      <td>不支持大于8维</td>
       <td>√</td>
     </tr>
     <tr>
@@ -256,7 +256,7 @@ aclnnStatus aclnnInplaceExp(
       <td>-</td>
       <td>FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
-      <td>不支持8维以上</td>
+      <td>不支持大于8维</td>
       <td>√</td>
     </tr>
     <tr>
@@ -507,7 +507,7 @@ int main() {
     LOG_PRINT("inplaceResult[%ld] is: %f\n", i, inplaceResultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6. 释放aclTensor，需要根据具体API的接口定义修改
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 

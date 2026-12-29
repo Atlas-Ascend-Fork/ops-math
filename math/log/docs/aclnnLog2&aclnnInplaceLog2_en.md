@@ -48,7 +48,7 @@
 ```Cpp
 aclnnStatus aclnnLog2GetWorkspaceSize(
   const aclTensor*    self,
-  const aclTensor*    out,
+  aclTensor*          out,
   uint64_t*           workspaceSize,
   aclOpExecutor**     executor)
 ```
@@ -63,7 +63,7 @@ aclnnStatus aclnnLog2(
 
 ```Cpp
 aclnnStatus aclnnInplaceLog2GetWorkspaceSize(
-  const aclTensor*          selfRef,
+  aclTensor*                selfRef,
   uint64_t*                 workspaceSize,
   aclOpExecutor**           executor)
 ```
@@ -113,7 +113,7 @@ aclnnStatus aclnnInplaceLog2(
       <td>√</td>
     </tr>
     <tr>
-      <td>out (const aclTensor*)</td>
+      <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>-</td>
       <td>When self is a complex number, out must be a complex number.</td>

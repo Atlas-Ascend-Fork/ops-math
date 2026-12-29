@@ -521,7 +521,7 @@ int main() {
     LOG_PRINT("inplaceResult[%ld] is: %f\n", i, inplaceResultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition.
+  // 6. Release aclTensor. Modify the code based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
@@ -530,6 +530,9 @@ int main() {
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);
+  }
+  if (inplaceWorkspaceSize > 0) {
+    aclrtFree(inplaceWorkspaceAddr);
   }
   aclrtDestroyStream(stream);
   aclrtResetDevice(deviceId);

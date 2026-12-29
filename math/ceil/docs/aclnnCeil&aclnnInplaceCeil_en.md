@@ -456,7 +456,7 @@ aclError CreateInputs(
     aclTensor** self, aclTensor** out)
 {
   std::vector<double> selfHostData = {0, 1.1, 2.2, 3.3, 4.4, 5.5, 6.6, 7.7};
-  std::vector<double> outHostData(8, 0);
+  std::vector<double> outHostData(GetShapeSize(outShape), 0);
 
   // Create the self aclTensor
   auto ret = CreateAclTensor(selfHostData, inputShape, selfDeviceAddr, aclDataType::ACL_DOUBLE, self);
@@ -510,6 +510,11 @@ aclError ExecOpAPI(
     LOG_PRINT("result[%ld] is: %lf\n", i, resultData[i]);
   }
 
+  if (workspaceSize > 0) {
+    aclrtFree(workspaceAddr);
+    workspaceAddr = nullptr;
+  }
+
   // aclnnInplaceCeil call example.
   LOG_PRINT("\ntest aclnnInplaceCeil\n");
 
@@ -517,7 +522,7 @@ aclError ExecOpAPI(
   ret = aclnnInplaceCeilGetWorkspaceSize(self, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceCeilGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // Allocate device memory again based on workspaceSize (same as the original logic).
+  // Allocate device memory based on workspaceSize.
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
@@ -572,11 +577,11 @@ int main()
   ret = ExecOpAPI(self, out, &workspaceAddr, workspaceSize, selfDeviceAddr, outDeviceAddr, outShape, stream);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 6. Release the aclTensor.
+  // 4. Release the aclTensor.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release the device resources.
+  // 5. Release the device resources.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

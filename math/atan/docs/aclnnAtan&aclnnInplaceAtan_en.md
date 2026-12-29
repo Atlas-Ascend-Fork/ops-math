@@ -104,7 +104,7 @@ aclnnStatus aclnnInplaceAtan(
       <td>input (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>When the type is INT8, INT16, INT32, INT64, UINT8, or BOOL, the tensor is converted to FLOAT32 for computation, and the output type is FLOAT32.<br>The dimension of a non-contiguous tensor does not exceed 8.</td>
+      <td>When the type is INT8, INT16, INT32, INT64, UINT8, or BOOL, the tensor is converted to FLOAT32 for computation, and the output type is FLOAT32.<br>The tensor dimension must not exceed 8 (including non-contiguous tensors).</td>
       <td>INT8, INT16, INT32, INT64, UINT8, BOOL, FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>Must be the same as that of out.</td>
@@ -114,7 +114,7 @@ aclnnStatus aclnnInplaceAtan(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>The dimension of a non-contiguous tensor must not be greater than 8.</td>
+      <td>The tensor dimension must not exceed 8 (including non-contiguous tensors).</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>Must be the same as input</td>
@@ -259,7 +259,7 @@ aclnnStatus aclnnInplaceAtan(
       <td>inputRef(aclTensor*)</td>
       <td>Input/Output</td>
       <td>Input and output tensors.</td>
-      <td>The dimension of a non-contiguous tensor must not exceed 8.</td>
+      <td>The tensor dimension must not exceed 8 (including non-contiguous tensors).</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -452,26 +452,26 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
   // 2. Construct inputs and outputs. Customize the construction based on the API.
-  std::vector<int64_t> selfShape = {4, 2};
+  std::vector<int64_t> inputShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
-  void* selfDeviceAddr = nullptr;
+  void* inputDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
-  aclTensor* self = nullptr;
+  aclTensor* input = nullptr;
   aclTensor* out = nullptr;
-  std::vector<double> selfHostData = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7,0.8};
-  std::vector<double> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
-  // Create the self aclTensor.
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_DOUBLE, &self);
+  std::vector<float> inputHostData = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8};
+  std::vector<float> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
+  // Create the input aclTensor.
+  ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_FLOAT, &input);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // Create the out aclTensor.
-  ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_DOUBLE, &out);
+  ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
   // 3. aclnnAtan API call example
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnAtan
-  ret = aclnnAtanGetWorkspaceSize(self, out, &workspaceSize, &executor);
+  ret = aclnnAtanGetWorkspaceSize(input, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAtanGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // Request device memory based on the workspaceSize calculated by the first-phase API
   void* workspaceAddr = nullptr;
@@ -487,7 +487,7 @@ int main() {
   uint64_t inplaceWorkspaceSize = 0;
   aclOpExecutor* inplaceExecutor;
   // Call the first-phase API of aclnnInplaceAtan
-  ret = aclnnInplaceAtanGetWorkspaceSize(self, &inplaceWorkspaceSize, &inplaceExecutor);
+  ret = aclnnInplaceAtanGetWorkspaceSize(input, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceAtanGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // Request device memory based on the workspaceSize calculated by the first-phase API
   void* inplaceWorkspaceAddr = nullptr;
@@ -503,25 +503,28 @@ int main() {
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to the host memory. Modify the code based on the definition of the specific API.
+  // 6. Obtain the output value and copy the result from device memory to the host memory. Modify the code based on the definition of the specific API.
   auto size = GetShapeSize(outShape);
-  std::vector<double> resultData(size, 0);
+  std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
   for (int64_t i = 0; i < size; i++) {
-    LOG_PRINT("result[%ld] is: %lf\n", i, resultData[i]);
+    LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
   // 7. Release aclTensor. Modify it based on the specific API definition.
-  aclDestroyTensor(self);
+  aclDestroyTensor(input);
   aclDestroyTensor(out);
 
   // 8. Release device resources. Modify it based on the specific API definition.
-  aclrtFree(selfDeviceAddr);
+  aclrtFree(inputDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);
+  }
+  if (inplaceWorkspaceSize > 0) {
+    aclrtFree(inplaceWorkspaceAddr);
   }
   aclrtDestroyStream(stream);
   aclrtResetDevice(deviceId);

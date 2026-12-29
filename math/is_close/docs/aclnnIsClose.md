@@ -362,7 +362,7 @@ int main() {
   double rtol = 1.0;
   double atol = 1.0;
   bool equalNan = false;
-  // 创建gradOutput aclTensor
+  // 创建other aclTensor
   ret = CreateAclTensor(otherHostData, otherShape, &otherDeviceAddr, aclDataType::ACL_FLOAT, &other);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建self aclTensor

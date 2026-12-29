@@ -102,7 +102,7 @@ aclnnStatus aclnnInplaceAtan(
       <td>input（aclTensor*）</td>
       <td>输入</td>
       <td>输入Tensor。</td>
-      <td>当类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，转化为FLOAT32进行运算，输出FLOAT32类型。<br>非连续的Tensor维度不大于8。</td>
+      <td>当类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，转化为FLOAT32进行运算，输出FLOAT32类型。<br>Tensor维度不大于8（含非连续Tensor）。</td>
       <td>INT8、INT16、INT32、INT64、UINT8、BOOL、FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>需要与out一致</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnInplaceAtan(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出Tensor。</td>
-      <td>非连续的Tensor维度不大于8。</td>
+      <td>Tensor维度不大于8（含非连续Tensor）。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>需要与input一致</td>
@@ -257,7 +257,7 @@ aclnnStatus aclnnInplaceAtan(
       <td>inputRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入输出Tensor。</td>
-      <td>非连续的Tensor维度不大于8。</td>
+      <td>Tensor维度不大于8（含非连续Tensor）。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -450,26 +450,26 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
   // 2. 构造输入与输出，需要根据API的接口自定义构造
-  std::vector<int64_t> selfShape = {4, 2};
+  std::vector<int64_t> inputShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
-  void* selfDeviceAddr = nullptr;
+  void* inputDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
-  aclTensor* self = nullptr;
+  aclTensor* input = nullptr;
   aclTensor* out = nullptr;
-  std::vector<double> selfHostData = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7,0.8};
-  std::vector<double> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
-  // 创建self aclTensor
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_DOUBLE, &self);
+  std::vector<float> inputHostData = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8};
+  std::vector<float> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
+  // 创建input aclTensor
+  ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_FLOAT, &input);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建out aclTensor
-  ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_DOUBLE, &out);
+  ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
   // 3. aclnnAtan接口调用示例
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnAtan第一段接口
-  ret = aclnnAtanGetWorkspaceSize(self, out, &workspaceSize, &executor);
+  ret = aclnnAtanGetWorkspaceSize(input, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAtanGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // 根据第一段接口计算出的workspaceSize申请device内存
   void* workspaceAddr = nullptr;
@@ -485,7 +485,7 @@ int main() {
   uint64_t inplaceWorkspaceSize = 0;
   aclOpExecutor* inplaceExecutor;
   // 调用aclnnInplaceAtan第一段接口
-  ret = aclnnInplaceAtanGetWorkspaceSize(self, &inplaceWorkspaceSize, &inplaceExecutor);
+  ret = aclnnInplaceAtanGetWorkspaceSize(input, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceAtanGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // 根据第一段接口计算出的workspaceSize申请device内存
   void* inplaceWorkspaceAddr = nullptr;
@@ -501,25 +501,28 @@ int main() {
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
+  // 6. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
   auto size = GetShapeSize(outShape);
-  std::vector<double> resultData(size, 0);
+  std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
   for (int64_t i = 0; i < size; i++) {
-    LOG_PRINT("result[%ld] is: %lf\n", i, resultData[i]);
+    LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
   // 7. 释放aclTensor，需要根据具体API的接口定义修改
-  aclDestroyTensor(self);
+  aclDestroyTensor(input);
   aclDestroyTensor(out);
 
   // 8. 释放device资源，需要根据具体API的接口定义修改
-  aclrtFree(selfDeviceAddr);
+  aclrtFree(inputDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);
+  }
+  if (inplaceWorkspaceSize > 0) {
+    aclrtFree(inplaceWorkspaceAddr);
   }
   aclrtDestroyStream(stream);
   aclrtResetDevice(deviceId);

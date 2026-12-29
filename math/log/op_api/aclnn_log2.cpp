@@ -177,7 +177,7 @@ static aclnnStatus aclnnLog2Common(const aclTensor* self, const aclTensor* out, 
     return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnLog2GetWorkspaceSize(const aclTensor* self, const aclTensor* out, uint64_t* workspaceSize,
+aclnnStatus aclnnLog2GetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* workspaceSize,
                                       aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnLog2, DFX_IN(self), DFX_OUT(out));
@@ -192,12 +192,11 @@ aclnnStatus aclnnLog2(void* workspace, uint64_t workspaceSize, aclOpExecutor* ex
     return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
 }
 
-aclnnStatus aclnnInplaceLog2GetWorkspaceSize(const aclTensor* selfRef, uint64_t* workspaceSize,
-                                             aclOpExecutor** executor)
+aclnnStatus aclnnInplaceLog2GetWorkspaceSize(aclTensor* selfRef, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnInplaceLog2, DFX_IN(selfRef), DFX_OUT(selfRef));
 
-    auto out = const_cast<aclTensor*>(selfRef);
+    auto out = selfRef;
     auto ret = CheckInplaceParams(selfRef);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
     return aclnnLog2Common(selfRef, out, workspaceSize, executor);

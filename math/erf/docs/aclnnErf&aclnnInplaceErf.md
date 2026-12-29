@@ -382,10 +382,10 @@ aclnnStatus aclnnInplaceErf(
 #include "acl/acl.h"
 #include "aclnnop/aclnn_erf.h"
 
-#define CHECK_RET(cond, return_erfr) \
+#define CHECK_RET(cond, return_expr) \
   do {                               \
     if (!(cond)) {                   \
-      return_erfr;                   \
+      return_expr;                   \
     }                                \
   } while (0)
 
@@ -519,7 +519,7 @@ int main() {
     LOG_PRINT("inplaceResult[%ld] is: %f\n", i, inplaceResultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+  // 6. 释放aclTensor，需要根据具体API的接口定义修改
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 

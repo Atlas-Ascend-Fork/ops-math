@@ -230,7 +230,7 @@ aclnnStatus aclnnRightShift(
 
 The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```c++
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

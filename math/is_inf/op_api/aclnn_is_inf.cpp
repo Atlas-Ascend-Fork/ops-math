@@ -83,7 +83,7 @@ static aclnnStatus CheckParams(const aclTensor* x, const aclTensor* out)
 }
 } // namespace
 
-aclnnStatus aclnnIsInfGetWorkspaceSize(const aclTensor* x, const aclTensor* out, uint64_t* workspaceSize,
+aclnnStatus aclnnIsInfGetWorkspaceSize(const aclTensor* x, aclTensor* out, uint64_t* workspaceSize,
                                        aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnIsInf, DFX_IN(x), DFX_OUT(out));

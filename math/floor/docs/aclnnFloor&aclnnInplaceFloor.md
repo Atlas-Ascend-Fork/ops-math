@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：返回输入Tensor中每个元素向下取整的结果，并将结果回填到输入Tensor中。
+- 接口功能：返回输入Tensor中每个元素向下取整后的结果，aclnnFloor将结果写入输出张量out，aclnnInplaceFloor将结果回填到输入张量中。
 - 计算公式：
 
   $$

@@ -28,7 +28,7 @@
 
 ## Function
 
-- Description: Computes the element-wise logical NOT of the given input tensor. If the output type is not specified, the output tensor is of the bool type. If the input tensor is not of the bool type, zero is regarded as False and non-zero is regarded as True.
+- Description: Computes the element-wise logical NOT of the given input tensor. The output type of aclnnLogicalNot is specified by the data type of out; the output type of aclnnInplaceLogicalNot is the same as that of the input selfRef. If the input tensor is not of the bool type, zero is regarded as False and non-zero is regarded as True.
 
 - Formula:
 
@@ -495,8 +495,13 @@ int main() {
         LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
     }
 
+    if (workspaceSize > 0) {
+        aclrtFree(workspaceAddr);
+        workspaceAddr = nullptr;
+    }
+
     // Example of calling the aclnnInplaceLogicalNot API
-    // step3. Call the first-phase API of aclnnInplaceLogicalNot.
+    // 6. Call the first-phase API of aclnnInplaceLogicalNot.
     ret = aclnnInplaceLogicalNotGetWorkspaceSize(self, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceLogicalNotGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // Allocate device memory based on the workspaceSize calculated by the first-phase API.
@@ -507,10 +512,10 @@ int main() {
     // Call the second-phase API of aclnnInplaceLogicalNot.
     ret = aclnnInplaceLogicalNot(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceLogicalNot failed. ERROR: %d\n", ret); return ret);
-    // step4. Boilerplate: synchronously wait for the task to complete.
+    // 7. Boilerplate: synchronously wait for the task to complete.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // step5. Obtain the output value and copy the result from device memory to the host side. Modify the code based on the actual API definition.
+    // 8. Obtain the output value and copy the result from device memory to the host side. Modify the code based on the actual API definition.
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
                       size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
@@ -519,11 +524,11 @@ int main() {
         LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor and aclScalar. Modify the code based on the actual API definition.
+    // 9. Release aclTensor. Modify the code based on the actual API definition.
     aclDestroyTensor(self);
     aclDestroyTensor(out);
 
-    // 7. Release device resources.
+    // 10. Release device resources.
     aclrtFree(selfDeviceAddr);
     aclrtFree(outDeviceAddr);
     if (workspaceSize > 0) {

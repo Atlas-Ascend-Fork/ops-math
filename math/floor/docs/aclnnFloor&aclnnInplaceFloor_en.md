@@ -28,7 +28,7 @@
 
 ## Function
 
-- Description: Returns the floor of each element in the input Tensor and writes the result back into the input Tensor.
+- Description: Returns the floor of each element in the input Tensor. aclnnFloor writes the result to the output tensor out, while aclnnInplaceFloor writes the result back into the input tensor.
 - Formula:
 
   $$

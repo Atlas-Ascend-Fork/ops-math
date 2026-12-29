@@ -384,10 +384,10 @@ The following sample code is for reference only. For details about compilation a
 #include "acl/acl.h"
 #include "aclnnop/aclnn_erf.h"
 
-#define CHECK_RET(cond, return_erfr) \
+#define CHECK_RET(cond, return_expr) \
   do {                               \
     if (!(cond)) {                   \
-      return_erfr;                   \
+      return_expr;                   \
     }                                \
   } while (0)
 
@@ -521,7 +521,7 @@ int main() {
     LOG_PRINT("inplaceResult[%ld] is: %f\n", i, inplaceResultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the actual API definition.
+  // 6. Release aclTensor. Modify the code based on the actual API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 

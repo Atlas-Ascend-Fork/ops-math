@@ -471,7 +471,7 @@ int main() {
   aclTensor* out = nullptr;
   std::vector<double> selfHostData = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7,0.8};
   std::vector<double> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
-  int decimals = 0;
+  int64_t decimals = 0;
 
   // 创建self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_DOUBLE, &self);

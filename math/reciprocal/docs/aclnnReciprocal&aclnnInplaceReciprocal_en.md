@@ -589,7 +589,7 @@ int main() {
   std::vector<int64_t> selfRefShape = {1, 2, 4};
   void* selfRefDeviceAddr = nullptr;
   aclTensor* selfRef = nullptr;
-  std::vector<float> selfRefHostData = {0, 1, 2, 3, 4, 5, 6, 7};
+  std::vector<float> selfRefHostData = {1, 2, 3, 4, 5, 6, 7, 8};
   // Create the selfRef aclTensor.
   ret = CreateAclTensor(selfRefHostData, selfRefShape, &selfRefDeviceAddr, aclDataType::ACL_FLOAT, &selfRef);
   CHECK_RET(ret == ACL_SUCCESS, return ret);

@@ -46,7 +46,7 @@
 ```cpp
 aclnnStatus aclnnLog2GetWorkspaceSize(
   const aclTensor*    self,
-  const aclTensor*    out,
+  aclTensor*          out,
   uint64_t*           workspaceSize,
   aclOpExecutor**     executor)
 ```
@@ -61,7 +61,7 @@ aclnnStatus aclnnLog2(
 
 ```cpp
 aclnnStatus aclnnInplaceLog2GetWorkspaceSize(
-  const aclTensor*          selfRef,
+  aclTensor*                selfRef,
   uint64_t*                 workspaceSize,
   aclOpExecutor**           executor)
 ```
@@ -111,7 +111,7 @@ aclnnStatus aclnnInplaceLog2(
       <td>√</td>
     </tr>
     <tr>
-      <td>out（const aclTensor*）</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>-</td>
       <td>当self是复数时，out必须是复数。</td>

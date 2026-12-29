@@ -489,7 +489,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it based on the definition of the specific API.
+  // 6. Release aclTensor. Modify it based on the definition of the specific API.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
@@ -578,11 +578,8 @@ int main() {
 
   // 2. Construct inputs and outputs. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {4, 2};
-  std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
-  void* outDeviceAddr = nullptr;
   aclTensor* self = nullptr;
-  aclTensor* out = nullptr;
   std::vector<double> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   // Create the self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_DOUBLE, &self);
@@ -618,7 +615,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
+  // 6. Release aclTensor. Modify it according to the specific API definition.
   aclDestroyTensor(self);
 
   // 7. Release device resources. Modify it according to the specific API definition.
