@@ -13,7 +13,8 @@ set(SUPPORT_TILING_DIR "arch22" "arch22" "arch22" "arch22" "arch22" "arch35" "ar
 
 add_all_modules_sources(OPTYPE fill_diagonal_v2 ACLNNTYPE aclnn_exclude
     COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT}
-    TILING_DIR ${SUPPORT_TILING_DIR})
+    TILING_DIR ${SUPPORT_TILING_DIR}
+    DEPENDENCIES fill_diagonal)
 
 add_kernel_sources(
     KERNEL_SRC fill_diagonal_v2.cpp

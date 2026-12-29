@@ -2578,6 +2578,16 @@
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/fill_diagonal/README.md">fill_diagonal</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>将指定值填充到矩阵的主对角线上。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/fill_diagonal_v2/README.md">fill_diagonal_v2</a></td>
     <td>√</td>
     <td>√</td>

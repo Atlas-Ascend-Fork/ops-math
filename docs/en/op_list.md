@@ -2560,6 +2560,16 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/fill_diagonal/README_en.md">fill_diagonal</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>Fills the main diagonal of a matrix with a specified value.</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/fill_diagonal_v2/README_en.md">fill_diagonal_v2</a></td>
     <td>√</td>
     <td>√</td>
