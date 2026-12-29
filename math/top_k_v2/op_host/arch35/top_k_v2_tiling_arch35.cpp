@@ -20,6 +20,7 @@
 #include "sort_with_index_tiling.h"
 #include "top_k_v2_tiling_base.h"
 #include "op_host/tiling_util.h"
+#include "top_k_v2_deep_select_policy.h"
 #include "../../op_kernel/arch35/top_k_constant_var_simd.h"
 
 #include <algorithm>
@@ -726,6 +727,137 @@ bool IsSingleBlockMode(gert::TilingContext* context, TopKV2TilingDataSimd& topkT
     return isSingleBlockMode;
 }
 
+static void FillDeepSelectCommonTiling(TopKV2TilingDataSimd& tilingData,
+                                       const topkV2DataInfo::TopkComputeNowTileSizeInfo& info, uint32_t mode)
+{
+    tilingData.set_isLargest(info.isLargest);
+    tilingData.set_isSort(info.isSort);
+    tilingData.set_isInInt32Range(info.isInInt32Range);
+    tilingData.set_lastAxisNum(info.lastAxisNum);
+    tilingData.set_unsortedDimNum(info.unsortedDimNum);
+    tilingData.set_topKRealValue(info.kValue);
+    tilingData.set_deepSelectCapacityK(static_cast<uint32_t>(info.kValue));
+    tilingData.set_outputLastDimValue(info.kValue);
+    tilingData.set_platformCoreNum(info.maxCoreNum);
+    tilingData.set_modeType(mode);
+}
+
+// DeepSelect 和 FP32 多核归并共用输出检查，避免切换到归并路径时遗漏校验。
+static ge::graphStatus FinalizeTopKSelectionTiling(gert::TilingContext* context, TopKV2TilingDataSimd& tilingData,
+                                                   uint64_t tilingKey, uint32_t blockDim, size_t workspaceBytes,
+                                                   uint32_t localMemorySize)
+{
+    auto* raw = context->GetRawTilingData();
+    OP_CHECK_NULL_WITH_CONTEXT(context, raw);
+    OP_CHECK_NULL_WITH_CONTEXT(context, raw->GetData());
+    OP_CHECK_IF(raw->GetCapacity() < tilingData.GetDataSize(),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    context->GetNodeName(), "tiling buffer capacity", std::to_string(raw->GetCapacity()).c_str(),
+                    ("Required bytes: " + std::to_string(tilingData.GetDataSize())).c_str()),
+                return ge::GRAPH_FAILED);
+    auto* workspace = context->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, workspace);
+    OP_CHECK_IF(context->SetTilingKey(tilingKey) != ge::GRAPH_SUCCESS,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "TilingKey",
+                                                      std::to_string(tilingKey).c_str(), "TopKV2 SetTilingKey failed."),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(context->SetBlockDim(blockDim) != ge::GRAPH_SUCCESS,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "BlockDim",
+                                                      std::to_string(blockDim).c_str(), "TopKV2 SetBlockDim failed."),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(context->SetLocalMemorySize(localMemorySize) != ge::GRAPH_SUCCESS,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "LocalMemorySize",
+                                                      std::to_string(localMemorySize).c_str(),
+                                                      "TopKV2 SetLocalMemorySize failed."),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(context->SetScheduleMode(1) != ge::GRAPH_SUCCESS,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "ScheduleMode", std::to_string(1).c_str(),
+                                                      "TopKV2 SetScheduleMode failed."),
+                return ge::GRAPH_FAILED);
+    tilingData.SaveToBuffer(raw->GetData(), raw->GetCapacity());
+    raw->SetDataSize(tilingData.GetDataSize());
+    workspace[0] = workspaceBytes;
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus TileModeDeepSelectMultiCore(gert::TilingContext* context, TopKV2TilingDataSimd& tilingData,
+                                            const topkV2DataInfo::TopkComputeNowTileSizeInfo& info,
+                                            const DeepSelectRoute& route)
+{
+    const uint32_t lanes = route.lanes;
+    const uint32_t blockDim = info.unsortedDimNum * lanes;
+    const uint32_t valueBytes = GetDataTypeSize(info.dataType);
+    const uint32_t indexBytes = GetDataTypeSize(info.indicesDType);
+    // 路由选择可以使用对齐后的容量档位，公共 tiling 字段仍保留实际 K，
+    // Kernel 按实际 K 生成最终输出。
+    const uint32_t layoutK = route.tilingK == 0 ? static_cast<uint32_t>(info.kValue) : route.tilingK;
+    const auto layout = ::topkV2::GetDeepSelectMultiCoreLayout(info.unsortedDimNum, static_cast<uint32_t>(info.kValue),
+                                                               layoutK, lanes, valueBytes, indexBytes, info.isSort,
+                                                               route.strategy);
+    FillDeepSelectCommonTiling(tilingData, info, ::topkV2::TOPK_DEEP_SELECT_MULTI_CORE);
+    tilingData.set_deepSelectCapacityK(layoutK);
+    tilingData.set_lastDimNeedCore(lanes);
+    size_t workspaceBytes = layout.workspaceBytes;
+    if (route.needMultiCoreSort) {
+        // 排序使用实际启动的核数和 K，候选区已由 DeepSelect 分配，仅追加排序临时空间。
+        sortWithIndex::SortTileInfo sortInfo;
+        sortInfo.sortAxisNum = info.kValue;
+        sortInfo.unSortDimNum = info.unsortedDimNum;
+        sortInfo.maxCoreNum = blockDim;
+        sortInfo.dtypeSize = valueBytes;
+        sortInfo.y2DtypeSize = indexBytes;
+        sortInfo.ubSize = info.ubSizePlatForm;
+        sortInfo.blockUbSize = Ops::Base::GetUbBlockSize(context);
+        sortInfo.isInt32 = 1; // DeepSelect 的轴长上限保证排序桶计数不超过 32 位。
+        sortWithIndex::TileMoreCoreModeOfIdx(sortInfo, &workspaceBytes);
+        sortWithIndex::FillRadixSortTilingDataSort(sortInfo, tilingData);
+    } else {
+        // 公共排序会写入 keyParams0～5。仅在未启用时用 keyParams1 标识 RADIX 或 SHARDED。
+        tilingData.set_lastDimNeedCoreForSort(0);
+        tilingData.set_keyParams0(0);
+        tilingData.set_keyParams1(static_cast<uint32_t>(route.strategy));
+        tilingData.set_keyParams2(0);
+    }
+    OP_LOGI(context->GetNodeName(), "DeepSelect MULTI_CORE_PER_ROW B=%lu N=%ld K=%ld lanes=%u strategy=%u",
+            info.unsortedDimNum, info.lastAxisNum, info.kValue, lanes, static_cast<uint32_t>(route.strategy));
+    return FinalizeTopKSelectionTiling(context, tilingData, topkV2DataInfo::TOPK_DEEP_SELECT_TILING_KEY, blockDim,
+                                       workspaceBytes, route.needMultiCoreSort ? info.ubSizePlatForm : 0);
+}
+
+ge::graphStatus TileModeDeepSelectSingleCore(gert::TilingContext* context, TopKV2TilingDataSimd& tilingData,
+                                             const topkV2DataInfo::TopkComputeNowTileSizeInfo& info,
+                                             const DeepSelectRowPlan& plan)
+{
+    const uint32_t activeCores = std::min<uint64_t>(info.maxCoreNum, info.unsortedDimNum);
+    OP_LOGI(context->GetNodeName(), "DeepSelect SINGLE_CORE_PER_ROW B=%lu N=%ld K=%ld", info.unsortedDimNum,
+            info.lastAxisNum, info.kValue);
+    FillDeepSelectCommonTiling(tilingData, info, plan.mode);
+    size_t workspace = 0;
+    // 基数选择由核内布局决定是否分页，只有分页归并需要额外工作区。
+    tilingData.set_keyParams0(0);
+    tilingData.set_keyParams1(0);
+    if (plan.IsPaged() && info.isSort) {
+        const uint32_t valueBytes = GetDataTypeSize(info.dataType);
+        const uint32_t indexBytes = GetDataTypeSize(info.indicesDType);
+        const bool floatKeys = topkV2DataInfo::optDataTypeBitMap.count(info.dataType) != 0;
+        using PagedSort = ::topkV2::DeepSelectPagedSort;
+        const auto sortMode = ::topkV2::DeepSelectPagedSortMode(info.kValue, valueBytes, indexBytes, floatKeys);
+        if (sortMode == PagedSort::GM_MULTI_RUN_MERGE) {
+            // 分块归并每个活动核复用一行工作区。
+            const uint32_t positionBytes = ::topkV2::DeepSelectPagedPositionBytes(valueBytes, indexBytes, floatKeys);
+            workspace = activeCores * (::topkV2::DeepSelectAlignedRowBytes(info.kValue, valueBytes) +
+                                       ::topkV2::DeepSelectAlignedRowBytes(info.kValue, positionBytes));
+        }
+    } else if (plan.mode == ::topkV2::TOPK_DEEP_SELECT_FILTER_BY_BLOCK) {
+        // 分块过滤使用 keyParams0 选择 Upper/Lower，keyParams1 指定 K 档位。
+        const auto policy = SelectDeepSelectPagePolicy(info);
+        tilingData.set_keyParams0(policy.useUpper);
+        tilingData.set_keyParams1(policy.tier);
+    }
+    return FinalizeTopKSelectionTiling(context, tilingData, topkV2DataInfo::TOPK_DEEP_SELECT_TILING_KEY, activeCores,
+                                       workspace, 0);
+}
+
 /**
  * 执行条件：
  * 1. 非尾轴大于等于核数, B轴均匀分核确定是有性能收益, 均匀分核场景，需要考虑尾行处理的时间与核间同步时间的均衡；
@@ -755,12 +887,11 @@ bool IsNonLastDimTopKMode(int32_t dimValue, size_t inputDimNum)
     return dimValue != static_cast<int32_t>(inputDimNum) - 1;
 }
 
-void GetTopkMergeMoreCoreFp32(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData, uint32_t maxCoreNum,
-                              uint64_t unsortedDimNum, int64_t lastAxisNum, int64_t outLastAxisNum,
-                              uint32_t onceMaxElements, uint64_t ubSizePlatForm)
+static ge::graphStatus GetTopkMergeMoreCoreFp32(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
+                                                uint32_t maxCoreNum, uint64_t unsortedDimNum, int64_t lastAxisNum,
+                                                int64_t outLastAxisNum, uint32_t onceMaxElements,
+                                                uint64_t ubSizePlatForm, uint32_t splitCoreNum)
 {
-    uint32_t splitCoreNum = Ops::Base::CeilDiv(
-        static_cast<uint64_t>(lastAxisNum), static_cast<uint64_t>(topkV2DataInfo::MERGE_MORE_CORE_ONE_CORE_DATA_SIZE));
     // 当前分支下lastAxisNum范围通常在10万以内
     uint32_t numTileDataSize = splitCoreNum == 0 ? 0 : static_cast<uint32_t>(lastAxisNum) / splitCoreNum;
     uint32_t coreNumNeed = unsortedDimNum * splitCoreNum;
@@ -786,16 +917,14 @@ void GetTopkMergeMoreCoreFp32(gert::TilingContext* context, TopKV2TilingDataSimd
     uint32_t alignInput = AlignTopkMergeMoreCoreWorkspaceElems(lastAxisNum);
     size_t usrSize = static_cast<size_t>(unsortedDimNum) * alignInput * topkV2DataInfo::SORT_STRUCT_SIZE_FP32 *
                      topkV2DataInfo::CONST_TWO;
-    size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    userWorkSpaceSize[0] = usrSize;
-    context->SetTilingKey(topkV2DataInfo::TOPK_MERGE_SORT_MORE_CORE_TILING_KEY_FLOAT);
-    context->SetBlockDim(coreNumNeed);
-    context->SetLocalMemorySize(ubSizePlatForm);
-    context->SetScheduleMode(1);
+    return FinalizeTopKSelectionTiling(context, topkTilingData,
+                                       topkV2DataInfo::TOPK_MERGE_SORT_MORE_CORE_TILING_KEY_FLOAT, coreNumNeed, usrSize,
+                                       ubSizePlatForm);
 }
 
 ge::graphStatus TileModeFp32MoreCoreSort(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
-                                         topkV2DataInfo::TopkComputeNowTileSizeInfo& computNowTileInfo)
+                                         topkV2DataInfo::TopkComputeNowTileSizeInfo& computNowTileInfo,
+                                         uint32_t splitCoreNum)
 {
     topkTilingData.set_isLargest(computNowTileInfo.isLargest);
     topkTilingData.set_isSort(computNowTileInfo.isSort);
@@ -805,13 +934,10 @@ ge::graphStatus TileModeFp32MoreCoreSort(gert::TilingContext* context, TopKV2Til
     uint32_t mergeMoreCoreOnceMaxElements = ComputeTopkMergeMoreCoreOnceMaxElements(computNowTileInfo.ubSizePlatForm,
                                                                                     computNowTileInfo.indicesDType);
 
-    GetTopkMergeMoreCoreFp32(context, topkTilingData, static_cast<uint32_t>(computNowTileInfo.maxCoreNum),
-                             computNowTileInfo.unsortedDimNum, computNowTileInfo.lastAxisNum, computNowTileInfo.kValue,
-                             mergeMoreCoreOnceMaxElements, computNowTileInfo.ubSizePlatForm);
-    topkTilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
-    context->GetRawTilingData()->SetDataSize(topkTilingData.GetDataSize());
-    OP_LOGI("TopKV2TilingForAscendC", "TopKV2 fp32 merge more-core tiling end");
-    return ge::GRAPH_SUCCESS;
+    return GetTopkMergeMoreCoreFp32(context, topkTilingData, static_cast<uint32_t>(computNowTileInfo.maxCoreNum),
+                                    computNowTileInfo.unsortedDimNum, computNowTileInfo.lastAxisNum,
+                                    computNowTileInfo.kValue, mergeMoreCoreOnceMaxElements,
+                                    computNowTileInfo.ubSizePlatForm, splitCoreNum);
 }
 
 void GetTopkMergeIntraCoreFp32(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData, uint32_t maxCoreNum,
@@ -1350,43 +1476,19 @@ ge::graphStatus TileModeSortAndTopK(gert::TilingContext* context, TopKV2TilingDa
     return ge::GRAPH_SUCCESS;
 }
 
-/**
- * 执行条件：
- * 1. 仅处理float32数据类型, 4096 <= lastAxisNum <= 32768;
- * 2. splitCoreNum = ceil(lastAxisNum / 2048) > 1 且非尾轴数量 unsortedDimNum * splitCoreNum <= maxCoreNum 且 K > 0;
- */
-bool IsTopkMergeSortMoreCoreFp32Mode(topkV2DataInfo::TopkComputeNowTileSizeInfo& computNowTileInfo)
+uint32_t GetFp32MergeSplitCount(const topkV2DataInfo::TopkComputeNowTileSizeInfo& info)
 {
-    if (computNowTileInfo.dataType != ge::DT_FLOAT || computNowTileInfo.kValue <= 0) {
-        return false;
+    const uint32_t splits = GetFp32MergeTargetSplits(info);
+    if (splits == 0 || splits > info.maxCoreNum / info.unsortedDimNum) {
+        return 0;
     }
-    double ratio = static_cast<double>(computNowTileInfo.kValue) / computNowTileInfo.lastAxisNum;
-    if (ratio < topkV2DataInfo::FP32_K_LAST_AXIS_LOWER_RATIO || topkV2DataInfo::FP32_K_LAST_AXIS_UPPER_RATIO <= ratio) {
-        return false;
-    }
-
-    uint32_t onceMaxElements = ComputeTopkMergeMoreCoreOnceMaxElements(computNowTileInfo.ubSizePlatForm,
-                                                                       computNowTileInfo.indicesDType);
-    if (computNowTileInfo.maxCoreNum == 0 || computNowTileInfo.unsortedDimNum == 0 ||
-        onceMaxElements < topkV2DataInfo::MERGE_INTRA_CORE_SORT_ALIGN) {
-        return false;
-    }
-    uint32_t splitCoreNum = Ops::Base::CeilDiv(
-        static_cast<uint64_t>(computNowTileInfo.lastAxisNum),
-        static_cast<uint64_t>(topkV2DataInfo::MERGE_MORE_CORE_ONE_CORE_DATA_SIZE));
-    if (splitCoreNum <= 1 || splitCoreNum > computNowTileInfo.maxCoreNum) {
-        return false;
-    }
-    if (static_cast<uint64_t>(computNowTileInfo.unsortedDimNum) * splitCoreNum <= computNowTileInfo.maxCoreNum) {
-        OP_LOGD("TopKV2Tiling", "float32 more core model onceMaxElements = %u.", onceMaxElements);
-        return true;
-    }
-    return false;
+    OP_LOGD("TopKV2Tiling", "float32 more core model splitCoreNum = %u.", splits);
+    return splits;
 }
 
 /**
  * 执行条件：
- * 1. MoreCore 路由未命中, 既 IsTopkMergeSortMoreCoreFp32Mode 条件不成立;
+ * 1. MoreCore 路由未命中, 即 GetFp32MergeSplitCount 返回 0;
  * 2. dtype == fp32 且 尾轴 > 4096 且 blocksPerRow = ceil(N / blockSortSize) <= 256 且 K > 0
  *
  */
@@ -1423,7 +1525,7 @@ bool IsTopkMergeSortIntraCoreFp32Mode(topkV2DataInfo::TopkComputeNowTileSizeInfo
 
 bool IsFp32MergeSortMode(topkV2DataInfo::TopkComputeNowTileSizeInfo& computNowTileInfo)
 {
-    bool isMoreCoreModel = IsTopkMergeSortMoreCoreFp32Mode(computNowTileInfo);
+    bool isMoreCoreModel = GetFp32MergeSplitCount(computNowTileInfo) != 0;
     bool isIntraCoreModel = IsTopkMergeSortIntraCoreFp32Mode(computNowTileInfo);
     return isMoreCoreModel || isIntraCoreModel;
 }
@@ -1431,8 +1533,9 @@ bool IsFp32MergeSortMode(topkV2DataInfo::TopkComputeNowTileSizeInfo& computNowTi
 ge::graphStatus TileModeFp32MergeSort(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
                                       topkV2DataInfo::TopkComputeNowTileSizeInfo& computNowTileInfo)
 {
-    if (IsTopkMergeSortMoreCoreFp32Mode(computNowTileInfo)) {
-        return TileModeFp32MoreCoreSort(context, topkTilingData, computNowTileInfo);
+    const uint32_t splitCoreNum = GetFp32MergeSplitCount(computNowTileInfo);
+    if (splitCoreNum != 0) {
+        return TileModeFp32MoreCoreSort(context, topkTilingData, computNowTileInfo, splitCoreNum);
     } else {
         return TileModeFp32IntraCoreSort(context, topkTilingData, computNowTileInfo);
     }
@@ -2051,8 +2154,9 @@ static ge::graphStatus ReadTopKShapeInfo(gert::TilingContext* context, const ger
     return ge::GRAPH_SUCCESS;
 }
 
-static void ReadTopKPlatformInfo(gert::TilingContext* context, topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo,
-                                 uint64_t& originUbSizePlatForm)
+static ge::graphStatus ReadTopKPlatformInfo(gert::TilingContext* context,
+                                            topkV2DataInfo::TopkComputeNowTileSizeInfo& computeInfo,
+                                            uint64_t& originUbSizePlatForm)
 {
     uint64_t ubSizePlatForm = 0;
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
@@ -2063,11 +2167,15 @@ static void ReadTopKPlatformInfo(gert::TilingContext* context, topkV2DataInfo::T
     OP_LOGI("[TopKV2Tiling]", "ubBlock size = : %lu, originUbSizePlatForm=%lu", ubBlock, originUbSizePlatForm);
 
     // 预留空间给SIMT（仅支持SIMT的SoC需要扣除）
-    if (Ops::Math::OpTiling::IsSimtSupported(context)) {
-        ubSizePlatForm -= topkV2DataInfo::CONST_SIMT_SPACE;
-    }
-    computeInfo.ubSizePlatForm = ubSizePlatForm;
+    const uint64_t reserved = Ops::Math::OpTiling::IsSimtSupported(context) ? topkV2DataInfo::CONST_SIMT_SPACE : 0;
+    OP_CHECK_IF(
+        ubSizePlatForm <= reserved,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "UB size", std::to_string(ubSizePlatForm).c_str(),
+                                              "UB must exceed the reserved SIMT space."),
+        return ge::GRAPH_FAILED);
+    computeInfo.ubSizePlatForm = ubSizePlatForm - reserved;
     computeInfo.ubBlockAlignSize = ubBlock;
+    return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus ReadTopKAttributes(gert::TilingContext* context, TopKV2TilingDataSimd& topkTilingData,
@@ -2103,7 +2211,9 @@ static ge::graphStatus ReadTopKAttributes(gert::TilingContext* context, TopKV2Ti
     if (ReadTopKShapeInfo(context, inputShape, outShape, dimValue, computeInfo) != ge::GRAPH_SUCCESS) {
         return ge::GRAPH_FAILED;
     }
-    ReadTopKPlatformInfo(context, computeInfo, originUbSizePlatForm);
+    if (ReadTopKPlatformInfo(context, computeInfo, originUbSizePlatForm) != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
     computeInfo.isLargest = *isLargest;
     computeInfo.isSort = *isSorted;
     computeInfo.maxCoreNum = maxCoreNum;
@@ -2228,6 +2338,7 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
     std::string opType(context->GetNodeType());
     platform_ascendc::PlatformAscendC ascendcPlatform(context->GetPlatformInfo());
     const bool isAscend5162 = ascendcPlatform.GetCurNpuArch() == Ops::Base::DAV_5162;
+    const bool isMc62 = ascendcPlatform.GetCurNpuArch() == Ops::Base::DAV_5102;
 
     // 初始化属性、形状和平台信息，供后续模板选择使用。
     topkV2DataInfo::TopkComputeNowTileSizeInfo computeNowTileSizeInfo;
@@ -2267,6 +2378,28 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         }
         return TileTopKNonLastAxis(context, topkTilingData, computeNowTileSizeInfo, inputShape, outShape, dimValue,
                                    dataTypeKey, originUbSizePlatForm);
+    }
+
+    // 尾轴 TopK 优先评估 DeepSelect，按每行所需核数选择单核或多核方案。
+    // 若筛选后仍需跨核排序，满足条件时改用 FP32 直接归并，避免额外的筛选开销。
+    // 未命中（NONE）时继续按原有逻辑选择模板。
+    // Ascend5162 继续使用旧尾轴实现。DeepSelect 依赖 arch35 kernel 布局，不能在该平台选择。
+    const auto route = (isAscend5162 || isMc62) ? DeepSelectRoute{} :
+                                                  SelectDeepSelectExecutionPlan(computeNowTileSizeInfo);
+    switch (route.kind) {
+        case DeepSelectKind::SINGLE_CORE_PER_ROW:
+            return TileModeDeepSelectSingleCore(context, topkTilingData, computeNowTileSizeInfo, route.rowPlan);
+        case DeepSelectKind::MULTI_CORE_PER_ROW:
+            return TileModeDeepSelectMultiCore(context, topkTilingData, computeNowTileSizeInfo, route);
+        case DeepSelectKind::FP32_MERGE_SORT:
+            return TileModeFp32MoreCoreSort(context, topkTilingData, computeNowTileSizeInfo, route.lanes);
+        case DeepSelectKind::NONE:
+            break;
+        default:
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "DeepSelectKind",
+                                                  std::to_string(static_cast<uint32_t>(route.kind)).c_str(),
+                                                  "Unknown DeepSelect route.");
+            return ge::GRAPH_FAILED;
     }
 
     // 处理尾轴的场景：先尝试小轴排序快路径（复用sort实现），未命中回落现有链路

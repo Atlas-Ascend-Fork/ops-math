@@ -532,7 +532,6 @@ __simt_callee__ inline uint32_t CollectTopKSimtGmThresholdCandidates(
     using Key = TopKSimtGmKey<T>;
     uint32_t selectedIndex = UINT32_MAX, gathered = 0;
     for (uint32_t pass = 0; pass < 2; ++pass) {
-#pragma unroll
         for (uint32_t c = 0; c < chunkCount && gathered < k; ++c) {
             uint32_t col = c * TOPK_DIRECT_WARP_SIZE + lane;
             Key key = TopKSimtGmThresholdKey<T, Chunks>(keys, c, lane, active ? n : 0, rowInput, inner);

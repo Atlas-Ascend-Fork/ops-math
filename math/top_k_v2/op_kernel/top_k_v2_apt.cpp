@@ -37,6 +37,11 @@
 #include "arch35/top_k_small_axis_insertion.h"
 #include "arch35/top_k_small_axis_two_stage.h"
 #include "arch35/top_k_small_k_simt_gm_select.h"
+#if (__NPU_ARCH__ != 5162) && (__NPU_ARCH__ != 5102)
+#include "arch35/top_k_deep_select_filter_by_block.h"
+#include "arch35/top_k_deep_select_multi_core.h"
+#include "arch35/top_k_deep_select_paged_radix.h"
+#endif
 #endif
 
 using namespace AscendC;
@@ -74,6 +79,7 @@ using namespace SortAndTopK;
 #define TOPK_BITONIC_MERGE_SORT_TILING_KEY_FLOAT 63003
 #define TOPK_BITONIC_MERGE_SORT_TILING_KEY_FLOAT16 63002
 #define TOPK_BITONIC_MERGE_SORT_TILING_KEY_BF16 64002
+#define TOPK_DEEP_SELECT_TILING_KEY 70000
 
 const uint32_t SINGLE_CORE_MODE = 1;
 const uint32_t SINGLE_BLOCK_MODE = 3;
@@ -325,6 +331,71 @@ __aicore__ inline void TopKSmallAxisTwoStageOpObject(GM_ADDR x, GM_ADDR values, 
 }
 #endif
 
+#if defined(__CCE_AICORE_SUPPORT_SIMT__) && (__NPU_ARCH__ != 5162) && (__NPU_ARCH__ != 5102)
+template <uint32_t MODE, typename T, typename I, bool LARGEST, bool SORTED>
+__aicore__ inline void RunDeepSelectMode(GM_ADDR x, GM_ADDR values, GM_ADDR indices, GM_ADDR workspace,
+                                         const TopKV2TilingDataSimd& tilingData, TPipe& pipe)
+{
+    if constexpr (MODE == topkV2::TOPK_DEEP_SELECT_MULTI_CORE) {
+        return topkV2::RunDeepSelectMultiCore<T, I, LARGEST, SORTED>(x, values, indices, workspace, tilingData, pipe);
+    } else if constexpr (MODE == topkV2::TOPK_DEEP_SELECT_PAGED_RADIX) {
+        using Paged = topkV2::TopKDeepSelectPagedRadix<T, I, LARGEST, SORTED>;
+        return topkV2::RunDeepSelectOp<Paged>(x, values, indices, workspace, tilingData, pipe);
+    } else {
+        static_assert(MODE == topkV2::TOPK_DEEP_SELECT_FILTER_BY_BLOCK);
+        return topkV2::RunDeepSelectFilter<T, I, LARGEST, SORTED>(x, values, indices, workspace, tilingData, pipe);
+    }
+}
+
+// 各模式只在核入口分派一次。64 位整数保留内联，避免双字比较路径增加调用开销。
+// 其他位宽独立编译各模式，减少分页排序、多核选择与分块过滤之间的寄存器和栈分配干扰。
+template <uint32_t MODE, typename T, typename I>
+#if ORIG_DTYPE_X == DT_INT64 || ORIG_DTYPE_X == DT_UINT64
+__aicore__ inline
+#else
+__aicore__
+    __attribute__((noinline))
+#endif
+    void
+    DispatchDeepSelectOrder(GM_ADDR x, GM_ADDR values, GM_ADDR indices, GM_ADDR workspace,
+                            const TopKV2TilingDataSimd& tilingData, TPipe& pipe)
+{
+    if (tilingData.isLargest) {
+        if (tilingData.isSort) {
+            return RunDeepSelectMode<MODE, T, I, true, true>(x, values, indices, workspace, tilingData, pipe);
+        }
+        return RunDeepSelectMode<MODE, T, I, true, false>(x, values, indices, workspace, tilingData, pipe);
+    }
+    if (tilingData.isSort) {
+        return RunDeepSelectMode<MODE, T, I, false, true>(x, values, indices, workspace, tilingData, pipe);
+    }
+    return RunDeepSelectMode<MODE, T, I, false, false>(x, values, indices, workspace, tilingData, pipe);
+}
+
+template <typename T, typename T_INDEX_TO>
+__aicore__ inline void TopKDeepSelectOpObject(GM_ADDR x, GM_ADDR values, GM_ADDR indices, GM_ADDR workspace,
+                                              GM_ADDR tiling)
+{
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
+    GET_TILING_DATA(tilingData, tiling);
+    TPipe pipe;
+    using namespace topkV2;
+    switch (tilingData.modeType) {
+        case TOPK_DEEP_SELECT_MULTI_CORE:
+            return DispatchDeepSelectOrder<TOPK_DEEP_SELECT_MULTI_CORE, T, T_INDEX_TO>(x, values, indices, workspace,
+                                                                                       tilingData, pipe);
+        case TOPK_DEEP_SELECT_PAGED_RADIX:
+            return DispatchDeepSelectOrder<TOPK_DEEP_SELECT_PAGED_RADIX, T, T_INDEX_TO>(x, values, indices, workspace,
+                                                                                        tilingData, pipe);
+        case TOPK_DEEP_SELECT_FILTER_BY_BLOCK:
+            return DispatchDeepSelectOrder<TOPK_DEEP_SELECT_FILTER_BY_BLOCK, T, T_INDEX_TO>(
+                x, values, indices, workspace, tilingData, pipe);
+        default:
+            ascendc_assert(false, "unsupported DeepSelect modeType");
+    }
+}
+#endif
+
 template <typename T, typename UNSINGED_TYPE, int32_t NUM_PASS, typename T_INDEX_TO, bool IS_BITONIC_SORT>
 __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM_ADDR indices, GM_ADDR globalWorkGm,
                                         GM_ADDR tiling)
@@ -525,7 +596,6 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
                                                GM_ADDR globalWorkGm, GM_ADDR tiling)
 {
     globalWorkGm = GetSysWorkSpacePtr();
-
 #if ORIG_DTYPE_X == DT_INT8 || ORIG_DTYPE_X == DT_UINT8 || ORIG_DTYPE_X == DT_INT16 || ORIG_DTYPE_X == DT_UINT16 || \
     ORIG_DTYPE_X == DT_FLOAT16 || ORIG_DTYPE_X == DT_BF16
 #ifdef __CCE_AICORE_SUPPORT_SIMT__
@@ -675,6 +745,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
 
 #if ORIG_DTYPE_X == DT_FLOAT16
     TILING_KEY_IS(TOPK_COMMON_TILING_KEY_FLOAT16);
+
     TILING_KEY_IS(TOPK_BITONIC_TILING_KEY_FLOAT16);
     TILING_KEY_IS(TOPK_MERGE_SORT_TILING_KEY_FLOAT16);
 #if (__NPU_ARCH__ != 5162)
@@ -701,6 +772,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
 
 #if ORIG_DTYPE_X == DT_BF16
     TILING_KEY_IS(TOPK_COMMON_TILING_KEY_BF16);
+
     TILING_KEY_IS(TOPK_BITONIC_TILING_KEY_BF16);
     TILING_KEY_IS(TOPK_MERGE_SORT_TILING_KEY_BF16);
 #if (__NPU_ARCH__ != 5162)
@@ -717,6 +789,13 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
                                                                                        globalWorkGm, tiling);
 #elif TILING_KEY_VAR == TOPK_BITONIC_MERGE_SORT_TILING_KEY_BF16
     generateMergeTopKObject<bfloat16_t, float, DTYPE_INDICES, true>(x, values, indices, globalWorkGm, tiling);
+#endif
+#endif
+
+#if defined(__CCE_AICORE_SUPPORT_SIMT__) && (__NPU_ARCH__ != 5162) && (__NPU_ARCH__ != 5102)
+    TILING_KEY_IS(TOPK_DEEP_SELECT_TILING_KEY);
+#if TILING_KEY_VAR == TOPK_DEEP_SELECT_TILING_KEY
+    TopKDeepSelectOpObject<DTYPE_X, DTYPE_INDICES>(x, values, indices, globalWorkGm, tiling);
 #endif
 #endif
 }

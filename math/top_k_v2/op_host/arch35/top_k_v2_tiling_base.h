@@ -108,11 +108,12 @@ const uint32_t INT64_BYTE = 8;
 const uint32_t INT32_BYTE = 4;
 // SortAndTopk的阈值，排序轴大于该阈值的场景，走sortAndTopK模板
 const uint32_t SORT_AND_TOP_K_THRESHOLD = 10000000;
-const uint32_t CONST_SIMT_SPACE = 32768; // 获取到的UB大小需要预留32KB给simt
+const uint32_t CONST_SIMT_SPACE = ::topkV2::TOPK_SIMT_RESERVED_BYTES;
 const uint32_t SUPPORT_SORT_MAX_BYTE_SIZE = 8000;
 const uint32_t SUPPORT_SORT_MAX_SIZE = 2000;
 const uint32_t TOPK_MERGE_SORT_MORE_CORE_TILING_KEY_FLOAT = 23003;
 const uint32_t TOPK_MERGE_SORT_INTRA_CORE_TILING_KEY_FLOAT = 33003;
+const uint32_t TOPK_DEEP_SELECT_TILING_KEY = 70000;
 const double FP32_K_LAST_AXIS_LOWER_RATIO = 0.25;
 const double FP32_K_LAST_AXIS_UPPER_RATIO = 0.50;
 const uint32_t SORT_STRUCT_SIZE_FP32 = 8;
@@ -283,6 +284,7 @@ struct TopkNonLastSmallAxisCandidate {
 // ==================== Helper Functions ====================
 
 uint32_t GetDataTypeSize(ge::DataType dataType);
+
 bool IsDataType64Bit(ge::DataType dataType);
 uint32_t GetDefaultTileDataSize(ge::DataType dataType);
 uint32_t GetSingleBlockModelDefaultTileDataSize(ge::DataType dataType);

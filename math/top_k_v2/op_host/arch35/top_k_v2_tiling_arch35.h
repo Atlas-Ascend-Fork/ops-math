@@ -43,6 +43,7 @@ TILING_DATA_FIELD_DEF(uint32_t, modeType);
 TILING_DATA_FIELD_DEF(uint32_t, isInInt32Range);
 TILING_DATA_FIELD_DEF(int64_t, lastAxisNum);
 TILING_DATA_FIELD_DEF(int64_t, topKRealValue);
+TILING_DATA_FIELD_DEF(uint32_t, deepSelectCapacityK);
 TILING_DATA_FIELD_DEF(int64_t, lastDimTileNum);
 TILING_DATA_FIELD_DEF(int64_t, outputLastDimValue);
 TILING_DATA_FIELD_DEF(int64_t, lastDimTileNumTimes);
