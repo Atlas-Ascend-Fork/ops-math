@@ -64,6 +64,7 @@
 - [aclnnClampMin](../../conversion/clip_by_value_v2/docs/aclnnClampMin.md)
 - [aclnnClampMinTensor&aclnnInplaceClampMinTensor](../../conversion/clip_by_value_v2/docs/aclnnClampMinTensor&aclnnInplaceClampMinTensor.md)
 - [aclnnClampTensor](../../conversion/clip_by_value_v2/docs/aclnnClampTensor.md)
+- [aclnnCoalesceSparse](../../conversion/coalesce_sparse/docs/aclnnCoalesceSparse.md)
 - [aclnnComplex](../../math/complex/docs/aclnnComplex.md)
 - [aclnnConfusionTranspose](../../conversion/confusion_transpose_d/docs/aclnnConfusionTranspose.md)
 - [aclnnConstantPadNd](../../conversion/pad_v3/docs/aclnnConstantPadNd.md)
