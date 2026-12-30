@@ -432,10 +432,11 @@ static DataType PromoteTypeScalar(const aclTensor* self, const aclScalar* other,
         return op::DataType::DT_FLOAT;
     }
 
-    // Integral scalar promotes with self dtype (e.g. int8 self x int32 scalar -> int32).
-    // Pinning the result to self dtype would wrap the scalar value modulo self's range
-    // (e.g. 1000 wraps to -24 in int8), which is inconsistent with golden and RegBase branch.
-    return op::PromoteType(self->GetDataType(), other->GetDataType());
+    if (IsFloatingType(other->GetDataType()) || self->GetDataType() == op::DataType::DT_BOOL) {
+        return op::PromoteType(self->GetDataType(), other->GetDataType());
+    }
+
+    return self->GetDataType();
 }
 
 static aclnnStatus CheckParamsScalar(const aclTensor* self, const aclScalar* other, const aclScalar* alpha,
