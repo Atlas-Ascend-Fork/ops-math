@@ -122,7 +122,6 @@ constexpr int PRINT_LEVEL = 0;
 
 namespace AscendC {
 
-#if __NPU_ARCH__ == 3510
 static constexpr Reg::CastTrait SINKHORN_WIDEN_F16_TO_F32 = {Reg::RegLayout::ZERO, Reg::SatMode::UNKNOWN,
                                                              Reg::MaskMergeMode::ZEROING, RoundMode::UNKNOWN};
 static constexpr Reg::CastTrait SINKHORN_NARROW_F32_TO_F16 = {Reg::RegLayout::ZERO, Reg::SatMode::NO_SAT,
@@ -432,7 +431,6 @@ __simd_vf__ inline void SinkhornFloatToHalfVF(__ubuf__ half* dst, __ubuf__ float
         Reg::StoreAlign<half, Reg::StoreDist::DIST_PACK_B32>(dst + i * elementsPerRepeat, dstReg, mask);
     }
 }
-#endif
 
 // 为2会导致一个tiling数据量下降，对性能没有提升，不推荐
 constexpr uint32_t COST_BUFFER_NUM = 1;

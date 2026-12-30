@@ -130,11 +130,9 @@ __aicore__ inline void KernelSinkhorn<T, IT>::ExpCostNarrow()
             PipeBarrier<PIPE_V>();
         }
     }
-#if __NPU_ARCH__ == 3510
     SinkhornNarrowGatherExpVF<T>(
         (__ubuf__ T*)narrowLocal[ptOff].GetPhyAddr(), (__ubuf__ T*)padLocal.GetPhyAddr(), narrowRows,
         static_cast<uint16_t>(totalCol), narrowColStride, narrowRowStride);
-#endif
     PipeBarrier<PIPE_V>();
 }
 
@@ -155,7 +153,6 @@ __aicore__ inline void KernelSinkhorn<T, IT>::UpdateD0Local()
     __ubuf__ T* d0Addr = (__ubuf__ T*)narrowLocal[d0Off].GetPhyAddr();
     __ubuf__ T* d1Addr = (__ubuf__ T*)narrowLocal[d1Off].GetPhyAddr();
     __ubuf__ T* scrAddr = (__ubuf__ T*)narrowLocal[scrOff].GetPhyAddr();
-#if __NPU_ARCH__ == 3510
     SinkhornNarrowUpdateD0VF<T>(
         ptAddr, d1Addr, d0Addr, narrowRows, static_cast<uint16_t>(totalCol), narrowColStride,
         static_cast<T>(EPS * D0_SCALE_INV), static_cast<T>(1.0f / totalRow), static_cast<T>(D0_SCALE_INV),
@@ -163,7 +160,6 @@ __aicore__ inline void KernelSinkhorn<T, IT>::UpdateD0Local()
     SinkhornNarrowD1PartialsVF(
         ptAddr, d0Addr, scrAddr, narrowRows, static_cast<uint16_t>(totalCol), narrowColStride,
         static_cast<T>(D0_SCALE_INV));
-#endif
 }
 
 // 返回 true 表示未收敛、需要继续迭代
@@ -350,12 +346,10 @@ __aicore__ inline void KernelSinkhorn<T, IT>::ComputeResultNarrow()
     }
 
     LocalTensor<T> padLocal = narrowLocal[padOff];
-#if __NPU_ARCH__ == 3510
     SinkhornNarrowOutputVF<T>(
         (__ubuf__ T*)narrowLocal[ptOff].GetPhyAddr(), (__ubuf__ T*)narrowLocal[d0Off].GetPhyAddr(),
         (__ubuf__ T*)narrowLocal[d1Off].GetPhyAddr(), (__ubuf__ T*)padLocal.GetPhyAddr(), narrowRows,
         static_cast<uint16_t>(totalCol), narrowColStride, narrowRowStride, static_cast<T>(D0_SCALE_INV));
-#endif
     {
         PipeBarrier<PIPE_V>();
         if constexpr (!IsSameType<IT, T>::value) {

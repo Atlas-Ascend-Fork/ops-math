@@ -58,10 +58,8 @@ __aicore__ inline void KernelSinkhorn<T, IT>::UpdateD0()
     const T scale = static_cast<T>(D0_SCALE_INV);
     const T scaledMax = static_cast<T>(D0_SCALED_FP32_MAX);
     wideGroupCount = 0;
-#if __NPU_ARCH__ == 3510
     SinkhornWideZeroVF<T>(lvl1Addr, cols);
     SinkhornWideZeroVF<T>(accCoreAddr, cols);
-#endif
 
     for (uint32_t t = 0; t < tileNum; t++) {
         uint32_t tileIdx = t * this->tileLength;
@@ -80,17 +78,13 @@ __aicore__ inline void KernelSinkhorn<T, IT>::UpdateD0()
             if (grp > WIDE_GROUP_ROWS) {
                 grp = WIDE_GROUP_ROWS;
             }
-#if __NPU_ARCH__ == 3510
             SinkhornWideGroupVF<T>(
                 tileAddr + done * rowLengthAligned, d1Addr, d0Addr + done, lvl1Addr, grp, cols, rowLengthAligned,
                 epsScaled, invRow, scale, scaledMax);
-#endif
             done += grp;
             wideGroupCount++;
             if ((wideGroupCount & (WIDE_LEVEL1_GROUPS - 1)) == 0) {
-#if __NPU_ARCH__ == 3510
                 SinkhornWideFoldVF<T>(accCoreAddr, lvl1Addr, cols);
-#endif
             }
         }
         // 本 tile 的 d0 写回 workspace（ComputeResult 按 tile 回读）
@@ -107,10 +101,8 @@ __aicore__ inline void KernelSinkhorn<T, IT>::UpdateD0()
         costInQueue.FreeTensor(costSrcLocal);
     }
 
-#if __NPU_ARCH__ == 3510
     // 尾组：lvl1（含最后一个不足 16 组的累加）→ accCore
     SinkhornWideFoldVF<T>(accCoreAddr, lvl1Addr, cols);
-#endif
     // 每核部分和 → workspace 独立槽（64B 对齐），MTE3 写
     {
         event_t eventIdVMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
@@ -235,11 +227,9 @@ __aicore__ inline void KernelSinkhorn<T, IT>::ComputeResult()
         LocalTensor<T> costDstLocal = costOutQueue.AllocTensor<T>();
         __ubuf__ T* tileAddr = (__ubuf__ T*)costSrcLocal.GetPhyAddr();
         __ubuf__ T* outAddr = (__ubuf__ T*)costDstLocal.GetPhyAddr();
-#if __NPU_ARCH__ == 3510
         SinkhornWideOutputVF<T, IT>(
             tileAddr, d0Addr, d1Addr, outAddr, row, static_cast<uint32_t>(totalCol), rowLengthAligned, outStride,
             static_cast<T>(D0_SCALE_INV));
-#endif
         costInQueue.FreeTensor(costSrcLocal);
         SetFlag<HardEvent::V_MTE2>(eventIdVMte2);
         {

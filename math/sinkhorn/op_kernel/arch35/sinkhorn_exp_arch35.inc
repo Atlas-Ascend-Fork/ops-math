@@ -111,12 +111,8 @@ namespace AscendC {
         // half ==> float
         tmpLocal = costOutQueue.DeQue<half>();
         LocalTensor<float> costLocal = costInQueue.AllocTensor<float>();
-#if __NPU_ARCH__ == 3510
         asc_vf_call<SinkhornHalfToFloatVF>(
             (__ubuf__ float*)costLocal.GetPhyAddr(), (__ubuf__ half*)tmpLocal.GetPhyAddr(), length);
-#else
-        Cast(costLocal, tmpLocal, RoundMode::CAST_NONE, length);
-#endif
         costInQueue.EnQue(costLocal);
         costOutQueue.FreeTensor(tmpLocal);
     }
