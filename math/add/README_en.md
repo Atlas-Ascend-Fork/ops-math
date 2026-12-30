@@ -18,11 +18,18 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: adds the inputs.
+- Operator function: Performs element-wise addition on input tensors `x1` and `x2` (broadcasting is supported) and outputs tensor `y`. The operator itself has no scaling coefficients such as alpha or beta.
 - Computation formula:
+
   $$
-  y = x_1 + x_2
+  y_i = x_{1,i} + x_{2,i}
   $$
+
+- Interface notes:
+  - `aclnnAdd`: Adds two tensors and uses scalar `alpha` to weight `other`. The formula is $out_i = self_i + alpha \times other_i$, and the result is written to output tensor `out`. `aclnnInplaceAdd` has the same computation form and writes the result back to input tensor `selfRef`.
+  - `aclnnAdds`: Adds a tensor and a scalar. The formula is $out_i = self_i + alpha \times other$, where `other` is a scalar, and the result is written to output tensor `out`. `aclnnInplaceAdds` has the same computation form and writes the result back to input tensor `selfRef`.
+  - `aclnnAddV3`: Adds a scalar and a tensor. The formula is $out_i = self + alpha \times other_i$, where `self` is a scalar, and the result is written to output tensor `out`. `aclnnInplaceAddV3` has the same computation form and writes the result back to input tensor `other`.
+- Relation to AddV2: Within the data types supported by both Add and AddV2, the two operators have the same mathematical semantics. The differences are the data types and invocation paths: AddV2 supports only GE graph-mode invocation and provides no aclnn API with the same name. For details, see [AddV2](../add_v2/README_en.md).
 
 ## Parameter Description
 

@@ -15,17 +15,16 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: implements the addition of a tensor and a scalar. It adds a scalar value to each element of the input tensor and outputs the result tensor.
+- Operator function: Performs element-wise addition of input tensor `x` and scalar `value`. It adds the scalar value to each element of the input tensor and outputs the result tensor. Unlike Add, which adds two tensors, the second operand of this operator is a scalar.
 - Computation formula:
 
   $$
   y_i = x_i + scalar
   $$
 
-  where:
-  - $x_i$: the i-th element of the input tensor
-  - $scalar$: the scalar value
-  - $y_i$: the i-th element of the output tensor
+  where $x_i$ is the i-th element of the input tensor, $scalar$ is the scalar value (corresponding to attribute `value`), and $y_i$ is the i-th element of the output tensor.
+
+- Interface note: This operator supports only GE graph-mode invocation. The corresponding aclnn APIs `aclnnAdds`/`aclnnInplaceAdds` are in the [add](../add/README_en.md) directory. They additionally support scalar coefficient `alpha`, and the formula is $out_i = self_i + alpha \times other$, where `other` is a scalar. `aclnnAdds` writes the result to output tensor `out`, and `aclnnInplaceAdds` writes the result back to input tensor `selfRef`.
 
 - Usage scenario: the scalar addition operation in deep learning models, commonly used in scenarios such as bias addition and constant adjustment.
 

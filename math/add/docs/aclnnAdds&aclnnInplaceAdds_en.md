@@ -25,7 +25,7 @@
 
 ## Function
 
-- Description: Performs addition.
+- Description: Performs element-wise addition on input tensor `self` and scalar `other`, and uses scalar `alpha` to weight `other`. The output shape is the same as that of `self`. Unlike `aclnnAdd` (two tensors) and `aclnnAddV3` (scalar plus tensor), this API adds a tensor and a scalar.
 - Formula:
 
   $$
@@ -37,7 +37,7 @@
 - aclnnAdds and aclnnInplaceAdds implement the same function. The differences in usage are as follows. Select a proper operator based on your actual use case.
 
   - aclnnAdds: A new output tensor object is required to store the computation result.
-  - aclnnInplaceAdds: Requires no new output tensor object and directly stores the computation result in the memory of the input tensor.
+  - aclnnInplaceAdds: Requires no new output tensor object and directly stores the computation result in the memory of input tensor `selfRef`.
 
 - Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnAddsGetWorkspaceSize" or "aclnnInplaceAddsGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnAdds" or "aclnnInplaceAdds" API to perform the computation.
 

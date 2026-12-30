@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-- 接口功能：完成加法计算。
+- 接口功能：对输入张量`self`和标量`other`执行逐元素加法，并通过标量`alpha`对`other`加权，输出shape与`self`一致；与`aclnnAdd`（两个张量相加）和`aclnnAddV3`（标量与张量相加）相比，本接口为张量与标量相加。
 - 计算公式：
 
   $$
@@ -38,7 +38,7 @@
 - aclnnAdds和aclnnInplaceAdds实现相同的功能，使用区别如下，请根据自身实际场景选择合适的算子。
 
   - aclnnAdds：需新建一个输出张量对象存储计算结果。
-  - aclnnInplaceAdds：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
+  - aclnnInplaceAdds：无需新建输出张量对象，直接在输入张量`selfRef`的内存中存储计算结果。
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/two_phase_api.md)，必须先调用“aclnnAddsGetWorkspaceSize”或者“aclnnInplaceAddsGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnAdds”或者“aclnnInplaceAdds”接口执行计算。
 

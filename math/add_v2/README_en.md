@@ -16,9 +16,9 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: performs element-wise addition on input tensors `x1` and `x2`, supports broadcasting, and is compatible with TensorFlow AddV2 semantics.
+- Operator function: Performs element-wise addition on input tensors `x1` and `x2` (broadcasting is supported). No scaling coefficients such as alpha or beta are used. Compatible with TensorFlow AddV2 semantics.
 
-- Version note: V2 in the name corresponds to the TensorFlow AddV2 graph node and does not indicate any change to the addition or broadcasting rules. Within the data types supported by both AddV2 and Add, the two operators have the same mathematical semantics. The data types and invocation paths of AddV2 are subject to this document.
+- Version note: V2 in the name corresponds to the TensorFlow AddV2 graph node and does not indicate any change to the addition or broadcasting rules. Within the data types supported by both AddV2 and Add, the two operators have the same mathematical semantics. The differences are the data types and invocation paths: AddV2 supports only GE graph-mode invocation, while Add also provides aclnn APIs such as aclnnAdd, aclnnAdds, and aclnnAddV3. The data types and invocation paths of AddV2 are subject to this document.
 
 - Computation formula:
 

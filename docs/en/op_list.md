@@ -106,7 +106,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI CORE/AI CPU</td>
-    <td>The operator performs addition.</td>
+    <td>Performs element-wise addition on two input tensors x1 and x2 (broadcasting is supported). No scaling coefficients are used.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -116,7 +116,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Performs element-wise addition on two input tensors. Compatible with TensorFlow AddV2 semantics. Supports broadcast and empty tensors.</td>
+    <td>Performs element-wise addition on input tensors x1 and x2 (broadcasting is supported). Supports empty tensors and is compatible with TensorFlow AddV2 semantics. No scaling coefficients are used. Only GE graph-mode invocation is supported.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -146,7 +146,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Performs element-wise addition and summation on the input.</td>
+    <td>Performs element-wise addition and summation on N tensors with the same shape in the input TensorList. No scaling coefficients are used, and broadcasting between input tensors is not supported.</td>
   </tr>
   <tr>
     <td>math</td>

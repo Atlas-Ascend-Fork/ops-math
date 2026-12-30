@@ -14,9 +14,9 @@
 
 ## 功能说明
 
-- 算子功能：对输入张量`x1`和`x2`执行逐元素加法，支持广播，兼容TensorFlow AddV2语义。
+- 算子功能：对输入张量`x1`和`x2`执行逐元素加法（支持广播），不包含alpha、beta等缩放系数，兼容TensorFlow AddV2语义。
 
-- 版本说明：名称中的V2用于对应TensorFlow AddV2图节点，并不表示加法或广播规则发生变化。在AddV2与Add共同支持的数据类型范围内，两者的数学语义一致；AddV2的数据类型和调用通路以本文为准。
+- 版本说明：名称中的V2用于对应TensorFlow AddV2图节点，并不表示加法或广播规则发生变化。在AddV2与Add共同支持的数据类型范围内，两者的数学语义一致；两者的差异在于数据类型和调用通路，AddV2仅支持GE图模式，Add还提供aclnnAdd、aclnnAdds、aclnnAddV3等aclnn接口。AddV2的数据类型和调用通路以本文为准。
 
 - 计算公式：
 

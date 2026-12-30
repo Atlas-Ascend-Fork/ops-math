@@ -16,11 +16,18 @@
 
 ## 功能说明
 
-- 算子功能：对输入完成相加操作。
+- 算子功能：对输入张量`x1`和`x2`执行逐元素加法（支持广播），输出张量`y`；算子本身不包含alpha、beta等缩放系数。
 - 计算公式：
+
   $$
-  y = x_1 + x_2
+  y_i = x_{1,i} + x_{2,i}
   $$
+
+- 接口说明：
+  - `aclnnAdd`：两个张量相加，并通过标量`alpha`对`other`加权，计算公式为$out_i = self_i + alpha \times other_i$，结果写入输出张量`out`；`aclnnInplaceAdd`计算形式相同，将结果写回输入张量`selfRef`。
+  - `aclnnAdds`：张量与标量相加，计算公式为$out_i = self_i + alpha \times other$，其中`other`为标量，结果写入输出张量`out`；`aclnnInplaceAdds`计算形式相同，将结果写回输入张量`selfRef`。
+  - `aclnnAddV3`：标量与张量相加，计算公式为$out_i = self + alpha \times other_i$，其中`self`为标量，结果写入输出张量`out`；`aclnnInplaceAddV3`计算形式相同，将结果写回输入张量`other`。
+- 与AddV2的关系：在Add与AddV2共同支持的数据类型范围内，两者的数学语义一致；差异在于数据类型和调用通路，AddV2仅支持GE图模式且不提供同名aclnn接口，详见[AddV2](../add_v2/README.md)。
 
 ## 参数说明
 

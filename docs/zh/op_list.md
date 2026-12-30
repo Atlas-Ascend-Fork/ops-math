@@ -104,7 +104,7 @@
     <td>√</td>
     <td>√</td>
     <td>AI CORE/AI CPU</td>
-    <td>该算子用于完成加法计算。</td>
+    <td>对两个输入张量x1、x2执行逐元素加法（支持广播），不含缩放系数。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -114,7 +114,7 @@
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>对两个输入张量执行逐元素加法，兼容TensorFlow AddV2语义，支持广播与空Tensor。</td>
+    <td>对输入张量x1、x2执行逐元素加法，支持广播与空Tensor，兼容TensorFlow AddV2语义；不含缩放系数，仅支持GE图模式。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -144,7 +144,7 @@
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>对输入进行逐元素相加求和操作。</td>
+    <td>对输入TensorList中的N个同shape张量执行逐元素相加求和；不含缩放系数，输入张量之间不支持广播。</td>
   </tr>
   <tr>
     <td>math</td>

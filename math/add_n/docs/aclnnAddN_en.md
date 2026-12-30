@@ -28,7 +28,7 @@
 
 ## Function
 
-- Description: Adds the tensors in the input TensorList element by element to compute the sum.
+- Description: Performs element-wise addition and summation on N tensors in the input TensorList. The output tensor has the same shape as the input tensors. No scaling coefficients such as alpha or beta are used, and broadcasting between input tensors is not supported.
 
 - Formula:
 

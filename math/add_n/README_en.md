@@ -16,12 +16,12 @@ English | [简体中文](./README.md)
 
 ## Function Description
 
-- Operator function: performs element-wise addition on the inputs and computes the sum.
+- Operator function: Performs element-wise addition and summation on N tensors with the same shape in the input TensorList and outputs a single tensor. No scaling coefficients such as alpha or beta are used, and broadcasting between input tensors is not supported. Unlike Add, which takes two tensors, this operator supports an arbitrary number of inputs.
 
 - Computation formula:
 
   $$
-  y = x_1 + x_2+ ... +x_n
+  y = x_1 + x_2 + ... + x_n
   $$
 
 ## Parameter Description
