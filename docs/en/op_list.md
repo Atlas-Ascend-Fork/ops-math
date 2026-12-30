@@ -1380,6 +1380,16 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>math</td>
+    <td><a href="../../math/masked_select/README_en.md">masked_select</a></td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>Selects elements from an input tensor with a Boolean mask and returns a one-dimensional tensor.</td>
+  </tr>
+  <tr>
+    <td>math</td>
     <td><a href="../../math/maximum/README_en.md">maximum</a></td>
     <td>√</td>
     <td>√</td>

@@ -25,6 +25,7 @@ set(AICPU_BUILTIN_PACKAGE_MANIFEST
   "cummin=ON"
   "histogram_v2=ON"
   "is_close=ON"
+  "masked_select=ON"
   "pinverse=ON"
   "sort=ON"
   "stft=ON"

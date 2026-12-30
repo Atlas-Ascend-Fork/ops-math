@@ -65,6 +65,11 @@ math@ops-math:
         - ops/ops-math/math/cummin/op_kernel_aicpu/
         - ops/ops-math/math/histogram_v2/op_kernel_aicpu/
         - ops/ops-math/math/is_close/op_kernel_aicpu/
+        - ops/ops-math/math/masked_select/CMakeLists.txt
+        - ops/ops-math/math/masked_select/README.md
+        - ops/ops-math/math/masked_select/README_en.md
+        - ops/ops-math/math/masked_select/op_graph/
+        - ops/ops-math/math/masked_select/op_kernel_aicpu/
         - ops/ops-math/math/pinverse/CMakeLists.txt
         - ops/ops-math/math/pinverse/README.md
         - ops/ops-math/math/pinverse/README_en.md
@@ -751,6 +756,7 @@ VC2@ops-math:
         - ops/ops-math/conversion/im2col/tests/**/*.cpp
         - ops/ops-math/conversion/masked_select_v3/examples/
         - ops/ops-math/conversion/masked_select_v3/tests/
+        - ops/ops-math/math/masked_select/tests/
         - ops/ops-math/conversion/matrix_diag/examples/
         - ops/ops-math/conversion/matrix_diag/tests/
         - ops/ops-math/conversion/matrix_set_diag/examples/

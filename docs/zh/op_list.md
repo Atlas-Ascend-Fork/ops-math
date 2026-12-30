@@ -1378,6 +1378,16 @@
   </tr>
   <tr>
     <td>math</td>
+    <td><a href="../../math/masked_select/README.md">masked_select</a></td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>根据布尔掩码从输入张量中选择元素，输出一维张量。</td>
+  </tr>
+  <tr>
+    <td>math</td>
     <td><a href="../../math/maximum/README.md">maximum</a></td>
     <td>√</td>
     <td>√</td>
