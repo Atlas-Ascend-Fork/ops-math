@@ -109,19 +109,8 @@ static bool CheckShape(const aclTensor* self, const aclTensor* other)
 
 static bool CheckFormat(const aclTensor* self, const aclTensor* other, const aclTensor* out)
 {
-    if (self->GetStorageFormat() != out->GetStorageFormat()) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format of self and output should be equal. self [%s], out [%s].",
-                ToString(self->GetStorageFormat()).GetString(), ToString(out->GetStorageFormat()).GetString());
-        return false;
-    }
-
-    if (other->GetStorageFormat() != out->GetStorageFormat()) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format of other and output should be equal. other [%s], out [%s].",
-                ToString(other->GetStorageFormat()).GetString(), ToString(out->GetStorageFormat()).GetString());
-        return false;
-    }
-
-    if (IsPrivateFormat(self->GetStorageFormat())) {
+    if (IsPrivateFormat(self->GetStorageFormat()) || IsPrivateFormat(other->GetStorageFormat()) ||
+        IsPrivateFormat(out->GetStorageFormat())) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND、NCHW、NHWC、HWCN、NDHWC、NCDHW.");
         return false;
     }
