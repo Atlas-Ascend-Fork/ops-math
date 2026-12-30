@@ -20,8 +20,8 @@ from atk.tasks.dataset.base_dataset import OpsDataset
 
 @register("ascend_method_torch_clamp_tensor")
 class MethodTorchClipApi(BaseApi):
-    def init(self, task_result: TaskResult):
-        super(MethodTorchClipApi, self).init(task_result)
+    def __init__(self, task_result: TaskResult):
+        super(MethodTorchClipApi, self).__init__(task_result)
         OpsDataset.seed_everything()
         self.change_flag = None
 

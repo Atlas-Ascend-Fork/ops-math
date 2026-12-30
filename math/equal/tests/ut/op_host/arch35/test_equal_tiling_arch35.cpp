@@ -435,3 +435,105 @@ TEST_F(EqualTilingTest, equal_test_double_1)
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
+
+TEST_F(EqualTilingTest, equal_test_ub_brc_sch_mode_101)
+{
+    // Only axis 0 broadcasts; axes 1-5 collapse into one shared axis of 147840 elements (295680B > ubSize,
+    // so UB is split: ubFormer 11776, ubOuter 13). runningRank = shapeLen(2) - ubSplitAxis(1) == 1.
+    optiling::BroadcastCompileInfo compileInfo;
+    compileInfo.coreNum = 64;
+    compileInfo.ubSize = 245760;
+    gert::TilingContextPara tilingContextPara(
+        "Equal",
+        {
+            {{{1, 3, 5, 7, 11, 128}, {1, 3, 5, 7, 11, 128}}, ge::DT_BF16, ge::FORMAT_ND},
+            {{{4, 3, 5, 7, 11, 128}, {4, 3, 5, 7, 11, 128}}, ge::DT_BF16, ge::FORMAT_ND},
+        },
+        {
+            {{{4, 3, 5, 7, 11, 128}, {4, 3, 5, 7, 11, 128}}, ge::DT_BOOL, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 3;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(EqualTilingTest, equal_test_ub_brc_sch_mode_102)
+{
+    // [1, N] vs [B, N], last axis 32B-aligned for int8, runningRank == 2.
+    optiling::BroadcastCompileInfo compileInfo;
+    compileInfo.coreNum = 64;
+    compileInfo.ubSize = 245760;
+    gert::TilingContextPara tilingContextPara("Equal",
+                                              {
+                                                  {{{1, 32}, {1, 32}}, ge::DT_INT8, ge::FORMAT_ND},
+                                                  {{{2, 32}, {2, 32}}, ge::DT_INT8, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{2, 32}, {2, 32}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    uint64_t expectTilingKey = 4;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(EqualTilingTest, equal_test_ub_brc_sch_mode_103)
+{
+    // [B, 1, N] vs [B, B, N], broadcast on the middle axis, runningRank == 3.
+    optiling::BroadcastCompileInfo compileInfo;
+    compileInfo.coreNum = 64;
+    compileInfo.ubSize = 245760;
+    gert::TilingContextPara tilingContextPara("Equal",
+                                              {
+                                                  {{{2, 1, 32}, {2, 1, 32}}, ge::DT_UINT8, ge::FORMAT_ND},
+                                                  {{{2, 2, 32}, {2, 2, 32}}, ge::DT_UINT8, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{2, 2, 32}, {2, 2, 32}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    uint64_t expectTilingKey = 5;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(EqualTilingTest, equal_test_ub_brc_sch_mode_104)
+{
+    // x2 broadcasts on axis 0 and 2 while axis 1, 3 and 4 are shared (7*16 collapse to 112), runningRank == 4.
+    optiling::BroadcastCompileInfo compileInfo;
+    compileInfo.coreNum = 64;
+    compileInfo.ubSize = 245760;
+    gert::TilingContextPara tilingContextPara("Equal",
+                                              {
+                                                  {{{4, 3, 5, 7, 16}, {4, 3, 5, 7, 16}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                  {{{1, 3, 1, 7, 16}, {1, 3, 1, 7, 16}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{4, 3, 5, 7, 16}, {4, 3, 5, 7, 16}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    uint64_t expectTilingKey = 6;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(EqualTilingTest, equal_test_ub_brc_sch_mode_109)
+{
+    // x1 and x2 broadcast alternately on axis 0/1/2/3, runningRank > HIGH_PERF_RANK.
+    optiling::BroadcastCompileInfo compileInfo;
+    compileInfo.coreNum = 64;
+    compileInfo.ubSize = 245760;
+    gert::TilingContextPara tilingContextPara("Equal",
+                                              {
+                                                  {{{1, 2, 1, 2, 16}, {1, 2, 1, 2, 16}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                  {{{2, 1, 2, 1, 16}, {2, 1, 2, 1, 16}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                  {{{2, 2, 2, 2, 16}, {2, 2, 2, 2, 16}}, ge::DT_BOOL, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    uint64_t expectTilingKey = 7;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
