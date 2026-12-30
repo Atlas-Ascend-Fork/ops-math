@@ -80,15 +80,15 @@ __simt_callee__ __aicore__ inline void Spline5Switch(float& sw, float& dsw, floa
     }
 }
 
-// 邻居 key 编码 (type<<56 | float_bits<<24 | index)
-__simt_callee__ __aicore__ inline uint64_t EncodeNeighborKey(int32_t type, float dist, int32_t index)
+// 邻居 key 编码 (float_bits<<32 | uint32 index)
+__simt_callee__ __aicore__ inline uint64_t EncodeNeighborKey(float dist, int32_t index)
 {
     union {
         float f;
         uint32_t u;
     } converter;
     converter.f = dist;
-    return ((uint64_t)(uint8_t)type << 56) | ((uint64_t)converter.u << 24) | (uint64_t)(index & 0xFFFFFF);
+    return ((uint64_t)converter.u << 32) | (uint64_t)(uint32_t)index;
 }
 
 // bitonic sort 比较交换
@@ -148,7 +148,7 @@ __simt_callee__ __aicore__ inline void CollectNeighbors(__gm__ float* coord, __g
                                                         int64_t coordBase, int64_t typeBase, int32_t atomInFrame,
                                                         float xi, float yi, float zi)
 {
-    for (int32_t j = threadIdx.x; j < nall; j += blockDim.x) {
+    for (int64_t j = threadIdx.x; j < nall; j += blockDim.x) {
         if (j == atomInFrame) {
             continue;
         }
@@ -164,7 +164,7 @@ __simt_callee__ __aicore__ inline void CollectNeighbors(__gm__ float* coord, __g
             float nr = sqrtf(nr2);
             int32_t writeIdx = asc_atomic_add(nborCount, 1);
             if (writeIdx < maxNborSize) {
-                nborKeyUb[writeIdx] = EncodeNeighborKey(jType, nr, j);
+                nborKeyUb[writeIdx] = EncodeNeighborKey(nr, static_cast<int32_t>(j));
             }
         }
     }
@@ -173,7 +173,8 @@ __simt_callee__ __aicore__ inline void CollectNeighbors(__gm__ float* coord, __g
 // Phase 1.4: 按 sel_a 分段填充 nlist (thread 0 执行)
 __simt_callee__ __aicore__ inline void FillNlistBySelA(__ubuf__ uint64_t* nborKeyUb, __ubuf__ int32_t* nlistUb,
                                                        int32_t nborNum, int32_t ntypes, __ubuf__ const int32_t* selA,
-                                                       __ubuf__ const int32_t* sec)
+                                                       __ubuf__ const int32_t* sec, __gm__ int32_t* type,
+                                                       int64_t typeBase)
 {
     if (threadIdx.x != 0) {
         return;
@@ -181,9 +182,9 @@ __simt_callee__ __aicore__ inline void FillNlistBySelA(__ubuf__ uint64_t* nborKe
     int32_t typeCounts[PROD_ENV_MAT_A_MAX_NTYPES] = {0};
     for (int32_t k = 0; k < nborNum; k++) {
         uint64_t key = nborKeyUb[k];
-        int32_t jType = (int32_t)(key >> 56);
-        int32_t jIdx = (int32_t)(key & 0xFFFFFF);
-        if (jType < ntypes && typeCounts[jType] < selA[jType]) {
+        int32_t jIdx = (int32_t)(uint32_t)(key & 0xFFFFFFFFULL);
+        int32_t jType = type[typeBase + jIdx];
+        if (jType >= 0 && jType < ntypes && typeCounts[jType] < selA[jType]) {
             nlistUb[sec[jType] + typeCounts[jType]] = jIdx;
             typeCounts[jType]++;
         }
@@ -268,9 +269,9 @@ __simt_callee__ __aicore__ inline void StoreNeighborDescrpt(__gm__ float* coord,
                                                             int64_t rijBase, float xi, float yi, float zi,
                                                             float rcutRSmth, float rcutR)
 {
-    float rx = coord[coordBase + nborIdx * 3] - xi;
-    float ry = coord[coordBase + nborIdx * 3 + 1] - yi;
-    float rz = coord[coordBase + nborIdx * 3 + 2] - zi;
+    float rx = coord[coordBase + static_cast<int64_t>(nborIdx) * 3] - xi;
+    float ry = coord[coordBase + static_cast<int64_t>(nborIdx) * 3 + 1] - yi;
+    float rz = coord[coordBase + static_cast<int64_t>(nborIdx) * 3 + 2] - zi;
     float nr2 = rx * rx + ry * ry + rz * rz;
     // safe_nr2 = max(nr2, 1e-10); inr = rsqrt(safe_nr2); nr = safe_nr2 * inr
     // nr2 极小/为零时 1/sqrtf(nr2)=inf → inr3=nan 传播到 vv0-vv11
@@ -381,7 +382,7 @@ __simt_callee__ __aicore__ inline void FormatNlistPhase(
     }
     BitonicSort(nborKeyUb, nborNum);
     asc_syncthreads();
-    FillNlistBySelA(nborKeyUb, nlistUb, nborNum, ntypes, selA, sec);
+    FillNlistBySelA(nborKeyUb, nlistUb, nborNum, ntypes, selA, sec, type, typeBase);
     asc_syncthreads();
     WriteNlistToGM(nlist, nlistUb, nlistBase, nnei);
     asc_syncthreads();

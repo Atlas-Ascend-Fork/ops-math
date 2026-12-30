@@ -29,6 +29,29 @@ protected:
 
 static std::map<std::string, std::string> soc_version_infos = {{"Short_SoC_version", "Ascend950"}};
 
+static gert::TilingContextPara MakeNallTilingContext(int64_t nall, void* compileInfo,
+                                                     const std::vector<gert::TilingContextPara::OpAttr>& attrs)
+{
+    int64_t coordDim = nall * 3;
+    return gert::TilingContextPara("ProdEnvMatA",
+                                   {
+                                       {{{1, coordDim}, {1, coordDim}}, ge::DT_FLOAT, ge::FORMAT_ND}, // coord
+                                       {{{1, nall}, {1, nall}}, ge::DT_INT32, ge::FORMAT_ND},         // type
+                                       {{{3}, {3}}, ge::DT_INT32, ge::FORMAT_ND},                     // natoms
+                                       {{{9}, {9}}, ge::DT_FLOAT, ge::FORMAT_ND},                     // box
+                                       {{{16}, {16}}, ge::DT_INT32, ge::FORMAT_ND},                   // mesh
+                                       {{{1, 16}, {1, 16}}, ge::DT_FLOAT, ge::FORMAT_ND},             // davg
+                                       {{{1, 16}, {1, 16}}, ge::DT_FLOAT, ge::FORMAT_ND},             // dstd
+                                   },
+                                   {
+                                       {{{1, 16}, {1, 16}}, ge::DT_FLOAT, ge::FORMAT_ND}, // descrpt
+                                       {{{1, 48}, {1, 48}}, ge::DT_FLOAT, ge::FORMAT_ND}, // descrpt_deriv
+                                       {{{1, 12}, {1, 12}}, ge::DT_FLOAT, ge::FORMAT_ND}, // rij
+                                       {{{1, 4}, {1, 4}}, ge::DT_INT32, ge::FORMAT_ND},   // nlist
+                                   },
+                                   attrs, compileInfo, 64, 262144, 4096);
+}
+
 static std::vector<gert::TilingContextPara::OpAttr> MakeAttrs(float rcutA, float rcutR, float rcutRSmth,
                                                               const std::vector<int64_t>& selA,
                                                               const std::vector<int64_t>& selR)
@@ -207,6 +230,66 @@ TEST_F(ProdEnvMatATiling, prod_env_mat_a_tiling_5)
                                                   {{{2, 16}, {2, 16}}, ge::DT_INT32, ge::FORMAT_ND},
                                               },
                                               attrs, &compileInfo, 64, 262144, 4096);
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, expectWorkspaces);
+}
+
+TEST_F(ProdEnvMatATiling, prod_env_mat_a_tiling_nall_below_trunc)
+{
+    struct ProdEnvMatACompileInfo {
+    } compileInfo;
+    auto attrs = MakeAttrs(-1.0f, 6.0f, 0.5f, {4}, {});
+    constexpr int64_t nall = 715827882;
+    auto tilingContextPara = MakeNallTilingContext(nall, &compileInfo, attrs);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    ASSERT_GE(tilingInfo.tilingDataSize, sizeof(ProdEnvMatATilingData));
+    const auto* tilingData = reinterpret_cast<const ProdEnvMatATilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(tilingData->nall, 715827882);
+    EXPECT_EQ(tilingData->nsample, 1);
+    EXPECT_EQ(tilingData->nloc, 1);
+    EXPECT_EQ(tilingData->nnei, 4);
+    EXPECT_EQ(tilingData->maxNborSize, 16384);
+    EXPECT_EQ(tilingInfo.tilingKey, static_cast<int64_t>(PROD_ENV_MAT_A_SCH_MODE_DEFAULT));
+}
+
+TEST_F(ProdEnvMatATiling, prod_env_mat_a_tiling_nall_trunc_boundary)
+{
+    struct ProdEnvMatACompileInfo {
+    } compileInfo;
+    auto attrs = MakeAttrs(-1.0f, 6.0f, 0.5f, {4}, {});
+    constexpr int64_t nall = 715827883;
+    auto tilingContextPara = MakeNallTilingContext(nall, &compileInfo, attrs);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    ASSERT_GE(tilingInfo.tilingDataSize, sizeof(ProdEnvMatATilingData));
+    const auto* tilingData = reinterpret_cast<const ProdEnvMatATilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(tilingData->nall, 715827883);
+    EXPECT_EQ(tilingData->maxNborSize, 16384);
+}
+
+TEST_F(ProdEnvMatATiling, prod_env_mat_a_tiling_nall_int32_max)
+{
+    struct ProdEnvMatACompileInfo {
+    } compileInfo;
+    auto attrs = MakeAttrs(-1.0f, 6.0f, 0.5f, {4}, {});
+    constexpr int64_t nall = 2147483647LL;
+    auto tilingContextPara = MakeNallTilingContext(nall, &compileInfo, attrs);
+    TilingInfo tilingInfo;
+    ASSERT_TRUE(ExecuteTiling(tilingContextPara, tilingInfo));
+    ASSERT_GE(tilingInfo.tilingDataSize, sizeof(ProdEnvMatATilingData));
+    const auto* tilingData = reinterpret_cast<const ProdEnvMatATilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(tilingData->nall, 2147483647);
+    EXPECT_EQ(tilingData->maxNborSize, PROD_ENV_MAT_A_MAX_UB_NBOR_SIZE);
+}
+
+TEST_F(ProdEnvMatATiling, prod_env_mat_a_tiling_nall_exceeds_int32_max)
+{
+    struct ProdEnvMatACompileInfo {
+    } compileInfo;
+    auto attrs = MakeAttrs(-1.0f, 6.0f, 0.5f, {4}, {});
+    constexpr int64_t nall = 2147483648LL;
+    auto tilingContextPara = MakeNallTilingContext(nall, &compileInfo, attrs);
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, 0, expectWorkspaces);
 }

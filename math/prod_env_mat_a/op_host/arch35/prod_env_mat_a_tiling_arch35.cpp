@@ -318,7 +318,12 @@ static ge::graphStatus ProdEnvMatATilingFunc(gert::TilingContext* context)
                     opName, "coord", ("shape[1]=" + std::to_string(coordShape.GetDim(1))).c_str(),
                     "coord.shape[1] must be divisible by 3 (xyz coordinates per atom)"),
                 return ge::GRAPH_FAILED);
-    int32_t nall = static_cast<int32_t>(coordShape.GetDim(1)) / 3;
+    int64_t nallI64 = coordShape.GetDim(1) / 3;
+    OP_CHECK_IF(nallI64 > std::numeric_limits<int32_t>::max(),
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(opName, "coord", std::to_string(nallI64).c_str(),
+                                                          "coord.shape[1] / 3 must not exceed INT32_MAX"),
+                return ge::GRAPH_FAILED);
+    int32_t nall = static_cast<int32_t>(nallI64);
     // nloc 从输出 shape 推导 (无值依赖, 不读取输入 tensor 数据)
     int32_t nloc = 0;
     auto descrptShapePtr = context->GetOutputShape(0);
