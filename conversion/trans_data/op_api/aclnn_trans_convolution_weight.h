@@ -7,8 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef OP_API_INC_TRANS_CONVOLUTION_WEIGHT_H
-#define OP_API_INC_TRANS_CONVOLUTION_WEIGHT_H
+#ifndef OP_API_INC_TRANS_CONVOLUTION_WEIGHT_H_
+#define OP_API_INC_TRANS_CONVOLUTION_WEIGHT_H_
 
 #include "aclnn/aclnn_base.h"
 #include "aclnn_util.h"
@@ -70,4 +70,4 @@ ACLNN_API aclnnStatus aclnnTransConvolutionWeight(void* workspace, uint64_t work
 }
 #endif
 
-#endif  // OP_API_INC_TRANS_CONVOLUTION_WEIGHT_H_
+#endif // OP_API_INC_TRANS_CONVOLUTION_WEIGHT_H_
