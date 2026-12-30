@@ -244,7 +244,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
         <td>The dimension of self or out is greater than 8.</td>
       </tr>
       <tr>
-        <td>Each value in pad cannot make the shape of out less than 0. If pad contains a positive number, the shape of out cannot contain 0.</td>
+        <td>Each value in pad cannot make the shape of out less than 0. If pad contains a positive number, the size of out on any axis covered by pad (the last pad length / 2 axes) cannot be 0.</td>
       </tr>
       <tr>
         <td>When the data format of self is not ND, the data format of out is inconsistent with that of self.</td>

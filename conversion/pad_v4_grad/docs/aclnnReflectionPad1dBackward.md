@@ -95,7 +95,7 @@ aclnnStatus aclnnReflectionPad1dBackward(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>需要进行填充的Tensor</td>
-      <td>shape支持2-3维且维度需要与gradOutput和gradInput一致，shape与gradInput一致。</td>
+      <td>shape支持2-3维且维度需要与gradOutput和gradInput一致，shape与gradInput一致。支持空Tensor（仅支持第一维度为0）。</td>
       <td>BFLOAT16、FLOAT16、FLOAT32、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>2-3</td>
@@ -105,7 +105,7 @@ aclnnStatus aclnnReflectionPad1dBackward(
       <td>padding（aclIntArray*）</td>
       <td>输入</td>
       <td>填充范围</td>
-      <td>长度为2。padding的两个数值都需小于self最后一维度的数值。</td>
+      <td>长度为2。padding的两个数值都需小于self最后一维的长度，为负值时表示从对应一侧裁剪。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -171,7 +171,7 @@ aclnnStatus aclnnReflectionPad1dBackward(
       <td>gradOutput、self、padding和gradInput的数据类型或数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>gradOutput、self、padding和gradInput的输入shape在支持范围之外。</td>
+      <td>gradOutput、self、padding和gradInput的输入shape在支持范围之外，包括self的维数小于2或大于3，或gradOutput、gradInput的维数与self不一致。</td>
     </tr>
     <tr>
       <td>self为空Tensor且存在非Batch size维度的值为0。</td>
@@ -180,7 +180,7 @@ aclnnStatus aclnnReflectionPad1dBackward(
       <td>padding的size不等于2。</td>
     </tr>
     <tr>
-      <td>padding内的数值大于等于self的维度。</td>
+      <td>padding内的数值大于等于self最后一维的长度。</td>
     </tr>
     <tr>
       <td>gradOutput shape需要与reflection_pad1d正向传播的output一致。</td>

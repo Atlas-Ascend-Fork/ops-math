@@ -242,7 +242,7 @@
         <td>self或out的维度大于8。</td>
       </tr>
       <tr>
-        <td>pad中每个值都不能让out的shape小于0，如果pad中存在正数，则out的shape中不能有0。</td>
+        <td>pad中每个值都不能让out的shape小于0，如果pad中存在正数，则out在pad所覆盖的轴（从最后一轴起的pad长度/2个轴）上的长度不能为0。</td>
       </tr>
       <tr>
         <td>当self的数据格式不为ND时，out的数据格式与self的数据格式不一致。</td>

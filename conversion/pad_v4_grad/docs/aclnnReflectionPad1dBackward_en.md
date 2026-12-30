@@ -97,7 +97,7 @@ aclnnStatus aclnnReflectionPad1dBackward(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Tensor to be padded.</td>
-      <td>shape supports 2-3 dimensions, and the dimensions must be the same as those of gradOutput and gradInput. The shape must be the same as that of gradInput.</td>
+      <td>shape supports 2-3 dimensions, and the dimensions must be the same as those of gradOutput and gradInput. The shape must be the same as that of gradInput. Empty tensors are supported (only the first dimension can be 0).</td>
       <td>BFLOAT16, FLOAT16, FLOAT32, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>2-3</td>
@@ -107,7 +107,7 @@ aclnnStatus aclnnReflectionPad1dBackward(
       <td>padding (aclIntArray*)</td>
       <td>Input</td>
       <td>Padding range</td>
-      <td>The data type length is 2. Both values in padding must be smaller than the size of the last dimension of self.</td>
+      <td>The length is 2. Both values in padding must be smaller than the size of the last dimension of self. A negative value indicates cropping on the corresponding side.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -173,7 +173,7 @@ aclnnStatus aclnnReflectionPad1dBackward(
       <td>The data type or data format of gradOutput, self, padding, or gradInput is out of the supported range.</td>
     </tr>
     <tr>
-      <td>The input shape of gradOutput, self, padding, or gradInput is out of the supported range.</td>
+      <td>The input shape of gradOutput, self, padding, or gradInput is out of the supported range, including when the rank of self is less than 2 or greater than 3, or the rank of gradOutput or gradInput differs from that of self.</td>
     </tr>
     <tr>
       <td>self is an empty tensor and a dimension other than the batch size dimension is 0.</td>
@@ -182,7 +182,7 @@ aclnnStatus aclnnReflectionPad1dBackward(
       <td>The size of padding is not 2.</td>
     </tr>
     <tr>
-      <td>The value in padding is greater than or equal to the dimension of self.</td>
+      <td>A value in padding is greater than or equal to the size of the last dimension of self.</td>
     </tr>
     <tr>
       <td>The gradOutput shape must be the same as the output of reflection_pad1d forward propagation.</td>
