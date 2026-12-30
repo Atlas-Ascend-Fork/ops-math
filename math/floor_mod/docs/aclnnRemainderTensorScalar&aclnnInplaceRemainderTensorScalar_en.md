@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id11 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id11 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -121,7 +124,7 @@
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input self in the formula.</td>
-      <td>Empty tensors are supported.<br>The data type and the data type of other must conform to the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>).<br>When self is BOOL, other must be an integer or floating-point type (self and other cannot be BOOL at the same time).</td>
+      <td>Supports empty tensors.<br>The data types of self and other must follow the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction rules</a>.<br>When self is of type BOOL, other must be of type INT32, INT64, FLOAT16, FLOAT, DOUBLE, or BFLOAT16.</td>
       <td>BOOL, INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -131,8 +134,8 @@
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>Input other in the formula.</td>
-      <td>The data type and the data type of self must satisfy the data type derivation rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>).</td>
-      <td>INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
+      <td>The data types of self and other must follow the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction rules</a>. The current product must support the deduced computation type.</td>
+      <td>BOOL, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -289,7 +292,7 @@
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
       <td>Input/output tensor.</td>
-      <td>Supports empty tensors.<br>The data type and the data type of other must satisfy the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>), and must be convertible after deduction.<br>When selfRef is INT32 or INT64, other must have an integer type. Passing a floating-point scalar returns 161002.</td>
+      <td>Supports empty tensors.<br>The data types of selfRef and other must follow the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction rules</a>. The deduced computation type must be convertible to the data type of selfRef.<br>When selfRef is of type INT32 or INT64, other must be of an integer type or BOOL. Passing a floating-point scalar returns 161002.</td>
       <td>INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -299,8 +302,8 @@
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>Input other in the formula.</td>
-      <td>The data type must satisfy the data type derivation rule with the data type of selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>).</td>
-      <td>INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
+      <td>The data types of selfRef and other must follow the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction rules</a>. The current product must support the deduced computation type.</td>
+      <td>BOOL, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -423,7 +426,6 @@
 <!-- npu="910b" id9 -->
 - <term>Atlas A2 series products</term>: FLOAT and BFLOAT16 self (selfRef for the in-place API) use FLOAT intermediate calculations. Using actual values after other is converted to the data type of self, the intermediate remainder is exact if self = a × 2^k and other = b × 2^k, where a and b are integers, b ≠ 0, |a| + |b| ≤ 2^24, and -126 ≤ k ≤ 103. A BFLOAT16 result still requires rounding. Outside this range, precision may be lost if quotient rounding changes floor or the product cannot be represented exactly in FLOAT.
 <!-- end id9 -->
-- When other is 0 and the data type of self is an integer type, the result in out is self.
 
 <!-- npu="A3,910b,910" id10 -->
 - Precision constraints: On <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, and <term>Atlas training products</term>, when the data type of self and other is FLOAT32 or FLOAT16, the remainder is approximately calculated by "floating-point division - floor - multiply and subtract" (with FLOAT32 as the intermediate computation type). The low-order bits of the result are limited by the floating-point representation, so the following cases may not satisfy the statement above that the absolute value of the result is less than the absolute value of other:
@@ -527,7 +529,7 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // Create the other aclScalar.
   other = aclCreateScalar(&Other, aclDataType::ACL_INT64);
-  CHECK_RET(other != nullptr, return ret);
+  CHECK_RET(other != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
   // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT64, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -666,7 +668,7 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // Create the other aclScalar.
   other = aclCreateScalar(&Other, aclDataType::ACL_INT64);
-  CHECK_RET(other != nullptr, return ret);
+  CHECK_RET(other != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
 
   // 3. Call the CANN operator library API. Replace it with the specific API name.
   uint64_t workspaceSize = 0;

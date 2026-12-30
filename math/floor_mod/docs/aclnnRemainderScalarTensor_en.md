@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id9 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id9 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -120,7 +123,7 @@ aclnnStatus aclnnRemainderScalarTensor(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output out in the formula.</td>
-      <td>Supports empty tensors.<br>The shape must be the same as that of other.</td>
+      <td>Supports empty tensors.<br>When other is of a floating-point type, out cannot be of an integer type.<br>The shape must be the same as that of other.</td>
       <td>INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -244,7 +247,6 @@ aclnnStatus aclnnRemainderScalarTensor(
   - aclnnRemainderScalarTensor defaults to a deterministic implementation.
 
 - When the data type of self is INT32, functionality and precision within the range [-2^24, 2^24] are prioritized.
-- When other is 0 and the data type of self is an integer type, the result in out is self.
 
 <!-- npu="A3,910b,910" id8 -->
 - Precision constraints: On <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, and <term>Atlas training products</term>, when the data type of self and other is FLOAT32 or FLOAT16, the remainder is approximately calculated by "floating-point division - floor - multiply and subtract" (with FLOAT32 as the intermediate computation type). The low-order bits of the result are limited by the floating-point representation, so the following cases may not satisfy the statement above that the absolute value of the result is less than the absolute value of other:
@@ -337,13 +339,13 @@ int main() {
   aclScalar* self = nullptr;
   aclTensor* other = nullptr;
   aclTensor* out = nullptr;
-  std::vector<int64_t> otherHostData = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+  std::vector<int64_t> otherHostData = {9, 1, 2, 3, 4, 5, 6, 7, 8};
   std::vector<int64_t> outHostData = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-  int64_t Self = 3;
+  int64_t selfValue = 3;
 
   // Create the self aclScalar
-  self = aclCreateScalar(&Self, aclDataType::ACL_INT64);
-  CHECK_RET(self != nullptr, return ret);
+  self = aclCreateScalar(&selfValue, aclDataType::ACL_INT64);
+  CHECK_RET(self != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
   // Create the other aclTensor
   ret = CreateAclTensor(otherHostData, otherShape, &otherDeviceAddr, aclDataType::ACL_INT64, &other);
   CHECK_RET(ret == ACL_SUCCESS, return ret);

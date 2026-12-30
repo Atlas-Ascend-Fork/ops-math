@@ -121,7 +121,7 @@ aclnnStatus aclnnRemainderScalarTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的输出out。</td>
-      <td>支持空Tensor。<br>shape需要与other一致。</td>
+      <td>支持空Tensor。<br>当other为浮点类型时，out不支持整型数据类型。<br>shape需要与other一致。</td>
       <td>INT32、INT64、FLOAT16、FLOAT、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
