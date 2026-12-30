@@ -4,6 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 960DT系列产品</term>                            |    √     |
 | <term>Ascend 950PR&950DT系列产品</term>                     |    √     |
 | <term>Atlas A3系列产品</term>    |    √     |
 | <term>Atlas A2系列产品</term>    |    √     |
@@ -23,7 +24,7 @@ $$
 out[b_0:e_0:s_0, b_1:e_1:s_1, \dots] = input\_value
 $$
 
-切片第i维的长度为：$sliceLen[i] = \max(0, \lceil\frac{end[i] - begin[i]}{strides[i]}\rceil)$，其中$\lceil x \rceil$表示对$x$向上取整。$begin$和$end$为经过负索引归一化与边界截断后的取值：当$x < 0$时$x = x + dim$。正stride时截断到$[0, dim]$区间；负stride（仅Ascend 950系列产品支持）时，$begin$截断到$[0, dim-1]$、$end$截断到$[-1, dim]$区间。
+切片第i维的长度为：$sliceLen[i] = \max(0, \lceil\frac{end[i] - begin[i]}{strides[i]}\rceil)$，其中$\lceil x \rceil$表示对$x$向上取整。$begin$和$end$为经过负索引归一化与边界截断后的取值：当$x < 0$时$x = x + dim$。正stride时截断到$[0, dim]$区间；负stride（仅<term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>支持）时，$begin$截断到$[0, dim-1]$、$end$截断到$[-1, dim]$区间。
 
 ## 参数说明
 
@@ -97,16 +98,18 @@ $$
 ## 约束说明
 
 - begin、end、strides为值依赖输入，axes为可选值依赖输入，dtype均为INT64，必须能在host侧获取具体数值。
-- 输入var支持1D~8D，var的rank必须与input_value的rank相同；Atlas A2/A3及Kirin系列产品要求var每个维度必须大于0，Ascend 950系列产品允许var含0长度维（按空切片no-op处理，输出等于输入var）。
+- 输入var支持1D~8D，var的rank必须与input_value的rank相同：
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>KirinX90处理器系列产品</term>、<term>Kirin9030处理器系列产品</term>：要求var每个维度必须大于0。
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：允许var含0长度维（按空切片no-op处理，输出等于输入var）。
 - begin、end、strides三者的长度必须相等，且不超过var的维数；axes的长度必须与begin相同。
 - strides各维取值不能为0。
 - input_value的dtype必须与var一致，shape必须严格等于切片计算后的shape，不支持广播。
 - axes中每个轴必须在[-dim, dim)范围内，且不能重复。axes缺省时，切片作用于前len(begin)个轴（等价于axes=[0, 1, ..., len(begin)-1]），其余未列轴按整轴切片（begin=0、end=dim、strides=1）处理。
 - 输出var与输入var为in-place语义，输出shape等于输入var的shape。
 - 本算子为纯数据搬运算子，结果位级精确，无精度损失。
-- Atlas A2/A3及Kirin系列产品：strides必须为正数（不支持负stride），且最内维（最后一维）对应的strides必须为1。
-- Ascend 950系列产品：strides可以为负数，支持负stride反向切片，各轴strides可正可负混合使用；该系列产品不要求最内维strides必须为1。
-- KirinX90处理器系列产品、Kirin9030处理器系列产品：不支持BFLOAT16。
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>KirinX90处理器系列产品</term>、<term>Kirin9030处理器系列产品</term>：strides必须为正数（不支持负stride），且最内维（最后一维）对应的strides必须为1。
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：strides可以为负数，支持负stride反向切片，各轴strides可正可负混合使用；不要求最内维strides必须为1。
+- <term>KirinX90处理器系列产品</term>、<term>Kirin9030处理器系列产品</term>：不支持BFLOAT16。
 
 ## 调用说明
 

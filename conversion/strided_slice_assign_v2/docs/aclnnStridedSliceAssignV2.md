@@ -2,6 +2,9 @@
 
 ## 产品支持情况
 
+<!-- npu="960" id11 -->
+- <term>Ascend 960DT系列产品</term>：支持
+<!-- end id11 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT系列产品</term>：支持
 <!-- end id1 -->
@@ -25,8 +28,8 @@
 
 StridedSliceAssignV2是一种张量切片赋值操作，它可以将张量inputValue的内容赋值给目标张量varRef中由begin、end、strides指定的切片位置，切片以外的区域保持varRef原值不变。本算子为in-place语义，输出与输入varRef同名，shape与输入varRef相同。
 
-<!-- npu="950" id7 -->
-- <term>Ascend 950PR&950DT系列产品</term>：支持负stride反向切片。
+<!-- npu="950,960" id7 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：支持负stride反向切片。
 <!-- end id7 -->
 
 ## 函数原型
@@ -410,8 +413,8 @@ aclnnStatus aclnnStridedSliceAssignV2(
 - inputValue的shape须与切片形状一致。第 `i` 维的长度为 `inputValueShape[i] = max(0, ceil((end[i] - begin[i]) / strides[i]))`，其中 `ceil` 表示向上取整。
 - `axesOptional` 未列出的轴取完整范围，即 `begin[i] = 0`、`end[i] = varShape[i]`、`strides[i] = 1`。省略 `axesOptional` 时，此规则适用于第 `len(begin)` 轴及之后的所有轴（轴编号从 0 开始）。
 - 计算切片长度前，先对 `begin[i]` 和 `end[i]` 中的负索引加上 `varShape[i]`，再按步长方向截断。步长为正时，两者均截断到 `[0, varShape[i]]`。
-<!-- npu="950" id9 -->
-- <term>Ascend 950PR&950DT系列产品</term>：步长为负时，将 `begin[i]` 截断到 `[0, varShape[i] - 1]`，将 `end[i]` 截断到 `[-1, varShape[i]]`。
+<!-- npu="950,960" id9 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：步长为负时，将 `begin[i]` 截断到 `[0, varShape[i] - 1]`，将 `end[i]` 截断到 `[-1, varShape[i]]`。
 <!-- end id9 -->
 
 ## 调用示例
