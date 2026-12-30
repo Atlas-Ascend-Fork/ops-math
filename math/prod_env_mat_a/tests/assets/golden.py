@@ -58,6 +58,28 @@ def _spline5_switch(nr_val, rmin, rmax):
         return 0.0, 0.0
 
 
+def _spline5_switch_tf64(nr64, rmin, rmax):
+    """五次样条平滑函数向量化版本（tf.float64 张量输入，返回 (sw, dsw)）。"""
+    m1 = nr64 < rmin
+    m2 = (~m1) & (nr64 < rmax)
+    zero = tf.zeros_like(nr64)
+    one = tf.ones_like(nr64)
+    if rmax > rmin:
+        uu = (nr64 - rmin) / (rmax - rmin)
+        du = tf.constant(1.0, dtype=tf.float64) / tf.constant(
+            rmax - rmin, dtype=tf.float64
+        )
+        poly = -6.0 * uu * uu + 15.0 * uu - 10.0
+        sw_f = uu * uu * uu * poly + 1.0
+        dsw_f = (3.0 * uu * uu * poly + uu * uu * uu * (-12.0 * uu + 15.0)) * du
+        sw = tf.where(m2, sw_f, tf.where(m1, one, zero))
+        dsw = tf.where(m2, dsw_f, zero)
+    else:
+        sw = tf.where(m1, one, zero)
+        dsw = zero
+    return sw, dsw
+
+
 # ---------------------------------------------------------------------------
 #  Golden — TensorFlow implementation (SE §7)
 # ---------------------------------------------------------------------------
@@ -89,8 +111,8 @@ class ProdEnvMatATestSpec:
         """Golden 使用 TensorFlow 实现 (SE §7)。
 
         所有数学计算 (rsqrt, sqrt, reduce_sum, 加减乘除) 均使用 TF API。
-        输出缓冲区使用 tf.Variable 存储（支持索引赋值），返回时转为 tf.Tensor
-        以兼容 TTK 比较框架（registry.py 调用 golden.reshape([-1])，tf.Variable 无 reshape 方法）。
+        按帧向量化计算邻居表与环境矩阵，返回 numpy array 以兼容 TTK 比较框架
+        （registry.py 调用 golden.reshape([-1])）。
         """
         # ---- 解析维度 ----
         nsample = int(coord.shape[0])
@@ -98,11 +120,6 @@ class ProdEnvMatATestSpec:
         nloc = int(natoms[0])
         nnei = int(sum(sel_a))
         ndescrpt = nnei * 4
-
-        # ---- sec: 每种类型的邻居起始偏移 ----
-        sec = [0]
-        for s in sel_a:
-            sec.append(sec[-1] + int(s))
 
         # ---- 计算精度: 跟随 coord dtype (Enable=float32, Promote=float64) ----
         # SE §5.5 要求全程 float32 计算; Promote 模式下 cross_check 需要高精度基准,
@@ -118,202 +135,202 @@ class ProdEnvMatATestSpec:
         davg_flat = tf.reshape(tf.convert_to_tensor(davg, dtype=tf_dtype), [-1])
         dstd_flat = tf.reshape(tf.convert_to_tensor(dstd, dtype=tf_dtype), [-1])
 
-        # ---- 输出缓冲区 (tf.Variable 存储，TF 计算) ----
-        # float 输出跟随计算 dtype; nlist 固定 int32
-        descrpt = tf.Variable(tf.zeros((nsample, nloc * nnei * 4), dtype=tf_dtype))
-        descrpt_deriv = tf.Variable(
-            tf.zeros((nsample, nloc * nnei * 12), dtype=tf_dtype)
-        )
-        rij_out = tf.Variable(tf.zeros((nsample, nloc * nnei * 3), dtype=tf_dtype))
-        nlist_out = tf.Variable(tf.cast(tf.fill((nsample, nloc * nnei), -1), tf.int32))
-
-        # ---- 提前将 coord 转为 TF Tensor 用于循环索引 ----
-        coord_3d = tf.reshape(coord_t, [nsample, nall, 3])
-
         # ---- ntypes: davg/dstd 的第一维大小，用于 atom_type 越界保护 ----
+        davg_dim0 = tf.convert_to_tensor(davg).shape[0]
         ntypes = (
-            int(davg.shape[0]) if hasattr(davg, "shape") else int(tf.shape(davg)[0])
+            int(davg_dim0) if davg_dim0 is not None else int(tf.shape(davg_flat)[0])
         )
+
+        coord_3d = tf.reshape(coord_t, [nsample, nall, 3])
+        rmin = float(rcut_r_smth)
+        rmax = float(rcut_r)
+
+        j_idx = tf.range(nall)
+        i_idx = tf.range(nloc)
+        ii_idx = tf.range(nnei)
+
+        out_descrpt = []
+        out_deriv = []
+        out_rij = []
+        out_nlist = []
 
         for frame in range(nsample):
-            coord_frame = coord_3d[frame]  # (nall, 3) TF tensor
-            type_frame = type_arr[frame]  # (nall,)   TF tensor
+            coords = coord_3d[frame]  # (nall, 3)
+            types = type_arr[frame]  # (nall,)
+            i_coords = coords[:nloc]  # (nloc, 3)
+            atom_type = types[:nloc]  # (nloc,)
+            # SE §7: type < 0 表示虚拟原子; type >= ntypes 表示非法类型编号
+            # （davg/dstd 第一维为 ntypes），跳过以避免索引越界。
+            atom_ok = (atom_type >= 0) & (atom_type < ntypes)
 
-            for atom_idx in range(nloc):
-                atom_type_early = int(type_frame[atom_idx])
-                # SE §7: type < 0 表示虚拟原子，跳过;
-                # type >= ntypes 表示非法类型编号（davg/dstd 第一维为 ntypes），跳过以避免索引越界。
-                if atom_type_early < 0 or atom_type_early >= ntypes:
+            # ---- 阶段1: 邻居查找与排序 ----
+            # @constraint: nr <= rcut_r (SE §5.2)
+            diff = coords[None, :, :] - i_coords[:, None, :]  # (nloc, nall, 3)
+            nr2 = tf.reduce_sum(diff * diff, axis=-1)  # (nloc, nall)
+            nr = tf.sqrt(nr2)  # (nloc, nall)
+            nr64 = tf.cast(nr, tf.float64)
+
+            valid = (
+                (j_idx[None, :] != i_idx[:, None])
+                & (types[None, :] >= 0)
+                & (nr64 <= tf.constant(rmax, dtype=tf.float64))
+                & atom_ok[:, None]
+            )
+
+            # 按 (type, distance) 升序稳定排序后按 sel_a 分段填充 nlist
+            nlist_rows = []
+            for t, count in enumerate(sel_a):
+                count = int(count)
+                if count <= 0:
+                    nlist_rows.append(tf.fill((nloc, 0), -1))
                     continue
+                mask_t = valid & (types[None, :] == t)
+                key = tf.where(
+                    mask_t, nr64, tf.constant(float("inf"), dtype=tf.float64)
+                )
+                order = tf.argsort(key, axis=1, direction="ASCENDING", stable=True)
+                take = min(count, nall)
+                sel = tf.gather(order, tf.range(take), axis=1)  # (nloc, take)
+                sel_mask = tf.gather(mask_t, sel, batch_dims=1)
+                sel = tf.where(sel_mask, sel, tf.fill(tf.shape(sel), -1))
+                if take < count:
+                    sel = tf.concat([sel, tf.fill((nloc, count - take), -1)], axis=1)
+                nlist_rows.append(tf.cast(sel, tf.int32))
+            nlist_frame = (
+                tf.concat(nlist_rows, axis=1) if nlist_rows else tf.fill((nloc, 0), -1)
+            )
+            nlist_frame = tf.reshape(nlist_frame, [nloc, nnei])
+            out_nlist.append(tf.reshape(nlist_frame, [-1]))
 
-                i_coord = coord_frame[atom_idx]  # (3,)
+            # ---- 阶段2: 环境矩阵 ----
+            has = nlist_frame >= 0
+            nbor = tf.where(has, nlist_frame, tf.zeros_like(nlist_frame))
+            if nall > 0:
+                nbor_coords = tf.gather(coords, nbor)  # (nloc, nnei, 3)
+            else:
+                nbor_coords = tf.zeros((nloc, nnei, 3), dtype=tf_dtype)
+            rr = nbor_coords - i_coords[:, None, :]  # (nloc, nnei, 3)
+            rr2 = tf.reduce_sum(rr * rr, axis=-1)  # (nloc, nnei)
+            # nr2 极小值保护: 坐标极近时 nr2 趋 0 → inr=rsqrt(nr2) 极大 →
+            # inr4=inr^4 溢出 float32 为 inf → inr3=inf*nr=nan/inf → 传播到 vv0-vv11。
+            # safe_nr2=max(nr2,1e-10) 使 inr3 上界 ~1e15（float32 安全），
+            # 对正常 nr2（>>1e-10）无影响。
+            safe_nr2 = tf.maximum(rr2, tf.constant(1e-10, dtype=tf_dtype))
+            inr = tf.math.divide(tf.constant(1.0, dtype=tf_dtype), tf.sqrt(safe_nr2))
+            nr_s = safe_nr2 * inr
+            inr2 = inr * inr
+            inr4 = inr2 * inr2
+            inr3 = inr4 * nr_s
 
-                # ---- 阶段1: 查找并排序邻居 ----
-                # @constraint: nr <= rcut_r (SE §5.2)
-                # 距离计算用 TF API
-                i_t = tf.constant(i_coord, dtype=tf_dtype)
-                neighbors = []
-                for j_idx in range(nall):
-                    if j_idx == atom_idx:
-                        continue
-                    if int(type_frame[j_idx]) < 0:
-                        continue
-                    j_t = tf.constant(coord_frame[j_idx], dtype=tf_dtype)
-                    diff = j_t - i_t
-                    nr2_t = tf.reduce_sum(diff * diff)
-                    nr_val = float(tf.sqrt(nr2_t))
-                    if nr_val <= rcut_r:
-                        neighbors.append((int(type_frame[j_idx]), nr_val, j_idx))
+            # 中间表达式按原 Python-double 语义在 float64 计算后 cast 回计算 dtype
+            nr64_s = tf.cast(nr_s, tf.float64)
+            nr2_64 = tf.cast(rr2, tf.float64)
+            rr64 = tf.cast(rr, tf.float64)
+            inr64 = tf.cast(inr, tf.float64)
+            inr2_64 = tf.cast(inr2, tf.float64)
+            inr3_64 = tf.cast(inr3, tf.float64)
 
-                # 按 (type, distance) 升序排序
-                neighbors.sort(key=lambda x: (x[0], x[1]))
+            sw64, dsw64 = _spline5_switch_tf64(nr64_s, rmin, rmax)
+            sw = tf.cast(sw64, tf_dtype)
+            dsw = tf.cast(dsw64, tf_dtype)
 
-                # 按 sel_a 分段填充 nlist
-                type_counts = [0] * len(sel_a)
-                for t_val, d_val, j in neighbors:
-                    if t_val < len(sel_a) and type_counts[t_val] < sel_a[t_val]:
-                        out_idx = atom_idx * nnei + sec[t_val] + type_counts[t_val]
-                        nlist_out[frame, out_idx].assign(j)
-                        type_counts[t_val] += 1
+            # nr_val/nr2_val 除零保护: 原子坐标重合时 nr=0 导致 ZeroDivisionError
+            safe_nr_val = tf.maximum(nr64_s, tf.constant(1e-10, dtype=tf.float64))
+            safe_nr2_val = tf.maximum(nr2_64, tf.constant(1e-10, dtype=tf.float64))
+            r0, r1, r2 = rr64[..., 0], rr64[..., 1], rr64[..., 2]
 
-                # ---- 阶段2: 计算环境矩阵 ----
-                atom_type = int(type_frame[atom_idx])
-                for ii in range(nnei):
-                    idx_value = ii * 4
-                    idx_deriv = ii * 12
-                    nbor_idx = int(nlist_out[frame, atom_idx * nnei + ii])
+            dd0 = tf.cast(tf.constant(1.0, tf.float64) / safe_nr_val, tf_dtype) * sw
+            dd1 = tf.cast(r0 / safe_nr2_val, tf_dtype) * sw
+            dd2 = tf.cast(r1 / safe_nr2_val, tf_dtype) * sw
+            dd3 = tf.cast(r2 / safe_nr2_val, tf_dtype) * sw
 
-                    if nbor_idx >= 0:
-                        # 用 TF Tensor 计算
-                        j_t = tf.constant(coord_frame[nbor_idx], dtype=tf_dtype)
-                        rr = j_t - i_t  # (3,)
-                        nr2 = tf.reduce_sum(rr * rr)
-                        # nr2 极小值保护: 坐标极近时 nr2 趋 0 → inr=rsqrt(nr2) 极大 →
-                        # inr4=inr^4 溢出 float32 为 inf → inr3=inf*nr=nan/inf → 传播到 vv0-vv11。
-                        # safe_nr2=max(nr2,1e-10) 使 inr3 上界 ~1e15（float32 安全），
-                        # 对正常 nr2（>>1e-10）无影响。
-                        safe_nr2 = tf.maximum(nr2, tf.constant(1e-10, dtype=tf_dtype))
-                        inr = tf.math.rsqrt(safe_nr2)
-                        nr = safe_nr2 * inr
-                        inr2 = inr * inr
-                        inr4 = inr2 * inr2
-                        inr3 = inr4 * nr
+            c_r0 = tf.cast(r0 * inr64, tf_dtype)
+            c_r1 = tf.cast(r1 * inr64, tf_dtype)
+            c_r2 = tf.cast(r2 * inr64, tf_dtype)
 
-                        # spline5_switch (TF 计算)
-                        nr_val = float(nr)
-                        rmin = float(rcut_r_smth)
-                        rmax = float(rcut_r)
-                        sw_f, dsw_f = _spline5_switch(nr_val, rmin, rmax)
-                        sw = tf.constant(sw_f, dtype=tf_dtype)
-                        dsw = tf.constant(dsw_f, dtype=tf_dtype)
+            t0 = tf.cast(r0 * inr3_64, tf_dtype)
+            t1 = tf.cast(r1 * inr3_64, tf_dtype)
+            t2 = tf.cast(r2 * inr3_64, tf_dtype)
 
-                        nr2_val = float(nr2)
-                        rr0 = float(rr[0])
-                        rr1 = float(rr[1])
-                        rr2 = float(rr[2])
-                        inr_f = float(inr)
-                        inr2_f = float(inr2)
-                        inr3_f = float(inr3)
+            d0s = dd0 * dsw
+            d1s = dd1 * dsw
+            d2s = dd2 * dsw
+            d3s = dd3 * dsw
 
-                        # 4 分量描述子 (TF 计算)
-                        # nr_val/nr2_val 除零保护: 原子坐标重合时 nr=0 导致 ZeroDivisionError
-                        safe_nr_val = max(nr_val, 1e-10)
-                        safe_nr2_val = max(nr2_val, 1e-10)
-                        dd0 = tf.constant(1.0 / safe_nr_val, dtype=tf_dtype) * sw
-                        dd1 = tf.constant(rr0 / safe_nr2_val, dtype=tf_dtype) * sw
-                        dd2 = tf.constant(rr1 / safe_nr2_val, dtype=tf_dtype) * sw
-                        dd3 = tf.constant(rr2 / safe_nr2_val, dtype=tf_dtype) * sw
+            vv = tf.stack(
+                [
+                    t0 * sw - d0s * c_r0,
+                    t1 * sw - d0s * c_r1,
+                    t2 * sw - d0s * c_r2,
+                    tf.cast(2.0 * r0 * r0 * inr2_64 - inr64, tf_dtype) * sw
+                    - d1s * c_r0,
+                    tf.cast(2.0 * r0 * r1 * inr2_64, tf_dtype) * sw - d1s * c_r1,
+                    tf.cast(2.0 * r0 * r2 * inr2_64, tf_dtype) * sw - d1s * c_r2,
+                    tf.cast(2.0 * r1 * r0 * inr2_64, tf_dtype) * sw - d2s * c_r0,
+                    tf.cast(2.0 * r1 * r1 * inr2_64 - inr64, tf_dtype) * sw
+                    - d2s * c_r1,
+                    tf.cast(2.0 * r1 * r2 * inr2_64, tf_dtype) * sw - d2s * c_r2,
+                    tf.cast(2.0 * r2 * r0 * inr2_64, tf_dtype) * sw - d3s * c_r0,
+                    tf.cast(2.0 * r2 * r1 * inr2_64, tf_dtype) * sw - d3s * c_r1,
+                    tf.cast(2.0 * r2 * r2 * inr2_64 - inr64, tf_dtype) * sw
+                    - d3s * c_r2,
+                ],
+                axis=-1,
+            )  # (nloc, nnei, 12)
+            dd = tf.stack([dd0, dd1, dd2, dd3], axis=-1)  # (nloc, nnei, 4)
 
-                        # 12 分量导数 (TF 计算)
-                        vv0 = tf.constant(
-                            rr0 * inr3_f, dtype=tf_dtype
-                        ) * sw - dd0 * dsw * tf.constant(rr0 * inr_f, dtype=tf_dtype)
-                        vv1 = tf.constant(
-                            rr1 * inr3_f, dtype=tf_dtype
-                        ) * sw - dd0 * dsw * tf.constant(rr1 * inr_f, dtype=tf_dtype)
-                        vv2 = tf.constant(
-                            rr2 * inr3_f, dtype=tf_dtype
-                        ) * sw - dd0 * dsw * tf.constant(rr2 * inr_f, dtype=tf_dtype)
-                        vv3 = tf.constant(
-                            2.0 * rr0 * rr0 * inr2_f - inr_f, dtype=tf_dtype
-                        ) * sw - dd1 * dsw * tf.constant(rr0 * inr_f, dtype=tf_dtype)
-                        vv4 = tf.constant(
-                            2.0 * rr0 * rr1 * inr2_f, dtype=tf_dtype
-                        ) * sw - dd1 * dsw * tf.constant(rr1 * inr_f, dtype=tf_dtype)
-                        vv5 = tf.constant(
-                            2.0 * rr0 * rr2 * inr2_f, dtype=tf_dtype
-                        ) * sw - dd1 * dsw * tf.constant(rr2 * inr_f, dtype=tf_dtype)
-                        vv6 = tf.constant(
-                            2.0 * rr1 * rr0 * inr2_f, dtype=tf_dtype
-                        ) * sw - dd2 * dsw * tf.constant(rr0 * inr_f, dtype=tf_dtype)
-                        vv7 = tf.constant(
-                            2.0 * rr1 * rr1 * inr2_f - inr_f, dtype=tf_dtype
-                        ) * sw - dd2 * dsw * tf.constant(rr1 * inr_f, dtype=tf_dtype)
-                        vv8 = tf.constant(
-                            2.0 * rr1 * rr2 * inr2_f, dtype=tf_dtype
-                        ) * sw - dd2 * dsw * tf.constant(rr2 * inr_f, dtype=tf_dtype)
-                        vv9 = tf.constant(
-                            2.0 * rr2 * rr0 * inr2_f, dtype=tf_dtype
-                        ) * sw - dd3 * dsw * tf.constant(rr0 * inr_f, dtype=tf_dtype)
-                        vv10 = tf.constant(
-                            2.0 * rr2 * rr1 * inr2_f, dtype=tf_dtype
-                        ) * sw - dd3 * dsw * tf.constant(rr1 * inr_f, dtype=tf_dtype)
-                        vv11 = tf.constant(
-                            2.0 * rr2 * rr2 * inr2_f - inr_f, dtype=tf_dtype
-                        ) * sw - dd3 * dsw * tf.constant(rr2 * inr_f, dtype=tf_dtype)
+            safe_atom_type = tf.where(atom_ok, atom_type, tf.zeros_like(atom_type))
+            base = safe_atom_type[:, None] * ndescrpt + ii_idx[None, :] * 4
+            davg64 = tf.cast(davg_flat, tf.float64)
+            dstd64 = tf.cast(dstd_flat, tf.float64)
 
-                        vv_list = [
-                            vv0,
-                            vv1,
-                            vv2,
-                            vv3,
-                            vv4,
-                            vv5,
-                            vv6,
-                            vv7,
-                            vv8,
-                            vv9,
-                            vv10,
-                            vv11,
-                        ]
-                        dd_list = [dd0, dd1, dd2, dd3]
+            # 导数归一化: k // 3 索引 dstd
+            dstd_deriv = tf.gather(dstd64, base[..., None] + tf.range(12) // 3)
+            dstd_deriv = tf.maximum(dstd_deriv, tf.constant(1e-10, tf.float64))
+            deriv_frame = tf.cast(tf.cast(vv, tf.float64) / dstd_deriv, tf_dtype)
 
-                        # 存储 rij
-                        rij_out[frame, atom_idx * nnei * 3 + ii * 3 + 0].assign(rr0)
-                        rij_out[frame, atom_idx * nnei * 3 + ii * 3 + 1].assign(rr1)
-                        rij_out[frame, atom_idx * nnei * 3 + ii * 3 + 2].assign(rr2)
+            dstd_d = tf.maximum(
+                tf.gather(dstd64, base[..., None] + tf.range(4)),
+                tf.constant(1e-10, tf.float64),
+            )
+            davg_d = tf.gather(davg64, base[..., None] + tf.range(4))
+            descrpt_nb = tf.cast((tf.cast(dd, tf.float64) - davg_d) / dstd_d, tf_dtype)
+            # 无邻居: descrpt = -davg/dstd (SE §5.2)
+            descrpt_empty = tf.cast(-davg_d / dstd_d, tf_dtype)
+            descrpt_frame = tf.where(has[..., None], descrpt_nb, descrpt_empty)
+            descrpt_frame = tf.where(
+                atom_ok[:, None, None], descrpt_frame, tf.zeros_like(descrpt_frame)
+            )
+            deriv_frame = tf.where(
+                has[..., None], deriv_frame, tf.zeros_like(deriv_frame)
+            )
+            deriv_frame = tf.where(
+                atom_ok[:, None, None], deriv_frame, tf.zeros_like(deriv_frame)
+            )
 
-                        # 归一化并存储
-                        base_davg = atom_type * ndescrpt + idx_value
-                        for k in range(12):
-                            descrpt_deriv[
-                                frame, atom_idx * nnei * 12 + idx_deriv + k
-                            ].assign(
-                                float(vv_list[k])
-                                / max(float(dstd_flat[base_davg + k // 3]), 1e-10)
-                            )
-                        for k in range(4):
-                            descrpt[frame, atom_idx * nnei * 4 + idx_value + k].assign(
-                                (float(dd_list[k]) - float(davg_flat[base_davg + k]))
-                                / max(float(dstd_flat[base_davg + k]), 1e-10)
-                            )
-                    else:
-                        # 无邻居: descrpt = -davg/dstd (SE §5.2)
-                        base_davg = atom_type * ndescrpt + idx_value
-                        for k in range(4):
-                            descrpt[frame, atom_idx * nnei * 4 + idx_value + k].assign(
-                                -float(davg_flat[base_davg + k])
-                                / max(float(dstd_flat[base_davg + k]), 1e-10)
-                            )
+            rij_frame = tf.where(
+                has[..., None], tf.cast(rr64, tf_dtype), tf.zeros_like(sw)[..., None]
+            )
+
+            out_descrpt.append(tf.reshape(descrpt_frame, [-1]))
+            out_deriv.append(tf.reshape(deriv_frame, [-1]))
+            out_rij.append(tf.reshape(rij_frame, [-1]))
 
         # ---- 返回 numpy array（非 tf.Variable/tf.Tensor），兼容 TTK 比较框架 ----
         # TTK comparison/registry.py:58 调用 golden.reshape([-1])，
         # tf.Variable 和 EagerTensor 均无 reshape 方法，numpy array 有。
+        if nsample == 0:
+            return [
+                tf.zeros((0, nloc * nnei * 4), tf_dtype).numpy(),
+                tf.zeros((0, nloc * nnei * 12), tf_dtype).numpy(),
+                tf.zeros((0, nloc * nnei * 3), tf_dtype).numpy(),
+                tf.zeros((0, nloc * nnei), tf.int32).numpy(),
+            ]
         return [
-            descrpt.numpy(),
-            descrpt_deriv.numpy(),
-            rij_out.numpy(),
-            nlist_out.numpy(),
+            tf.stack(out_descrpt).numpy(),
+            tf.stack(out_deriv).numpy(),
+            tf.stack(out_rij).numpy(),
+            tf.stack(out_nlist).numpy(),
         ]
 
     # ------------------------------------------------------------------
