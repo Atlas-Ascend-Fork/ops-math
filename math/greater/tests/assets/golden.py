@@ -125,6 +125,20 @@ def _orderable_pair(lhs, rhs):
     # self 为浮点（含 fp32/fp64/bf16/fp16）：torch 原生支持与任意整型标量比较，不做转换
     if l_is_float:
         return lhs, rhs
+    # PyTorch Tensor × 标量（wrapped number）规则：标量按 self 的 dtype 取值（可回绕），不做两侧提升。
+    # TTK 把 csv 标量包成 0-dim tensor 传入，torch 会按 Tensor×Tensor 提升（uint8 255 > int32 505 得
+    # False）；此处把 0-dim 标量转回 self dtype，复现 torch.gt(tensor, python_int) 的语义。
+    # 仅限 torch 原生支持 gt 的整型 self（uint16/32/64 无 gt kernel，由后续无符号整型分支处理）；bool 与浮点标量除外。
+    # uint64 标量同样按 self dtype 回绕（如 int8(1) > uint64(200) 时 200 回绕为 -56，结果为 True）。
+    is_weak_integer_scalar = (
+        ldt not in (torch.bool, torch.uint16, torch.uint32, torch.uint64)
+        and rdt is not None
+        and not rdt.is_floating_point
+        and rdt != torch.bool
+        and rhs.dim() == 0
+    )
+    if is_weak_integer_scalar:
+        return lhs, rhs.to(ldt)
     # self 为 uint64：torch 不支持其 gt，两侧映射到同一保序空间（异或符号位后按 int64 解释）
     if ldt == torch.uint64:
         sign = torch.tensor(_U64_SIGN_BIT, dtype=torch.uint64)
@@ -137,8 +151,15 @@ def _orderable_pair(lhs, rhs):
         return torch.bitwise_xor(lhs_u64, sign).view(torch.int64), torch.bitwise_xor(
             rhs_u64, sign
         ).view(torch.int64)
-    # self 为 uint16/uint32：值域无损放进 int64；rhs 保持原类型由 torch 提升
+    # self 为 uint16/uint32：按公开推导规则（结果 dtype 取 self dtype）把整型 0-dim 标量回绕到 self dtype 后比较
     if ldt in _UNSIGNED_WIDE:
+        if (
+            rdt is not None
+            and not rdt.is_floating_point
+            and rdt != torch.bool
+            and rhs.dim() == 0
+        ):
+            return lhs.to(torch.int64), rhs.to(ldt).to(torch.int64)
         return lhs.to(torch.int64), rhs
     # self 为 bool 且 rhs 为无符号整型：torch 不支持该提升，self 按 int8 参与
     if ldt == torch.bool and rdt in _UNSIGNED_WIDE:
@@ -165,9 +186,22 @@ def _gt_scalar_npu_semantics(self, other):
         other_float = other.to(torch.float32) if _is_fp8(other) else other
         return _gt(self_float, other_float)
     if _is_scalar_like(other) and _is_fp8_scalar(other):
-        # self 非 FP8 且 other 为 FP8 标量：aclnn 侧 CanCast(FP8 -> 整型/布尔) 失败，参数层拒绝
+        # self 非 FP8 且 other 为 FP8 标量：算子侧把浮点 self 与标量统一到 self dtype 比较，
+        # bool/int8/int16/int32/int64/uint8 self 提升到 float32 比较；uint16/uint32/uint64 self 无法提升，
+        # 参数层拒绝（161002）
+        if self.dtype.is_floating_point:
+            return _gt(self, other.to(self.dtype))
+        if self.dtype in (
+            torch.bool,
+            torch.int8,
+            torch.int16,
+            torch.int32,
+            torch.int64,
+            torch.uint8,
+        ):
+            return _gt(self.to(torch.float32), other.to(torch.float32))
         raise NotImplementedError(
-            f"aclnnGtScalar rejects FP8 scalar when self is not FP8 (CanCast FP8->{self.dtype} fails)"
+            f"aclnnGtScalar rejects FP8 scalar when self is {self.dtype} (can not promote dtype)"
         )
     return _gt(self, other)
 
@@ -200,6 +234,10 @@ class GreaterTestSpec:
         ]
 
     third_party: typing.ClassVar = {"torch": ThirdPartyImpl}
+    tolerance: typing.ClassVar = {
+        "float8_e4m3fn": {"standard": "binary_equal"},
+        "float8_e5m2": {"standard": "binary_equal"},
+    }
 
 
 class AclnnGtTestSpec:
@@ -211,6 +249,10 @@ class AclnnGtTestSpec:
         return [_cast_to_out(_gt_scalar_npu_semantics(self_tensor, other), out)]
 
     third_party: typing.ClassVar = {"torch": ThirdPartyImpl}
+    tolerance: typing.ClassVar = {
+        "float8_e4m3fn": {"standard": "binary_equal"},
+        "float8_e5m2": {"standard": "binary_equal"},
+    }
 
 
 class AclnnInplaceGtTestSpec:
@@ -222,6 +264,10 @@ class AclnnInplaceGtTestSpec:
         return [_cast_to_out(_gt_scalar_npu_semantics(selfRef, other), selfRef)]
 
     third_party: typing.ClassVar = {"torch": ThirdPartyImpl}
+    tolerance: typing.ClassVar = {
+        "float8_e4m3fn": {"standard": "binary_equal"},
+        "float8_e5m2": {"standard": "binary_equal"},
+    }
 
 
 class TorchGtTestSpec:
@@ -235,3 +281,7 @@ class TorchGtTestSpec:
         return [_cast_to_out(_gt_scalar_npu_semantics(_to_torch(input), other_t), out)]
 
     third_party: typing.ClassVar = {"torch": ThirdPartyImpl}
+    tolerance: typing.ClassVar = {
+        "float8_e4m3fn": {"standard": "binary_equal"},
+        "float8_e5m2": {"standard": "binary_equal"},
+    }
