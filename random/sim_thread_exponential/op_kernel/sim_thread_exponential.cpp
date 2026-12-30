@@ -15,22 +15,35 @@
 
 #if (defined(__CCE_AICORE__) && __CCE_AICORE__ == 310) || \
     (defined(__NPU_ARCH__) && (__NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202))
-// DAV_3510/DAV_9201/DAV_9202 chip: SIMT implementation
-#include "arch35/sim_thread_exponential_simt.h"
+// 950/960dt/960pr 芯片：SIMD 实现（random_common SIMD 模板）
+#include "arch35/sim_thread_exponential_simd_impl.h"
+
+#define SIM_THREAD_EXPONENTIAL_FP16_KEY 1
+#define SIM_THREAD_EXPONENTIAL_BF16_KEY 2
+#define SIM_THREAD_EXPONENTIAL_FP32_KEY 3
+
+template <typename T>
+__aicore__ inline void RunSimd(GM_ADDR self, const SimThreadExponentialSimdTilingData* tilingData, AscendC::TPipe* pipe)
+{
+    SimThreadExponential::SimThreadExponentialSimdImpl<T> op;
+    op.Init(self, tilingData, pipe);
+    op.Process(tilingData);
+}
 
 extern "C" __global__ __aicore__ void sim_thread_exponential(GM_ADDR self, GM_ADDR self_ref, GM_ADDR workspace,
                                                              GM_ADDR tiling)
 {
-    REGISTER_TILING_DEFAULT(RandomUnifiedSimtTilingDataStruct);
+    REGISTER_TILING_DEFAULT(SimThreadExponentialSimdTilingData);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
-    GET_TILING_DATA_WITH_STRUCT(RandomUnifiedSimtTilingDataStruct, tilingData, tiling);
+    GET_TILING_DATA_WITH_STRUCT(SimThreadExponentialSimdTilingData, tilingData, tiling);
+    AscendC::TPipe pipe;
 
-    if (TILING_KEY_IS(3)) {
-        SimThreadExponential::Process<float>(self, &tilingData);
-    } else if (TILING_KEY_IS(1)) {
-        SimThreadExponential::Process<half>(self, &tilingData);
-    } else if (TILING_KEY_IS(2)) {
-        SimThreadExponential::Process<bfloat16_t>(self, &tilingData);
+    if (TILING_KEY_IS(SIM_THREAD_EXPONENTIAL_FP32_KEY)) {
+        RunSimd<float>(self, &tilingData, &pipe);
+    } else if (TILING_KEY_IS(SIM_THREAD_EXPONENTIAL_FP16_KEY)) {
+        RunSimd<half>(self, &tilingData, &pipe);
+    } else if (TILING_KEY_IS(SIM_THREAD_EXPONENTIAL_BF16_KEY)) {
+        RunSimd<bfloat16_t>(self, &tilingData, &pipe);
     }
 }
 

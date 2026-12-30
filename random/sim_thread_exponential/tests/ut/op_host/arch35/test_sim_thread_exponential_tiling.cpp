@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -16,14 +16,21 @@
 #include <iostream>
 #include <limits>
 #include <gtest/gtest.h>
-#include <vector>
 #include <map>
+#include <string>
+#include <vector>
 #include "err_mgr.h"
 #include "tiling_case_executor.h"
-#include "../../../../op_host/arch35/sim_thread_exponential_tiling_arch35.h"
+#include "../../../../op_host/arch35/sim_thread_exponential_simd_tiling_arch35.h"
 
+// expectTilingData 为 SimThreadExponentialSimdTilingData 按 int64 逐词内存序列化（共 15 词）：
+// [0] usedCoreNum [1] outputSize [2] totalThreads [3] vec [4] randNum [5] coreAlignSize
+// [6] totalRows [7] perCoreRows [8] ubFactorRows [9] perCoreElements [10] ubFactorElements
+// [11] splitBlockCount（块表不下发，kernel 按 count 重算）
+// [12] seed [13] offset [14] lambd（float 位模式占低 32 位）
+// totalThreads 与 SIMT/golden 流公式一致：grid = min(624, ceil(numel/256))，TT = grid*256
 namespace {
-// random_common 主流程外层聚合日志均为 OP_LOGE_WITHOUT_REPORT（仅 PLOG），负向路径只应有 1 条根因层首错
+// 外层聚合日志均为 OP_LOGE_WITHOUT_REPORT（仅 PLOG），负向路径只应有 1 条根因层首错
 void ExpectFormalFirstError(const char* code, const std::map<std::string, std::string>& expectArgs)
 {
     auto reports = error_message::GetErrMgrRawErrorMessages();
@@ -36,18 +43,13 @@ void ExpectFormalFirstError(const char* code, const std::map<std::string, std::s
     }
     EXPECT_EQ(args, expectArgs);
 }
+
 void ClearErrorManagerQueue()
 {
     ASSERT_EQ(error_message::ErrMgrInit(error_message::ErrorMessageMode::INTERNAL_MODE), 0);
     (void)error_message::GetErrMgrRawErrorMessages();
 }
 } // namespace
-
-// expectTilingData 为 RandomUnifiedSimtTilingDataStruct 按 int64 逐词内存序列化（共 348 词）：
-// [0..9] 公共头部，[10] splitBlockCount，[11..335] splitBlocks[64]，
-// [336] probDims(int32+padding) [337..344] probSizes[8] [345..352] probStrides[8]（仅 stateless_bernoulli
-// 填充，本算子全 0）
-#define PROB_ADDR_TAIL "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
 
 class SimThreadExponentialTiling : public testing::Test {
 protected:
@@ -69,16 +71,8 @@ TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_fp32)
         &compileInfo);
 
     uint64_t expectTilingKey = 3;
-    string expectTilingData = "64 300000 5 4 0 0 1065353216 0 0 0 1 300000 0 624 159744 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 " PROB_ADDR_TAIL;
+    // numel=300000: TT=159744, totalCols=2, totalRows=159744, perCoreRows=2496, ubFactorRows=2720(fp32)
+    string expectTilingData = "64 300000 159744 1 4 32 159744 2496 5440 0 0 0 5 4 1065353216 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -96,16 +90,8 @@ TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_fp16)
         &compileInfo);
 
     uint64_t expectTilingKey = 1;
-    string expectTilingData = "64 300000 5 4 0 0 1065353216 0 0 0 1 300000 0 624 159744 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 " PROB_ADDR_TAIL;
+    // dtype 无关调度同 fp32；ubFactorRows=4096（输出 2 字节/元素）
+    string expectTilingData = "64 300000 159744 1 4 32 159744 2496 8192 0 0 0 5 4 1065353216 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -123,16 +109,7 @@ TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_bf16)
         &compileInfo);
 
     uint64_t expectTilingKey = 2;
-    string expectTilingData = "64 300000 5 4 0 0 1065353216 0 0 0 1 300000 0 624 159744 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
-                              "0 0 0 0 0 0 0 0 0 0 0 " PROB_ADDR_TAIL;
+    string expectTilingData = "64 300000 159744 1 4 32 159744 2496 8192 0 0 0 5 4 1065353216 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -199,9 +176,6 @@ TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_offset_overflow
     EXPECT_NE(args["reason"].find("INT64_MAX"), std::string::npos);
 }
 
-// 不提供任何属性：基类 attrs 为空、getOutputSize 的 countAttr 为空、attrCheckRules 的 lambd 为空三条路径
-// 均以 OP_CHECK_NULL_WITH_CONTEXT / OP_LOGE 正式上报 EZ9999（属性按索引访问，faker 按添加顺序分配索引，
-// 故不能通过跳过中间属性单独构造），首错唯一
 TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_error_code_missing_attr)
 {
     optiling::RandomOperatorCompileInfo compileInfo = {64, 131072};
@@ -211,10 +185,9 @@ TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_error_code_miss
 
     ClearErrorManagerQueue();
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
-    ExpectFormalFirstError("EZ9999", {});
+    ExpectFormalFirstError("EZ0004", {{"param_name", "count"}, {"op_name", "SimThreadExponential"}});
 }
 
-// 输出 rank=9 > MAX_TENSOR_DIMS(8)：CheckTensor 的 dimNumSet 应正式上报 EZ0012，而不是静默进入越界路径
 TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_output_rank_exceeds_max)
 {
     optiling::RandomOperatorCompileInfo compileInfo = {64, 131072};
@@ -233,5 +206,5 @@ TEST_F(SimThreadExponentialTiling, sim_thread_exponential_tiling_output_rank_exc
     ExpectFormalFirstError("EZ0012", {{"param_name", "output_0"},
                                       {"op_name", "SimThreadExponential"},
                                       {"incorrect_dim", "9"},
-                                      {"reason", "dim num not in allowed set [0, 1, 2, 3, 4, 5, 6, 7, 8]"}});
+                                      {"reason", "dim num not in allowed set"}});
 }

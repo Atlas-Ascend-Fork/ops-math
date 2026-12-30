@@ -21,7 +21,7 @@
 #include <vector>
 #include "err_mgr.h"
 #include "tiling_case_executor.h"
-#include "../../../../op_host/arch35/stateless_exponential_tiling_arch35.h"
+#include "../../../../op_host/arch35/stateless_exponential_simd_tiling_arch35.h"
 
 namespace {
 // random_common 主流程外层聚合日志均为 OP_LOGE_WITHOUT_REPORT（仅 PLOG），负向路径只应有 1 条根因层首错
@@ -233,7 +233,7 @@ TEST_F(StatelessExponentialTilingTest, stateless_exponential_tiling_error_code_m
 
     ClearErrorManagerQueue();
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
-    ExpectFormalFirstError("EZ9999", {});
+    ExpectFormalFirstError("EZ0004", {{"param_name", "lambd"}, {"op_name", "StatelessExponential"}});
 }
 
 // 输出 rank=9 > MAX_TENSOR_DIMS(8)：outputCheckRules 为空集的兄弟算子会落到 random_common 的
