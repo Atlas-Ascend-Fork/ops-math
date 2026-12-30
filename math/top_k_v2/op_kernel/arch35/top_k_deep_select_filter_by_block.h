@@ -397,7 +397,7 @@ private:
         RegTensor<uint16_t> lane;
         Reg::Arange(reinterpret_cast<RegTensor<int16_t>&>(lane), int16_t(0));
         EqualQuota<uint16_t> ties;
-        ties.Init(quota);
+        ties.Init(ties, quota);
         CompactStream stream;
         stream.Init();
         uint32_t remaining = count;
@@ -412,7 +412,7 @@ private:
             }
             typed_detail::SelectPositions16(key, active, threshold, ties, lane, positions, stream);
         }
-        stream.Finish(positions);
+        stream.Finish(stream, positions);
         Reg::LocalMemBar<Reg::MemType::VEC_STORE, Reg::MemType::VEC_LOAD>();
     }
 
@@ -684,7 +684,7 @@ private:
         } else {
             FilterByKey(input, count, threshold, base, low, stream);
         }
-        stream.Finish(low);
+        stream.Finish(stream, low);
         // GetSpr 只能在标量侧调用。向量侧将 AR 写回 UB，按两条过滤路径共用的 16 位下标换算数量。
         asc_storealign_squeeze_status(state + PAGE_FILTER_BYTES);
         Reg::LocalMemBar<Reg::MemType::VEC_STORE, Reg::MemType::SCALAR_LOAD>();
@@ -706,7 +706,7 @@ private:
             auto active = Reg::UpdateMask<uint16_t>(remaining);
             MaskReg keep;
             BuildFloatFilterMask<POSITIVE>(input + i, cutoff, active, keep);
-            stream.Append(low, lane, keep);
+            stream.Append(stream, low, lane, keep);
             Reg::Adds(lane, lane, uint16_t(VECTOR_B16_LANES), all);
         }
     }
@@ -751,7 +751,7 @@ private:
             MaskReg m16;
             Reg::Pack(positions16, position);
             Reg::Pack(m16, selected);
-            stream.Append(low, positions16, m16);
+            stream.Append(stream, low, positions16, m16);
         }
     }
 

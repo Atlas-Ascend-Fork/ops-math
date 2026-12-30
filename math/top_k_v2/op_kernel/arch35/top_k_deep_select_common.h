@@ -121,7 +121,7 @@ __simd_vf__ inline void SelectPositions(__ubuf__ uint8_t* input, uint32_t count,
     auto all = Reg::CreateMask<uint16_t>();
     Reg::Duplicate(cutoff, uint16_t(threshold), all);
     EqualQuota<uint16_t> ties;
-    ties.Init(min(quota, count));
+    ties.Init(ties, min(quota, count));
     Reg::Arange(reinterpret_cast<RegTensor<int16_t>&>(lane), int16_t(0));
     CompactStream stream;
     stream.Init();
@@ -139,8 +139,8 @@ __simd_vf__ inline void SelectPositions(__ubuf__ uint8_t* input, uint32_t count,
         auto highMask = Reg::UpdateMask<uint16_t>(remaining);
         typed_detail::SelectPositions16(high, highMask, cutoff, ties, lane, output, stream);
     }
-    stream.Finish(output);
-    ties.StoreTaken(state + RADIX_TAKEN_OFFSET);
+    stream.Finish(stream, output);
+    ties.StoreTaken(ties, state + RADIX_TAKEN_OFFSET);
     Reg::LocalMemBar<Reg::MemType::VEC_STORE, Reg::MemType::SCALAR_LOAD>();
     Reg::LocalMemBar<Reg::MemType::VEC_STORE, Reg::MemType::VEC_LOAD>();
 }

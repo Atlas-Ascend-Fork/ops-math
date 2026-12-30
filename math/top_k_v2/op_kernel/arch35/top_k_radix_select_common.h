@@ -138,20 +138,21 @@ inline constexpr bool IsRadixFloat = std::is_same_v<T, float> || std::is_same_v<
 // 每次只有一个压缩流使用 AR。先执行 Finish，再由外层标量读取 Count，之后才能启动下一个流。
 class CompactStream {
 public:
-    __simd_callee__ inline void Init() { Reg::ClearSpr<SpecialPurposeReg::AR>(); }
+    static __simd_callee__ inline void Init() { Reg::ClearSpr<SpecialPurposeReg::AR>(); }
 
     template <typename T>
-    __simd_callee__ inline void Append(__ubuf__ T* destination, RegTensor<T>& value, MaskReg& selected)
+    static __simd_callee__ inline void Append(CompactStream& self, __ubuf__ T* destination, RegTensor<T>& value,
+                                              MaskReg& selected)
     {
         RegTensor<T> packed;
         Reg::Squeeze<T, Reg::GatherMaskMode::STORE_REG>(packed, value, selected);
-        Reg::StoreUnAlign(destination, packed, unaligned_);
+        Reg::StoreUnAlign(destination, packed, self.unaligned_);
     }
 
     template <typename T>
-    __simd_callee__ inline void Finish(__ubuf__ T* destination)
+    static __simd_callee__ inline void Finish(CompactStream& self, __ubuf__ T* destination)
     {
-        Reg::StoreUnAlignPost(destination, unaligned_);
+        Reg::StoreUnAlignPost(destination, self.unaligned_);
     }
 
     template <typename T>
@@ -169,22 +170,22 @@ private:
 template <typename T>
 class EqualQuota {
 public:
-    __simd_callee__ inline void Init(uint32_t quota)
+    static __simd_callee__ inline void Init(EqualQuota& self, uint32_t quota)
     {
         auto all = Reg::CreateMask<T>();
-        Reg::Duplicate(seen_, T(0), all);
-        Reg::Duplicate(limit_, static_cast<T>(quota), all);
+        Reg::Duplicate(self.seen_, T(0), all);
+        Reg::Duplicate(self.limit_, static_cast<T>(quota), all);
     }
 
-    __simd_callee__ inline void Init(RegTensor<T>& quota)
+    static __simd_callee__ inline void Init(EqualQuota& self, RegTensor<T>& quota)
     {
         auto all = Reg::CreateMask<T>();
-        Reg::Duplicate(seen_, T(0), all);
-        limit_ = quota;
+        Reg::Duplicate(self.seen_, T(0), all);
+        self.limit_ = quota;
     }
 
     template <bool AfterQuota = false>
-    __simd_callee__ inline MaskReg Select(MaskReg& equal)
+    static __simd_callee__ inline MaskReg Select(EqualQuota& self, MaskReg& equal)
     {
         auto all = Reg::CreateMask<T>();
         RegTensor<T> prefix;
@@ -196,22 +197,22 @@ public:
         // 先广播本轮同值数，再与历史计数相加，避免下一轮等待全局前缀的末通道。
         RegTensor<T> last;
         Reg::Duplicate<T, Reg::HighLowPart::HIGHEST>(last, prefix, all);
-        Reg::Add(prefix, prefix, seen_, all);
+        Reg::Add(prefix, prefix, self.seen_, all);
         MaskReg selected;
         if constexpr (AfterQuota) {
-            Reg::Compare<T, CMPMODE::GT>(selected, prefix, limit_, equal);
+            Reg::Compare<T, CMPMODE::GT>(selected, prefix, self.limit_, equal);
         } else {
-            Reg::Compare<T, CMPMODE::GE>(selected, limit_, prefix, equal);
+            Reg::Compare<T, CMPMODE::GE>(selected, self.limit_, prefix, equal);
         }
-        Reg::Add(seen_, seen_, last, all);
+        Reg::Add(self.seen_, self.seen_, last, all);
         return selected;
     }
 
-    __simd_callee__ inline void StoreTaken(__ubuf__ uint32_t* destination)
+    static __simd_callee__ inline void StoreTaken(EqualQuota& self, __ubuf__ uint32_t* destination)
     {
         auto all = Reg::CreateMask<T>();
         RegTensor<T> taken;
-        Reg::Min(taken, seen_, limit_, all);
+        Reg::Min(taken, self.seen_, self.limit_, all);
         auto first = Reg::CreateMask<uint32_t, Reg::MaskPattern::VL1>();
         if constexpr (sizeof(T) == sizeof(uint16_t)) {
             RegTensor<uint32_t> widened;
@@ -637,10 +638,10 @@ __simd_callee__ inline void SelectPositions16(RegTensor<uint16_t> key, MaskReg a
     MaskReg selected;
     Reg::Compare<Reg::DefaultType, CMPMODE::GT>(better, key, threshold, active);
     Reg::Compare<Reg::DefaultType, CMPMODE::EQ>(equal, key, threshold, active);
-    take_equal = ties.Select(equal);
+    take_equal = ties.Select(ties, equal);
     Reg::Or(selected, better, take_equal, active);
 
-    stream.Append(output, lane, selected);
+    stream.Append(stream, output, lane, selected);
     Reg::Adds(lane, lane, uint16_t(VECTOR_B16_LANES), all);
 }
 
@@ -652,7 +653,7 @@ __simd_callee__ inline void SelectPositionsInVector(__ubuf__ T* raw, uint32_t n,
     RegTensor<uint32_t> lane;
     EqualQuota<uint32_t> ties;
     if constexpr (!Strict) {
-        ties.Init(min(quota, n));
+        ties.Init(ties, min(quota, n));
     }
     Reg::Arange(reinterpret_cast<RegTensor<int32_t>&>(lane), 0);
     CompactStream stream;
@@ -685,7 +686,7 @@ __simd_callee__ inline void SelectPositionsInVector(__ubuf__ T* raw, uint32_t n,
         }
         selected = better;
         if constexpr (!Strict) {
-            auto take = ties.Select(equal);
+            auto take = ties.Select(ties, equal);
             Reg::Or(selected, better, take, active);
         }
         Reg::Adds(p, lane, offset, all);
@@ -695,14 +696,14 @@ __simd_callee__ inline void SelectPositionsInVector(__ubuf__ T* raw, uint32_t n,
             MaskReg packedMask;
             Reg::Pack(packed, p);
             Reg::Pack(packedMask, selected);
-            stream.Append(out, packed, packedMask);
+            stream.Append(stream, out, packed, packedMask);
         } else {
-            stream.Append(out, p, selected);
+            stream.Append(stream, out, p, selected);
         }
     }
-    stream.Finish(out);
+    stream.Finish(stream, out);
     if constexpr (TrackQuota && !Strict) {
-        ties.StoreTaken(state + RADIX_TAKEN_OFFSET);
+        ties.StoreTaken(ties, state + RADIX_TAKEN_OFFSET);
     }
     Reg::LocalMemBar<Reg::MemType::VEC_STORE, Reg::MemType::SCALAR_LOAD>();
     Reg::LocalMemBar<Reg::MemType::VEC_STORE, Reg::MemType::VEC_LOAD>();
