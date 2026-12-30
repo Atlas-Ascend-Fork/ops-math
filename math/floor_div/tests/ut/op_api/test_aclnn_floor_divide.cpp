@@ -107,6 +107,41 @@ TEST_F(l2_floor_divide_test, case_CheckDtypeValid)
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
+class L2FloorDivideRegbaseTest : public testing::Test {
+protected:
+    void SetUp() override { op::SetPlatformSocVersion(op::SocVersion::ASCEND950); }
+
+    void TearDown() override
+    {
+        op::SetPlatformSocVersion(savedSoc_);
+        if (op::GetCurrentPlatformInfo().GetCurNpuArch() != savedArch_) {
+            op::SetPlatformNpuArch(savedArch_);
+        }
+    }
+
+private:
+    const op::SocVersion savedSoc_ = op::GetCurrentPlatformInfo().GetSocVersion();
+    const NpuArch savedArch_ = op::GetCurrentPlatformInfo().GetCurNpuArch();
+};
+
+TEST_F(L2FloorDivideRegbaseTest, case_complex64_supported_only_as_output)
+{
+    const std::vector<int64_t> shape = {2, 3};
+    auto realInput = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 1);
+    auto complexInput = TensorDesc(shape, ACL_COMPLEX64, ACL_FORMAT_ND);
+    auto out = TensorDesc(shape, ACL_COMPLEX64, ACL_FORMAT_ND);
+    uint64_t workspaceSize = 0;
+
+    auto valid = OP_API_UT(aclnnFloorDivide, INPUT(realInput, realInput), OUTPUT(out));
+    EXPECT_EQ(valid.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+
+    auto complexSelf = OP_API_UT(aclnnFloorDivide, INPUT(complexInput, realInput), OUTPUT(out));
+    EXPECT_EQ(complexSelf.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+
+    auto complexOther = OP_API_UT(aclnnFloorDivide, INPUT(realInput, complexInput), OUTPUT(out));
+    EXPECT_EQ(complexOther.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
+
 // 测试非RegBase平台不支持的fp8出参类型
 TEST_F(l2_floor_divide_test, case_out_dtype_float8_not_supported)
 {

@@ -126,6 +126,17 @@ TEST_F(l2_fmod_tensor_test, aclnnFmodTensor_20_int64_nd_3_int32_nd)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
+TEST_F(l2_fmod_tensor_test, accepts_int32_output_for_float16_inputs)
+{
+    const std::vector<int64_t> shape = {2, 3};
+    auto self = TensorDesc(shape, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto other = TensorDesc(shape, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(1, 1);
+    auto out = TensorDesc(shape, ACL_INT32, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnFmodTensor, INPUT(self, other), OUTPUT(out));
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+}
+
 TEST_F(l2_fmod_tensor_test, rejects_unsupported_types_independently)
 {
     auto input = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);

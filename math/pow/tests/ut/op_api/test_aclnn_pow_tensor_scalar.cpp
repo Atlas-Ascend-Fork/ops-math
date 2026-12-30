@@ -586,6 +586,44 @@ TEST_F(l2_pow_scalar_empty_validation_test, legacy_platform_non_empty_validation
     }
 }
 
+TEST_F(l2_pow_scalar_empty_validation_test, rejects_complex_exponent_with_real_output)
+{
+    const std::vector<int64_t> shape = {2, 3};
+    auto self = TensorDesc(shape, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 1);
+    auto out = TensorDesc(shape, ACL_FLOAT16, ACL_FORMAT_ND);
+    uint64_t workspaceSize = 0;
+    auto valid = OP_API_UT(aclnnPowTensorScalar, INPUT(self, ScalarDesc(1.0F)), OUTPUT(out));
+    ASSERT_EQ(valid.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+
+    std::array<double, 2> value = {1.0, 0.0};
+    auto exponent = aclCreateScalar(value.data(), ACL_COMPLEX128);
+    ASSERT_NE(exponent, nullptr);
+    auto invalid = OP_API_UT(aclnnPowTensorScalar, INPUT(self, exponent), OUTPUT(out));
+    EXPECT_EQ(invalid.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+
+    auto inplaceExponent = aclCreateScalar(value.data(), ACL_COMPLEX128);
+    ASSERT_NE(inplaceExponent, nullptr);
+    auto inplace = OP_API_UT(aclnnInplacePowTensorScalar, INPUT(self, inplaceExponent), OUTPUT());
+    EXPECT_EQ(inplace.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_pow_scalar_empty_validation_test, rejects_mismatched_output_shape)
+{
+    const std::vector<int64_t> shape = {2, 3};
+    const std::vector<int64_t> wrongShape = {2, 2};
+    constexpr int8_t square = 2;
+    auto self = TensorDesc(shape, ACL_COMPLEX64, ACL_FORMAT_ND);
+    auto exponent = ScalarDesc(square);
+    auto out = TensorDesc(shape, ACL_COMPLEX64, ACL_FORMAT_ND);
+    uint64_t workspaceSize = 0;
+    auto valid = OP_API_UT(aclnnPowTensorScalar, INPUT(self, exponent), OUTPUT(out));
+    ASSERT_EQ(valid.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+
+    auto wrongOut = TensorDesc(wrongShape, ACL_COMPLEX64, ACL_FORMAT_ND);
+    auto invalid = OP_API_UT(aclnnPowTensorScalar, INPUT(self, exponent), OUTPUT(wrongOut));
+    EXPECT_EQ(invalid.TestGetWorkspaceSize(&workspaceSize), ACLNN_ERR_PARAM_INVALID);
+}
+
 TEST_F(l2_pow_scalar_empty_validation_test, rejects_boolean_base_and_exponent)
 {
     Check({2, 2}, ACL_BOOL, ScalarDesc(true), ACLNN_ERR_PARAM_INVALID);

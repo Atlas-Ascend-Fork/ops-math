@@ -34,3 +34,28 @@ TEST_F(DivNoNanInfershape, sortwithindex_infershape_same_shape)
     std::vector<std::vector<int64_t>> expectOutputShape = {{2, 2}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
+
+TEST_F(DivNoNanInfershape, broadcast_singleton_dimension)
+{
+    constexpr int64_t rows = 2;
+    constexpr int64_t cols = 3;
+    const gert::StorageShape x1({rows, cols}, {rows, cols});
+    const gert::StorageShape x2({1, cols}, {1, cols});
+    gert::InfershapeContextPara params("DivNoNan",
+                                       {{x1, ge::DT_INT32, ge::FORMAT_ND}, {x2, ge::DT_INT32, ge::FORMAT_ND}},
+                                       {{{{}, {}}, ge::DT_INT32, ge::FORMAT_ND}});
+    ExecuteTestCase(params, ge::GRAPH_SUCCESS, {{rows, cols}});
+}
+
+TEST_F(DivNoNanInfershape, reject_incompatible_broadcast_dimensions)
+{
+    constexpr int64_t rows = 2;
+    constexpr int64_t cols = 3;
+    const gert::StorageShape x1({rows, cols}, {rows, cols});
+    constexpr int64_t otherCols = cols + 1;
+    const gert::StorageShape x2({rows, otherCols}, {rows, otherCols});
+    gert::InfershapeContextPara params("DivNoNan",
+                                       {{x1, ge::DT_INT32, ge::FORMAT_ND}, {x2, ge::DT_INT32, ge::FORMAT_ND}},
+                                       {{{{}, {}}, ge::DT_INT32, ge::FORMAT_ND}});
+    ExecuteTestCase(params, ge::GRAPH_FAILED);
+}

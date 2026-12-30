@@ -225,3 +225,21 @@ TEST_F(DivNoNanTilingTest, test_tiling_int8)
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+
+TEST_F(DivNoNanTilingTest, test_tiling_rejects_mismatched_dtypes)
+{
+    constexpr uint64_t coreNum = 64;
+    constexpr uint64_t ubSize = 262144;
+    optiling::DivNoNanCompileInfo compileInfo{coreNum, ubSize};
+    constexpr int64_t sideLength = 2;
+    const gert::StorageShape shape({sideLength, sideLength}, {sideLength, sideLength});
+    gert::TilingContextPara mixedInput("DivNoNan",
+                                       {{shape, ge::DT_FLOAT16, ge::FORMAT_ND}, {shape, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                       {{shape, ge::DT_FLOAT, ge::FORMAT_ND}}, &compileInfo);
+    ExecuteTestCase(mixedInput, ge::GRAPH_FAILED);
+
+    gert::TilingContextPara mixedOutput("DivNoNan",
+                                        {{shape, ge::DT_FLOAT, ge::FORMAT_ND}, {shape, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                        {{shape, ge::DT_FLOAT16, ge::FORMAT_ND}}, &compileInfo);
+    ExecuteTestCase(mixedOutput, ge::GRAPH_FAILED);
+}
