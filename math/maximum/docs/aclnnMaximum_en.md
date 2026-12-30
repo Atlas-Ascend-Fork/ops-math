@@ -84,6 +84,7 @@ aclnnStatus aclnnMaximum(
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">self in the formula.</td>
       <td class="tg-0pky">        <ul>
+          <li>Empty tensors are supported.</li>
           <li>The data type must conform to the data type deduction rules with other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
           <li>The shape must conform to the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</li>
         </ul>
@@ -98,6 +99,7 @@ aclnnStatus aclnnMaximum(
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">other in the formula.</td>
       <td class="tg-0pky">        <ul>
+          <li>Empty tensors are supported.</li>
           <li>The data type must comply with the data type deduction rules of self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> of self.</li>
         </ul>
@@ -112,6 +114,7 @@ aclnnStatus aclnnMaximum(
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">out in the formula.</td>
       <td class="tg-0pky">        <ul>
+          <li>Empty tensors are supported.</li>
           <li>The data type must be convertible from the data type deduced by self and other.</li>
           <li>The shape must be the shape after broadcasting self and other.</li>
         </ul>
@@ -147,6 +150,8 @@ aclnnStatus aclnnMaximum(
   - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
+  - Data format note: ND is the publicly supported data format. The current implementation only prints a warning when self uses a non-ND format, without returning an error, and continues the computation; the format of other and out is not checked separately. Callers must ensure that self, other, and out are all ND and must not rely on non-ND formats.
+
 - **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
@@ -168,11 +173,11 @@ aclnnStatus aclnnMaximum(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, other, or out is a null pointer.</td>
+      <td>self, other, out, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
       <td>The data types of self and other are out of the supported range.</td>
     </tr>
     <tr>
@@ -183,6 +188,15 @@ aclnnStatus aclnnMaximum(
     </tr>
     <tr>
       <td>The shapes of self and other cannot be broadcast.</td>
+    </tr>
+    <tr>
+      <td>The maximum number of dimensions of self and other exceeds 8.</td>
+    </tr>
+    <tr>
+      <td>The shape of out is not the shape of self and other after broadcast.</td>
+    </tr>
+    <tr>
+      <td>The data type of out is not in the supported range.</td>
     </tr>
   </tbody>
   </table>

@@ -84,6 +84,7 @@ aclnnStatus aclnnMaxN(
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">The input in the formula.</td>
       <td class="tg-0pky">        <ul>
+          <li>Empty tensors are supported. For the behavior in empty-tensor scenarios, see <a href="#constraints">Constraints</a>.</li>
           <li>The shapes of the tensors in tensors must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with each other.</li>
           <li>The dtypes of the tensors in tensors must be the same.</li>
         </ul>
@@ -98,6 +99,7 @@ aclnnStatus aclnnMaxN(
       <td class="tg-0pky">Output</td>
       <td class="tg-0pky">The out in the formula.</td>
       <td class="tg-0pky">        <ul>
+          <li>Empty tensors are supported. For the behavior in empty-tensor scenarios, see <a href="#constraints">Constraints</a>.</li>
           <li>The dtype must be the same as the dtype of the tensors in tensors.</li>
           <li>The shape must be the shape of all tensors in the input tensor list after broadcast.</li>
         </ul>
@@ -157,7 +159,7 @@ aclnnStatus aclnnMaxN(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Null pointer passed for tensors or out.</td>
+      <td>Null pointer passed for tensors, a tensor in the tensors list, out, workspaceSize, or executor.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -226,6 +228,9 @@ aclnnStatus aclnnMaxN(
 
 - Deterministic computation:
   - aclnnMaxN defaults to a deterministic implementation.
+- Empty tensor:
+  - When the number of tensors in the tensors list is 0, 161002 (ACLNN_ERR_PARAM_INVALID) is returned.
+  - When parameter checks pass and the shape after broadcast is consistent with out, if out has 0 elements, the first-phase API returns ACLNN_SUCCESS and sets workspaceSize to 0 without performing the actual computation.
 
 ## Example
 

@@ -86,6 +86,7 @@ aclnnStatus aclnnMaxN(
       <td>公式中的input。</td>
       <td>
         <ul>
+          <li>支持空Tensor，空Tensor场景下的行为以<a href="#约束说明">约束说明</a>为准。</li>
           <li>tensors里面的tensor的shape需要互相满足<a href="../../../docs/zh/context/broadcast_relationship.md" target="_blank">Broadcast关系</a>。</li>
           <li>tensors里面的tensor的dtype需要保持一致。</li>
         </ul>
@@ -101,6 +102,7 @@ aclnnStatus aclnnMaxN(
       <td>公式中的out。</td>
       <td>
         <ul>
+          <li>支持空Tensor，空Tensor场景下的行为以<a href="#约束说明">约束说明</a>为准。</li>
           <li>dtype需要和tensors中的Tensor的dtype一致。</li>
           <li>shape需要是输入tensors列表中所有Tensor Broadcast之后的shape。</li>
         </ul>
@@ -160,7 +162,7 @@ aclnnStatus aclnnMaxN(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的tensors或out是空指针。</td>
+      <td>传入的tensors、tensors列表中的tensor、out、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -229,6 +231,9 @@ aclnnStatus aclnnMaxN(
 
 - 确定性计算：
   - aclnnMaxN默认确定性实现。
+- 空tensor：
+  - tensors列表中tensor的个数为0时，返回161002（ACLNN_ERR_PARAM_INVALID）。
+  - 参数校验通过且broadcast后的shape与out一致时，若out中的元素个数为0，第一段接口返回ACLNN_SUCCESS，并将workspaceSize置为0，不进行实际计算。
 - 特殊值约束：输入含NaN时输出NaN（与torch.maximum一致，NaN向输出传播，与输入顺序无关）。
 
 ## 调用示例

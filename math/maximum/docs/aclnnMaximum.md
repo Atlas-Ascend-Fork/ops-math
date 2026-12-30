@@ -154,6 +154,8 @@ aclnnStatus aclnnMaximum(
   - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>：不支持BFLOAT16数据类型。
   <!-- end id7 -->
 
+  - 数据格式说明：ND为公开支持的数据格式。当前实现仅对self的非ND格式打印告警、不返回错误并继续执行计算；other与out不单独校验格式。调用方应保证self、other、out均为ND，不得依赖非ND格式。
+
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn_return_code.md)。
@@ -175,11 +177,11 @@ aclnnStatus aclnnMaximum(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self、other或out是空指针。</td>
+      <td>传入的self、other、out、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
       <td>self和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -190,6 +192,9 @@ aclnnStatus aclnnMaximum(
     </tr>
     <tr>
       <td>self和other的shape无法做Broadcast。</td>
+    </tr>
+    <tr>
+      <td>self和other的维度数超过8。</td>
     </tr>
     <tr>
       <td>out的shape不是self和other Broadcast之后的shape。</td>
