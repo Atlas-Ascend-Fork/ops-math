@@ -17,7 +17,6 @@ from atk.configs.results_config import TaskResult
 from atk.tasks.api_execute import register
 from atk.tasks.api_execute.base_api import BaseApi
 from atk.tasks.api_execute.aclnn_base_api import AclnnBaseApi
-from atk.tasks.backends.lib_interface.acl_wrapper import TensorPtr
 
 
 @register("execute_tril")
@@ -28,8 +27,8 @@ class trilApi(BaseApi):
     def __call__(self, input_data: InputDataset, with_output: bool = False):
         # 标杆计算
         self_mat = input_data.kwargs["self"]
-        diagnoal = input_data.kwargs["diagnoal"]
-        output = torch.tril(self_mat, diagnoal)
+        diagonal = input_data.kwargs["diagonal"]
+        output = torch.tril(self_mat, diagonal)
         return output
 
 
@@ -43,9 +42,9 @@ class aclnnTrilApi(AclnnBaseApi):
         # delete the attached out tensor
         input_args.pop(-1)
         # change type c_long to c_int64
-        input_args[-2] = ctypes.c_int64(input_data.kwargs["diagnoal"])
+        input_args[-2] = ctypes.c_int64(input_data.kwargs["diagonal"])
         return input_args, output_packages
-    
+
     def after_call(self, output_packages):
         output = []
         for output_pack in output_packages:
