@@ -611,6 +611,10 @@ aclnnStatus aclnnCatGetWorkspaceSize(const aclTensorList* tensors, int64_t dim, 
                                      aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnCat, DFX_IN(tensors, dim), DFX_OUT(out));
+    OP_CHECK_NULL(tensors, return ACLNN_ERR_PARAM_NULLPTR);
+    for (uint64_t i = 0; i < tensors->Size(); ++i) {
+        OP_CHECK_NULL((*tensors)[i], return ACLNN_ERR_PARAM_NULLPTR);
+    }
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 

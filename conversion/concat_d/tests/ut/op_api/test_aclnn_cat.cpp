@@ -117,6 +117,29 @@ TEST_F(l2_cat_test, cat_dtype_all_format)
     }
 }
 
+TEST_F(l2_cat_test, cat_null_list_element)
+{
+    for (size_t nullIndex = 0; nullIndex < 3; ++nullIndex) {
+        SCOPED_TRACE(nullIndex);
+        const aclTensor* tensors[3] = {};
+        for (size_t i = 0; i < 3; ++i) {
+            if (i != nullIndex) {
+                tensors[i] = TensorDesc({32}, ACL_FLOAT, ACL_FORMAT_ND).ToAclTypeRawPtr();
+                ASSERT_NE(tensors[i], nullptr);
+            }
+        }
+        auto* tensorList = aclCreateTensorList(tensors, 3);
+        ASSERT_NE(tensorList, nullptr);
+        auto out = TensorDesc({64}, ACL_FLOAT, ACL_FORMAT_ND).ToAclType();
+        uint64_t workspaceSize = 0;
+        aclOpExecutor* executor = nullptr;
+        EXPECT_EQ(aclnnCatGetWorkspaceSize(tensorList, 0, out.get(), &workspaceSize, &executor),
+                  ACLNN_ERR_PARAM_NULLPTR);
+        EXPECT_EQ(executor, nullptr);
+        aclDestroyTensorList(tensorList);
+    }
+}
+
 TEST_F(l2_cat_test, cat_nullptr)
 {
     int64_t dim = 0;
