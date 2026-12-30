@@ -56,39 +56,20 @@ static ge::graphStatus HistogramV2InferDataTypeFunc(gert::InferDataTypeContext* 
     // y_dtype attr 二值旧逻辑, 保证存量行为不变
     const bool isRegBase = IsRegBasePlatform();
     if (isRegBase) {
-        const bool isFloatInput = inputDtype == ge::DT_FLOAT || inputDtype == ge::DT_FLOAT16 ||
-                                  inputDtype == ge::DT_BF16;
-        const bool isIntInput = inputDtype == ge::DT_INT64 || inputDtype == ge::DT_INT32 ||
-                                inputDtype == ge::DT_INT16 || inputDtype == ge::DT_INT8 || inputDtype == ge::DT_UINT8;
-        if (!isFloatInput && !isIntInput) {
-            OP_LOGE(context, "Input dtype [%s] is not supported by HistogramV2.",
-                    Ops::Base::ToString(inputDtype).c_str());
-            return ge::GRAPH_FAILED;
-        }
-        // Public HistogramV2 follows the input dtype. float32/int32 are only
-        // internal intermediate outputs used by the Histogram fusion pass.
-        outDtype = inputDtype;
+        outDtype = (inputDtype == ge::DT_FLOAT || inputDtype == ge::DT_FLOAT16 || inputDtype == ge::DT_BF16) ?
+                       ge::DT_FLOAT :
+                       ge::DT_INT32;
+        // 显式设置的 y_dtype 必须与推导结果一致, 冲突时报错退出,
+        // 避免属性与推导矛盾时静默选错编译组合; 未显式设置时按推导执行
         auto attrs = context->GetAttrs();
         if (attrs != nullptr) {
             auto yDtypePtr = attrs->GetAttrPointer<int64_t>(1);
-            const ge::DataType internalDtype = isFloatInput ? ge::DT_FLOAT : ge::DT_INT32;
-            const ge::DataType currentOutput = context->GetOutputDataType(0);
-            if (yDtypePtr != nullptr) {
-                const auto requested = static_cast<ge::DataType>(*yDtypePtr);
-                const bool isDefaultExternal = requested == ge::DT_INT32 && currentOutput != internalDtype;
-                if (requested == ge::DT_UNDEFINED || requested == inputDtype || isDefaultExternal) {
-                    // The public/default form follows the input dtype.
-                    outDtype = inputDtype;
-                } else if (requested == internalDtype && currentOutput == internalDtype) {
-                    // HistogramFusionPass has already created an internal node
-                    // with the internal output desc; do not change that contract.
-                    outDtype = internalDtype;
-                } else {
-                    OP_LOGE(context,
-                            "The y_dtype attr [%ld] must follow the input dtype [%s] for external HistogramV2.",
-                            *yDtypePtr, Ops::Base::ToString(inputDtype).c_str());
-                    return ge::GRAPH_FAILED;
-                }
+            if (yDtypePtr != nullptr && *yDtypePtr != static_cast<int64_t>(outDtype)) {
+                OP_LOGE(context,
+                        "The y_dtype attr [%ld] does not match the derived output dtype [%s] (input dtype "
+                        "[%s]). The y_dtype attr should be left unset or set to the derived dtype.",
+                        *yDtypePtr, Ops::Base::ToString(outDtype).c_str(), Ops::Base::ToString(inputDtype).c_str());
+                return ge::GRAPH_FAILED;
             }
         }
     } else {
