@@ -339,3 +339,41 @@ TEST_F(replication_pad2d_backward_test, case_grad_output_channel_mismatch_rank3)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+// Padding [16, 16, 16, 16] is accepted by the aclnn interface and routed away from PadV3Grad.
+TEST_F(replication_pad2d_backward_test, case_padding_16)
+{
+    constexpr int64_t kN = 1;
+    constexpr int64_t kC = 2;
+    constexpr int64_t kInputHw = 256;
+    constexpr int64_t kPad = 16;
+    constexpr int64_t kGradHw = kInputHw + kPad + kPad;
+    auto grad_output_tensor_desc = TensorDesc({kN, kC, kGradHw, kGradHw}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto input_tensor_desc = TensorDesc({kN, kC, kInputHw, kInputHw}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto padding_desc = IntArrayDesc(vector<int64_t>{kPad, kPad, kPad, kPad});
+    auto grad_input_desc = TensorDesc({kN, kC, kInputHw, kInputHw}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnReplicationPad2dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
+                        OUTPUT(grad_input_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// Padding 8 is just above the AICore routing threshold of 7.
+TEST_F(replication_pad2d_backward_test, case_padding_8)
+{
+    constexpr int64_t kN = 1;
+    constexpr int64_t kC = 2;
+    constexpr int64_t kInputHw = 256;
+    constexpr int64_t kPad = 8;
+    constexpr int64_t kGradHw = kInputHw + kPad + kPad;
+    auto grad_output_tensor_desc = TensorDesc({kN, kC, kGradHw, kGradHw}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto input_tensor_desc = TensorDesc({kN, kC, kInputHw, kInputHw}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto padding_desc = IntArrayDesc(vector<int64_t>{kPad, kPad, kPad, kPad});
+    auto grad_input_desc = TensorDesc({kN, kC, kInputHw, kInputHw}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnReplicationPad2dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
+                        OUTPUT(grad_input_desc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
