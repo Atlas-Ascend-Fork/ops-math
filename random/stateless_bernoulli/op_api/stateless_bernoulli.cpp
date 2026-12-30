@@ -85,7 +85,7 @@ static const aclTensor* StatelessBernoulliAiCore(const aclTensor* shapeTensor, c
     return out;
 }
 
-// 由输入 shape 构造 shape 参数张量: 按总元素数选择 INT32/INT64 承载(对齐竞品 AT_DISPATCH INDEX 类型)
+// 由输入 shape 构造 shape 参数张量: 按总元素数选择 INT32/INT64 承载
 static const aclTensor* CreateShapeTensor(const aclTensor* input, aclOpExecutor* executor)
 {
     auto inputShape = op::ToShapeVector(input->GetViewShape());

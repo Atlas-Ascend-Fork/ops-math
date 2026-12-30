@@ -244,7 +244,7 @@ static bool CheckShapeTensor(const aclTensor* self, const aclTensor* prob, const
 
 static bool CheckOutputNotOverlapping(const aclTensor* out)
 {
-    // Match CUDA bernoulli_: empty tensors return before the internal-overlap check.
+    // 空 tensor 在内部重叠检查前直接返回
     if (out->IsEmpty()) {
         return true;
     }
@@ -372,7 +372,7 @@ aclnnStatus aclnnBernoulliTensorGetWorkspaceSize(const aclTensor* self, const ac
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
     if (self->IsEmpty()) {
-        // 对齐竞品 CHECK_EMPTY_AND_RETURN(self)：self 为空时不报错直接返回
+        // self 为空时不报错直接返回
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
