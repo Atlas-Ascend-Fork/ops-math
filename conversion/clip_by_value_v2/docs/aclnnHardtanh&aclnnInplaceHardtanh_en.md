@@ -289,7 +289,7 @@ For integer `selfRef`, both `clipValueMin` and `clipValueMax` must be within the
       <td class="tg-0pky">clipValueMin (aclScalar*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input scalar that limits the lower bound of selfRef, that is, clipValueMin in the formula.</td>
-      <td class="tg-0pky">Its data type must conform to the conversion rule of the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td class="tg-0pky">Its data type must conform to the conversion rule of the data type of selfRef (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -299,7 +299,7 @@ For integer `selfRef`, both `clipValueMin` and `clipValueMax` must be within the
       <td class="tg-0lax">clipValueMax (aclScalar*)</td>
       <td class="tg-0lax">Input</td>
       <td class="tg-0lax">Input scalar that limits the upper bound of selfRef, that is, clipValueMax in the formula.</td>
-      <td class="tg-0lax">Its data type must conform to the conversion rule of the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td class="tg-0lax">Its data type must conform to the conversion rule of the data type of selfRef (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td class="tg-0lax">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
       <td class="tg-0lax">-</td>
       <td class="tg-0lax">-</td>

@@ -104,8 +104,8 @@ ACLNN_API aclnnStatus aclnnHardtanh(void* workspace, uint64_t workspaceSize, acl
  * @param [in/out] selfRef: npu
  * device侧的aclTensor，数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、
  * UINT8、FLOAT64，数据格式支持ND，且数据格式需要与out一致， 支持非连续的Tensor。
- * @param [in] clipValueMin: host侧的aclScalar，数据类型需要可转换成self的数据类型。
- * @param [in] clipValueMax: host侧的aclScalar，数据类型需要可转换成self的数据类型。
+ * @param [in] clipValueMin: host侧的aclScalar，数据类型需要可转换成selfRef的数据类型。
+ * @param [in] clipValueMax: host侧的aclScalar，数据类型需要可转换成selfRef的数据类型。
  * @param [out] workspace_size: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。
