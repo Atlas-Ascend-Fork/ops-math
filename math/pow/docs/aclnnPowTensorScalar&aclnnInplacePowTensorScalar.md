@@ -186,7 +186,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="7">161002</td>
-      <td>self、exponent和out的数据类型不在支持的范围之内。</td>
+      <td>self和exponent的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>self和exponent同时为BOOL数据类型。</td>

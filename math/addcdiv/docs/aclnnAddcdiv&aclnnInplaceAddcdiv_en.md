@@ -236,7 +236,7 @@
       <td>The deduced data type cannot be converted to the specified output out type.</td>
     </tr>
     <tr>
-      <td>The shape of self, tensor1, or tensor2 exceeds 8 dimensions.</td>
+      <td>The shape of self, tensor1, tensor2, or out exceeds 8 dimensions.</td>
     </tr>
     <tr>
       <td>The shapes of self, tensor1, and tensor2 do not satisfy the broadcast relationship.</td>

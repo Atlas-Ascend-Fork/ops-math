@@ -171,9 +171,12 @@ aclnnStatus aclnnPowScalarTensor(
       <td>传入的self、exponent、out、workspaceSize或executor是空指针。</td>
       </tr>
       <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>self、exponent的数据类型不在支持的范围之内。</td>
+      </tr>
+      <tr>
+      <td>self和exponent同时为BOOL数据类型。</td>
       </tr>
       <tr>
       <td>exponent的shape大于8维。</td>

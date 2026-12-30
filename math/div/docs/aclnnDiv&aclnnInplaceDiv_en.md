@@ -351,12 +351,15 @@ aclnnStatus aclnnInplaceDiv(
       <td>selfRef, other, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>The data types and data formats of selfRef and other are out of the supported range.</td>
     </tr>
     <tr>
       <td>selfRef and other do not meet the data type deduction rules.</td>
+    </tr>
+    <tr>
+      <td>The deduced data type cannot be converted to the data type of selfRef.</td>
     </tr>
     <tr>
       <td>The shapes of selfRef and other cannot be broadcast.</td>

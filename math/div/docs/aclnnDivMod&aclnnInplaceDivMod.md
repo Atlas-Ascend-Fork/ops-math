@@ -355,6 +355,7 @@ aclnnStatus aclnnInplaceDivMod(
     - mode为0时，selfRef数据类型支持FLOAT、FLOAT16、DOUBLE、BFLOAT16。
     - mode为1或2时，selfRef数据类型支持FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16。
     - 当mode为0且selfRef与other推导之后的数据类型为整数类型或布尔类型时，推导之后的数据类型会转换为FLOAT。
+    - 仅在mode为0或2时校验推导出的计算类型能否转换为selfRef的数据类型。
   <!-- end id10 -->
 
 - **返回值：**
@@ -389,7 +390,7 @@ aclnnStatus aclnnInplaceDivMod(
       <td>selfRef和other不满足数据类型推导规则。</td>
     </tr>
     <tr>
-      <td>mode为0或2时，selfRef为整数类型且other为浮点类型，推导出的浮点计算类型无法转换为selfRef的数据类型。</td>
+      <td>推导出的计算类型无法转换为selfRef的数据类型（适用的mode详见参数说明）。</td>
     </tr>
     <tr>
       <td>selfRef和other的shape无法做Broadcast。</td>

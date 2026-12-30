@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id12 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id12 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -167,8 +170,8 @@ aclnnStatus aclnnInplaceDivMods(
   <!-- npu="910" id7 -->
   - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
-  <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>:
+  <!-- npu="950,960" id8 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
     - The data type must comply with the [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md).
     - When mode is 0, the data type of out supports FLOAT, FLOAT16, DOUBLE, BFLOAT16, COMPLEX128, and COMPLEX64. If the data types of self and other after deduction are integer or Boolean types, the deducted data type is converted to FLOAT;
     - When mode is 1, the computation result can be converted to the data type specified by out, including UINT16, UINT32, and UINT64. For conversion rules, see [aclnnCast](../../cast/docs/aclnnCast_en.md).
@@ -345,11 +348,12 @@ aclnnStatus aclnnInplaceDivMods(
   <!-- npu="910" id9 -->
   - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id9 -->
-  <!-- npu="950" id10 -->
-  - <term>Ascend 950PR&950DT products</term>:
+  <!-- npu="950,960" id10 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
     - The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">TensorScalar deduction relationship</a>.
     - When mode is 0 and the data type after derivation of selfRef and other is an integer type or Boolean type, the data type after derivation is converted to FLOAT.
     - When mode is 0, selfRef supports FLOAT, FLOAT16, DOUBLE, and BFLOAT16. When mode is 1 or 2, selfRef supports FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, and BFLOAT16. other does not support COMPLEX128 or COMPLEX64.
+    - The first-phase API checks whether the derived computation type can be converted to the data type of selfRef only when mode is 0 or 2.
   <!-- end id10 -->
 
 - **Return value**
@@ -376,12 +380,15 @@ aclnnStatus aclnnInplaceDivMods(
       <td>selfRef, other, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>The data types and data formats of selfRef and other are not within the supported range.</td>
     </tr>
     <tr>
       <td>selfRef and other do not satisfy the data type derivation rule.</td>
+    </tr>
+    <tr>
+      <td>When mode is 0 or 2, the derived computation type cannot be converted to the data type of selfRef. For the applicable products, see the parameter description.</td>
     </tr>
     <tr>
       <td>The number of dimensions of selfRef and other is greater than 8.</td>

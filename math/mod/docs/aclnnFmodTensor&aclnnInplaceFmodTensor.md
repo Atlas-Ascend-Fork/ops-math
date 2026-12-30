@@ -178,13 +178,13 @@ aclnnStatus aclnnInplaceFmodTensor(
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>self或other的数据类型或维度超出支持范围。</td>
+      <td>self、other或out的数据类型超出支持范围，或任一输入张量的维度大于8。</td>
     </tr>
     <tr>
       <td>self和other不满足数据类型推导规则。</td>
     </tr>
     <tr>
-      <td>推导出的数据类型无法转换为指定输出out的类型。</td>
+      <td>self和other推导出的数据类型不属于支持的数据类型。</td>
     </tr>
     <tr>
       <td>self和other的shape无法做Broadcast。</td>
@@ -343,7 +343,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>selfRef和other的数据类型不满足数据类型推导规则。</td>
     </tr>
     <tr>
-      <td>推导出的数据类型无法转换为selfRef的数据类型。</td>
+      <td>selfRef和other推导出的数据类型不属于支持的数据类型。</td>
     </tr>
     <tr>
       <td>selfRef和other的shape无法做Broadcast。</td>

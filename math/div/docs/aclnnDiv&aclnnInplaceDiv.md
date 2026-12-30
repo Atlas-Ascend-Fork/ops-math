@@ -352,12 +352,15 @@ aclnnStatus aclnnInplaceDiv(
       <td>传入的selfRef、other、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>selfRef和other的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>selfRef和other不满足数据类型推导规则。</td>
+    </tr>
+    <tr>
+      <td>推导出的数据类型无法转换为selfRef的数据类型。</td>
     </tr>
     <tr>
       <td>selfRef和other的shape无法做Broadcast。</td>

@@ -351,6 +351,7 @@ aclnnStatus aclnnInplaceDivMods(
     - 数据类型需满足<a href="../../../docs/zh/context/deduction_relationship.md" target="_blank">TensorScalar互推导关系</a>。
     - 当mode为0，selfRef与other推导之后的数据类型为整数类型或布尔类型时，推导之后的数据类型会转换为FLOAT。
     - selfRef在mode为0时，支持FLOAT、FLOAT16、DOUBLE、BFLOAT16；mode为1或2时，支持FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16。other不支持COMPLEX128、COMPLEX64。
+    - 仅在mode为0或2时校验推导出的计算类型能否转换为selfRef的数据类型。
   <!-- end id10 -->
 
 - **返回值：**
@@ -377,12 +378,15 @@ aclnnStatus aclnnInplaceDivMods(
       <td>传入的selfRef、other、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>selfRef和other的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>selfRef和other不满足数据类型推导规则。</td>
+    </tr>
+    <tr>
+      <td>mode为0或2时，推导出的计算类型无法转换为selfRef的数据类型（适用产品详见参数说明）。</td>
     </tr>
     <tr>
       <td>selfRef和other的维度大于8。</td>

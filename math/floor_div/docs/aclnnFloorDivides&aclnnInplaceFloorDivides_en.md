@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id12 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id12 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -155,8 +158,8 @@ aclnnStatus aclnnInplaceFloorDivides(
   <!-- npu="A3,910b" id7 -->
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: self additionally supports BFLOAT16, other additionally supports BFLOAT16, and out additionally supports BFLOAT16.
   <!-- end id7 -->
-  <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>: self additionally supports BFLOAT16, other additionally supports BFLOAT16, and out additionally supports BFLOAT16. The data types must satisfy the TensorScalar deduction relationship.
+  <!-- npu="950,960" id8 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: self additionally supports BFLOAT16, other additionally supports BFLOAT16, and out additionally supports BFLOAT16. The data types must satisfy the TensorScalar deduction relationship.
   <!-- end id8 -->
 
 - **Return value**
@@ -185,7 +188,7 @@ aclnnStatus aclnnInplaceFloorDivides(
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type or data format of self or other is not in the supported range.</td>
+      <td>The data type of self or other is not within the supported range.</td>
     </tr>
     <tr>
       <td>self and other do not satisfy the type inference rule.</td>
@@ -313,8 +316,8 @@ aclnnStatus aclnnInplaceFloorDivides(
   <!-- npu="A3,910b" id9 -->
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: selfRef provides additional support for BFLOAT16, and other provides additional support for BFLOAT16.
   <!-- end id9 -->
-  <!-- npu="950" id10 -->
-  - <term>Ascend 950PR&950DT products</term>: selfRef provides additional support for BFLOAT16, and other provides additional support for BFLOAT16. The data types must satisfy the TensorScalar deduction relationship.
+  <!-- npu="950,960" id10 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: selfRef provides additional support for BFLOAT16, and other provides additional support for BFLOAT16. The data types must satisfy the TensorScalar deduction relationship. If selfRef is of an integer type, other cannot be of a floating-point type.
   <!-- end id10 -->
 
 - **Return value**
@@ -341,12 +344,15 @@ aclnnStatus aclnnInplaceFloorDivides(
       <td>selfRef, other, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
-      <td>The data types and data formats of selfRef and other are not within the supported range.</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
+      <td>The data type of selfRef or other is not within the supported range.</td>
     </tr>
     <tr>
       <td>selfRef and other do not satisfy the data type inference rule.</td>
+    </tr>
+    <tr>
+      <td>The inferred data type cannot be converted to the data type of selfRef.</td>
     </tr>
     <tr>
       <td>The number of dimensions of selfRef is greater than 8.</td>

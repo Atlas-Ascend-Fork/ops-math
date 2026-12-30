@@ -183,9 +183,12 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>self, exponent, out, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
-      <td>The data types of self, exponent, and out are not within the supported range.</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
+      <td>The data types of self and exponent are out of the supported range.</td>
+    </tr>
+    <tr>
+      <td>Both self and exponent are of type BOOL.</td>
     </tr>
     <tr>
       <td>The shape of self is greater than 8 dimensions.</td>

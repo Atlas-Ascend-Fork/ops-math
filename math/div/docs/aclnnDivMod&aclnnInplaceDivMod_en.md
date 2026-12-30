@@ -171,8 +171,8 @@ aclnnStatus aclnnInplaceDivMod(
   <!-- npu="910" id7 -->
   - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
-  <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>:
+  <!-- npu="950,960" id8 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
     - When mode is 0, the out data type supports FLOAT, FLOAT16, DOUBLE, BFLOAT16, COMPLEX128, and COMPLEX64.
     - When mode is 1, the computation result can be converted to the data type specified by out, including UINT16, UINT32, and UINT64. For conversion rules, see [aclnnCast](../../cast/docs/aclnnCast_en.md).
     - When mode is 2, the out data type supports FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, BFLOAT16, COMPLEX128, and COMPLEX64; when the computation data type deduced from self and other is an integer type or BOOL, out also supports UINT16, UINT32, and UINT64. Negative computation results can be converted to unsigned outputs according to the [data type conversion rules](../../cast/docs/aclnnCast_en.md).
@@ -352,11 +352,12 @@ aclnnStatus aclnnInplaceDivMod(
   <!-- npu="910" id9 -->
   - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id9 -->
-  <!-- npu="950" id10 -->
-  - <term>Ascend 950PR&950DT products</term>:
+  <!-- npu="950,960" id10 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
     - When mode is 0, the selfRef data type supports FLOAT, FLOAT16, DOUBLE, and BFLOAT16.
     - When mode is 1 or 2, the selfRef data type supports FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, and BFLOAT16.
     - When mode is 0 and the data type after derivation of selfRef and other is an integer type or boolean type, the data type after derivation is converted to FLOAT.
+    - The first-phase API checks whether the derived computation type can be converted to the data type of selfRef only when mode is 0 or 2.
   <!-- end id10 -->
 
 - **Return value**
@@ -383,12 +384,15 @@ aclnnStatus aclnnInplaceDivMod(
       <td>selfRef, other, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
       <td>The data types and data formats of selfRef and other are not within the supported range.</td>
     </tr>
     <tr>
       <td>selfRef and other do not satisfy the data type derivation rule.</td>
+    </tr>
+    <tr>
+      <td>The derived computation type cannot be converted to the data type of selfRef. For the applicable values of mode, see the parameter description.</td>
     </tr>
     <tr>
       <td>The shapes of selfRef and other cannot be broadcast.</td>

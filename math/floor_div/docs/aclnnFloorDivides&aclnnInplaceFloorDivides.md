@@ -315,7 +315,7 @@ aclnnStatus aclnnInplaceFloorDivides(
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：selfRef额外支持BFLOAT16，other额外支持BFLOAT16。
   <!-- end id9 -->
   <!-- npu="950,960" id10 -->
-  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：selfRef额外支持BFLOAT16，other额外支持BFLOAT16。数据类型需满足TensorScalar互推导关系。
+  - <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：selfRef额外支持BFLOAT16，other额外支持BFLOAT16。数据类型需满足TensorScalar互推导关系。当selfRef为整数类型时，other不支持浮点类型。
   <!-- end id10 -->
 
 - **返回值：**
@@ -342,12 +342,15 @@ aclnnStatus aclnnInplaceFloorDivides(
       <td>传入的selfRef、other、workspaceSize或executor是空指针时。</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>selfRef和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>selfRef和other不满足数据类型推导规则。</td>
+    </tr>
+    <tr>
+      <td>推导出的数据类型无法转换为selfRef的数据类型。</td>
     </tr>
     <tr>
       <td>selfRef的维度大于8。</td>

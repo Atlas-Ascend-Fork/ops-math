@@ -339,12 +339,15 @@ aclnnStatus aclnnInplaceFloorDivide(
       <td>传入的selfRef、other、workspaceSize或executor是空指针时。</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>selfRef和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>selfRef和other不满足数据类型推导规则。</td>
+    </tr>
+    <tr>
+      <td>推导出的数据类型无法转换为selfRef的数据类型。</td>
     </tr>
     <tr>
       <td>selfRef和other的shape无法做Broadcast，或Broadcast后的shape与selfRef的shape不一致。</td>
@@ -405,6 +408,10 @@ aclnnStatus aclnnInplaceFloorDivide(
 <!-- npu="A3,910b" id9 -->
 - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：因FLOAT16/BFLOAT16数据类型精度有限，无法表示所有小数，在向下取整时存在一定误差，可以选择更高精度的数据类型如FLOAT32。
 <!-- end id9 -->
+
+<!-- npu="950,960" id11 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：对于aclnnInplaceFloorDivide，当selfRef为整数类型时，other不支持浮点类型。
+<!-- end id11 -->
 
 ## 调用示例
 

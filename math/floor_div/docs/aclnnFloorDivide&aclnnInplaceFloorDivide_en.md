@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id10 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id10 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -152,8 +155,8 @@ aclnnStatus aclnnInplaceFloorDivide(
     </tr>
   </tbody></table>
 
-  <!-- npu="950,A3,910b" id7 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: self additionally supports BFLOAT16, other additionally supports BFLOAT16, and out additionally supports BFLOAT16.
+  <!-- npu="950,960,A3,910b" id7 -->
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: self additionally supports BFLOAT16, other additionally supports BFLOAT16, and out additionally supports BFLOAT16.
   <!-- end id7 -->
 
 - **Return value**
@@ -310,8 +313,8 @@ aclnnStatus aclnnInplaceFloorDivide(
     </tr>
   </tbody></table>
 
-  <!-- npu="950,A3,910b" id8 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: selfRef additionally supports BFLOAT16, and other additionally supports BFLOAT16.
+  <!-- npu="950,960,A3,910b" id8 -->
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: selfRef additionally supports BFLOAT16, and other additionally supports BFLOAT16.
   <!-- end id8 -->
 
 - **Return value**
@@ -338,12 +341,15 @@ aclnnStatus aclnnInplaceFloorDivide(
       <td>selfRef, other, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>The data types of selfRef and other are not within the supported range.</td>
     </tr>
     <tr>
       <td>selfRef and other do not satisfy the data type inference rule.</td>
+    </tr>
+    <tr>
+      <td>The inferred data type cannot be converted to the data type of selfRef.</td>
     </tr>
     <tr>
       <td>The shapes of selfRef and other cannot be broadcast, or the broadcast shape differs from the shape of selfRef.</td>
@@ -404,6 +410,9 @@ aclnnStatus aclnnInplaceFloorDivide(
 <!-- npu="A3,910b" id9 -->
 - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>   : Due to the limited precision of FLOAT16/BFLOAT16 data types, not all decimals can be represented, resulting in certain errors during floor division. You can choose a higher-precision data type such as FLOAT32.
 <!-- end id9 -->
+<!-- npu="950,960" id11 -->
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: For aclnnInplaceFloorDivide, if selfRef is of an integer type, other cannot be of a floating-point type.
+<!-- end id11 -->
 
 ## Example
 

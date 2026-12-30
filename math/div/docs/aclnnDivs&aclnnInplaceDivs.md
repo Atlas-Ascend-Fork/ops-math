@@ -361,12 +361,15 @@ aclnnStatus aclnnInplaceDivs(
       <td>传入的selfRef、other、workspaceSize或executor是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>selfRef和other的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>selfRef和other不满足数据类型推导规则。</td>
+    </tr>
+    <tr>
+      <td>推导出的数据类型无法转换为selfRef的数据类型。</td>
     </tr>
     <tr>
       <td>selfRef和other的维度大于8。</td>
@@ -427,7 +430,11 @@ aclnnStatus aclnnInplaceDivs(
 <!-- end id13 -->
 
 - other为标量（aclScalar）时按弱标量规则参与数据类型推导：self为FLOAT16、BFLOAT16或FLOAT32时不做提升，直接按self的数据类型计算；self为整数类型时，推导结果的数据类型为FLOAT。
-- other为复数标量（COMPLEX64或COMPLEX128）时不适用上述弱标量规则：计算类型提升为复数类型。若输出（aclnnInplaceDivs中为selfRef）为实型，复数结果按[互转换关系](../../../docs/zh/context/conversion_relationship.md)转换为输出数据类型后写回（即仅保留实部），该组合不属于161002错误场景。
+- other为复数标量（COMPLEX64或COMPLEX128）时，不适用上述弱标量规则，计算类型提升为复数类型。允许写回实型输出（aclnnInplaceDivs中为selfRef）时，仅保留商的实部，参见[互转换关系](../../../docs/zh/context/conversion_relationship.md)。
+
+<!-- npu="950,960" id15 -->
+- <term>Ascend 950PR&950DT系列产品</term>、<term>Ascend 960DT系列产品</term>：当other为复数标量且输出张量（aclnnInplaceDivs中为selfRef）为浮点类型时，第一段接口返回ACLNN_ERR_PARAM_INVALID（161002）。
+<!-- end id15 -->
 
 ## 调用示例
 

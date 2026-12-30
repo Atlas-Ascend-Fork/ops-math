@@ -4,6 +4,9 @@
 
 ## Applicable Products
 
+<!-- npu="960" id14 -->
+- <term>Ascend 960DT products</term>: Supported
+<!-- end id14 -->
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
@@ -162,8 +165,8 @@ aclnnStatus aclnnInplaceDivs(
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>:
     - The data types of self and other must satisfy the data type derivation rule (see also [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md)).
   <!-- end id8 -->
-  <!-- npu="950" id9 -->
-  - <term>Ascend 950PR&950DT products</term>:
+  <!-- npu="950,960" id9 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
     - The out data type does not support INT32, INT64, INT16, INT8, UINT8, or BOOL.
     - The data types of self and other must satisfy the [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md). If the derived data type is an integer or Boolean type, the derived data type is converted to FLOAT.
   <!-- end id9 -->
@@ -329,8 +332,8 @@ aclnnStatus aclnnInplaceDivs(
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>:
     - The data types of selfRef and other must comply with the data type derivation rule (see also [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md)).
   <!-- end id11 -->
-  <!-- npu="950" id12 -->
-  - <term>Ascend 950PR&950DT products</term>:
+  <!-- npu="950,960" id12 -->
+  - <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>:
     - The data type of selfRef does not support INT32, INT64, INT16, INT8, UINT8, or BOOL.
     - The data types of selfRef and other must comply with the [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md). If the derived data type is an integer or Boolean type, the derived data type is converted to FLOAT.
 
@@ -360,12 +363,15 @@ aclnnStatus aclnnInplaceDivs(
       <td>selfRef, other, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>The data type and data format of selfRef and other are not within the supported range.</td>
     </tr>
     <tr>
       <td>selfRef and other do not satisfy the data type derivation rule.</td>
+    </tr>
+    <tr>
+      <td>The derived data type cannot be converted to the data type of selfRef.</td>
     </tr>
     <tr>
       <td>The dimensions of selfRef and other are greater than 8.</td>
@@ -426,7 +432,11 @@ aclnnStatus aclnnInplaceDivs(
 <!-- end id13 -->
 
 - When other is a scalar (aclScalar), it participates in data type deduction according to the weak scalar rule: if self is FLOAT16, BFLOAT16, or FLOAT32, no promotion is performed and the computation uses the data type of self; if self is of an integer type, the deduced data type is FLOAT.
-- When other is a complex scalar (COMPLEX64 or COMPLEX128), the weak scalar rule above does not apply: the computation type is promoted to a complex type. If the output (selfRef for aclnnInplaceDivs) is a real type, the complex result is converted to the output data type according to the [conversion relationship](../../../docs/en/context/conversion_relationship.md) before being written back (that is, only the real part is retained). This combination does not return error code 161002.
+- When other is a complex scalar (COMPLEX64 or COMPLEX128), the weak scalar rule above does not apply. The computation type is promoted to a complex type. If the API allows a real output (selfRef for aclnnInplaceDivs), only the real part of the quotient is retained. See the [conversion relationship](../../../docs/en/context/conversion_relationship.md).
+
+<!-- npu="950,960" id15 -->
+- <term>Ascend 950PR&950DT products</term>, <term>Ascend 960DT products</term>: When other is a complex scalar and the output tensor (selfRef for aclnnInplaceDivs) is of a floating-point type, the first-phase API returns ACLNN_ERR_PARAM_INVALID (161002).
+<!-- end id15 -->
 
 ## Example
 

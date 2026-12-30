@@ -177,13 +177,13 @@ aclnnStatus aclnnInplaceFmodTensor(
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data type, data format, or dimension of self and other is out of the supported range.</td>
+      <td>The data type of self, other, or out is not supported, or either input tensor has more than 8 dimensions.</td>
     </tr>
     <tr>
       <td>self and other do not conform to the data type deduction rules.</td>
     </tr>
     <tr>
-      <td>The deduced data type cannot be converted to the type of the specified output out.</td>
+      <td>The data type deduced from self and other is not supported.</td>
     </tr>
     <tr>
       <td>The shapes of self and other cannot be broadcast.</td>
@@ -336,13 +336,13 @@ aclnnStatus aclnnInplaceFmodTensor(
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data type, data format, and dimension of selfRef and other are not within the supported range.</td>
+      <td>The data type or number of dimensions of selfRef or other is outside the supported range.</td>
     </tr>
     <tr>
       <td>The dtype of selfRef and other does not comply with the data type deduction rule.</td>
     </tr>
     <tr>
-      <td>The deduced data type cannot be converted to the type of the specified output out.</td>
+      <td>The data type deduced from selfRef and other is not supported.</td>
     </tr>
     <tr>
       <td>The shapes of selfRef and other cannot be broadcast.</td>
