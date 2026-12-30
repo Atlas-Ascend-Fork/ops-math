@@ -12,16 +12,16 @@
 
 import sys
 import torch
-import tensorflow as tf
 import numpy as np
-import torch.nn.functional as F
 from atk.configs.dataset_config import InputDataset
 from atk.configs.results_config import TaskResult
 from atk.tasks.api_execute import register
 from atk.tasks.api_execute.base_api import BaseApi
 from atk.tasks.dataset.base_dataset import OpsDataset
 from atk.common.log import Logger
+
 logging = Logger().get_logger()
+
 
 @register("ascend_aclnn_dropout_backward")
 class MethodDropoutBackwardApi(BaseApi):
@@ -30,14 +30,11 @@ class MethodDropoutBackwardApi(BaseApi):
         OpsDataset.seed_everything()
         self.change_flag = None
 
-
     def __call__(self, input_data: InputDataset, with_output: bool = False):
-
         def is_double_equal(f1, f2):
             return abs(f1 - f2) <= sys.float_info.epsilon
-        
-        def revert_array_bit(arr):
 
+        def revert_array_bit(arr):
             def revert_bit(n):
                 result = 0
                 for i in range(8):
@@ -45,15 +42,15 @@ class MethodDropoutBackwardApi(BaseApi):
                     result |= n & 1
                     n >>= 1
                 return result
-            
+
             res = []
             for item in arr.flatten():
                 res.append(revert_bit(item))
             return np.array(res, dtype=np.uint8).reshape(arr.shape)
-        
-        grad_output = input_data.kwargs['gradOutput']
-        mask = input_data.kwargs['mask']
-        scale = float(input_data.kwargs['scale'])
+
+        grad_output = input_data.kwargs["gradOutput"]
+        mask = input_data.kwargs["mask"]
+        scale = float(input_data.kwargs["scale"])
 
         prob = 1.0 if is_double_equal(scale, 0.0) else (1.0 - 1.0 / scale)
         if is_double_equal(prob, 0.0):
@@ -68,12 +65,12 @@ class MethodDropoutBackwardApi(BaseApi):
             size_x = input_x.numel()
 
             mask_np = revert_array_bit(input_mask.numpy())
-            mask_bool = np.unpackbits(mask_np, axis = -1).astype(np.bool_)
+            mask_bool = np.unpackbits(mask_np, axis=-1).astype(np.bool_)
             mask_tensor = torch.from_numpy(mask_bool[:size_x]).reshape(shape_x)
             keep_prob = torch.tensor(1.0 - prob, dtype=torch.float32)
-            keep_prob_scalar_input_dtype = keep_prob.to(dtype = ori_dtype)
+            keep_prob_scalar_input_dtype = keep_prob.to(dtype=ori_dtype)
             scale = 1.0 / keep_prob_scalar_input_dtype.to(dtype=torch.float32)
 
             x_scaled = input_x.to(dtype=torch.float32) * scale
-            output = x_scaled * mask_tensor.to(dtype = torch.float32)
-            return output.to(dtype = ori_dtype)
+            output = x_scaled * mask_tensor.to(dtype=torch.float32)
+            return output.to(dtype=ori_dtype)

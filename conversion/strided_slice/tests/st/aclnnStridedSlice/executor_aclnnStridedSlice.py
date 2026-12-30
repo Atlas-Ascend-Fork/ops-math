@@ -9,14 +9,7 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
-"""ATK adapter for aclnnStridedSlice.
 
-``function_strided_slice`` (BaseApi) implements the CPU golden in numpy
-following the TensorFlow ``strided_slice`` semantics used by the operator:
-``begin`` / ``end`` / ``strides`` plus the five masks (begin, end, ellipsis,
-new_axis, shrink_axis).  The NPU side is driven by ``aclnn_name`` so no
-pyaclnn wrapper class is required (single output, ND format).
-"""
 
 import numpy as np
 import torch

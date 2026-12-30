@@ -42,7 +42,7 @@ class AclnnReduceLogSum(BaseApi):
         keepdims = input_data.kwargs["keepdims"]
         noop_with_empty_axes = input_data.kwargs["noopWithEmptyAxes"]
 
-        # 空轴不做任何操作（匹配ONNX标准行为）
+        # 空轴不做任何操作
         if len(axes) == 0 and noop_with_empty_axes:
             return data.clone()
 
