@@ -108,11 +108,13 @@ __aicore__ inline void WaitEvent(uint32_t bufIdx)
 }
 
 // 将 UB 上的 pad 梯度结果搬回 GM：非 fp32 先 Cast 回 T（RINT）再走 MTE3，fp32 直接搬；
-// copyInParams 按引用传入，函数内设置 blockLen 后用于本次搬出
+// copyInParams 按引用传入，函数内设置 blockLen 后用于本次搬出；slotReuse 为假时当前 buffer 不会被再次复用，
+// 不设置跨迭代的标志位，保证 SetFlag/WaitFlag 配对
 template <typename T, typename CalType>
 __aicore__ inline void CopyGradOutputToGM(GlobalTensor<T>& outputGm, DataCopyExtParams& copyInParams,
                                           LocalTensor<T> src, LocalTensor<CalType> res, uint32_t inSrcStart,
-                                          uint32_t inResStart, uint32_t idx, uint64_t outSelfAddr, uint32_t dataLen)
+                                          uint32_t inResStart, uint32_t idx, uint64_t outSelfAddr, uint32_t dataLen,
+                                          bool slotReuse)
 {
     copyInParams.blockLen = dataLen * sizeof(T);
     if constexpr (sizeof(T) != sizeof(float32_t)) {
@@ -123,7 +125,9 @@ __aicore__ inline void CopyGradOutputToGM(GlobalTensor<T>& outputGm, DataCopyExt
         // 同步：MTE3_V
         DataCopyPad(outputGm[outSelfAddr], src[inSrcStart], copyInParams);
 
-        SetEvent<HardEvent::MTE3_MTE2>(idx);
+        if (slotReuse) {
+            SetEvent<HardEvent::MTE3_MTE2>(idx);
+        }
     } else {
         // 如果是fp32就可以直接往外搬
         SetEvent<HardEvent::V_MTE3>(idx);
@@ -131,7 +135,9 @@ __aicore__ inline void CopyGradOutputToGM(GlobalTensor<T>& outputGm, DataCopyExt
 
         DataCopyPad(outputGm[outSelfAddr], res[inResStart], copyInParams);
 
-        SetEvent<HardEvent::MTE3_V>(idx);
+        if (slotReuse) {
+            SetEvent<HardEvent::MTE3_V>(idx);
+        }
     }
 }
 

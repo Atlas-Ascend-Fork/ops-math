@@ -149,12 +149,12 @@ public:
             mDataLen_ = (outIndex_[mUbAxis_] + mUbFactor_ <= tilingData_->outShape[mUbAxis_] ?
                              mUbFactor_ :
                              tilingData_->outShape[mUbAxis_] - outIndex_[mUbAxis_]);
-            ProcessOneStep(idx - startIdx, inSelfAddr, outSelfAddr);
+            ProcessOneStep(idx - startIdx, inSelfAddr, outSelfAddr, idx + BUFFER_NUM < endIdx);
         }
     }
 
 private:
-    __aicore__ inline void ProcessOneStep(uint32_t idx, uint64_t inSelfAddr, uint64_t outSelfAddr)
+    __aicore__ inline void ProcessOneStep(uint32_t idx, uint64_t inSelfAddr, uint64_t outSelfAddr, bool slotReuse)
     {
         // 双buffer，获取指定长度的tensor
         LocalTensor<T> srcLocal = inQueue_.Get<T>();
@@ -209,7 +209,7 @@ private:
         CalculateOffsetParams(inIdxCnt);
 
         CopyAndCal(srcAddr, resAddr, tempAddr, src, temp, idx, outSelfAddr, inIdxCnt);
-        CopyOutputToGM(srcAddr, resAddr, src, res, idx, outSelfAddr);
+        CopyOutputToGM(srcAddr, resAddr, src, res, idx, outSelfAddr, slotReuse);
     }
     __aicore__ inline void CalculateOffsetParams(IdxAndTimes* inIdxCnt)
     {
@@ -536,10 +536,10 @@ private:
     }
 
     __aicore__ inline void CopyOutputToGM(__ubuf__ T* srcAddr, __ubuf__ CalType* resAddr, LocalTensor<T> src,
-                                          LocalTensor<CalType> res, uint32_t idx, uint64_t outSelfAddr)
+                                          LocalTensor<CalType> res, uint32_t idx, uint64_t outSelfAddr, bool slotReuse)
     {
         CopyGradOutputToGM<T, CalType>(output_gm, copyInParams_, src, res, inSrcStart_, inResStart_, idx, outSelfAddr,
-                                       mDataLen_);
+                                       mDataLen_, slotReuse);
     }
 }; // 类
 
