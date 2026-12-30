@@ -14,6 +14,9 @@
  */
 
 #include "math/floor_mod/op_host/arch35/floor_mod_tiling_arch35.h"
+#include <initializer_list>
+#include <limits>
+#include "atvoss/broadcast/broadcast_tiling_base.h"
 #include <iostream>
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
@@ -79,4 +82,50 @@ TEST_F(FloorModTiling, floor_mod_test_int64)
     TilingInfo tilingInfo;
     bool success = ExecuteTiling(tilingContextPara, tilingInfo);
     EXPECT_TRUE(success);
+}
+
+TEST_F(FloorModTiling, preserves_large_shape_length)
+{
+    constexpr uint64_t coreNum = 64;
+    constexpr uint64_t ubSize = 245760;
+    constexpr uint64_t expectedTilingKey = 9;
+    constexpr int64_t int32Max = std::numeric_limits<int32_t>::max();
+    constexpr int64_t side = 1LL << 16;
+    constexpr int64_t uint32Range = side * side;
+    constexpr int64_t split = 2;
+    constexpr int64_t factor = 641; // 2^32 + 1 = 641 * 6700417
+    const std::initializer_list<int64_t> shapes[] = {
+        {int32Max - 1},
+        {int32Max},
+        {int32Max + 1},
+        {split, (int32Max - 1) / split},
+        {(int32Max + 1) / side, side},
+        {uint32Range - 1},
+        {uint32Range},
+        {uint32Range + 1},
+        {side - 1, side + 1},
+        {side, side},
+        {factor, (uint32Range + 1) / factor},
+    };
+    optiling::FloorModCompileInfo compileInfo{coreNum, ubSize};
+    for (const auto& dims : shapes) {
+        const gert::StorageShape shape(dims, dims);
+        const int64_t elements = shape.GetOriginShape().GetShapeSize();
+        for (auto dtype : {ge::DT_FLOAT, ge::DT_INT32}) {
+            SCOPED_TRACE(testing::Message()
+                         << "dtype=" << dtype << " elements=" << elements << " rank=" << dims.size());
+            const gert::TilingContextPara::TensorDescription input(shape, dtype, ge::FORMAT_ND);
+            gert::TilingContextPara params("FloorMod", {input, input}, {input}, &compileInfo, coreNum, ubSize);
+            auto bundle = BuildTilingContext(params);
+            ASSERT_NE(bundle.context, nullptr);
+            ASSERT_EQ(RunTiling(bundle, params), ge::GRAPH_SUCCESS);
+            ASSERT_EQ(bundle.context->GetTilingKey(), expectedTilingKey);
+            const auto* raw = bundle.context->GetRawTilingData();
+            ASSERT_NE(raw, nullptr);
+            ASSERT_EQ(raw->GetDataSize(), sizeof(Ops::Base::BroadcastOneDimTilingDataAdvance));
+            const auto* data = bundle.context->GetTilingData<Ops::Base::BroadcastOneDimTilingDataAdvance>();
+            ASSERT_NE(data, nullptr);
+            EXPECT_EQ(data->dimLen, elements);
+        }
+    }
 }

@@ -12,6 +12,9 @@
  * \brief
  */
 #include "../../../../op_host/arch35/addcdiv_tiling_arch35.h"
+#include <initializer_list>
+#include <limits>
+#include "atvoss/broadcast/broadcast_tiling_base.h"
 #include <iostream>
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
@@ -144,4 +147,57 @@ TEST_F(AddcdivTiling, addcdiv_test_failed_1)
                               "0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 32 8 1 0 0 0 0 0 32 8 1 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST(AddcdivLargeShapeTiling, preserves_element_count_across_index_boundaries)
+{
+    constexpr uint64_t coreNum = 64;
+    constexpr uint64_t ubSize = 245760;
+    constexpr uint64_t expectedTilingKey = 8;
+    constexpr int64_t int32Max = std::numeric_limits<int32_t>::max();
+    constexpr int64_t side = 1LL << 16;
+    constexpr int64_t uint32Range = side * side;
+    constexpr int64_t split = 2;
+    constexpr int64_t factor = 641; // 2^32 + 1 = 641 * 6700417
+    const std::initializer_list<int64_t> shapes[] = {
+        {int32Max - 1},
+        {int32Max},
+        {int32Max + 1},
+        {split, (int32Max - 1) / split},
+        {(int32Max + 1) / side, side},
+        {uint32Range - 1},
+        {uint32Range},
+        {uint32Range + 1},
+        {side - 1, side + 1},
+        {side, side},
+        {factor, (uint32Range + 1) / factor},
+    };
+
+    optiling::AddcdivCompileInfo compileInfo{coreNum, ubSize};
+    const gert::StorageShape scalar({1}, {1});
+    const gert::TilingContextPara::TensorDescription value(scalar, ge::DT_FLOAT, ge::FORMAT_ND);
+    for (const auto& dims : shapes) {
+        const gert::StorageShape shape(dims, dims);
+        const int64_t elements = shape.GetOriginShape().GetShapeSize();
+        SCOPED_TRACE(testing::Message() << "elements=" << elements << " rank=" << dims.size());
+        const gert::TilingContextPara::TensorDescription input(shape, ge::DT_FLOAT, ge::FORMAT_ND);
+        gert::TilingContextPara params("Addcdiv", {input, input, input, value}, {input}, &compileInfo,
+                                       compileInfo.coreNum, compileInfo.ubSize);
+        auto bundle = BuildTilingContext(params);
+        ASSERT_NE(bundle.context, nullptr);
+        ASSERT_EQ(RunTiling(bundle, params), ge::GRAPH_SUCCESS);
+        ASSERT_EQ(bundle.context->GetTilingKey(), expectedTilingKey);
+        const auto* raw = bundle.context->GetRawTilingData();
+        ASSERT_NE(raw, nullptr);
+        ASSERT_EQ(raw->GetDataSize(), sizeof(Ops::Base::BroadcastOneDimTilingData));
+        const auto* data = bundle.context->GetTilingData<Ops::Base::BroadcastOneDimTilingData>();
+        ASSERT_NE(data, nullptr);
+        ASSERT_GT(data->ubFormer, 0);
+        ASSERT_GT(data->blockFormer, 0);
+        const int64_t tiles = (elements - 1) / data->ubFormer + 1;
+        EXPECT_EQ(data->ubTail, (elements - 1) % data->ubFormer + 1);
+        EXPECT_EQ(data->blockTail, (tiles - 1) % data->blockFormer + 1);
+        EXPECT_EQ(data->blockNum, (tiles - 1) / data->blockFormer + 1);
+        EXPECT_EQ(bundle.context->GetSimdNumBlocks(), static_cast<uint32_t>(data->blockNum));
+    }
 }

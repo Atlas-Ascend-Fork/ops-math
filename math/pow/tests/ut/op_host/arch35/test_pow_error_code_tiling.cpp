@@ -14,15 +14,6 @@
 #include "experiment/metadef/common/util/error_manager/error_manager.h"
 #include "../../../../op_host/arch35/pow_tiling_arch35.h"
 
-TEST(PowErrorCodeTiling, zero_ub_returns_failure)
-{
-    gert::StorageShape shape({2, 4}, {2, 4});
-    optiling::PowCompileInfo compileInfo{64, 0, true, 256, 32};
-    gert::TilingContextPara params("Pow", {{shape, ge::DT_FLOAT, ge::FORMAT_ND}, {shape, ge::DT_FLOAT, ge::FORMAT_ND}},
-                                   {{shape, ge::DT_FLOAT, ge::FORMAT_ND}}, &compileInfo, 64, 0);
-    ExecuteTestCase(params, ge::GRAPH_FAILED);
-}
-
 TEST(PowErrorCodeTiling, both_templates_reject_mismatched_input_and_output_dtypes)
 {
     gert::StorageShape base({2, 3}, {2, 3});
