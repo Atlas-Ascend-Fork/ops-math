@@ -3024,7 +3024,7 @@
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>按`start`/`end`给出的区间窗口，沿`axis`将输入Tensor`x`的对应段填充为`value`本轮的值。</td>
+    <td>以输入`x`为初值，按`start`/`end`给出的左闭右开区间沿`axis`逐轮将对应元素填充为`value[i]`，区间重叠时后轮覆盖前轮，未被填充的元素保持原值。</td>
   </tr>
   <tr>
     <td>conversion</td>

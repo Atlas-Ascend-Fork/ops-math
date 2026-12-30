@@ -3006,7 +3006,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Fills the segment of the input tensor `x` within the interval windows given by `start`/`end` along `axis` with the per-round value from `value`.</td>
+    <td>Starting from the input tensor `x`, fills elements along `axis` within the half-open intervals given by `start`/`end` with `value[i]` round by round. Later rounds overwrite earlier ones on overlap, and unfilled elements keep their original values.</td>
   </tr>
   <tr>
     <td>conversion</td>

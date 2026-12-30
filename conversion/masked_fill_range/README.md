@@ -1,24 +1,29 @@
 # MaskedFillRange
 
+[English](./README_en.md) | 简体中文
+
 ## 产品支持情况
 
-| 产品                                                         | 是否支持 |
-| :----------------------------------------------------------- | :------: |
-| <term>Ascend 960DT系列产品</term>                             |    √     |
-| <term>Ascend 950PR&950DT系列产品</term>                             |    √     |
-| <term>Atlas A3系列产品</term>     |    ×     |
-| <term>Atlas A2系列产品</term> |    ×     |
-| <term>Atlas 200I/500 A2推理产品</term>                      |    ×     |
-| <term>Atlas推理系列产品</term>                             |    ×     |
-| <term>Atlas训练系列产品</term>                              |    ×     |
+| 产品 | 是否支持 |
+| :--- | :------: |
+| <term>Ascend 960DT系列产品</term> | √ |
+| <term>Ascend 950PR&950DT系列产品</term> | √ |
+| <term>Atlas A3系列产品</term> | √ |
+| <term>Atlas A2系列产品</term> | √ |
+| <term>Atlas 200I/500 A2推理产品</term> | × |
+| <term>Atlas推理系列产品</term> | × |
+| <term>Atlas训练系列产品</term> | × |
+
+- Ascend 960DT系列产品、Ascend 950PR&950DT系列产品：使用本仓提供的PyPTO实现，下文的参数约束、空Tensor支持情况和调用示例适用于该实现。
+- Atlas A3系列产品、Atlas A2系列产品：由CANN内置算子库提供支持，具体约束以所用CANN版本为准。
 
 ## 功能说明
 
-- 算子功能：按`start`/`end`给出的区间窗口，沿`axis`将输入Tensor`x`的对应段填充为`value`本轮的值。`start`/`end`/`value`的第一维为填充轮数`rounds`，逐轮顺序填充，后轮覆盖先轮。
+- 算子功能：以输入`x`为初值，按`start`和`end`指定的左闭右开区间逐轮填充，得到输出`y`。第`i`轮的填充值为`value[i]`。区间重叠时，后轮覆盖前轮。未被填充的元素保持原值。
 
-- 计算公式（逐轮`i = 0 … rounds-1`，`y`初值为`x`，`axis`先归一化到`a ∈ [0, dim)`）：
+- 计算公式：共填充`rounds`轮，每轮有`B`个区间。第`i`轮（`0 ≤ i < rounds`）第`b`列的区间为`[s, e)`，其中`s = start[i, b]`，`e = end[i, b]`。`a`为归一化后的`axis`，即当`axis < 0`时，`a = axis + dim(x)`，否则`a = axis`。
 
-  - 作用维为最后一维`D`（1D，2D，3D`a=2`），窗口按批次`n`索引：1D每轮仅取第0个窗口（`s=start[i,0]`）；2D行`r`即批次（`s=start[i,r]`）；3D`a=2`时同批次`n`的所有`C`行共享窗口列（`s=start[i,n]`、`e=end[i,n]`），窗口截断到`[0, D)`：
+  - 一维、二维输入以及`a = 2`的三维输入沿最后一维填充，区间截断到`[0, D)`。
 
     $$
     y[..., k] =
@@ -28,7 +33,7 @@
     \end{cases}
     $$
 
-  - 3D`a=0`，窗口按`n`取`s=start[i,n]`、`e=end[i,n]`（直接比较，不截断），整片填充：
+  - 三维输入且`a = 0`时，若批次索引`n`在区间`[s, e)`内，则填充整个切片。
 
     $$
     y[n, :, :] =
@@ -38,7 +43,7 @@
     \end{cases}
     $$
 
-  - 3D`a=1`，窗口按`n`取`s=start[i,n]`、`e=end[i,n]`（直接比较，不截断），整行填充：
+  - 三维输入且`a = 1`时，若通道索引`c`在区间`[s, e)`内，则填充整行。
 
     $$
     y[n, c, :] =
@@ -48,14 +53,22 @@
     \end{cases}
     $$
 
-  - 1D时每轮仅取第0个窗口（`start[i,0]`/`end[i,0]`），`start`第二维大于1时其余窗口列被忽略。
+| `x`的形状 | `a` | 区间列索引`b` | 填充条件 | 填充为`value[i]`的元素 |
+| --- | --- | --- | --- | --- |
+| `(D,)` | 0 | 0 | `max(s, 0) ≤ k < min(e, D)` | `y[k]` |
+| `(N, D)` | 0或1 | 行索引`n` | `max(s, 0) ≤ k < min(e, D)` | `y[n, k]` |
+| `(N, C, D)` | 0 | 批次索引`n` | `s ≤ n < e` | `y[n, :, :]` |
+| `(N, C, D)` | 1 | 批次索引`n` | `s ≤ c < e` | `y[n, c, :]` |
+| `(N, C, D)` | 2 | 批次索引`n` | `max(s, 0) ≤ k < min(e, D)` | `y[n, :, k]` |
+
+一维输入仅使用第0列区间。二维输入始终沿最后一维填充。三维输入中，同一批次的所有行共用一个区间。若`B < N`，索引`n ≥ B`的行或批次保持原值。若`B > N`，则忽略多余的区间。
 
 ## 参数说明
 
 <table style="table-layout: fixed; width: 1005px"><colgroup>
-  <col style="width: 140px">
-  <col style="width: 140px">
-  <col style="width: 180px">
+  <col style="width: 110px">
+  <col style="width: 170px">
+  <col style="width: 412px">
   <col style="width: 213px">
   <col style="width: 100px">
   </colgroup>
@@ -71,42 +84,42 @@
     <tr>
       <td>x</td>
       <td>输入</td>
-      <td>公式中的输入x。支持1-D (D,)、2-D (N, D)、3-D (N, C, D)。</td>
+      <td>待填充的Tensor，形状为(D,)、(N, D)或(N, C, D)，支持空Tensor。</td>
       <td>FLOAT16、FLOAT、INT8、INT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>start</td>
       <td>输入</td>
-      <td>填充区间起点。shape为(rounds, B)，第一维为填充轮数，第二维为窗口批数；窗口按行/批次索引（见功能说明）。</td>
+      <td>填充区间的起点（含），形状为(rounds, B)，不支持空Tensor。</td>
       <td>INT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>end</td>
       <td>输入</td>
-      <td>填充区间终点（开区间）。约束同start。</td>
+      <td>填充区间的终点（不含），形状与start相同，不支持空Tensor。</td>
       <td>INT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>value</td>
       <td>输入</td>
-      <td>每轮填充值。shape为(rounds,)，dtype与x一致。</td>
+      <td>每轮的填充值，形状为(rounds,)，数据类型与x相同，不支持空Tensor。</td>
       <td>FLOAT16、FLOAT、INT8、INT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
-      <td>公式中的输出y。shape与dtype和x一致。</td>
+      <td>形状和数据类型与x相同。x为空Tensor时，y也为空Tensor。</td>
       <td>FLOAT16、FLOAT、INT8、INT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>axis</td>
       <td>属性</td>
-      <td>填充作用轴，取值范围为[-dim(x), dim(x))，负值表示从末维倒数。2D场景填充恒作用于最后一维，3D场景支持0/1/2三轴（见功能说明）。</td>
+      <td>填充轴，取值范围为[-dim(x), dim(x))，负值表示从最后一维向前计数。二维输入始终沿最后一维填充。</td>
       <td>INT</td>
       <td>-</td>
     </tr>
@@ -114,15 +127,18 @@
 
 ## 约束说明
 
-* value的dtype与x必须一致；start与end的dtype必须一致且为INT32。
-* x的维度仅支持1-D/2-D/3-D；start/end为2-D，value为1-D，且第一维（填充轮数）一致。
-* 填充轮数rounds需满足rounds ≤ 128，且rounds与有效批数的乘积不超过128。有效批数=start第二维B与批数需求取小：1D需求1、2D需求行数N、3D需求第一维N（3D时同n的C行共享一个批次）。
-* x的元素总数不超过1024 * 1024 * 1024；任一维为0（空tensor）时算子不执行填充，y与x同形返回成功。
-* start第二维小于行数/批数时，未覆盖的行/批次不填充；大于时多余窗口列被忽略。
-* 作用维为最后一维时窗口区间截断到[0, D)；3D a=0/a=1时窗口直接比较不截断。
+- 输入和输出均支持非连续Tensor。
+- x的元素总数不超过1024 × 1024 × 1024。
+- 四个输入中，仅x支持空Tensor。若x任一维度的大小为0，算子不执行填充，输出y为与x形状和数据类型相同的空Tensor。此时仍须满足以下约束。
+- rounds和B均须大于0，且rounds × B不能超过INT64的最大值。
+- rounds ≤ 128，且rounds × 有效批数 ≤ 128。一维输入的有效批数为1，二维和三维输入的有效批数为min(B, N)，其中N = 0时按1计算。
 
 ## 调用说明
 
 | 调用方式 | 样例代码 | 说明 |
 | -------- | -------- | ---- |
-| GE图模式 | [test_geir_masked_fill_range](examples/test_geir_masked_fill_range.cpp) | 通过[geir](docs/MaskedFillRange.md)图模式调用MaskedFillRange算子。 |
+| GE图模式 | [test_geir_masked_fill_range](examples/test_geir_masked_fill_range.cpp) | 通过[算子IR](op_graph/masked_fill_range_proto.h)构图调用MaskedFillRange算子。 |
+
+样例中，x的形状为(4, 8)，所有元素均为1，axis = -1。两轮填充均将每行索引在[2, 6)内的元素设为10，因此y的每一行均为[1, 1, 10, 10, 10, 10, 1, 1]。
+
+若将x和y的形状改为(0, 8)，其余参数保持不变，输出y为空Tensor。此时start和end的形状仍为(2, 4)，value的形状仍为(2,)。
