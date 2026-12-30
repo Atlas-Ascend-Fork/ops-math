@@ -30,6 +30,7 @@
 #define TK_SMALL_SHAPE_23D 10011 // 二/三维 SIMT 小shape（24B 精简 TilingData）
 #define TK_SMALL_SHAPE_2D 10012  // 2D perm=[1,0] UB中转 4x4 SIMT（64KB~小shape阈值）
 #define TK_N_LAST_SMALL 10014    // 三/四维尾轴不变统一搬运
+#define TK_REGGATHER_SCATTER 10016 // 末m维自封闭+第-m维参与转置，LoadUnAlign→Gather寄存器转置→Scatter离散写
 #define TK_TRANSTO5HD_10_PERF 10017 // 2D perm=[1,0] 特化，TransDataTo5HD 全 tile 转置
 
 #endif // TRANSPOSE_TILING_KEY_H

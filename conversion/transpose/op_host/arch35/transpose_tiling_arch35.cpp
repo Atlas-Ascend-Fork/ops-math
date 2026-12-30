@@ -37,6 +37,7 @@
 #include "transpose_tiling_strategy_transto5hd_10_perf.h"
 #include "transpose_tiling_strategy_transto5hd_10.h"
 #include "transpose_tiling_strategy_transto5hd_021.h"
+#include "transpose_tiling_strategy_reggather_scatter.h"
 #include "transpose_tiling_strategy_b4.h"
 #include "transpose_tiling_strategy_gather.h"
 #include "transpose_tiling_strategy_small_shape_2d.h"
@@ -67,6 +68,7 @@ using TransposeStrategyList = Ops::Math::OpTiling::StrategyTypeList<
     TransposeTransTo5HD10Strategy,     // DAV_5102/DAV_5162、2D perm=[1,0] 且 16bit
     TransposeTransTo5HD021Strategy,    // DAV_5102/DAV_5162、3D perm=[0,2,1]
     TransposeB4Strategy,               // 4bit 类型且尾轴转置
+    TransposeRegGatherScatterStrategy, // 末 m 维自封闭 + 第 -m 维参与转置（Gather/Scatter 寄存器转置）
     TransposeGatherStrategy,           // 非融合内联的尾轴转置（非 4bit）
     TransposeSmallShape2DStrategy,     // 2D perm=[1,0] UB 4x4 SIMT（64KB~小 shape 阈值）
     TransposeSmallShapeStrategy,       // SIMT 小 shape
@@ -117,6 +119,10 @@ ge::graphStatus TransposeNddmaTiling::Init(const int64_t& coreNum, const int64_t
 
     ubBlockSize_ = Ops::Base::GetUbBlockSize(tilingContext_);
     OP_CHECK_IF((ubBlockSize_ <= 0), OP_LOGE(tilingContext_->GetNodeName(), "Failed to get ub block size."),
+                return ge::GRAPH_FAILED);
+
+    vRegBytes_ = static_cast<int64_t>(Ops::Base::GetVRegSize(tilingContext_));
+    OP_CHECK_IF((vRegBytes_ <= 0), OP_LOGE(tilingContext_->GetNodeName(), "Failed to get vreg size."),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -203,6 +209,7 @@ ge::graphStatus TransposeNddmaTiling::DispatchStrategies(const TransposeOpParam&
     platformInfo.ubSize = ubSize_;
     platformInfo.cacheLineSize = cacheLineSize_;
     platformInfo.ubBlockSize = ubBlockSize_;
+    platformInfo.vRegSize = vRegBytes_;
     platformInfo.npuArch = arch;
     platformInfo.isSupportSimt = Ops::Math::OpTiling::IsSimtSupported(tilingContext_);
 
@@ -407,8 +414,8 @@ ge::graphStatus TransposeNddmaTiling::CheckShapeInfo()
     for (int64_t i = 0; i < shapeInfo_.inShapeSize; i++) {
         if (shapeInfo_.inShape[shapeInfo_.perm[i]] != shapeInfo_.outShape[i]) {
             std::ostringstream oss;
-            oss << "The shape of y must be the same as the shape consisting of the axes of x. " << "The " << i
-                << "-th axis is determined by value " << shapeInfo_.perm[i] << " of perm. "
+            oss << "The shape of y must be the same as the shape consisting of the axes of x. "
+                << "The " << i << "-th axis is determined by value " << shapeInfo_.perm[i] << " of perm. "
                 << "When the value of perm is a negative number, the " << i << "-th axis is equal to the "
                 << std::abs(shapeInfo_.perm[i]) << "-th axis counted from the end of shape of x";
             OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(

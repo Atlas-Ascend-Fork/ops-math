@@ -78,6 +78,7 @@ private:
     int64_t ubSize_ = 0;
     int64_t cacheLineSize_ = 0;
     int64_t ubBlockSize_ = 0;
+    int64_t vRegBytes_ = 0;
 
     bool isRelatedTranspose_ = false;
     bool is4bit_ = false;

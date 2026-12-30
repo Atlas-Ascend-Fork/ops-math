@@ -13,7 +13,7 @@
  * \brief Transpose 算子 Kernel 层主入口文件
  *
  * 本文件是 Transpose 算子 Kernel 侧的唯一入口，负责根据 TilingKey 将执行流分发到
- * 13 种具体的转置策略类。所有策略各自使用紧凑 Tiling 数据结构，但使用不同的硬件加速路径。
+ * 14 种具体的转置策略类。所有策略各自使用紧凑 Tiling 数据结构，但使用不同的硬件加速路径。
  *
  * 分发机制：
  *   - transpose() 为全局 Kernel 入口函数，通过 TILING_KEY_IS 宏判断当前 TilingKey；
@@ -40,6 +40,7 @@
 #include "arch35/transpose_nddma_cut_2.h"
 #include "arch35/transpose_tensor_move.h"
 #include "arch35/transpose_tiling_key.h"
+#include "arch35/transpose_reggather_scatter.h"
 #include "arch35/transpose_transto5hd_021.h"
 #include "arch35/transpose_transto5hd_10.h"
 #include "arch35/transpose_transto5hd_10_perf.h"
@@ -290,6 +291,27 @@ extern "C" __aicore__ inline void TransposeTransTo5HD021Process(GM_ADDR x, GM_AD
 }
 
 /**
+ * @brief REGGATHER_SCATTER(10016) 策略的 Process 函数
+ * 末 bestM 维集合自封闭（任意重排）且第 -bestM 维参与转置的场景，RegBase 路径。
+ * 子块 k×x×dsize ∈ [192B, 256B]：LoadUnAlign 连续读 → Gather 寄存器内转置 → Scatter 离散写。
+ * 支持 1/2/4/8B 元素（Host 侧准入 dsize ∈ {1,2,4,8}），按 DTYPE_X_ 归一化模板实例化。
+ *
+ * @param x      输入张量 GM 地址
+ * @param y      输出张量 GM 地址
+ * @param tiling Tiling 数据 GM 地址（TransposeRegGatherScatterTilingData 结构）
+ */
+extern "C" __aicore__ inline void TransposeRegGatherScatterProcess(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
+{
+    GET_TILING_DATA_WITH_STRUCT(TransposeRegGatherScatterTilingData, tilingData, tiling);
+    if constexpr (sizeof(DTYPE_X_) == sizeof(int8_t) || sizeof(DTYPE_X_) == sizeof(int16_t) ||
+                  sizeof(DTYPE_X_) == sizeof(int32_t) || sizeof(DTYPE_X_) == sizeof(int64_t)) {
+        Transpose::TransposeRegGatherScatter<DTYPE_X_> op;
+        op.Init(x, y, &tilingData);
+        op.Process();
+    }
+}
+
+/**
  * @brief TRANSTO5HD_10_PERF(10017) 策略的 Process 函数
  * 2D perm=[1,0] 特化路径：dtype 为 16bit/32bit 且 m/n 均 16 对齐。
  * 按 tile 搬入 UB 后用 TransDataTo5HD 完成 16x16 块转置，再按列搬出。
@@ -356,6 +378,8 @@ extern "C" __global__ __aicore__ void transpose(GM_ADDR x, GM_ADDR perm, GM_ADDR
         TransposeTransTo5HD10Process(x, y, tiling);
     } else if (TILING_KEY_IS(TK_TRANSTO5HD_021)) { // 10008: TransDataTo5HD 3D 021转置
         TransposeTransTo5HD021Process(x, y, tiling);
+    } else if (TILING_KEY_IS(TK_REGGATHER_SCATTER)) { // 10016: Gather寄存器转置 + Scatter离散写
+        TransposeRegGatherScatterProcess(x, y, tiling);
     } else if (TILING_KEY_IS(TK_TRANSTO5HD_10_PERF)) { // 10017: 2D TransDataTo5HD 全tile转置
         TransposeTransTo5HD10PerfProcess(x, y, tiling);
     }

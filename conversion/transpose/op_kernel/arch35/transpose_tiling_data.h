@@ -33,6 +33,7 @@
  *   10008         : TransposeTransTo5HD021TilingData
  *   10009         : TransposeB4TilingData
  *   10014         : TransposeNLastSmallTilingData（三/四维尾轴不变统一搬运）
+ *   10016         : TransposeRegGatherScatterTilingData（末m维自封闭+Gather/Scatter 寄存器转置）
  *   10017         : TransposeTransTo5HD10PerfTilingData（2D TransDataTo5HD 全 tile 转置）
  *   10011         : TransposeSmallShapeTilingData<3>（二/三维 SIMT 小 shape，Host 分核精简结构）
  *   10012         : TransposeSmallShape2DTilingData（2D perm=[1,0] UB 4x4 SIMT，64KB~小 shape 阈值）
@@ -49,13 +50,18 @@
 namespace Transpose {
 
 /* TilingData 数组维度常量，Host / Kernel 侧共享 */
-static constexpr int64_t TP_MAX_AXIS_NUM = 8;            ///< 通用 TilingData 最大轴数
-static constexpr int64_t TP_SMALL_SHAPE_23D_DIM_NUM = 3; ///< SMALL_SHAPE 二/三维实例承接的最大维数
-static constexpr int64_t TP_NDDMA_MAX_DIM_NUM = 5;       ///< NDDMA 5维搬运的最大维度数
-static constexpr int8_t TP_GATHER_MAX_AXIS_NUM = 8;      ///< Gather 路径 block 轴最大数量
-static constexpr int8_t TP_GATHER_UB_MAX_DIM_NUM = 6;    ///< Gather 路径 UB 内轴最大数量
-static constexpr int32_t TP_B4_GM_LEN = 8;               ///< B4 双切分 GM 轴最大数量
-static constexpr int32_t TP_B4_UB_LEN = 4;               ///< B4 双切分 UB 轴最大数量
+static constexpr int64_t TP_MAX_AXIS_NUM = 8;                  ///< 通用 TilingData 最大轴数
+static constexpr int64_t TP_SMALL_SHAPE_23D_DIM_NUM = 3;       ///< SMALL_SHAPE 二/三维实例承接的最大维数
+static constexpr int64_t TP_NDDMA_MAX_DIM_NUM = 5;             ///< NDDMA 5维搬运的最大维度数
+static constexpr int8_t TP_GATHER_MAX_AXIS_NUM = 8;            ///< Gather 路径 block 轴最大数量
+static constexpr int8_t TP_GATHER_UB_MAX_DIM_NUM = 6;          ///< Gather 路径 UB 内轴最大数量
+static constexpr int32_t TP_B4_GM_LEN = 8;                     ///< B4 双切分 GM 轴最大数量
+static constexpr int32_t TP_B4_UB_LEN = 4;                     ///< B4 双切分 UB 轴最大数量
+static constexpr int8_t TP_REGGATHER_SCATTER_MAX_AXIS_NUM = 8; ///< RegGatherScatter 统一 8 轴空间
+static constexpr int8_t TP_REGGATHER_SCATTER_MIN_INNER_AXIS_NUM = 2; ///< RegGatherScatter 寄存器内轴数下限
+static constexpr int8_t TP_REGGATHER_SCATTER_MAX_INNER_AXIS_NUM = 4; ///< RegGatherScatter 寄存器内轴数上限
+static constexpr int64_t TP_REGGATHER_SCATTER_DATA_BUF_NUM = 4; ///< RegGatherScatter 数据槽数（输入/输出各双缓冲）
+static constexpr int64_t TP_REGGATHER_SCATTER_INDEX_BUF_VREG_NUM = 4; ///< RegGatherScatter 索引缓冲 VReg 数
 
 /**
  * @brief NDDMA_BIG_DIM(10005) 紧凑 Tiling 数据
@@ -285,6 +291,25 @@ struct TransposeTransTo5HD021TilingData {
     int32_t AvailableUbSize = 0;                    ///< 可用 UB 大小（单位：Block）
     bool UseRConv = false;                          ///< 是否使用 R 方向转换
     bool UseHSplit = false;                         ///< 是否按 H 切分
+};
+
+/**
+ * @brief RegGatherScatter 模板 Tiling 数据（TilingKey 10016）
+ *
+ * 与 Kernel 侧 TransposeRegGatherScatter::Init() 读取字段严格一一对应：Host 侧按
+ * 8 轴空间展开（dim<8 时在低侧/外侧补 1），cutAxis / xInnerAxisStart 均为 8 轴空间下标。
+ * 字段按 8B → 4B → 1B 排列，减少 padding 与 kernel 头开销。
+ */
+struct TransposeRegGatherScatterTilingData {
+    uint64_t xShape[TP_REGGATHER_SCATTER_MAX_AXIS_NUM] = {1, 1, 1, 1, 1, 1, 1, 1}; ///< 8 轴空间输入 shape（外侧补 1）
+    uint64_t mainCoreTileCnt = 0;                                                  ///< 每核处理的 tile 数
+    uint64_t totalTileCnt = 0;                                                     ///< tile 总数
+    uint32_t cutFactor = 0; ///< 切分轴主块长度（非切 s 时为 tile 内 s×x 块数，切 s 时为 s 行数）
+    uint32_t sMainPad = 0;  ///< s 轴主块补 pad 元素数（0 = nopad 布局；切 s 时按主块跨度补 pad）
+    uint8_t sInnerFactor = 0;   ///< s 轴内层切分因子 k（子块 = k×x）
+    int8_t cutAxis = 0;         ///< tile 切分轴（8 轴空间下标：s 轴外侧邻轴或 s 轴本身）
+    int8_t xInnerAxisStart = 0; ///< s 轴 / 内轴块起始轴（8 轴空间下标）
+    uint8_t perm[TP_REGGATHER_SCATTER_MAX_AXIS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0}; ///< 输出位置 -> 输入轴（8 轴空间）
 };
 
 /**

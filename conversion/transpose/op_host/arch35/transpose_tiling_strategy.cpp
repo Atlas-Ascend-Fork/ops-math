@@ -35,6 +35,7 @@ TransposeTilingStrategy::TransposeTilingStrategy(gert::TilingContext* context, c
       ubSize_(platform_.ubSize),
       cacheLineSize_(platform_.cacheLineSize),
       ubBlockSize_(platform_.ubBlockSize),
+      vRegBytes_(platform_.vRegSize),
       npuArch_(platform_.npuArch),
       isSupportSimt_(platform_.isSupportSimt),
       isRelatedTranspose_(opParam_.isRelatedTranspose)

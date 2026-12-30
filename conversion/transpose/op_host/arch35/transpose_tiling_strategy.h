@@ -55,6 +55,7 @@ struct TransposePlatformInfo {
     int64_t ubSize = 0;                      ///< UB 大小（字节）
     int64_t cacheLineSize = 0;               ///< = GetCacheLineSize()（256B）
     int64_t ubBlockSize = 0;                 ///< = GetUbBlockSize()（32B）
+    int64_t vRegSize = 0;                    ///< = GetVRegSize()（向量寄存器字节数）
     ::NpuArch npuArch = Ops::Base::DAV_RESV; ///< 当前平台架构
     bool isSupportSimt = true;               ///< 平台是否支持 SIMT（决定小 shape 兜底路径）
 };
@@ -122,6 +123,7 @@ protected:
     const int64_t& ubSize_;              ///< = platform_.ubSize
     const int64_t& cacheLineSize_;       ///< = platform_.cacheLineSize
     const int64_t& ubBlockSize_;         ///< = platform_.ubBlockSize
+    const int64_t& vRegBytes_;           ///< = platform_.vRegSize
     const ::NpuArch& npuArch_;           ///< = platform_.npuArch
     const bool& isSupportSimt_;          ///< = platform_.isSupportSimt
     const bool& isRelatedTranspose_;     ///< = opParam_.isRelatedTranspose

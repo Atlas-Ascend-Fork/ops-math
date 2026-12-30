@@ -80,6 +80,7 @@ constexpr int64_t kCoreNum = 48;
 constexpr int64_t kUbSize = 253952; // 248K（与存量 UT 默认档一致）
 constexpr int64_t kCacheLineSize = 256;
 constexpr int64_t kUbBlockSize = 32;
+constexpr int64_t VREG_SIZE = 256;
 constexpr int64_t kDefaultThreshold = 4000000;
 constexpr uint64_t kUint32Max = std::numeric_limits<uint32_t>::max();
 constexpr int64_t kHugeDim = 5000000000LL; ///< > uint32 的单个轴长度
@@ -97,6 +98,7 @@ inline optiling::TransposePlatformInfo MakePlatformInfo(int64_t arch = static_ca
     platform.ubSize = kUbSize;
     platform.cacheLineSize = kCacheLineSize;
     platform.ubBlockSize = kUbBlockSize;
+    platform.vRegSize = VREG_SIZE;
     platform.npuArch = static_cast<NpuArch>(arch);
     platform.isSupportSimt = isSupportSimt;
     return platform;

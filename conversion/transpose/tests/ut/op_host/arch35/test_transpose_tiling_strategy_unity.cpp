@@ -24,6 +24,7 @@
 #include "../../../../op_host/arch35/transpose_tiling_strategy_n_last_small.cpp"
 #include "../../../../op_host/arch35/transpose_tiling_strategy_nddma.cpp"
 #include "../../../../op_host/arch35/transpose_tiling_strategy_nddma_big_dim.cpp"
+#include "../../../../op_host/arch35/transpose_tiling_strategy_reggather_scatter.cpp"
 #include "../../../../op_host/arch35/transpose_tiling_strategy_small_shape_2d.cpp"
 #include "../../../../op_host/arch35/transpose_tiling_strategy_small_shape.cpp"
 #include "../../../../op_host/arch35/transpose_tiling_strategy_tensor_move.cpp"
