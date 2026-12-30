@@ -1,0 +1,3 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,scalar_dtypes,scalar_data_ranges,output_tensor_indexes,output_inplace_indexes,input_data_ranges,precision_tolerances,absolute_precision
+addcdiv_aclnn_inplace_same_shape,aclnnInplaceAddcdiv,"((2, 3), (2, 3), (2, 3))","('float32', 'float32', 'float32')","('ND', 'ND', 'ND')","('float32',)","((2, 2),)","(0,)","(0,)","((-8, 8), (3, 6), (1, 3))","((1e-06, 1e-06),)",1e-08
+addcdiv_aclnn_inplace_broadcast,aclnnInplaceAddcdiv,"((2, 3), (1, 3), (2, 1))","('float32', 'float32', 'float32')","('ND', 'ND', 'ND')","('float32',)","((2, 2),)","(0,)","(0,)","((-8, 8), (3, 6), (1, 3))","((1e-06, 1e-06),)",1e-08

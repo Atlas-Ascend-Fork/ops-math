@@ -1,0 +1,8 @@
+testcase_name,api_name,tensor_view_shapes,tensor_dtypes,tensor_formats,scalar_dtypes,scalar_data_ranges,output_tensor_indexes,output_inplace_indexes,input_data_ranges,precision_tolerances,absolute_precision
+mod_aclnn_inplace_tensor,aclnnInplaceFmodTensor,"((2,), (2,))","('float32', 'float32')","('ND', 'ND')",,,"(0,)","(0,)","((-7, 7), (3, 3))","((1e-06, 1e-06),)",1e-08
+mod_aclnn_scalar,aclnnFmodScalar,"((2,), (2,))","('float32', 'float32')","('ND', 'ND')","('float32',)","((3, 3),)","(1,)",(),"((-7, 7), (None, None))","((1e-06, 1e-06),)",1e-08
+mod_aclnn_inplace_scalar,aclnnInplaceFmodScalar,"((2,),)","('float32',)","('ND',)","('float32',)","((-3, -3),)","(0,)","(0,)","((-7, 7),)","((1e-06, 1e-06),)",1e-08
+mod_aclnn_below_multiple,aclnnFmodTensor,"((2,), (2,), (2,))","('float32', 'float32', 'float32')","('ND', 'ND', 'ND')",,,"(2,)",(),"((-5.999999523162842, 5.999999523162842), (3, 3), (None, None))","((1e-06, 1e-06),)",1e-08
+mod_aclnn_exact_multiple,aclnnFmodTensor,"((2,), (2,), (2,))","('float32', 'float32', 'float32')","('ND', 'ND', 'ND')",,,"(2,)",(),"((-6, 6), (3, 3), (None, None))","((1e-06, 1e-06),)",1e-08
+mod_aclnn_above_multiple,aclnnFmodTensor,"((2,), (2,), (2,))","('float32', 'float32', 'float32')","('ND', 'ND', 'ND')",,,"(2,)",(),"((-6.000000476837158, 6.000000476837158), (3, 3), (None, None))","((1e-06, 1e-06),)",1e-08
+mod_aclnn_float16_smallest_remainder,aclnnFmodTensor,"((2,), (2,), (2,))","('float16', 'float16', 'float16')","('ND', 'ND', 'ND')",,,"(2,)",(),"((6.109476089477539e-05, 6.109476089477539e-05), (6.103515625e-05, 6.103515625e-05), (None, None))","((0, 0),)",0.0
