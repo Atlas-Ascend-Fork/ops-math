@@ -403,14 +403,14 @@ private:
             if constexpr (SPLIT_AXIS >= 1) {
                 extent1 = loadEnd[SPLIT_AXIS - 1] - loadStart[SPLIT_AXIS - 1];
                 loopParams.loop1Size = extent1;
-                loopParams.loop1SrcStride = (uint32_t)(GmStride(SPLIT_AXIS - 1) * sizeof(T));
+                loopParams.loop1SrcStride = GmStride(SPLIT_AXIS - 1) * sizeof(T);
                 loopParams.loop1DstStride = (uint32_t)innerBlockBytes;
                 useLoopParams = useLoopParams || (extent1 > 1);
             }
             if constexpr (SPLIT_AXIS >= 2) {
                 extent2 = loadEnd[SPLIT_AXIS - NUM_TWO] - loadStart[SPLIT_AXIS - NUM_TWO];
                 loopParams.loop2Size = extent2;
-                loopParams.loop2SrcStride = (uint32_t)(GmStride(SPLIT_AXIS - NUM_TWO) * sizeof(T));
+                loopParams.loop2SrcStride = GmStride(SPLIT_AXIS - NUM_TWO) * sizeof(T);
                 loopParams.loop2DstStride = (uint32_t)((uint64_t)extent1 * innerBlockBytes);
                 useLoopParams = useLoopParams || (extent2 > 1);
             }
