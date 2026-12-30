@@ -10,6 +10,7 @@
 #include "pow_aicpu.h"
 #include <cmath>
 #include <stdint.h>
+#include <type_traits>
 #include "Eigen/Dense"
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
@@ -276,17 +277,21 @@ typename std::enable_if<(!std::is_integral<TIn1>::value || !std::is_integral<TIn
 }
 
 // 事实上只有pow_impl TIn1, TIn2整形才会走这个分支
+// 整型溢出按目标数据类型位宽回绕，使用无符号类型运算避免 -ftrapv 触发溢出异常
 template <typename TIn1, typename TIn2, typename TOut>
 inline void PowiImpl(TIn1 a, TIn2 b, TOut& output)
 {
-    output = 1;
-    while (b) {
+    using UOut = typename std::make_unsigned<TOut>::type;
+    uint64_t result = 1;
+    uint64_t base = static_cast<UOut>(static_cast<TOut>(a));
+    while (b > 0) {
         if (b & 1) {
-            output *= a;
+            result = static_cast<UOut>(result * base);
         }
         b = b >> 1;
-        a *= a;
+        base = static_cast<UOut>(base * base);
     }
+    output = static_cast<TOut>(static_cast<UOut>(result));
 }
 
 template <typename TIn1, typename TIn2, typename TOut>
@@ -298,8 +303,8 @@ typename std::enable_if<std::is_integral<TIn1>::value && std::is_integral<TIn2>:
         if (a == 1) {
             output = 1;
         } else if (a == -1) {
-            auto negative = (-b) % static_cast<TIn2>(2); // 2 表示偶数次幂为正
-            output = negative ? -1 : 1;
+            auto negative = b % static_cast<TIn2>(2); // 2 表示偶数次幂为正
+            output = negative ? static_cast<TOut>(-1) : static_cast<TOut>(1);
         } else {
             output = 0; // 输入都为整形，out只能推导出整形，1/a 向下取整为0
         }
