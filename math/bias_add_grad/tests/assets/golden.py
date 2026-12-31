@@ -12,16 +12,12 @@
 
 import numpy as np
 
-__golden__ = {
-    "kernel": {
-        "bias_add_grad": "bias_add_grad_golden"
-    }
-}
+__golden__ = {"kernel": {"bias_add_grad": "bias_add_grad_golden"}}
 
 
 def _infer_axes(input_data_format, data_format, shape):
     g_shape_list = []
-    if input_data_format == 'FRACTAL_NZ':
+    if input_data_format == "FRACTAL_NZ":
         if data_format == "NCHW":
             if len(shape) == 4:
                 for i in range(-1 * len(shape), 0):
@@ -37,7 +33,9 @@ def _infer_axes(input_data_format, data_format, shape):
                     g_shape_list = g_shape_list + [i]
         else:
             if len(shape) < 4:
-                raise RuntimeError("cce_bias_add_grad_nz_2_nhwc only support shape larger than 4D")
+                raise RuntimeError(
+                    "cce_bias_add_grad_nz_2_nhwc only support shape larger than 4D"
+                )
             for i in range(-1 * len(shape), 0):
                 if i not in (-1, -4):
                     g_shape_list += [i + len(shape)]
@@ -57,7 +55,9 @@ def _infer_axes(input_data_format, data_format, shape):
                 g_shape_list += [i]
         else:
             if len(shape) < 2:
-                raise RuntimeError("cce_bias_add_grad only support shape larger than 2D")
+                raise RuntimeError(
+                    "cce_bias_add_grad only support shape larger than 2D"
+                )
             g_shape_list = [x for x in range(len(shape) - 1)]
     return g_shape_list
 
@@ -68,7 +68,7 @@ def __eliminate_duplicate_axes(axis, x):
 
 
 def bias_add_grad_golden(x, *, data_format, **kwargs):
-    '''
+    """
     Golden function for bias_add_grad.
     All the parameters (names and order) follow @bias_add_grad_def.cpp without outputs.
     All the input Tensors are numpy.ndarray.
@@ -79,7 +79,16 @@ def bias_add_grad_golden(x, *, data_format, **kwargs):
 
     Returns:
         Output tensor
-    '''
-    actual_formats = kwargs.get('input_formats', ['ND'])
-    axis = __eliminate_duplicate_axes(_infer_axes(actual_formats[0], data_format, x.shape), x)
-    return np.sum(x, axis=axis, dtype="float64")
+    """
+    actual_formats = kwargs.get("input_formats", ["ND"])
+    axis = __eliminate_duplicate_axes(
+        _infer_axes(actual_formats[0], data_format, x.shape), x
+    )
+    x_dtype = x.dtype
+    if str(x_dtype) == "float16":
+        y = np.sum(x.astype(np.float32), axis=axis)
+        return y.astype(x_dtype)
+    if "bfloat16" in str(x_dtype):
+        y = np.sum(x.astype(np.float32), axis=axis)
+        return y.astype(x_dtype)
+    return np.sum(x, axis=axis, dtype=x_dtype)
