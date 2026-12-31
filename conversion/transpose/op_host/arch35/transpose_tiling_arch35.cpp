@@ -124,6 +124,13 @@ ge::graphStatus TransposeNddmaTiling::Init(const int64_t& coreNum, const int64_t
     vRegBytes_ = static_cast<int64_t>(Ops::Base::GetVRegSize(tilingContext_));
     OP_CHECK_IF((vRegBytes_ <= 0), OP_LOGE(tilingContext_->GetNodeName(), "Failed to get vreg size."),
                 return ge::GRAPH_FAILED);
+
+    auto* platformInfo = tilingContext_->GetPlatformInfo();
+    OP_CHECK_IF((platformInfo == nullptr), OP_LOGE(tilingContext_->GetNodeName(), "Failed to get platform info."),
+                return ge::GRAPH_FAILED);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    npuArch_ = ascendcPlatform.GetCurNpuArch();
+    isSupportSimt_ = Ops::Math::OpTiling::IsSimtSupported(tilingContext_);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -174,7 +181,7 @@ ge::graphStatus TransposeNddmaTiling::RunTranposelTiling()
  *
  * @return TransposeOpParam 主类公共前置产出的只读算子参数
  */
-TransposeOpParam TransposeNddmaTiling::PrepareStrategyContext()
+TransposeOpParam TransposeNddmaTiling::PrepareStrategyContext() const
 {
     TransposeOpParam opParam;
     // 完整 ShapeInfo → 策略侧精简 StrategyShapeInfo（策略只消费精简字段）
@@ -198,20 +205,17 @@ TransposeOpParam TransposeNddmaTiling::PrepareStrategyContext()
  * @param opParam 主类公共前置产出的只读算子参数
  * @return ge::GRAPH_SUCCESS 成功；ge::GRAPH_FAILED 失败
  */
-ge::graphStatus TransposeNddmaTiling::DispatchStrategies(const TransposeOpParam& opParam)
+ge::graphStatus TransposeNddmaTiling::DispatchStrategies(const TransposeOpParam& opParam) const
 {
-    // 平台信息打包（平台固有信息 + 平台能力：架构/SIMT 支持）
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(tilingContext_->GetPlatformInfo());
-    auto arch = ascendcPlatform.GetCurNpuArch();
-
+    // 平台信息打包（平台固有信息 + 平台能力：架构/SIMT 支持，均在 Init 中统一获取）
     TransposePlatformInfo platformInfo;
     platformInfo.coreNum = coreNum_;
     platformInfo.ubSize = ubSize_;
     platformInfo.cacheLineSize = cacheLineSize_;
     platformInfo.ubBlockSize = ubBlockSize_;
     platformInfo.vRegSize = vRegBytes_;
-    platformInfo.npuArch = arch;
-    platformInfo.isSupportSimt = Ops::Math::OpTiling::IsSimtSupported(tilingContext_);
+    platformInfo.npuArch = npuArch_;
+    platformInfo.isSupportSimt = isSupportSimt_;
 
     return TransposeStrategyRegistry::Dispatch(tilingContext_, platformInfo, opParam);
 }
@@ -312,7 +316,7 @@ ge::graphStatus TransposeNddmaTiling::GetShapeInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus TransposeNddmaTiling::CheckShapeDims()
+ge::graphStatus TransposeNddmaTiling::CheckShapeDims() const
 {
     const int64_t inDims = shapeInfo_.inShapeSize;
     const int64_t outDims = shapeInfo_.outShapeSize;
@@ -346,7 +350,7 @@ ge::graphStatus TransposeNddmaTiling::CheckShapeDims()
  *
  * @return ge::GRAPH_SUCCESS 成功；ge::GRAPH_FAILED 失败
  */
-ge::graphStatus TransposeNddmaTiling::CheckPermValue()
+ge::graphStatus TransposeNddmaTiling::CheckPermValue() const
 {
     std::set<int64_t> permSet;
     for (int64_t i = 0; i < shapeInfo_.inShapeSize; i++) {
@@ -369,7 +373,7 @@ ge::graphStatus TransposeNddmaTiling::CheckPermValue()
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus TransposeNddmaTiling::CheckB4ShapeInfo()
+ge::graphStatus TransposeNddmaTiling::CheckB4ShapeInfo() const
 {
     if (!is4bit_) {
         return ge::GRAPH_SUCCESS;
@@ -470,7 +474,7 @@ ge::graphStatus TransposeNddmaTiling::CheckShapeInfo()
     return CheckB4ShapeInfo();
 }
 
-ge::graphStatus TransposeNddmaTiling::CheckReducedShapeInfo()
+ge::graphStatus TransposeNddmaTiling::CheckReducedShapeInfo() const
 {
     OP_LOGD(tilingContext_->GetNodeName(), "Entering CheckReducedShapeInfo.");
     auto dim = shapeInfo_.dim;

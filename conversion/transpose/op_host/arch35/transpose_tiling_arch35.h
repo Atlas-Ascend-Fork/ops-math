@@ -58,17 +58,17 @@ private:
     bool GetPerm(const gert::Tensor* permTensor);
     void SetIsLastAxisTranspose();
     ge::graphStatus GetShapeInfo();
-    ge::graphStatus CheckShapeDims();
-    ge::graphStatus CheckPermValue();
+    ge::graphStatus CheckShapeDims() const;
+    ge::graphStatus CheckPermValue() const;
     ge::graphStatus CheckShapeInfo();
-    ge::graphStatus CheckB4ShapeInfo();
-    ge::graphStatus CheckReducedShapeInfo();
+    ge::graphStatus CheckB4ShapeInfo() const;
+    ge::graphStatus CheckReducedShapeInfo() const;
     ge::graphStatus AdjustShapeForB4();
 
     // 公共前置：把完整 ShapeInfo 裁剪为策略侧精简结构，打包为只读算子参数
-    TransposeOpParam PrepareStrategyContext();
+    TransposeOpParam PrepareStrategyContext() const;
     // 编译期注册类调度（策略集合与顺序见 .cpp 中的 TransposeStrategyList，顺序即优先级）
-    ge::graphStatus DispatchStrategies(const TransposeOpParam& opParam);
+    ge::graphStatus DispatchStrategies(const TransposeOpParam& opParam) const;
 
 private:
     gert::TilingContext* tilingContext_ = nullptr;
@@ -79,6 +79,8 @@ private:
     int64_t cacheLineSize_ = 0;
     int64_t ubBlockSize_ = 0;
     int64_t vRegBytes_ = 0;
+    ::NpuArch npuArch_ = Ops::Base::DAV_RESV;
+    bool isSupportSimt_ = true;
 
     bool isRelatedTranspose_ = false;
     bool is4bit_ = false;

@@ -124,7 +124,8 @@ inline ShapeInfo MakeShape(const std::vector<int64_t>& in, const std::vector<int
         si.reducedPerm[i] = (i < static_cast<int64_t>(perm.size())) ? perm[i] : 0;
     }
     // 输出 shape：out[i] = in[perm[i]]；perm 与 in 不匹配的非法用例按 0 处理
-    for (int64_t i = 0; i < dim && i < static_cast<int64_t>(perm.size()); i++) {
+    const int64_t outShapeLimit = static_cast<int64_t>(si.reducedOutShape.size());
+    for (int64_t i = 0; i < dim && i < outShapeLimit && i < static_cast<int64_t>(perm.size()); i++) {
         const int64_t axis = perm[i];
         si.reducedOutShape[i] = (axis >= 0 && axis < static_cast<int64_t>(in.size())) ? in[axis] : 0;
     }

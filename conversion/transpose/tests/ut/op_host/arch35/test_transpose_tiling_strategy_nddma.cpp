@@ -338,16 +338,21 @@ TEST(TransposeNddmaStrategy, transpose_tiling_small_shape_absorb_revert_to_cut_t
     compileInfo.coreNum = 48;
     compileInfo.ubSize = 253952; // 248K
 
+    // 注: n=255 非 16 对齐, 用于避开 10017 TransData 特化路由。
+    // 2D perm={1,0} 尾轴转置形状会被 GATHER(10006) 正常接管，e2e 不再落到 NDDMA，
+    // 因此本用例直调 NDDMA 策略，专注验证吸收失败回退到 NDDMA_CUT_2 的分支。
     int64_t perm_value[2] = {1, 0};
     gert::TilingContextPara::TensorDescription x({{8000, 255}, {8000, 255}}, ge::DT_FLOAT, ge::FORMAT_ND);
     gert::TilingContextPara::TensorDescription perm({{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, &perm_value);
     gert::TilingContextPara::TensorDescription out({{255, 8000}, {255, 8000}}, ge::DT_FLOAT, ge::FORMAT_ND);
     gert::TilingContextPara tilingContextPara("Transpose", {x, perm}, {out}, &compileInfo);
 
-    TilingInfo tilingInfo;
-    bool success = ExecuteTiling(tilingContextPara, tilingInfo);
-    EXPECT_TRUE(success);
-    EXPECT_EQ(tilingInfo.tilingKey, static_cast<uint64_t>(TK_NDDMA_CUT_2));
+    ShapeInfo si = MakeShape({8000, 255}, {1, 0}, 4);
+    auto bundle = BuildTilingContext(tilingContextPara);
+    optiling::TransposeNddmaStrategy strategy(bundle.context, MakePlatformInfo(), MakeOpParam(si));
+    ASSERT_TRUE(strategy.IsSupport());
+    ASSERT_EQ(strategy.Execute(), TilingStatus::SUCCESS);
+    EXPECT_EQ(bundle.context->GetTilingKey(), static_cast<uint64_t>(TK_NDDMA_CUT_2));
 }
 
 // Small shape [1000, 256, 300] perm [2, 1, 0] with 248K UB: should also benefit from absorption

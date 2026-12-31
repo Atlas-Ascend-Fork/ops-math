@@ -50,14 +50,15 @@
 namespace Transpose {
 
 /* TilingData 数组维度常量，Host / Kernel 侧共享 */
-static constexpr int64_t TP_MAX_AXIS_NUM = 8;                  ///< 通用 TilingData 最大轴数
-static constexpr int64_t TP_SMALL_SHAPE_23D_DIM_NUM = 3;       ///< SMALL_SHAPE 二/三维实例承接的最大维数
-static constexpr int64_t TP_NDDMA_MAX_DIM_NUM = 5;             ///< NDDMA 5维搬运的最大维度数
-static constexpr int8_t TP_GATHER_MAX_AXIS_NUM = 8;            ///< Gather 路径 block 轴最大数量
-static constexpr int8_t TP_GATHER_UB_MAX_DIM_NUM = 6;          ///< Gather 路径 UB 内轴最大数量
-static constexpr int32_t TP_B4_GM_LEN = 8;                     ///< B4 双切分 GM 轴最大数量
-static constexpr int32_t TP_B4_UB_LEN = 4;                     ///< B4 双切分 UB 轴最大数量
-static constexpr int8_t TP_REGGATHER_SCATTER_MAX_AXIS_NUM = 8; ///< RegGatherScatter 统一 8 轴空间
+static constexpr int64_t TP_MAX_AXIS_NUM = 8;            ///< 通用 TilingData 最大轴数
+static constexpr int64_t TP_SMALL_SHAPE_23D_DIM_NUM = 3; ///< SMALL_SHAPE 二/三维实例承接的最大维数
+static constexpr int64_t TP_NDDMA_MAX_DIM_NUM = 5;       ///< NDDMA 5维搬运的最大维度数
+static constexpr int8_t TP_GATHER_MAX_AXIS_NUM = 8;      ///< Gather 路径 block 轴最大数量
+static constexpr int8_t TP_GATHER_UB_MAX_DIM_NUM = 6;    ///< Gather 路径 UB 内轴最大数量
+static constexpr int64_t TP_GATHER_PHASE_COUNT = 4; ///< Gather 尾块相位数量（主块/输入尾/输出尾/双尾）
+static constexpr int32_t TP_B4_GM_LEN = 8;          ///< B4 双切分 GM 轴最大数量
+static constexpr int32_t TP_B4_UB_LEN = 4;          ///< B4 双切分 UB 轴最大数量
+static constexpr int8_t TP_REGGATHER_SCATTER_MAX_AXIS_NUM = 8;       ///< RegGatherScatter 统一 8 轴空间
 static constexpr int8_t TP_REGGATHER_SCATTER_MIN_INNER_AXIS_NUM = 2; ///< RegGatherScatter 寄存器内轴数下限
 static constexpr int8_t TP_REGGATHER_SCATTER_MAX_INNER_AXIS_NUM = 4; ///< RegGatherScatter 寄存器内轴数上限
 static constexpr int64_t TP_REGGATHER_SCATTER_DATA_BUF_NUM = 4; ///< RegGatherScatter 数据槽数（输入/输出各双缓冲）
@@ -313,14 +314,16 @@ struct TransposeRegGatherScatterTilingData {
 };
 
 /**
- * @brief DataCopyGather 路径 Tiling 数据（TilingKey 10006）
+ * @brief gather 路径 Tiling 数据（TilingKey 10006）
  *
- * 只保留 kernel 实际消费的字段（去掉冗余 tilingKey），并按 8B 对齐原则把
- * int64_t / 数组字段前置、标量与标记位后置，尽量减小 Tiling 码流与 kernel 头开销。
+ * 在通用 gather 布局基础上增加平台/索引槽布局/输出行距/循环打散等字段，
+ * 字段按 8B -> 4B -> int32 -> int8 -> uint8 排列。Host 侧计算并下发最终布局量，
+ * Kernel 侧不再硬编码 256B/512B/128B 等平台常数。
  */
 struct TransposeGatherTilingData {
-    int64_t blkFactor = 0;                                  ///< 每核基础 block 数
-    int64_t blkTailFactor = 0;                              ///< 尾核额外 block 数
+    // --- int64：分核/切分轴/搬入搬出跨步/块级循环轴 ---
+    int64_t blkFactor = 0;                                  ///< 每核基础 block 数（商）
+    int64_t blkTailFactor = 0;                              ///< 余数 rem（前 rem 核各 +1）
     int64_t inUbCutAxisSize = 0;                            ///< 输入切分轴完整尺寸
     int64_t outUbCutAxisSize = 0;                           ///< 输出切分轴完整尺寸
     int64_t axis0InSrcStride = 0;                           ///< 搬入轴0 源跨步
@@ -329,24 +332,36 @@ struct TransposeGatherTilingData {
     int64_t axis0OutDstStride = 0;                          ///< 搬出轴0 目标跨步
     int64_t axis1OutDstStride = 0;                          ///< 搬出轴1 目标跨步
     int64_t axis2OutDstStride = 0;                          ///< 搬出轴2 目标跨步
+    int64_t inPadOuterSrcStride0 = 0;                       ///< 行距 pad 搬入 loop1 外层轴 GM 元素步进
+    int64_t inPadOuterSrcStride1 = 0;                       ///< 行距 pad 搬入 loop2 外层轴 GM 元素步进
+    int64_t inRowPadRowSrcStride = 0;                       ///< 行距 pad 行轴 GM 元素步进
     int64_t blkAxes[TP_GATHER_MAX_AXIS_NUM] = {};           ///< block 循环轴尺寸
     int64_t blkAxesInAOffset[TP_GATHER_MAX_AXIS_NUM] = {};  ///< block 循环轴输入偏移
     int64_t blkAxesOutAOffset[TP_GATHER_MAX_AXIS_NUM] = {}; ///< block 循环轴输出偏移
-    int32_t inUbAxes[TP_GATHER_UB_MAX_DIM_NUM] = {};        ///< UB 内输入各轴尺寸
-    int32_t outUbAxes[TP_GATHER_UB_MAX_DIM_NUM] = {};       ///< UB 内输出各轴尺寸
-    uint32_t dataTensorSize = 0;                            ///< 数据 Tensor 大小（单位：B）
-    uint32_t indexTensorSize = 0;                           ///< 索引 Tensor 大小（单位：B）
-    int32_t inUbCutAxisFactor = 0;                          ///< 输入切分轴主块因子
-    int32_t outUbCutAxisFactor = 0;                         ///< 输出切分轴主块因子
-    int8_t blkAxesCnt = 0;                                  ///< block 轴数量
-    int8_t blkInUbCutPos = 0;                               ///< block 输入切分轴位置
-    int8_t blkOutUbCutPos = 0;                              ///< block 输出切分轴位置
-    int8_t ubAxesCnt = 0;                                   ///< UB 内轴数量
-    int8_t inUbInCutPos = 0;                                ///< 输入侧切分轴在 UB 内的位置（输入视角）
-    int8_t inUbOutCutPos = 0;                               ///< 输入侧切分轴在 UB 内的位置（输出视角）
-    int8_t outUbInCutPos = 0;                               ///< 输出侧切分轴在 UB 内的位置（输入视角）
-    int8_t outUbOutCutPos = 0;                              ///< 输出侧切分轴在 UB 内的位置（输出视角）
-    int8_t ubPerm[TP_GATHER_UB_MAX_DIM_NUM] = {};           ///< UB 内轴的排列顺序
+    // --- uint32：UB 预算/平台下发布局量 ---
+    uint32_t dataTensorSize = 0;   ///< 单份数据槽字节数（4 份相同）
+    uint32_t indexTensorSize = 0;  ///< 索引槽总字节数
+    uint32_t inRowPadElems = 0;    ///< 输入最内轴行尾 pad 元素数（0=关闭）
+    uint32_t outRowPitchElems = 0; ///< Host 预计算的输出行距（元素）
+    uint32_t indexPhaseOffsetElems[TP_GATHER_PHASE_COUNT] =
+        {};                     ///< 各可达 phase 索引槽起始偏移（元素；256B 对齐，不可达=0）
+    uint32_t inTailFactor = 0;  ///< 输入切分轴尾块实际尺寸（0=无尾块）
+    uint32_t outTailFactor = 0; ///< 输出切分轴尾块实际尺寸（0=无尾块）
+    // --- int32：切分因子与 UB 内轴尺寸 ---
+    int32_t inUbCutAxisFactor = 0;                    ///< 输入切分轴主块因子
+    int32_t outUbCutAxisFactor = 0;                   ///< 输出切分轴主块因子
+    int32_t inUbAxes[TP_GATHER_UB_MAX_DIM_NUM] = {};  ///< UB 内输入各轴尺寸
+    int32_t outUbAxes[TP_GATHER_UB_MAX_DIM_NUM] = {}; ///< UB 内输出各轴尺寸
+    // --- int8：轴计数/切分轴位置/UB 内轴排列 ---
+    int8_t blkAxesCnt = 0;                        ///< block 轴数量
+    int8_t blkInUbCutPos = -1;                    ///< block 输入切分轴位置（-1=无）
+    int8_t blkOutUbCutPos = -1;                   ///< block 输出切分轴位置（-1=无）
+    int8_t ubAxesCnt = 0;                         ///< UB 内轴数量
+    int8_t inUbInCutPos = 0;                      ///< 输入侧切分轴在 UB 内的位置（输入视角）
+    int8_t inUbOutCutPos = 0;                     ///< 输入侧切分轴在 UB 内的位置（输出视角）
+    int8_t outUbInCutPos = 0;                     ///< 输出侧切分轴在 UB 内的位置（输入视角）
+    int8_t outUbOutCutPos = 0;                    ///< 输出侧切分轴在 UB 内的位置（输出视角）
+    int8_t ubPerm[TP_GATHER_UB_MAX_DIM_NUM] = {}; ///< UB 内轴的排列顺序
 };
 
 /**

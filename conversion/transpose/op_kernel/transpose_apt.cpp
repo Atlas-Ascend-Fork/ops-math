@@ -240,7 +240,6 @@ extern "C" __aicore__ inline void TransposeNddmaBigDimProcess(GM_ADDR x, GM_ADDR
 extern "C" __aicore__ inline void TransposeGatherProcess(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
 {
     GET_TILING_DATA_WITH_STRUCT(TransposeGatherTilingData, tilingData, tiling);
-    AscendC::InitSocState();
     Transpose::TransposeGather<DTYPE_X_> op;
     op.Init(x, y, &tilingData);
     op.Process();
