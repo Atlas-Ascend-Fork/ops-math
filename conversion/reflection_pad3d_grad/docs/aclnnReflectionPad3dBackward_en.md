@@ -239,21 +239,24 @@ The following sample code is for reference only. For details about how to compil
 #include "acl/acl.h"
 #include "aclnnop/aclnn_reflection_pad3d_backward.h"
 #include <iostream>
+#include <memory>
+#include <type_traits>
 #include <vector>
 
 #define CHECK_RET(cond, return_expr) \
-  do {                               \
-    if (!(cond)) {                   \
-      return_expr;                   \
-    }                                \
-  } while (0)
+    do {                             \
+        if (!(cond)) {               \
+            return_expr;             \
+        }                            \
+    } while (0)
 
-#define LOG_PRINT(message, ...)     \
-  do {                              \
-    printf(message, ##__VA_ARGS__); \
-  } while (0)
+#define LOG_PRINT(message, ...)         \
+    do {                                \
+        printf(message, ##__VA_ARGS__); \
+    } while (0)
 
-int64_t GetShapeSize(const std::vector<int64_t>& shape) {
+int64_t GetShapeSize(const std::vector<int64_t>& shape)
+{
     int64_t shape_size = 1;
     for (auto i : shape) {
         shape_size *= i;
@@ -261,27 +264,55 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
     return shape_size;
 }
 
-int Init(int32_t deviceId, aclrtStream* stream) {
+using StreamPtr = std::unique_ptr<std::remove_pointer<aclrtStream>::type, decltype(&aclrtDestroyStream)>;
+using DeviceMemPtr = std::unique_ptr<void, decltype(&aclrtFree)>;
+using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
+using IntArrayPtr = std::unique_ptr<aclIntArray, decltype(&aclDestroyIntArray)>;
+
+struct AclGuard {
+    int32_t deviceId;
+    bool& initialized;
+    bool& deviceSet;
+
+    ~AclGuard()
+    {
+        if (deviceSet) {
+            aclrtResetDevice(deviceId);
+        }
+        if (initialized) {
+            aclFinalize();
+        }
+    }
+};
+
+int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet)
+{
     // Boilerplate: initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
+    initialized = true;
     ret = aclrtSetDevice(deviceId);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
-    ret = aclrtCreateStream(stream);
+    deviceSet = true;
+    aclrtStream rawStream = nullptr;
+    ret = aclrtCreateStream(&rawStream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
+    stream.reset(rawStream);
     return 0;
 }
 
 template <typename T>
-int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
-                    aclDataType dataType, aclTensor** tensor) {
+int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, aclDataType dataType,
+                    DeviceMemPtr& deviceAddr, TensorPtr& tensor)
+{
     auto size = GetShapeSize(shape) * sizeof(T);
     // Call aclrtMalloc to allocate memory on the device.
-    auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
+    void* rawDeviceAddr = nullptr;
+    auto ret = aclrtMalloc(&rawDeviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-
+    deviceAddr.reset(rawDeviceAddr);
     // Call aclrtMemcpy to copy data from the host to the device memory.
-    ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
+    ret = aclrtMemcpy(deviceAddr.get(), size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
     // Calculate the strides of the contiguous tensor.
@@ -291,17 +322,23 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     }
 
     // Call the aclCreateTensor API to create an aclTensor.
-    *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
-                              shape.data(), shape.size(), *deviceAddr);
+    aclTensor* rawTensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0,
+                                           aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), deviceAddr.get());
+    CHECK_RET(rawTensor != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
+    tensor.reset(rawTensor);
     return 0;
 }
 
-int main() {
+int main()
+{
     // 1. Boilerplate: initialize the device/stream. For details, see the acl API manual.
     // Set deviceId based on the actual device.
     int32_t deviceId = 0;
-    aclrtStream stream;
-    auto ret = Init(deviceId, &stream);
+    bool initialized = false;
+    bool deviceSet = false;
+    AclGuard aclGuard{deviceId, initialized, deviceSet};
+    StreamPtr stream(nullptr, &aclrtDestroyStream);
+    auto ret = Init(deviceId, stream, initialized, deviceSet);
     // Handle the check as needed.
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
@@ -309,13 +346,13 @@ int main() {
     std::vector<int64_t> gradOutputShape = {1, 1, 4, 4, 4};
     std::vector<int64_t> selfShape = {1, 1, 2, 2, 2};
     std::vector<int64_t> gradInputShape = {1, 1, 2, 2, 2};
-    void* gradOutputDeviceAddr = nullptr;
-    void* selfDeviceAddr = nullptr;
-    void* gradInputDeviceAddr = nullptr;
-    aclTensor* gradOutput = nullptr;
-    aclTensor* self = nullptr;
-    aclIntArray* padding = nullptr;
-    aclTensor* gradInput = nullptr;
+    DeviceMemPtr gradOutputDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr selfDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr gradInputDeviceAddr(nullptr, &aclrtFree);
+    TensorPtr gradOutput(nullptr, &aclDestroyTensor);
+    TensorPtr self(nullptr, &aclDestroyTensor);
+    IntArrayPtr padding(nullptr, &aclDestroyIntArray);
+    TensorPtr gradInput(nullptr, &aclDestroyTensor);
     std::vector<float> gradOutputHostData(64);
     for (int64_t i = 0; i < 64; i++) {
         gradOutputHostData[i] = 1;
@@ -324,63 +361,55 @@ int main() {
     std::vector<int64_t> paddingData = {1, 1, 1, 1, 1, 1};
     std::vector<float> gradInputHostData = {0, 0, 0, 0, 0, 0, 0, 0};
     // Create the gradOutput aclTensor.
-    ret = CreateAclTensor(gradOutputHostData, gradOutputShape, &gradOutputDeviceAddr, aclDataType::ACL_FLOAT, &gradOutput);
+    ret = CreateAclTensor(gradOutputHostData, gradOutputShape, aclDataType::ACL_FLOAT, gradOutputDeviceAddr,
+                          gradOutput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // Create the self aclTensor.
-    ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
+    ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_FLOAT, selfDeviceAddr, self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // Create the padding aclIntArray.
-    padding = aclCreateIntArray(paddingData.data(), 6);
-    CHECK_RET(padding != nullptr, LOG_PRINT("aclCreateIntArray failed.\n"); return ACL_ERROR_INTERNAL_ERROR;);
+    aclIntArray* rawPadding = aclCreateIntArray(paddingData.data(), 6);
+    CHECK_RET(rawPadding != nullptr, LOG_PRINT("aclCreateIntArray failed.\n"); return ACL_ERROR_FAILURE);
+    padding.reset(rawPadding);
     // Create the gradInput aclTensor.
-    ret = CreateAclTensor(gradInputHostData, gradInputShape, &gradInputDeviceAddr, aclDataType::ACL_FLOAT, &gradInput);
+    ret = CreateAclTensor(gradInputHostData, gradInputShape, aclDataType::ACL_FLOAT, gradInputDeviceAddr, gradInput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // 3. Call the CANN operator library API. Change it to the actual API.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // Call the first-phase API of aclnnReflectionPad3dBackward.
-    ret = aclnnReflectionPad3dBackwardGetWorkspaceSize(gradOutput, self, padding, gradInput, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReflectionPad3dBackwardGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnReflectionPad3dBackwardGetWorkspaceSize(gradOutput.get(), self.get(), padding.get(), gradInput.get(),
+                                                       &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReflectionPad3dBackwardGetWorkspaceSize failed. ERROR: %d\n", ret);
+              return ret);
     // Allocate device memory using the workspaceSize computed by the first-phase API.
-    void* workspaceAddr = nullptr;
+    DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
     if (workspaceSize > 0) {
-        ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+        void* rawWorkspaceAddr = nullptr;
+        ret = aclrtMalloc(&rawWorkspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
+        workspaceAddr.reset(rawWorkspaceAddr);
     }
     // Call the second-phase API of aclnnReflectionPad3dBackward.
-    ret = aclnnReflectionPad3dBackward(workspaceAddr, workspaceSize, executor, stream);
+    ret = aclnnReflectionPad3dBackward(workspaceAddr.get(), workspaceSize, executor, stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReflectionPad3dBackward failed. ERROR: %d\n", ret); return ret);
     // 4. Boilerplate: wait synchronously until the task execution is complete.
-    ret = aclrtSynchronizeStream(stream);
+    ret = aclrtSynchronizeStream(stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
     // 5. Obtain the output value and copy the result from device memory to host memory. Change it based on the specific API definition.
     auto size = GetShapeSize(gradInputShape);
     std::vector<float> resultData(size, 0);
-    ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), gradInputDeviceAddr, size * sizeof(float),
-                      ACL_MEMCPY_DEVICE_TO_HOST);
+    ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), gradInputDeviceAddr.get(),
+                      size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
 
     for (int64_t i = 0; i < size; i++) {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release the aclTensor. Change it based on the specific API definition.
-    aclDestroyTensor(gradOutput);
-    aclDestroyTensor(self);
-    aclDestroyIntArray(padding);
-    aclDestroyTensor(gradInput);
-
-    // 7. Release device resources.
-    aclrtFree(gradOutputDeviceAddr);
-    aclrtFree(selfDeviceAddr);
-    aclrtFree(gradInputDeviceAddr);
-    if (workspaceSize > 0){
-        aclrtFree(workspaceAddr);
-    }
-    aclrtDestroyStream(stream);
-    aclrtResetDevice(deviceId);
-    aclFinalize();
+    // 6. Resources are released automatically by smart pointers.
     return 0;
 }
+
 ```

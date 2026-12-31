@@ -238,21 +238,24 @@ aclnnStatus aclnnReflectionPad3dBackward(
 #include "acl/acl.h"
 #include "aclnnop/aclnn_reflection_pad3d_backward.h"
 #include <iostream>
+#include <memory>
+#include <type_traits>
 #include <vector>
 
 #define CHECK_RET(cond, return_expr) \
-  do {                               \
-    if (!(cond)) {                   \
-      return_expr;                   \
-    }                                \
-  } while (0)
+    do {                             \
+        if (!(cond)) {               \
+            return_expr;             \
+        }                            \
+    } while (0)
 
-#define LOG_PRINT(message, ...)     \
-  do {                              \
-    printf(message, ##__VA_ARGS__); \
-  } while (0)
+#define LOG_PRINT(message, ...)         \
+    do {                                \
+        printf(message, ##__VA_ARGS__); \
+    } while (0)
 
-int64_t GetShapeSize(const std::vector<int64_t>& shape) {
+int64_t GetShapeSize(const std::vector<int64_t>& shape)
+{
     int64_t shape_size = 1;
     for (auto i : shape) {
         shape_size *= i;
@@ -260,27 +263,55 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
     return shape_size;
 }
 
-int Init(int32_t deviceId, aclrtStream* stream) {
+using StreamPtr = std::unique_ptr<std::remove_pointer<aclrtStream>::type, decltype(&aclrtDestroyStream)>;
+using DeviceMemPtr = std::unique_ptr<void, decltype(&aclrtFree)>;
+using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
+using IntArrayPtr = std::unique_ptr<aclIntArray, decltype(&aclDestroyIntArray)>;
+
+struct AclGuard {
+    int32_t deviceId;
+    bool& initialized;
+    bool& deviceSet;
+
+    ~AclGuard()
+    {
+        if (deviceSet) {
+            aclrtResetDevice(deviceId);
+        }
+        if (initialized) {
+            aclFinalize();
+        }
+    }
+};
+
+int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet)
+{
     // 固定写法，资源初始化
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
+    initialized = true;
     ret = aclrtSetDevice(deviceId);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
-    ret = aclrtCreateStream(stream);
+    deviceSet = true;
+    aclrtStream rawStream = nullptr;
+    ret = aclrtCreateStream(&rawStream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
+    stream.reset(rawStream);
     return 0;
 }
 
 template <typename T>
-int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
-                    aclDataType dataType, aclTensor** tensor) {
+int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, aclDataType dataType,
+                    DeviceMemPtr& deviceAddr, TensorPtr& tensor)
+{
     auto size = GetShapeSize(shape) * sizeof(T);
     // 调用aclrtMalloc申请device侧内存
-    auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
+    void* rawDeviceAddr = nullptr;
+    auto ret = aclrtMalloc(&rawDeviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-
+    deviceAddr.reset(rawDeviceAddr);
     // 调用aclrtMemcpy将host侧数据拷贝到device侧内存上
-    ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
+    ret = aclrtMemcpy(deviceAddr.get(), size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
     // 计算连续tensor的strides
@@ -290,31 +321,37 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     }
 
     // 调用aclCreateTensor接口创建aclTensor
-    *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
-                              shape.data(), shape.size(), *deviceAddr);
+    aclTensor* rawTensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0,
+                                           aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), deviceAddr.get());
+    CHECK_RET(rawTensor != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
+    tensor.reset(rawTensor);
     return 0;
 }
 
-int main() {
-    // 1.固定写法，device/stream初始化，参考acl API手册
+int main()
+{
+    // 1. 固定写法，device/stream初始化，参考acl API手册
     // 根据自己的实际device填写deviceId
     int32_t deviceId = 0;
-    aclrtStream stream;
-    auto ret = Init(deviceId, &stream);
+    bool initialized = false;
+    bool deviceSet = false;
+    AclGuard aclGuard{deviceId, initialized, deviceSet};
+    StreamPtr stream(nullptr, &aclrtDestroyStream);
+    auto ret = Init(deviceId, stream, initialized, deviceSet);
     // check根据自己的需要处理
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2.构造输入与输出，需要根据API的接口定义构造
+    // 2. 构造输入与输出，需要根据API的接口定义构造
     std::vector<int64_t> gradOutputShape = {1, 1, 4, 4, 4};
     std::vector<int64_t> selfShape = {1, 1, 2, 2, 2};
     std::vector<int64_t> gradInputShape = {1, 1, 2, 2, 2};
-    void* gradOutputDeviceAddr = nullptr;
-    void* selfDeviceAddr = nullptr;
-    void* gradInputDeviceAddr = nullptr;
-    aclTensor* gradOutput = nullptr;
-    aclTensor* self = nullptr;
-    aclIntArray* padding = nullptr;
-    aclTensor* gradInput = nullptr;
+    DeviceMemPtr gradOutputDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr selfDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr gradInputDeviceAddr(nullptr, &aclrtFree);
+    TensorPtr gradOutput(nullptr, &aclDestroyTensor);
+    TensorPtr self(nullptr, &aclDestroyTensor);
+    IntArrayPtr padding(nullptr, &aclDestroyIntArray);
+    TensorPtr gradInput(nullptr, &aclDestroyTensor);
     std::vector<float> gradOutputHostData(64);
     for (int64_t i = 0; i < 64; i++) {
         gradOutputHostData[i] = 1;
@@ -323,63 +360,55 @@ int main() {
     std::vector<int64_t> paddingData = {1, 1, 1, 1, 1, 1};
     std::vector<float> gradInputHostData = {0, 0, 0, 0, 0, 0, 0, 0};
     // 创建gradOutput aclTensor
-    ret = CreateAclTensor(gradOutputHostData, gradOutputShape, &gradOutputDeviceAddr, aclDataType::ACL_FLOAT, &gradOutput);
+    ret = CreateAclTensor(gradOutputHostData, gradOutputShape, aclDataType::ACL_FLOAT, gradOutputDeviceAddr,
+                          gradOutput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建self aclTensor
-    ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
+    ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_FLOAT, selfDeviceAddr, self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建padding aclIntArray
-    padding = aclCreateIntArray(paddingData.data(), 6);
-    CHECK_RET(padding != nullptr, LOG_PRINT("aclCreateIntArray failed.\n"); return ACL_ERROR_INTERNAL_ERROR;);
+    aclIntArray* rawPadding = aclCreateIntArray(paddingData.data(), 6);
+    CHECK_RET(rawPadding != nullptr, LOG_PRINT("aclCreateIntArray failed.\n"); return ACL_ERROR_FAILURE);
+    padding.reset(rawPadding);
     // 创建gradInput aclTensor
-    ret = CreateAclTensor(gradInputHostData, gradInputShape, &gradInputDeviceAddr, aclDataType::ACL_FLOAT, &gradInput);
+    ret = CreateAclTensor(gradInputHostData, gradInputShape, aclDataType::ACL_FLOAT, gradInputDeviceAddr, gradInput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3.调用CANN算子库API，需要修改为具体的API
+    // 3. 调用CANN算子库API，需要修改为具体的API
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 调用aclnnReflectionPad3dBackward第一段接口
-    ret = aclnnReflectionPad3dBackwardGetWorkspaceSize(gradOutput, self, padding, gradInput, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReflectionPad3dBackwardGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnReflectionPad3dBackwardGetWorkspaceSize(gradOutput.get(), self.get(), padding.get(), gradInput.get(),
+                                                       &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReflectionPad3dBackwardGetWorkspaceSize failed. ERROR: %d\n", ret);
+              return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
-    void* workspaceAddr = nullptr;
+    DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
     if (workspaceSize > 0) {
-        ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+        void* rawWorkspaceAddr = nullptr;
+        ret = aclrtMalloc(&rawWorkspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
+        workspaceAddr.reset(rawWorkspaceAddr);
     }
     // 调用aclnnReflectionPad3dBackward第二段接口
-    ret = aclnnReflectionPad3dBackward(workspaceAddr, workspaceSize, executor, stream);
+    ret = aclnnReflectionPad3dBackward(workspaceAddr.get(), workspaceSize, executor, stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReflectionPad3dBackward failed. ERROR: %d\n", ret); return ret);
-    // 4.固定写法，同步等待任务执行结束
-    ret = aclrtSynchronizeStream(stream);
+    // 4. 固定写法，同步等待任务执行结束
+    ret = aclrtSynchronizeStream(stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // 5.获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
+    // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
     auto size = GetShapeSize(gradInputShape);
     std::vector<float> resultData(size, 0);
-    ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), gradInputDeviceAddr, size * sizeof(float),
-                      ACL_MEMCPY_DEVICE_TO_HOST);
+    ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), gradInputDeviceAddr.get(),
+                      size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
 
     for (int64_t i = 0; i < size; i++) {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6.释放aclTensor，需要根据具体API的接口定义修改
-    aclDestroyTensor(gradOutput);
-    aclDestroyTensor(self);
-    aclDestroyIntArray(padding);
-    aclDestroyTensor(gradInput);
-
-    // 7.释放device资源
-    aclrtFree(gradOutputDeviceAddr);
-    aclrtFree(selfDeviceAddr);
-    aclrtFree(gradInputDeviceAddr);
-    if (workspaceSize > 0){
-        aclrtFree(workspaceAddr);
-    }
-    aclrtDestroyStream(stream);
-    aclrtResetDevice(deviceId);
-    aclFinalize();
+    // 6. 资源由智能指针自动释放
     return 0;
 }
+
 ```
