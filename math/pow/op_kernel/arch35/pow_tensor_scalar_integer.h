@@ -47,6 +47,9 @@ public:
         pipe->InitBuffer(tmpExpTensor, EXP_UB_SIZE);
 
         // get exp value
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
+        AscendC::WaitPreTaskEnd<false>();
+#endif
         expValue = static_cast<int64_t>(expGm(0));
 
         // add sync v wait for s

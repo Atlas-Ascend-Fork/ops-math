@@ -62,6 +62,9 @@ public:
             WaitFlag<HardEvent::V_S>(eventID_V_S);
             expValue = expCastTensor(0);
         } else {
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 9201 || __NPU_ARCH__ == 9202)
+            AscendC::WaitPreTaskEnd<false>();
+#endif
             expValue = static_cast<float>(expGm(0));
         }
 
