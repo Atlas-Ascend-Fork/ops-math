@@ -394,10 +394,10 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建pad数组
   pad = aclCreateIntArray(padData.data(), 4);
-  CHECK_RET(pad != nullptr, return ret);
+  CHECK_RET(pad != nullptr, LOG_PRINT("aclCreateIntArray failed.\n"); return ACL_ERROR_FAILURE);
   // 创建value aclScalar
   value = aclCreateScalar(&valueValue, aclDataType::ACL_FLOAT);
-  CHECK_RET(value != nullptr, return ret);
+  CHECK_RET(value != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
