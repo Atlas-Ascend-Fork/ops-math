@@ -15,6 +15,13 @@
 #include "top_k_v2_tiling_base.h"
 
 namespace optiling::topkV2 {
+constexpr uint32_t DEEP_SELECT_BINARY_FACTOR = 2U;
+constexpr uint32_t DEEP_SELECT_QUAD_FACTOR = 4U;
+constexpr uint32_t DEEP_SELECT_EIGHTH_DIVISOR = 8U;
+constexpr uint32_t DEEP_SELECT_WRITEBACK_BUDGET_DIVISOR = 4U;
+constexpr uint32_t DEEP_SELECT_MIN_PADDED_SHARD_LANES = 4U;
+constexpr uint32_t DEEP_SELECT_SMALL_GROUP_LANES = 4U;
+constexpr int64_t DEEP_SELECT_WIDE_INTEGER_MIN_AXIS = 2500;
 struct DeepSelectPagePolicy {
     uint32_t tier;
     bool useUpper;
@@ -29,13 +36,14 @@ inline DeepSelectPagePolicy SelectDeepSelectPagePolicy(const topkV2DataInfo::Top
 
 inline bool IsDeepSelectDomain(const topkV2DataInfo::TopkComputeNowTileSizeInfo& info)
 {
-    if (info.maxCoreNum == 0 || info.unsortedDimNum == 0 || info.lastAxisNum < ::topkV2::TOPK_DEEP_SELECT_MIN_AXIS ||
+    // 64 位整数保留 80% 的准入比例，其他类型允许选取至多半行。
+    const bool wideInteger = info.dataType == ge::DT_INT64 || info.dataType == ge::DT_UINT64;
+    const int64_t minAxis = wideInteger ? DEEP_SELECT_WIDE_INTEGER_MIN_AXIS : ::topkV2::TOPK_DEEP_SELECT_MIN_AXIS;
+    if (info.maxCoreNum == 0 || info.unsortedDimNum == 0 || info.lastAxisNum < minAxis ||
         info.lastAxisNum > ::topkV2::TOPK_DEEP_SELECT_AXIS_LIMIT ||
         info.kValue <= topkV2DataInfo::BITONIC_SMALL_TOPK_MAX_K) {
         return false;
     }
-    // 64 位整数保留 80% 的准入比例，其他类型允许选取至多半行。
-    const bool wideInteger = info.dataType == ge::DT_INT64 || info.dataType == ge::DT_UINT64;
     constexpr int64_t WIDE_K_PERCENT = 80;
     constexpr int64_t DEFAULT_K_PERCENT = 50;
     constexpr int64_t FULL_PERCENT = 100;
@@ -78,7 +86,7 @@ inline uint32_t DeepSelectEffectiveK(uint32_t k)
         return DEEP_SELECT_BASE_CAPACITY_K;
     }
     uint32_t capacity = DEEP_SELECT_BASE_CAPACITY_K;
-    while (capacity < k && capacity < (UINT32_MAX / 2)) {
+    while (capacity < k && capacity < (UINT32_MAX / DEEP_SELECT_BINARY_FACTOR)) {
         capacity <<= 1;
     }
     return capacity;
@@ -109,7 +117,7 @@ inline uint32_t SelectDeepSelectParallelLanes(uint64_t pages, uint32_t available
 {
     uint32_t lanes = 1;
     while (lanes < pages && lanes < availableLanes) {
-        lanes *= 2;
+        lanes *= DEEP_SELECT_BINARY_FACTOR;
     }
     return std::min(lanes, availableLanes);
 }
@@ -141,7 +149,7 @@ inline uint32_t SelectDeepSelectInputLanes(uint32_t axisSize, uint32_t valueByte
 {
     constexpr uint32_t pageBytes = ::topkV2::DeepSelectNarrowPageSize(sizeof(uint16_t)) * sizeof(uint16_t);
     const uint64_t inputBytes = uint64_t(axisSize) * valueBytes;
-    if (inputBytes < 2 * pageBytes) {
+    if (inputBytes < DEEP_SELECT_BINARY_FACTOR * pageBytes) {
         return 0;
     }
     const uint64_t pages = (inputBytes + pageBytes - 1) / pageBytes;
@@ -158,26 +166,24 @@ inline uint32_t SelectDeepSelectCandidateLanes(const topkV2DataInfo::TopkCompute
     const uint32_t shardK = ::topkV2::DeepSelectShardK(k, valueBytes);
     // 整数合并时值和索引一起搬入 UB。至少两个分片，最终 K 最多占合并候选的一半。
     constexpr uint32_t maxCandidates = ::topkV2::TOPK_DEEP_SELECT_FILTER_STAGE_BYTES / sizeof(uint32_t);
-    constexpr uint32_t maxOutput = maxCandidates / 2;
+    constexpr uint32_t maxOutput = maxCandidates / DEEP_SELECT_BINARY_FACTOR;
     static_assert(::topkV2::DeepSelectResidentBytes(maxCandidates, maxOutput, sizeof(uint32_t), sizeof(uint64_t)) +
                       (maxCandidates + maxOutput) * sizeof(uint32_t) +
                       ::topkV2::DeepSelectResidentSortTemp(maxOutput) <=
                   ::topkV2::TOPK_DEEP_SELECT_UB_BYTES);
     // 按实际写回的候选数限制索引映射空间和二次扫描量。
     const uint32_t mapLanes = maxCandidates / shardK;
-    constexpr uint32_t WRITEBACK_BUDGET_DIVISOR = 4;
-    constexpr uint32_t MIN_PADDED_SHARD_LANES = 4;
     const uint32_t trafficLanes = uint64_t(info.lastAxisNum) * valueBytes /
-                                  (WRITEBACK_BUDGET_DIVISOR * shardK * (valueBytes + indexBytes));
+                                  (DEEP_SELECT_WRITEBACK_BUDGET_DIVISOR * shardK * (valueBytes + indexBytes));
     const uint32_t limit = std::min({inputLanes, mapLanes, trafficLanes});
     // K 满足 32 字节写回对齐要求时，其他支持的类型也可分片筛选。
     // K 未对齐时，仅允许 INT32/UINT32 每片额外选取候选元素，并要求至少 4 核以摊销同步和合并开销。
-    if (shardK != k && (!nativeInt32Sort || limit < MIN_PADDED_SHARD_LANES)) {
+    if (shardK != k && (!nativeInt32Sort || limit < DEEP_SELECT_MIN_PADDED_SHARD_LANES)) {
         return 1;
     }
     uint32_t lanes = 1;
-    while (lanes * 2 <= limit) {
-        lanes *= 2;
+    while (lanes * DEEP_SELECT_BINARY_FACTOR <= limit) {
+        lanes *= DEEP_SELECT_BINARY_FACTOR;
     }
     const uint32_t shard = ::topkV2::DeepSelectCandidateShardSize(info.lastAxisNum, lanes);
     const uint32_t maxShard = info.lastAxisNum - (lanes - 1) * shard;
@@ -200,12 +206,12 @@ inline bool PreferDeepSelectLongRowFilter(const topkV2DataInfo::TopkComputeNowTi
         return false;
     }
     // 依据长轴随机输入的核组对照测试设定上限，不依赖设备总核数和具体行数。
-    constexpr uint32_t smallGroup = 4;
+    constexpr uint32_t smallGroup = DEEP_SELECT_SMALL_GROUP_LANES;
     const bool resident = DeepSelectShardFitsUb(info.lastAxisNum, valueBytes, lanes);
     if (info.kValue > ::topkV2::page_tier::MEDIUM.maxK) {
         // 大档候选重建更贵，优先保留多核并行，尤其是分片可以驻留时。
         constexpr uint32_t minShardToKRatio = 32;
-        return lanes <= 2 ||
+        return lanes <= DEEP_SELECT_BINARY_FACTOR ||
                (lanes <= smallGroup && !resident && info.lastAxisNum / lanes >= minShardToKRatio * info.kValue);
     }
     // 分片不能驻留时，宽键的多轮扫描和 BF16 的快速过滤使单核路径在更大核组仍有收益。
@@ -232,9 +238,9 @@ inline uint32_t SelectDeepSelectFilterLanes(const topkV2DataInfo::TopkComputeNow
     if (::topkV2::DeepSelectShardK(k, valueBytes) != k) {
         return fastBf16 && availableLanes <= DEEP_SELECT_STREAMING_LANES ? 1 : 0;
     }
-    constexpr uint32_t splitAxis = 2 * ::topkV2::TOPK_DEEP_SELECT_LONG_AXIS;
-    constexpr uint32_t smallGroup = 4;
-    constexpr uint32_t largeGroup = 8;
+    constexpr uint32_t splitAxis = DEEP_SELECT_BINARY_FACTOR * ::topkV2::TOPK_DEEP_SELECT_LONG_AXIS;
+    constexpr uint32_t smallGroup = DEEP_SELECT_SMALL_GROUP_LANES;
+    constexpr uint32_t largeGroup = DEEP_SELECT_BINARY_FACTOR * DEEP_SELECT_QUAD_FACTOR;
     const bool largeK = k > ::topkV2::page_tier::MEDIUM.maxK;
     const uint32_t axisSize = info.lastAxisNum;
     uint32_t group = axisSize <= splitAxis ? smallGroup : largeGroup;
@@ -249,21 +255,21 @@ inline uint32_t SelectDeepSelectFilterLanes(const topkV2DataInfo::TopkComputeNow
             return 1;
         }
         if (largeK && (group == largeGroup || availableLanes < largeGroup || group * k > mergeCandidateThreshold)) {
-            group /= 2;
+            group /= DEEP_SELECT_BINARY_FACTOR;
         }
     } else {
         // 大档 K 重建候选较贵。若 Radix 各分片已能驻留，保留原分派。
         if (largeK && DeepSelectShardFitsUb(axisSize, valueBytes, availableLanes)) {
             return 0;
         }
-        if (k > ::topkV2::page_tier::LARGE.maxK / 2) {
+        if (k > ::topkV2::page_tier::LARGE.maxK / DEEP_SELECT_BINARY_FACTOR) {
             group = smallGroup;
         }
         // 中小档 K 的合并成本较低，每核仍需扫描两倍 UB 时，将并行度上限加倍。
-        constexpr uint32_t minScanBytes = 2 * ::topkV2::TOPK_DEEP_SELECT_UB_BYTES;
+        constexpr uint32_t minScanBytes = DEEP_SELECT_BINARY_FACTOR * ::topkV2::TOPK_DEEP_SELECT_UB_BYTES;
         const uint64_t inputBytes = uint64_t(axisSize) * valueBytes;
         if (!largeK && inputBytes >= uint64_t(group) * minScanBytes) {
-            group *= 2;
+            group *= DEEP_SELECT_BINARY_FACTOR;
         }
         // 输入至少是候选位置字节数的 32 倍。小核组仍按 4 核估算，摊销同步开销。
         constexpr uint32_t minScanRatio = 32;
@@ -272,8 +278,8 @@ inline uint32_t SelectDeepSelectFilterLanes(const topkV2DataInfo::TopkComputeNow
         // BF16 宽索引的小档和中档可用四核流式分片，合并后再扩展输出索引。
         const bool bf16Wide = info.dataType == ge::DT_BF16 && info.indicesDType == ge::DT_INT64 && info.isLargest &&
                               !largeK && group == smallGroup;
-        const uint64_t scanBytes = bf16Wide ? minScanBytes / 2 : minScanBytes;
-        const uint32_t scanRatio = bf16Wide ? minScanRatio / 2 : minScanRatio;
+        const uint64_t scanBytes = bf16Wide ? minScanBytes / DEEP_SELECT_BINARY_FACTOR : minScanBytes;
+        const uint32_t scanRatio = bf16Wide ? minScanRatio / DEEP_SELECT_BINARY_FACTOR : minScanRatio;
         if (inputBytes < scanBytes || inputBytes < scanRatio * positionBytes) {
             return 0;
         }
@@ -302,10 +308,11 @@ inline DeepSelectRoute SelectDeepSelectLongRowRoute(const topkV2DataInfo::TopkCo
     const bool smallFloat = info.dataType == ge::DT_FLOAT || info.dataType == ge::DT_FLOAT16 ||
                             info.dataType == ge::DT_BF16;
     constexpr uint32_t SMALL_FLOAT_MAX_K = 256;
-    constexpr uint32_t MIN_FLOAT_SHARDS = 8;
+    constexpr uint32_t MIN_FLOAT_SHARDS = DEEP_SELECT_BINARY_FACTOR * DEEP_SELECT_QUAD_FACTOR;
     constexpr uint32_t FLOAT_SHARD_ELEMENTS = 16U * 1024U;
     if (smallFloat && info.kValue <= SMALL_FLOAT_MAX_K &&
-        info.lastAxisNum <= 2 * ::topkV2::TOPK_DEEP_SELECT_LONG_AXIS && availableLanes >= MIN_FLOAT_SHARDS) {
+        info.lastAxisNum <= DEEP_SELECT_BINARY_FACTOR * ::topkV2::TOPK_DEEP_SELECT_LONG_AXIS &&
+        availableLanes >= MIN_FLOAT_SHARDS) {
         const uint32_t inputLanes = SelectDeepSelectParallelLanes(
             Ops::Base::CeilDiv(static_cast<uint32_t>(info.lastAxisNum), FLOAT_SHARD_ELEMENTS), availableLanes);
         const uint32_t shards = SelectDeepSelectCandidateLanes(info, GetDataTypeSize(info.dataType), inputLanes);
@@ -341,13 +348,13 @@ inline DeepSelectRoute SelectDeepSelectShortRowRoute(const topkV2DataInfo::TopkC
     }
     // 单行输入不足两页，或最大分片无法驻留 UB 时，由单核处理整行。
     const uint32_t inputLanes = SelectDeepSelectInputLanes(info.lastAxisNum, valueBytes, availableLanes);
-    if (inputLanes < 2) {
+    if (inputLanes < DEEP_SELECT_BINARY_FACTOR) {
         return single;
     }
     const bool filtered = plan.mode == ::topkV2::TOPK_DEEP_SELECT_FILTER_BY_BLOCK;
     // 无序 FP32 短行能整体驻留且 K 不超过大档容量的一半时，单核过滤可省去跨核阈值归约。
     if (filtered && info.dataType == ge::DT_FLOAT && !info.isSort &&
-        info.kValue <= ::topkV2::page_tier::LARGE.maxK / 2 &&
+        info.kValue <= ::topkV2::page_tier::LARGE.maxK / DEEP_SELECT_BINARY_FACTOR &&
         ::topkV2::DeepSelectRadixFitsResident(info.lastAxisNum, info.kValue, valueBytes,
                                               GetDataTypeSize(info.indicesDType), false, false)) {
         return single;
@@ -359,12 +366,12 @@ inline DeepSelectRoute SelectDeepSelectShortRowRoute(const topkV2DataInfo::TopkC
     }
     // 短轴 BF16、FP32 优先单核过滤。整行驻留时仅对并行度足够的输入尝试分片。
     if ((filtered && (info.dataType == ge::DT_BF16 || info.dataType == ge::DT_FLOAT)) ||
-        (plan.resident && inputLanes < 4)) {
+        (plan.resident && inputLanes < DEEP_SELECT_SMALL_GROUP_LANES)) {
         return single;
     }
     // 候选集容量、搬运量和合并所需的 UB 空间进一步限制分片核数。
     const uint32_t candidateLanes = SelectDeepSelectCandidateLanes(info, valueBytes, inputLanes);
-    if (candidateLanes < 2) {
+    if (candidateLanes < DEEP_SELECT_BINARY_FACTOR) {
         return single;
     }
     return {DeepSelectKind::MULTI_CORE_PER_ROW, candidateLanes, ::topkV2::DeepSelectMultiCoreStrategy::SHARDED};
@@ -378,7 +385,7 @@ inline DeepSelectRoute SelectDeepSelectRoute(const topkV2DataInfo::TopkComputeNo
     }
     const uint32_t coresPerRow = info.maxCoreNum / info.unsortedDimNum;
     const uint32_t availableLanes = std::min(coresPerRow, ::topkV2::TOPK_DEEP_SELECT_MULTI_CORE_MAX_CORES);
-    if (availableLanes < 2) {
+    if (availableLanes < DEEP_SELECT_BINARY_FACTOR) {
         return DeepSelectRoute::SingleCore(SelectDeepSelectRowPlan(info));
     }
     if (info.lastAxisNum >= ::topkV2::TOPK_DEEP_SELECT_LONG_AXIS) {
@@ -447,11 +454,11 @@ inline uint32_t GetDeepSelectFp32MergeCores(const topkV2DataInfo::TopkComputeNow
     constexpr uint32_t align = topkV2DataInfo::MERGE_INTRA_CORE_SORT_ALIGN;
     const uint32_t slots = Ops::Base::CeilDiv(tail, align) * align;
     // 首轮局部排序占用输入双缓冲、索引和值各一份，以及四份排序结构。归并阶段单独复用 UB。
-    constexpr uint32_t bytesPerSlot = 2 * sizeof(float) + sizeof(uint32_t) + sizeof(float) +
-                                      4 * topkV2DataInfo::SORT_STRUCT_SIZE_FP32;
+    constexpr uint32_t bytesPerSlot = DEEP_SELECT_BINARY_FACTOR * sizeof(float) + sizeof(uint32_t) + sizeof(float) +
+                                      DEEP_SELECT_QUAD_FACTOR * topkV2DataInfo::SORT_STRUCT_SIZE_FP32;
     // 根据临界区实测，将单核额外负载控制在 1/8 以内，避免长行因减少并行度而劣化。
     constexpr uint32_t target = topkV2DataInfo::MERGE_MORE_CORE_ONE_CORE_DATA_SIZE;
-    if (slots <= target + target / 8 && slots * bytesPerSlot <= info.ubSizePlatForm) {
+    if (slots <= target + target / DEEP_SELECT_EIGHTH_DIVISOR && slots * bytesPerSlot <= info.ubSizePlatForm) {
         return twoRoundCores;
     }
     // 无法压缩时，实测至 32 个分段的三轮归并仍优于筛选后再排序。

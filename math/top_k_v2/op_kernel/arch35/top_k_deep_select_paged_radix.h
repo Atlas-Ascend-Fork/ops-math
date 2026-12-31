@@ -64,6 +64,9 @@ public:
 
 private:
     // 按输入值 T 的宽度区分排序路径。8 位和 16 位输入为窄类型，与输出索引宽度无关。
+    static constexpr uint32_t TWO_RUNS = 2;
+    static constexpr uint32_t THREE_BUFFERS = 3;
+    static constexpr uint32_t LAST_CDF_BIN_OFFSET = 2;
     static constexpr bool isNarrowType = sizeof(T) <= sizeof(uint16_t);
     static constexpr bool floatKeys = IsRadixFloat<T>;
     // MrgSort 的记录使用 32 位行内位置，无序路径直接写目标索引。
@@ -72,10 +75,10 @@ private:
     using Row = deep_select_sort::Row<T, Index>;
     using UbRow = deep_select_sort::LocalRun<T, uint32_t>;
     using OutputRow = deep_select_sort::Row<T, T_INDEX_TO>;
-    using Raw = std::conditional_t<
-        sizeof(T) == 1, uint8_t,
-        std::conditional_t<sizeof(T) == 2, uint16_t, std::conditional_t<sizeof(T) == 4, uint32_t, T>>>;
-    using Position = std::conditional_t<sizeof(T) == 8, uint32_t, uint16_t>;
+    using Raw = std::conditional_t<sizeof(T) == 1, uint8_t,
+                                   std::conditional_t<sizeof(T) == sizeof(uint16_t), uint16_t,
+                                                      std::conditional_t<sizeof(T) == sizeof(uint32_t), uint32_t, T>>>;
+    using Position = std::conditional_t<sizeof(T) == sizeof(uint64_t), uint32_t, uint16_t>;
 
     // UB 按输入页、页内位置、输出值、输出索引、累计桶计数和状态区排列。
     struct RowLayout {
@@ -144,8 +147,9 @@ private:
                 // MrgSort 直接比较浮点值，不能按最大键处理 NaN。复用首轮 CDF 保守判断：
                 // 取最大时 NaN 在末桶，取最小时反转后在首桶，只有阈值落入首桶才可能入选。
                 if (byte == sizeof(float) - 1) {
-                    maySelectNan_ = IS_LARGEST ? cdf_[TOPK_DEEP_SELECT_RADIX_BINS - 2] < args.axisSize :
-                                                 info.bucket == 0;
+                    maySelectNan_ = IS_LARGEST ?
+                                        cdf_[TOPK_DEEP_SELECT_RADIX_BINS - LAST_CDF_BIN_OFFSET] < args.axisSize :
+                                        info.bucket == 0;
                 }
             }
             threshold.quota = info.through - rank + 1;
@@ -254,19 +258,19 @@ private:
     __aicore__ inline void SortAndMergeTwoRunsInUb(Row input, OutputRow output)
     {
         constexpr uint32_t run = TOPK_PAGED_MERGE_RUN;
-        constexpr uint32_t words = 2 * run;
+        constexpr uint32_t words = TWO_RUNS * run;
         static_assert(run <= DeepSelectPagedVectorCapacity(sizeof(T)) && run <= UINT16_MAX);
         static_assert(DeepSelectSortRunBytes(run, sizeof(T), sizeof(Index), floatKeys, true) <=
-                      3 * words * sizeof(uint32_t));
+                      THREE_BUFFERS * words * sizeof(uint32_t));
         // UB 四等分。先将首段放到末区，第二段排序可复用前三个区，打包后放到第三区。
         auto* ub = reinterpret_cast<__ubuf__ uint32_t*>(args.ubBase);
         const uint32_t tail = args.k - run;
-        for (uint32_t i = 0; i < 2; ++i) {
+        for (uint32_t i = 0; i < TWO_RUNS; ++i) {
             const uint32_t length = i == 0 ? run : tail;
             auto sorted = deep_select_sort::LoadSortedRun<T, Index, IS_LARGEST, run, true>(input, args.ubBase, i * run,
                                                                                            length);
             deep_select_sort::ConvertMergeRecords<T, IS_LARGEST, false>(sorted.values, sorted.indices,
-                                                                        ub + (3 - i) * words, length);
+                                                                        ub + (THREE_BUFFERS - i) * words, length);
         }
         uint32_t left = run;
         uint32_t right = tail;

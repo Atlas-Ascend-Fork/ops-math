@@ -42,7 +42,11 @@ public:
     }
 
 private:
-    using Position = std::conditional_t<sizeof(T) == 1, uint16_t, uint32_t>;
+    static constexpr uint32_t TWO_RUNS = 2;
+    static constexpr uint32_t BYTE_BITS = 8;
+    static constexpr uint32_t MIN_HI_SLOT = 2;
+    static constexpr uint32_t MAX_HI_SLOT = 3;
+    using Position = std::conditional_t<sizeof(T) == sizeof(uint8_t), uint16_t, uint32_t>;
     static constexpr SyncAllConfig MTE3_ALL_SYNC_CONFIG = {PIPE_MTE3, PIPE_ALL};
     static constexpr SyncAllConfig MTE3_MTE2_SYNC_CONFIG = {PIPE_MTE3, PIPE_MTE2};
     // 收集阶段由各核发布到 laneState_ 的记录，其他阶段可复用同一片空间。
@@ -140,7 +144,8 @@ private:
         auto* ub = reinterpret_cast<__ubuf__ uint8_t*>(workTBuf_.Get<uint8_t>().GetPhyAddr());
         constexpr uint32_t stride = SCATTER_TILE + TOPK_DEEP_SELECT_MULTI_CORE_ALIGN;
         static_assert(RAW_BYTES + stride * (sizeof(T) + sizeof(T_INDEX_TO) + sizeof(Position)) +
-                          (2 * BINS + STATE_WORDS + TOPK_DEEP_SELECT_MULTI_CORE_MAX_CORES * SLOTS) * sizeof(uint32_t) <=
+                          (TWO_RUNS * BINS + STATE_WORDS + TOPK_DEEP_SELECT_MULTI_CORE_MAX_CORES * SLOTS) *
+                              sizeof(uint32_t) <=
                       TOPK_DEEP_SELECT_MULTI_CORE_UB_BYTES);
         inputLocal_ = reinterpret_cast<__ubuf__ T*>(ub);
         valuesLocal_ = reinterpret_cast<__ubuf__ T*>(ub + RAW_BYTES);
@@ -184,9 +189,9 @@ private:
             typed_detail::DeepSelectKeyBounds<T, IS_LARGEST>(inputLocal_, shardCount_, stateLocal_);
             typed_detail::SyncVectorToScalar(pipe_);
             stateLocal_[1] = stateLocal_[RADIX_STATE_STRIDE];
-            if constexpr (sizeof(T) == 8) {
-                stateLocal_[2] = stateLocal_[2 * RADIX_STATE_STRIDE];
-                stateLocal_[3] = stateLocal_[3 * RADIX_STATE_STRIDE];
+            if constexpr (sizeof(T) == sizeof(uint64_t)) {
+                stateLocal_[MIN_HI_SLOT] = stateLocal_[MIN_HI_SLOT * RADIX_STATE_STRIDE];
+                stateLocal_[MAX_HI_SLOT] = stateLocal_[MAX_HI_SLOT * RADIX_STATE_STRIDE];
             }
             WriteLaneState();
         }
@@ -259,20 +264,23 @@ private:
         for (uint32_t i = 0; i < usedLanes_; ++i) {
             minLo = min(minLo, laneDataLocal_[i * SLOTS]);
             maxLo = max(maxLo, laneDataLocal_[i * SLOTS + 1]);
-            if constexpr (sizeof(T) == 8) {
-                minHi = min(minHi, laneDataLocal_[i * SLOTS + 2]);
-                maxHi = max(maxHi, laneDataLocal_[i * SLOTS + 3]);
+            if constexpr (sizeof(T) == sizeof(uint64_t)) {
+                minHi = min(minHi, laneDataLocal_[i * SLOTS + MIN_HI_SLOT]);
+                maxHi = max(maxHi, laneDataLocal_[i * SLOTS + MAX_HI_SLOT]);
             }
         }
-        const uint64_t differences = (uint64_t(sizeof(T) == 8 ? minHi ^ maxHi : 0U) << 32) | (minLo ^ maxLo);
+        const uint64_t differences = (uint64_t(sizeof(T) == sizeof(uint64_t) ? minHi ^ maxHi : 0U)
+                                      << (sizeof(uint32_t) * BYTE_BITS)) |
+                                     (minLo ^ maxLo);
         // 至少保留最低字节的一轮统计，确保各核读完键范围再复用分片记录。
         int byte = sizeof(T) - 1;
-        while (byte > 0 && (differences >> (byte * 8)) == 0) {
+        while (byte > 0 && (differences >> (byte * BYTE_BITS)) == 0) {
             --byte;
         }
-        mask = UINT64_MAX << (byte * 8);
-        mask <<= 8;
-        prefix = ((uint64_t(sizeof(T) == 8 ? minHi : 0U) << 32) | minLo) & mask;
+        mask = UINT64_MAX << (byte * BYTE_BITS);
+        mask <<= BYTE_BITS;
+        prefix = ((uint64_t(sizeof(T) == sizeof(uint64_t) ? minHi : 0U) << (sizeof(uint32_t) * BYTE_BITS)) | minLo) &
+                 mask;
         return byte;
     }
 

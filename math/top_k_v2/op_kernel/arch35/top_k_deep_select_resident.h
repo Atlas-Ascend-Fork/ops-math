@@ -17,6 +17,9 @@ namespace topkV2 {
 // 仅处理调用方传入的一行，复用其 UB 和流水资源，不负责核间调度。
 template <typename T, typename T_INDEX_TO, bool IS_LARGEST, bool IS_SORT>
 class DeepSelectResidentRow {
+    static constexpr uint32_t BYTE_BITS = 8;
+    static constexpr uint32_t HALF_ROW_DIVISOR = 2;
+
 public:
     __aicore__ inline void ProcessRow(const TopKSelectRowArgs<T, T_INDEX_TO>& row, AscendC::TPipe* pipe,
                                       uint32_t indexBase = 0, __gm__ uint32_t* candidateIndices = nullptr)
@@ -151,8 +154,8 @@ private:
             return -1;
         }
         const uint64_t different = base ^ last;
-        while ((different >> (byte * 8)) == 0) {
-            mask |= uint64_t(255U) << (byte * 8);
+        while ((different >> (byte * BYTE_BITS)) == 0) {
+            mask |= uint64_t(UINT8_MAX) << (byte * BYTE_BITS);
             --byte;
         }
         prefix = base & mask;
@@ -163,7 +166,7 @@ private:
     __aicore__ inline bool TryCompactFirstBucket(uint32_t lower, uint32_t count)
     {
         // 首轮筛选后仅剩不足半行时，压缩候选用于后续直方图统计，原始输入仍用于恢复位置。
-        if (lower == 0 || count >= args.axisSize / 2) {
+        if (lower == 0 || count >= args.axisSize / HALF_ROW_DIVISOR) {
             return false;
         }
         // SelectPositions 使用严格大于比较，阈值减一以包含边界桶。
