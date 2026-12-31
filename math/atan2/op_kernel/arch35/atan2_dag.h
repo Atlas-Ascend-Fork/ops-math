@@ -58,6 +58,10 @@ constexpr uint32_t FLOAT_SIGN_MASK = 0x80000000;
 constexpr uint32_t FLOAT_ONE_MASK = 0x3F800000;
 constexpr float CONST_INF = INFINITY;
 constexpr float CONST_NEG_INF = -INFINITY;
+// Preserve subnormal quotient accuracy; the intrinsic vector div flushes subnormal inputs/outputs under FTZ.
+#ifdef __CCE_AICORE__
+constexpr Reg::DivSpecificMode ATAN2_DIV_MODE = {Reg::MaskMergeMode::ZEROING, false, DivAlgo::PRECISION_1ULP_FTZ_FALSE};
+#endif
 
 template <typename T>
 struct Atan2Compute : public Vec::ElemwiseBinaryOP<float, float, float> {
@@ -130,7 +134,7 @@ struct Atan2Compute : public Vec::ElemwiseBinaryOP<float, float, float> {
                 mask = Reg::UpdateMask<float, Reg::RegTraitNumOne>(count);
                 Reg::DataCopy<float, Reg::PostLiteral::POST_MODE_UPDATE>(x1Reg, src0Addr, vlSize);
                 Reg::DataCopy<float, Reg::PostLiteral::POST_MODE_UPDATE>(x2Reg, src1Addr, vlSize);
-                Reg::Div(xReg, x1Reg, x2Reg, mask); // x1/x2
+                Reg::Div<float, &ATAN2_DIV_MODE>(xReg, x1Reg, x2Reg, mask); // x1/x2
                 Atan(yReg, xReg, floatSignMaskReg, floatOneMaskReg, floatMaxReg, addReg1, addReg3, addReg5, addReg7,
                      addReg9, mask);
                 // add pi where x2<0 and x1>=0, -pi where x2<0 and x1<0
