@@ -75,6 +75,7 @@ struct RandomSimdTilingConfig {
                                              // 追加，算子私有行（input/mask/prob 等）由子类 BuildOpConfig 追加
     bool needSyncAll = false; // SetScheduleMode 参数
     bool enableSplitBlocks = false; // 大 tensor 分块（仅非连续算子启用；vec!=1 时在 FillBaseTilingData 被作废）
+    bool rand64Mode = false; // 两个 uint32 随机数合并为一个 uint64 随机数模式
 };
 
 template <typename Derived, typename TilingData>
@@ -281,7 +282,11 @@ protected:
         tilingData_.outputSize = outputSize;
         tilingData_.totalThreads = config_.totalThreads;
         tilingData_.vec = config_.vec;
-        tilingData_.randNum = (config_.vec == 2) ? 2 : 4;
+        if (config_.rand64Mode) {
+            tilingData_.randNum = 2;
+        } else {
+            tilingData_.randNum = (config_.vec == 2) ? 2 : 4;
+        }
         tilingData_.coreAlignSize = config_.coreAlignSize;
 
         // 连续模式（vec != 1）不支持 split：enableSplitBlocks 配置失效，splitBlockCount 保持 0

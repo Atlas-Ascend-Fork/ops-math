@@ -4,24 +4,26 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "arch35/stateless_normal.h"
+#include "arch35/stateless_normal_simd_impl.h"
 
-using namespace StatelessNormalSimt;
+using namespace StatelessNormal;
 
-#define STATELESS_NORMAL_DEFAULT_TILING_KEY 100
+#define STATELESS_NORMAL_SIMD_TILING_KEY 100
 
-extern "C" __global__ __aicore__ void stateless_normal(
-    GM_ADDR shape, GM_ADDR seed, GM_ADDR offset, GM_ADDR mean, GM_ADDR stdev,
-    GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+extern "C" __global__ __aicore__ void stateless_normal(GM_ADDR shape, GM_ADDR seed, GM_ADDR offset, GM_ADDR mean,
+                                                       GM_ADDR stdev, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-    REGISTER_TILING_DEFAULT(RandomUnifiedSimtTilingDataStruct);
+    REGISTER_TILING_DEFAULT(StatelessNormalSimdTilingData);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
-    GET_TILING_DATA_WITH_STRUCT(RandomUnifiedSimtTilingDataStruct, tilingData, tiling);
-    if (TILING_KEY_IS(STATELESS_NORMAL_DEFAULT_TILING_KEY)) {
-        StatelessNormalSimt::Process<DTYPE_Y, DTYPE_MEAN, DTYPE_STDEV>(seed, offset, y, mean, stdev, &tilingData);
+    GET_TILING_DATA(tilingData, tiling);
+    TPipe pipe;
+    if (TILING_KEY_IS(STATELESS_NORMAL_SIMD_TILING_KEY)) {
+        StatelessNormalSimdImpl<DTYPE_Y, DTYPE_MEAN, DTYPE_STDEV> op;
+        op.Init(y, seed, offset, mean, stdev, &tilingData, &pipe);
+        op.Process(&tilingData);
     }
 }

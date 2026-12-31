@@ -4,43 +4,36 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
  * \file stateless_random_tiling_arch35.cpp
- * \brief Tiling implementation for stateless_random operator on arch35
+ * \brief StatelessRandom 使用公共非连续分片，按取值范围选择单字或双字消费。
  */
 
 #include "stateless_random_tiling_arch35.h"
+#include <limits>
 #include <string>
-#include "log/log.h"
-#include "platform/platform_ascendc.h"
-#include "op_host/math_tiling_templates_registry.h"
-#include "../../../random_common/op_host/arch35/random_tiling_base.h"
 
 namespace optiling {
 
-static constexpr uint16_t INPUT_IDX_SHAPE = 0;
-static constexpr uint16_t INPUT_IDX_SEED = 1;
-static constexpr uint16_t INPUT_IDX_OFFSET = 2;
-static constexpr uint16_t INPUT_IDX_FROM = 3;
-static constexpr uint16_t INPUT_IDX_TO = 4;
-static constexpr uint16_t OUTPUT_IDX_Y = 0;
-static constexpr uint16_t ATTR_IDX_MAX_RANGE_MODE = 1;
-static constexpr int64_t DCACHE_SIZE = 32 * 1024;
-static constexpr int64_t CORE_ALIGN_SIZE = 256;
-static constexpr int64_t OFFSET_LIMIT = 4;
-static constexpr int64_t MAX_NDIM = 8;
-static constexpr int64_t MAX_RANGE = static_cast<int64_t>(UINT32_MAX);
-static constexpr int64_t RAND_INT64_THRESHOLD = 268435456LL;
-static constexpr int32_t FLOAT16_DIGITS = 11; // Number of digits for DT_FLOAT16
-static constexpr int32_t BF16_DIGITS = 8;     // Number of digits for DT_BF16
-static constexpr uint32_t UNROLL_2 = 2;
-static constexpr uint32_t UNROLL_4 = 4;
+namespace {
+constexpr uint16_t INPUT_IDX_SHAPE = 0;
+constexpr uint16_t INPUT_IDX_SEED = 1;
+constexpr uint16_t INPUT_IDX_OFFSET = 2;
+constexpr uint16_t INPUT_IDX_FROM = 3;
+constexpr uint16_t INPUT_IDX_TO = 4;
+constexpr uint16_t OUTPUT_IDX_Y = 0;
 
-static void GetMinAndMaxByDtype(ge::DataType dtype, int64_t& dtypeMin, int64_t& dtypeMax)
+constexpr int64_t DEFAULT_SIZEOF_FLOAT = 4; // dtype 获取失败时的字节兜底（与 sizeof(float) 一致）
+
+constexpr int64_t RAND_INT64_THRESHOLD = 268435456LL; // 2^28
+constexpr int32_t FLOAT16_DIGITS = 11;
+constexpr int32_t BF16_DIGITS = 8;
+
+void GetMinAndMaxByDtype(ge::DataType dtype, int64_t& dtypeMin, int64_t& dtypeMax)
 {
     switch (dtype) {
         case ge::DT_INT8:
@@ -86,120 +79,124 @@ static void GetMinAndMaxByDtype(ge::DataType dtype, int64_t& dtypeMin, int64_t& 
     }
 }
 
-OpTilingConfig StatelessRandomTiling::BuildOpConfig()
+bool NeedRand64Mode(gert::TilingContext* context, ge::DataType outputDtype)
 {
-    OpTilingConfig config;
+    auto fromTensor = context->GetOptionalInputTensor(INPUT_IDX_FROM);
+    auto toTensor = context->GetOptionalInputTensor(INPUT_IDX_TO);
+    if (fromTensor == nullptr && toTensor == nullptr) {
+        return outputDtype == ge::DT_INT64;
+    }
 
-    config.inputCheckRules = {
-        {INPUT_IDX_SHAPE, {{ge::DT_INT64}, -1, {1}, nullptr}},
-        {INPUT_IDX_SEED, {{ge::DT_INT64}, 1, {}, nullptr}},
-        {INPUT_IDX_OFFSET, {{ge::DT_INT64}, 1, {}, nullptr}}};
-    config.outputCheckRules = {
-        {OUTPUT_IDX_Y,
-         {{ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16, ge::DT_INT64, ge::DT_INT32, ge::DT_INT16, ge::DT_INT8,
-           ge::DT_UINT8, ge::DT_BOOL},
-          -1,
-          {0, 1, 2, 3, 4, 5, 6, 7, 8},
-          nullptr}}};
-
-    config.getOutputSize = [](gert::TilingContext* ctx, int64_t& shapeSize) -> ge::graphStatus {
-        auto outputShape = ctx->GetOutputShape(OUTPUT_IDX_Y);
-        OP_CHECK_NULL_WITH_CONTEXT(ctx, outputShape);
-        shapeSize = outputShape->GetStorageShape().GetShapeSize();
-        return ge::GRAPH_SUCCESS;
-    };
-
-    // 当seed/offset为tensor时，tiling侧获取不到值，kernel从GM直接读取
-    config.getSeedAndOffset = [](gert::TilingContext* /*ctx*/, int64_t& seed, int64_t& offset) -> ge::graphStatus {
-        seed = 0;
-        offset = 0;
-        return ge::GRAPH_SUCCESS;
-    };
-
-    config.kernelMode = RandomKernelMode::SIMT;
-    config.DcacheSize = DCACHE_SIZE;
-    config.isNeedSyncAll = false;
-    config.coreAlignSize = CORE_ALIGN_SIZE;
-    config.enableSplitBlocks = true;
-    return config;
-}
-
-ge::graphStatus StatelessRandomTiling::BeforeProcess()
-{
-    auto fromTensor = context_->GetOptionalInputTensor(INPUT_IDX_FROM);
-    auto toTensor = context_->GetOptionalInputTensor(INPUT_IDX_TO);
-    auto outputDesc = context_->GetOutputDesc(OUTPUT_IDX_Y);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, outputDesc);
-    auto outputDtype = outputDesc->GetDataType();
-
-    if ((fromTensor == nullptr) && (toTensor == nullptr)) {
-        config_.unrollFactor = (outputDtype == ge::DT_INT64) ? UNROLL_2 : UNROLL_4;
-    } else if (fromTensor == nullptr) {
+    int64_t from = 0;
+    uint64_t range = 0;
+    if (fromTensor != nullptr) {
+        auto fromData = fromTensor->GetData<int64_t>();
+        if (fromData == nullptr) {
+            return false;
+        }
+        from = fromData[0];
+    }
+    if (toTensor != nullptr) {
         auto toData = toTensor->GetData<int64_t>();
-        OP_CHECK_NULL_WITH_CONTEXT(context_, toData);
-        config_.unrollFactor = (toData[0] >= RAND_INT64_THRESHOLD) ? UNROLL_2 : UNROLL_4;
-    } else if (toTensor == nullptr) {
+        if (toData == nullptr || from >= toData[0]) {
+            return false;
+        }
+        range = static_cast<uint64_t>(toData[0]) - static_cast<uint64_t>(from);
+    } else {
         int64_t dtypeMin = 0;
         int64_t dtypeMax = 0;
         GetMinAndMaxByDtype(outputDtype, dtypeMin, dtypeMax);
-        auto fromData = fromTensor->GetData<int64_t>();
-        OP_CHECK_NULL_WITH_CONTEXT(context_, fromData);
-        config_.unrollFactor =
-            ((static_cast<uint64_t>(dtypeMax) + 1 - static_cast<uint64_t>(fromData[0])) >= RAND_INT64_THRESHOLD) ?
-                UNROLL_2 : UNROLL_4;
-    } else {
-        auto fromData = fromTensor->GetData<int64_t>();
-        OP_CHECK_NULL_WITH_CONTEXT(context_, fromData);
-        auto toData = toTensor->GetData<int64_t>();
-        OP_CHECK_NULL_WITH_CONTEXT(context_, toData);
-        config_.unrollFactor =
-            ((static_cast<uint64_t>(toData[0]) - static_cast<uint64_t>(fromData[0])) >= RAND_INT64_THRESHOLD) ?
-                UNROLL_2 : UNROLL_4;
+        if (from > dtypeMax) {
+            return false;
+        }
+        range = static_cast<uint64_t>(dtypeMax) + 1 - static_cast<uint64_t>(from);
     }
-    return ge::GRAPH_SUCCESS;
+    return range == 0 || range >= static_cast<uint64_t>(RAND_INT64_THRESHOLD);
 }
 
-ge::graphStatus StatelessRandomTiling::UniqueProcess()
-{
-    simtTilingData_.ubSize = ubSize_;
+} // namespace
 
+RandomSimdTilingConfig StatelessRandomTiling::BuildOpConfig(gert::TilingContext* context)
+{
+    RandomSimdTilingConfig config;
+
+    int64_t outputSize = -1;
+    auto outputShape = context->GetOutputShape(OUTPUT_IDX_Y);
+    if (outputShape != nullptr) {
+        outputSize = outputShape->GetStorageShape().GetShapeSize();
+    }
+    int64_t outSizeofT = DEFAULT_SIZEOF_FLOAT;
+    ge::DataType outputDtype = ge::DT_FLOAT;
+    auto outputDesc = context->GetOutputDesc(OUTPUT_IDX_Y);
+    if (outputDesc != nullptr) {
+        outputDtype = outputDesc->GetDataType();
+        outSizeofT = static_cast<int64_t>(ge::GetSizeByDataType(outputDtype));
+    }
+
+    config.outputSize = outputSize;
+    config.outSizeofT = outSizeofT;
+    config.vec = 1;
+    config.enableSplitBlocks = true;
+    config.rand64Mode = NeedRand64Mode(context, outputDtype);
+
+    config.inputCheckRules = {{INPUT_IDX_SHAPE, {{ge::DT_INT64}, -1, {1}, nullptr}},
+                              {INPUT_IDX_SEED, {{ge::DT_INT64}, 1, {}, nullptr}},
+                              {INPUT_IDX_OFFSET, {{ge::DT_INT64}, 1, {}, nullptr}}};
+    config.outputCheckRules = {{OUTPUT_IDX_Y,
+                                {{ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16, ge::DT_INT64, ge::DT_INT32, ge::DT_INT16,
+                                  ge::DT_INT8, ge::DT_UINT8, ge::DT_BOOL},
+                                 -1,
+                                 {0, 1, 2, 3, 4, 5, 6, 7, 8},
+                                 nullptr}}};
+
+    return config;
+}
+
+StatelessRandomTiling::StatelessRandomTiling(gert::TilingContext* context) : RandomBase(context, BuildOpConfig(context))
+{}
+
+ge::graphStatus StatelessRandomTiling::FillOpTilingData()
+{
     auto outputDesc = context_->GetOutputDesc(OUTPUT_IDX_Y);
     OP_CHECK_NULL_WITH_CONTEXT(context_, outputDesc);
     auto outputDtype = outputDesc->GetDataType();
+
+    auto fromTensor = context_->GetOptionalInputTensor(INPUT_IDX_FROM);
+    auto toTensor = context_->GetOptionalInputTensor(INPUT_IDX_TO);
 
     int64_t dtypeMin = 0;
     int64_t dtypeMax = 0;
     int64_t from = 0;
     uint64_t range = 0;
-    auto fromTensor = context_->GetOptionalInputTensor(INPUT_IDX_FROM);
-    auto toTensor = context_->GetOptionalInputTensor(INPUT_IDX_TO);
-    if ((fromTensor == nullptr) && (toTensor == nullptr)) {
-        GetMinAndMaxByDtype(outputDtype, dtypeMin, dtypeMax);
-        from = 0;
-        range = static_cast<uint64_t>(dtypeMax) + 1;
-    } else if (fromTensor == nullptr) {
-        auto toData = toTensor->GetData<int64_t>();
-        OP_CHECK_NULL_WITH_CONTEXT(context_, toData);
-        from = 0;
-        range = toData[0];
-    } else if (toTensor == nullptr) {
-        GetMinAndMaxByDtype(outputDtype, dtypeMin, dtypeMax);
+    if (fromTensor != nullptr) {
         auto fromData = fromTensor->GetData<int64_t>();
         OP_CHECK_NULL_WITH_CONTEXT(context_, fromData);
         from = fromData[0];
-        range = static_cast<uint64_t>(dtypeMax) + 1 - static_cast<uint64_t>(fromData[0]);
-    } else {
-        auto fromData = fromTensor->GetData<int64_t>();
-        OP_CHECK_NULL_WITH_CONTEXT(context_, fromData);
-        auto toData = toTensor->GetData<int64_t>();
-        OP_CHECK_NULL_WITH_CONTEXT(context_, toData);
-        from = fromData[0];
-        range = static_cast<uint64_t>(toData[0]) - static_cast<uint64_t>(fromData[0]);
     }
-
-    simtTilingData_.from = from;
-    simtTilingData_.range = range;
-    simtTilingData_.extraInt64Param1 = config_.unrollFactor;
+    if (toTensor != nullptr) {
+        auto toData = toTensor->GetData<int64_t>();
+        OP_CHECK_NULL_WITH_CONTEXT(context_, toData);
+        if (from >= toData[0]) {
+            OP_LOGE_FOR_INVALID_VALUES_WITH_REASON(context_->GetNodeName(), "from, to",
+                                                   (std::to_string(from) + ", " + std::to_string(toData[0])).c_str(),
+                                                   "from must be less than to");
+            return ge::GRAPH_FAILED;
+        }
+        range = static_cast<uint64_t>(toData[0]) - static_cast<uint64_t>(from);
+    } else {
+        GetMinAndMaxByDtype(outputDtype, dtypeMin, dtypeMax);
+        if (from > dtypeMax) {
+            OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                context_->GetNodeName(), "from", std::to_string(from).c_str(),
+                ("from exceeds the default upper bound " + std::to_string(dtypeMax) + " for output dtype " +
+                 std::to_string(static_cast<int32_t>(outputDtype)))
+                    .c_str());
+            return ge::GRAPH_FAILED;
+        }
+        range = static_cast<uint64_t>(dtypeMax) + 1 - static_cast<uint64_t>(from);
+    }
+    tilingData_.from = from;
+    tilingData_.range = range;
     return ge::GRAPH_SUCCESS;
 }
 
