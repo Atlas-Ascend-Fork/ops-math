@@ -1562,7 +1562,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>√</td>
+    <td>×</td>
     <td>AI Core</td>
     <td>构建一个复数张量，其元素为对应于极坐标的笛卡尔坐标，其中绝对值为abs，角度为angle。</td>
   </tr>

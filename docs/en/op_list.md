@@ -1564,7 +1564,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>√</td>
+    <td>×</td>
     <td>AI Core</td>
     <td>Constructs a complex tensor whose elements are the Cartesian coordinates corresponding to polar coordinates, where the absolute value is abs and the angle is angle.</td>
   </tr>
