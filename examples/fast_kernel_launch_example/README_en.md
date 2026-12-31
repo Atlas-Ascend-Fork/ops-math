@@ -14,7 +14,7 @@ This document demonstrates how to develop custom NPU operators using Ascend C an
 
 ## Prerequisites
 
-- Refer to [Environment Deployment](../../docs/zh/install/quick_install.md) first to complete the basic environment setup
+- Refer to [Environment Deployment](../../docs/en/install/quick_install.md) first to complete the basic environment setup
 - gcc 9.4.0+
 - python 3.8+
 - torch>=2.6.0

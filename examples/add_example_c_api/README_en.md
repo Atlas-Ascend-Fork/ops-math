@@ -35,7 +35,7 @@ The input and output support only 4 dimensions, and only the FLOAT data type is 
 
 | Invocation Method | Invocation Sample | Description |
 |----------|---------|------|
-| aclnn invocation | [test_aclnn_add_example_c_api](./examples/test_aclnn_add_example_c_api.cpp) | See [Operator Invocation](../../docs/zh/invocation/quick_op_invocation.md) to complete operator compilation and verification. |
+| aclnn invocation | [test_aclnn_add_example_c_api](./examples/test_aclnn_add_example_c_api.cpp) | See [Operator Invocation](../../docs/en/invocation/quick_op_invocation.md) to complete operator compilation and verification. |
 
 ## Kernel Development Mode
 

@@ -77,7 +77,7 @@ The input and output support only 4 dimensions.
   <tr>
     <td>aclnn invocation</td>
     <td><a href="./examples/test_aclnn_add_example.cpp">test_aclnn_add_example</a></td>
-    <td rowspan="2">See <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a> to complete operator compilation and verification.</td>
+    <td rowspan="2">See <a href="../../docs/en/invocation/quick_op_invocation.md">Operator Invocation</a> to complete operator compilation and verification.</td>
   </tr>
   <tr>
     <td>Graph-mode invocation</td>

@@ -6,7 +6,7 @@
 
 This guide helps you quickly get started with CANN and the `ops-math` operator repository. To help you quickly understand the complete operator development process, the **AddExample** operator is used as the practice object. The operator source code is located in `ops-math/examples/add_example`. The operation process is as follows:
 
-1. **[Prerequisites](../README_en.md#️environment-preparation)**: Refer to the project README to complete environment preparation and source code download. This is not repeated here. For the quick start scenario, **CANNLab or Docker deployment is recommended** for simple operation.
+1. **[Prerequisites](../README_en.md)**: Refer to the project README to complete environment preparation and source code download. This is not repeated here. For the quick start scenario, **CANNLab or Docker deployment is recommended** for simple operation.
 
    > **Note**: The CANNLab or Docker environment provides the latest CANN package by default. If you need to experience the latest capabilities of the master branch, set up the environment manually.
 

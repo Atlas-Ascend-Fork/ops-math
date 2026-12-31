@@ -57,7 +57,7 @@ and generating instructions not supported by the target chip.
 
 ## Run Verification
 
-Test command invocation method: [build.sh](../../docs/zh/invocation/quick_op_invocation.md)
+Test command invocation method: [build.sh](../../docs/en/invocation/quick_op_invocation.md)
 
 <table>
     <th>Directory</th><th>Description</th>

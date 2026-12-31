@@ -16,7 +16,7 @@ Before developing an operator, understand the following information:
 
 This guide uses the `AddExample` code generation template to describe AI CPU operator development. The [complete example](../../../examples/add_example_aicpu/README_en.md) is registered as `AddExampleAicpu` to distinguish it from the AI Core operator `AddExample`.
 
-1. [Prerequisites](../../../README.md): Complete environment preparation and source code download by referring to the project README. Details are not repeated here.
+1. [Prerequisites](../../../README_en.md): Complete environment preparation and source code download by referring to the project README. Details are not repeated here.
 2. [Project Creation](#project-creation): Create a standard operator project directory to facilitate subsequent operator compilation and deployment.
 3. [Operator Definition](#operator-definition): Determine the operator function and prototype definition.
 

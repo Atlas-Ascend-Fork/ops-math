@@ -150,7 +150,7 @@ Different call methods correspond to different build projects. Currently, PyTorc
 
 This method registers the operator Kernel to the PyTorch native framework so that it can be directly called like a native Torch API.
 
-For the specific call principle and process, see [examples/fast_kernel_launch_example](../../../examples/fast_kernel_launch_example/README.md).
+For the specific call principle and process, see [examples/fast_kernel_launch_example](../../../examples/fast_kernel_launch_example/README_en.md).
 
 ### aclnn API
 

@@ -109,7 +109,7 @@ $$
   <tr>
     <td>Graph-mode invocation</td>
     <td><a href="./examples/test_geir_sparse_reshape.cpp">test_geir_sparse_reshape</a></td>
-    <td>For operator compilation and verification, refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a>.</td>
+    <td>For operator compilation and verification, refer to <a href="../../docs/en/invocation/quick_op_invocation.md">Operator Invocation</a>.</td>
   </tr>
 </tbody>
 </table>

@@ -147,7 +147,7 @@ The length of the i-th dimension of the slice is $sliceLen[i] = \max(0, \lceil\f
   <tr>
     <td>Graph-mode invocation</td>
     <td><a href="./examples/test_geir_strided_slice_assign.cpp">test_geir_strided_slice_assign</a></td>
-    <td>For operator compilation and verification, refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a>. For the operator IR definition, see <a href="./op_graph/strided_slice_assign_proto.h">strided_slice_assign_proto.h</a>.</td>
+    <td>For operator compilation and verification, refer to <a href="../../docs/en/invocation/quick_op_invocation.md">Operator Invocation</a>. For the operator IR definition, see <a href="./op_graph/strided_slice_assign_proto.h">strided_slice_assign_proto.h</a>.</td>
   </tr>
 </tbody>
 </table>

@@ -195,7 +195,7 @@ where $t_i$ is the type of the central atom $i$, $\text{davg}_{t_i}$ and $\text{
   <tr>
     <td>Graph-mode invocation</td>
     <td><a href="./examples/test_geir_prod_env_mat_a.cpp">test_geir_prod_env_mat_a</a></td>
-    <td>For operator compilation and verification, refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a>.</td>
+    <td>For operator compilation and verification, refer to <a href="../../docs/en/invocation/quick_op_invocation.md">Operator Invocation</a>.</td>
   </tr>
 </tbody>
 </table>

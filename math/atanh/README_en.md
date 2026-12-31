@@ -94,12 +94,12 @@ $$
   <tr>
     <td>aclnn invocation</td>
     <td><a href="./examples/test_aclnn_atanh.cpp">test_aclnn_atanh</a></td>
-    <td>Invokes the Atanh operator through the aclnnAtanh&amp;aclnnInplaceAtanh API. Refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a> to complete operator compilation and verification.</td>
+    <td>Invokes the Atanh operator through the aclnnAtanh&amp;aclnnInplaceAtanh API. Refer to <a href="../../docs/en/invocation/quick_op_invocation.md">Operator Invocation</a> to complete operator compilation and verification.</td>
   </tr>
   <tr>
     <td>Graph-mode invocation</td>
     <td><a href="./examples/test_geir_atanh.cpp">test_geir_atanh</a></td>
-    <td>Invokes the Atanh operator by building a graph through the <a href="./op_graph/atanh_proto.h">operator IR</a>. Refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a> to complete operator compilation and verification.</td>
+    <td>Invokes the Atanh operator by building a graph through the <a href="./op_graph/atanh_proto.h">operator IR</a>. Refer to <a href="../../docs/en/invocation/quick_op_invocation.md">Operator Invocation</a> to complete operator compilation and verification.</td>
   </tr>
 </tbody>
 </table>

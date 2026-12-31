@@ -119,7 +119,7 @@ Distance criterion: $d2 == 0$ or $min\_radius^2 \leq d2 < max\_radius^2$. Hit po
   <tr>
     <td>GE graph mode</td>
     <td><a href="./examples/test_geir_ball_query.cpp">test_geir_ball_query</a></td>
-    <td>Invokes the BallQuery operator by building a graph through the <a href="./op_graph/ball_query_proto.h">operator IR</a>. For operator compilation and verification, see <a href="../../docs/zh/invocation/quick_op_invocation.md">Operator Invocation</a>.</td>
+    <td>Invokes the BallQuery operator by building a graph through the <a href="./op_graph/ball_query_proto.h">operator IR</a>. For operator compilation and verification, see <a href="../../docs/en/invocation/quick_op_invocation.md">Operator Invocation</a>.</td>
   </tr>
 </tbody>
 </table>

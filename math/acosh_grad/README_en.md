@@ -87,4 +87,4 @@ English | [简体中文](./README.md)
 | -------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Graph-mode invocation | [test_geir_acosh_grad](./examples/test_geir_acosh_grad.cpp)             | Invokes the AcoshGrad operator by building a graph through the [operator IR](./op_graph/acosh_grad_proto.h).                 |
 
-For the [arch35 example](./examples/arch35/test_geir_acosh_grad.cpp) and the default example, see [Quick Operator Invocation (GE Graph Mode, Chinese)](../../docs/zh/invocation/quick_op_invocation.md) for compilation and execution.
+For the [arch35 example](./examples/arch35/test_geir_acosh_grad.cpp) and the default example, see [Quick Operator Invocation](../../docs/en/invocation/quick_op_invocation.md) for compilation and execution.

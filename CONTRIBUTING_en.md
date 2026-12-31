@@ -78,7 +78,7 @@ ${op_class}                    # Operator category
 |------|------|---------|
 | Code deliverable | The operator kernel implementation and operator test files must be provided. | [fast_kernel_launch_example](examples/fast_kernel_launch_example/README_en.md) |
 | Documentation deliverable | The operator README document is mandatory, and other documents can be provided as needed. | [Documentation contribution guide](docs/CONTRIBUTING_DOCS.md) |
-| Precision requirement | Newly contributed operators must meet the precision standard. | [Open-source precision standard for ecosystem operators](https://gitcode.com/cann/opbase/blob/master/docs/zh/ops_precision_standard/mixed_tolerance_standard.md) |
+| Precision requirement | Newly contributed operators must meet the precision standard. | [Open-source precision standard for ecosystem operators](https://gitcode.com/cann/opbase/blob/master/docs/en/ops_precision_standard/mixed_tolerance_standard.md) |
 
 **Compliance check:**
 
@@ -118,7 +118,7 @@ After the Committer review is passed, the `/lgtm` label will be added. The Maint
 
 If you find operator bugs in this project and want to fix them, you are welcome to create an issue for feedback and tracking.
 
-You can follow the instructions in [Submit Issue/Process Issue Task](https://gitcode.com/cann/community#提交Issue处理Issue任务) to create a `Bug-Report|Bug feedback` issue to describe the bug.
+You can follow the instructions in [Submit Issue/Process Issue Task](https://gitcode.com/cann/community/blob/master/contributor/issue-operation.md) to create a `Bug-Report|Bug feedback` issue to describe the bug.
 
 ---
 
@@ -126,7 +126,7 @@ You can follow the instructions in [Submit Issue/Process Issue Task](https://git
 
 If you have ideas on generalization enhancement or performance optimization for some operator implementations in this project and want to implement these optimization points, you are welcome to contribute operator optimizations.
 
-You can follow the instructions in [Submit Issue/Process Issue Task](https://gitcode.com/cann/community#提交Issue处理Issue任务) to create a `Requirement|Requirement suggestion` issue to describe the optimization points and provide your design solution.
+You can follow the instructions in [Submit Issue/Process Issue Task](https://gitcode.com/cann/community/blob/master/contributor/issue-operation.md) to create a `Requirement|Requirement suggestion` issue to describe the optimization points and provide your design solution.
 
 ---
 
@@ -134,7 +134,7 @@ You can follow the instructions in [Submit Issue/Process Issue Task](https://git
 
 If you find description errors in some operator documents in this project, you are welcome to create an issue for feedback and fixes. For documentation specifications, refer to the [documentation contribution guide](docs/CONTRIBUTING_DOCS.md).
 
-You can follow the instructions in [Submit Issue/Process Issue Task](https://gitcode.com/cann/community#提交Issue处理Issue任务) to create a `Documentation|Documentation feedback` issue to point out the problems in the corresponding document.
+You can follow the instructions in [Submit Issue/Process Issue Task](https://gitcode.com/cann/community/blob/master/contributor/issue-operation.md) to create a `Documentation|Documentation feedback` issue to point out the problems in the corresponding document.
 
 ---
 
@@ -170,7 +170,7 @@ ${op_class}                           # Operator category
 │       └── ut                        # Operator UT test files
 ```
 
-For the complete operator directory structure (including optional deliverables), refer to [Project Directory Structure](docs/zh/install/dir_structure.md#项目目录).
+For the complete operator directory structure (including optional deliverables), refer to [Project Directory Structure](docs/en/install/dir_structure.md#project-directory).
 
 > **Description**: For Tiling implementation files that participate in compilation under the op_host directory, the file name must contain the `_tiling` identifier (for example, `${op_name}_tiling.cpp` and `${op_name}_tiling_${sub_case}.cpp`). Otherwise, the files cannot be recognized by the compilation system. When splitting Tiling implementations for sub-scenarios (for example, the specific architecture arch35), follow this naming rule.
 
@@ -180,7 +180,7 @@ For the complete operator directory structure (including optional deliverables),
 
 | Type | Requirement | Reference |
 |------|------|---------|
-| Code deliverable | The op_host operator Tiling implementation, op_kernel operator kernel implementation, and operator UT test files must be provided. | [Operator Development Guide](docs/zh/develop/aicore_develop_guide.md) |
+| Code deliverable | The op_host operator Tiling implementation, op_kernel operator kernel implementation, and operator UT test files must be provided. | [Operator Development Guide](docs/en/develop/aicore_develop_guide.md) |
 | Documentation deliverable | The operator README document is mandatory, and other documents can be provided as needed. | [Documentation contribution guide](docs/CONTRIBUTING_DOCS.md) |
 
 **Compliance check:**

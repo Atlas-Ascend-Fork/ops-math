@@ -21,7 +21,7 @@ Before developing an operator, understand the following information:
 
 Using the `AddExample` operator as an example, this section describes the complete process and deliverables of standard AI Core operator development. For the complete sample, see the `examples` directory of the project.
 
-1. [Prerequisites](../../../README.md): Complete environment preparation and source code download by referring to the project README. Details are not repeated here.
+1. [Prerequisites](../../../README_en.md): Complete environment preparation and source code download by referring to the project README. Details are not repeated here.
 2. [Project Creation](#project-creation): Create the standard operator project directory to facilitate subsequent operator compilation and deployment.
 3. [Operator Definition](#operator-definition): Operator function description and prototype definition.
 4. [Tiling Implementation](#tiling-implementation): Implement the operator Tiling function on the host side.
@@ -158,7 +158,7 @@ Operator definition requires two deliverables: `README.md` and ```${op_name}_def
 
 Before developing an operator, determine the function and computation logic of the target operator.
 
-Using the custom `AddExample` operator description as an example, refer to [AddExample Operator Description](../../../examples/add_example/README.md).
+Using the custom `AddExample` operator description as an example, refer to [AddExample Operator Description](../../../examples/add_example/README_en.md).
 
 **Deliverable 2: ${op_name}_def.cpp**
 

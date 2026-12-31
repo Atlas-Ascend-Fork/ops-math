@@ -115,7 +115,7 @@ $$
   <tr>
     <td>Graph-mode invocation</td>
     <td><a href="./examples/test_geir_kl_div.cpp">test_geir_kl_div</a></td>
-    <td>Refer to <a href="../../docs/zh/invocation/quick_op_invocation.md">operator invocation</a> to complete the operator compilation and verification.</td>
+    <td>Refer to <a href="../../docs/en/invocation/quick_op_invocation.md">operator invocation</a> to complete the operator compilation and verification.</td>
   </tr>
 </tbody>
 </table>
