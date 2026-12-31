@@ -79,7 +79,7 @@ aclnnStatus aclnnDiag(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Represents the tensor filled into the diagonal.</td>
-      <td><ul><li>The maximum dimension of self cannot exceed 2.</li><li>Empty tensor support: supported. When self is an empty tensor, if diagonal is 0, the output is an empty tensor; if |diagonal|&gt;0, the output is an all-zero matrix of (|diagonal|, |diagonal|).</li></ul></td>
+      <td><ul><li>The dimension of self must be 1 or 2.</li><li>Empty tensor support: supported. When self is a one-dimensional empty input, if diagonal is 0, the output is an empty tensor; if |diagonal|&gt;0, the output is an all-zero matrix of (|diagonal|, |diagonal|). When self is a two-dimensional empty input, the output is a one-dimensional empty vector of shape [0].</li></ul></td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, BFLOAT16.</td>
       <td>ND</td>
       <td>1, 2</td>
@@ -89,7 +89,7 @@ aclnnStatus aclnnDiag(
       <td>diagonal (int64_t)</td>
       <td>Input</td>
       <td>Corresponds to the diagonal input in the logical expression.</td>
-      <td>-</td>
+      <td>For a 2D input of shape (m, n), diagonal equal to n or -m returns an empty vector of shape [0].</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -158,8 +158,8 @@ aclnnStatus aclnnDiag(
       <td>The passed self or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>The data type of self and out is not within the supported range.</td>
     </tr>
     <tr>
@@ -167,6 +167,14 @@ aclnnStatus aclnnDiag(
     </tr>
     <tr>
       <td>The shape of out does not match the actual output shape.</td>
+    </tr>
+    <tr>
+      <td>diagonal is INT64_MIN, or the output side length of a one-dimensional input exceeds the supported bound.</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_NULLPTR</td>
+      <td>561103</td>
+      <td>For a non-empty 2D input, diagonal is outside [-m, n] and is not INT64_MIN, where (m, n) is the input shape.</td>
     </tr>
   </tbody>
   </table>
@@ -219,7 +227,8 @@ aclnnStatus aclnnDiag(
 - Deterministic computation:
   - aclnnDiag defaults to a deterministic implementation.
 - Input constraints:
-  - If the input is two-dimensional, the value of diagonal must meet -(m-1) <= diagonal <= (n-1), where (m,n) is the shape of the input.
+  - If the input is a non-empty two-dimensional tensor, the value range of diagonal for a non-empty diagonal is [-(m-1), n-1], where (m, n) is the shape of the input. When diagonal equals n or -m, the output is an empty vector of shape [0]. When diagonal is less than -m or greater than n, the first-phase API fails: INT64_MIN returns 161002, and other out-of-range values return 561103.
+  - If the input is an empty two-dimensional tensor, INT64_MIN returns 161002. For any other value, the range of diagonal is not checked and the output is an empty vector of shape [0].
 
 ## Example
 

@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-生成对角线张量。如果输入self为一维张量，则返回二维张量，self里的元素为对角线值；如果输入self是二维及以上张量，则先进行扁平化（化简为一维张量），再按照第一种场景处理。
+生成对角线张量。如果输入self为一维张量，则返回二维张量，self里的元素为对角线值；如果输入self是二维及以上张量，则先进行扁平化（化简为一维张量），再按照一维张量的场景处理；如果输入self为0维标量，则按numel(self) = 1的一维张量处理。
 
 ## 函数原型
 
@@ -79,10 +79,10 @@ aclnnStatus aclnnDiagFlat(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>表示填充到对角线的Tensor。</td>
-      <td>支持空Tensor：numel(self) = 0时，|diagonal| &gt; 0输出 |diagonal| × |diagonal| 的全零方阵，|diagonal| = 0输出0 × 0。</td>
+      <td>支持空Tensor：当numel(self) = 0时，若|diagonal| &gt; 0则输出|diagonal| × |diagonal|的全零方阵，若|diagonal| = 0则输出0 × 0。<br>支持0维标量，按numel(self) = 1处理。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、BFLOAT16。</td>
       <td>ND</td>
-      <td>1-8</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -99,8 +99,8 @@ aclnnStatus aclnnDiagFlat(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出为二维方阵，边长n = numel(self) + |diagonal|。</td>
-      <td>支持空Tensor（self 为空且 |diagonal| = 0 时输出 0 × 0；|diagonal| > 0 时输出 |diagonal| × |diagonal| 全零方阵）。</td>
-      <td>与self保持一致</td>
+      <td>支持空Tensor（self为空时，若|diagonal| = 0则输出0 × 0，若|diagonal| &gt; 0则输出|diagonal| × |diagonal|的全零方阵）。<br>允许与self使用不同的数据类型，计算结果会Cast到out的数据类型；self和out的数据类型都需要在支持范围内。</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、BFLOAT16。</td>
       <td>ND</td>
       <td>2</td>
       <td>√</td>
@@ -153,6 +153,11 @@ aclnnStatus aclnnDiagFlat(
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
       <td>self和out的数据类型不在支持的范围之内，或numel(self) + |diagonal| 会导致INT64输出尺寸溢出（含diagonal为INT64_MIN）。</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_NULLPTR</td>
+      <td>561103</td>
+      <td>self非空时，out不是二维，或out的任一边长不等于numel(self) + |diagonal|。</td>
     </tr>
   </tbody>
   </table>

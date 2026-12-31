@@ -36,12 +36,16 @@ extern "C" {
  * ```
  *
  * @param [in]
- * self：输入`self`,数据类型支持INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16(Ascend910B)、FLOAT、FLOAT16。
+ * self：输入`self`，数据类型支持INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64、
+ * BOOL、BFLOAT16(Ascend910B)、FLOAT、FLOAT16。shape为0-8维。
  * 支持[非连续的Tensor](#)，数据格式支持ND（[参考](#)）。
- * @param [in] axis：输入`axis`，int64_t类型整数。表示flatten计算的基准轴。取值范围为[-self.dim(),self.dim())。
+ * @param [in] axis：输入`axis`，int64_t类型整数。表示flatten计算的基准轴。
+ * axis取值范围：self的dim为0或1时只能取0或-1（-1按0处理）；dim大于1时为[-self.dim(), self.dim()-1]。
  * @param [out]
- * out：输出`out`,数据类型支持INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16(Ascend910B)、FLOAT、FLOAT16。
- * shape为2D。支持[非连续的Tensor](#)，数据格式支持ND（[参考](#)）。
+ * out：输出`out`，数据类型支持INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64、
+ * BOOL、BFLOAT16(Ascend910B)、FLOAT、FLOAT16，且必须与self一致。
+ * shape必须与根据self和axis推导出的二维shape一致。
+ * 支持[非连续的Tensor](#)，数据格式支持ND（[参考](#)）。
  * @param [out] workspace_size: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。
@@ -64,4 +68,4 @@ ACLNN_API aclnnStatus aclnnFlatten(void* workspace, uint64_t workspaceSize, aclO
 }
 #endif
 
-#endif  // OP_API_INC_FLATTEN_H_
+#endif // OP_API_INC_FLATTEN_H_

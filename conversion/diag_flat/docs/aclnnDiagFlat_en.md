@@ -25,7 +25,7 @@
 
 ## Function
 
-Generates a diagonal tensor. If the input self is a 1D tensor, returns a 2D tensor with the elements of self as the diagonal values. If the input self is a 2D or higher-dimensional tensor, it is first flattened (reduced to a 1D tensor) and then processed as in the first case.
+Generates a diagonal tensor. If the input self is a 1D tensor, returns a 2D tensor with the elements of self as the diagonal values. If the input self is a 2D or higher-dimensional tensor, it is first flattened (reduced to a 1D tensor) and then processed as a 1D tensor. If the input self is a 0-dimensional scalar, it is treated as a 1D tensor with numel(self) = 1.
 
 ## Function Prototype
 
@@ -78,10 +78,10 @@ aclnnStatus aclnnDiagFlat(
       <td class="tg-0pky">self (aclTensor*)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Tensor filled onto the diagonal.</td>
-      <td class="tg-0pky">Supports empty Tensor: when numel(self) = 0 and |diagonal| &gt; 0, the output is a |diagonal| × |diagonal| all-zero square matrix; when |diagonal| = 0, the output is 0 × 0.</td>
+      <td class="tg-0pky">Supports empty Tensor: when numel(self) = 0 and |diagonal| &gt; 0, the output is a |diagonal| × |diagonal| all-zero square matrix; when |diagonal| = 0, the output is 0 × 0.<br>A 0-dimensional scalar is supported and treated as numel(self) = 1.</td>
       <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, BFLOAT16</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
+      <td class="tg-0pky">0-8</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
@@ -98,8 +98,8 @@ aclnnStatus aclnnDiagFlat(
       <td class="tg-0lax">out (aclTensor*)</td>
       <td class="tg-0lax">Output</td>
       <td class="tg-0lax">Output is a 2D square matrix with side length n = numel(self) + |diagonal|.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">Same as self</td>
+      <td class="tg-0lax">Supports empty Tensor (when self is empty and |diagonal| = 0, the output is 0 × 0; when |diagonal| &gt; 0, the output is a |diagonal| × |diagonal| all-zero square matrix).<br>The data type may differ from self. The result is cast to the data type of out. Both self and out must use a supported data type.</td>
+      <td class="tg-0lax">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, BFLOAT16</td>
       <td class="tg-0lax">ND</td>
       <td class="tg-0lax">2</td>
       <td class="tg-0lax">√</td>
@@ -152,6 +152,11 @@ aclnnStatus aclnnDiagFlat(
       <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
       <td class="tg-0pky">161002</td>
       <td class="tg-0pky">The data types of self and out are not within the supported range, or numel(self) + |diagonal| causes an INT64 output size overflow (including diagonal being INT64_MIN).</td>
+    </tr>
+    <tr>
+      <td class="tg-0pky">ACLNN_ERR_INNER_NULLPTR</td>
+      <td class="tg-0pky">561103</td>
+      <td class="tg-0pky">When self is not empty, out is not 2D, or either side of out is not equal to numel(self) + |diagonal|.</td>
     </tr>
   </tbody>
   </table>

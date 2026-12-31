@@ -91,7 +91,7 @@ aclnnStatus aclnnFlatten(
       <td class="tg-0pky">axis (int64_t)</td>
       <td class="tg-0pky">Input</td>
       <td class="tg-0pky">Input axis.</td>
-      <td class="tg-0pky">Indicates the reference axis for the flatten computation.<br>Value range: [-self.dim(),self.dim()-1]. If the dim of self is 0 or 1, axis=0; for other cases, any axis within this range is supported (e.g., axis=0 or axis=1).</td>
+      <td class="tg-0pky">Indicates the reference axis for the flatten computation.<br>If the dim of self is 0 or 1, axis must be 0 or -1, where -1 is treated as 0.<br>If the dim of self is greater than 1, the value range is [-self.dim(), self.dim()-1], and any axis within this range is supported.</td>
       <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -101,7 +101,7 @@ aclnnStatus aclnnFlatten(
       <td class="tg-0lax">out (aclTensor*)</td>
       <td class="tg-0lax">Output</td>
       <td class="tg-0lax">Output tensor out.</td>
-      <td class="tg-0lax">2D shape.</td>
+      <td class="tg-0lax">The shape must match the 2D shape inferred from self and axis. A scalar input produces shape [1, 1]. An input of shape [N] produces shape [1, N].</td>
       <td class="tg-0lax">Consistent with self</td>
       <td class="tg-0lax">ND</td>
       <td class="tg-0lax">2</td>
@@ -152,8 +152,8 @@ aclnnStatus aclnnFlatten(
       <td class="tg-0pky">self or out is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky" rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky" rowspan="4">161002</td>
+      <td class="tg-0pky" rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td class="tg-0pky" rowspan="6">161002</td>
       <td class="tg-0pky">The data types of self and out are not within the supported range.</td>
     </tr>
     <tr>
@@ -164,6 +164,12 @@ aclnnStatus aclnnFlatten(
     </tr>
     <tr>
       <td class="tg-0lax">self has more than 8 dimensions.</td>
+    </tr>
+    <tr>
+      <td class="tg-0lax">The shape of out does not match the 2D shape inferred from self and axis.</td>
+    </tr>
+    <tr>
+      <td class="tg-0lax">A product of dimensions exceeds the int64_t range during output shape inference.</td>
     </tr>
   </tbody>
   </table>

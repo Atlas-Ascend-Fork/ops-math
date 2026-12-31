@@ -89,7 +89,7 @@ aclnnStatus aclnnFlatten(
       <td>axis（int64_t）</td>
       <td>输入</td>
       <td>输入axis。</td>
-      <td>表示flatten计算的基准轴。<br>取值范围为[-self.dim(),self.dim()-1]，若self的dim为0或者1，axis=0，其余情况支持该取值范围内的任意axis（axis=0、axis=1等均可）。</td>
+      <td>表示flatten计算的基准轴。<br>若self的dim为0或者1，axis只能取0或-1，其中-1按0处理。<br>若self的dim大于1，取值范围为[-self.dim(), self.dim()-1]，支持该范围内的任意axis。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnFlatten(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出out。</td>
-      <td>shape为2D。</td>
+      <td>shape必须与根据self和axis推导出的二维shape一致。self为标量时，out的shape为[1, 1]。self的shape为[N]时，out的shape为[1, N]。</td>
       <td>与self保持一致</td>
       <td>ND</td>
       <td>2</td>
@@ -150,8 +150,8 @@ aclnnStatus aclnnFlatten(
       <td>传入的self、out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>self和out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -162,6 +162,12 @@ aclnnStatus aclnnFlatten(
     </tr>
     <tr>
       <td>self的维度大于8。</td>
+    </tr>
+    <tr>
+      <td>out的shape与根据self和axis推导出的二维shape不一致。</td>
+    </tr>
+    <tr>
+      <td>推导输出shape时，维度乘积超出int64_t的取值范围。</td>
     </tr>
   </tbody>
   </table>

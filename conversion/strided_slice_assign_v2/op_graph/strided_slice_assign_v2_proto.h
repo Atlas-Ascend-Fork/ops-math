@@ -25,7 +25,7 @@ namespace ge {
 * "strides", etc. work exactly as in "StridedSlice" . \n
 
 * @par Inputs:
-* Five inputs, including:
+* Five required inputs and one optional input:
 * @li var: A mutable ND Tensor of type BasicType.
 * Support dtype: [float16, float32, bfloat16, int32, int64, double, int8], Support format: [ND]. \n
 * @li input_value: A mutable ND Tensor of type BasicType .
@@ -41,12 +41,17 @@ namespace ge {
 * Specifies the stride to select.
 * @li axes: Optional. A mutable ND Tensor of type IndexNumberType.
 * Support dtype: [int64], Support format: [ND]. \n
-* Specifies the axes to select. \n
+* Specifies the axes to select. Each axis must be in [-dim, dim) with no duplicates.
+* When axes is omitted, begin, end and strides apply to the first len(begin) axes of var,
+* which is equivalent to axes = [0, 1, ..., len(begin)-1]. The remaining axes use a full slice
+* (begin=0, end=dim, strides=1). \n
 
 * @par Outputs:
 * var: A mutable Tensor. Has the same type and format as "var" . \n
 
 * @attention Constraints:
+* begin, end and strides must have the same length, and the length must not exceed the rank of var.
+* When axes is provided, its length must equal the length of begin.
 * This operator currently does not support broadcasting. Therefore, the shape
 * of "value" must be exactly the shape produced by the slice of "var" . \n
 

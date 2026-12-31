@@ -80,7 +80,7 @@ aclnnStatus aclnnDiag(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>表示填充到对角线的Tensor。</td>
-      <td><ul><li>self最大维度不能超过2。</li><li>空Tensor支持度：支持。self为空Tensor时，diagonal为0则输出为空Tensor；|diagonal|&gt;0时输出为(|diagonal|, |diagonal|)的全零矩阵。</li></ul></td>
+      <td><ul><li>self的维度为1或2维。</li><li>空Tensor支持度：支持。当self为一维空Tensor时，若diagonal为0则输出为空Tensor，若|diagonal| &gt; 0则输出(|diagonal|, |diagonal|)的全零矩阵；当self为二维空Tensor时，输出shape为[0]的一维空向量。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX64、BFLOAT16。</td>
       <td>ND</td>
       <td>1、2</td>
@@ -90,7 +90,7 @@ aclnnStatus aclnnDiag(
       <td>diagonal（int64_t）</td>
       <td>输入</td>
       <td>对应逻辑表达式中的对角线输入。</td>
-      <td>-</td>
+      <td>输入为2维且shape为(m, n)时，若diagonal等于n或-m，则输出shape为[0]的空向量。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -159,8 +159,8 @@ aclnnStatus aclnnDiag(
       <td>传入的self或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="3">161002</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
       <td>self和out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
@@ -168,6 +168,14 @@ aclnnStatus aclnnDiag(
     </tr>
     <tr>
       <td>out的shape与实际输出shape不匹配。</td>
+    </tr>
+    <tr>
+      <td>diagonal为INT64_MIN，或一维输入的输出边长超出支持范围。</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_INNER_NULLPTR</td>
+      <td>561103</td>
+      <td>输入为2维非空Tensor时，diagonal超出[-m, n]，且diagonal不为INT64_MIN。其中(m, n)为输入shape。</td>
     </tr>
   </tbody>
   </table>
@@ -220,7 +228,8 @@ aclnnStatus aclnnDiag(
 - 确定性计算：
   - aclnnDiag默认确定性实现。
 - 输入约束：
-  - 在输入为2维时，diagonal的取值应符合-(m-1) <= diagonal <= (n-1)，其中(m,n)为输入的shape。
+  - 在输入为2维非空Tensor时，有元素的对角线对应的diagonal取值范围为[-(m-1), n-1]，其中(m, n)为输入的shape。diagonal等于n或-m时，输出shape为[0]的空向量。diagonal小于-m或大于n时，第一段接口失败；diagonal为INT64_MIN时返回161002，其余越界取值返回561103。
+  - 在输入为2维空Tensor时，diagonal为INT64_MIN返回161002；其余取值不校验diagonal范围，输出shape为[0]的空向量。
 
 ## 调用示例
 
